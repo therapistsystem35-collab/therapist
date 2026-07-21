@@ -25,7 +25,7 @@
             <div class="tl-contact-container">
                 <p class="tl-contact-eyebrow">CONTACT THERALINK</p>
                 <h1 id="contact-hero-heading">Let’s talk about your practice.</h1>
-                <p class="tl-contact-hero__copy">Ask about access, plans, or the platform. We’ll respond as soon as possible.</p>
+                <p class="tl-contact-hero__copy">Ask about access, plans, or the platform — our team reads every message and aims to reply within two business days.</p>
             </div>
         </section>
 
@@ -216,6 +216,15 @@
                         </p>
 
                         <button type="submit" class="tl-btn tl-btn--primary tl-contact-submit" data-contact-submit>
+                            <span class="tl-contact-submit__spinner" data-submit-spinner hidden aria-hidden="true">
+                                <svg viewBox="0 0 16 16" width="16" height="16" fill="none">
+                                    <circle class="tl-contact-submit__spinner-ring" cx="8" cy="8" r="6.25"
+                                        stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                                        stroke-dasharray="29.5 9.8" />
+                                    <circle class="tl-contact-submit__spinner-dot" cx="8" cy="8" r="3"
+                                        fill="currentColor" />
+                                </svg>
+                            </span>
                             <span data-submit-label>Send message</span>
                         </button>
                     </form>
@@ -255,6 +264,16 @@
                             <h3>Safety and privacy</h3>
                             <p>Please do not send urgent medical information, passwords, payment information, or sensitive clinical records through this form.</p>
                             <a href="{{ url('/policies') }}#privacy">Privacy information</a>
+                        </div>
+                    </div>
+
+                    <div class="tl-contact-info-block">
+                        <span class="tl-contact-info-block__icon" aria-hidden="true">
+                            <x-heroicon-o-clock class="tl-contact-icon" width="22" height="22" />
+                        </span>
+                        <div>
+                            <h3>Response time</h3>
+                            <p>We aim to reply within two business days. If your enquiry is urgent and relates to an existing account, email us directly.</p>
                         </div>
                     </div>
                 </aside>

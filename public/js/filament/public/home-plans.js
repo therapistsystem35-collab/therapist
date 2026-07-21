@@ -67,24 +67,17 @@
             );
         }
 
-        var html = '<div class="tl-public-plans__pricing-inner">';
+        var qualifier = selectedMonths === 1 ? '/ month' : 'for ' + periodLabel(selectedMonths);
+        var html = '<p class="tl-public-plans__price">';
 
         if (period.has_discount) {
-            html += '<div class="tl-public-plans__price-stack">' +
-                '<span class="tl-public-plans__price-original">' + escapeHtml(period.base_total_label) + '</span>' +
-                '<span class="tl-public-plans__price-amount">' + escapeHtml(period.discounted_total_label) + '</span>' +
-                '</div>';
+            html += '<span class="tl-public-plans__price-original">' + escapeHtml(period.base_total_label) + '</span>' +
+                '<span class="tl-public-plans__price-amount">' + escapeHtml(period.discounted_total_label) + '</span>';
         } else {
             html += '<span class="tl-public-plans__price-amount">' + escapeHtml(period.base_total_label) + '</span>';
         }
 
-        html += '<p class="tl-public-plans__price-period">for ' + escapeHtml(periodLabel(selectedMonths)) + '</p>';
-
-        if (plan.monthly_price_label) {
-            html += '<p class="tl-public-plans__price-monthly">' + escapeHtml(plan.monthly_price_label) + ' / month</p>';
-        }
-
-        html += '</div>';
+        html += '<span class="tl-public-plans__price-qualifier">' + escapeHtml(qualifier) + '</span></p>';
 
         return html;
     }
@@ -144,8 +137,7 @@
             button.type = 'button';
             button.className = 'tl-public-plans__billing-toggle-btn' +
                 (selectedMonths === months ? ' tl-public-plans__billing-toggle-btn--active' : '');
-            button.setAttribute('role', 'tab');
-            button.setAttribute('aria-selected', selectedMonths === months ? 'true' : 'false');
+            button.setAttribute('aria-pressed', selectedMonths === months ? 'true' : 'false');
             button.setAttribute('data-billing-months', String(months));
             button.textContent = formatPeriodTab(months);
             button.addEventListener('click', function () {

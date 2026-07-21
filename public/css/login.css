@@ -571,7 +571,7 @@ body::after {
 }
 
 .login-button.is-loading:disabled {
-    background: #8B95A1;
+    background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-success) 100%);
 }
 
 @keyframes login-pulse-idle {

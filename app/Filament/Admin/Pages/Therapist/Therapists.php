@@ -674,31 +674,63 @@ class Therapists extends Page
 
     protected function getViewData(): array
     {
-        $dto = $this->buildFilterDto();
-        $therapists = $this->therapistService->getFilteredTherapists($dto, $this->getPage());
+        return $this->withFilterApplyDebugCompletion(
+            'admin.therapists',
+            function (): array {
+                $dto = $this->buildFilterDto();
+                $therapists = $this->therapistService->getFilteredTherapists($dto, $this->getPage());
 
-        if ($therapists->isEmpty() && $therapists->total() > 0 && $this->getPage() > 1) {
-            $this->resetPage();
-            $therapists = $this->therapistService->getFilteredTherapists($dto, $this->getPage());
-        }
+                if ($therapists->isEmpty() && $therapists->total() > 0 && $this->getPage() > 1) {
+                    $this->resetPage();
+                    $therapists = $this->therapistService->getFilteredTherapists($dto, $this->getPage());
+                }
 
-        $this->flushFilterApplyDebug('admin.therapists', [
-            'search' => $dto->search ?? '*',
-            'status' => $dto->status ?? '*',
-            'planId' => $dto->planId ?? '*',
-            'endingWithin' => $dto->endingWithin ?? '*',
-            'logic' => 'AND between dimensions',
-            'page' => $this->getPage(),
-        ], [
-            'total' => $therapists->total(),
-            'page' => $therapists->currentPage(),
-            'per_page' => $therapists->perPage(),
-            'ids' => $this->filterDebugIds($therapists->items()),
-        ]);
+                return [
+                    'dto' => $dto,
+                    'therapists' => $therapists,
+                    'viewData' => [
+                        'stats' => $this->therapistService->stats(),
+                        'therapists' => $therapists,
+                    ],
+                ];
+            },
+            function (mixed $result): array {
+                if (! is_array($result)) {
+                    $dto = $this->buildFilterDto();
 
-        return [
-            'stats' => $this->therapistService->stats(),
-            'therapists' => $therapists,
-        ];
+                    return [
+                        'search' => $dto->search ?? '*',
+                        'status' => $dto->status ?? '*',
+                        'planId' => $dto->planId ?? '*',
+                        'endingWithin' => $dto->endingWithin ?? '*',
+                        'logic' => 'AND between dimensions',
+                        'page' => $this->getPage(),
+                    ];
+                }
+
+                /** @var \App\Domains\Therapists\DTO\FilterTherapistsDTO $dto */
+                $dto = $result['dto'];
+
+                return [
+                    'search' => $dto->search ?? '*',
+                    'status' => $dto->status ?? '*',
+                    'planId' => $dto->planId ?? '*',
+                    'endingWithin' => $dto->endingWithin ?? '*',
+                    'logic' => 'AND between dimensions',
+                    'page' => $this->getPage(),
+                ];
+            },
+            function (mixed $result): array {
+                /** @var array{therapists: \Illuminate\Contracts\Pagination\LengthAwarePaginator} $result */
+                $therapists = $result['therapists'];
+
+                return [
+                    'total' => $therapists->total(),
+                    'page' => $therapists->currentPage(),
+                    'per_page' => $therapists->perPage(),
+                    'ids' => $this->filterDebugIds($therapists->items()),
+                ];
+            },
+        )['viewData'];
     }
 }

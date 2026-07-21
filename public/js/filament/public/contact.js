@@ -14,6 +14,7 @@
     function enableSubmit(form) {
         var button = form.querySelector('[data-contact-submit]');
         var label = form.querySelector('[data-submit-label]');
+        var spinner = form.querySelector('[data-submit-spinner]');
 
         if (button) {
             button.disabled = false;
@@ -22,6 +23,10 @@
 
         if (label) {
             label.textContent = 'Send message';
+        }
+
+        if (spinner) {
+            spinner.hidden = true;
         }
     }
 
@@ -35,6 +40,7 @@
         form.addEventListener('submit', function () {
             var button = form.querySelector('[data-contact-submit]');
             var label = form.querySelector('[data-submit-label]');
+            var spinner = form.querySelector('[data-submit-spinner]');
 
             if (button) {
                 button.disabled = true;
@@ -43,6 +49,10 @@
 
             if (label) {
                 label.textContent = 'Sending…';
+            }
+
+            if (spinner) {
+                spinner.hidden = false;
             }
         });
 

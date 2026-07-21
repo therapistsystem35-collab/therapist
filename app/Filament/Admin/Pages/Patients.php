@@ -831,43 +831,73 @@ class Patients extends Page
 
     protected function getViewData(): array
     {
-        // Defaults (empty / all / *) → null (= unrestricted). Non-null
-        // dimensions are AND-combined in AdminPatientRepository.
-        $filters = new AdminPatientFilterData(
-            search: $this->wildcardText($this->search),
-            therapistSearch: $this->wildcardText($this->therapistSearch),
-            caseStatusFilter: in_array($this->caseStatusFilter, ['open', 'closed'], true) ? $this->caseStatusFilter : null,
-            accountStatusFilter: in_array($this->accountStatusFilter, ['active', 'disabled'], true) ? $this->accountStatusFilter : null,
-        );
+        return $this->withFilterApplyDebugCompletion(
+            'admin.patients',
+            function (): array {
+                // Defaults (empty / all / *) → null (= unrestricted). Non-null
+                // dimensions are AND-combined in AdminPatientRepository.
+                $filters = new AdminPatientFilterData(
+                    search: $this->wildcardText($this->search),
+                    therapistSearch: $this->wildcardText($this->therapistSearch),
+                    caseStatusFilter: in_array($this->caseStatusFilter, ['open', 'closed'], true) ? $this->caseStatusFilter : null,
+                    accountStatusFilter: in_array($this->accountStatusFilter, ['active', 'disabled'], true) ? $this->accountStatusFilter : null,
+                );
 
-        $patients = $this->service->list($filters, self::PER_PAGE, $this->getPage());
+                $patients = $this->service->list($filters, self::PER_PAGE, $this->getPage());
 
-        // After clearing a tight filter, page can still be past the last page → blank table.
-        if ($patients->isEmpty() && $patients->total() > 0 && $this->getPage() > 1) {
-            $this->resetPage();
-            $patients = $this->service->list($filters, self::PER_PAGE, $this->getPage());
-        }
+                // After clearing a tight filter, page can still be past the last page → blank table.
+                if ($patients->isEmpty() && $patients->total() > 0 && $this->getPage() > 1) {
+                    $this->resetPage();
+                    $patients = $this->service->list($filters, self::PER_PAGE, $this->getPage());
+                }
 
-        $this->flushFilterApplyDebug('admin.patients', [
-            'search' => $filters->search ?? '*',
-            'therapistSearch' => $filters->therapistSearch ?? '*',
-            'caseStatusFilter' => $filters->caseStatusFilter ?? '*',
-            'accountStatusFilter' => $filters->accountStatusFilter ?? '*',
-            'logic' => 'AND between dimensions',
-            'page' => $this->getPage(),
-        ], [
-            'total' => $patients->total(),
-            'page' => $patients->currentPage(),
-            'per_page' => $patients->perPage(),
-            'ids' => $this->filterDebugIds($patients->items()),
-        ]);
+                return [
+                    'filters' => $filters,
+                    'patients' => $patients,
+                    'viewData' => [
+                        'patients' => $patients,
+                        'totalCount' => $patients->total(),
+                        'stats' => $this->service->stats(),
+                        'therapistOptions' => $this->therapistUserSelectRepository->activeTherapistsForPatientAssignCombobox(),
+                    ],
+                ];
+            },
+            function (mixed $result): array {
+                if (! is_array($result)) {
+                    return [
+                        'search' => $this->wildcardText($this->search) ?? '*',
+                        'therapistSearch' => $this->wildcardText($this->therapistSearch) ?? '*',
+                        'caseStatusFilter' => in_array($this->caseStatusFilter, ['open', 'closed'], true) ? $this->caseStatusFilter : '*',
+                        'accountStatusFilter' => in_array($this->accountStatusFilter, ['active', 'disabled'], true) ? $this->accountStatusFilter : '*',
+                        'logic' => 'AND between dimensions',
+                        'page' => $this->getPage(),
+                    ];
+                }
 
-        return [
-            'patients' => $patients,
-            'totalCount' => $patients->total(),
-            'stats' => $this->service->stats(),
-            'therapistOptions' => $this->therapistUserSelectRepository->activeTherapistsForPatientAssignCombobox(),
-        ];
+                /** @var AdminPatientFilterData $filters */
+                $filters = $result['filters'];
+
+                return [
+                    'search' => $filters->search ?? '*',
+                    'therapistSearch' => $filters->therapistSearch ?? '*',
+                    'caseStatusFilter' => $filters->caseStatusFilter ?? '*',
+                    'accountStatusFilter' => $filters->accountStatusFilter ?? '*',
+                    'logic' => 'AND between dimensions',
+                    'page' => $this->getPage(),
+                ];
+            },
+            function (mixed $result): array {
+                /** @var array{patients: \Illuminate\Contracts\Pagination\LengthAwarePaginator} $result */
+                $patients = $result['patients'];
+
+                return [
+                    'total' => $patients->total(),
+                    'page' => $patients->currentPage(),
+                    'per_page' => $patients->perPage(),
+                    'ids' => $this->filterDebugIds($patients->items()),
+                ];
+            },
+        )['viewData'];
     }
 
     private function setAccountActive(string $encryptedId, bool $active): void

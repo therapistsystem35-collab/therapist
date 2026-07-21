@@ -2,6 +2,7 @@
     /* PRD §8.1 public/shared entry palette (matches public/css/login.css tokens). */
     --tl-blue: #207FBF;
     --tl-blue-dark: #1B6EA5;
+    --tl-blue-deep: #175E8D;
     --tl-green: #4CAF93;
     --tl-green-dark: #2B7359;
     --tl-blue-tint: rgba(32, 127, 191, 0.07);
@@ -28,7 +29,7 @@
     --tl-shadow-soft: 0 18px 40px rgba(31, 42, 55, 0.1);
     --tl-nav-height: 72px;
     --tl-hero-safe-top: calc(var(--tl-nav-height) + env(safe-area-inset-top) + 26px);
-    --tl-font: "Inter", "Segoe UI", sans-serif;
+    --tl-font: "Inter Variable", "Inter", "Segoe UI", sans-serif;
     --tl-display: "Iowan Old Style", "Palatino Linotype", "URW Palladio L", serif;
 }
 
@@ -206,13 +207,13 @@ svg.tl-policies-icon--card {
 
 .tl-btn--primary {
     color: var(--tl-surface);
-    background: var(--tl-blue);
-    box-shadow: 0 20px 34px rgba(32, 127, 191, 0.24);
+    background: var(--tl-blue-dark);
+    box-shadow: 0 20px 34px rgba(27, 110, 165, 0.24);
 }
 
 .tl-btn--primary:hover {
-    background: var(--tl-blue-dark);
-    box-shadow: 0 22px 40px rgba(32, 127, 191, 0.32);
+    background: var(--tl-blue-deep);
+    box-shadow: 0 22px 40px rgba(27, 110, 165, 0.32);
 }
 
 .tl-btn--secondary,
@@ -906,6 +907,7 @@ svg.tl-policies-icon--card {
 .tl-copy-card h1,
 .tl-section__heading h2,
 .tl-panel h2,
+.tl-privacy h2,
 .tl-about__copy h2,
 .tl-cta h2 {
     margin: 0 0 14px;
@@ -1008,7 +1010,7 @@ svg.tl-policies-icon--card {
 .tl-cinematic-destination__kicker {
     margin: 0 0 6px;
     color: var(--tl-blue);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.15em;
     text-transform: uppercase;
@@ -1657,20 +1659,20 @@ body.tl-static .tl-webgl-note {
 
     .tl-cinematic-destination__kicker {
         margin-bottom: 1px;
-        font-size: 0.62rem;
+        font-size: 0.75rem;
     }
 
     .tl-cinematic-destination > p:not(.tl-cinematic-destination__kicker) {
         display: inline;
         margin: 0;
-        font-size: 0.76rem;
+        font-size: 0.8125rem;
         line-height: 1.3;
     }
 
     .tl-cinematic-destination a {
         display: block;
         margin-top: 3px;
-        font-size: 0.78rem;
+        font-size: 0.8125rem;
     }
 
     .tl-hero {
@@ -1733,7 +1735,7 @@ body.tl-static .tl-webgl-note {
 
     .tl-copy-card .tl-kicker {
         margin-bottom: 7px;
-        font-size: 0.68rem;
+        font-size: 0.75rem;
         letter-spacing: 0.14em;
     }
 
@@ -1938,9 +1940,9 @@ body.tl-static .tl-webgl-note {
         justify-content: center;
         min-height: 48px;
         color: var(--tl-surface);
-        border-color: var(--tl-blue);
-        background: var(--tl-blue);
-        box-shadow: 0 12px 24px rgba(32, 127, 191, 0.2);
+        border-color: var(--tl-blue-dark);
+        background: var(--tl-blue-dark);
+        box-shadow: 0 12px 24px rgba(27, 110, 165, 0.2);
     }
 }
 
@@ -2071,5 +2073,11 @@ body.tl-static .tl-webgl-note {
     .tl-hero__fallback,
     .tl-btn {
         transition-duration: 0.01ms !important;
+    }
+
+    /* Loader shimmer: hold the full-color logo statically (resting clip-path hides it). */
+    .tl-home-loader__logo-img--color {
+        animation: none;
+        clip-path: inset(0 0 0 0);
     }
 }

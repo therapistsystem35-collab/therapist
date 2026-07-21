@@ -258,41 +258,77 @@ class PatientsList extends Page
      */
     public function getPatientsProperty(): CursorPaginator
     {
-        $therapistUserId = (int) (auth()->id() ?? 0);
+        return $this->withFilterApplyDebugCompletion(
+            'physio.patients',
+            function (): array {
+                $therapistUserId = (int) (auth()->id() ?? 0);
 
-        if ($therapistUserId === 0) {
-            return new CursorPaginator(collect(), self::PER_PAGE);
-        }
+                if ($therapistUserId === 0) {
+                    return [
+                        'patients' => new CursorPaginator(collect(), self::PER_PAGE),
+                        'search' => null,
+                        'filters' => null,
+                    ];
+                }
 
-        $cursorObject = $this->cursor !== null && $this->cursor !== ''
-            ? Cursor::fromEncoded($this->cursor)
-            : null;
+                $cursorObject = $this->cursor !== null && $this->cursor !== ''
+                    ? Cursor::fromEncoded($this->cursor)
+                    : null;
 
-        $search = $this->effectiveSearchTerm();
-        $filters = $this->appliedFilters();
+                $search = $this->effectiveSearchTerm();
+                $filters = $this->appliedFilters();
 
-        $patients = $this->physioPatientListService->listForTherapist(
-            therapistUserId: $therapistUserId,
-            filters: $filters,
-            perPage: self::PER_PAGE,
-            cursor: $cursorObject,
-        );
+                $patients = $this->physioPatientListService->listForTherapist(
+                    therapistUserId: $therapistUserId,
+                    filters: $filters,
+                    perPage: self::PER_PAGE,
+                    cursor: $cursorObject,
+                );
 
-        $this->flushFilterApplyDebug('physio.patients', [
-            'search' => $search ?? '*',
-            'caseStatusFilter' => $filters->caseStatusFilter ?? '*',
-            'accountStatusFilter' => $filters->accountStatusFilter ?? '*',
-            'logic' => 'AND between dimensions',
-            'page' => $this->currentPage,
-            'cursor' => $this->cursor,
-        ], [
-            'count_on_page' => $patients->count(),
-            'has_more' => $patients->hasMorePages(),
-            'ids' => $this->filterDebugIds($patients->items()),
-            'totalCount' => $this->totalCount,
-        ]);
+                return [
+                    'patients' => $patients,
+                    'search' => $search,
+                    'filters' => $filters,
+                ];
+            },
+            function (mixed $result): array {
+                if (! is_array($result)) {
+                    $filters = $this->appliedFilters();
 
-        return $patients;
+                    return [
+                        'search' => $this->effectiveSearchTerm() ?? '*',
+                        'caseStatusFilter' => $filters->caseStatusFilter ?? '*',
+                        'accountStatusFilter' => $filters->accountStatusFilter ?? '*',
+                        'logic' => 'AND between dimensions',
+                        'page' => $this->currentPage,
+                        'cursor' => $this->cursor,
+                    ];
+                }
+
+                /** @var PhysioPatientListFilterData|null $filters */
+                $filters = $result['filters'];
+
+                return [
+                    'search' => $result['search'] ?? '*',
+                    'caseStatusFilter' => $filters?->caseStatusFilter ?? '*',
+                    'accountStatusFilter' => $filters?->accountStatusFilter ?? '*',
+                    'logic' => 'AND between dimensions',
+                    'page' => $this->currentPage,
+                    'cursor' => $this->cursor,
+                ];
+            },
+            function (mixed $result): array {
+                /** @var array{patients: CursorPaginator} $result */
+                $patients = $result['patients'];
+
+                return [
+                    'count_on_page' => $patients->count(),
+                    'has_more' => $patients->hasMorePages(),
+                    'ids' => $this->filterDebugIds($patients->items()),
+                    'totalCount' => $this->totalCount,
+                ];
+            },
+        )['patients'];
     }
 
     /**

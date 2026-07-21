@@ -23,6 +23,7 @@
     function dismissLoader() {
         if (dismissed) return;
         dismissed = true;
+        window.clearTimeout(failsafeTimer);
         observer.disconnect();
         loader.addEventListener('transitionend', handleTransitionEnd);
         loader.classList.add('is-dismissing');
@@ -40,6 +41,10 @@
 
         if (sceneChanged && sceneHasLanded()) dismissLoader();
     });
+
+    // Failsafe: if the scene scripts never run (failed load, blocked), data-scene
+    // never leaves "loading" and no mutation arrives — force-dismiss the same way.
+    const failsafeTimer = window.setTimeout(dismissLoader, 8000);
 
     if (sceneHasLanded()) {
         dismissLoader();
