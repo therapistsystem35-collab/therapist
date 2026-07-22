@@ -7,10 +7,10 @@ use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\ContactSubmissions;
 use Livewire\Livewire;
 
-it('renders seeded contact submissions with their full captured data', function (): void {
+it('renders contact submissions in the table and full captured data in the details modal', function (): void {
     $this->actingAs(User::factory()->admin()->create());
 
-    ContactSubmission::query()->create([
+    $submission = ContactSubmission::query()->create([
         'name' => 'Maya Contact',
         'email' => 'maya.contact@example.com',
         'phone' => '+961 70 555 444',
@@ -26,9 +26,13 @@ it('renders seeded contact submissions with their full captured data', function 
         ->assertSuccessful()
         ->assertSee('Contact Submissions')
         ->assertSee('Maya Contact')
-        ->assertSee('maya.contact@example.com')
         ->assertSee('Product question')
         ->assertSee('Question about patient reporting')
+        ->assertDontSee('maya.contact@example.com')
+        ->assertDontSee('This is the complete private contact message that remains visible to an authorized administrator.')
+        ->call('viewDetails', $submission->id)
+        ->assertSee('maya.contact@example.com')
+        ->assertSee('+961 70 555 444')
         ->assertSee('This is the complete private contact message that remains visible to an authorized administrator.')
         ->assertSee('198.51.100.77')
         ->assertSee('TheraLink Admin Test Browser')

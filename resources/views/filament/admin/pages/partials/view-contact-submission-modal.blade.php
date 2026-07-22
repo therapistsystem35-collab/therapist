@@ -9,20 +9,76 @@
 >
     @if ($showDetailsModal && $viewingSubmission !== [])
         <div class="contact-submissions-page__details" wire:key="contact-submission-details-{{ $viewingSubmission['id'] }}">
-            <dl class="contact-submissions-page__details-grid">
-                <div><dt>Name</dt><dd>{{ $viewingSubmission['name'] }}</dd></div>
-                <div><dt>Email</dt><dd><a href="mailto:{{ $viewingSubmission['email'] }}">{{ $viewingSubmission['email'] }}</a></dd></div>
-                <div><dt>Phone</dt><dd>{{ $viewingSubmission['phone'] }}</dd></div>
-                <div><dt>Enquiry type</dt><dd>{{ $viewingSubmission['enquiry_type'] }}</dd></div>
-                <div class="contact-submissions-page__details-full"><dt>Subject</dt><dd>{{ $viewingSubmission['subject'] }}</dd></div>
-                <div class="contact-submissions-page__details-full"><dt>Message</dt><dd class="contact-submissions-page__details-message">{{ $viewingSubmission['message'] }}</dd></div>
-                <div><dt>IP address</dt><dd>{{ $viewingSubmission['ip_address'] }}</dd></div>
-                <div><dt>Submitted</dt><dd>{{ $viewingSubmission['submitted_at'] }}</dd></div>
-                <div class="contact-submissions-page__details-full"><dt>User agent</dt><dd>{{ $viewingSubmission['user_agent'] }}</dd></div>
-            </dl>
+            <div class="contact-submissions-page__details-body">
+                <div class="contact-submissions-page__details-summary">
+                    <div class="contact-submissions-page__details-summary-main">
+                        <p class="contact-submissions-page__details-name">{{ $viewingSubmission['name'] }}</p>
+                        <span @class([
+                            'contact-submissions-page__badge',
+                            'contact-submissions-page__badge--' . ($viewingSubmission['enquiry_type_badge_variant'] ?? 'neutral'),
+                        ])>{{ $viewingSubmission['enquiry_type'] }}</span>
+                    </div>
+                    <p class="contact-submissions-page__details-submitted">
+                        <span>Submitted</span>
+                        <time datetime="{{ $viewingSubmission['submitted_at'] }}">{{ $viewingSubmission['submitted_at'] }}</time>
+                    </p>
+                </div>
 
-            <div class="tm-footer">
-                <button type="button" class="tm-btn tm-btn--primary" x-on:click="closeDetailsModal()">Close</button>
+                <section class="contact-submissions-page__details-section" aria-label="Contact information">
+                    <h3 class="contact-submissions-page__details-section-title">Contact</h3>
+                    <dl class="contact-submissions-page__details-grid">
+                        <div class="contact-submissions-page__details-field">
+                            <dt>Email</dt>
+                            <dd><a href="mailto:{{ $viewingSubmission['email'] }}">{{ $viewingSubmission['email'] }}</a></dd>
+                        </div>
+                        <div class="contact-submissions-page__details-field">
+                            <dt>Phone</dt>
+                            <dd>{{ $viewingSubmission['phone'] }}</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="contact-submissions-page__details-section" aria-label="Enquiry">
+                    <h3 class="contact-submissions-page__details-section-title">Enquiry</h3>
+                    <dl class="contact-submissions-page__details-stack">
+                        <div class="contact-submissions-page__details-field">
+                            <dt>Subject</dt>
+                            <dd>{{ $viewingSubmission['subject'] }}</dd>
+                        </div>
+                        <div class="contact-submissions-page__details-field">
+                            <dt>Message</dt>
+                            <dd class="contact-submissions-page__details-message">{{ $viewingSubmission['message'] }}</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="contact-submissions-page__details-section contact-submissions-page__details-section--technical" aria-label="Technical details">
+                    <h3 class="contact-submissions-page__details-section-title contact-submissions-page__details-section-title--technical">Technical details</h3>
+                    <dl class="contact-submissions-page__details-grid contact-submissions-page__details-grid--metadata">
+                        <div class="contact-submissions-page__details-field">
+                            <dt>IP address</dt>
+                            <dd class="contact-submissions-page__details-mono">{{ $viewingSubmission['ip_address'] }}</dd>
+                        </div>
+                        <div class="contact-submissions-page__details-field contact-submissions-page__details-field--full">
+                            <dt>User agent</dt>
+                            <dd class="contact-submissions-page__details-mono">{{ $viewingSubmission['user_agent'] }}</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+
+            <div class="tm-footer contact-submissions-page__details-footer">
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--danger"
+                    wire:click="deleteSubmission"
+                    wire:confirm="Delete this contact submission permanently?"
+                    wire:loading.attr="disabled"
+                    wire:target="deleteSubmission"
+                >Delete submission</button>
+                <div class="contact-submissions-page__details-footer-actions">
+                    <button type="button" class="tm-btn tm-btn--primary" x-on:click="closeDetailsModal()">Close</button>
+                </div>
             </div>
         </div>
     @endif

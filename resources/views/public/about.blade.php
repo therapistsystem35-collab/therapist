@@ -39,7 +39,7 @@
                     </p>
                     <div class="tl-about-actions">
                         <a href="{{ url('/home') }}#how-it-works" class="tl-btn tl-btn--primary">Explore the platform</a>
-                        <a href="{{ url('/contact') }}" class="tl-btn tl-btn--secondary">Contact us</a>
+                        <a href="{{ url('/contact') }}" class="tl-btn tl-btn--secondary">Contact Us</a>
                     </div>
                 </div>
 
@@ -380,8 +380,8 @@
                         </p>
                     </div>
                     <div class="tl-about-actions tl-about-final__actions">
-                        <a href="{{ url('/contact') }}" class="tl-btn tl-btn--primary">Contact us</a>
-                        <a href="{{ url('/home') }}" class="tl-btn tl-btn--secondary">Back to home</a>
+                        <a href="{{ url('/contact') }}" class="tl-btn tl-btn--primary">Contact Us</a>
+                        <a href="{{ url('/home') }}" class="tl-btn tl-btn--secondary">Back to Home</a>
                     </div>
                 </div>
             </div>

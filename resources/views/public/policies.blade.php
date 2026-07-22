@@ -148,6 +148,14 @@
                         </p>
                     </section>
 
+                    <section id="privacy" class="tl-legal-section tl-legal-section--major">
+                        <p class="tl-legal-section__eyebrow">Privacy Policy</p>
+                        <h2>Privacy policy</h2>
+                        <p class="tl-legal-lead">
+                            This section explains what TheraLink collects, who can access it, where it is stored, how long it is kept, and what choices are available to you.
+                        </p>
+                    </section>
+
                     <section id="information-we-collect" class="tl-legal-section">
                         <h2>What data we collect</h2>
                         <p class="tl-legal-lead">
@@ -350,8 +358,8 @@
                     <p>Contact the TheraLink team with questions about privacy, platform use, or your account.</p>
                 </div>
                 <div class="tl-policies-contact__actions">
-                    <a href="{{ url('/contact') }}" class="tl-btn tl-btn--primary">Contact us</a>
-                    <a href="{{ url('/home') }}" class="tl-btn tl-btn--secondary">Back to home</a>
+                    <a href="{{ url('/contact') }}" class="tl-btn tl-btn--primary">Contact Us</a>
+                    <a href="{{ url('/home') }}" class="tl-btn tl-btn--secondary">Back to Home</a>
                 </div>
             </section>
         </div>

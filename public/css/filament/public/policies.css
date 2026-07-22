@@ -6,7 +6,7 @@
     --policy-surface: var(--tl-surface);
     --policy-text: var(--tl-text);
     --policy-secondary: var(--tl-text-secondary);
-    --policy-border: #e5e7eb;
+    --policy-border: color-mix(in srgb, var(--tl-text-secondary) 18%, var(--tl-surface));
     --policy-radius: 12px;
     min-height: 100vh;
     min-height: 100svh;
@@ -79,7 +79,12 @@
     background:
         radial-gradient(circle at 84% 32%, rgba(76, 175, 147, 0.14), transparent 24%),
         radial-gradient(circle at 14% 14%, rgba(32, 127, 191, 0.12), transparent 28%),
-        linear-gradient(145deg, #f8fcfb 0%, var(--tl-pale-green) 50%, var(--tl-pale-blue) 100%);
+        linear-gradient(
+            145deg,
+            color-mix(in srgb, var(--tl-surface) 88%, var(--tl-page-bg)) 0%,
+            var(--tl-pale-green) 50%,
+            var(--tl-pale-blue) 100%
+        );
 }
 
 .tl-policies-hero__inner {
@@ -108,7 +113,7 @@
 .tl-policies-hero__lead {
     max-width: 740px;
     margin: 24px 0 0;
-    color: #536170;
+    color: color-mix(in srgb, var(--policy-secondary) 86%, var(--policy-text));
     font-size: clamp(1rem, 1.4vw, 1.14rem);
     line-height: 1.72;
 }
@@ -138,7 +143,7 @@
     height: 48px;
     border: 4px solid var(--tl-pale-green);
     border-radius: 50%;
-    color: #fff;
+    color: var(--policy-surface);
     background: var(--policy-green);
 }
 
@@ -173,7 +178,7 @@
     height: 44px;
     border-radius: 10px;
     color: var(--policy-blue-dark);
-    background: #fff;
+    background: var(--policy-surface);
 }
 
 .tl-draft-badge,
@@ -185,7 +190,7 @@
     border: 1px solid rgba(32, 127, 191, 0.3);
     border-radius: 999px;
     color: var(--policy-blue-dark);
-    background: #fff;
+    background: var(--policy-surface);
     font-size: 0.8125rem;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -201,7 +206,7 @@
 .tl-draft-notice p:last-child {
     max-width: 900px;
     margin: 0;
-    color: #465362;
+    color: color-mix(in srgb, var(--policy-secondary) 72%, var(--policy-text));
     font-size: 0.96rem;
     line-height: 1.65;
 }
@@ -251,13 +256,14 @@
 }
 
 .tl-policy-marker {
-    padding: 1px 6px;
-    border: 1px dashed rgba(32, 127, 191, 0.45);
+    padding: 1px 5px;
+    border: 1px dashed color-mix(in srgb, var(--policy-secondary) 44%, var(--policy-surface));
     border-radius: 5px;
-    color: var(--policy-blue-dark);
-    background: var(--tl-pale-blue);
-    font-size: 0.8125rem;
-    font-weight: 650;
+    color: color-mix(in srgb, var(--policy-secondary) 92%, var(--policy-text));
+    background: color-mix(in srgb, var(--policy-surface) 70%, var(--tl-page-bg));
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
     white-space: normal;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
@@ -400,7 +406,7 @@
     min-height: 38px;
     padding: 7px 9px;
     border-radius: 8px;
-    color: #536170;
+    color: color-mix(in srgb, var(--policy-secondary) 86%, var(--policy-text));
     font-size: 0.83rem;
     font-weight: 650;
     line-height: 1.35;
@@ -409,7 +415,7 @@
 
 .tl-policy-toc a[aria-current="location"] {
     color: var(--tl-blue-dark);
-    background: #fff;
+    background: var(--policy-surface);
     box-shadow: inset 3px 0 0 var(--policy-blue);
 }
 
@@ -483,7 +489,7 @@
 
 .tl-legal-section p {
     margin: 0 0 18px;
-    color: #465362;
+    color: color-mix(in srgb, var(--policy-secondary) 72%, var(--policy-text));
 }
 
 .tl-legal-section p:last-child {
@@ -491,7 +497,7 @@
 }
 
 .tl-legal-lead {
-    color: #344453 !important;
+    color: color-mix(in srgb, var(--policy-text) 88%, var(--policy-secondary)) !important;
     font-size: clamp(1.06rem, 1.3vw, 1.16rem) !important;
     line-height: 1.72 !important;
 }
@@ -500,7 +506,7 @@
 .tl-legal-section ol {
     margin: 0 0 22px;
     padding-left: 1.25rem;
-    color: #465362;
+    color: color-mix(in srgb, var(--policy-secondary) 72%, var(--policy-text));
 }
 
 .tl-legal-section li + li {
@@ -526,19 +532,19 @@
     gap: 16px;
     margin: 28px 0;
     padding: 22px;
-    border: 1px solid color-mix(in srgb, var(--tl-blue) 22%, white);
+    border: 1px solid color-mix(in srgb, var(--tl-blue) 22%, var(--tl-surface));
     border-radius: var(--policy-radius);
     background: var(--tl-pale-blue);
 }
 
 .tl-callout--green {
-    border-color: color-mix(in srgb, var(--tl-green) 22%, white);
+    border-color: color-mix(in srgb, var(--tl-green) 22%, var(--tl-surface));
     background: var(--tl-pale-green);
 }
 
 .tl-callout--neutral {
     border-color: var(--policy-border);
-    background: #f8fafc;
+    background: color-mix(in srgb, var(--policy-surface) 78%, var(--tl-page-bg));
 }
 
 .tl-callout__icon {
@@ -548,7 +554,7 @@
     height: 38px;
     border-radius: 9px;
     color: var(--policy-blue-dark);
-    background: #fff;
+    background: var(--policy-surface);
 }
 
 .tl-callout--green .tl-callout__icon {
@@ -577,7 +583,7 @@
     overflow-x: auto;
     border: 1px solid var(--policy-border);
     border-radius: 10px;
-    background: #fff;
+    background: var(--policy-surface);
     -webkit-overflow-scrolling: touch;
 }
 
@@ -590,7 +596,7 @@
     width: 100%;
     min-width: 560px;
     border-collapse: collapse;
-    color: #465362;
+    color: color-mix(in srgb, var(--policy-secondary) 72%, var(--policy-text));
     font-size: 0.86rem;
     line-height: 1.52;
 }
@@ -604,7 +610,7 @@
 }
 
 .tl-table-wrap thead th {
-    color: #344453;
+    color: color-mix(in srgb, var(--policy-text) 88%, var(--policy-secondary));
     background: var(--tl-pale-blue);
     font-size: 0.8125rem;
     font-weight: 800;
@@ -620,7 +626,7 @@
 }
 
 .tl-table-wrap tbody tr:nth-child(even) {
-    background: #fbfcfc;
+    background: color-mix(in srgb, var(--policy-surface) 82%, var(--tl-page-bg));
 }
 
 .tl-table-wrap tr:last-child th,
@@ -660,7 +666,7 @@
     grid-template-columns: 160px minmax(0, 1fr);
     gap: 18px;
     padding: 15px 17px;
-    background: #fbfcfc;
+    background: color-mix(in srgb, var(--policy-surface) 82%, var(--tl-page-bg));
 }
 
 .tl-confirmation-list > div + div {
@@ -727,7 +733,7 @@
     margin-top: auto;
     padding-bottom: calc(42px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--policy-border);
-    background: #fff;
+    background: var(--policy-surface);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -739,7 +745,7 @@
 
     .tl-policy-toc a:hover {
         color: var(--policy-blue-dark);
-        background: #fff;
+        background: var(--policy-surface);
     }
 }
 
@@ -804,7 +810,7 @@
         width: 28px;
         height: 28px;
         border-radius: 50%;
-        background: #fff;
+        background: var(--policy-surface);
         font-size: 1.2rem;
         line-height: 1;
     }
@@ -827,8 +833,8 @@
         min-height: 44px;
         padding: 8px 10px;
         border-radius: 8px;
-        color: #536170;
-        background: #fff;
+        color: color-mix(in srgb, var(--policy-secondary) 86%, var(--policy-text));
+        background: var(--policy-surface);
         font-size: 0.82rem;
         font-weight: 650;
         line-height: 1.35;
@@ -1032,15 +1038,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    /*
-     * Patches home.css's un-gated `html { scroll-behavior: smooth }` for this
-     * page only (policies.css loads nowhere else). Remove when the cross-page
-     * task gates it at source in home.css.
-     */
-    html {
-        scroll-behavior: auto;
-    }
-
     .tl-policy-overview-card {
         transition: none;
     }
@@ -1052,7 +1049,7 @@
 
 @media print {
     .tl-policies-page {
-        background: #fff;
+        background: var(--policy-surface);
     }
 
     .tl-policies-page .tl-nav,
@@ -1071,7 +1068,7 @@
     .tl-policies-hero {
         min-height: 0;
         padding: 30px 0;
-        background: #fff;
+        background: var(--policy-surface);
     }
 
     .tl-draft-notice {

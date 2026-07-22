@@ -1,28 +1,28 @@
 :root {
     /* PRD §8.1 public/shared entry palette (matches public/css/login.css tokens). */
     --tl-blue: #207FBF;
-    --tl-blue-dark: #1B6EA5;
-    --tl-blue-deep: #175E8D;
     --tl-green: #4CAF93;
-    --tl-green-dark: #2B7359;
+    --tl-blue-dark: color-mix(in srgb, var(--tl-blue) 84%, var(--tl-text));
+    --tl-blue-deep: color-mix(in srgb, var(--tl-blue) 68%, var(--tl-text));
+    --tl-green-dark: color-mix(in srgb, var(--tl-green) 72%, var(--tl-text));
     --tl-blue-tint: rgba(32, 127, 191, 0.07);
     --tl-green-tint: rgba(76, 175, 147, 0.07);
-    --tl-blue-soft: color-mix(in srgb, var(--tl-blue) 28%, white);
-    --tl-green-soft: color-mix(in srgb, var(--tl-green) 28%, white);
+    --tl-blue-soft: color-mix(in srgb, var(--tl-blue) 18%, var(--tl-surface));
+    --tl-green-soft: color-mix(in srgb, var(--tl-green) 18%, var(--tl-surface));
     --tl-navy: #1F2A37;
-    --tl-ivory: #F6F8F7;
+    --tl-ivory: color-mix(in srgb, var(--tl-surface) 82%, var(--tl-page-bg));
     --tl-surface: #FFFFFF;
-    --tl-pale-blue: #EAF5FA;
-    --tl-pale-green: #EAF7F2;
-    --tl-soft-gray: #D9E2E3;
-    --tl-charcoal: #26363B;
+    --tl-pale-blue: color-mix(in srgb, var(--tl-blue) 10%, var(--tl-surface));
+    --tl-pale-green: color-mix(in srgb, var(--tl-green) 12%, var(--tl-surface));
+    --tl-soft-gray: color-mix(in srgb, var(--tl-text-secondary) 24%, var(--tl-surface));
+    --tl-charcoal: color-mix(in srgb, var(--tl-text) 90%, var(--tl-surface));
     --tl-wood: #B78961;
     --tl-walnut: #8B6548;
     --tl-floor: #D7CCBE;
     --tl-page-bg: #EBF5EE;
     --tl-text: #1F2A37;
     --tl-text-secondary: #6B7280;
-    --tl-input-border: #D1D5DB;
+    --tl-input-border: color-mix(in srgb, var(--tl-text-secondary) 26%, var(--tl-surface));
     --tl-danger: #DC2626;
     --tl-border: rgba(31, 42, 55, 0.1);
     --tl-shadow: 0 28px 80px rgba(31, 42, 55, 0.14);
@@ -38,8 +38,13 @@
 }
 
 html {
-    scroll-behavior: smooth;
     overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
 }
 
 body {
@@ -50,7 +55,12 @@ body {
     background:
         radial-gradient(circle at top left, rgba(32, 127, 191, 0.08), transparent 30%),
         radial-gradient(circle at top right, rgba(76, 175, 147, 0.08), transparent 28%),
-        linear-gradient(180deg, #f8f8f4 0%, #f3f5f2 36%, #eef2ef 100%);
+        linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--tl-surface) 84%, var(--tl-page-bg)) 0%,
+            color-mix(in srgb, var(--tl-surface) 54%, var(--tl-page-bg)) 36%,
+            color-mix(in srgb, var(--tl-page-bg) 88%, var(--tl-surface)) 100%
+        );
     -webkit-font-smoothing: antialiased;
 }
 
@@ -205,6 +215,10 @@ svg.tl-policies-icon--card {
     transform: translateY(-1px);
 }
 
+.tl-btn:active {
+    transform: translateY(0);
+}
+
 .tl-btn--primary {
     color: var(--tl-surface);
     background: var(--tl-blue-dark);
@@ -214,6 +228,11 @@ svg.tl-policies-icon--card {
 .tl-btn--primary:hover {
     background: var(--tl-blue-deep);
     box-shadow: 0 22px 40px rgba(27, 110, 165, 0.32);
+}
+
+.tl-btn--primary:active {
+    background: var(--tl-blue);
+    box-shadow: 0 12px 24px rgba(31, 42, 55, 0.16);
 }
 
 .tl-btn--secondary,
@@ -229,7 +248,34 @@ svg.tl-policies-icon--card {
 .tl-btn--ghost:hover,
 .tl-btn--nav:hover {
     border-color: var(--tl-blue);
-    background: var(--tl-surface);
+    background: color-mix(in srgb, var(--tl-surface) 84%, var(--tl-page-bg));
+}
+
+.tl-btn--secondary:active,
+.tl-btn--ghost:active,
+.tl-btn--nav:active {
+    border-color: var(--tl-blue-dark);
+    background: var(--tl-pale-blue);
+}
+
+.tl-btn:is(:disabled, [aria-disabled="true"]) {
+    transform: none;
+    box-shadow: none;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.tl-btn--primary:is(:disabled, [aria-disabled="true"]) {
+    color: var(--tl-surface);
+    background: color-mix(in srgb, var(--tl-blue) 55%, var(--tl-surface));
+}
+
+.tl-btn--secondary:is(:disabled, [aria-disabled="true"]),
+.tl-btn--ghost:is(:disabled, [aria-disabled="true"]),
+.tl-btn--nav:is(:disabled, [aria-disabled="true"]) {
+    color: color-mix(in srgb, var(--tl-text-secondary) 88%, var(--tl-surface));
+    border-color: color-mix(in srgb, var(--tl-text-secondary) 20%, var(--tl-surface));
+    background: color-mix(in srgb, var(--tl-surface) 72%, var(--tl-page-bg));
 }
 
 /*
@@ -816,10 +862,17 @@ svg.tl-policies-icon--card {
     z-index: 1000; /* above .tl-nav (100) and .tl-skip-link (120) */
     display: grid;
     place-items: center;
-    background: var(--tl-page-bg); /* opaque #EBF5EE — nothing underneath shows through */
+    background: var(--tl-page-bg); /* opaque #EBF5EE during WebGL handoff only */
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 280ms ease, visibility 280ms ease;
+}
+
+.tl-home-loader.is-handoff {
     opacity: 1;
     visibility: visible;
-    transition: opacity 280ms ease, visibility 280ms ease;
+    pointer-events: auto;
 }
 
 .tl-home-loader.is-dismissing {
@@ -961,46 +1014,36 @@ svg.tl-policies-icon--card {
     margin-top: 24px;
 }
 
-/* Semantic equivalents for the CanvasTexture copy. On desktop each destination is visually
-   hidden without removing it from the accessibility tree. Keyboard focus reveals a real card. */
+/* Semantic equivalents for the CanvasTexture copy. Keep them visible so keyboard users do not
+   tab through hidden targets, while staying compact enough to avoid competing with the hero. */
 .tl-cinematic-destinations {
-    position: absolute;
-    inset: 0;
+    position: relative;
     z-index: 12;
-    pointer-events: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    width: min(100% - 40px, 1120px);
+    margin: clamp(-72px, -6vw, -42px) auto 0;
+    padding: 0;
 }
 
 .tl-cinematic-destination {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
+    margin: 0;
+    padding: 18px 20px;
+    overflow: visible;
+    white-space: normal;
+    border: 1px solid rgba(31, 42, 55, 0.16);
+    border-left: 4px solid var(--tl-blue);
+    border-radius: 16px;
+    background:
+        linear-gradient(180deg, color-mix(in srgb, var(--tl-surface) 96%, var(--tl-page-bg)), var(--tl-surface)),
+        linear-gradient(135deg, rgba(32, 127, 191, 0.06), rgba(76, 175, 147, 0.05));
+    box-shadow: var(--tl-shadow-soft);
 }
 
 .tl-cinematic-destination:focus-within {
-    position: fixed;
-    top: calc(var(--tl-nav-height) + 18px);
-    right: 28px;
-    width: min(390px, calc(100vw - 40px));
-    height: auto;
-    margin: 0;
-    padding: 22px 24px;
-    overflow: visible;
-    clip: auto;
-    clip-path: none;
-    white-space: normal;
-    border: 1px solid rgba(31, 42, 55, 0.16);
-    border-left: 5px solid var(--tl-blue);
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.98);
+    border-color: rgba(31, 42, 55, 0.22);
     box-shadow: var(--tl-shadow);
-    pointer-events: auto;
 }
 
 .tl-cinematic-destination:nth-child(2):focus-within {
@@ -1614,31 +1657,19 @@ body.tl-static .tl-webgl-note {
     }
 
     .tl-cinematic-destinations {
-        position: relative;
-        inset: auto;
-        display: flex;
-        flex-direction: column;
-        gap: 7px;
-        width: 100%;
-        max-width: 460px;
-        margin: 0 auto;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        width: min(100% - 28px, 460px);
+        margin-top: 18px;
         padding: 18px 14px;
         background: linear-gradient(180deg, rgba(246, 248, 247, 0.98), rgba(234, 247, 242, 0.72));
-        pointer-events: auto;
+        border-radius: 18px;
     }
 
     .tl-cinematic-destination,
     .tl-cinematic-destination:focus-within {
-        position: relative;
-        inset: auto;
         width: 100%;
-        height: auto;
-        margin: 0;
         padding: 10px 13px;
-        overflow: visible;
-        clip: auto;
-        clip-path: none;
-        white-space: normal;
         border: 1px solid rgba(31, 42, 55, 0.14);
         border-left: 4px solid var(--tl-blue);
         border-radius: 12px;
@@ -1987,57 +2018,6 @@ body.tl-static .tl-webgl-note {
     }
 }
 
-@media (max-width: 767px) {
-    /* The CanvasTexture destinations stay genuine links without adding a duplicate card stack
-       between the completed cinematic and the normal homepage. Fallback mode keeps them visible. */
-    body:not(.tl-static) .tl-cinematic-destinations {
-        position: absolute;
-        inset: 0;
-        display: block;
-        width: auto;
-        max-width: none;
-        margin: 0;
-        padding: 0;
-        background: none;
-        pointer-events: none;
-    }
-
-    body:not(.tl-static) .tl-cinematic-destination {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        margin: -1px;
-        padding: 0;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-        clip-path: inset(50%);
-        white-space: nowrap;
-        border: 0;
-        border-radius: 0;
-        background: none;
-        box-shadow: none;
-    }
-
-    body:not(.tl-static) .tl-cinematic-destination:focus-within {
-        position: fixed;
-        inset: calc(var(--tl-nav-height) + env(safe-area-inset-top) + 12px) 12px auto;
-        width: auto;
-        height: auto;
-        margin: 0;
-        padding: 16px 18px;
-        overflow: visible;
-        clip: auto;
-        clip-path: none;
-        white-space: normal;
-        border: 1px solid rgba(31, 42, 55, 0.16);
-        border-left: 4px solid var(--tl-blue);
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.98);
-        box-shadow: var(--tl-shadow);
-        pointer-events: auto;
-    }
-}
-
 @media (max-width: 380px) {
     .tl-copy-card__actions {
         grid-template-columns: 1fr;
@@ -2068,6 +2048,10 @@ body.tl-static .tl-webgl-note {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
     .tl-nav__menu-icon span,
     .tl-hero__canvas,
     .tl-hero__fallback,

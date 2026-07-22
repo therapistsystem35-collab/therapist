@@ -110,11 +110,16 @@
                                     required
                                     aria-required="true"
                                     autocomplete="name"
-                                    @error('name') aria-invalid="true" aria-describedby="contact-name-error" @enderror
+                                    aria-describedby="contact-name-hint contact-name-error"
+                                    @error('name') aria-invalid="true" @enderror
                                 >
-                                @error('name')
-                                    <p id="contact-name-error" class="tl-contact-field__error">{{ $message }}</p>
-                                @enderror
+                                <p id="contact-name-hint" class="tl-contact-field__hint">Enter the name you would like us to reply to.</p>
+                                <p
+                                    id="contact-name-error"
+                                    class="tl-contact-field__feedback"
+                                    data-field-feedback="name"
+                                    aria-live="polite"
+                                >{{ $errors->first('name') }}</p>
                             </div>
 
                             <div class="tl-contact-field">
@@ -129,11 +134,16 @@
                                     aria-required="true"
                                     autocomplete="email"
                                     inputmode="email"
-                                    @error('email') aria-invalid="true" aria-describedby="contact-email-error" @enderror
+                                    aria-describedby="contact-email-hint contact-email-error"
+                                    @error('email') aria-invalid="true" @enderror
                                 >
-                                @error('email')
-                                    <p id="contact-email-error" class="tl-contact-field__error">{{ $message }}</p>
-                                @enderror
+                                <p id="contact-email-hint" class="tl-contact-field__hint">Use an address where your practice can receive follow-up.</p>
+                                <p
+                                    id="contact-email-error"
+                                    class="tl-contact-field__feedback"
+                                    data-field-feedback="email"
+                                    aria-live="polite"
+                                >{{ $errors->first('email') }}</p>
                             </div>
                         </div>
 
@@ -148,11 +158,16 @@
                                     maxlength="30"
                                     autocomplete="tel"
                                     inputmode="tel"
-                                    @error('phone') aria-invalid="true" aria-describedby="contact-phone-error" @enderror
+                                    aria-describedby="contact-phone-hint contact-phone-error"
+                                    @error('phone') aria-invalid="true" @enderror
                                 >
-                                @error('phone')
-                                    <p id="contact-phone-error" class="tl-contact-field__error">{{ $message }}</p>
-                                @enderror
+                                <p id="contact-phone-hint" class="tl-contact-field__hint">Optional. Include a country code if you expect a call back.</p>
+                                <p
+                                    id="contact-phone-error"
+                                    class="tl-contact-field__feedback"
+                                    data-field-feedback="phone"
+                                    aria-live="polite"
+                                >{{ $errors->first('phone') }}</p>
                             </div>
 
                             <div class="tl-contact-field">
@@ -162,16 +177,21 @@
                                     name="enquiry_type"
                                     required
                                     aria-required="true"
-                                    @error('enquiry_type') aria-invalid="true" aria-describedby="contact-enquiry-type-error" @enderror
+                                    aria-describedby="contact-enquiry-type-hint contact-enquiry-type-error"
+                                    @error('enquiry_type') aria-invalid="true" @enderror
                                 >
                                     <option value="">Choose an enquiry type</option>
                                     @foreach ($enquiryTypes as $value => $label)
                                         <option value="{{ $value }}" @selected(old('enquiry_type', $values['enquiry_type'] ?? '') === $value)>{{ $label }}</option>
                                     @endforeach
                                 </select>
-                                @error('enquiry_type')
-                                    <p id="contact-enquiry-type-error" class="tl-contact-field__error">{{ $message }}</p>
-                                @enderror
+                                <p id="contact-enquiry-type-hint" class="tl-contact-field__hint">Choose the closest match so the right team can reply.</p>
+                                <p
+                                    id="contact-enquiry-type-error"
+                                    class="tl-contact-field__feedback"
+                                    data-field-feedback="enquiry_type"
+                                    aria-live="polite"
+                                >{{ $errors->first('enquiry_type') }}</p>
                             </div>
                         </div>
 
@@ -186,11 +206,16 @@
                                 maxlength="150"
                                 required
                                 aria-required="true"
-                                @error('subject') aria-invalid="true" aria-describedby="contact-subject-error" @enderror
+                                aria-describedby="contact-subject-hint contact-subject-error"
+                                @error('subject') aria-invalid="true" @enderror
                             >
-                            @error('subject')
-                                <p id="contact-subject-error" class="tl-contact-field__error">{{ $message }}</p>
-                            @enderror
+                            <p id="contact-subject-hint" class="tl-contact-field__hint">Keep it short and specific so we can route it quickly.</p>
+                            <p
+                                id="contact-subject-error"
+                                class="tl-contact-field__feedback"
+                                data-field-feedback="subject"
+                                aria-live="polite"
+                            >{{ $errors->first('subject') }}</p>
                         </div>
 
                         <div class="tl-contact-field">
@@ -203,11 +228,16 @@
                                 maxlength="5000"
                                 required
                                 aria-required="true"
-                                @error('message') aria-invalid="true" aria-describedby="contact-message-error contact-privacy-note" @else aria-describedby="contact-privacy-note" @enderror
+                                aria-describedby="contact-message-hint contact-message-error contact-privacy-note"
+                                @error('message') aria-invalid="true" @enderror
                             >{{ old('message', $values['message'] ?? '') }}</textarea>
-                            @error('message')
-                                <p id="contact-message-error" class="tl-contact-field__error">{{ $message }}</p>
-                            @enderror
+                            <p id="contact-message-hint" class="tl-contact-field__hint">Include enough context for a useful reply. Minimum 20 characters.</p>
+                            <p
+                                id="contact-message-error"
+                                class="tl-contact-field__feedback"
+                                data-field-feedback="message"
+                                aria-live="polite"
+                            >{{ $errors->first('message') }}</p>
                         </div>
 
                         <p id="contact-privacy-note" class="tl-contact-privacy-note">

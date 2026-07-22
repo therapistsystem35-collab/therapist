@@ -53,6 +53,17 @@ class ContactSubmissionRepository implements IContactSubmissionRepository
         return ContactSubmission::query()->find($id);
     }
 
+    public function delete(int $id): bool
+    {
+        $submission = $this->find($id);
+
+        if ($submission === null) {
+            return false;
+        }
+
+        return (bool) $submission->delete();
+    }
+
     private function filteredQuery(ContactSubmissionFilterData $filters): Builder
     {
         $query = ContactSubmission::query()

@@ -9,9 +9,9 @@
     --tl-about-muted: var(--tl-text-secondary);
     --tl-about-faint: rgba(31, 42, 55, 0.4);
     --tl-about-border: var(--tl-border);
-    --tl-about-text-soft: #596273;
+    --tl-about-text-soft: color-mix(in srgb, var(--tl-text-secondary) 84%, var(--tl-text));
     --tl-about-bg-faint: color-mix(in srgb, var(--tl-page-bg) 45%, var(--tl-surface));
-    --tl-about-green-on-dark: color-mix(in srgb, var(--tl-green) 18%, white);
+    --tl-about-green-on-dark: color-mix(in srgb, var(--tl-green) 18%, var(--tl-surface));
     --tl-about-pale-blue: var(--tl-pale-blue);
     --tl-about-radius: 12px;
     background: var(--tl-about-surface);
@@ -1049,13 +1049,15 @@
 
 @media (max-width: 380px) {
     .tl-connection-map__node--support span {
-        display: none;
+        display: inline;
+        font-size: 0.66rem;
+        letter-spacing: 0.02em;
     }
 
     .tl-connection-map__node--support {
-        width: 40px;
-        min-width: 40px;
-        padding: 6px;
+        width: auto;
+        min-width: 74px;
+        padding: 6px 7px;
     }
 }
 
@@ -1063,7 +1065,6 @@
     .tl-about-page *,
     .tl-about-page *::before,
     .tl-about-page *::after {
-        scroll-behavior: auto !important;
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;

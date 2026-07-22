@@ -24,4 +24,6 @@ interface IContactSubmissionRepository
     public function listAll(ContactSubmissionFilterData $filters): Collection;
 
     public function find(int $id): ?ContactSubmission;
+
+    public function delete(int $id): bool;
 }

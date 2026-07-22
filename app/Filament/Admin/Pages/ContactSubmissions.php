@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Domains\Contact\Actions\DeleteContactSubmissionAction;
 use App\Domains\Contact\DTOs\ContactSubmissionFilterData;
+use App\Domains\Contact\DTOs\DeleteContactSubmissionDTO;
 use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Livewire\Attributes\Locked;
@@ -56,9 +59,15 @@ final class ContactSubmissions extends Page
 
     private IContactSubmissionAdminService $contactSubmissionService;
 
-    public function boot(IContactSubmissionAdminService $contactSubmissionService): void
+    private DeleteContactSubmissionAction $deleteContactSubmissionAction;
+
+    public function boot(
+        IContactSubmissionAdminService $contactSubmissionService,
+        DeleteContactSubmissionAction $deleteContactSubmissionAction,
+    ): void
     {
         $this->contactSubmissionService = $contactSubmissionService;
+        $this->deleteContactSubmissionAction = $deleteContactSubmissionAction;
     }
 
     public function updatedSearch(string $value): void
@@ -77,6 +86,15 @@ final class ContactSubmissions extends Page
     {
         $this->enquiryType = ContactEnquiryType::tryFrom($value) !== null ? $value : 'all';
         $this->resetPage('contactSubmissionsPage');
+    }
+
+    public function updatedDatePreset(string $value): void
+    {
+        if ($value === 'custom') {
+            return;
+        }
+
+        $this->setDatePreset($value);
     }
 
     public function setDatePreset(string $preset): void
@@ -120,14 +138,58 @@ final class ContactSubmissions extends Page
         $this->resetPage('contactSubmissionsPage');
     }
 
+    public function hasActiveFilters(): bool
+    {
+        return trim($this->search) !== ''
+            || $this->enquiryType !== 'all'
+            || $this->hasActiveDateFilter();
+    }
+
+    public function hasActiveDateFilter(): bool
+    {
+        if ($this->datePreset === 'all') {
+            return false;
+        }
+
+        if ($this->datePreset === 'custom') {
+            return $this->appliedDateFrom !== '' && $this->appliedDateTo !== '';
+        }
+
+        return true;
+    }
+
     public function viewDetails(int $submissionId): void
     {
-        $submission = $this->contactSubmissionService->findPresented($submissionId);
+        $submission = $this->contactSubmissionService->find($submissionId);
 
         abort_if($submission === null, 404);
 
-        $this->viewingSubmission = $submission;
+        $this->authorize('view', $submission);
+
+        $this->viewingSubmission = $this->contactSubmissionService->findPresented($submissionId) ?? [];
         $this->showDetailsModal = true;
+    }
+
+    public function deleteSubmission(): void
+    {
+        $submissionId = (int) ($this->viewingSubmission['id'] ?? 0);
+
+        abort_if($submissionId <= 0, 404);
+
+        $submission = $this->contactSubmissionService->find($submissionId);
+
+        abort_if($submission === null, 404);
+
+        $this->authorize('delete', $submission);
+
+        $this->deleteContactSubmissionAction->execute(new DeleteContactSubmissionDTO($submissionId));
+
+        $this->closeDetails();
+
+        Notification::make()
+            ->title('Contact submission deleted')
+            ->success()
+            ->send();
     }
 
     public function closeDetails(): void

@@ -263,6 +263,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Contact\Models\ContactSubmission::class,
+            \App\Domains\Contact\Policies\ContactSubmissionPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Exercises\Models\Exercise::class,
             \App\Domains\Exercises\Policies\ExercisePolicy::class,
         );

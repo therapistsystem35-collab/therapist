@@ -56,6 +56,7 @@ it('opens a read-only details modal with the full submission data', function ():
     $submission = createContactSubmissionForEnhancements([
         'name' => 'Modal Contact',
         'email' => 'modal.contact@example.com',
+        'phone' => '+961 70 999 888',
         'subject' => 'Modal details subject',
         'message' => $fullMessage,
         'user_agent' => $fullUserAgent,
@@ -63,14 +64,33 @@ it('opens a read-only details modal with the full submission data', function ():
 
     Livewire::test(ContactSubmissions::class)
         ->assertSee('View Details')
+        ->assertSee('Modal Contact')
         ->assertDontSee($fullMessage)
+        ->assertDontSee('modal.contact@example.com')
         ->call('viewDetails', $submission->id)
         ->assertSet('showDetailsModal', true)
         ->assertSee('Modal Contact')
         ->assertSee('modal.contact@example.com')
+        ->assertSee('+961 70 999 888')
         ->assertSee('Modal details subject')
         ->assertSee($fullMessage)
         ->assertSee($fullUserAgent);
+});
+
+it('deletes a contact submission from the details modal', function (): void {
+    $this->actingAs(User::factory()->admin()->create());
+    $submission = createContactSubmissionForEnhancements([
+        'name' => 'Delete Me',
+        'email' => 'delete.me@example.com',
+    ]);
+
+    Livewire::test(ContactSubmissions::class)
+        ->call('viewDetails', $submission->id)
+        ->call('deleteSubmission')
+        ->assertSet('showDetailsModal', false)
+        ->assertDontSee('Delete Me');
+
+    expect(ContactSubmission::query()->whereKey($submission->id)->exists())->toBeFalse();
 });
 
 it('exports the expected unfiltered CSV columns and rows with formula guarding and an audit event', function (): void {

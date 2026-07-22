@@ -15,8 +15,8 @@
     <link rel="stylesheet" href="{{ asset('css/filament/public/home-plans.css') }}">
 </head>
 <body>
-    {{-- Full-viewport loader: first in body so it paints above nav/hero until scene ready. --}}
-    <div class="tl-home-loader" data-home-loader role="status" aria-label="Loading TheraLink">
+    {{-- WebGL handoff loader: dormant until bootstrap injects scene scripts (home-hero-bootstrap.js). --}}
+    <div class="tl-home-loader" data-home-loader role="status" aria-label="Loading TheraLink workspace">
         <span class="tl-home-loader__logo-crop" aria-hidden="true">
             <img
                 class="tl-home-loader__logo-img tl-home-loader__logo-img--silhouette"
@@ -266,25 +266,26 @@
 
     @include('partials.public-footer')
 
-    <script src="{{ asset('js/filament/public/home-loader.js') }}"></script>
-    <script src="{{ asset('js/vendor/three/0.158.0/three.min.js') }}"></script>
-    {{-- Import map so the ESM post-processing addons resolve "three" to the single UMD instance above. --}}
-    <script type="importmap" nonce="{{ $cspNonce }}">
-    {
-        "imports": {
-            "three": "{{ asset('js/vendor/three/0.158.0/three-shim.js') }}"
-        }
-    }
+    {{-- Hero scene/vendor scripts are injected after first paint by home-hero-bootstrap.js (ordered chain). --}}
+    <script nonce="{{ $cspNonce }}">
+        window.__theralinkHome = {
+            nonce: @js($cspNonce),
+            urls: {
+                three: @js(asset('js/vendor/three/0.158.0/three.min.js')),
+                threeShim: @js(asset('js/vendor/three/0.158.0/three-shim.js')),
+                gsap: @js(asset('js/vendor/gsap/3.12.5/gsap.min.js')),
+                scrollTrigger: @js(asset('js/vendor/gsap/3.12.5/ScrollTrigger.min.js')),
+                config: @js(asset('js/filament/public/home-workspace-config.js')),
+                scene: @js(asset('js/filament/public/home-workspace-scene.js')),
+                workspace: @js(asset('js/filament/public/home-workspace.js')),
+                post: @js(asset('js/filament/public/home-workspace-post.js')),
+                reveal: @js(asset('js/filament/public/home-reveal.js'))
+            }
+        };
     </script>
-    {{-- Desktop/high-tier post-processing passes (EffectComposer, SAO, selective bloom); loaded after first paint. --}}
-    <script type="module" nonce="{{ $cspNonce }}" src="{{ asset('js/filament/public/home-workspace-post.js') }}"></script>
-    <script src="{{ asset('js/vendor/gsap/3.12.5/gsap.min.js') }}"></script>
-    <script src="{{ asset('js/vendor/gsap/3.12.5/ScrollTrigger.min.js') }}"></script>
-    <script src="{{ asset('js/filament/public/home-workspace-config.js') }}"></script>
-    <script src="{{ asset('js/filament/public/home-workspace-scene.js') }}"></script>
-    <script src="{{ asset('js/filament/public/home-workspace.js') }}"></script>
-    <script src="{{ asset('js/filament/public/home-reveal.js') }}"></script>
-    <script src="{{ asset('js/filament/public/home-plans.js') }}"></script>
-    <script src="{{ asset('js/filament/public/home-interactions.js') }}"></script>
+    <script defer src="{{ asset('js/filament/public/home-loader.js') }}"></script>
+    <script defer nonce="{{ $cspNonce }}" src="{{ asset('js/filament/public/home-hero-bootstrap.js') }}"></script>
+    <script defer src="{{ asset('js/filament/public/home-plans.js') }}"></script>
+    <script defer src="{{ asset('js/filament/public/home-interactions.js') }}"></script>
 </body>
 </html>

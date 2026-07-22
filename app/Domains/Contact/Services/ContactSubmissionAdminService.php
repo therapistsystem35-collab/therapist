@@ -65,6 +65,11 @@ final class ContactSubmissionAdminService implements IContactSubmissionAdminServ
         return $submission !== null ? ContactSubmissionRowPresenter::present($submission) : null;
     }
 
+    public function find(int $id): ?ContactSubmission
+    {
+        return $this->repository->find($id);
+    }
+
     /** @return array{0: ?CarbonImmutable, 1: ?CarbonImmutable} */
     private function resolveDateRange(string $preset, string $dateFrom, string $dateTo): array
     {

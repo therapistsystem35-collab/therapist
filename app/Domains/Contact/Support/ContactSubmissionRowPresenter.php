@@ -24,14 +24,15 @@ final class ContactSubmissionRowPresenter
         $submittedAt = $submission->submitted_at ?? $submission->created_at;
         $enquiryType = $submission->enquiry_type;
 
+        $resolvedEnquiryType = $enquiryType instanceof ContactEnquiryType ? $enquiryType : null;
+
         return [
             'id' => (int) $submission->getKey(),
             'name' => (string) $submission->name,
             'email' => (string) $submission->email,
             'phone' => filled($submission->phone) ? (string) $submission->phone : '—',
-            'enquiry_type' => $enquiryType instanceof ContactEnquiryType
-                ? $enquiryType->label()
-                : '—',
+            'enquiry_type' => $resolvedEnquiryType?->label() ?? '—',
+            'enquiry_type_badge_variant' => ContactEnquiryTypeBadgeVariant::for($resolvedEnquiryType),
             'subject' => (string) $submission->subject,
             'message' => $message,
             'message_preview' => Str::limit($message, self::MESSAGE_PREVIEW_LENGTH),

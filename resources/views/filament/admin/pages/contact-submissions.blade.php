@@ -1,6 +1,6 @@
 <x-filament::page>
     @push('styles')
-        <link href="{{ asset('css/filament/Admin/Pages/contact-submissions.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Admin/Pages/contact-submissions.css') }}?v={{ @filemtime(public_path('css/filament/Admin/Pages/contact-submissions.css')) }}" rel="stylesheet">
     @endpush
 
     <div
@@ -28,7 +28,7 @@
 
         <section class="contact-submissions-page__panel" aria-label="Contact submissions">
             <div class="contact-submissions-page__toolbar" role="search" aria-label="Contact submission filters">
-                <div class="contact-submissions-page__search-field">
+                <div class="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--search">
                     <label for="contact-submissions-search">Search submissions</label>
                     <input
                         id="contact-submissions-search"
@@ -38,7 +38,7 @@
                     >
                 </div>
 
-                <div class="contact-submissions-page__filter-field">
+                <div class="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--filter">
                     <label for="contact-submissions-enquiry-type">Enquiry type</label>
                     <select id="contact-submissions-enquiry-type" wire:model.live="enquiryType">
                         <option value="all">All enquiry types</option>
@@ -48,47 +48,48 @@
                     </select>
                 </div>
 
-                <div class="contact-submissions-page__date-presets" role="group" aria-label="Submitted date">
-                    <span>Submitted</span>
-                    @foreach (['all' => 'All time', 'last_7' => 'Last 7 days', 'last_30' => 'Last 30 days', 'last_90' => 'Last 90 days'] as $value => $label)
-                        <button
-                            type="button"
-                            class="{{ $datePreset === $value ? 'is-active' : '' }}"
-                            wire:click="setDatePreset('{{ $value }}')"
-                            wire:loading.attr="disabled"
-                            wire:target="setDatePreset, applyFilters, clearDateRange"
-                        >{{ $label }}</button>
-                    @endforeach
+                <div class="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--filter">
+                    <label for="contact-submissions-date-preset">Submitted</label>
+                    <select id="contact-submissions-date-preset" wire:model.live="datePreset">
+                        <option value="all">All time</option>
+                        <option value="last_7">Last 7 days</option>
+                        <option value="last_30">Last 30 days</option>
+                        <option value="last_90">Last 90 days</option>
+                        <option value="custom">Custom range</option>
+                    </select>
                 </div>
 
-                <div class="contact-submissions-page__custom-range">
-                    <label for="contact-submissions-date-from">Custom range</label>
-                    <div>
-                        <input id="contact-submissions-date-from" type="date" wire:model.live="dateFrom" aria-label="From date">
-                        <span aria-hidden="true">to</span>
-                        <input id="contact-submissions-date-to" type="date" wire:model.live="dateTo" aria-label="To date">
-                        <button
-                            type="button"
-                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
-                            wire:click="applyFilters"
-                            @disabled(! $this->canApplyCustomDateRange())
-                            wire:loading.attr="disabled"
-                            wire:target="applyFilters"
-                        >Apply</button>
-                        @if ($datePreset === 'custom')
+                @if ($datePreset === 'custom')
+                    <div class="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--range">
+                        <label for="contact-submissions-date-from">Custom range</label>
+                        <div class="contact-submissions-page__range-controls">
+                            <input id="contact-submissions-date-from" type="date" wire:model.live="dateFrom" aria-label="From date">
+                            <span class="contact-submissions-page__range-separator" aria-hidden="true">to</span>
+                            <input id="contact-submissions-date-to" type="date" wire:model.live="dateTo" aria-label="To date">
+                            <button
+                                type="button"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--section-edit contact-submissions-page__apply-btn"
+                                wire:click="applyFilters"
+                                @disabled(! $this->canApplyCustomDateRange())
+                                wire:loading.attr="disabled"
+                                wire:target="applyFilters"
+                            >Apply</button>
                             <button type="button" class="contact-submissions-page__clear-range" wire:click="clearDateRange">Clear dates</button>
-                        @endif
+                        </div>
                     </div>
-                </div>
+                @endif
 
-                @if ($search !== '' || $enquiryType !== 'all' || $datePreset !== 'all')
-                    <button
-                        type="button"
-                        class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
-                        wire:click="clearFilters"
-                    >
-                        <span class="pcd-btn__label">Clear filters</span>
-                    </button>
+                @if ($this->hasActiveFilters())
+                    <div class="contact-submissions-page__toolbar-group contact-submissions-page__toolbar-group--actions">
+                        <span class="contact-submissions-page__toolbar-spacer" aria-hidden="true">&nbsp;</span>
+                        <button
+                            type="button"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit contact-submissions-page__clear-filters-btn"
+                            wire:click="clearFilters"
+                        >
+                            <span class="pcd-btn__label">Clear filters</span>
+                        </button>
+                    </div>
                 @endif
             </div>
 
@@ -98,7 +99,7 @@
                 @if ($search !== '')
                     matching “{{ $search }}”
                 @endif
-                @if ($enquiryType !== 'all' || $datePreset !== 'all')
+                @if ($enquiryType !== 'all' || $this->hasActiveDateFilter())
                     with active filters
                 @endif
             </p>
@@ -107,7 +108,7 @@
                 <div class="contact-submissions-page__empty">
                     <x-filament::icon icon="heroicon-o-inbox" aria-hidden="true" />
                     <p class="contact-submissions-page__empty-title">
-                        {{ ($search !== '' || $enquiryType !== 'all' || $datePreset !== 'all') ? 'No submissions match your filters.' : 'No contact submissions yet.' }}
+                        {{ $this->hasActiveFilters() ? 'No submissions match your filters.' : 'No contact submissions yet.' }}
                     </p>
                     <p>New public contact enquiries will appear here.</p>
                 </div>
@@ -119,35 +120,25 @@
                                 <th>Contact</th>
                                 <th>Enquiry</th>
                                 <th>Subject</th>
-                                <th>Message</th>
-                                <th>Request metadata</th>
-                                <th>Submitted</th>
                                 <th><span class="sr-only">Actions</span></th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($submissions as $submission)
                                 <tr wire:key="contact-submission-{{ $submission['id'] }}">
-                                    <td>
-                                        <strong>{{ $submission['name'] }}</strong>
-                                        <a href="mailto:{{ $submission['email'] }}">{{ $submission['email'] }}</a>
-                                        <span>{{ $submission['phone'] }}</span>
+                                    <td data-label="Contact">
+                                        <strong class="contact-submissions-page__contact-name">{{ $submission['name'] }}</strong>
                                     </td>
-                                    <td>
-                                        <span class="contact-submissions-page__badge">{{ $submission['enquiry_type'] }}</span>
+                                    <td data-label="Enquiry">
+                                        <span @class([
+                                            'contact-submissions-page__badge',
+                                            'contact-submissions-page__badge--' . $submission['enquiry_type_badge_variant'],
+                                        ])>{{ $submission['enquiry_type'] }}</span>
                                     </td>
-                                    <td>{{ $submission['subject'] }}</td>
-                                    <td class="contact-submissions-page__message-cell">
-                                        <p>{{ $submission['message_preview'] }}</p>
+                                    <td data-label="Subject">
+                                        <span class="contact-submissions-page__subject">{{ $submission['subject'] }}</span>
                                     </td>
-                                    <td class="contact-submissions-page__metadata">
-                                        <span><strong>IP:</strong> {{ $submission['ip_address'] }}</span>
-                                        <span
-                                            @if ($submission['user_agent_is_truncated']) title="{{ $submission['user_agent'] }}" @endif
-                                        ><strong>User agent:</strong> {{ $submission['user_agent_preview'] }}</span>
-                                    </td>
-                                    <td class="contact-submissions-page__submitted">{{ $submission['submitted_at'] }}</td>
-                                    <td class="contact-submissions-page__actions">
+                                    <td class="contact-submissions-page__actions" data-label="Actions">
                                         <button
                                             type="button"
                                             class="contact-submissions-page__view-button"

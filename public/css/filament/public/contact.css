@@ -71,7 +71,7 @@ body.tl-contact-page {
 .tl-contact-hero__copy {
     max-width: 680px;
     margin: 20px auto 0;
-    color: #4B5563;
+    color: color-mix(in srgb, var(--tl-text-secondary) 84%, var(--tl-text));
     font-size: clamp(1rem, 1.4vw, 1.125rem);
     line-height: 1.7;
 }
@@ -204,12 +204,44 @@ body.tl-contact-page {
     line-height: 1.45;
 }
 
+.tl-contact-field__hint,
+.tl-contact-field__feedback {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.45;
+}
+
+.tl-contact-field__hint {
+    color: var(--tl-text-secondary);
+}
+
+.tl-contact-field__feedback {
+    min-height: 1.45em;
+    color: var(--tl-contact-error);
+    font-weight: 650;
+}
+
+.tl-contact-field__feedback:empty {
+    min-height: 0;
+}
+
+.tl-contact-field[data-field-state="valid"] .tl-contact-field__feedback {
+    color: var(--tl-green-dark);
+}
+
+.tl-contact-field[data-field-state="valid"] input,
+.tl-contact-field[data-field-state="valid"] select,
+.tl-contact-field[data-field-state="valid"] textarea {
+    border-color: color-mix(in srgb, var(--tl-green) 52%, var(--tl-surface));
+    box-shadow: inset 4px 0 0 color-mix(in srgb, var(--tl-green) 78%, var(--tl-text));
+}
+
 .tl-contact-privacy-note {
     margin: -2px 0 0;
     padding: 14px 16px;
     border-left: 4px solid var(--tl-green);
     border-radius: 8px 12px 12px 8px;
-    color: #4B5563;
+    color: color-mix(in srgb, var(--tl-text-secondary) 84%, var(--tl-text));
     background: var(--tl-page-bg);
     font-size: 0.88rem;
     line-height: 1.6;
@@ -229,10 +261,8 @@ body.tl-contact-page {
     box-shadow: 0 12px 24px rgba(32, 127, 191, 0.2);
 }
 
-.tl-contact-submit:disabled {
-    opacity: 0.68;
+.tl-contact-submit[aria-disabled="true"] {
     cursor: wait;
-    transform: none;
 }
 
 .tl-contact-submit__spinner {
@@ -369,7 +399,7 @@ body.tl-contact-page {
     border: 1px solid rgba(32, 127, 191, 0.16);
     border-radius: 12px;
     color: var(--tl-blue);
-    background: var(--tl-pale-blue);
+    background: color-mix(in srgb, var(--tl-blue) 12%, var(--tl-surface));
 }
 
 .tl-contact-info-block__icon .tl-contact-icon {
@@ -464,6 +494,6 @@ body.tl-contact-page {
 
     .tl-contact-submit__spinner-dot {
         display: block;
-        animation: tl-contact-pulse 1.8s ease-in-out infinite;
+        animation: none;
     }
 }
