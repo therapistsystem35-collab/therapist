@@ -1,6 +1,6 @@
 @php
     use App\Filament\Admin\Pages\Billing;
-    use App\Filament\Admin\Pages\LogsAccess;
+    use App\Filament\Admin\Navigation\LogsAccess;
     use App\Filament\Admin\Pages\SystemSettings;
     use App\Filament\Admin\Pages\Therapist\Therapists;
 @endphp

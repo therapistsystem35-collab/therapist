@@ -101,6 +101,9 @@
 > `patient_id` nullable (Jun 16) — walk-in / guest bookings store a display name in
 > `guest_patient_name` (`varchar(150)`, nullable) instead of linking a patient row. When
 > `patient_id` is set, FK uses `nullOnDelete()`.
+>
+> Reminder state (Jul 22): `reminder_job_id` (nullable string UUID — valid delayed-job token),
+> `reminder_sent_at` (nullable timestamp — sticky send marker). Walk-ins never armed.
 
 ### Finance Domain
 | Model | Path |
@@ -223,6 +226,11 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 | File | Purpose |
 |---|---|
 | `2026_07_14_000001_drop_system_errors_table.php` | Drop legacy `system_errors` table — ops errors now in LogBull only |
+
+### Jul 22 — Appointment reminders
+| File | Purpose |
+|---|---|
+| `2026_07_22_000001_add_reminder_state_to_appointment_schedules_table.php` | `reminder_job_id`, `reminder_sent_at` on `appointment_schedules` |
 
 > **`account_activation_tokens` schema:** `user_id` FK → `users`, `token_hash` (unique, SHA-256), `expires_at`, `consumed_at` nullable, index on `(user_id, consumed_at)`.
 

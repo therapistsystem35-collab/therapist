@@ -51,6 +51,7 @@ class AppointmentSchedule extends Model
             'type'           => AppointmentType::class,
             'date'           => 'date',
             'duration'       => 'integer',
+            'reminder_sent_at' => 'datetime',
         ];
     }
 

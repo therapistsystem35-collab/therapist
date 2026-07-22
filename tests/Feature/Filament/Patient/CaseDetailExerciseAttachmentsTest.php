@@ -138,6 +138,53 @@ it('renders a view-exercises control for each session and shows that session exe
         ->assertSeeHtml('viewingSessionId === '.(int) $sessionB->id);
 });
 
+it('renders an encrypted session report eye-icon link that resolves for the owner and is forbidden for another patient', function (): void {
+    ['user' => $therapistUser, 'profile' => $profile] = caseDetailAttachmentsTherapist();
+    ['user' => $ownerUser, 'patient' => $ownerPatient] = caseDetailAttachmentsPatient($profile);
+    ['user' => $otherUser] = caseDetailAttachmentsPatient($profile);
+
+    $case = Injury::factory()->forPatient($ownerPatient)->create([
+        'title' => 'Session Report Case',
+    ]);
+
+    $session = WorkoutSession::query()->create([
+        'injury_id' => $case->id,
+        'therapist_id' => $therapistUser->id,
+        'session_date' => '2026-07-01',
+    ]);
+
+    $this->actingAs($ownerUser);
+
+    $component = Livewire::test(CaseDetail::class, [
+        'encryptedInjuryId' => EncryptedId::encode($case->id),
+    ])
+        ->assertSuccessful()
+        ->assertSeeHtml('View session report')
+        ->assertSeeHtml('/patient-dashboard/view/session/');
+
+    preg_match(
+        '#href="([^"]+/patient-dashboard/view/session/[^"]+)"[^>]*title="View session report"#',
+        $component->html(),
+        $matches,
+    );
+
+    expect($matches[1] ?? null)->not->toBeNull();
+
+    $viewHref = html_entity_decode($matches[1]);
+
+    expect(EncryptedId::decode(basename(parse_url($viewHref, PHP_URL_PATH) ?: '')))
+        ->toBe((int) $session->id);
+
+    $this->get($viewHref)
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+
+    $this->actingAs($otherUser);
+
+    $this->get($viewHref)
+        ->assertForbidden();
+});
+
 it('rejects case detail access for another patients injury', function (): void {
     ['profile' => $profile] = caseDetailAttachmentsTherapist();
     ['patient' => $ownerPatient] = caseDetailAttachmentsPatient($profile);

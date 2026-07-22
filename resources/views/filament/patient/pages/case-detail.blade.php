@@ -139,7 +139,7 @@
                                     <td class="cd-cell-action">
                                         <div class="cd-action-group">
                                             <a
-                                                href="{{ route('filament.patient.report.session.view', $session->id) }}"
+                                                href="{{ route('filament.patient.report.session.view', \App\Core\Support\EncryptedId::encode((int) $session->id)) }}"
                                                 target="_blank"
                                                 class="cd-download-icon-btn"
                                                 title="View session report"
@@ -216,36 +216,75 @@
 
                                 <dl class="cd-exercise-meta">
                                     @if ($sessionExercise->sets !== null)
-                                        <div>
-                                            <dt>Sets</dt>
-                                            <dd>{{ $sessionExercise->sets }}</dd>
+                                        <div class="cd-stat-chip">
+                                            <dt class="cd-visually-hidden">Sets</dt>
+                                            <dd>
+                                                <span class="cd-stat-chip__icon" aria-hidden="true">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="m5 7 7-3 7 3-7 3-7-3Z"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="m5 12 7 3 7-3M5 17l7 3 7-3"/>
+                                                    </svg>
+                                                </span>
+                                                <span class="cd-stat-chip__value">{{ $sessionExercise->sets }}</span>
+                                                <span class="cd-stat-chip__unit">sets</span>
+                                            </dd>
                                         </div>
                                     @endif
                                     @if ($sessionExercise->reps !== null)
-                                        <div>
-                                            <dt>Reps</dt>
-                                            <dd>{{ $sessionExercise->reps }}</dd>
+                                        <div class="cd-stat-chip">
+                                            <dt class="cd-visually-hidden">Repetitions</dt>
+                                            <dd>
+                                                <span class="cd-stat-chip__icon" aria-hidden="true">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 7H7a4 4 0 0 0-4 4"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="m14 4 3 3-3 3M7 17h10a4 4 0 0 0 4-4"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="m10 20-3-3 3-3"/>
+                                                    </svg>
+                                                </span>
+                                                <span class="cd-stat-chip__value">{{ $sessionExercise->reps }}</span>
+                                                <span class="cd-stat-chip__unit">reps</span>
+                                            </dd>
                                         </div>
                                     @endif
                                     @if ($sessionExercise->duration_seconds !== null)
-                                        <div>
-                                            <dt>Duration</dt>
-                                            <dd>{{ $sessionExercise->duration_seconds }} sec</dd>
+                                        <div class="cd-stat-chip">
+                                            <dt class="cd-visually-hidden">Duration</dt>
+                                            <dd>
+                                                <span class="cd-stat-chip__icon" aria-hidden="true">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                        <circle cx="12" cy="13" r="7"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v3l2 2M9 3h6"/>
+                                                    </svg>
+                                                </span>
+                                                <span class="cd-stat-chip__value">{{ $sessionExercise->duration_seconds }}</span>
+                                                <span class="cd-stat-chip__unit">sec</span>
+                                            </dd>
                                         </div>
                                     @endif
                                     @if ($sessionExercise->weight !== null)
-                                        <div>
-                                            <dt>Weight</dt>
-                                            <dd>{{ rtrim(rtrim(number_format((float) $sessionExercise->weight, 1, '.', ''), '0'), '.') }}</dd>
-                                        </div>
-                                    @endif
-                                    @if (filled($sessionExercise->eequipment))
-                                        <div>
-                                            <dt>Equipment</dt>
-                                            <dd>{{ $sessionExercise->eequipment }}</dd>
+                                        <div class="cd-stat-chip">
+                                            <dt class="cd-visually-hidden">Weight</dt>
+                                            <dd>
+                                                <span class="cd-stat-chip__icon" aria-hidden="true">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9v6M3.5 10.5v3M18 9v6m2.5-4.5v3M6 12h12"/>
+                                                    </svg>
+                                                </span>
+                                                <span class="cd-stat-chip__value">{{ rtrim(rtrim(number_format((float) $sessionExercise->weight, 1, '.', ''), '0'), '.') }}</span>
+                                                <span class="cd-stat-chip__unit">kg</span>
+                                            </dd>
                                         </div>
                                     @endif
                                 </dl>
+
+                                @if (filled($sessionExercise->eequipment))
+                                    <p class="cd-exercise-equipment">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8h16M6 8v8m12-8v8M4 16h16"/>
+                                        </svg>
+                                        <span>{{ $sessionExercise->eequipment }}</span>
+                                    </p>
+                                @endif
 
                                 @if (filled($sessionExercise->notes))
                                     <p class="cd-exercise-notes">{{ $sessionExercise->notes }}</p>
@@ -263,6 +302,10 @@
                                                         rel="noopener noreferrer"
                                                         class="cd-attachment-link cd-attachment-link--video"
                                                     >
+                                                        <svg class="cd-attachment-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                            <circle cx="12" cy="12" r="9"/>
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="m10 8 6 4-6 4V8Z"/>
+                                                        </svg>
                                                         Watch video
                                                     </a>
                                                 </li>
@@ -281,6 +324,18 @@
                                                         class="cd-attachment-link {{ $isImage ? 'cd-attachment-link--image' : 'cd-attachment-link--file' }}"
                                                         x-on:click="openSignedDocument({{ (int) $document->id }}, {{ $isImage ? 'false' : 'true' }})"
                                                     >
+                                                        @if ($isImage)
+                                                            <svg class="cd-attachment-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                                                                <circle cx="9" cy="10" r="2"/>
+                                                                <path stroke-linecap="round" stroke-linejoin="round" d="m5 18 5-5 3 3 2-2 4 4"/>
+                                                            </svg>
+                                                        @else
+                                                            <svg class="cd-attachment-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 3h8l4 4v14H6V3Z"/>
+                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M14 3v5h5M9 13h6M9 17h6"/>
+                                                            </svg>
+                                                        @endif
                                                         {{ $label }}
                                                     </button>
                                                 </li>

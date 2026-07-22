@@ -443,6 +443,42 @@ body::after {
     padding-top: 0.25rem;
 }
 
+.turnstile-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    min-height: 78px;
+    padding: 0.75rem 0 0.5rem;
+}
+
+.turnstile-loading[hidden] {
+    display: none;
+}
+
+.turnstile-loading__spinner {
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 2.5px solid var(--color-primary-soft);
+    border-top-color: var(--color-primary);
+    border-radius: 50%;
+    animation: turnstile-spinner 0.75s linear infinite;
+}
+
+.turnstile-loading__text {
+    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+    text-align: center;
+    line-height: 1.4;
+}
+
+@keyframes turnstile-spinner {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 .turnstile-status-text {
     display: block;
     min-height: 0;
@@ -636,6 +672,12 @@ body::after {
     /* Still swap to the full-width static line on submit — no sweep motion */
     .login-button.is-loading .login-button__pulse--wide .login-button__pulse-path {
         opacity: 1 !important;
+    }
+
+    .turnstile-loading__spinner {
+        animation: none;
+        border-top-color: var(--color-primary);
+        opacity: 0.85;
     }
 }
 

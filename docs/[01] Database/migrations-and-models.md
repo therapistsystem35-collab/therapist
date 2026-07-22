@@ -217,6 +217,12 @@ Widen/text columns for encrypted medical fields on:
 | `2026_05_29_000001_add_followup_fields_to_appointment_schedules_table.php` | Add follow-up fields (later removed) |
 | `2026_05_29_000002_drop_followup_fields_from_appointment_schedules_table.php` | Drop follow-up fields |
 
+### Appointments — reminder state (`2026_07_22`)
+
+| File | Purpose |
+|------|---------|
+| `2026_07_22_000001_add_reminder_state_to_appointment_schedules_table.php` | `reminder_job_id` (nullable UUID token), `reminder_sent_at` (nullable timestamp) |
+
 ### Patient intake & assessments (`2026_06_02`)
 
 | File | Purpose |
@@ -236,7 +242,7 @@ Widen/text columns for encrypted medical fields on:
 2. **Primary therapist link** — `patients.therapist_id` references `therapist_profiles`. `patient_therapist_visits` remains for legacy/multi-therapist flows without an Eloquent model.
 3. **Encryption** — Sensitive patient/injury/history columns use Laravel `encrypted` casts; paired with `2026_05_16_*` migrations that widen column types.
 4. **Singular table names** — Several tables use singular names (`patient_document`, `exercise`, `session_exercise`, `previous_rehabilation`, `injury_psychological`, `medical_history`). Models set `$table` where the name differs from Laravel convention.
-5. **Appointments** — `appointment_schedules.therapist_id` now references `therapist_profiles.id` (not `users.id`). Scheduling uses `date`, `time`, and `duration` instead of `start_time` / `end_time` from the original create migration.
+5. **Appointments** — `appointment_schedules.therapist_id` now references `therapist_profiles.id` (not `users.id`). Scheduling uses `date`, `time`, and `duration` instead of `start_time` / `end_time` from the original create migration. Reminder delivery state: `reminder_job_id` + `reminder_sent_at` (Jul 2026).
 6. **System errors** — Uncaught exceptions are persisted to `system_errors` via the global handler in `bootstrap/app.php` (see workspace architecture rules).
 
 ---

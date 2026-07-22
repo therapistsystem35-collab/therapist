@@ -1,5 +1,9 @@
 # Task: WhatsApp Appointment Reminder (24h Before) — Phase 1 Recon
 
+> **Historical — superseded Jul 22, 2026.** This doc proposed a scan + console-command approach.
+> The shipped implementation follows `appointment-reminder-design.md` (per-appointment delayed job).
+> Current reference: `docs/[04] Main/TheraLink-Project-Flows.md` §6 and §13.
+
 **Date:** 2026-07-21  
 **Mode:** Phase 1 read-only — no application files edited for this feature.  
 **Status:** STOP GATE — awaiting explicit go-ahead before Phase 2 implementation.

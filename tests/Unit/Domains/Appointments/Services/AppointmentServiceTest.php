@@ -7,6 +7,7 @@ use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
+use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
@@ -111,7 +112,10 @@ function svcUpdateData(int $appointmentId, ?int $injuryId = null): UpdateAppoint
 // ─────────────────────────────────────────────────────────────────────────────
 
 beforeEach(function () {
-    $this->service = new AppointmentService(new AppointmentRepository());
+    $reminderService = Mockery::mock(IAppointmentReminderService::class);
+    $reminderService->shouldIgnoreMissing();
+
+    $this->service = new AppointmentService(new AppointmentRepository(), $reminderService);
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -303,6 +307,8 @@ describe('update', function () {
     });
 
     it('does not change status on update', function () {
+        Carbon::setTestNow(Carbon::create(2026, 6, 15, 10, 0, 0));
+
         [$therapist] = svcMakeTherapist();
         $patient     = svcMakePatient($therapist);
         $appt        = svcMakeAppt($therapist, $patient, [
@@ -312,6 +318,8 @@ describe('update', function () {
         $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
 
         expect($updated->status)->toBe(AppointmentStatus::Scheduled);
+
+        Carbon::setTestNow();
     });
 });
 

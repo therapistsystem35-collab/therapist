@@ -252,16 +252,19 @@ A full calendar-based scheduling system with three views:
 
 #### 4.2.2 Automation
 
-- Automated SMS/email reminder sent to patient 24 hours before appointment (Phase 2, when patients have accounts).
+- Automated WhatsApp reminder sent to patient (or guardian) 24 hours before appointment — ✅
+  wired (Jul 2026): per-appointment delayed job, walk-ins excluded, mandatory, no therapist toggle.
+  Email/SMS and in-app patient notification for reminders remain Phase 2.
 - Appointment status automatically updates to "No-show" if not marked as completed after the scheduled time.
 - Cancelled appointment triggers notification log entry.
 
-**Implementation status (Jun 16, 2026):** ✅ Complete at `/physio-dashboard/appointments`.
+**Implementation status (Jun 16, 2026; reminder Jul 22, 2026):** ✅ Complete at `/physio-dashboard/appointments`.
 Domain: `App/Domains/Appointments/`. Three calendar views (month/week/day); booking from calendar,
 patient profile, or month cell. **Guest / walk-in patients** — book by typed name without a
 patient profile (`guest_patient_name`, nullable `patient_id`). Booking modal: type-ahead patient
 search, hour/minute + **AM/PM** time, duration **1–480 minutes**. Status management, detail
-modal, Day/Week PDF export, cached stat cards. See `TheraLink-Project-Flows.md` §6.
+modal, Day/Week PDF export, cached stat cards. **WhatsApp 24h reminder** for linked
+patients/guardians (Jul 2026). See `TheraLink-Project-Flows.md` §6.
 
 ### 4.3 Exercises
 
@@ -458,7 +461,8 @@ Manage the therapist's own TheraLink subscription:
 **Implementation status (Jun 2026):** ✅ In-app notification inbox at `/physio-dashboard/notifications` (shared `BaseNotificationsPage` with Admin and Patient panels). System alerts for storage thresholds, subscription expiry, and account status are delivered in-app — not email/SMS.
 
 - New appointment booked or cancelled (Phase 2: by patient) — ⏳ not started.
-- Appointment reminder (day before) — ⏳ Phase 2.
+- Appointment reminder (day before) — ✅ WhatsApp to patient/guardian (`SendAppointmentReminderJob`, §6);
+  email/SMS/in-app patient reminder — ⏳ Phase 2.
 - Subscription expiry warning (7 days and 1 day before) — ✅ in-app (`subscription_expiry_7d`, `subscription_expiry_1d`).
 - Storage limit warning (80% and 95% usage) — ✅ in-app (`storage_80`, `storage_95`, `storage_full`).
 - Patient inactivity alert (no session in X days, configurable) — ⏳ not started.
@@ -677,7 +681,7 @@ Token flow: hashed in `account_activation_tokens`, plain token only in WhatsApp 
 
 | Automation | Trigger | Action |
 |---|---|---|
-| Appointment Reminder | 24 hours before appointment | Send email/WhatsApp to patient (Phase 2) |
+| Appointment Reminder | 24 hours before appointment | ✅ WhatsApp to patient/guardian (Jul 2026); email/SMS/in-app — Phase 2 |
 | No-show Detection | N/A by design | Manual only; `CloseAppointmentAtEndTimeJob` sets `Completed` at end time |
 | Subscription Expiry Warning | 7 days, 1 day, and past-due | ✅ In-app notifications to therapist + admin (`theralink:check-subscription-expiry`, daily 08:00) |
 | Storage Alert | Usage crosses 80%, 95%, or 100% | ✅ In-app notifications on upload/reconcile (`StorageService::checkThresholds()`) |
@@ -701,7 +705,7 @@ Token flow: hashed in `account_activation_tokens`, plain token only in WhatsApp 
 
 - Patient mobile app (iOS + Android).
 - Online appointment booking, cancellation, and payment integration for session fees.
-- Automated appointment reminders via SMS/email to patients.
+- Additional appointment reminder channels (email/SMS/in-app) beyond the Phase 1 WhatsApp job.
 - Secure patient–therapist messaging.
 - Guardian/child accounts, account recovery tiers, full data-isolation model (see `TheraLink-Patient-Account-and-Portal-Architecture.md` Part I).
 

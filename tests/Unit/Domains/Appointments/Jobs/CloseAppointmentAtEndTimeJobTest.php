@@ -7,6 +7,7 @@ use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
+use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentService;
@@ -231,7 +232,10 @@ describe('service integration', function () {
         Queue::fake();
         Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0));
 
-        $this->service = new AppointmentService(new AppointmentRepository());
+        $reminderService = Mockery::mock(IAppointmentReminderService::class);
+        $reminderService->shouldIgnoreMissing();
+
+        $this->service = new AppointmentService(new AppointmentRepository(), $reminderService);
     });
 
     afterEach(function (): void {

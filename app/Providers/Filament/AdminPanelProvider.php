@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
+use App\Filament\Admin\Navigation\LogsAccess;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
@@ -60,6 +61,7 @@ class AdminPanelProvider extends PanelProvider
                     ->label('System')
                     ->collapsed(),
             ])
+            ->navigationItems(LogsAccess::getNavigationItems())
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')
             ->middleware([

@@ -61,12 +61,15 @@
                                 $label = $item->getLabel();
                                 $isActive = $item->isActive();
                                 $icon = $item->getIcon();
+                                $shouldOpenUrlInNewTab = $item->shouldOpenUrlInNewTab();
                             @endphp
                             <x-laralcn.sidebar.menu-item wire:key="laralcn-nav-{{ md5($url.$label) }}">
                                 <x-laralcn.sidebar.menu-button
                                     href="{{ $url }}"
                                     :is-active="$isActive"
                                     tooltip="{{ $label }}"
+                                    :target="$shouldOpenUrlInNewTab ? '_blank' : null"
+                                    :rel="$shouldOpenUrlInNewTab ? 'noopener noreferrer' : null"
                                 >
                                     @if ($icon)
                                         <x-filament::icon :icon="$icon" class="size-4 shrink-0" />
@@ -96,12 +99,15 @@
                         $label = $item->getLabel();
                         $isActive = $item->isActive();
                         $icon = $item->getIcon();
+                        $shouldOpenUrlInNewTab = $item->shouldOpenUrlInNewTab();
                     @endphp
                     <x-laralcn.sidebar.menu-item wire:key="laralcn-nav-{{ md5($url.$label) }}">
                         <x-laralcn.sidebar.menu-button
                             href="{{ $url }}"
                             :is-active="$isActive"
                             tooltip="{{ $label }}"
+                            :target="$shouldOpenUrlInNewTab ? '_blank' : null"
+                            :rel="$shouldOpenUrlInNewTab ? 'noopener noreferrer' : null"
                         >
                             @if ($icon)
                                 <x-filament::icon :icon="$icon" class="size-4 shrink-0" />

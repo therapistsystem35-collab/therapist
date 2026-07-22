@@ -9,6 +9,7 @@ use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
 use App\Domains\Appointments\Interface\Services\IAppointmentService;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -23,6 +24,7 @@ final class AppointmentService implements IAppointmentService
 {
     public function __construct(
         private readonly IAppointmentRepository $repository,
+        private readonly IAppointmentReminderService $reminderService,
     ) {}
 
     // ─── Create ───────────────────────────────────────────────────────────────
@@ -69,6 +71,7 @@ final class AppointmentService implements IAppointmentService
         ]);
 
         $this->scheduleAutoClose($appointment);
+        $this->reminderService->arm($appointment, 'create', $data->therapistId);
 
         return $appointment->refresh();
     }
@@ -86,6 +89,8 @@ final class AppointmentService implements IAppointmentService
         $appointment = $this->repository->findForTherapist($data->appointmentId, $therapistId);
 
         abort_if($appointment === null, 403);
+
+        $originalStart = $this->scheduleStartKey($appointment);
 
         if ($appointment->close_job_id !== null) {
             $this->repository->updateCloseJobId($appointment->id, null);
@@ -131,6 +136,13 @@ final class AppointmentService implements IAppointmentService
             $this->scheduleAutoClose($updated);
         }
 
+        if ($originalStart !== $this->scheduleStartKey($updated)) {
+            $this->reminderService->resetAndReconcileAfterStartChange(
+                $updated->id,
+                $therapistId,
+            );
+        }
+
         return $updated->refresh();
     }
 
@@ -145,6 +157,8 @@ final class AppointmentService implements IAppointmentService
         $this->guardTransition($appointment->status, AppointmentStatus::Scheduled);
 
         $this->repository->updateStatus($id, AppointmentStatus::Scheduled);
+
+        $this->reminderService->reconcileAfterRestore($id, $therapistId);
     }
 
     public function complete(int $id, int $therapistId): void
@@ -154,6 +168,8 @@ final class AppointmentService implements IAppointmentService
         $this->guardTransition($appointment->status, AppointmentStatus::Completed);
 
         $this->repository->updateStatus($id, AppointmentStatus::Completed);
+
+        $this->reminderService->invalidate($id);
     }
 
     public function cancel(int $id, int $therapistId): void
@@ -167,6 +183,8 @@ final class AppointmentService implements IAppointmentService
         $this->guardTransition($appointment->status, AppointmentStatus::Cancelled);
 
         $this->repository->updateStatus($id, AppointmentStatus::Cancelled);
+
+        $this->reminderService->invalidate($id);
     }
 
     public function markNoShow(int $id, int $therapistId): void
@@ -180,6 +198,8 @@ final class AppointmentService implements IAppointmentService
         $this->guardTransition($appointment->status, AppointmentStatus::Missed);
 
         $this->repository->updateStatus($id, AppointmentStatus::Missed);
+
+        $this->reminderService->invalidate($id);
     }
 
     // ─── Revert any status back to Scheduled ─────────────────────────────────
@@ -202,6 +222,7 @@ final class AppointmentService implements IAppointmentService
         $refreshed = $this->repository->findForTherapist($id, $therapistId);
         if ($refreshed !== null) {
             $this->scheduleAutoClose($refreshed);
+            $this->reminderService->reconcileAfterRestore($id, $therapistId);
         }
     }
 
@@ -215,6 +236,7 @@ final class AppointmentService implements IAppointmentService
     {
         $this->guardOwnership($id, $therapistId);
 
+        $this->reminderService->invalidate($id);
         $this->repository->delete($id);
     }
 
@@ -274,6 +296,11 @@ final class AppointmentService implements IAppointmentService
                 $next->value,
             ));
         }
+    }
+
+    private function scheduleStartKey(AppointmentSchedule $appointment): string
+    {
+        return $appointment->date->format('Y-m-d').' '.substr((string) $appointment->time, 0, 8);
     }
 
     /**

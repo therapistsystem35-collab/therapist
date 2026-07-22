@@ -44,6 +44,10 @@ return [
         'whatsapp_login_ready_template' => env('TWILIO_WHATSAPP_LOGIN_READY_TEMPLATE_SID', ''),
         'whatsapp_otp_template' => env('TWILIO_WHATSAPP_OTP_TEMPLATE_SID'),
         'whatsapp_account_locked_template' => env('TWILIO_WHATSAPP_ACCOUNT_LOCKED_TEMPLATE_SID', ''),
+        'whatsapp_appointment_reminder_template' => env(
+            'TWILIO_WHATSAPP_APPOINTMENT_REMINDER_TEMPLATE_SID',
+            '',
+        ),
     ],
 
     'turnstile' => [

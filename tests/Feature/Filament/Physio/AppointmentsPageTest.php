@@ -684,6 +684,7 @@ it('rescheduleToActive calls RescheduleToScheduledAction with the therapist id',
     $patient            = apptPageMakePatient($therapist);
     $appt               = apptPageMakeAppt($therapist, $patient, [
         'status' => AppointmentStatus::Completed->value,
+        'date' => '2026-05-28',
     ]);
 
     actingAs($user);
@@ -710,7 +711,9 @@ it('rescheduleToActive surfaces service exceptions as an error notification', fu
     // letting the exception escape and 500 the request cycle.
     [$user, $therapist] = apptPageMakeTherapist();
     $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient);
+    $appt               = apptPageMakeAppt($therapist, $patient, [
+        'date' => '2026-05-28',
+    ]);
 
     actingAs($user);
 
