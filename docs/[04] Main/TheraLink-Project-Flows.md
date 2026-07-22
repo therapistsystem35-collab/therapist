@@ -7,11 +7,12 @@ TheraLink — Project Flows Reference
 > (migrations, models, repositories, services, Filament pages, config). Full-suite baseline:
 > **1689 passed, 0 failed** (9941 assertions; Jul 11, 2026).
 >
-> Last full review: **Jul 22, 2026** — Doc audit pass: WhatsApp appointment reminders (§6/§13);
-> admin dashboard revenue/attention wired; admin Billing + Analytics pages; exercise R2 attachments;
+> Last full review: **Jul 22, 2026** — Appointments flow refresh (§6): FullCalendar month/week/day
+> (2026-07-05), drag/resize reschedule, `Missed` status, schedule-change auto-status resolver,
+> profile inline booking modal, patient-picker preload; WhatsApp 24h reminders unchanged. Prior
+> pass: admin dashboard revenue/attention; admin Billing + Analytics; exercise R2 attachments;
 > split physio patient chart pages; guardian lifecycle; public site + contact form; subscription
-> `status`/`duration_days`; missing scheduled jobs; admin LogBull access — native external links
-> via `Navigation/LogsAccess` (launcher page removed). Prior review (Jul 14, 2026):
+> `status`/`duration_days`; admin LogBull access via `Navigation/LogsAccess`. Prior review (Jul 14, 2026):
 > Observability split: `system_errors` table and admin Errors page removed; uncaught exceptions and
 > operational failures ship to LogBull (`logbull` channel); business audit trail via `audit_logs` /
 > `AuditLogService` only (no `Log::info` in `app/`). Prior
@@ -340,7 +341,7 @@ Architecture / UI / Entry Points
 `app/Filament/Physio/Pages/Dashboard.php`, route `/physio-dashboard/`.
 Key Business Rules & Patterns / PRD §4.1 Coverage
 PRD §4.1 item	Status
-Today's appointment count + upcoming appointments	✅ wired — `getTodayAppointmentCountProperty()` / `getRemainingWeekCountProperty()` → cached `appt_today_count` / `appt_remaining_week` (30s TTL, shared with Appointments page). Count uses `countForDate()` — **all statuses** on today's date (aligned with day-view header when calendar shows today + All Statuses).
+Today's appointment count + upcoming appointments	✅ wired — `getTodayAppointmentCountProperty()` / `getRemainingWeekCountProperty()` → cached `appt_today_count` / `appt_remaining_week` (30s TTL, shared with Appointments page). Count uses `countForDate()` — **all statuses** on today's date (aligned with FullCalendar when viewing today + All Statuses — §6).
 Total active patients count	✅ wired — `getActivePatientCountProperty()` → `PatientRepository::countActiveForTherapist()`
 Pending tasks / follow-ups	⏳ not implemented
 Quick-access buttons (New Patient, New Appointment)	✅ wired — links to `PatientsList`, `Appointments`, and also a Notifications link (cross-ref §14)
@@ -354,9 +355,9 @@ Implemented Features Checklist
 [x] Recent patients + today's schedule preview (real, capped at 5)
 [ ] Responsive (`.dash-` scoped styles) — not checked
 Known Issues / Tech Debt
-Stat card uses calendar **today** (`Carbon::now()`); day-view badge follows the **currently
-displayed** calendar date — numbers differ if the therapist navigates away from today. Toolbar
-status/patient filters affect the day badge only, not the stat card. 30s cache on stat counts.
+Stat card uses calendar **today** (`Carbon::now()`); FullCalendar title follows the **currently
+displayed** anchor date — numbers differ if the therapist navigates away from today. Toolbar
+status/patient filters affect calendar events only, not stat tiles. 30s cache on stat counts.
 Tests
 `tests/Feature/DashboardTest.php` — page access smoke test.
 Related Flows
@@ -430,7 +431,8 @@ case/account filters. Patient chart is a **multi-page hub** under `/physio-dashb
 | Surgical history | `patients/surgical-history` | Surgical history section |
 | Rehabilitation | `patients/rehabilitation` | Previous rehab section |
 | Documents | `patients/documents` | Patient document uploads |
-Schedule button on profile → Appointments (§6).
+Schedule button on profile → inline booking modal (`PatientProfile::saveBooking()`, §6); "Book
+now" CTA in stat strip when no upcoming appointment.
 Admin: `/admin-dashboard/patients` (cursor-paginated via User pivot, same split filters),
 `/admin-dashboard/patient-detail?patient={encryptedPatientId}` (identity edit, guardian remove,
 portal activation — no ownership check)
@@ -512,7 +514,7 @@ Related Flows
 Security & Access Control — phone, ownership checks
 Cases & Sessions — `first_visit_date`, therapist-scoped active status
 Storage & Documents — Documents folder, upload actions
-Appointments — patient picker, Schedule button
+Appointments — patient picker, profile inline booking (Schedule / Book now)
 ---
 5. Cases & Sessions
 Status: ✅ Complete functionally; former `Patient::injuries()` therapist-scoping issue is
@@ -636,44 +638,54 @@ Exercises — `session_exercise`
 6. Appointments
 Status: ✅ Complete functionally; full-suite baseline green (1689/0).
 Roles: Therapist
-Domain path(s): `app/Domains/Appointments/`
+Domain path(s): `app/Domains/Appointments/`, `app/Filament/Physio/Pages/Appointments.php`,
+`app/Filament/Physio/Patients/Pages/PatientProfile.php` (inline booking)
 Purpose
-Full calendar-based scheduling — month/week/day views, booking, editing, status management, and
-PDF exports, built without an external JS calendar library.
+Full calendar-based scheduling — month/week/day views via **FullCalendar**, booking, editing,
+drag-and-drop / resize reschedule, status management, and PDF exports.
 Data Model
 `appointment_schedules`: `therapist_id`, `patient_id` (**nullable** — walk-in bookings),
 `guest_patient_name` (nullable, max 150 — used when `patient_id` is null), `injury_id`
 (nullable, `nullOnDelete()`), `date`, `time` (separate columns), `duration`, `type`, `status`
-(default `scheduled`), `notes` (not encrypted), `workout_session_id` (nullable), `close_job_id`,
-`reminder_job_id` (nullable UUID token — correlation for the currently valid delayed reminder job,
-mirrors `close_job_id`), `reminder_sent_at` (nullable timestamp — sticky delivery marker).
+(default `scheduled`; stored values: `scheduled`/`completed`/`cancelled`/`missed`), `notes`
+(not encrypted), `workout_session_id` (nullable), `close_job_id`, `reminder_job_id` (nullable
+UUID token — correlation for the currently valid delayed reminder job, mirrors `close_job_id`),
+`reminder_sent_at` (nullable timestamp — sticky delivery marker).
 Migration `2026_06_16_000002_add_guest_patient_name_to_appointment_schedules_table.php` also
 relaxes `patient_id` to nullable with `nullOnDelete()` FK. Reminder columns added via
-`2026_07_22_000001_add_reminder_state_to_appointment_schedules_table.php`.
+`2026_07_22_000001_add_reminder_state_to_appointment_schedules_table.php`. Legacy `noshow`
+rows rewritten to `missed` via `2026_05_28_000001_rename_appointment_statuses`.
 Indexes: `idx_appt_therapist_date`, `idx_appt_therapist_status`, `idx_appt_date_time_status`,
 `idx_appt_patient_id`.
 No unique constraint on `(therapist_id, date, time)` — multi-patient-same-slot is intentional.
 Architecture
-Enums: `AppointmentStatus` (`Scheduled`/`Completed`/`Cancelled`/`NoShow`; `isTerminal()`
-always `false`; no color methods), `AppointmentType`
+Enums: `AppointmentStatus` (`Scheduled`/`Completed`/`Cancelled`/`Missed`; `isTerminal()`
+always `false`; bidirectional transitions via `canTransitionTo()`), `AppointmentType`
 (`Initial`/`FollowUp`/`ReAssessment`/`Discharge`).
 DTOs: `CreateAppointmentData` (`guestPatientName` optional; `patientId` optional — at least one
-required at service layer), `UpdateAppointmentData` (no `patientId`).
-Repository: `getForMonth` (lightweight dot data), `getForRange`/`getForDate` (eager-load
-`patient.user`/`injury`, `select('appointment_schedules.*')`), `countForDate` (all statuses on
-date — used by stat card + dashboard; aligns with day-view header when calendar shows today and
-All Statuses filter), `create` (always forces `status=Scheduled`, `workout_session_id=null`).
-Service guards: patient-ownership 403 when `patient_id` set; walk-in requires non-blank
-`guestPatientName` (422 otherwise); injury-ownership 403 if `injury_id` provided; job
-cancel+redispatch on reschedule; job cancel + clear `close_job_id` on cancel/no-show.
+required at service layer), `UpdateAppointmentData` (no `patientId` — immutable after create).
+Support: `AppointmentFieldGuard` (duration 1–480 min, guest name max 150, notes max 5000,
+create date not in past), `AppointmentScheduleStatusResolver` (after date/time/duration edit:
+preserve therapist-set `Cancelled`/`Missed`; auto-manage `Scheduled`/`Completed` from end-time
+clock — past → `Completed`, future → `Scheduled`).
+Repository: `getForMonth` (legacy dot data — tests/rollback only), `getForRange`/`getForDate`
+(eager-load `patient.user`/`injury`, `select('appointment_schedules.*')`), `countForDate` (all
+statuses on date — stat card + dashboard), `countForRange` / `countByStatusForWeek` (remaining /
+missed week tiles), `create` (always forces `status=Scheduled`, `workout_session_id=null`).
+Service (`AppointmentService`): patient-ownership 403 when `patient_id` set; walk-in requires
+non-blank `guestPatientName`; injury-ownership 403 if `injury_id` provided; **edit allowed on
+any status** (date/time/duration/type/notes — record correction); `patient_id` never in update
+payload; close-job cancel+redispatch on reschedule; close-job cancel + clear `close_job_id` on
+cancel/missed; `linkSession()` for completed rows only.
 Reminder lifecycle (`IAppointmentReminderService` / `AppointmentReminderService`, wired in
-`AppointmentService`): arm on create; invalidate on cancel/no-show/complete/delete; reset +
+`AppointmentService`): arm on create; invalidate on cancel/missed/complete/delete; reset +
 re-arm on date/time change; reconcile after restore-to-scheduled. Walk-ins (`patient_id` null)
 never armed. Linked appointments starting less than 24 hours away skip with audit
 `reminder.skipped_less_than_24h`. Already-sent rows (`reminder_sent_at` set) are not re-armed
 unless start changes (reschedule clears sent marker).
-Exceptions: `InvalidStatusTransitionException`, `AppointmentNotEditableException` —
-`\RuntimeException` subclasses, caught for error toasts.
+Exceptions: `InvalidStatusTransitionException`, `InvalidAppointmentDataException` —
+`\RuntimeException` subclasses, caught for error toasts. `AppointmentNotEditableException` still
+exists but the service no longer throws it (dead catch in Livewire — terminal edit guard removed).
 Background Jobs (per-appointment dispatch, not polling)
 `CloseAppointmentAtEndTimeJob` — `handle()`: find by id → exit silently if not found or
 status ≠ `Scheduled` → direct model update to `Completed`, clear `close_job_id` (no logging).
@@ -694,61 +706,87 @@ recipient name, appointment time `g:i A`, therapist full name). Success → cond
 `RecordAppointmentReminderFinalFailureAction` + audit `reminder.failed_final` + `$this->fail()`.
 Persistence via `IAppointmentReminderRepository` / `AppointmentReminderRepository` only.
 UI / Entry Points
-Three booking entry points: Calendar page, Patient profile (Schedule button), Month cell "+".
-Month/Week/Day views — CSS grid + Blade + Alpine; default Day view, today. Calendar cells,
-tooltips, detail modal, and Day/Week PDF exports resolve display name from `guest_patient_name`
-when present, else linked patient user name.
-Booking modal (`appointment-form-modal.blade.php`) — unified patient field: type-ahead search
-over existing patients **or** "Use as walk-in (no profile)"; patient locked on edit. Time
-entry via hour + minute + **AM/PM** toggle (composed to 24h `newTime` before save). Duration
-is a numeric input **1–480 minutes** (not a fixed dropdown). Pattern A `x-form-modal`.
-Detail modal — primary (Complete/Missed/Cancel) vs. secondary (Mark scheduled, Edit, Delete,
-Close, View Patient) actions; case-link/last-session rows absent-if-null; View Patient hidden
-for walk-ins (`patient_id` null).
-Day/Week PDF exports via shared `buildPdfHeader()`.
+**Calendar page** — `Appointments.php` → `/physio-dashboard/appointments`.
+**FullCalendar** (since 2026-07-05) — `@fullcalendar/core` + dayGrid/timeGrid/interaction via
+`resources/js/filament/appointments-calendar.js`; scoped CSS
+`public/css/filament/Physio/Pages/appointments-fullcalendar.css`. Calendar island is
+`wire:ignore`; Livewire feeds events through `getCalendarEvents(rangeStart, rangeEnd)` (Pattern
+D — status/patient filter changes dispatch `appointments-updated`). Month/week/day tabs default
+to **day view pinned to today** on first load. Legacy CSS-grid helpers in `Appointments.php`
+(`getMonthGrid`, `getDayAppointmentsWithColumns`, `getHourSlots`, etc.) are **inactive at runtime**
+— retained for rollback and test coverage only.
+**Three booking entry points:**
+1. Calendar page — `openSlideover()` / `openSlideoverForDate(date)` → slide-over form modal.
+2. Patient profile — **Schedule** header button or **Book now** stat CTA → inline
+`booking-appointment-form-modal.blade.php` (`PatientProfile::saveBooking()`); patient locked;
+native `type="time"` + duration **dropdown** (not AM/PM / free numeric).
+3. FullCalendar date click / month “+” affordance → same slide-over with date pre-filled.
+**Calendar interactions** — drag-and-drop (`rescheduleFromCalendar`) and resize
+(`resizeFromCalendar`) update date/time/duration through `RescheduleAppointmentAction`; **Scheduled
+rows only**; non-scheduled drags rejected client-side (`eventAllow`).
+**Booking modal** (`pages/partials/appointment-form-modal.blade.php`) — unified patient field:
+preload-on-focus picker (`openPatientPicker` → up to 150 owned patients, Alpine client-side
+filter) **or** typed walk-in (`useWalkInPatientName()`); patient locked on edit. Time via hour +
+minute + **AM/PM** toggle (composed to 24h `newTime`). Duration numeric **1–480 minutes**. Pattern
+A `x-form-modal`.
+**Detail modal** — primary (Complete / Missed / Cancel) vs. secondary (Mark scheduled, Edit,
+Delete, Close, View Patient). Mark scheduled (`rescheduleToActive`) only when end time is still
+in the future. Clinical context: last session + visit number (`getDetailContext()`). Display name
+from `guest_patient_name` when present, else linked patient user name; View Patient hidden for
+walk-ins. Delete uses Alpine confirm modal.
+**Toolbar** — status filter (`all`/`scheduled`/etc.) + patient typeahead (`updatedToolbarPatientSearch`,
+min 2 chars, phone match). PDF exports (day/week/month) via export actions + shared
+`buildPdfHeader()`; exports ignore toolbar filters (full schedule for handoff).
 Key Business Rules & Patterns
-Status transitions fully bidirectional, no terminal statuses.
-Multi-patient same slot — greedy column-assignment algorithm in day view.
-Walk-in / guest patients — `patient_id = null`, `guest_patient_name` stored; no patient
-profile link; injury_id typically null on create.
-Phone search — resolved. Lives in `PatientRepository`, and since `phone` is plain text on
-`users` (§1), this is straightforward string normalization + `str_contains` matching — no
-decryption involved.
-Stat cards — `getTodayCount()` uses `countForDate()` (all statuses on calendar today,
-cached `therapist:{id}:appt_today_count`, 30s TTL + `invalidateCache()` on writes). Day-view
-header badge counts the **currently displayed** date and respects toolbar status/patient filters;
-numbers match when viewing today with All Statuses.
-`therapistId()` private; component reads via `IAppointmentRepository`, writes via
-`app(Action::class)`; `#[Locked]` on `$isEditing`/`$editingApptId`.
+Status transitions fully bidirectional — no terminal statuses; UI action `markNoShow` sets
+`Missed`.
+Multi-patient same slot — FullCalendar overlap layout (legacy greedy column algorithm kept in
+PHP for tests only).
+Walk-in / guest patients — `patient_id = null`, `guest_patient_name` stored; no profile link;
+`injury_id` null on walk-in create.
+Schedule edit side-effect — `AppointmentScheduleStatusResolver` may flip `Scheduled` ↔
+`Completed` when date/time/duration moves the end across “now”; `Cancelled`/`Missed` preserved.
+Phone search — toolbar + create picker via `PatientRepository`; plain text on `users.phone` (§1).
+Stat cards — today (all statuses, `countForDate`), remaining this week (scheduled only,
+today→Sat), missed this week (`Missed` status, Sun–Sat); cached 30s +
+`invalidateCache()` on writes. Stat tiles use calendar **today**; FullCalendar title follows the
+**displayed** anchor date; toolbar filters affect calendar events only.
+`therapistId()` private (`auth()->id()`); reads via `IAppointmentRepository`, writes via
+`app(Action::class)`; `#[Locked]` on `$isEditing`/`$editingApptId` (encrypted id token).
 "Complete & Log Session" and manual "Follow-up Reminder" UI fully removed.
-24h WhatsApp appointment reminder automation added (Jul 2026) — mandatory, no admin/therapist
-toggle; walk-ins excluded; not an in-app notification.
+24h WhatsApp appointment reminder (Jul 2026) — mandatory, no toggle; walk-ins excluded; not
+in-app.
 Implemented Features Checklist
-[x] Enums, migration, model, DTOs, interfaces, repository, service, actions, provider, job
-[x] Three calendar views, dynamic time grid, default Day view
-[x] Stat cards, overdue visual, detail modal hierarchy
-[x] Day/Week PDF exports, case-link/View Patient, responsive sweep
-[x] Book-from-patient-profile
-[x] Guest / walk-in patient booking (`guest_patient_name`, nullable `patient_id`)
-[x] AM/PM time picker + flexible duration (1–480 min) on booking modal
+[x] Enums, migration, model, DTOs, interfaces, repository, service, actions, provider, jobs
+[x] FullCalendar month/week/day views (default day + today on mount)
+[x] Drag-and-drop + resize reschedule (scheduled only)
+[x] Stat cards (today / remaining week / missed week), overdue event styling, detail modal
+[x] Day/Week/Month PDF exports, case-link/View Patient, responsive sweep
+[x] Book-from-patient-profile (inline modal, patient locked)
+[x] Guest / walk-in booking on calendar page (`guest_patient_name`, nullable `patient_id`)
+[x] AM/PM time picker + flexible duration (1–480 min) on calendar booking modal
+[x] Schedule-change status resolver + edit-on-any-status record correction
 [x] `CloseAppointmentAtEndTimeJob` retry behavior confirmed intentional (not a gap)
 [x] WhatsApp 24h appointment reminder — `SendAppointmentReminderJob`, reminder state columns,
 recipient resolver, audit events (`reminder.armed`, `reminder.sent`, `reminder.skipped_*`,
 `reminder.failed_final`)
 Known Issues / Tech Debt
-Stat card is pinned to calendar **today**; day badge follows the **displayed** calendar date.
-Toolbar filters affect the day badge only. Previously-flagged job retry "gap" is resolved as
-intentional design.
+Stat cards pinned to **today**; calendar navigation follows therapist-selected date. Toolbar
+filters scope FullCalendar events only, not stat tiles. `AppointmentNotEditableException` catch
+in `Appointments.php` is dead code (service allows terminal-row edits). Legacy CSS-grid helpers
+unused at runtime since FullCalendar migration.
 Tests
-Appointments suite green — 46 feature (`AppointmentsPageTest`) + unit coverage including walk-in
-create, AM/PM compose, duration bounds, guest name on calendar/PDF; 14 feature cases in
-`AppointmentReminderTest` (arm/skip/invalidate/reschedule/restore/send/retry/final-failure).
-Full-suite baseline: 1689 passed, 0 failed (see Appendix B; re-run after reminder merge).
+Appointments suite green — **131** feature cases (`AppointmentsPageTest`, incl. FullCalendar
+feed, drag/resize, filters, walk-in, AM/PM, edit-on-completed) + **14** feature cases in
+`AppointmentReminderTest`; unit coverage in `AppointmentServiceTest`, `AppointmentRepositoryTest`,
+`AppointmentScheduleStatusResolverTest`, `CloseAppointmentAtEndTimeJobTest`, enums/DTOs;
+`PatientProfileBookingTest` for profile inline booking. Full-suite baseline: 1689 passed, 0
+failed (see Appendix B).
 Related Flows
-Patient Management — patient picker, phone search, guardian phone fallback for reminders
-Cases & Sessions — `injury_id` link
+Patient Management — patient picker, phone search, profile inline booking, guardian phone for reminders
+Cases & Sessions — `injury_id` link, last-session context in detail modal
 Security & Access Control — phone (plain text, confirmed)
-Background Jobs & Automation (§13) — `SendAppointmentReminderJob`
+Background Jobs & Automation (§13) — `SendAppointmentReminderJob`, `CloseAppointmentAtEndTimeJob`
 Patient Portal — Phase 1 (§15) — WhatsApp transport shared with activation/login-ready
 ---
 7. Exercises
@@ -891,7 +929,7 @@ No new tables — `AnalyticsRepository` queries `AppointmentSchedule`, `Patient`
 `WorkoutSession`.
 Architecture
 `AnalyticsRepository` — e.g. `getStatCards()` counts completed appointments, patients, new
-patients, no-show rate; `getInactivePatients()` / `getInactivePatientsForExport()` — patients
+patients, missed-appointment rate; `getInactivePatients()` / `getInactivePatientsForExport()` — patients
 with open cases and no completed session in 30+ days (cached `therapist:{id}:inactive_patients`,
 300s TTL; busted by `AppointmentScheduleAnalyticsObserver` on appointment writes).
 `resolveDateRange()` — handles weekly (Mon–Sun), monthly (1st–last), yearly (Jan–Dec), and
@@ -1216,7 +1254,7 @@ One place to see every scheduled/queued automation in the system and its status.
 Automation Table
 Automation	Implemented	Scheduled	Notes
 Appointment Reminder (24h before)	✅ WhatsApp	Per-appointment delayed dispatch	`SendAppointmentReminderJob` at `start − 24h`; walk-ins excluded; patient phone then guardian; mandatory (no setting); audit `reminder.*` — see §6
-No-show Detection	N/A by design	—	Manual only; `CloseAppointmentAtEndTimeJob` sets `Completed` at end time
+Missed / no-show marking	N/A by design (manual)	—	Therapist sets `Missed` via detail modal; `CloseAppointmentAtEndTimeJob` auto-sets `Completed` at end time — not missed detection
 Subscription Expiry Warning (7d/1d/past-due)	✅ in-app	`theralink:check-subscription-expiry` daily 08:00	Respects `AdminSetting.expiry_reminders`; routes to therapist + admin via `NotificationService` — no email
 Storage Alert (80%/95%/100%)	✅ in-app	On upload + reconcile	`StorageService::checkThresholds()` → `StorageThresholdReached` events; 80% therapist-only, 95%/full therapist + admin
 Patient Inactivity Alert	❌	—	No evidence found
@@ -1562,7 +1600,7 @@ Jul 1 follow-up	Flow 1 password-recovery audit — anti-enumeration on forgot-pa
 Jul 11 follow-up	Cloudflare Turnstile bot protection — `VerifyTurnstile` middleware on `POST /login` (before lockout throttle); `VerifyTurnstileTokenAction` on `POST /forgot-password` and `POST /activate/{token}`; Blade components `turnstile-scripts` / `turnstile-widget`; config `services.turnstile`. Full suite: **1689 passed, 0 failed** (9941 assertions). See §1 / §15 and Architecture doc Part II §15 / Part III §25.
 Jul 14 follow-up	Observability split — `system_errors` table + `SystemError` model + admin Errors page removed (`2026_07_14_000001_drop_system_errors_table`); `UncaughtExceptionReporter` → LogBull `exception.uncaught`; six production failure sites + CSP/slow-query/failed-job on `logbull` channel only; business audit via `audit_logs` / `AuditLogService` (no `Log::info` in `app/`). New audit events: `therapist.deleted`, `patient.document_uploaded`, `injury.document_uploaded`, `exercise.created`/`updated`/`deleted`, `injury.opened`/`closed`, `user.password_reset_completed`; `patient.portal_activated` canonical at first login (`LoginResponse`). See §1 / §2 / §12.
 Jul 19 follow-up	Therapist hard-delete — `TherapistService::deleteTherapist()` uses `User::forceDelete()` (DB cascades). `TherapistDeletionGuardRepository` blocks when any `patients` row (incl. soft-deleted), `injuries`, `appointment_schedules`, or `transactions` exists for the therapist; only zero-footprint mistake accounts may delete. Tests: `CheckTherapistDeletableActionTest`, `AdminTherapistDeleteGuardTest`. See §12.
-Jul 22 follow-up	Doc audit vs codebase — WhatsApp appointment reminders (§6/§13); admin dashboard revenue/attention; admin Billing + Analytics (§11/§11b); exercise R2 attachments + `video_url` (§7/§8); split physio patient chart pages (§4/§5); guardian lifecycle + portal transfer; public site + contact form (§16); subscription `status`/`duration_days`; scheduled jobs (grace, activation resend, livewire tmp cleanup); admin LogBull access — removed internal `/admin-dashboard/logs` launcher, `Navigation/LogsAccess` native external links (sidebar + dashboard). Tests: `LogsAccessTest`. Re-run full suite for updated baseline.
+Jul 22 follow-up	Appointments flow doc refresh — FullCalendar (§6), drag/resize, `Missed` status, profile inline booking, 131-case `AppointmentsPageTest`. Prior same-day pass: WhatsApp appointment reminders (§6/§13); admin dashboard revenue/attention; admin Billing + Analytics (§11/§11b); exercise R2 attachments + `video_url` (§7/§8); split physio patient chart pages (§4/§5); guardian lifecycle + portal transfer; public site + contact form (§16); subscription `status`/`duration_days`; scheduled jobs (grace, activation resend, livewire tmp cleanup); admin LogBull access — `Navigation/LogsAccess` native external links (sidebar + dashboard). Tests: `LogsAccessTest`. Re-run full suite for updated baseline.
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.
@@ -1580,8 +1618,8 @@ regression test coverage.
 CI `.env.testing` `DB_HOST` mismatch — `.env.testing` now uses `127.0.0.1`; Docker-local
 override in `tests/Pest.php` intentionally keeps `postgres`.
 Full-suite baseline — current baseline is **1689 passed, 0 failed** (Jul 11, 2026).
-AppointmentsPageTest drift — resolved (removed stale `$newCaseId` / case-picker tests; modal
-assertions updated).
+AppointmentsPageTest drift — resolved (FullCalendar feed + drag/resize tests added; stale case-picker
+tests removed; modal assertions updated).
 Physio/Admin dashboard wiring — therapist/patient/storage stat cards wired; Physio schedule
 preview (5 rows + View all) live via `getForDate`.
 `countForDate` — counts all statuses (stat card aligned with day header when viewing today +

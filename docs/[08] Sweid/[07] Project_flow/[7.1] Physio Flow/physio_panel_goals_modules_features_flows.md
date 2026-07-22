@@ -45,11 +45,13 @@ Derived from goals:
 - Jump to Patients / Appointments
 
 ### Appointments
-- Day / week / month calendar
+- Day / week / month calendar (**FullCalendar**)
 - Create / edit / cancel / delete
-- Complete / no-show / reschedule
-- Filter by patient / status
-- Export day / week PDF
+- Complete / missed / reschedule (form, drag-drop, or resize)
+- Walk-in (guest name, no profile) on calendar page
+- Filter by patient / status (Pattern D — Livewire + calendar refresh)
+- Export day / week / month PDF
+- 24h WhatsApp reminder (linked patients/guardians only)
 
 ### Patients
 - Search + active / inactive filter
@@ -122,16 +124,24 @@ Derived from goals:
 `Login → Physio dashboard → see today stats → open Appointments | Patients`
 
 ### Appointments
-`Open calendar → pick slot → select / type patient → save → scheduled`
+`Open calendar (default: today, day view) → book via slide-over OR drag slot → select / type patient → save → scheduled`
 
-`Scheduled → complete | no-show | cancel | reschedule | delete`
+`Patient profile → Schedule / Book now → inline modal (patient locked) → save → scheduled`
 
-`Filter patient / status → calendar refresh`
+`Scheduled → complete | missed | cancel | delete`
+
+`Scheduled → drag or resize on calendar → reschedule (date/time/duration)`
+
+`Completed | cancelled | missed → edit details (record correction) OR mark scheduled (future only)`
+
+`Filter patient / status → FullCalendar refetch`
 
 **Edges**
-- Not my patient → blocked
-- Completed / cancelled → no reopen via normal edit
-- Invalid status jump → error
+- Not my patient → blocked (403)
+- Walk-in → no profile link, no WhatsApp reminder
+- Calendar drag/resize → scheduled rows only
+- Mark scheduled → blocked when appointment end is in the past
+- Invalid status jump → error toast
 
 ### Patients — find / add
 `Patients list → search / status → Apply → open profile`
@@ -149,7 +159,7 @@ Derived from goals:
 ### Patient profile
 `Profile → edit demographics / notes / meds → save`
 
-`Profile → schedule appointment | create case | resend activation | export PDF | unlink`
+`Profile → schedule appointment (inline modal) | create case | resend activation | export PDF | unlink`
 
 **Edges**
 - Portal fields locked once set

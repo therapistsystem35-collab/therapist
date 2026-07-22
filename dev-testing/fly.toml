@@ -5,6 +5,8 @@
 
 app = 'thera-link'
 primary_region = 'fra'
+kill_signal = 'SIGTERM'
+kill_timeout = '30s'
 
 [build]
   dockerfile = 'Dockerfile.fly'
@@ -12,9 +14,10 @@ primary_region = 'fra'
 [env]
   APP_ENV = 'testing'
   APP_DEBUG = 'false'
-  CACHE_STORE = 'database'
-  SESSION_DRIVER = 'database'
-  QUEUE_CONNECTION = 'database'
+  CACHE_STORE = 'redis'
+  SESSION_DRIVER = 'redis'
+  QUEUE_CONNECTION = 'redis'
+  FILESYSTEM_DISK = 'r2'
   DB_CONNECTION = 'pgsql'
   DB_PORT = '5432'
   LOG_CHANNEL = 'stderr'
