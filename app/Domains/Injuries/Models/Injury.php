@@ -39,6 +39,9 @@ class Injury extends Model
         'status',
         'notes',
         'report_generated_at',
+        'report_email_delivery_token',
+        'report_email_queued_at',
+        'report_emailed_at',
     ];
 
     protected function casts(): array
@@ -47,6 +50,8 @@ class Injury extends Model
             'injury_date' => 'date',
             'end_date' => 'date',
             'report_generated_at' => 'datetime',
+            'report_email_queued_at' => 'datetime',
+            'report_emailed_at' => 'datetime',
             'diagnose' => 'encrypted',
             'notes' => 'encrypted',
             'cause' => 'encrypted',

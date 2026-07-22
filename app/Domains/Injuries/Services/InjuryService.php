@@ -14,6 +14,7 @@ use App\Domains\Injuries\Support\CaseBodyAreas;
 use App\Domains\Notifications\Events\Clinical\CaseClosed;
 use App\Domains\Notifications\Events\Clinical\CaseOpened;
 use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\PatientPortal\Actions\QueuePatientCaseReportEmailAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
@@ -34,6 +35,7 @@ class InjuryService implements IInjuryService
     public function __construct(
         private readonly IInjuryRepository $injuryRepository,
         private readonly INotificationService $notificationService,
+        private readonly QueuePatientCaseReportEmailAction $queueCaseReportEmail,
     ) {}
 
     public function createForPatient(CreateCaseData $data): Injury
@@ -120,16 +122,17 @@ class InjuryService implements IInjuryService
             'end_date' => $data->endDate,
         ];
 
-        if ($data->status !== null && $data->status !== 'closed') {
-            $attributes['report_generated_at'] = null;
-        }
-
         $wasClosed = $injury->status === 'closed';
+        $hadReport = $injury->hasReport();
 
         $updated = $this->injuryRepository->updateCase($injury, $attributes);
 
         if (! $wasClosed && $data->status === 'closed') {
             $this->notifyCaseClosed($updated);
+
+            if (! $hadReport && $updated->hasReport()) {
+                $this->queueCaseReportEmail->execute($updated, 'first_close');
+            }
         }
 
         $this->forgetPatientStatusCountCache($updated);
@@ -148,11 +151,16 @@ class InjuryService implements IInjuryService
         $this->assertStatus('closed');
         $this->assertCaseDateOrder($injury->injury_date?->format('Y-m-d'), $endDate);
 
+        $hadReport = $injury->hasReport();
         $closed = $this->injuryRepository->closeCase($injury);
 
         $this->forgetPatientStatusCountCache($closed);
 
         $this->notifyCaseClosed($closed);
+
+        if (! $hadReport && $closed->hasReport()) {
+            $this->queueCaseReportEmail->execute($closed, 'first_close');
+        }
 
         return $closed;
     }

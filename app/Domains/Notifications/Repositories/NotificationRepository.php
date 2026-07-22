@@ -33,6 +33,15 @@ final class NotificationRepository implements INotificationRepository
         ]);
     }
 
+    public function hasPatientLimitNotification(int $userId, int $maxPatients): bool
+    {
+        return Notification::query()
+            ->where('to_user_id', $userId)
+            ->where('type', SystemNotificationType::PATIENT_LIMIT_REACHED->value)
+            ->whereJsonContains('metadata', ['max_patients' => $maxPatients])
+            ->exists();
+    }
+
     public function getForUser(int $userId, int $limit): Collection
     {
         return $this->baseQueryForUser($userId)
@@ -263,7 +272,7 @@ final class NotificationRepository implements INotificationRepository
     {
         return match ($type) {
             'security', 'storage_full', 'subscription_expired', 'account_suspended' => 'danger',
-            'storage_95', 'subscription_expiry_1d', 'subscription_expiry_7d', 'subscription_renewal_grace', 'therapist_creation_post_commit_failed' => 'warning',
+            'storage_95', 'patient_limit_reached', 'subscription_expiry_1d', 'subscription_expiry_7d', 'subscription_renewal_grace', 'therapist_creation_post_commit_failed' => 'warning',
             'storage_80' => 'info',
             'account_reactivated' => 'success',
             'export_ready' => 'success',

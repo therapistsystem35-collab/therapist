@@ -24,6 +24,7 @@ final class SystemMessageBuilder
         $payload = $event->getPayload();
         $therapistName = (string) ($payload['therapist_name'] ?? 'Therapist');
         $failedStep = (string) ($payload['failed_step'] ?? 'post-creation setup');
+        $maxPatients = (int) ($payload['max_patients'] ?? 0);
 
         return match ($type) {
             SystemNotificationType::STORAGE_80 => $recipientRole === 'admin'
@@ -52,6 +53,12 @@ final class SystemMessageBuilder
                     'message' => 'Your storage is full. New uploads are now blocked.',
                 ],
             },
+            SystemNotificationType::PATIENT_LIMIT_REACHED => $recipientRole === 'admin'
+                ? throw new InvalidArgumentException('PATIENT_LIMIT_REACHED is therapist-only.')
+                : [
+                    'title' => 'Patient Limit Reached',
+                    'message' => "You have reached your patient limit of {$maxPatients}. Upgrade your plan or contact support before adding more patients.",
+                ],
             SystemNotificationType::SUB_EXPIRY_7D => match ($recipientRole) {
                 'admin' => [
                     'title' => 'Therapist Subscription Expiring',

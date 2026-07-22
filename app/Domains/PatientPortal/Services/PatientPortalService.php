@@ -7,15 +7,16 @@ namespace App\Domains\PatientPortal\Services;
 use App\Domains\Notifications\Events\Clinical\ReportsAccessRequested;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\Patients\Models\Patient;
+use App\Domains\PatientPortal\Actions\QueuePatientCaseReportEmailAction;
 use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
+use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -29,6 +30,7 @@ final class PatientPortalService implements IPatientPortalService
         private readonly PatientPortalActivationService $activationService,
         private readonly SendPatientActivationAction $sendActivationAction,
         private readonly INotificationService $notificationService,
+        private readonly QueuePatientCaseReportEmailAction $queueCaseReportEmail,
     ) {}
 
     public function approveReportsAccess(int $patientId, int $userId): void
@@ -46,6 +48,15 @@ final class PatientPortalService implements IPatientPortalService
         ])->save();
 
         $this->auditLogService->log('patient.reports_access_approved', $patient);
+
+        $patient->injuries()
+            ->where('status', 'closed')
+            ->whereNotNull('report_generated_at')
+            ->whereNull('report_emailed_at')
+            ->get()
+            ->each(function ($injury): void {
+                $this->queueCaseReportEmail->execute($injury, 'reports_access_approved');
+            });
     }
 
     public function declineReportsAccess(int $patientId, int $userId): void

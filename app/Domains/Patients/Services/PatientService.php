@@ -21,6 +21,7 @@ use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\PatientLimitNotificationService;
 use App\Domains\Therapists\Support\TherapistProfileUsageGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -39,6 +40,7 @@ class PatientService implements IPatientService
         private readonly IPatientPortalService $patientPortalService,
         private readonly INotificationService $notificationService,
         private readonly TherapistProfileUsageGuard $profileUsageGuard,
+        private readonly PatientLimitNotificationService $patientLimitNotificationService,
         private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
     ) {}
 
@@ -67,9 +69,12 @@ class PatientService implements IPatientService
         //      modified by the therapist here.
         $auditContext = null;
         $linkNotificationContext = null;
+        $patientLimitContext = null;
 
         $patient = $this->runCreateTransactionWithDeadlockRetry(
-            function () use ($data, $therapistId, $existingUserId, &$auditContext, &$linkNotificationContext): Patient {
+            function () use ($data, $therapistId, $existingUserId, &$auditContext, &$linkNotificationContext, &$patientLimitContext): Patient {
+                $patientLimitContext = null;
+
                 // Serialize file_no generation for the full create transaction.
                 $this->patientRepository->acquireFileNoGenerationLock();
 
@@ -103,12 +108,24 @@ class PatientService implements IPatientService
                 // withTrashed() so a previously-unlinked (soft-deleted) patients
                 // row is found: without it Patient::query() skips it, then the
                 // INSERT below hits the unique constraint and throws.
+                $previousPatientCount = $this->patientRepository->countForTherapist($resolvedTherapistUserId);
+
                 $alreadyLinked = $this->patientRepository->findOrRestoreTherapistLink(
                     (int) $patientUser->id,
                     $resolvedTherapistUserId,
                 );
 
                 if ($alreadyLinked !== null) {
+                    $currentPatientCount = $this->patientRepository->countForTherapist($resolvedTherapistUserId);
+
+                    if ($currentPatientCount > $previousPatientCount) {
+                        $patientLimitContext = [
+                            'therapist_user_id' => $resolvedTherapistUserId,
+                            'previous_count' => $previousPatientCount,
+                            'current_count' => $currentPatientCount,
+                        ];
+                    }
+
                     return $this->patientRepository->findWithUser((int) $alreadyLinked->id);
                 }
 
@@ -142,6 +159,12 @@ class PatientService implements IPatientService
                     return $this->patientRepository->findWithUser((int) $patient->id);
                 }
 
+                $patientLimitContext = [
+                    'therapist_user_id' => $resolvedTherapistUserId,
+                    'previous_count' => $previousPatientCount,
+                    'current_count' => $this->patientRepository->countForTherapist($resolvedTherapistUserId),
+                ];
+
                 $reportsStatus = $this->resolveInitialReportsAccessStatus($isFirstRelationship, $patientUser);
 
                 if ($reportsStatus !== PatientReportsAccessStatus::NotApplicable) {
@@ -172,6 +195,14 @@ class PatientService implements IPatientService
                 return $this->patientRepository->findWithUser((int) $patient->id);
             },
         );
+
+        if ($patientLimitContext !== null) {
+            $this->patientLimitNotificationService->notifyAfterCountIncrease(
+                $patientLimitContext['therapist_user_id'],
+                $patientLimitContext['previous_count'],
+                $patientLimitContext['current_count'],
+            );
+        }
 
         if ($auditContext !== null) {
             $this->auditLogService->log(

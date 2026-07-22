@@ -81,6 +81,13 @@ interface IPatientRepository
         int $limit = 6,
     ): SupportCollection;
 
+    /**
+     * Complete overdue-open-case list for a therapist report.
+     *
+     * @return SupportCollection<int, PendingFollowUpData>
+     */
+    public function findAllPendingFollowUpsForTherapist(int $therapistUserId): SupportCollection;
+
     public function searchDropdown(int $therapistUserId, ?string $term = null, int $limit = 5): SupportCollection;
 
     /**

@@ -87,6 +87,7 @@ class PatientRepository implements IPatientRepository
     {
         return "therapist:{$therapistUserId}:closed_case_count";
     }
+
     /**
      * Paginated patient list for the physio panel.
      *
@@ -270,6 +271,22 @@ class PatientRepository implements IPatientRepository
         int $therapistUserId,
         int $limit = 6,
     ): SupportCollection {
+        return $this->mapPendingFollowUps(
+            $this->pendingFollowUpsQuery($therapistUserId)
+                ->limit(max(1, $limit))
+                ->get(),
+        );
+    }
+
+    public function findAllPendingFollowUpsForTherapist(int $therapistUserId): SupportCollection
+    {
+        return $this->mapPendingFollowUps(
+            $this->pendingFollowUpsQuery($therapistUserId)->get(),
+        );
+    }
+
+    private function pendingFollowUpsQuery(int $therapistUserId): Builder
+    {
         $cutoff = Carbon::today()
             ->subDays(self::PENDING_FOLLOW_UP_DAYS)
             ->toDateString();
@@ -278,6 +295,7 @@ class PatientRepository implements IPatientRepository
             ->select('patients.*')
             ->selectRaw('injuries.id AS pending_follow_up_case_id')
             ->selectRaw('injuries.title AS pending_follow_up_case_title')
+            ->selectRaw('injuries.status AS pending_follow_up_case_status')
             ->selectSub(
                 WorkoutSession::query()
                     ->selectRaw('MAX(workout_sessions.session_date)')
@@ -300,10 +318,16 @@ class PatientRepository implements IPatientRepository
                     ->where('recent_sessions.session_date', '>=', $cutoff);
             })
             ->orderByRaw('pending_follow_up_last_session_date ASC NULLS FIRST')
-            ->orderBy('injuries.id')
-            ->limit(max(1, $limit))
-            ->get()
-            ->toBase()
+            ->orderBy('injuries.id');
+    }
+
+    /**
+     * @param  Collection<int, Patient>  $patients
+     * @return SupportCollection<int, PendingFollowUpData>
+     */
+    private function mapPendingFollowUps(Collection $patients): SupportCollection
+    {
+        return $patients->toBase()
             ->map(static function (Patient $patient): PendingFollowUpData {
                 $lastSessionDate = filled($patient->pending_follow_up_last_session_date)
                     ? CarbonImmutable::parse((string) $patient->pending_follow_up_last_session_date)->startOfDay()
@@ -315,6 +339,7 @@ class PatientRepository implements IPatientRepository
                     patientInitials: $patient->initials(),
                     caseId: (int) $patient->pending_follow_up_case_id,
                     caseTitle: trim((string) $patient->pending_follow_up_case_title),
+                    caseStatus: (string) $patient->pending_follow_up_case_status,
                     lastSessionDate: $lastSessionDate,
                     daysSinceLastSession: $lastSessionDate !== null
                         ? (int) $lastSessionDate->diffInDays(CarbonImmutable::today())

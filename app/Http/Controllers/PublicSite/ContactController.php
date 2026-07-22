@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\PublicSite;
 
+use App\Core\Logging\LogRedactor;
 use App\Domains\Contact\Actions\SubmitContactFormAction;
 use App\Domains\Contact\DTOs\ContactSubmissionData;
 use App\Domains\Contact\Enums\ContactEnquiryType;
@@ -54,6 +55,7 @@ final class ContactController extends Controller
         } catch (Throwable $exception) {
             Log::error('contact.submission_persistence_failed', [
                 'exception_type' => $exception::class,
+                'message' => LogRedactor::maskSensitiveSubstrings($exception->getMessage()),
             ]);
 
             return redirect()

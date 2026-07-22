@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Patients\Interface\Repositories\IMedicalHistoryRepository;
 use App\Domains\Patients\Interface\Repositories\IMedicationRepository;
+use App\Domains\Patients\Interface\Repositories\IMonthlyNeglectedCasesReportDeliveryRepository;
 use App\Domains\Patients\Interface\Repositories\IPatientDocumentRepository;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Repositories\IRehabilitationRepository;
@@ -15,6 +16,8 @@ use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Interface\Services\IMedicalHistoryService;
 use App\Domains\Patients\Interface\Services\IMedicationService;
+use App\Domains\Patients\Interface\Services\IMonthlyNeglectedCasesMailer;
+use App\Domains\Patients\Interface\Services\IMonthlyNeglectedCasesReportService;
 use App\Domains\Patients\Interface\Services\IPatientDocumentService;
 use App\Domains\Patients\Interface\Services\IPatientIdentityService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
@@ -25,14 +28,17 @@ use App\Domains\Patients\Interface\Services\ISurgicalHistoryService;
 use App\Domains\Patients\Repositories\AdminPatientRepository;
 use App\Domains\Patients\Repositories\MedicalHistoryRepository;
 use App\Domains\Patients\Repositories\MedicationRepository;
+use App\Domains\Patients\Repositories\MonthlyNeglectedCasesReportDeliveryRepository;
 use App\Domains\Patients\Repositories\PatientDocumentRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Repositories\RehabilitationRepository;
 use App\Domains\Patients\Repositories\SurgicalHistoryRepository;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Services\GuardianService;
+use App\Domains\Patients\Services\LaravelMonthlyNeglectedCasesMailer;
 use App\Domains\Patients\Services\MedicalHistoryService;
 use App\Domains\Patients\Services\MedicationService;
+use App\Domains\Patients\Services\MonthlyNeglectedCasesReportService;
 use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Patients\Services\PatientSearchService;
@@ -47,6 +53,18 @@ class PatientServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(IPatientRepository::class, PatientRepository::class);
+
+        $this->app->bind(
+            IMonthlyNeglectedCasesReportDeliveryRepository::class,
+            MonthlyNeglectedCasesReportDeliveryRepository::class,
+        );
+
+        $this->app->bind(IMonthlyNeglectedCasesMailer::class, LaravelMonthlyNeglectedCasesMailer::class);
+
+        $this->app->bind(
+            IMonthlyNeglectedCasesReportService::class,
+            MonthlyNeglectedCasesReportService::class,
+        );
 
         $this->app->bind(IPatientService::class, PatientService::class);
 

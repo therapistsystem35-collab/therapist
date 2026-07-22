@@ -10,6 +10,8 @@ use App\Domains\Contact\Models\ContactSubmission;
 use App\Domains\Contact\Repositories\Contracts\IContactSubmissionRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class ContactSubmissionRepository implements IContactSubmissionRepository
 {
@@ -33,6 +35,26 @@ class ContactSubmissionRepository implements IContactSubmissionRepository
         int $perPage,
         int $page = 1,
     ): LengthAwarePaginator {
+        return $this->filteredQuery($filters)->paginate(
+            perPage: $perPage,
+            pageName: 'contactSubmissionsPage',
+            page: $page,
+        );
+    }
+
+    /** @return Collection<int, ContactSubmission> */
+    public function listAll(ContactSubmissionFilterData $filters): Collection
+    {
+        return $this->filteredQuery($filters)->get();
+    }
+
+    public function find(int $id): ?ContactSubmission
+    {
+        return ContactSubmission::query()->find($id);
+    }
+
+    private function filteredQuery(ContactSubmissionFilterData $filters): Builder
+    {
         $query = ContactSubmission::query()
             ->orderByRaw('COALESCE(submitted_at, created_at) DESC')
             ->orderByDesc('id');
@@ -46,10 +68,17 @@ class ContactSubmissionRepository implements IContactSubmissionRepository
             });
         }
 
-        return $query->paginate(
-            perPage: $perPage,
-            pageName: 'contactSubmissionsPage',
-            page: $page,
-        );
+        if ($filters->dateFrom !== null && $filters->dateTo !== null) {
+            $query->whereBetween(
+                DB::raw('COALESCE(submitted_at, created_at)'),
+                [$filters->dateFrom, $filters->dateTo],
+            );
+        }
+
+        if ($filters->enquiryType !== null) {
+            $query->where('enquiry_type', $filters->enquiryType->value);
+        }
+
+        return $query;
     }
 }

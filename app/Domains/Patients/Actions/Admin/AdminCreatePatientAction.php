@@ -20,6 +20,7 @@ use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\PatientLimitNotificationService;
 use App\Domains\Therapists\Support\TherapistProfileUsageGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -39,6 +40,7 @@ class AdminCreatePatientAction
         private readonly IPatientPortalService $patientPortalService,
         private readonly INotificationService $notificationService,
         private readonly TherapistProfileUsageGuard $profileUsageGuard,
+        private readonly PatientLimitNotificationService $patientLimitNotificationService,
     ) {}
 
     public function execute(AdminCreatePatientData $data): User
@@ -53,9 +55,12 @@ class AdminCreatePatientAction
 
         $auditContext = null;
         $linkNotificationContext = null;
+        $patientLimitContext = null;
 
         $patientUser = $this->runCreateTransactionWithDeadlockRetry(
-            function () use ($data, &$auditContext, &$linkNotificationContext): User {
+            function () use ($data, &$auditContext, &$linkNotificationContext, &$patientLimitContext): User {
+                $patientLimitContext = null;
+
                 // Serialize file_no generation for the full create transaction.
                 $this->patientRepository->acquireFileNoGenerationLock();
 
@@ -92,12 +97,24 @@ class AdminCreatePatientAction
                     throw new RuntimeException('Therapist profile could not be resolved to a user account.');
                 }
 
+                $previousPatientCount = $this->patientRepository->countForTherapist($therapistUserId);
+
                 $alreadyLinked = $this->patientRepository->findOrRestoreTherapistLink(
                     (int) $patientUser->id,
                     $therapistUserId,
                 );
 
                 if ($alreadyLinked !== null) {
+                    $currentPatientCount = $this->patientRepository->countForTherapist($therapistUserId);
+
+                    if ($currentPatientCount > $previousPatientCount) {
+                        $patientLimitContext = [
+                            'therapist_user_id' => $therapistUserId,
+                            'previous_count' => $previousPatientCount,
+                            'current_count' => $currentPatientCount,
+                        ];
+                    }
+
                     return $patientUser;
                 }
 
@@ -132,6 +149,12 @@ class AdminCreatePatientAction
                 if (! $patient->wasRecentlyCreated) {
                     return $patientUser;
                 }
+
+                $patientLimitContext = [
+                    'therapist_user_id' => $therapistUserId,
+                    'previous_count' => $previousPatientCount,
+                    'current_count' => $this->patientRepository->countForTherapist($therapistUserId),
+                ];
 
                 $reportsStatus = $this->resolveInitialReportsAccessStatus($isFirstRelationship, $patientUser);
 
@@ -179,6 +202,14 @@ class AdminCreatePatientAction
                 return $patientUser;
             },
         );
+
+        if ($patientLimitContext !== null) {
+            $this->patientLimitNotificationService->notifyAfterCountIncrease(
+                $patientLimitContext['therapist_user_id'],
+                $patientLimitContext['previous_count'],
+                $patientLimitContext['current_count'],
+            );
+        }
 
         if ($auditContext !== null) {
             /** @var Patient $createdPatient */

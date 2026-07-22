@@ -14,6 +14,7 @@ final readonly class PendingFollowUpData
         public string $patientInitials,
         public int $caseId,
         public string $caseTitle,
+        public string $caseStatus,
         public ?CarbonImmutable $lastSessionDate,
         public ?int $daysSinceLastSession,
     ) {}

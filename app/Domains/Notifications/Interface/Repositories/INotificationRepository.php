@@ -13,6 +13,8 @@ interface INotificationRepository
 {
     public function create(CreateNotificationData $data): Notification;
 
+    public function hasPatientLimitNotification(int $userId, int $maxPatients): bool;
+
     public function getForUser(int $userId, int $limit): Collection;
 
     public function countUnread(int $userId): int;

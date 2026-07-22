@@ -171,6 +171,12 @@ final class AdminDashboardActivityPresenter
                 'badge_label' => 'Export',
                 'badge_variant' => 'neutral',
             ],
+            'admin.contact_submissions_exported' => [
+                'text' => 'Contact submissions export completed',
+                'meta_context' => 'export',
+                'badge_label' => 'Export',
+                'badge_variant' => 'neutral',
+            ],
             'auth.login.failed',
             'auth.login.locked',
             'auth.login.blocked' => [

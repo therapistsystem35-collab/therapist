@@ -5,17 +5,39 @@ declare(strict_types=1);
 namespace App\Domains\Contact\Services;
 
 use App\Domains\Contact\DTOs\ContactSubmissionFilterData;
+use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Models\ContactSubmission;
 use App\Domains\Contact\Repositories\Contracts\IContactSubmissionRepository;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
 use App\Domains\Contact\Support\ContactSubmissionRowPresenter;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+use Throwable;
 
 final class ContactSubmissionAdminService implements IContactSubmissionAdminService
 {
     public function __construct(
         private readonly IContactSubmissionRepository $repository,
     ) {}
+
+    public function buildFilter(
+        ?string $search = null,
+        string $datePreset = 'all',
+        string $dateFrom = '',
+        string $dateTo = '',
+        string $enquiryType = '',
+    ): ContactSubmissionFilterData {
+        [$from, $to] = $this->resolveDateRange($datePreset, $dateFrom, $dateTo);
+        $normalizedSearch = trim((string) $search);
+
+        return new ContactSubmissionFilterData(
+            search: $normalizedSearch !== '' ? $normalizedSearch : null,
+            dateFrom: $from,
+            dateTo: $to,
+            enquiryType: ContactEnquiryType::tryFrom($enquiryType),
+        );
+    }
 
     public function paginate(
         ContactSubmissionFilterData $filters,
@@ -25,5 +47,55 @@ final class ContactSubmissionAdminService implements IContactSubmissionAdminServ
         return $this->repository
             ->paginate($filters, $perPage, $page)
             ->through(static fn (ContactSubmission $submission): array => ContactSubmissionRowPresenter::present($submission));
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    public function listAll(ContactSubmissionFilterData $filters): Collection
+    {
+        return $this->repository
+            ->listAll($filters)
+            ->map(static fn (ContactSubmission $submission): array => ContactSubmissionRowPresenter::present($submission));
+    }
+
+    /** @return array<string, mixed>|null */
+    public function findPresented(int $id): ?array
+    {
+        $submission = $this->repository->find($id);
+
+        return $submission !== null ? ContactSubmissionRowPresenter::present($submission) : null;
+    }
+
+    /** @return array{0: ?CarbonImmutable, 1: ?CarbonImmutable} */
+    private function resolveDateRange(string $preset, string $dateFrom, string $dateTo): array
+    {
+        if ($preset === 'custom') {
+            if (blank($dateFrom) || blank($dateTo)) {
+                return [null, null];
+            }
+
+            try {
+                $from = CarbonImmutable::parse($dateFrom)->startOfDay();
+                $to = CarbonImmutable::parse($dateTo)->endOfDay();
+            } catch (Throwable) {
+                return [null, null];
+            }
+
+            return $from->lte($to) ? [$from, $to] : [null, null];
+        }
+
+        $days = match ($preset) {
+            'last_7' => 7,
+            'last_30' => 30,
+            'last_90' => 90,
+            default => null,
+        };
+
+        if ($days === null) {
+            return [null, null];
+        }
+
+        $today = CarbonImmutable::today();
+
+        return [$today->subDays($days - 1)->startOfDay(), $today->endOfDay()];
     }
 }

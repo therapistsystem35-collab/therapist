@@ -11,6 +11,7 @@ enum SystemNotificationType: string implements NotificationType
     case STORAGE_80 = 'storage_80';
     case STORAGE_95 = 'storage_95';
     case STORAGE_FULL = 'storage_full';
+    case PATIENT_LIMIT_REACHED = 'patient_limit_reached';
     case SUB_EXPIRY_7D = 'subscription_expiry_7d';
     case SUB_EXPIRY_1D = 'subscription_expiry_1d';
     case SUB_EXPIRED = 'subscription_expired';
@@ -31,6 +32,7 @@ enum SystemNotificationType: string implements NotificationType
             self::STORAGE_80 => 'Storage at 80%',
             self::STORAGE_95 => 'Storage at 95%',
             self::STORAGE_FULL => 'Storage Full',
+            self::PATIENT_LIMIT_REACHED => 'Patient Limit Reached',
             self::SUB_EXPIRY_7D => 'Subscription Expiring in 7 Days',
             self::SUB_EXPIRY_1D => 'Subscription Expiring Tomorrow',
             self::SUB_EXPIRED => 'Subscription Expired',

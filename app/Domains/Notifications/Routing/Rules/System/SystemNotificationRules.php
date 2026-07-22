@@ -24,6 +24,7 @@ final class SystemNotificationRules
             SystemNotificationType::STORAGE_80 => ['therapist'],
             SystemNotificationType::STORAGE_95 => ['therapist', 'admin'],
             SystemNotificationType::STORAGE_FULL => ['therapist', 'admin'],
+            SystemNotificationType::PATIENT_LIMIT_REACHED => ['therapist'],
             SystemNotificationType::SUB_EXPIRY_7D => ['therapist', 'admin'],
             SystemNotificationType::SUB_EXPIRY_1D => ['therapist', 'admin'],
             SystemNotificationType::SUB_EXPIRED => ['therapist', 'admin'],

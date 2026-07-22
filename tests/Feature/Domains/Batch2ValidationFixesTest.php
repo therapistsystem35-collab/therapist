@@ -123,7 +123,7 @@ describe('Batch 2 — Case validation', function (): void {
         )))->toThrow(InvalidCaseStateException::class);
     });
 
-    it('clears report_generated_at when reopening a closed case', function (): void {
+    it('preserves report_generated_at when reopening a closed case', function (): void {
         $therapist = makeTherapistProfile();
         $patient = makePatient((int) $therapist->user_id);
         $this->actingAs($therapist->user);
@@ -132,6 +132,8 @@ describe('Batch 2 — Case validation', function (): void {
             'injury_date' => now()->subMonth(),
             'report_generated_at' => now()->subDay(),
         ]);
+
+        $generatedAt = $case->report_generated_at?->toISOString();
 
         app(UpdateCaseAction::class)->execute($case, new UpdateCaseData(
             title: $case->title,
@@ -146,9 +148,9 @@ describe('Batch 2 — Case validation', function (): void {
             endDate: null,
         ));
 
-        expect($case->fresh()->report_generated_at)->toBeNull()
+        expect($case->fresh()->report_generated_at?->toISOString())->toBe($generatedAt)
             ->and($case->fresh()->status)->toBe('active')
-            ->and($case->fresh()->hasReport())->toBeFalse();
+            ->and($case->fresh()->hasReport())->toBeTrue();
     });
 });
 

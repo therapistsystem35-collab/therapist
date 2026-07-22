@@ -87,6 +87,8 @@ class AdminPanelProvider extends PanelProvider
                     ->name('exports.analytics');
                 Route::get('/exports/patients', [AdminExportController::class, 'patients'])
                     ->name('exports.patients');
+                Route::get('/exports/contact-submissions', [AdminExportController::class, 'contactSubmissions'])
+                    ->name('exports.contact-submissions');
             })
             ->spa()
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())

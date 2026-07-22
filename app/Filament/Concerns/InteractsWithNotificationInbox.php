@@ -207,7 +207,7 @@ trait InteractsWithNotificationInbox
     {
         return match ($type) {
             'storage_full', 'subscription_expired', 'account_suspended' => 'critical',
-            'storage_95', 'subscription_expiry_1d', 'subscription_expiry_7d' => 'warning',
+            'storage_95', 'patient_limit_reached', 'subscription_expiry_1d', 'subscription_expiry_7d' => 'warning',
             'storage_80', 'account_reactivated' => 'info',
             default => 'activity',
         };

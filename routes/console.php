@@ -15,6 +15,18 @@ Schedule::command('theralink:grant-subscription-expiry-grace')->dailyAt('06:00')
 
 Schedule::command('theralink:check-subscription-expiry')->dailyAt('08:00');
 
+Schedule::command('theralink:send-subscription-expiry-whatsapp')
+    ->hourly()
+    ->name('send-subscription-expiry-whatsapp')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('theralink:send-monthly-neglected-cases-report')
+    ->monthlyOn(1, '09:00')
+    ->name('send-monthly-neglected-cases-report')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::job(new \App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob)
     ->everyThirtyMinutes()
     ->name('auto-decline-stale-pending-reports')
