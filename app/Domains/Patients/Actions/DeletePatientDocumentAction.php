@@ -6,7 +6,7 @@ namespace App\Domains\Patients\Actions;
 
 use App\Domains\Patients\Interface\Services\IPatientDocumentService;
 use App\Domains\Patients\Models\PatientDocument;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Services\R2ObjectCleanupService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
@@ -14,6 +14,7 @@ final class DeletePatientDocumentAction
 {
     public function __construct(
         private readonly IPatientDocumentService $documentService,
+        private readonly R2ObjectCleanupService $objectCleanupService,
     ) {}
 
     public function execute(int $documentId, int $therapistProfileId): void
@@ -28,27 +29,19 @@ final class DeletePatientDocumentAction
             throw new ModelNotFoundException;
         }
 
-        $filePath = PatientDocumentStorage::normalizePath((string) $document->file_path);
+        $objectDeleted = $this->objectCleanupService->deleteIfUnreferenced(
+            storedPath: (string) $document->file_path,
+            pendingDeleteIds: ['patient_document' => [(int) $document->id]],
+            sourceType: $document->getMorphClass(),
+            sourceId: (int) $document->id,
+            actorId: $therapistUserId > 0 ? $therapistUserId : null,
+        );
 
-        if ($filePath !== '') {
-            $referenceCount = $this->countPathReferences($therapistUserId, $filePath);
-
-            if ($referenceCount <= 1) {
-                PatientDocumentStorage::disk()->delete($filePath);
-                $this->decrementStorageUsed($therapistProfileId, (int) ($document->file_size ?? 0));
-            }
+        if ($objectDeleted) {
+            $this->decrementStorageUsed($therapistProfileId, (int) ($document->file_size ?? 0));
         }
 
         $this->documentService->delete($document);
-    }
-
-    private function countPathReferences(int $therapistUserId, string $filePath): int
-    {
-        return (int) DB::table('patient_document')
-            ->join('patients', 'patient_document.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistUserId)
-            ->where('patient_document.file_path', $filePath)
-            ->count();
     }
 
     private function decrementStorageUsed(int $therapistProfileId, int $bytes): void

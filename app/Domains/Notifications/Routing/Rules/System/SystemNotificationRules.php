@@ -21,14 +21,16 @@ final class SystemNotificationRules
         }
 
         return match ($type) {
-            SystemNotificationType::STORAGE_80          => ['therapist'],
-            SystemNotificationType::STORAGE_95          => ['therapist', 'admin'],
-            SystemNotificationType::STORAGE_FULL        => ['therapist', 'admin'],
-            SystemNotificationType::SUB_EXPIRY_7D      => ['therapist', 'admin'],
-            SystemNotificationType::SUB_EXPIRY_1D      => ['therapist', 'admin'],
-            SystemNotificationType::SUB_EXPIRED        => ['therapist', 'admin'],
-            SystemNotificationType::ACCOUNT_SUSPENDED  => ['therapist', 'admin'],
+            SystemNotificationType::STORAGE_80 => ['therapist'],
+            SystemNotificationType::STORAGE_95 => ['therapist', 'admin'],
+            SystemNotificationType::STORAGE_FULL => ['therapist', 'admin'],
+            SystemNotificationType::SUB_EXPIRY_7D => ['therapist', 'admin'],
+            SystemNotificationType::SUB_EXPIRY_1D => ['therapist', 'admin'],
+            SystemNotificationType::SUB_EXPIRED => ['therapist', 'admin'],
+            SystemNotificationType::ACCOUNT_SUSPENDED => ['therapist', 'admin'],
             SystemNotificationType::ACCOUNT_REACTIVATED => ['therapist', 'admin'],
+            SystemNotificationType::THERAPIST_CREATION_POST_COMMIT_FAILED => ['admin'],
+            SystemNotificationType::THERAPIST_ACTIVATION_MESSAGE_FAILED => ['admin'],
         };
     }
 }

@@ -6,8 +6,8 @@ namespace App\Domains\Exercises\Actions;
 
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
-use App\Domains\Patients\Support\PatientDocumentStorage;
 use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
+use App\Domains\Storage\Services\R2ObjectCleanupService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +18,7 @@ final class DeleteExerciseDocumentFileAction
         private readonly IExerciseDocumentService $documentService,
         private readonly IFileUsageRepository $fileUsageRepository,
         private readonly IAuditLogService $auditLogService,
+        private readonly R2ObjectCleanupService $objectCleanupService,
     ) {}
 
     public function execute(DeleteExerciseDocumentData $data): void
@@ -27,15 +28,19 @@ final class DeleteExerciseDocumentFileAction
             throw new ModelNotFoundException('Exercise attachment not found.');
         }
 
-        $path = PatientDocumentStorage::normalizePath((string) $document->file_path);
-        $deleteObject = $path !== '' && $this->documentService->countPathReferences($path) <= 1;
         $therapistProfileId = (int) DB::table('therapist_profiles')
             ->where('user_id', (int) $document->uploaded_by)
             ->value('id');
 
-        if ($deleteObject) {
-            PatientDocumentStorage::disk()->delete($path);
+        $objectDeleted = $this->objectCleanupService->deleteIfUnreferenced(
+            storedPath: (string) $document->file_path,
+            pendingDeleteIds: ['exercise_documents' => [(int) $document->id]],
+            sourceType: $document->getMorphClass(),
+            sourceId: (int) $document->id,
+            actorId: $data->deletedBy,
+        );
 
+        if ($objectDeleted) {
             if ($therapistProfileId > 0 && (int) ($document->file_size ?? 0) > 0) {
                 DB::table('therapist_profiles')
                     ->where('id', $therapistProfileId)

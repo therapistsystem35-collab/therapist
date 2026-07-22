@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Repositories;
 
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
+use App\Domains\Patients\DTO\Patient\PendingFollowUpData;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
@@ -17,6 +18,7 @@ use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Models\User;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Users\Support\UserCredentialGuard;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -31,6 +33,8 @@ use RuntimeException;
 
 class PatientRepository implements IPatientRepository
 {
+    public const PENDING_FOLLOW_UP_DAYS = 30;
+
     /** @var list<string> */
     private const OPEN_INJURY_STATUSES = ['active', 'on_hold'];
 
@@ -251,6 +255,72 @@ class PatientRepository implements IPatientRepository
             ->orderByDesc('id')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * Return the oldest overdue open cases for one therapist.
+     *
+     * Qualification stays in PostgreSQL: a case is pending when it is active/on-hold
+     * and has no therapist-owned workout session on or after the 30-day cutoff. The
+     * NOT EXISTS predicate deliberately includes cases that have never had a session.
+     *
+     * @return SupportCollection<int, PendingFollowUpData>
+     */
+    public function findPendingFollowUpsForTherapist(
+        int $therapistUserId,
+        int $limit = 6,
+    ): SupportCollection {
+        $cutoff = Carbon::today()
+            ->subDays(self::PENDING_FOLLOW_UP_DAYS)
+            ->toDateString();
+
+        return Patient::query()
+            ->select('patients.*')
+            ->selectRaw('injuries.id AS pending_follow_up_case_id')
+            ->selectRaw('injuries.title AS pending_follow_up_case_title')
+            ->selectSub(
+                WorkoutSession::query()
+                    ->selectRaw('MAX(workout_sessions.session_date)')
+                    ->whereColumn('workout_sessions.injury_id', 'injuries.id')
+                    ->where('workout_sessions.therapist_id', $therapistUserId),
+                'pending_follow_up_last_session_date',
+            )
+            ->join('injuries', function ($join): void {
+                $join->on('injuries.user_id', '=', 'patients.user_id')
+                    ->on('injuries.therapist_id', '=', 'patients.therapist_id');
+            })
+            ->with('user')
+            ->where('patients.therapist_id', $therapistUserId)
+            ->whereIn('injuries.status', self::OPEN_INJURY_STATUSES)
+            ->whereNotExists(function ($query) use ($therapistUserId, $cutoff): void {
+                $query->selectRaw('1')
+                    ->from('workout_sessions as recent_sessions')
+                    ->whereColumn('recent_sessions.injury_id', 'injuries.id')
+                    ->where('recent_sessions.therapist_id', $therapistUserId)
+                    ->where('recent_sessions.session_date', '>=', $cutoff);
+            })
+            ->orderByRaw('pending_follow_up_last_session_date ASC NULLS FIRST')
+            ->orderBy('injuries.id')
+            ->limit(max(1, $limit))
+            ->get()
+            ->toBase()
+            ->map(static function (Patient $patient): PendingFollowUpData {
+                $lastSessionDate = filled($patient->pending_follow_up_last_session_date)
+                    ? CarbonImmutable::parse((string) $patient->pending_follow_up_last_session_date)->startOfDay()
+                    : null;
+
+                return new PendingFollowUpData(
+                    patientId: (int) $patient->id,
+                    patientName: $patient->fullName(),
+                    patientInitials: $patient->initials(),
+                    caseId: (int) $patient->pending_follow_up_case_id,
+                    caseTitle: trim((string) $patient->pending_follow_up_case_title),
+                    lastSessionDate: $lastSessionDate,
+                    daysSinceLastSession: $lastSessionDate !== null
+                        ? (int) $lastSessionDate->diffInDays(CarbonImmutable::today())
+                        : null,
+                );
+            });
     }
 
     public function findByOwningTherapist(int $patientId, int $therapistUserId): ?Patient

@@ -41,7 +41,9 @@ test('physio dashboard renders refreshed UI copy and semantic classes', function
     $response->assertSeeText('Ready to help your patients today?');
     $response->assertSeeText("Today's appointments", escape: false);
     $response->assertSeeText('Upcoming sessions');
-    $response->assertSeeText('Active patients');
+    $response->assertSeeText('Open cases');
+    $response->assertSeeText('Pending follow-ups');
+    $response->assertSeeText('No pending follow-ups');
     $response->assertSeeText('Quick actions');
     $response->assertSeeText("Today's schedule", escape: false);
     $response->assertSeeText('Recent patients');

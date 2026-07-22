@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Contact\Models;
 
+use App\Domains\Contact\Enums\ContactEnquiryType;
 use Illuminate\Database\Eloquent\Model;
 
 class ContactSubmission extends Model
@@ -12,9 +13,19 @@ class ContactSubmission extends Model
         'name',
         'email',
         'phone',
+        'enquiry_type',
         'subject',
         'message',
         'ip_address',
         'user_agent',
+        'submitted_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'enquiry_type' => ContactEnquiryType::class,
+            'submitted_at' => 'immutable_datetime',
+        ];
+    }
 }

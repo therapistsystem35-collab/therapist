@@ -317,6 +317,55 @@
     border-color: rgba(32, 127, 191, 0.4);
 }
 
+.physio-dashboard__follow-up-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(9rem, auto) auto;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--physio-border, #e5e7eb);
+}
+
+.physio-dashboard__follow-up-item:last-of-type {
+    border-bottom: none;
+}
+
+.physio-dashboard__follow-up-content,
+.physio-dashboard__follow-up-recency {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+.physio-dashboard__follow-up-patient {
+    overflow: hidden;
+    color: var(--physio-text, #0f172a);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.physio-dashboard__follow-up-case,
+.physio-dashboard__follow-up-recency span {
+    overflow: hidden;
+    color: var(--physio-muted, #6b7280);
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.physio-dashboard__follow-up-recency {
+    gap: 0.15rem;
+    text-align: right;
+}
+
+.physio-dashboard__follow-up-recency strong {
+    color: var(--physio-danger, #dc2626);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
 .physio-dashboard__empty {
     display: flex;
     flex-direction: column;
@@ -415,5 +464,16 @@
 
     .physio-dashboard__badge {
         justify-content: flex-start;
+    }
+
+    .physio-dashboard__follow-up-item {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .physio-dashboard__follow-up-recency,
+    .physio-dashboard__follow-up-item .physio-dashboard__patient-link {
+        grid-column: 2;
+        justify-self: start;
+        text-align: left;
     }
 }

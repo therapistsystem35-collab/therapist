@@ -397,21 +397,13 @@ class Therapists extends Page
 
         $this->resetPage();
 
-        if ($passwordBlank && session()->pull('therapist_activation_whatsapp_failed')) {
-            Notification::make()
-                ->title('Therapist created, but activation WhatsApp failed')
-                ->body('The account was saved. Resend the activation link from Therapist Details after checking Twilio configuration.')
-                ->warning()
-                ->send();
-        } else {
-            Notification::make()
-                ->title('Therapist created successfully')
-                ->body($passwordBlank
-                    ? 'An activation link was sent by WhatsApp so the therapist can set their password.'
-                    : null)
-                ->success()
-                ->send();
-        }
+        Notification::make()
+            ->title('Therapist created successfully')
+            ->body($passwordBlank
+                ? 'An activation link will be sent by WhatsApp so the therapist can set their password.'
+                : null)
+            ->success()
+            ->send();
 
         $this->closeCreateTherapistModal();
     }

@@ -17,6 +17,7 @@ use Filament\Panel;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
 
 class Dashboard extends Page
 {
@@ -57,6 +58,27 @@ class Dashboard extends Page
     }
 
     /**
+     * Six rows are fetched so the dashboard remains bounded while preserving one
+     * sentinel row for a future full-list treatment. The Blade renders the first five.
+     */
+    public function getPendingFollowUpsProperty(): SupportCollection
+    {
+        $therapistUserId = (int) (auth()->id() ?? 0);
+
+        if ($therapistUserId === 0) {
+            return collect();
+        }
+
+        return app(IPatientRepository::class)
+            ->findPendingFollowUpsForTherapist($therapistUserId, 6);
+    }
+
+    public function getPendingFollowUpsPreviewProperty(): SupportCollection
+    {
+        return $this->pendingFollowUps->take(5);
+    }
+
+    /**
      * Open-case count for the "Open cases" stat card.
      */
     public function getOpenCaseCountProperty(): int
@@ -82,7 +104,7 @@ class Dashboard extends Page
             return 0;
         }
 
-        $today = Carbon::now()->format('Y-m-d');
+        $today   = Carbon::now()->format('Y-m-d');
 
         return (int) cache()->remember(
             "therapist:{$therapistUserId}:appt_today_count",
@@ -102,7 +124,7 @@ class Dashboard extends Page
             return 0;
         }
 
-        $today   = Carbon::now()->format('Y-m-d');
+        $today = Carbon::now()->format('Y-m-d');
         $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
 
         return (int) cache()->remember(

@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Domains\Contact\Repositories;
 
 use App\Domains\Contact\DTOs\ContactSubmissionData;
+use App\Domains\Contact\DTOs\ContactSubmissionFilterData;
 use App\Domains\Contact\Models\ContactSubmission;
 use App\Domains\Contact\Repositories\Contracts\IContactSubmissionRepository;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 
 class ContactSubmissionRepository implements IContactSubmissionRepository
 {
@@ -16,10 +19,37 @@ class ContactSubmissionRepository implements IContactSubmissionRepository
             'name' => $data->name,
             'email' => $data->email,
             'phone' => $data->phone,
+            'enquiry_type' => $data->enquiryType->value,
             'subject' => $data->subject,
             'message' => $data->message,
             'ip_address' => $data->ipAddress,
             'user_agent' => $data->userAgent,
+            'submitted_at' => $data->submittedAt,
         ]);
+    }
+
+    public function paginate(
+        ContactSubmissionFilterData $filters,
+        int $perPage,
+        int $page = 1,
+    ): LengthAwarePaginator {
+        $query = ContactSubmission::query()
+            ->orderByRaw('COALESCE(submitted_at, created_at) DESC')
+            ->orderByDesc('id');
+
+        if ($filters->search !== null && $filters->search !== '') {
+            $like = '%'.$filters->search.'%';
+
+            $query->where(function (Builder $builder) use ($like): void {
+                $builder->whereRaw('LOWER(name) LIKE LOWER(?)', [$like])
+                    ->orWhereRaw('LOWER(email) LIKE LOWER(?)', [$like]);
+            });
+        }
+
+        return $query->paginate(
+            perPage: $perPage,
+            pageName: 'contactSubmissionsPage',
+            page: $page,
+        );
     }
 }

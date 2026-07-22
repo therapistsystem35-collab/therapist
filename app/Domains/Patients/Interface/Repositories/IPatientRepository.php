@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Interface\Repositories;
 
+use App\Domains\Patients\DTO\Patient\PendingFollowUpData;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Models\Patient;
@@ -69,6 +70,16 @@ interface IPatientRepository
      * Always bounded by `$limit`; never paginated.
      */
     public function recentForTherapist(int $therapistUserId, int $limit = 5): Collection;
+
+    /**
+     * Overdue open cases for the therapist dashboard.
+     *
+     * @return SupportCollection<int, PendingFollowUpData>
+     */
+    public function findPendingFollowUpsForTherapist(
+        int $therapistUserId,
+        int $limit = 6,
+    ): SupportCollection;
 
     public function searchDropdown(int $therapistUserId, ?string $term = null, int $limit = 5): SupportCollection;
 

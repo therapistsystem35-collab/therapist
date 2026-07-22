@@ -2,17 +2,24 @@
 
 declare(strict_types=1);
 
-use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\Notifications\Enums\System\SystemNotificationType;
+use App\Domains\Notifications\Models\Notification as InAppNotification;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
+use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
+use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Events\CallQueuedListener;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 
 function makeCreateTherapistDto(?string $phone = null): CreateTherapistDTO
 {
@@ -34,15 +41,84 @@ function makeCreateTherapistDto(?string $phone = null): CreateTherapistDTO
 }
 
 describe('Therapist creation — activation WhatsApp', function (): void {
-    it('sends exactly one activation message when a therapist is created', function (): void {
-        $this->mock(IMessageChannel::class)->shouldReceive('send')->once();
+    it('implements ShouldQueue on the activation listener', function (): void {
+        $reflection = new ReflectionClass(SendTherapistActivationMessageListener::class);
+
+        expect($reflection->implementsInterface(ShouldQueue::class))->toBeTrue();
+    });
+
+    it('queues activation delivery instead of running it inline during create', function (): void {
+        Queue::fake();
+
+        $profile = app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
+
+        expect($profile)->toBeInstanceOf(TherapistProfile::class);
+
+        Queue::assertPushed(CallQueuedListener::class, function (CallQueuedListener $job): bool {
+            return $job->class === SendTherapistActivationMessageListener::class;
+        });
+    });
+
+    it('does not invoke the WhatsApp channel during create when the listener is queued', function (): void {
+        Queue::fake();
+
+        $this->mock(IMessageChannel::class)->shouldNotReceive('send');
 
         app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
+    });
 
-        expect(AccountActivationToken::query()->count())->toBe(1);
+    it('sends exactly one activation message when the queued listener runs', function (): void {
+        Event::fake([TherapistAccountCreated::class]);
+
+        $profile = app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
+
+        Event::assertDispatched(TherapistAccountCreated::class);
+
+        $this->mock(IMessageChannel::class)->shouldReceive('send')->once();
+
+        $listener = app(SendTherapistActivationMessageListener::class);
+        $listener->handle(new TherapistAccountCreated($profile->user));
+    });
+
+    it('catches non-delivery exceptions, logs to LogBull, and notifies admin without blocking create', function (): void {
+        Queue::fake();
+
+        User::factory()->admin()->create();
+
+        $logs = listenForLogBullEntries();
+
+        $this->mock(IMessageChannel::class)->shouldNotReceive('send');
+
+        $profile = app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
+
+        expect($profile)->toBeInstanceOf(TherapistProfile::class);
+
+        $this->mock(IMessageChannel::class)
+            ->shouldReceive('send')
+            ->once()
+            ->andThrow(new RuntimeException('token generation failed'));
+
+        app(SendTherapistActivationMessageListener::class)
+            ->handle(new TherapistAccountCreated($profile->user));
+
+        assertLogBullLogged($logs, 'therapist.activation_message_failed', 'error', function (array $context) use ($profile): bool {
+            return ($context['user_id'] ?? null) === (int) $profile->user_id
+                && ($context['error'] ?? null) === 'token generation failed';
+        });
+
+        expect(AuditLog::query()
+            ->where('action', 'therapist.activation_message_sent')
+            ->exists())->toBeFalse();
+
+        expect(InAppNotification::query()
+            ->where('type', SystemNotificationType::THERAPIST_ACTIVATION_MESSAGE_FAILED->value)
+            ->exists())->toBeTrue();
     });
 
     it('does not send again when WhatsApp delivery fails', function (): void {
+        Queue::fake();
+        User::factory()->admin()->create();
+
         $this->mock(IMessageChannel::class)
             ->shouldReceive('send')
             ->once()
@@ -50,11 +126,19 @@ describe('Therapist creation — activation WhatsApp', function (): void {
 
         $profile = app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
 
-        expect($profile)->toBeInstanceOf(TherapistProfile::class)
-            ->and(AccountActivationToken::query()->count())->toBe(1);
+        Queue::assertPushed(CallQueuedListener::class, function (CallQueuedListener $job): bool {
+            return $job->class === SendTherapistActivationMessageListener::class;
+        });
+
+        app(SendTherapistActivationMessageListener::class)
+            ->handle(new TherapistAccountCreated($profile->user));
+
+        expect($profile)->toBeInstanceOf(TherapistProfile::class);
     });
 
     it('logs to LogBull when WhatsApp delivery fails', function (): void {
+        Queue::fake();
+        User::factory()->admin()->create();
         $logs = listenForLogBullEntries();
 
         $profile = null;
@@ -66,6 +150,9 @@ describe('Therapist creation — activation WhatsApp', function (): void {
 
         $profile = app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
 
+        app(SendTherapistActivationMessageListener::class)
+            ->handle(new TherapistAccountCreated($profile->user));
+
         expect($profile)->toBeInstanceOf(TherapistProfile::class);
 
         assertLogBullLogged($logs, 'therapist.activation_message_failed', 'error', function (array $context) use ($profile): bool {
@@ -76,6 +163,8 @@ describe('Therapist creation — activation WhatsApp', function (): void {
     });
 
     it('creates distinct LogBull entries for consecutive delivery failures', function (): void {
+        Queue::fake();
+        User::factory()->admin()->create();
         $logs = listenForLogBullEntries();
 
         $this->mock(IMessageChannel::class)
@@ -83,8 +172,13 @@ describe('Therapist creation — activation WhatsApp', function (): void {
             ->twice()
             ->andThrow(new MessageDeliveryException('WhatsApp delivery failed: test'));
 
-        app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
-        app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
+        $first = app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
+        $second = app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
+
+        app(SendTherapistActivationMessageListener::class)
+            ->handle(new TherapistAccountCreated($first->user));
+        app(SendTherapistActivationMessageListener::class)
+            ->handle(new TherapistAccountCreated($second->user));
 
         $logbullCount = count(array_filter(
             $logs->entries,
@@ -95,6 +189,8 @@ describe('Therapist creation — activation WhatsApp', function (): void {
     });
 
     it('does not persist plaintext activation token in LogBull on delivery failure', function (): void {
+        Queue::fake();
+        User::factory()->admin()->create();
         $logs = listenForLogBullEntries();
 
         $capturedToken = null;
@@ -102,13 +198,16 @@ describe('Therapist creation — activation WhatsApp', function (): void {
         $this->mock(IMessageChannel::class)
             ->shouldReceive('send')
             ->once()
-            ->andReturnUsing(function (MessageData $data) use (&$capturedToken): void {
+            ->andReturnUsing(function ($data) use (&$capturedToken): void {
                 $capturedToken = (string) ($data->variables['1'] ?? '');
 
                 throw new MessageDeliveryException('WhatsApp delivery failed: test');
             });
 
-        app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
+        $profile = app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
+
+        app(SendTherapistActivationMessageListener::class)
+            ->handle(new TherapistAccountCreated($profile->user));
 
         expect($capturedToken)->not->toBe('');
 
@@ -118,12 +217,18 @@ describe('Therapist creation — activation WhatsApp', function (): void {
     });
 
     it('does not audit activation when WhatsApp delivery fails', function (): void {
+        Queue::fake();
+        User::factory()->admin()->create();
+
         $this->mock(IMessageChannel::class)
             ->shouldReceive('send')
             ->once()
             ->andThrow(new MessageDeliveryException('WhatsApp delivery failed: test'));
 
-        app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
+        $profile = app(CreateTherapistAction::class)->execute(makeCreateTherapistDto());
+
+        app(SendTherapistActivationMessageListener::class)
+            ->handle(new TherapistAccountCreated($profile->user));
 
         expect(AuditLog::query()
             ->where('action', 'therapist.activation_message_sent')
@@ -131,6 +236,8 @@ describe('Therapist creation — activation WhatsApp', function (): void {
     });
 
     it('rejects therapist create when phone is missing', function (): void {
+        Queue::fake();
+
         $this->mock(IMessageChannel::class)->shouldNotReceive('send');
 
         expect(fn () => app(CreateTherapistAction::class)->execute(makeCreateTherapistDto(phone: '')))

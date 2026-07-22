@@ -20,16 +20,16 @@ final class NotificationRepository implements INotificationRepository
 
         return Notification::create([
             'from_user_id' => $data->fromUserId,
-            'to_user_id'   => $data->toUserId,
-            'user_id'      => $data->toUserId,
-            'title'        => $data->title,
-            'message'      => $data->message,
-            'body'         => $data->message,
-            'type'         => $type,
-            'status'       => 'unread',
-            'read_at'      => null,
-            'severity'     => $this->severityForType($type),
-            'metadata'     => $data->metadata,
+            'to_user_id' => $data->toUserId,
+            'user_id' => $data->toUserId,
+            'title' => $data->title,
+            'message' => $data->message,
+            'body' => $data->message,
+            'type' => $type,
+            'status' => 'unread',
+            'read_at' => null,
+            'severity' => $this->severityForType($type),
+            'metadata' => $data->metadata,
         ]);
     }
 
@@ -110,7 +110,7 @@ final class NotificationRepository implements INotificationRepository
             ->where('id', $notificationId)
             ->update([
                 'read_at' => now(),
-                'status'  => 'read',
+                'status' => 'read',
             ]);
     }
 
@@ -120,7 +120,7 @@ final class NotificationRepository implements INotificationRepository
             ->unread()
             ->update([
                 'read_at' => now(),
-                'status'  => 'read',
+                'status' => 'read',
             ]);
     }
 
@@ -160,9 +160,9 @@ final class NotificationRepository implements INotificationRepository
         };
 
         return [
-            'total'    => $makeBase()->count(),
-            'unread'   => $makeBase()->unread()->count(),
-            'system'   => $makeBase()->whereIn('type', $systemTypes)->count(),
+            'total' => $makeBase()->count(),
+            'unread' => $makeBase()->unread()->count(),
+            'system' => $makeBase()->whereIn('type', $systemTypes)->count(),
             'activity' => $makeBase()->whereNotIn('type', $systemTypes)->count(),
         ];
     }
@@ -194,7 +194,7 @@ final class NotificationRepository implements INotificationRepository
 
         return $query->update([
             'read_at' => now(),
-            'status'  => 'read',
+            'status' => 'read',
         ]);
     }
 
@@ -222,20 +222,20 @@ final class NotificationRepository implements INotificationRepository
     private function applyTabFilter($query, string $tab): void
     {
         match ($tab) {
-            'unread'   => $query->unread(),
-            'system'   => $query->whereIn('type', $this->systemTypeValues()),
+            'unread' => $query->unread(),
+            'system' => $query->whereIn('type', $this->systemTypeValues()),
             'activity' => $query->whereNotIn('type', $this->systemTypeValues()),
-            default    => null,
+            default => null,
         };
     }
 
     private function applyDateRangeFilter($query, NotificationFilterData $filters): void
     {
         [$from, $to] = match ($filters->dateRange) {
-            'today'      => [today()->startOfDay(), today()->endOfDay()],
-            'this_week'  => [now()->subDays(6)->startOfDay(), now()->endOfDay()],
+            'today' => [today()->startOfDay(), today()->endOfDay()],
+            'this_week' => [now()->subDays(6)->startOfDay(), now()->endOfDay()],
             'this_month' => [now()->startOfMonth(), now()],
-            'custom'     => [
+            'custom' => [
                 $filters->customFrom ? Carbon::parse($filters->customFrom)->startOfDay() : null,
                 $filters->customTo ? Carbon::parse($filters->customTo)->endOfDay() : null,
             ],
@@ -263,7 +263,7 @@ final class NotificationRepository implements INotificationRepository
     {
         return match ($type) {
             'security', 'storage_full', 'subscription_expired', 'account_suspended' => 'danger',
-            'storage_95', 'subscription_expiry_1d', 'subscription_expiry_7d', 'subscription_renewal_grace' => 'warning',
+            'storage_95', 'subscription_expiry_1d', 'subscription_expiry_7d', 'subscription_renewal_grace', 'therapist_creation_post_commit_failed' => 'warning',
             'storage_80' => 'info',
             'account_reactivated' => 'success',
             'export_ready' => 'success',

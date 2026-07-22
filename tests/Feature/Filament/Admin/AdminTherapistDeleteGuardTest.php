@@ -3,14 +3,21 @@
 declare(strict_types=1);
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Models\ExerciseDocument;
+use App\Domains\Exercises\Models\ExerciseImage;
 use App\Domains\Finance\Database\Seeders\TransactionCategorySeeder;
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Sessions\Models\SessionDocument;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
@@ -198,6 +205,109 @@ describe('admin therapist delete guard — tightened blocking rules', function (
             ->and(AppointmentSchedule::query()->where('therapist_id', $therapistUserId)->exists())->toBeFalse()
             ->and(Transaction::query()->where('therapist_id', $therapistUserId)->exists())->toBeFalse()
             ->and(Storage::disk('r2')->allFiles())->toBe([]);
+    });
+
+    it('deletes every R2 object whose document metadata cascades with the therapist', function (): void {
+        Storage::fake('r2');
+
+        $admin = User::factory()->admin()->create();
+        $profile = TherapistProfile::factory()->create();
+        $therapistUserId = (int) $profile->user_id;
+        $ownerProfile = TherapistProfile::factory()->create();
+        $patient = makePatient((int) $ownerProfile->user_id);
+        $injury = Injury::factory()->create([
+            'user_id' => $patient->user_id,
+            'therapist_id' => $ownerProfile->user_id,
+        ]);
+        $session = WorkoutSession::factory()->create([
+            'injury_id' => $injury->id,
+            'therapist_id' => $ownerProfile->user_id,
+        ]);
+        $exercise = Exercise::query()->create([
+            'user_id' => $therapistUserId,
+            'name' => 'Surviving Therapist Exercise',
+            'is_default' => false,
+            'is_active' => true,
+        ]);
+
+        $paths = [
+            'patient' => 'patients/'.$therapistUserId.'/cascade.pdf',
+            'injury' => 'injuries/'.$therapistUserId.'/cascade.pdf',
+            'session' => 'sessions/'.$therapistUserId.'/cascade.pdf',
+            'exercise' => 'exercises/'.$therapistUserId.'/cascade.pdf',
+        ];
+        $legacySharedPath = 'exercises/'.$therapistUserId.'/legacy-shared.png';
+
+        foreach ($paths as $path) {
+            Storage::disk('r2')->put($path, 'object-content', 'private');
+        }
+        Storage::disk('r2')->put($legacySharedPath, 'legacy-shared-content', 'private');
+
+        $patientDocument = PatientDocument::query()->create([
+            'user_id' => $patient->user_id,
+            'uploaded_by' => $therapistUserId,
+            'file_path' => $paths['patient'],
+            'file_name' => 'cascade.pdf',
+            'file_type' => 'pdf',
+        ]);
+        $injuryDocument = InjuryDocument::query()->create([
+            'injury_id' => $injury->id,
+            'uploaded_by' => $therapistUserId,
+            'file_path' => $paths['injury'],
+            'file_name' => 'cascade.pdf',
+            'file_type' => 'pdf',
+        ]);
+        $sessionDocument = SessionDocument::query()->create([
+            'session_id' => $session->id,
+            'uploaded_by' => $therapistUserId,
+            'file_url' => $paths['session'],
+            'file_type' => 'pdf',
+        ]);
+        $exerciseDocument = ExerciseDocument::query()->create([
+            'exercise_id' => $exercise->id,
+            'uploaded_by' => $therapistUserId,
+            'file_path' => $paths['exercise'],
+            'file_name' => 'cascade.pdf',
+            'file_type' => 'pdf',
+            'category' => 'pdf',
+        ]);
+        $legacySharedDocument = ExerciseDocument::query()->create([
+            'exercise_id' => $exercise->id,
+            'uploaded_by' => $therapistUserId,
+            'file_path' => $legacySharedPath,
+            'file_name' => 'legacy-shared.png',
+            'file_type' => 'png',
+            'category' => 'image',
+        ]);
+        $legacyImage = ExerciseImage::query()->create([
+            'exercise_id' => $exercise->id,
+            'image_url' => $legacySharedPath,
+            'order_idx' => 1,
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Therapists::class)
+            ->call('confirmDeleteTherapist', (int) $profile->id)
+            ->assertNotified(
+                FilamentNotification::make()
+                    ->title('Therapist deleted')
+                    ->success(),
+            );
+
+        expect(User::query()->find($therapistUserId))->toBeNull()
+            ->and(PatientDocument::query()->find($patientDocument->id))->toBeNull()
+            ->and(InjuryDocument::query()->find($injuryDocument->id))->toBeNull()
+            ->and(SessionDocument::query()->find($sessionDocument->id))->toBeNull()
+            ->and(ExerciseDocument::query()->find($exerciseDocument->id))->toBeNull()
+            ->and(ExerciseDocument::query()->find($legacySharedDocument->id))->toBeNull()
+            ->and(ExerciseImage::query()->find($legacyImage->id))->not->toBeNull()
+            ->and(Exercise::query()->find($exercise->id)?->user_id)->toBeNull();
+
+        foreach ($paths as $path) {
+            Storage::disk('r2')->assertMissing($path);
+        }
+        Storage::disk('r2')->assertExists($legacySharedPath);
     });
 
     it('allows creating a new therapist with the same email and phone after hard delete', function (): void {

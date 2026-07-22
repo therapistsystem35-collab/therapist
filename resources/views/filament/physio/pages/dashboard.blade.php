@@ -82,6 +82,49 @@
             </div>
         </section>
 
+        <section class="physio-section-card" aria-labelledby="physio-dashboard-follow-ups-heading">
+            <div class="physio-section-card__head">
+                <h2 id="physio-dashboard-follow-ups-heading" class="physio-section-card__title">Pending follow-ups</h2>
+                <p class="physio-section-card__subtitle">Open cases without a session in more than 30 days.</p>
+            </div>
+
+            @forelse ($this->pendingFollowUpsPreview as $followUp)
+                <div class="physio-dashboard__follow-up-item" wire:key="dashboard-follow-up-{{ $followUp->caseId }}">
+                    <span class="physio-dashboard__patient-avatar">{{ strtoupper($followUp->patientInitials) }}</span>
+                    <span class="physio-dashboard__follow-up-content">
+                        <span class="physio-dashboard__follow-up-patient">{{ $followUp->patientName }}</span>
+                        <span class="physio-dashboard__follow-up-case">
+                            {{ $followUp->caseTitle !== '' ? $followUp->caseTitle : 'Untitled case' }}
+                        </span>
+                    </span>
+                    <span class="physio-dashboard__follow-up-recency">
+                        @if ($followUp->lastSessionDate === null)
+                            <strong>Never</strong>
+                            <span>No sessions recorded</span>
+                        @else
+                            <strong>{{ $followUp->daysSinceLastSession }} days ago</strong>
+                            <span>Last session {{ $followUp->lastSessionDate->format('M j, Y') }}</span>
+                        @endif
+                    </span>
+                    <a
+                        href="{{ \App\Filament\Physio\Patients\Pages\PatientCaseDetail::getUrl([
+                            'patient_id' => \App\Core\Support\EncryptedId::encode($followUp->patientId),
+                            'case_id' => \App\Core\Support\EncryptedId::encode($followUp->caseId),
+                        ], panel: 'physio') }}"
+                        class="physio-dashboard__patient-link"
+                    >View case</a>
+                </div>
+            @empty
+                <div class="physio-dashboard__empty">
+                    <span class="physio-dashboard__empty-icon" aria-hidden="true">
+                        <x-ui.icon name="check-circle" class="size-8" />
+                    </span>
+                    <p class="physio-dashboard__empty-title">No pending follow-ups</p>
+                    <p class="physio-dashboard__empty-copy">Every open case has a recent session.</p>
+                </div>
+            @endforelse
+        </section>
+
         <div class="physio-dashboard__lower">
             <section class="physio-section-card" aria-labelledby="physio-dashboard-schedule-heading">
                 <div class="physio-section-card__head">

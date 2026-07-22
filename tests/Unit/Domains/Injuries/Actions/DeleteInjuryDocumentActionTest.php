@@ -42,7 +42,7 @@ it('removes the injury document from the database', function () {
     Storage::disk('r2')->assertMissing($path);
 });
 
-it('does not delete R2 file when another document shares the same file_path', function (): void {
+it('does not delete R2 file when another therapists document shares the same file_path', function (): void {
     Storage::fake('r2');
 
     $therapist = makeTherapistProfile();
@@ -51,13 +51,17 @@ it('does not delete R2 file when another document shares the same file_path', fu
         'user_id' => $patient->user_id,
         'therapist_id' => $therapist->user_id,
     ]);
+    $otherTherapist = makeTherapistProfile();
+    $otherPatient = makePatient((int) $otherTherapist->user_id);
+    $otherCase = Injury::factory()->create([
+        'user_id' => $otherPatient->user_id,
+        'therapist_id' => $otherTherapist->user_id,
+    ]);
 
     $path = 'cases/'.$therapist->id.'/'.$patient->id.'/'.$case->id.'/shared.pdf';
     Storage::disk('r2')->put($path, 'shared', 'private');
 
     $shared = [
-        'injury_id' => $case->id,
-        'uploaded_by' => $therapist->user_id,
         'file_path' => $path,
         'file_type' => 'pdf',
         'file_size' => 128,
@@ -68,11 +72,15 @@ it('does not delete R2 file when another document shares the same file_path', fu
 
     $first = InjuryDocument::query()->create([
         ...$shared,
+        'injury_id' => $case->id,
+        'uploaded_by' => $therapist->user_id,
         'file_name' => 'first.pdf',
     ]);
 
     $second = InjuryDocument::query()->create([
         ...$shared,
+        'injury_id' => $otherCase->id,
+        'uploaded_by' => $otherTherapist->user_id,
         'file_name' => 'second.pdf',
     ]);
 

@@ -12,12 +12,14 @@ use App\Domains\Sessions\Interface\Repositories\ISessionRepository;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Support\SessionFieldGuard;
+use App\Domains\Storage\Services\R2ObjectCleanupService;
 use Illuminate\Database\Eloquent\Collection;
 
 class SessionService implements ISessionService
 {
     public function __construct(
         private readonly ISessionRepository $sessionRepository,
+        private readonly R2ObjectCleanupService $objectCleanupService,
     ) {}
 
     public function listForCase(int $injuryId): Collection
@@ -79,6 +81,21 @@ class SessionService implements ISessionService
         $case = $this->resolveCase((int) $session->injury_id);
 
         SessionFieldGuard::assertCaseAllowsMutation($case, 'Cannot delete sessions on a closed case.');
+
+        $documents = $session->documents()->get(['id', 'file_url']);
+        $pendingDeleteIds = [
+            'session_documents' => $documents->pluck('id')->map(static fn ($id): int => (int) $id)->all(),
+        ];
+
+        foreach ($documents->unique('file_url') as $document) {
+            $this->objectCleanupService->deleteIfUnreferenced(
+                storedPath: (string) $document->file_url,
+                pendingDeleteIds: $pendingDeleteIds,
+                sourceType: $session->getMorphClass(),
+                sourceId: (int) $session->id,
+                actorId: auth()->id() !== null ? (int) auth()->id() : null,
+            );
+        }
 
         $this->sessionRepository->deleteSession($session);
     }

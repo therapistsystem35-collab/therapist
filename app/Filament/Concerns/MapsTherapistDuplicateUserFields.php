@@ -16,7 +16,11 @@ trait MapsTherapistDuplicateUserFields
             return 'This phone number is already registered.';
         }
 
-        if (str_contains($message, 'users_email_unique') || str_contains($message, '(email)')) {
+        if (
+            str_contains($message, 'users_email_lower_unique')
+            || str_contains($message, 'users_email_unique')
+            || str_contains($message, '(email)')
+        ) {
             return 'This email is already registered.';
         }
 

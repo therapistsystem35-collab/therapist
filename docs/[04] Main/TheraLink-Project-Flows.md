@@ -5,9 +5,17 @@ TheraLink — Project Flows Reference
 >
 > **Verification status:** this version incorporates a full verification pass against live code
 > (migrations, models, repositories, services, Filament pages, config). Full-suite baseline:
-> **1689 passed, 0 failed** (9941 assertions; Jul 11, 2026).
+> **2185 passed, 27 failed (pre-existing), 3 skipped** (12798 assertions; Jul 22, 2026).
 >
-> Last full review: **Jul 22, 2026** — Appointments flow refresh (§6): FullCalendar month/week/day
+> Last full review: **Jul 22, 2026** — Therapist add/delete batch closed (§12): delete guard + audit +
+> `forceDelete()` wrapped in one `DB::transaction()` with `lockForUpdate()` on the therapist
+> `users` row (TOCTOU fix); welcome activation WhatsApp listener queued (`ShouldQueue`) with
+> admin in-app alert on failure; case-insensitive `users.email` uniqueness via functional index
+> `users_email_lower_unique` on `LOWER(email)`; post-commit failure boundary on therapist create
+> (`therapist.creation_post_commit_failed` audit + admin notification, create success = DB
+> transaction only); R2 orphan cleanup via `R2ObjectCleanupService` (global reference checks
+> across five metadata tables including legacy `exercises_image`; therapist hard-delete runs
+> cleanup inside the existing transaction/lock). Prior pass: Appointments flow refresh (§6):
 > (2026-07-05), drag/resize reschedule, `Missed` status, schedule-change auto-status resolver,
 > profile inline booking modal, patient-picker preload; WhatsApp 24h reminders unchanged. Prior
 > pass: admin dashboard revenue/attention; admin Billing + Analytics; exercise R2 attachments;
@@ -174,7 +182,8 @@ failed queue jobs — all `Log::channel('logbull')` only). Admin **Logs** sideba
 **Check logs** quick link open LogBull UI externally via native `target="_blank"` anchors
 (`Navigation/LogsAccess`; `LOGBULL_UI_URL` when set, else `http://127.0.0.1:4005/` for Compose /
 `fly proxy` — see §2, §12). Confirmed `audit_logs` events include
-`patient.deleted`, `patient.identity_updated`, `therapist.deleted`, `patient.document_uploaded`,
+`patient.deleted`, `patient.identity_updated`, `therapist.deleted`,
+`therapist.creation_post_commit_failed`, `storage.r2_delete_failed`, `patient.document_uploaded`,
 `injury.document_uploaded`, `exercise.created`/`updated`/`deleted`, `injury.opened`/`closed`,
 `user.password_reset_completed`, and `patient.portal_activated` (canonical at first login in
 `LoginResponse` only).
@@ -258,6 +267,7 @@ Operational `logbull` channel sites (production `app/` only — no `Log::info`):
 | `notification.delivery_failed` | error | `NotificationDispatcher` |
 | `whatsapp.send_failed` | error | `WhatsAppChannel` |
 | `therapist.activation_message_failed` | error | `SendTherapistActivationMessageListener` |
+| `storage.r2_delete_failed` | error | `R2ObjectCleanupService` |
 | `patient.login_ready_message_failed` | error | `SendLoginReadyMessageAction` |
 | `account.lockout_notification_failed` | error | `DispatchAccountLockoutNotificationJob` |
 | `csp.violation` | warning | `CspViolationReportController` |
@@ -899,6 +909,30 @@ All four layers agree — this was previously flagged as a possible inconsistenc
 not one.
 `StorageService::resolveStatus()` computes 80%/95%/100% threshold status for UI display (warning/full
 badges) **and** fires in-app notifications on threshold crossing via `checkThresholds()`.
+**R2 object cleanup (`R2ObjectCleanupService`)** — shared service invoked by explicit document
+delete actions and therapist hard-delete. `deleteIfUnreferenced()` normalizes the stored path,
+checks **global** reference counts across all five metadata tables before deleting the R2 object:
+| Table | Path column |
+|---|---|
+| `patient_document` | `file_path` |
+| `injury_documents` | `file_path` |
+| `session_documents` | `file_url` |
+| `exercise_documents` | `file_path` |
+| `exercises_image` (legacy) | `image_url` |
+Callers pass `$pendingDeleteIds` (rows about to be removed) so the service excludes them from
+the reference check. A shared object is never deleted while **any** table still references it —
+including cross-table duplicates after the `exercises_image` → `exercise_documents` migration.
+Storage failures are **non-blocking**: LogBull `storage.r2_delete_failed` + `AuditLogService`
+audit; DB/metadata deletion proceeds. Legacy `exercises_image` rows are not deleted by therapist
+hard-delete (`exercise.user_id` `SET NULL` survivor); their deletion behavior is otherwise
+unchanged — no dedicated delete action, but reference checks protect shared paths when unified
+`exercise_documents` rows are removed.
+> **Recon note:** `docs/najdi/audits/r2-orphan-cleanup-recon.md` is a Phase 1 pre-fix snapshot;
+> it describes gaps that this service closes and does not reflect final implemented behavior.
+**Explicit delete callers:** `DeletePatientDocumentAction`, `DeleteInjuryDocumentAction`,
+`DeleteExerciseDocumentFileAction`, `SessionService::deleteSession()`, `DeleteCaseAction` (injury +
+session documents), and `TherapistService::cleanupTherapistDocumentObjects()` on therapist
+hard-delete (§12).
 Implemented Features Checklist
 [x] R2 config, `R2PathBuilder` path conventions
 [x] SHA-256 dedup
@@ -910,6 +944,7 @@ Implemented Features Checklist
 [x] 25 MB limit consistent across all 4 layers — confirmed, no fix needed
 [x] `injury_documents` matches `patient_document` schema
 [x] Exercise document R2 paths + quota accounting (§7)
+[x] R2 orphan cleanup — `R2ObjectCleanupService` with global five-table reference checks
 Related Flows
 Patient Management — Documents folder, upload actions
 Cases & Sessions — `InjuryDocument`
@@ -1183,11 +1218,14 @@ Key Business Rules & Patterns
 `audit_logs` — append-only business audit trail via `AuditLogService`; ops observability in LogBull only.
 **Therapist delete (mistake-account only, Jul 2026)** — Admin list/detail →
 `Therapists::confirmDeleteTherapist()` → `DeleteTherapistAction` →
-`CheckTherapistDeletableAction` → `TherapistDeletionGuardRepository`, then
-`TherapistService::deleteTherapist()` **hard-deletes** the therapist `users` row via
-`forceDelete()` so PostgreSQL `cascadeOnDelete()` constraints fire. `SoftDeletes` on `User`
-remains for patient orphan cleanup and auth; therapist delete is the only admin path that
-force-deletes a user.
+`TherapistService::deleteTherapist()`. Inside one `DB::transaction()`, the service
+`lockForUpdate()`s the therapist's `users` row, runs `TherapistDeletionGuardRepository`
+blocker checks, writes `therapist.deleted` via `AuditLogService`, then **hard-deletes** the
+therapist `users` row via `forceDelete()` so PostgreSQL `cascadeOnDelete()` constraints fire.
+The row lock closes the prior TOCTOU gap between guard check and delete. Concurrent second
+delete attempts map `ModelNotFoundException` to a clean admin error toast (not an uncaught
+exception). `SoftDeletes` on `User` remains for patient orphan cleanup and auth; therapist
+delete is the only admin path that force-deletes a user.
 **Deletion guard** (stricter than active-patients-only; same repository mechanism) — blocks
 when **any** row exists for the therapist's `users.id` in:
 | Table / column | Admin message |
@@ -1203,16 +1241,49 @@ Blocked → danger toast `Cannot delete therapist` with reason from
 (`therapist_profiles`, `subscriptions` → `payments`, `quota_limits`, `add_validity_days`,
 `transaction_categories`, `device_fingerprints`, `account_activation_tokens`, `file_usage`,
 `notifications`, etc.). No clinical PHI tables are touched because the guard blocks any
-patients / injuries / appointments / transactions rows first. R2 object storage is not
-cleaned by FK cascade; this path does not upload clinical documents, so no R2 cleanup is
-expected (see `Storage & Documents` §8 for explicit delete actions that remove blobs).
-**Audit / cache:** `therapist.deleted` logged via `AuditLogService` before delete;
-`admin:therapists:stats` busted in `forgetStatsCache()`.
-**Tests:** `CheckTherapistDeletableActionTest`, `AdminTherapistDeleteGuardTest`.
+patients / injuries / appointments / transactions rows first.
+**R2 cleanup on hard-delete (Jul 2026)** — still inside the same transaction/lock, after the
+guard passes and `therapist.deleted` audit, and **before** `forceDelete()`: `cleanupTherapistDocumentObjects()`
+enumerates metadata rows in `patient_document`, `injury_documents`, `session_documents`, and
+`exercise_documents` linked to the therapist (via `user_id`, `uploaded_by`, or parent
+injury/session IDs), then calls `R2ObjectCleanupService::deleteIfUnreferenced()` for each
+unique path. Reference checks are global across all five metadata tables (including legacy
+`exercises_image`) so a shared object is never removed while any table still references it.
+Storage failures are non-blocking (LogBull + `storage.r2_delete_failed` audit); they do not
+prevent DB deletion. Legacy `exercises_image` deletion behavior is otherwise unchanged — those
+rows are not swept on therapist delete because parent exercises survive via `exercise.user_id`
+`SET NULL`, but shared-path protection applies when unified document rows are deleted elsewhere
+(see §8).
+**Audit / cache:** `therapist.deleted` logged via `AuditLogService` before delete (same
+transaction); `admin:therapists:stats` busted in `forgetStatsCache()` after commit.
+**Tests:** `CheckTherapistDeletableActionTest`, `AdminTherapistDeleteGuardTest`,
+`TherapistDeleteConcurrencyTest`, R2 cleanup unit tests on document delete actions.
+**Therapist create — credentials** — App-level duplicate checks (`TherapistFieldGuard`,
+Livewire validator) are case-insensitive for email; DB guarantee is the functional unique index
+`users_email_lower_unique` on `LOWER(email)` (`2026_07_22_000002_add_users_email_lower_unique_index`).
+**Therapist create — welcome activation WhatsApp** — After the creation transaction commits,
+`TherapistAccountCreated` dispatches when admin leaves password blank.
+`SendTherapistActivationMessageListener` implements `ShouldQueue` (default queue connection):
+token issue + WhatsApp send run outside the Admin request. On any failure, LogBull logs
+`therapist.activation_message_failed` and an admin in-app notification is written via
+`NotificationService` (`TherapistActivationMessageFailed`); creation success is determined solely
+by the DB transaction outcome. Resend remains on Therapist Details.
+**Therapist create — post-commit failure boundary (Jul 2026)** — Core transactional writes
+(user, profile, subscription, payment charge) commit inside `DB::transaction()` first. Post-commit
+steps run in a separate `try/catch`: `therapist.created` audit, plan-change audit, statistics
+cache invalidation, optional admin password hash + `portal_enabled_at` + login-ready WhatsApp
+(`SendLoginReadyMessageAction`), or blank-password activation dispatch (`TherapistAccountCreated`),
+and profile reload. Failures are reported via `UncaughtExceptionReporter` (LogBull +
+`LogRedactor`), audited as `therapist.creation_post_commit_failed` (includes `failed_step`), and
+surfaced to admins via in-app notification (`TherapistCreationPostCommitFailed` /
+`therapist_creation_post_commit_failed`). Admin UI still reports successful creation — the
+committed therapist row is unaffected by post-commit outcome.
 Implemented Features Checklist
 [x] Therapist account creation/management UI
 [x] Therapist hard-delete with tightened deletion guard (`TherapistDeletionGuardRepository`)
-[x] Welcome activation WhatsApp on therapist creation (`SendTherapistActivationMessageListener`)
+[x] Welcome activation WhatsApp on therapist creation — queued listener (`SendTherapistActivationMessageListener`, `ShouldQueue`)
+[x] Post-commit failure boundary on therapist create — audit + admin notification; create success = DB transaction only
+[x] R2 orphan cleanup on document delete + therapist hard-delete (`R2ObjectCleanupService`)
 [x] Subscription plan CRUD (`SubscriptionPlans`, `PlanDetails`) with billing-period flags, `duration_days`, discounts
 [x] Therapist quota limits UI (`TherapistQuotaLimitsTable` on Therapist Details)
 [x] Subscription assignment + `subscription_ends_at` on profile (`TherapistSubscriptionAssignmentService`)
@@ -1223,12 +1294,18 @@ Implemented Features Checklist
 [ ] `brand_logo_url` — schema-only, not in Settings UI
 [x] Business audit trail (`audit_logs`) + LogBull ops observability
 Known Issues / Tech Debt
-Welcome activation WhatsApp on therapist creation is implemented (PRD §3.8)
+Welcome activation WhatsApp delivery failures surface asynchronously via admin in-app
+notification (not a synchronous create toast); resend from Therapist Details remains the
+recovery path (PRD §3.8). Post-commit failures (audit/cache/password/WhatsApp dispatch) likewise
+surface asynchronously; the therapist row is already committed.
 `brand_logo_url` schema-only
 `AdminSetting.payment_reminder` unused (orphaned config)
 Tests
-`BillingPageTest`, `LogsAccessTest`, therapist delete guard tests, subscription plan tests
-(within Appendix B).
+`BillingPageTest`, `LogsAccessTest`, therapist delete guard tests, therapist activation/concurrency
+tests (`TherapistActivationMessageTest`, `TherapistDeleteConcurrencyTest`,
+`UserEmailCaseInsensitiveUniqueTest`, `TherapistCreatePostCommitFailureTest`), R2 cleanup tests
+on document delete actions (`DeletePatientDocumentActionTest`, `DeleteInjuryDocumentActionTest`,
+`DeleteExerciseDocumentFileActionTest`, `DeleteSessionActionTest`), subscription plan tests (within Appendix B).
 Related Flows
 Analytics / Roadmap — Income Statement (§10) and
 Financial Analytics depend on Subscriptions/Payments being more fully wired
@@ -1600,6 +1677,7 @@ Jul 1 follow-up	Flow 1 password-recovery audit — anti-enumeration on forgot-pa
 Jul 11 follow-up	Cloudflare Turnstile bot protection — `VerifyTurnstile` middleware on `POST /login` (before lockout throttle); `VerifyTurnstileTokenAction` on `POST /forgot-password` and `POST /activate/{token}`; Blade components `turnstile-scripts` / `turnstile-widget`; config `services.turnstile`. Full suite: **1689 passed, 0 failed** (9941 assertions). See §1 / §15 and Architecture doc Part II §15 / Part III §25.
 Jul 14 follow-up	Observability split — `system_errors` table + `SystemError` model + admin Errors page removed (`2026_07_14_000001_drop_system_errors_table`); `UncaughtExceptionReporter` → LogBull `exception.uncaught`; six production failure sites + CSP/slow-query/failed-job on `logbull` channel only; business audit via `audit_logs` / `AuditLogService` (no `Log::info` in `app/`). New audit events: `therapist.deleted`, `patient.document_uploaded`, `injury.document_uploaded`, `exercise.created`/`updated`/`deleted`, `injury.opened`/`closed`, `user.password_reset_completed`; `patient.portal_activated` canonical at first login (`LoginResponse`). See §1 / §2 / §12.
 Jul 19 follow-up	Therapist hard-delete — `TherapistService::deleteTherapist()` uses `User::forceDelete()` (DB cascades). `TherapistDeletionGuardRepository` blocks when any `patients` row (incl. soft-deleted), `injuries`, `appointment_schedules`, or `transactions` exists for the therapist; only zero-footprint mistake accounts may delete. Tests: `CheckTherapistDeletableActionTest`, `AdminTherapistDeleteGuardTest`. See §12.
+Jul 22 follow-up (therapist add/delete — closed)	Full therapist add/delete batch: (1) delete TOCTOU fix — guard + audit + `forceDelete()` in one transaction with `users` row `lockForUpdate()`; (2) async welcome activation WhatsApp — `SendTherapistActivationMessageListener` `ShouldQueue`, failures → LogBull + admin in-app notification; (3) case-insensitive email — `users_email_lower_unique` on `LOWER(email)`; (4) post-commit failure boundary — post-commit audit/cache/password/WhatsApp steps in separate `try/catch`, `therapist.creation_post_commit_failed` audit + admin notification, create success = DB transaction only; (5) R2 orphan cleanup — `R2ObjectCleanupService` with global five-table reference checks (incl. legacy `exercises_image`), wired into document delete actions + therapist hard-delete inside existing transaction/lock. Tests: `TherapistDeleteConcurrencyTest`, `TherapistActivationMessageTest`, `UserEmailCaseInsensitiveUniqueTest`, `TherapistCreatePostCommitFailureTest`, R2 cleanup tests on document delete actions. Full suite: **2185 passed, 27 failed (pre-existing), 3 skipped** (12798 assertions). Pre-existing failures unchanged — see `docs/najdi/audits/known-issue-pre-existing-full-suite-failures-2026-07-22.md`. Recon snapshots (pre-fix): `docs/najdi/audits/r2-orphan-cleanup-recon.md`, `docs/najdi/audits/therapist-create-postcommit-recon.md`. See §8 / §12.
 Jul 22 follow-up	Appointments flow doc refresh — FullCalendar (§6), drag/resize, `Missed` status, profile inline booking, 131-case `AppointmentsPageTest`. Prior same-day pass: WhatsApp appointment reminders (§6/§13); admin dashboard revenue/attention; admin Billing + Analytics (§11/§11b); exercise R2 attachments + `video_url` (§7/§8); split physio patient chart pages (§4/§5); guardian lifecycle + portal transfer; public site + contact form (§16); subscription `status`/`duration_days`; scheduled jobs (grace, activation resend, livewire tmp cleanup); admin LogBull access — `Navigation/LogsAccess` native external links (sidebar + dashboard). Tests: `LogsAccessTest`. Re-run full suite for updated baseline.
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
@@ -1617,7 +1695,10 @@ Notifications page functional status — ✅ in-app inbox + system alerts confir
 regression test coverage.
 CI `.env.testing` `DB_HOST` mismatch — `.env.testing` now uses `127.0.0.1`; Docker-local
 override in `tests/Pest.php` intentionally keeps `postgres`.
-Full-suite baseline — current baseline is **1689 passed, 0 failed** (Jul 11, 2026).
+Full-suite baseline — current baseline is **2185 passed, 27 failed (pre-existing), 3 skipped**
+(Jul 22, 2026; see `docs/najdi/audits/known-issue-pre-existing-full-suite-failures-2026-07-22.md`).
+R2 orphan cleanup gap — closed via `R2ObjectCleanupService` (§8 / §12); pre-fix recon at
+`docs/najdi/audits/r2-orphan-cleanup-recon.md` (snapshot only, not current behavior).
 AppointmentsPageTest drift — resolved (FullCalendar feed + drag/resize tests added; stale case-picker
 tests removed; modal assertions updated).
 Physio/Admin dashboard wiring — therapist/patient/storage stat cards wired; Physio schedule
