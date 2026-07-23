@@ -35,3 +35,38 @@
     transform: scale(var(--dashboard-brand-logo-scale, 2.25));
     transform-origin: left center;
 }
+
+:is(.admin-laralcn-shell, .physio-laralcn-shell) [data-sidebar='header'] {
+    overflow: visible;
+}
+
+.laralcn-sidebar-brand-button {
+    overflow: visible !important;
+    justify-content: flex-start;
+}
+
+.laralcn-sidebar-brand-mark {
+    overflow: visible;
+    flex-shrink: 0;
+    min-height: 2.5rem;
+}
+
+.laralcn-sidebar-brand-logo {
+    display: block;
+    height: 2.5rem;
+    width: auto;
+    max-width: none;
+    object-fit: contain;
+    transform: scale(var(--laralcn-sidebar-brand-logo-scale, 2.25));
+    transform-origin: left center;
+}
+
+.group[data-collapsible='icon'] .laralcn-sidebar-brand-mark {
+    width: 100%;
+    justify-content: center;
+}
+
+.group[data-collapsible='icon'] .laralcn-sidebar-brand-logo {
+    transform: scale(var(--laralcn-sidebar-brand-logo-scale-icon, 1.85));
+    transform-origin: center center;
+}

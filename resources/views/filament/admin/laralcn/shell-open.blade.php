@@ -13,7 +13,6 @@
     $userEmail = $user?->email ?? '';
     $userAvatarUrl = $user ? filament()->getUserAvatarUrl($user) : null;
     $logoutUrl = filament()->getLogoutUrl();
-    $brandLogo = filament()->getBrandLogo();
     $dashboardUrl = filament()->getUrl();
     $navGroups = Filament::getNavigation();
     $panelId = filament()->getId() ?? 'admin';
@@ -72,26 +71,10 @@
         <x-laralcn.sidebar side="left" collapsible="icon">
             <x-laralcn.sidebar.header>
                 <x-laralcn.sidebar.menu>
-                    <x-laralcn.sidebar.menu-item>
-                        <x-laralcn.sidebar.menu-button
-                            size="lg"
-                            href="{{ $dashboardUrl }}"
-                            tooltip="TheraLink"
-                            class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                        >
-                            <div class="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                                @if (filled($brandLogo))
-                                    <img src="{{ $brandLogo }}" alt="TheraLink" class="size-8 object-contain" />
-                                @else
-                                    <span class="text-xs font-bold">TL</span>
-                                @endif
-                            </div>
-                            <div class="grid flex-1 text-left text-sm leading-tight">
-                                <span class="truncate font-medium">TheraLink</span>
-                                <span class="truncate text-xs text-muted-foreground">Admin</span>
-                            </div>
-                        </x-laralcn.sidebar.menu-button>
-                    </x-laralcn.sidebar.menu-item>
+                    @include('filament.shared.laralcn.sidebar-brand-button', [
+                        'dashboardUrl' => $dashboardUrl,
+                        'panelLabel' => 'Admin',
+                    ])
                 </x-laralcn.sidebar.menu>
             </x-laralcn.sidebar.header>
 
@@ -102,46 +85,13 @@
                 ])
             </x-laralcn.sidebar.content>
 
-            <x-laralcn.sidebar.footer>
-                <x-laralcn.sidebar.menu>
-                    <x-laralcn.sidebar.menu-item>
-                        <x-laralcn.dropdown-menu align="end">
-                            <x-slot:trigger>
-                                <x-laralcn.sidebar.menu-button
-                                    size="lg"
-                                    tooltip="Account"
-                                    class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                                >
-                                    <x-laralcn.avatar
-                                        class="size-8 rounded-lg"
-                                        src="{{ $userAvatarUrl }}"
-                                        fallback="{{ strtoupper(mb_substr($userName, 0, 1)) }}"
-                                    />
-                                    <div class="grid flex-1 text-left text-sm leading-tight">
-                                        <span class="truncate font-medium">{{ $userName }}</span>
-                                        <span class="truncate text-xs text-muted-foreground">{{ $userEmail }}</span>
-                                    </div>
-                                </x-laralcn.sidebar.menu-button>
-                            </x-slot:trigger>
-                            <a
-                                href="{{ $settingsUrl }}"
-                                class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground"
-                            >
-                                Settings
-                            </a>
-                            <form method="POST" action="{{ $logoutUrl }}">
-                                @csrf
-                                <button
-                                    type="submit"
-                                    class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground"
-                                >
-                                    Sign out
-                                </button>
-                            </form>
-                        </x-laralcn.dropdown-menu>
-                    </x-laralcn.sidebar.menu-item>
-                </x-laralcn.sidebar.menu>
-            </x-laralcn.sidebar.footer>
+            @include('filament.shared.laralcn.sidebar-account-footer', [
+                'userName' => $userName,
+                'userEmail' => $userEmail,
+                'userAvatarUrl' => $userAvatarUrl,
+                'logoutUrl' => $logoutUrl,
+                'settingsUrl' => $settingsUrl,
+            ])
 
             <x-laralcn.sidebar.rail />
         </x-laralcn.sidebar>

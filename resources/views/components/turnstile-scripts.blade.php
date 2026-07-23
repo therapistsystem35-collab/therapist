@@ -34,16 +34,6 @@
         }
     }
 
-    function hideTurnstileLoading() {
-        var loading = document.getElementById('turnstile-loading');
-        if (!loading || loading.hidden) {
-            return;
-        }
-
-        loading.hidden = true;
-        loading.setAttribute('aria-busy', 'false');
-    }
-
     function disableSubmitOnly() {
         var btn = getSubmitButton();
         if (btn) {
@@ -71,27 +61,22 @@
 
     // Named global callbacks referenced by data-* attributes on the widget.
     window.theralink_turnstileAfterInteractive = function () {
-        hideTurnstileLoading();
         setStatus('Checking you\u2019re not a robot\u2026');
     };
 
     window.theralink_turnstileOnSuccess = function () {
-        hideTurnstileLoading();
         enableSubmit();
     };
 
     window.theralink_turnstileOnExpired = function () {
-        hideTurnstileLoading();
         disableSubmit('Verification expired, refreshing\u2026');
     };
 
     window.theralink_turnstileOnError = function () {
-        hideTurnstileLoading();
         disableSubmit('Unable to verify. Please try again.');
     };
 
     window.theralink_turnstileOnTimeout = function () {
-        hideTurnstileLoading();
         disableSubmit('Unable to verify. Please try again.');
     };
 })();

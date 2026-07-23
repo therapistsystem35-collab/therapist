@@ -1,14 +1,4 @@
 <div class="turnstile-field">
-    <div
-        id="turnstile-loading"
-        class="turnstile-loading"
-        role="status"
-        aria-live="polite"
-        aria-busy="true"
-    >
-        <span class="turnstile-loading__spinner" aria-hidden="true"></span>
-        <span class="turnstile-loading__text">Loading security check&hellip;</span>
-    </div>
     <div wire:ignore>
         <div
             class="cf-turnstile"

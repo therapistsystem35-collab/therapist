@@ -9,7 +9,14 @@
     <x-turnstile-scripts />
 </head>
 <body>
-    <div class="login-page">
+    <div class="login-page login-page--fit-viewport">
+        <a href="{{ url('/home') }}" class="login-page-home-btn">
+            <svg class="login-page-home-btn__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5 12 3l9 7.5"/>
+                <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-5h4v5h4a1 1 0 0 0 1-1V9.5"/>
+            </svg>
+            <span>Back to home</span>
+        </a>
         <div class="login-card">
             <header class="login-card__header">
                 <div class="login-card__logo-wrap">
@@ -21,7 +28,7 @@
                     >
                 </div>
                 <p class="login-card__tagline">Therapist Management System</p>
-                <p class="login-card__context">Secure access for therapists and administrators</p>
+                <p class="login-card__context">Secure access for therapists and patients</p>
             </header>
 
             @if (session('error'))
