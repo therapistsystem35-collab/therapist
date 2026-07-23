@@ -44,7 +44,7 @@ Path: `/admin-dashboard` · Auth: admin only
 - List + filter + search
 - Create / edit / delete
 - Activate / deactivate
-- Detail: plan sub, manual days, quota limit, storage quota
+- Detail: plan sub, manual days, referral gift, quota limit, storage quota
 - Resend activation link
 
 ### Patients
@@ -119,6 +119,8 @@ Open Dashboard → read stats → (optional) click quick link → module
 **Detail — plan sub:** Open detail → add plan → pick plan + valid? → attach · invalid → errors
 
 **Detail — manual days:** Add manual days → days > 0? → extend · else → error
+
+**Detail — referral gift:** Send gift → confirm → grant 1 month (30 days) + notify therapist + schedule login popup · notes optional (`Referral gift: …` in history)
 
 **Detail — quota limit:** Add quota limit → valid numbers? → save · else → error
 

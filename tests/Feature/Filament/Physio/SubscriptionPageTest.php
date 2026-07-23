@@ -407,6 +407,7 @@ it('shows ai assistant add-on self-service on the subscription page when enabled
         ->assertSee('Subscribe')
         ->call('purchaseAiAssistantAddon')
         ->assertNotified('AI Assistant active')
+        ->assertDispatched('ai-assistant-access-changed')
         ->assertSee('Active');
 
     expect(app(\App\Domains\Addons\Interface\Services\IAddonAccessService::class)

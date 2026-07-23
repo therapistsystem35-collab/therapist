@@ -165,6 +165,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Services\IReferralGiftPopupService::class,
+            \App\Domains\Subscriptions\Services\ReferralGiftPopupService::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Addons\Interface\Repositories\IAddonCatalogRepository::class,
             \App\Domains\Addons\Repositories\AddonCatalogRepository::class,
         );

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
+use App\Domains\Addons\Interface\Services\IAddonAccessService;
+use App\Domains\Subscriptions\Services\ExpiryNoticeService;
+use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientAssessments;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientCases;
@@ -15,6 +18,7 @@ use App\Filament\Physio\Patients\Pages\PatientRehabilitation;
 use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
 use App\Filament\Physio\Patients\Pages\PatientSurgicalHistory;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -39,12 +43,34 @@ class AiAssistantWidget extends Component
 
     public bool $open = false;
 
+    public bool $visible = false;
+
     public string $draft = '';
 
     public string $currentPage = '';
 
     /** @var array<int, array{role: string, text: string}> */
     public array $messages = [];
+
+    public function mount(): void
+    {
+        $this->refreshAccess();
+    }
+
+    #[On('ai-assistant-access-changed')]
+    public function refreshAccess(): void
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User || ! config('ai-assistant.enabled')) {
+            $this->visible = false;
+
+            return;
+        }
+
+        $this->visible = app(IAddonAccessService::class)
+            ->hasActiveAddon((int) $user->id, ExpiryNoticeService::AI_ADDON_KEY);
+    }
 
     public function toggle(): void
     {

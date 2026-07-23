@@ -178,3 +178,64 @@ it('acknowledges ai expiry independently from plan grace', function (): void {
 
     Carbon::setTestNow();
 });
+
+it('renders alert styling and unified subscription button for plan grace popup', function (): void {
+    Carbon::setTestNow('2026-06-22 10:00:00');
+
+    $user = expiryNoticeTherapist(now()->subDay());
+    $this->actingAs($user);
+
+    Livewire::test(PhysioExpiryNoticeModal::class)
+        ->assertSet('showPlanGrace', true)
+        ->assertSet('showAiExpiry', false)
+        ->assertSee('tm-modal--alert', false)
+        ->assertSee('Action required on your account')
+        ->assertSee('Go to Subscription')
+        ->assertDontSee('View plans')
+        ->assertDontSee('Renew AI Assistant')
+        ->call('goToSubscription')
+        ->assertRedirect('/physio-dashboard/subscription');
+
+    Carbon::setTestNow();
+});
+
+it('renders alert styling and unified subscription button for ai expiry popup', function (): void {
+    Carbon::setTestNow('2026-06-22 10:00:00');
+
+    $user = expiryNoticeTherapist(now()->addMonth());
+    expiredAiAddonFor($user, now()->subDay());
+    $this->actingAs($user);
+
+    Livewire::test(PhysioExpiryNoticeModal::class)
+        ->assertSet('showPlanGrace', false)
+        ->assertSet('showAiExpiry', true)
+        ->assertSee('tm-modal--alert', false)
+        ->assertSee('Go to Subscription')
+        ->assertDontSee('View plans')
+        ->assertDontSee('Renew AI Assistant')
+        ->call('goToSubscription')
+        ->assertRedirect('/physio-dashboard/subscription');
+
+    Carbon::setTestNow();
+});
+
+it('renders one unified subscription button for combined expiry popup', function (): void {
+    Carbon::setTestNow('2026-06-22 10:00:00');
+
+    $user = expiryNoticeTherapist(now()->subDay());
+    expiredAiAddonFor($user, now()->subDay());
+    $this->actingAs($user);
+
+    Livewire::test(PhysioExpiryNoticeModal::class)
+        ->assertSet('showPlanGrace', true)
+        ->assertSet('showAiExpiry', true)
+        ->assertSee('Subscription & add-on notice')
+        ->assertSee('tm-modal--alert', false)
+        ->assertSee('Go to Subscription')
+        ->assertDontSee('View plans')
+        ->assertDontSee('Renew AI Assistant')
+        ->call('goToSubscription')
+        ->assertRedirect('/physio-dashboard/subscription');
+
+    Carbon::setTestNow();
+});

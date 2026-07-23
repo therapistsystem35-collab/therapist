@@ -114,6 +114,7 @@ final class TherapistSubscriptionGuard
 
         if ($request->is('livewire/*')) {
             return self::livewireRequestIsForLockedOutAllowlistedPage($request)
+                || self::livewireRequestReferencesComponent($request, 'PhysioReferralGiftModal', 'physio-referral-gift-modal')
                 || self::livewireRequestReferencesComponent($request, 'PhysioExpiryNoticeModal', 'physio-expiry-notice-modal');
         }
 

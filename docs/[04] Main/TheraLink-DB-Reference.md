@@ -121,7 +121,7 @@
 | `Notification` | `app/Domains/Notifications/Models/Notification.php` |
 | `Reminder` | `app/Domains/Notifications/Models/Reminder.php` |
 
-> In-app inbox (Jun 25): `notifications.user_id`, `body`, `read_at`, `severity` added; legacy `to_user_id`/`message`/`status` retained for back-compat. System types include `storage_80`, `storage_95`, `storage_full`, `subscription_expiry_7d`, `subscription_expiry_1d`, `subscription_expired`, `account_suspended`, `account_reactivated`.
+> In-app inbox (Jun 25): `notifications.user_id`, `body`, `read_at`, `severity` added; legacy `to_user_id`/`message`/`status` retained for back-compat. System types include `storage_80`, `storage_95`, `storage_full`, `subscription_expiry_7d`, `subscription_expiry_1d`, `subscription_expired`, `subscription_renewal_grace`, `referral_gift_granted`, `account_suspended`, `account_reactivated`.
 
 ### Subscriptions Domain
 | Model | Path |
@@ -221,6 +221,12 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 | `2026_06_25_000001`–`000003` | Drop `is_temporary_password`; `quota_limits` table |
 | `2026_06_25_214456_add_missing_columns_to_notifications_table.php` | In-app inbox cols |
 | `2026_06_29_000001_add_lbp_rate_to_therapist_profiles_table.php` | LBP display rate |
+
+### Jul 23 — Subscription popups + referral gift
+| File | Purpose |
+|---|---|
+| `2026_07_23_120001_add_expiry_popup_tracking_to_therapist_profiles.php` | `plan_expiry_popup_acknowledged_at` |
+| `2026_07_23_180001_add_referral_gift_popup_tracking_to_therapist_profiles.php` | `referral_gift_granted_at`, `referral_gift_popup_acknowledged_at` |
 
 ### Jul 14 — Observability
 | File | Purpose |

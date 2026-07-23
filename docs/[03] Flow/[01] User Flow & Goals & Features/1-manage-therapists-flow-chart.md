@@ -83,6 +83,9 @@ flowchart TD
   DaysVal -->|yes| DaysExt[Extend from max now or current end]
   DaysExt --> Details
 
+  DetActions -->|Send gift| GiftSend[Grant 30 days + Referral gift notes + notify]
+  GiftSend --> Details
+
   DetActions -->|Add patient quota| QuotaVal{Amount 1 to 1000?}
   QuotaVal -->|no| Details
   QuotaVal -->|yes| QuotaAdd[max_patients plus N]

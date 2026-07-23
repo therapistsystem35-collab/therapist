@@ -1,4 +1,9 @@
-<div x-data="{ open: @entangle('open') }" class="ai-chat-root">
+<div
+    wire:show="visible"
+    x-data="{ open: @entangle('open') }"
+    class="ai-chat-root"
+    wire:key="ai-assistant-widget-root"
+>
     <button
         type="button"
         class="ai-chat-toggle-button"

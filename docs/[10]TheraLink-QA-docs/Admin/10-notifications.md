@@ -12,7 +12,7 @@
 
 - Empty inbox state — confirm a clean empty state, not a broken/blank page, for a fresh system with no alerts triggered yet.
 - Notification list at real volume — confirm pagination/lazy-load once alerts accumulate across many therapists over time, rather than one ever-growing unpaginated list.
-- Confirm distinct visual treatment (icon/color) between notification types (storage threshold vs subscription expiry vs account status change) so an admin scanning quickly can prioritize correctly.
+- Confirm distinct visual treatment (icon/color) between notification types (storage threshold vs subscription expiry vs account status change vs referral gift) so an admin scanning quickly can prioritize correctly.
 - Confirm timestamps on notifications use the system-wide date format and respect the configured `time_zone` setting, not a raw UTC timestamp.
 
 ## ⚡ Performance

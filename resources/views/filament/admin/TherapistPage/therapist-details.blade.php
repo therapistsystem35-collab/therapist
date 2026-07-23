@@ -93,9 +93,11 @@
             editSubmitting: false,
             planSubscriptionModalOpen: false,
             manualDaysModalOpen: false,
+            referralGiftModalOpen: false,
             quotaLimitModalOpen: false,
             planSubscriptionSubmitting: false,
             manualDaysSubmitting: false,
+            referralGiftSubmitting: false,
             quotaLimitSubmitting: false,
             init() {
                 if (!Alpine.store('therapistQuotaModal')) {
@@ -135,6 +137,11 @@
                 this.manualDaysModalOpen = false;
                 this.manualDaysSubmitting = false;
                 this.livewire().resetManualDaysForm();
+            },
+            closeReferralGiftModal() {
+                this.referralGiftModalOpen = false;
+                this.referralGiftSubmitting = false;
+                this.livewire().resetReferralGiftForm();
             },
             closeQuotaLimitModal() {
                 this.quotaLimitModalOpen = false;
@@ -189,6 +196,30 @@
                 }).then(() => this.syncSubscriptionSummaryFromWire())
                     .finally(() => {
                         this.manualDaysSubmitting = false;
+                    });
+            },
+            submitReferralGiftForm(formEl) {
+                if (this.referralGiftSubmitting) {
+                    return;
+                }
+
+                if (!formEl || !formEl.reportValidity()) {
+                    return;
+                }
+
+                const wire = this.livewire();
+
+                if (!wire) {
+                    return;
+                }
+
+                this.referralGiftSubmitting = true;
+
+                wire.submitReferralGift({
+                    notes: formEl.querySelector('#td-rg-notes')?.value ?? '',
+                }).then(() => this.syncSubscriptionSummaryFromWire())
+                    .finally(() => {
+                        this.referralGiftSubmitting = false;
                     });
             },
             openAdjustStorageQuotaModal() {
@@ -265,9 +296,10 @@
         x-on:close-edit-therapist-modal.window="closeEditTherapistModalFromServer()"
         x-on:close-plan-subscription-modal.window="closePlanSubscriptionModal(); syncSubscriptionSummaryFromWire()"
         x-on:close-manual-days-subscription-modal.window="closeManualDaysModal(); syncSubscriptionSummaryFromWire()"
+        x-on:close-referral-gift-modal.window="closeReferralGiftModal(); syncSubscriptionSummaryFromWire()"
         x-on:therapist-subscriptions-changed.window="syncSubscriptionSummaryFromWire()"
         x-on:close-quota-limit-modal.window="closeQuotaLimitModal()"
-        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen || quotaLimitModalOpen) ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen || referralGiftModalOpen || quotaLimitModalOpen) ? 'hidden' : ''"
     >
             <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -545,6 +577,7 @@
 
     @include('filament.admin.TherapistPage.partials.add-plan-subscription-modal')
     @include('filament.admin.TherapistPage.partials.add-manual-days-subscription-modal')
+    @include('filament.admin.TherapistPage.partials.send-referral-gift-modal')
     @include('filament.admin.TherapistPage.partials.add-quota-limit-modal')
 
     @php

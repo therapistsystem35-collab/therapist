@@ -1066,6 +1066,57 @@
     gap: 0.75rem;
 }
 
+.therapist-details__subscription-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1.25rem;
+}
+
+.therapist-details__subscription-action-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.75rem;
+    background: #f9fafb;
+}
+
+.dark .therapist-details__subscription-action-card {
+    border-color: rgba(148, 163, 184, 0.22);
+    background: rgba(15, 23, 42, 0.55);
+}
+
+.therapist-details__subscription-action-card-title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #111827;
+}
+
+.dark .therapist-details__subscription-action-card-title {
+    color: #f8fafc;
+}
+
+.therapist-details__subscription-action-card-hint {
+    margin: 0.35rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: #6b7280;
+}
+
+.dark .therapist-details__subscription-action-card-hint {
+    color: #94a3b8;
+}
+
+@media (max-width: 768px) {
+    .therapist-details__subscription-actions-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 .dark .therapist-details__subscription-actions-hint {
     color: #94a3b8;
 }

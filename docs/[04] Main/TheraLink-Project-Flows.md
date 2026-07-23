@@ -1168,10 +1168,12 @@ Purpose
 The remaining PRD §3 admin areas: therapist account lifecycle, subscription/billing, global
 settings, and system/audit logs.
 Data Model
-`therapist_profiles` — license, type/discipline, `subscription_ends_at`, `max_patients`, `max_storage` (MB; replaces legacy `storage_quota_mb`), `storage_used_bytes`, `currency`, `lbp_rate`.
+`therapist_profiles` — license, type/discipline, `subscription_ends_at`, `max_patients`, `max_storage` (MB; replaces legacy `storage_quota_mb`), `storage_used_bytes`, `currency`, `lbp_rate`, `plan_expiry_popup_acknowledged_at`, `referral_gift_granted_at`, `referral_gift_popup_acknowledged_at` (Jul 2026 popup tracking).
 `quota_limits` — per-therapist supplemental limits (`therapist_id` → `users.id`, `number`, `type`, `note`); managed on Therapist Details via `TherapistQuotaLimitsTable`.
 `add_validity_days` — admin-granted subscription extension days (`therapist_id`, `days`, `notes`,
-`from_date`, `to_date` — Jul 2026 window columns).
+`from_date`, `to_date` — Jul 2026 window columns). Sources: manual **Add days** (custom 1–1000),
+**Send gift** (fixed 1 month; notes prefixed `Referral gift: `), pre-expiry auto-grace (`Auto grace: …`),
+therapist cancel grace (7 days).
 `subscription_plans`/`subscriptions`/`payments` — plans include billing-period flags (`has_1_month` …
 `has_12_month`), optional `duration_days` (Jul 2026), and `max_patients`/`max_storage_mb`;
 `discount_subscription_plans` for promotional pricing. `Subscription` stores `duration`, `plan_json`,
@@ -1287,6 +1289,8 @@ Implemented Features Checklist
 [x] Subscription plan CRUD (`SubscriptionPlans`, `PlanDetails`) with billing-period flags, `duration_days`, discounts
 [x] Therapist quota limits UI (`TherapistQuotaLimitsTable` on Therapist Details)
 [x] Subscription assignment + `subscription_ends_at` on profile (`TherapistSubscriptionAssignmentService`)
+[x] Admin manual days + referral gift on Therapist Details (`AssignManualDaysToTherapistAction`, `GrantReferralGiftToTherapistAction`)
+[x] Physio login popups — referral gift (celebration) then expiry warning (`PhysioReferralGiftModal`, `PhysioExpiryNoticeModal`)
 [x] Admin Billing page — global stats + payments table (`BillingPageTest`)
 [x] `subscriptions.status` enum + cancel/expiry flows
 [x] System Settings UI (10 editable fields)
@@ -1397,8 +1401,11 @@ Therapist Subscription & Billing — PRD §4.10. ✅ Implemented (Jul 2026). Phy
 Admin `/admin-dashboard/billing` — global stats + payments table (§12).
 Notifications (in-app) — PRD §4.11/§3.8. ✅ Implemented (Jun 25). Shared
 `BaseNotificationsPage` at `/admin-dashboard/notifications`, `/physio-dashboard/notifications`,
-`/patient-dashboard/notifications`. System alerts (storage, subscription expiry, account status)
-delivered in-app via `NotificationService`. 12 tests in `NotificationsPageTest`. Email/SMS not wired.
+`/patient-dashboard/notifications`. System alerts (storage, subscription expiry, account status,
+referral gift granted) delivered in-app via `NotificationService` / direct repository create.
+Physio panel also mounts one-time login modals: celebratory referral gift (`PhysioReferralGiftModal`,
+shown first when pending), then expiry/grace warning (`PhysioExpiryNoticeModal`). 12 tests in
+`NotificationsPageTest`. Email/SMS not wired.
 Settings — PRD §4.12. 🔶 Partial. `app/Filament/Physio/Pages/Settings.php` covers Account
 (profile + password), Finance prefs (currency + `lbp_rate`), and storage widget (§8). Scheduling
 Preferences and Notification Preferences (PRD §4.12.4–4.12.5) not built.
@@ -1679,6 +1686,7 @@ Jul 14 follow-up	Observability split — `system_errors` table + `SystemError` m
 Jul 19 follow-up	Therapist hard-delete — `TherapistService::deleteTherapist()` uses `User::forceDelete()` (DB cascades). `TherapistDeletionGuardRepository` blocks when any `patients` row (incl. soft-deleted), `injuries`, `appointment_schedules`, or `transactions` exists for the therapist; only zero-footprint mistake accounts may delete. Tests: `CheckTherapistDeletableActionTest`, `AdminTherapistDeleteGuardTest`. See §12.
 Jul 22 follow-up (therapist add/delete — closed)	Full therapist add/delete batch: (1) delete TOCTOU fix — guard + audit + `forceDelete()` in one transaction with `users` row `lockForUpdate()`; (2) async welcome activation WhatsApp — `SendTherapistActivationMessageListener` `ShouldQueue`, failures → LogBull + admin in-app notification; (3) case-insensitive email — `users_email_lower_unique` on `LOWER(email)`; (4) post-commit failure boundary — post-commit audit/cache/password/WhatsApp steps in separate `try/catch`, `therapist.creation_post_commit_failed` audit + admin notification, create success = DB transaction only; (5) R2 orphan cleanup — `R2ObjectCleanupService` with global five-table reference checks (incl. legacy `exercises_image`), wired into document delete actions + therapist hard-delete inside existing transaction/lock. Tests: `TherapistDeleteConcurrencyTest`, `TherapistActivationMessageTest`, `UserEmailCaseInsensitiveUniqueTest`, `TherapistCreatePostCommitFailureTest`, R2 cleanup tests on document delete actions. Full suite: **2185 passed, 27 failed (pre-existing), 3 skipped** (12798 assertions). Pre-existing failures unchanged — see `docs/najdi/audits/known-issue-pre-existing-full-suite-failures-2026-07-22.md`. Recon snapshots (pre-fix): `docs/najdi/audits/r2-orphan-cleanup-recon.md`, `docs/najdi/audits/therapist-create-postcommit-recon.md`. See §8 / §12.
 Jul 22 follow-up	Appointments flow doc refresh — FullCalendar (§6), drag/resize, `Missed` status, profile inline booking, 131-case `AppointmentsPageTest`. Prior same-day pass: WhatsApp appointment reminders (§6/§13); admin dashboard revenue/attention; admin Billing + Analytics (§11/§11b); exercise R2 attachments + `video_url` (§7/§8); split physio patient chart pages (§4/§5); guardian lifecycle + portal transfer; public site + contact form (§16); subscription `status`/`duration_days`; scheduled jobs (grace, activation resend, livewire tmp cleanup); admin LogBull access — `Navigation/LogsAccess` native external links (sidebar + dashboard). Tests: `LogsAccessTest`. Re-run full suite for updated baseline.
+Jul 23 follow-up	**Referral gift (admin manual):** Therapist Details **Send gift** grants 1 month (30 days) via `GrantReferralGiftToTherapistAction` → `assignManualDays()` with notes prefix `Referral gift: `; in-app `referral_gift_granted` to therapist; one-time celebratory physio login popup (`PhysioReferralGiftModal`, before pending expiry popup). Profile cols `referral_gift_granted_at`, `referral_gift_popup_acknowledged_at`. Tests: `ReferralGiftFlowTest`.
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.

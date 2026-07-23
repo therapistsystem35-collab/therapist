@@ -24,8 +24,10 @@ use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Services\ExpiryNoticeService;
 use App\Domains\Subscriptions\Actions\AssignManualDaysToTherapistAction;
 use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
+use App\Domains\Subscriptions\Actions\GrantReferralGiftToTherapistAction;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
+use App\Domains\Subscriptions\DTO\GrantReferralGiftData;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
@@ -190,6 +192,10 @@ class TherapistDetails extends Page
         'notes' => '',
     ];
 
+    public array $referralGiftData = [
+        'notes' => '',
+    ];
+
     public array $quotaLimitData = [
         'type' => 'patients',
         'nb' => '',
@@ -235,6 +241,8 @@ class TherapistDetails extends Page
 
     protected AssignManualDaysToTherapistAction $assignManualDaysAction;
 
+    protected GrantReferralGiftToTherapistAction $grantReferralGiftAction;
+
     protected AddQuotaLimitAction $addQuotaLimitAction;
 
     protected ResendTherapistActivationAction $resendActivationAction;
@@ -256,6 +264,7 @@ class TherapistDetails extends Page
         IDiscountSubscriptionPlanRepository $discountRepository,
         AssignPlanSubscriptionToTherapistAction $assignPlanSubscriptionAction,
         AssignManualDaysToTherapistAction $assignManualDaysAction,
+        GrantReferralGiftToTherapistAction $grantReferralGiftAction,
         AddQuotaLimitAction $addQuotaLimitAction,
         ResendTherapistActivationAction $resendActivationAction,
         PurchaseTherapistAddonAction $purchaseTherapistAddonAction,
@@ -270,6 +279,7 @@ class TherapistDetails extends Page
         $this->discountRepository = $discountRepository;
         $this->assignPlanSubscriptionAction = $assignPlanSubscriptionAction;
         $this->assignManualDaysAction = $assignManualDaysAction;
+        $this->grantReferralGiftAction = $grantReferralGiftAction;
         $this->addQuotaLimitAction = $addQuotaLimitAction;
         $this->resendActivationAction = $resendActivationAction;
         $this->purchaseTherapistAddonAction = $purchaseTherapistAddonAction;
@@ -342,6 +352,10 @@ class TherapistDetails extends Page
             $this->validateOnly($propertyName, $this->manualDaysRules(), $this->manualDaysMessages());
         }
 
+        if (str_starts_with($propertyName, 'referralGiftData.')) {
+            $this->validateOnly($propertyName, $this->referralGiftRules(), $this->referralGiftMessages());
+        }
+
         if (str_starts_with($propertyName, 'quotaLimitData.')) {
             $this->validateOnly($propertyName, $this->quotaLimitRules(), $this->quotaLimitMessages());
         }
@@ -367,6 +381,12 @@ class TherapistDetails extends Page
     {
         $this->resetValidation();
         $this->reset('manualDaysData');
+    }
+
+    public function resetReferralGiftForm(): void
+    {
+        $this->resetValidation();
+        $this->reset('referralGiftData');
     }
 
     public function resetQuotaLimitForm(): void
@@ -594,6 +614,75 @@ class TherapistDetails extends Page
             ->send();
 
         $this->dispatch('close-manual-days-subscription-modal');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function submitReferralGift(array $data = []): void
+    {
+        if ($this->therapistId === null || $this->therapistUserId === null) {
+            $this->failReferralGiftSubmission('Therapist context is missing. Please reload the page and try again.');
+
+            return;
+        }
+
+        if ($data !== []) {
+            $this->referralGiftData = array_merge($this->referralGiftData, [
+                'notes' => $data['notes'] ?? ($this->referralGiftData['notes'] ?? ''),
+            ]);
+        }
+
+        try {
+            $this->validate($this->referralGiftRules(), $this->referralGiftMessages());
+        } catch (ValidationException $exception) {
+            $this->failReferralGiftSubmission(
+                collect($exception->errors())->flatten()->first()
+                    ?? 'Please correct the errors and try again.',
+            );
+
+            return;
+        }
+
+        $adminUserId = auth()->id();
+
+        if ($adminUserId === null) {
+            $this->failReferralGiftSubmission('Your admin session expired. Please sign in again.');
+
+            return;
+        }
+
+        try {
+            $this->grantReferralGiftAction->execute(new GrantReferralGiftData(
+                therapistProfileId: (int) $this->therapistId,
+                therapistUserId: (int) $this->therapistUserId,
+                adminUserId: (int) $adminUserId,
+                notes: trim((string) ($this->referralGiftData['notes'] ?? '')) !== ''
+                    ? trim((string) $this->referralGiftData['notes'])
+                    : null,
+            ));
+        } catch (Throwable $throwable) {
+            report($throwable);
+            $this->failReferralGiftSubmission(
+                $throwable instanceof \DomainException
+                    ? $throwable->getMessage()
+                    : 'Could not send the referral gift. Please try again.',
+            );
+
+            return;
+        }
+
+        $this->resetReferralGiftForm();
+        $this->subscriptionTableVersion++;
+        $this->loadTherapist((int) $this->therapistId);
+        $this->dispatch('therapist-subscriptions-changed');
+
+        Notification::make()
+            ->title('Referral gift sent successfully')
+            ->success()
+            ->send();
+
+        $this->dispatch('close-referral-gift-modal');
     }
 
     public function activateAiAssistantAddon(): void
@@ -998,6 +1087,30 @@ class TherapistDetails extends Page
     /**
      * @return array<string, array<int, mixed>>
      */
+    protected function referralGiftRules(): array
+    {
+        return [
+            'referralGiftData.notes' => [
+                'nullable',
+                'string',
+                'max:500',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function referralGiftMessages(): array
+    {
+        return [
+            'referralGiftData.notes.max' => 'Notes must not exceed 500 characters.',
+        ];
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
     protected function quotaLimitRules(): array
     {
         $type = (string) ($this->quotaLimitData['type'] ?? 'patients');
@@ -1076,6 +1189,12 @@ class TherapistDetails extends Page
     {
         $this->notifySubscriptionFailed($message);
         $this->dispatch('close-manual-days-subscription-modal');
+    }
+
+    private function failReferralGiftSubmission(?string $message = null): void
+    {
+        $this->notifySubscriptionFailed($message);
+        $this->dispatch('close-referral-gift-modal');
     }
 
     private function failQuotaLimitSubmission(?string $message = null): void

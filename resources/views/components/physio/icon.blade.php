@@ -11,6 +11,7 @@
         'chevron-right' => 'heroicon-o-chevron-right',
         'clock' => 'heroicon-o-clock',
         'plus' => 'heroicon-o-plus',
+        'gift' => 'heroicon-o-gift',
         'printer' => 'heroicon-o-printer',
         'phone' => 'heroicon-o-phone',
         'search' => 'heroicon-o-magnifying-glass',

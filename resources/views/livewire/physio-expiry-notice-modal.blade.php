@@ -8,19 +8,24 @@
             wire:key="physio-expiry-notice-open"
             wire:click.self="dismiss"
         >
-            <div class="tm-modal tm-modal--confirm" wire:click.stop x-on:click.stop>
+            <div class="tm-modal tm-modal--confirm tm-modal--alert" wire:click.stop x-on:click.stop>
                 <div class="tm-modal__header">
-                    <div>
-                        <h2 id="physio-expiry-notice-title" class="tm-modal__title">
-                            @if ($showPlanGrace && $showAiExpiry)
-                                Subscription &amp; add-on notice
-                            @elseif ($showPlanGrace)
-                                Plan expired
-                            @else
-                                AI Assistant expired
-                            @endif
-                        </h2>
-                        <p class="tm-modal__subtitle">Action required on your account</p>
+                    <div class="tm-modal__header-main">
+                        <span class="tm-modal__alert-icon" aria-hidden="true">
+                            <x-heroicon-o-exclamation-triangle class="size-5" />
+                        </span>
+                        <div>
+                            <h2 id="physio-expiry-notice-title" class="tm-modal__title">
+                                @if ($showPlanGrace && $showAiExpiry)
+                                    Subscription &amp; add-on notice
+                                @elseif ($showPlanGrace)
+                                    Plan expired
+                                @else
+                                    AI Assistant expired
+                                @endif
+                            </h2>
+                            <p class="tm-modal__subtitle">Action required on your account</p>
+                        </div>
                     </div>
                     <button
                         type="button"
@@ -54,20 +59,9 @@
                     <button type="button" class="tm-btn tm-btn--cancel" wire:click="dismiss">
                         Dismiss
                     </button>
-                    @if ($showPlanGrace)
-                        <a href="{{ $subscriptionPath }}" class="tm-btn tm-btn--primary" wire:navigate wire:click="dismiss">
-                            View plans
-                        </a>
-                    @elseif ($showAiExpiry)
-                        <a href="{{ $billingPath }}" class="tm-btn tm-btn--primary" wire:navigate wire:click="dismiss">
-                            Renew AI Assistant
-                        </a>
-                    @endif
-                    @if ($showPlanGrace && $showAiExpiry)
-                        <a href="{{ $billingPath }}" class="tm-btn tm-btn--secondary" wire:navigate wire:click="dismiss">
-                            Renew AI Assistant
-                        </a>
-                    @endif
+                    <button type="button" class="tm-btn tm-btn--primary" wire:click="goToSubscription">
+                        Go to Subscription
+                    </button>
                 </div>
             </div>
         </div>

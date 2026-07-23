@@ -5,8 +5,6 @@ namespace App\Providers\Filament;
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
-use App\Domains\Addons\Interface\Services\IAddonAccessService;
-use App\Domains\Subscriptions\Services\ExpiryNoticeService;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
@@ -154,19 +152,16 @@ class PhysioPanelProvider extends PanelProvider
 
                     $user = auth()->user();
 
-                    if (! $user instanceof User) {
-                        return '';
-                    }
-
-                    $hasAccess = app(IAddonAccessService::class)
-                        ->hasActiveAddon((int) $user->id, ExpiryNoticeService::AI_ADDON_KEY);
-
-                    if (! $hasAccess) {
+                    if (! $user instanceof User || ! $user->isPhysioTherapist()) {
                         return '';
                     }
 
                     return view('filament.physio.ai-assistant-widget-mount')->render();
                 },
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => view('filament.physio.referral-gift-mount')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,

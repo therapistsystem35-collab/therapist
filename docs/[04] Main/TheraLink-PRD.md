@@ -132,6 +132,7 @@ Key capabilities:
 - Choose the therapist's subscription plan and set the subscription start date and duration.
 - Activate, suspend, or deactivate a therapist account at any time.
 - View the therapist's patient list, session count, and storage usage.
+- **Referral gift (Jul 2026):** On Therapist Details, admin can manually confirm a successful referral and **Send gift** — grants exactly **1 month (30 days)** via the same `add_validity_days` extension pipeline as manual days, tagged in notes as `Referral gift: …` for subscription history. Therapist receives an in-app notification immediately and a one-time celebratory popup on next login. No automated referral tracking — admin-confirmed only.
 
 ### 3.2 Patient Overview
 
@@ -196,6 +197,8 @@ The legacy `system_errors` table and in-app Errors page were removed Jul 14, 202
   - **Token path** (password blank): `TherapistAccountCreated` → `SendTherapistActivationMessageListener` → Twilio activation template with `/activate/{token}` link.
   - **Admin-password path** (password set on create): `SendLoginReadyMessageAction` → Twilio login-ready template with `{APP_URL}/login` — no activation token.
 - Subscription expiry **in-app** notifications (7-day, 1-day, past-due) — ✅ wired via `theralink:check-subscription-expiry` (daily 08:00); respects `AdminSetting.expiry_reminders`. Email/SMS not wired.
+- Pre-expiry auto-grace **in-app** renewal notice — ✅ wired via `theralink:grant-subscription-expiry-grace` (daily 06:00); adds 3 days when expiry is today/tomorrow.
+- **Referral gift granted** — ✅ in-app to therapist when admin sends a referral gift from Therapist Details (`referral_gift_granted`); no admin copy.
 - Storage threshold **in-app** alerts (80% / 95% / full) — ✅ wired on upload/reconcile via `StorageService::checkThresholds()` → `NotificationService`. Email not wired.
 - Account suspension or reactivation **in-app** notifications — ✅ wired; email not wired.
 
@@ -464,6 +467,9 @@ Manage the therapist's own TheraLink subscription:
 - Appointment reminder (day before) — ✅ WhatsApp to patient/guardian (`SendAppointmentReminderJob`, §6);
   email/SMS/in-app patient reminder — ⏳ Phase 2.
 - Subscription expiry warning (7 days and 1 day before) — ✅ in-app (`subscription_expiry_7d`, `subscription_expiry_1d`).
+- Post-expiry grace + pre-expiry auto-grace popup — ✅ one-time modal on login (`PhysioExpiryNoticeModal`; plan grace and/or AI add-on expiry; alert styling).
+- **Referral gift popup** — ✅ one-time celebratory modal on first login after admin grant (`PhysioReferralGiftModal`; shown **before** any pending expiry-warning popup on the same login).
+- **Referral gift inbox alert** — ✅ in-app when admin sends gift (`referral_gift_granted`).
 - Storage limit warning (80% and 95% usage) — ✅ in-app (`storage_80`, `storage_95`, `storage_full`).
 - Patient inactivity alert (no session in X days, configurable) — ⏳ not started.
 
@@ -684,6 +690,8 @@ Token flow: hashed in `account_activation_tokens`, plain token only in WhatsApp 
 | Appointment Reminder | 24 hours before appointment | ✅ WhatsApp to patient/guardian (Jul 2026); email/SMS/in-app — Phase 2 |
 | No-show Detection | N/A by design | Manual only; `CloseAppointmentAtEndTimeJob` sets `Completed` at end time |
 | Subscription Expiry Warning | 7 days, 1 day, and past-due | ✅ In-app notifications to therapist + admin (`theralink:check-subscription-expiry`, daily 08:00) |
+| Pre-expiry auto-grace | Expiry today or tomorrow | ✅ Adds 3 days + in-app notice (`theralink:grant-subscription-expiry-grace`, daily 06:00) |
+| Referral gift | Admin confirms referral on Therapist Details | ✅ +30 days via `add_validity_days`, in-app `referral_gift_granted`, one-time celebratory login popup (manual — no automated referral tracking) |
 | Storage Alert | Usage crosses 80%, 95%, or 100% | ✅ In-app notifications on upload/reconcile (`StorageService::checkThresholds()`) |
 | Patient Inactivity Alert | Configurable threshold (e.g. 30 days no session) | ⏳ Not wired |
 | Session Report Generation | End of week (configurable) | ⏳ Not wired *(distinct from patient portal on-demand PDFs)* |
@@ -732,6 +740,7 @@ Token flow: hashed in `account_activation_tokens`, plain token only in WhatsApp 
 | Patient portal (Phase 1) | My Files, consent, on-demand PDFs, activation | ✅ Done |
 | In-app notifications | Shared inbox + system alerts (storage, subscription) | ✅ Done (Jun 25) |
 | Admin subscription plans | Plan CRUD, billing-period flags, discounts | ✅ Done |
+| Referral gift (admin manual) | 1-month grant, in-app alert, celebratory login popup | ✅ Done (Jul 23) |
 | Therapist quota limits | `quota_limits` table + admin UI on Therapist Details | ✅ Done |
 | Template Forms (custom clinical forms) | Domain models exist; field-builder UI unconfirmed | 🔶 Partial |
 | Therapist Billing page (own subscription view) | `/physio-dashboard/billing` | ⏳ Placeholder |

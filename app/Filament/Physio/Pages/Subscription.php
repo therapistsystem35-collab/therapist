@@ -402,6 +402,8 @@ class Subscription extends Page
             ->body('Your AI Assistant add-on is now active.')
             ->success()
             ->send();
+
+        $this->dispatch('ai-assistant-access-changed');
     }
 
     public function cancelAiAssistantAddon(CancelTherapistAddonAction $action): void

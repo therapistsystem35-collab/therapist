@@ -105,11 +105,13 @@ Derived from goals:
 - Payment history
 - Subscription history
 - Subscribe / cancel plan
+- Login popups (panel mount): referral gift celebration (once, after admin grant) → then expiry/grace warning if both pending
 
 ### Notifications
 - Tab + date filters
 - Read / unread / bulk / delete
 - Load more
+- System alerts include referral gift granted (`referral_gift_granted`)
 
 ### Settings
 - Profile / password
@@ -244,6 +246,8 @@ Derived from goals:
 `Subscription → pick plan → subscribe`
 
 `Subscription → cancel (if allowed)`
+
+`Any physio page load → pending referral gift? → celebratory popup once → dismiss → pending expiry/grace? → warning popup`
 
 **Edges**
 - No cancellable sub → cancel blocked
