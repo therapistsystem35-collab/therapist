@@ -57,6 +57,7 @@ function reminderTherapist(string $firstName = 'Maya', string $lastName = 'Hadda
         'middle_name' => null,
         'last_name' => $lastName,
     ]);
+    assignTherapistBasicAutomationPlan($user);
     $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
     return [$user, $profile];

@@ -5,6 +5,9 @@ declare(strict_types=1);
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -13,6 +16,28 @@ use Illuminate\Support\Facades\DB;
 function makeTherapistProfile(): TherapistProfile
 {
     return TherapistProfile::factory()->create();
+}
+
+function assignTherapistPlanFeatures(User $therapist, array $features): SubscriptionPlan
+{
+    $plan = SubscriptionPlan::factory()->create(['features' => $features]);
+
+    Subscription::factory()->create([
+        'therapist_id' => $therapist->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    return $plan;
+}
+
+function assignTherapistBasicAutomationPlan(User $therapist): SubscriptionPlan
+{
+    return assignTherapistPlanFeatures($therapist, SubscriptionPlanFeatureCatalog::basicFeatures());
+}
+
+function assignTherapistStarterPlan(User $therapist): SubscriptionPlan
+{
+    return assignTherapistPlanFeatures($therapist, SubscriptionPlanFeatureCatalog::starterFeatures());
 }
 
 function linkPatientToTherapist(Patient $patient, int $therapistUserId): void

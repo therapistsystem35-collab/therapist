@@ -12,8 +12,11 @@ use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Throwable;
@@ -25,6 +28,7 @@ final class AppointmentReminderService implements IAppointmentReminderService
         private readonly IAppointmentReminderRecipientResolver $recipientResolver,
         private readonly IMessageChannel $messageChannel,
         private readonly IAuditLogService $auditLogService,
+        private readonly IFeatureAccessService $featureAccessService,
     ) {}
 
     public function arm(
@@ -32,6 +36,16 @@ final class AppointmentReminderService implements IAppointmentReminderService
         string $trigger,
         ?int $actorId = null,
     ): void {
+        if (! $this->featureAccessService->hasAutomation((int) $appointment->therapist_id)) {
+            return;
+        }
+
+        $therapist = User::query()->find((int) $appointment->therapist_id);
+
+        if ($therapist instanceof User && TherapistSubscriptionGuard::isLockedOut($therapist)) {
+            return;
+        }
+
         if ($appointment->patient_id === null) {
             $this->repository->clearJobId((int) $appointment->id);
 

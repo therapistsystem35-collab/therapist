@@ -10,6 +10,9 @@ use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 
+/**
+ * Patient portal activation WhatsApp is intentionally never gated by subscription plan features.
+ */
 final class SendActivationMessageListener
 {
     public function __construct(

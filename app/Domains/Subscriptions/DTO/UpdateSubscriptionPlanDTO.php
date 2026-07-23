@@ -18,6 +18,8 @@ final class UpdateSubscriptionPlanDTO
         public readonly bool $has6Month,
         public readonly bool $has12Month,
         public readonly ?int $durationDays = null,
+        public readonly ?array $features = null,
+        public readonly bool $featuresProvided = false,
     ) {}
 
     public static function fromArray(array $data): self
@@ -26,6 +28,12 @@ final class UpdateSubscriptionPlanDTO
         $durationDays = ($rawDurationDays === null || $rawDurationDays === '')
             ? null
             : (int) $rawDurationDays;
+
+        $featuresProvided = array_key_exists('features', $data);
+        $features = null;
+        if ($featuresProvided) {
+            $features = is_array($data['features']) ? $data['features'] : null;
+        }
 
         return new self(
             name: trim((string) $data['name']),
@@ -39,12 +47,14 @@ final class UpdateSubscriptionPlanDTO
             has6Month: (bool) ($data['has_6_month'] ?? false),
             has12Month: (bool) ($data['has_12_month'] ?? false),
             durationDays: ($durationDays !== null && $durationDays > 0) ? $durationDays : null,
+            features: $features,
+            featuresProvided: $featuresProvided,
         );
     }
 
     public function toArray(): array
     {
-        return [
+        $payload = [
             'name' => $this->name,
             'price' => $this->price,
             'max_patients' => $this->maxPatients,
@@ -57,5 +67,11 @@ final class UpdateSubscriptionPlanDTO
             'has_12_month' => $this->has12Month,
             'duration_days' => $this->durationDays,
         ];
+
+        if ($this->featuresProvided) {
+            $payload['features'] = $this->features;
+        }
+
+        return $payload;
     }
 }

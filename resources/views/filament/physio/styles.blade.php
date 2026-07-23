@@ -13,3 +13,6 @@
 @vite(['resources/css/app.css'])
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/laralcn-sidebar.css') }}?v={{ filemtime(public_path('css/filament/Physio/laralcn-sidebar.css')) }}">
 @include('filament.shared.loading-styles')
+@if (config('ai-assistant.enabled'))
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/ai-assistant-widget.css') }}?v={{ filemtime(public_path('css/filament/Physio/ai-assistant-widget.css')) }}">
+@endif

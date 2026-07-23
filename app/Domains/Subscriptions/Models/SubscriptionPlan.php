@@ -30,6 +30,7 @@ class SubscriptionPlan extends Model
         'has_6_month',
         'has_12_month',
         'duration_days',
+        'features',
     ];
 
     protected function casts(): array
@@ -44,7 +45,23 @@ class SubscriptionPlan extends Model
             'has_6_month' => 'boolean',
             'has_12_month' => 'boolean',
             'duration_days' => 'integer',
+            'features' => 'array',
         ];
+    }
+
+    public function hasAutomation(): bool
+    {
+        return (bool) (($this->features ?? [])['automation_enabled'] ?? false);
+    }
+
+    public function analyticsExportsEnabled(): bool
+    {
+        return (bool) (($this->features ?? [])['analytics_exports_enabled'] ?? false);
+    }
+
+    public function hasAnalyticsMetric(string $key): bool
+    {
+        return in_array($key, ($this->features ?? [])['analytics_metrics'] ?? [], true);
     }
 
     public function subscriptions(): HasMany

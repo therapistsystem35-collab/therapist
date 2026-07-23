@@ -7,6 +7,8 @@ namespace App\Filament\Physio\Pages;
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Interface\Services\IAnalyticsService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
@@ -36,43 +38,56 @@ class Analysis extends Page
     public string $dateTo = '';
 
     /** @var array<string, mixed> */
-    public array $statCards = [];
+    public ?array $statCards = null;
 
     /** @var array<string, mixed> */
     public array $bookedVsCompleted = [];
 
     /** @var array<string, mixed> */
-    public array $appointmentStatus = [];
+    public ?array $appointmentStatus = null;
 
     /** @var array<string, mixed> */
-    public array $casesOpenedVsClosed = [];
+    public ?array $casesOpenedVsClosed = null;
 
     /** @var array<string, mixed> */
-    public array $peakHours = [];
+    public ?array $peakHours = null;
 
     /** @var array<string, mixed> */
-    public array $bodyAreas = [];
+    public ?array $bodyAreas = null;
 
     /** @var array<string, mixed> */
-    public array $caseSeverity = [];
+    public ?array $caseSeverity = null;
 
     /** @var array<string, mixed> */
-    public array $caseCompletionRate = [];
+    public ?array $caseCompletionRate = null;
 
     /** @var array<string, mixed> */
-    public array $busiestDays = [];
+    public ?array $busiestDays = null;
 
     /** @var array<string, mixed> */
-    public array $inactivePatients = [];
+    public ?array $inactivePatients = null;
 
     /** @var array<string, mixed> */
     public array $keyInsight = [];
 
     private IAnalyticsService $analyticsService;
 
-    public function boot(IAnalyticsService $analyticsService): void
+    private IFeatureAccessService $featureAccessService;
+
+    public function boot(IAnalyticsService $analyticsService, IFeatureAccessService $featureAccessService): void
     {
         $this->analyticsService = $analyticsService;
+        $this->featureAccessService = $featureAccessService;
+    }
+
+    public function analyticsExportsEnabled(): bool
+    {
+        return $this->featureAccessService->analyticsExportsEnabled($this->resolveTherapistId());
+    }
+
+    public function analyticsUpgradePlanLabel(): string
+    {
+        return SubscriptionPlanFeatureCatalog::BASIC_PLAN_NAME;
     }
 
     public function mount(): void
@@ -174,17 +189,38 @@ class Analysis extends Page
         [$from, $to] = $this->resolveDateRange();
         $filter = new AnalyticsFilterData($therapistId, $from, $to);
 
-        $this->statCards = $this->analyticsService->getStatCards($filter);
+        $this->statCards = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'stat_cards')
+            ? $this->analyticsService->getStatCards($filter)
+            : null;
         $this->bookedVsCompleted = $this->analyticsService->getBookedVsCompleted($filter);
-        $this->appointmentStatus = $this->analyticsService->getAppointmentStatusBreakdown($filter);
-        $this->casesOpenedVsClosed = $this->analyticsService->getCasesOpenedVsClosed($filter);
-        $this->peakHours = $this->analyticsService->getPeakHours($filter);
-        $this->bodyAreas = $this->analyticsService->getBodyAreas($filter);
-        $this->caseSeverity = $this->analyticsService->getCaseSeverity($filter);
-        $this->caseCompletionRate = $this->analyticsService->getCaseCompletionRate($filter);
-        $this->busiestDays = $this->analyticsService->getBusiestDays($filter);
-        $this->inactivePatients = $this->analyticsService->getInactivePatients($filter);
-        $this->keyInsight = $this->analyticsService->getKeyInsight($filter);
+        $this->appointmentStatus = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'session_status_breakdown')
+            ? $this->analyticsService->getAppointmentStatusBreakdown($filter)
+            : null;
+        $this->casesOpenedVsClosed = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'case_opened_closed')
+            ? $this->analyticsService->getCasesOpenedVsClosed($filter)
+            : null;
+        $this->peakHours = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'session_peak_hours')
+            ? $this->analyticsService->getPeakHours($filter)
+            : null;
+        $this->bodyAreas = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'case_body_areas')
+            ? $this->analyticsService->getBodyAreas($filter)
+            : null;
+        $this->caseSeverity = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'case_severity')
+            ? $this->analyticsService->getCaseSeverity($filter)
+            : null;
+        $this->caseCompletionRate = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'case_completion_rate')
+            ? $this->analyticsService->getCaseCompletionRate($filter)
+            : null;
+        $this->busiestDays = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'session_busiest_days')
+            ? $this->analyticsService->getBusiestDays($filter)
+            : null;
+        $this->inactivePatients = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'inactive_patients_list')
+            ? $this->analyticsService->getInactivePatients($filter)
+            : null;
+        $this->keyInsight = $this->featureAccessService->hasAnalyticsMetric($therapistId, 'session_busiest_days')
+            && $this->featureAccessService->hasAnalyticsMetric($therapistId, 'inactive_patients_list')
+            ? $this->analyticsService->getKeyInsight($filter)
+            : [];
 
         $this->dispatchChartsReady();
     }
@@ -243,28 +279,16 @@ class Analysis extends Page
 
     private function resetAnalyticsData(): void
     {
-        $this->statCards = [];
+        $this->statCards = null;
         $this->bookedVsCompleted = ['has_data' => false, 'labels' => [], 'booked' => [], 'completed' => [], 'sparse' => true];
-        $this->appointmentStatus = ['donut_data' => [], 'legend' => []];
-        $this->casesOpenedVsClosed = ['has_data' => false, 'labels' => [], 'opened' => [], 'closed' => [], 'sparse' => true];
-        $this->peakHours = ['labels' => [], 'counts' => [], 'peak_index' => -1, 'peak_value' => 0];
-        $this->bodyAreas = ['has_data' => false, 'labels' => [], 'counts' => []];
-        $this->caseSeverity = ['has_data' => false, 'donut_data' => [], 'legend' => []];
-        $this->caseCompletionRate = [
-            'closed_this_period' => 0,
-            'total_active' => 0,
-            'caseload_in_period' => 0,
-            'rate' => 0.0,
-            'rate_display' => '0.0% completion rate',
-            'period_range' => '',
-            'trend' => 0,
-            'trend_label' => '0',
-            'trend_positive' => false,
-            'trend_negative' => false,
-            'trend_neutral' => true,
-        ];
-        $this->busiestDays = ['labels' => [], 'counts' => [], 'peak_index' => -1, 'peak_value' => 0];
-        $this->inactivePatients = ['patients' => [], 'flagged_count' => 0];
+        $this->appointmentStatus = null;
+        $this->casesOpenedVsClosed = null;
+        $this->peakHours = null;
+        $this->bodyAreas = null;
+        $this->caseSeverity = null;
+        $this->caseCompletionRate = null;
+        $this->busiestDays = null;
+        $this->inactivePatients = null;
         $this->keyInsight = ['message' => ''];
     }
 }

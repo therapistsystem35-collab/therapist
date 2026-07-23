@@ -34,11 +34,11 @@ it('allows therapist login when subscription_ends_at is in the future', function
     Carbon::setTestNow();
 });
 
-it('allows expired therapist login and redirects to subscription', function (): void {
+it('allows grace-window therapist login and redirects to the dashboard', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');
 
     $therapist = User::factory()->therapist()->create([
-        'email' => 'expired.therapist@theralink.test',
+        'email' => 'grace.therapist@theralink.test',
         'password' => bcrypt('password'),
         'is_active' => true,
     ]);
@@ -49,7 +49,31 @@ it('allows expired therapist login and redirects to subscription', function (): 
     ]);
 
     $this->post('/login', withTurnstile([
-        'email' => 'expired.therapist@theralink.test',
+        'email' => 'grace.therapist@theralink.test',
+        'password' => 'password',
+    ]))->assertRedirect('/physio-dashboard');
+
+    $this->assertAuthenticatedAs($therapist);
+
+    Carbon::setTestNow();
+});
+
+it('allows locked-out therapist login and redirects to subscription', function (): void {
+    Carbon::setTestNow('2026-06-22 10:00:00');
+
+    $therapist = User::factory()->therapist()->create([
+        'email' => 'locked.therapist@theralink.test',
+        'password' => bcrypt('password'),
+        'is_active' => true,
+    ]);
+
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $therapist->id,
+        'subscription_ends_at' => now()->subDays(5),
+    ]);
+
+    $this->post('/login', withTurnstile([
+        'email' => 'locked.therapist@theralink.test',
         'password' => 'password',
     ]))->assertRedirect(TherapistSubscriptionGuard::subscriptionPath());
 
@@ -58,7 +82,33 @@ it('allows expired therapist login and redirects to subscription', function (): 
     Carbon::setTestNow();
 });
 
-it('redirects expired therapists from the dashboard to subscription without logging them out', function (): void {
+it('allows grace-window therapists to use the dashboard without redirect', function (): void {
+    Carbon::setTestNow('2026-06-22 10:00:00');
+
+    $therapist = User::factory()->therapist()->create([
+        'email' => 'grace.session@theralink.test',
+        'password' => bcrypt('password'),
+        'is_active' => true,
+    ]);
+
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $therapist->id,
+        'subscription_ends_at' => now()->subHour(),
+    ]);
+
+    $this->actingAs($therapist);
+
+    $this->get('/physio-dashboard')->assertOk();
+
+    expect(Dashboard::canAccess())->toBeTrue()
+        ->and(Dashboard::shouldRegisterNavigation())->toBeTrue();
+
+    $this->assertAuthenticatedAs($therapist);
+
+    Carbon::setTestNow();
+});
+
+it('redirects locked-out therapists from the dashboard to subscription without logging them out', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');
 
     $therapist = User::factory()->therapist()->create([
@@ -69,7 +119,7 @@ it('redirects expired therapists from the dashboard to subscription without logg
 
     TherapistProfile::factory()->physicalTherapist()->create([
         'user_id' => $therapist->id,
-        'subscription_ends_at' => now()->subHour(),
+        'subscription_ends_at' => now()->subDays(5),
     ]);
 
     $this->actingAs($therapist);
@@ -83,7 +133,7 @@ it('redirects expired therapists from the dashboard to subscription without logg
     Carbon::setTestNow();
 });
 
-it('allows expired therapists to open the subscription page', function (): void {
+it('allows locked-out therapists to open the subscription page', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');
 
     $therapist = User::factory()->therapist()->create([
@@ -94,7 +144,7 @@ it('allows expired therapists to open the subscription page', function (): void 
 
     TherapistProfile::factory()->physicalTherapist()->create([
         'user_id' => $therapist->id,
-        'subscription_ends_at' => now()->subDay(),
+        'subscription_ends_at' => now()->subDays(5),
     ]);
 
     $this->actingAs($therapist);
@@ -111,18 +161,18 @@ it('allows expired therapists to open the subscription page', function (): void 
     Carbon::setTestNow();
 });
 
-it('returns 403 json for expired therapists on physio api routes', function (): void {
+it('returns 403 json for locked-out therapists on physio api routes', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');
 
     $therapist = User::factory()->therapist()->create([
-        'email' => 'api.expired@theralink.test',
+        'email' => 'api.locked@theralink.test',
         'password' => bcrypt('password'),
         'is_active' => true,
     ]);
 
     TherapistProfile::factory()->physicalTherapist()->create([
         'user_id' => $therapist->id,
-        'subscription_ends_at' => now()->subDay(),
+        'subscription_ends_at' => now()->subDays(5),
     ]);
 
     $this->actingAs($therapist);

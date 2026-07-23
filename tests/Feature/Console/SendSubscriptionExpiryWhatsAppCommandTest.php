@@ -57,6 +57,7 @@ it('sends the template with the therapist name inside the true under-24-hour win
         'last_name' => 'Haddad',
         'phone' => '+96170123456',
     ]);
+    assignTherapistBasicAutomationPlan($user);
     $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create([
         'subscription_ends_at' => now()->addHours(23)->addMinutes(30),
     ]);
@@ -82,16 +83,19 @@ it('sends the template with the therapist name inside the true under-24-hour win
 
 it('does not send at exactly 24 hours, in the 7-day window, or when past due', function (): void {
     $exactlyTwentyFourHours = User::factory()->therapist()->create();
+    assignTherapistBasicAutomationPlan($exactlyTwentyFourHours);
     TherapistProfile::factory()->physicalTherapist()->for($exactlyTwentyFourHours)->create([
         'subscription_ends_at' => now()->addHours(24),
     ]);
 
     $sevenDayUser = User::factory()->therapist()->create();
+    assignTherapistBasicAutomationPlan($sevenDayUser);
     TherapistProfile::factory()->physicalTherapist()->for($sevenDayUser)->create([
         'subscription_ends_at' => now()->addDays(7),
     ]);
 
     $pastDueUser = User::factory()->therapist()->create();
+    assignTherapistBasicAutomationPlan($pastDueUser);
     TherapistProfile::factory()->physicalTherapist()->for($pastDueUser)->create([
         'subscription_ends_at' => now()->subMinute(),
     ]);
@@ -104,6 +108,7 @@ it('does not send at exactly 24 hours, in the 7-day window, or when past due', f
 
 it('sends only once for the same therapist and captured expiry timestamp', function (): void {
     $user = User::factory()->therapist()->create();
+    assignTherapistBasicAutomationPlan($user);
     TherapistProfile::factory()->physicalTherapist()->for($user)->create([
         'subscription_ends_at' => now()->addHours(23),
     ]);
@@ -126,6 +131,7 @@ it('logs and isolates a delivery failure while other therapists and in-app alert
         'last_name' => 'Therapist',
         'phone' => '+96170111111',
     ]);
+    assignTherapistBasicAutomationPlan($failingUser);
     $failingProfile = TherapistProfile::factory()->physicalTherapist()->for($failingUser)->create([
         'subscription_ends_at' => now()->addHours(23),
     ]);
@@ -135,6 +141,7 @@ it('logs and isolates a delivery failure while other therapists and in-app alert
         'last_name' => 'Therapist',
         'phone' => '+96170222222',
     ]);
+    assignTherapistBasicAutomationPlan($successfulUser);
     $successfulProfile = TherapistProfile::factory()->physicalTherapist()->for($successfulUser)->create([
         'subscription_ends_at' => now()->addHours(23)->addMinutes(15),
     ]);

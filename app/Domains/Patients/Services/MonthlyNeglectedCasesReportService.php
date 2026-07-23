@@ -11,8 +11,10 @@ use App\Domains\Patients\Interface\Repositories\IMonthlyNeglectedCasesReportDeli
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IMonthlyNeglectedCasesMailer;
 use App\Domains\Patients\Interface\Services\IMonthlyNeglectedCasesReportService;
+use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -28,6 +30,7 @@ final class MonthlyNeglectedCasesReportService implements IMonthlyNeglectedCases
         private readonly ExportMonthlyNeglectedCasesReportAction $exportAction,
         private readonly IMonthlyNeglectedCasesMailer $mailer,
         private readonly IAuditLogService $auditLogService,
+        private readonly IFeatureAccessService $featureAccessService,
     ) {}
 
     public function send(CarbonImmutable $reportMonth): MonthlyNeglectedCasesReportResultData
@@ -51,6 +54,14 @@ final class MonthlyNeglectedCasesReportService implements IMonthlyNeglectedCases
                     $user = $profile->user;
 
                     if (! $user instanceof User) {
+                        continue;
+                    }
+
+                    if (! $this->featureAccessService->hasAutomation((int) $user->id)) {
+                        continue;
+                    }
+
+                    if (TherapistSubscriptionGuard::isLockedOut($user)) {
                         continue;
                     }
 

@@ -43,7 +43,7 @@ class LoginResponse implements LoginResponseContract
         }
 
         if ($user->role === UserRole::Therapist && $user->isPhysioTherapist()) {
-            if (TherapistSubscriptionGuard::isExpired($user)) {
+            if (TherapistSubscriptionGuard::isLockedOut($user)) {
                 return TherapistSubscriptionGuard::subscriptionPath();
             }
 

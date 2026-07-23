@@ -22,7 +22,12 @@
 
     $settingsUrl = Settings::getUrl(['section' => 'account'], panel: 'physio');
     $canOpenSettings = $user instanceof User
-        && TherapistSubscriptionGuard::canUsePanelFeatures($user);
+        && $user->isPhysioTherapist()
+        && (bool) $user->is_active
+        && (
+            TherapistSubscriptionGuard::canUsePanelFeatures($user)
+            || TherapistSubscriptionGuard::isLockedOut($user)
+        );
 
     $livewire = \Livewire\Livewire::current();
     $filamentCrumbs = [];

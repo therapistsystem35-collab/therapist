@@ -3,34 +3,66 @@
         <link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/analytics.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/analytics.css')) }}">
     @endpush
 <div class="analytics-page">
+        @php
+            $canStatCards = $statCards !== null;
+            $canSessionStatus = $appointmentStatus !== null;
+            $canCasesOpenedClosed = $casesOpenedVsClosed !== null;
+            $canPeakHours = $peakHours !== null;
+            $canBodyAreas = $bodyAreas !== null;
+            $canCaseSeverity = $caseSeverity !== null;
+            $canCaseCompletionRate = $caseCompletionRate !== null;
+            $canBusiestDays = $busiestDays !== null;
+            $canInactivePatients = $inactivePatients !== null;
+            $exportsEnabled = $this->analyticsExportsEnabled();
+            $upgradePlan = $this->analyticsUpgradePlanLabel();
+        @endphp
         <header class="analytics-page__header">
             <div>
                 <h1 class="analytics-page__title">Analytics</h1>
                 <p class="analytics-page__subtitle">Track sessions, caseload trends, and clinical insights for your practice.</p>
             </div>
             <div class="analytics-page__header-actions">
-                <a
-                    href="{{ route('filament.physio.exports.analytics.pdf', array_filter([
-                        'period' => $period,
-                        'date_from' => $dateFrom !== '' ? $dateFrom : null,
-                        'date_to' => $dateTo !== '' ? $dateTo : null,
-                    ])) }}"
-                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                >
-                    <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                    <span class="pcd-btn__label">Export PDF</span>
-                </a>
-                <a
-                    href="{{ route('filament.physio.exports.analytics.xlsx', array_filter([
-                        'period' => $period,
-                        'date_from' => $dateFrom !== '' ? $dateFrom : null,
-                        'date_to' => $dateTo !== '' ? $dateTo : null,
-                    ])) }}"
-                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                >
-                    <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                    <span class="pcd-btn__label">Export Excel</span>
-                </a>
+                @if ($exportsEnabled)
+                    <a
+                        href="{{ route('filament.physio.exports.analytics.pdf', array_filter([
+                            'period' => $period,
+                            'date_from' => $dateFrom !== '' ? $dateFrom : null,
+                            'date_to' => $dateTo !== '' ? $dateTo : null,
+                        ])) }}"
+                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
+                    >
+                        <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        <span class="pcd-btn__label">Export PDF</span>
+                    </a>
+                    <a
+                        href="{{ route('filament.physio.exports.analytics.xlsx', array_filter([
+                            'period' => $period,
+                            'date_from' => $dateFrom !== '' ? $dateFrom : null,
+                            'date_to' => $dateTo !== '' ? $dateTo : null,
+                        ])) }}"
+                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
+                    >
+                        <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        <span class="pcd-btn__label">Export Excel</span>
+                    </a>
+                @else
+                    <span
+                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit analytics-export-btn--locked"
+                        aria-disabled="true"
+                        title="Available on {{ $upgradePlan }} plan"
+                    >
+                        <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        <span class="pcd-btn__label">Export PDF</span>
+                    </span>
+                    <span
+                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit analytics-export-btn--locked"
+                        aria-disabled="true"
+                        title="Available on {{ $upgradePlan }} plan"
+                    >
+                        <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        <span class="pcd-btn__label">Export Excel</span>
+                    </span>
+                @endif
             </div>
         </header>
 
@@ -84,55 +116,60 @@
         </div>
 
         {{-- Stat cards --}}
-        <div class="analytics-stat-grid" wire:loading.class="opacity-60">
-            <div class="analytics-card analytics-stat-card">
-                <div class="analytics-stat-icon analytics-stat-icon--calendar">
-                    <x-ui.icon name="calendar-check" class="analytics-stat-icon__svg" aria-hidden="true" />
+        <div class="analytics-stat-grid-wrapper" wire:loading.class="opacity-60">
+            <div @class(['analytics-stat-grid', 'is-locked-preview' => ! $canStatCards])>
+                <div class="analytics-card analytics-stat-card">
+                    <div class="analytics-stat-icon analytics-stat-icon--calendar">
+                        <x-ui.icon name="calendar-check" class="analytics-stat-icon__svg" aria-hidden="true" />
+                    </div>
+                    <div>
+                        <p class="analytics-stat-label">Sessions completed</p>
+                        <p class="analytics-stat-value">{{ $statCards['sessions_completed'] ?? 0 }}</p>
+                        <p class="analytics-stat-trend {{ ($statCards['sessions_completed_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
+                            {{ $statCards['sessions_completed_trend'] ?? '0' }}
+                        </p>
+                    </div>
                 </div>
-                <div>
-                    <p class="analytics-stat-label">Sessions completed</p>
-                    <p class="analytics-stat-value">{{ $statCards['sessions_completed'] ?? 0 }}</p>
-                    <p class="analytics-stat-trend {{ ($statCards['sessions_completed_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
-                        {{ $statCards['sessions_completed_trend'] ?? '0' }}
-                    </p>
+                <div class="analytics-card analytics-stat-card">
+                    <div class="analytics-stat-icon analytics-stat-icon--patients">
+                        <x-ui.icon name="users" class="analytics-stat-icon__svg" aria-hidden="true" />
+                    </div>
+                    <div>
+                        <p class="analytics-stat-label">Total patients</p>
+                        <p class="analytics-stat-value">{{ $statCards['total_patients'] ?? 0 }}</p>
+                        <p class="analytics-stat-trend {{ ($statCards['total_patients_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
+                            {{ $statCards['total_patients_trend'] ?? '0' }}
+                        </p>
+                    </div>
+                </div>
+                <div class="analytics-card analytics-stat-card">
+                    <div class="analytics-stat-icon analytics-stat-icon--new-patients">
+                        <x-ui.icon name="user-plus" class="analytics-stat-icon__svg" aria-hidden="true" />
+                    </div>
+                    <div>
+                        <p class="analytics-stat-label">New patients</p>
+                        <p class="analytics-stat-value">{{ $statCards['new_patients'] ?? 0 }}</p>
+                        <p class="analytics-stat-trend {{ ($statCards['new_patients_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
+                            {{ $statCards['new_patients_trend'] ?? '0' }}
+                        </p>
+                    </div>
+                </div>
+                <div class="analytics-card analytics-stat-card">
+                    <div class="analytics-stat-icon analytics-stat-icon--noshow">
+                        <x-ui.icon name="user-x" class="analytics-stat-icon__svg" aria-hidden="true" />
+                    </div>
+                    <div>
+                        <p class="analytics-stat-label">No-show rate</p>
+                        <p class="analytics-stat-value">{{ $statCards['noshow_rate_display'] ?? '0.0%' }}</p>
+                        <p class="analytics-stat-trend {{ ($statCards['noshow_rate_trend_up'] ?? false) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
+                            {{ $statCards['noshow_rate_trend'] ?? '0%' }}
+                        </p>
+                    </div>
                 </div>
             </div>
-            <div class="analytics-card analytics-stat-card">
-                <div class="analytics-stat-icon analytics-stat-icon--patients">
-                    <x-ui.icon name="users" class="analytics-stat-icon__svg" aria-hidden="true" />
-                </div>
-                <div>
-                    <p class="analytics-stat-label">Total patients</p>
-                    <p class="analytics-stat-value">{{ $statCards['total_patients'] ?? 0 }}</p>
-                    <p class="analytics-stat-trend {{ ($statCards['total_patients_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
-                        {{ $statCards['total_patients_trend'] ?? '0' }}
-                    </p>
-                </div>
-            </div>
-            <div class="analytics-card analytics-stat-card">
-                <div class="analytics-stat-icon analytics-stat-icon--new-patients">
-                    <x-ui.icon name="user-plus" class="analytics-stat-icon__svg" aria-hidden="true" />
-                </div>
-                <div>
-                    <p class="analytics-stat-label">New patients</p>
-                    <p class="analytics-stat-value">{{ $statCards['new_patients'] ?? 0 }}</p>
-                    <p class="analytics-stat-trend {{ ($statCards['new_patients_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
-                        {{ $statCards['new_patients_trend'] ?? '0' }}
-                    </p>
-                </div>
-            </div>
-            <div class="analytics-card analytics-stat-card">
-                <div class="analytics-stat-icon analytics-stat-icon--noshow">
-                    <x-ui.icon name="user-x" class="analytics-stat-icon__svg" aria-hidden="true" />
-                </div>
-                <div>
-                    <p class="analytics-stat-label">No-show rate</p>
-                    <p class="analytics-stat-value">{{ $statCards['noshow_rate_display'] ?? '0.0%' }}</p>
-                    <p class="analytics-stat-trend {{ ($statCards['noshow_rate_trend_up'] ?? false) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
-                        {{ $statCards['noshow_rate_trend'] ?? '0%' }}
-                    </p>
-                </div>
-            </div>
+            @unless ($canStatCards)
+                @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 120])
+            @endunless
         </div>
 
         {{-- Key insight --}}
@@ -175,26 +212,30 @@
                 <span class="analytics-eyebrow">Session mix</span>
                 <h2 class="analytics-chart-title">Appointment status</h2>
                 <p class="analytics-chart-context">Based on appointment dates in the selected period</p>
-                @if ($appointmentStatus['has_data'] ?? false)
-                    <div
-                        style="position:relative;height:160px;"
-                        wire:key="chart-status-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($appointmentStatus)) }}"
-                    >
-                        <canvas id="chart-appointment-status" wire:ignore></canvas>
-                    </div>
-                    <div class="analytics-legend analytics-legend--center">
-                        @foreach ($appointmentStatus['legend'] ?? [] as $item)
-                            @if (! $loop->first)
-                                <span class="analytics-legend-sep">·</span>
-                            @endif
-                            <span class="analytics-legend-item">
-                                <span class="analytics-legend-swatch analytics-legend-swatch--round" style="background:{{ $item['color'] }};"></span>
-                                {{ ($item['label'] ?? '') === 'No-show' ? 'Missed' : ($item['label'] ?? '') }} {{ $item['pct'] }}%
-                            </span>
-                        @endforeach
-                    </div>
+                @if ($canSessionStatus)
+                    @if ($appointmentStatus['has_data'] ?? false)
+                        <div
+                            style="position:relative;height:160px;"
+                            wire:key="chart-status-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($appointmentStatus)) }}"
+                        >
+                            <canvas id="chart-appointment-status" wire:ignore></canvas>
+                        </div>
+                        <div class="analytics-legend analytics-legend--center">
+                            @foreach ($appointmentStatus['legend'] ?? [] as $item)
+                                @if (! $loop->first)
+                                    <span class="analytics-legend-sep">·</span>
+                                @endif
+                                <span class="analytics-legend-item">
+                                    <span class="analytics-legend-swatch analytics-legend-swatch--round" style="background:{{ $item['color'] }};"></span>
+                                    {{ ($item['label'] ?? '') === 'No-show' ? 'Missed' : ($item['label'] ?? '') }} {{ $item['pct'] }}%
+                                </span>
+                            @endforeach
+                        </div>
+                    @else
+                        @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 160, 'icon' => 'chart-donut-off'])
+                    @endif
                 @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 160, 'icon' => 'chart-donut-off'])
+                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 160])
                 @endif
             </div>
         </div>
@@ -205,39 +246,47 @@
                 <span class="analytics-eyebrow">Caseload</span>
                 <h2 class="analytics-chart-title">Cases opened vs closed</h2>
                 <p class="analytics-chart-context">Based on case open and close dates — may differ from appointment activity below</p>
-                <div class="analytics-legend">
-                    <span class="analytics-legend-item">
-                        <span class="analytics-legend-swatch" style="background:#2db89a;"></span> Opened
-                    </span>
-                    <span class="analytics-legend-sep">·</span>
-                    <span class="analytics-legend-item">
-                        <span class="analytics-legend-swatch" style="background:#378add;"></span> Closed
-                    </span>
-                </div>
-                @if ($casesOpenedVsClosed['has_data'] ?? false)
-                    <div
-                        style="position:relative;height:200px;"
-                        wire:key="chart-cases-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($casesOpenedVsClosed)) }}"
-                    >
-                        <canvas id="chart-cases-opened-closed" wire:ignore></canvas>
+                @if ($canCasesOpenedClosed)
+                    <div class="analytics-legend">
+                        <span class="analytics-legend-item">
+                            <span class="analytics-legend-swatch" style="background:#2db89a;"></span> Opened
+                        </span>
+                        <span class="analytics-legend-sep">·</span>
+                        <span class="analytics-legend-item">
+                            <span class="analytics-legend-swatch" style="background:#378add;"></span> Closed
+                        </span>
                     </div>
+                    @if ($casesOpenedVsClosed['has_data'] ?? false)
+                        <div
+                            style="position:relative;height:200px;"
+                            wire:key="chart-cases-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($casesOpenedVsClosed)) }}"
+                        >
+                            <canvas id="chart-cases-opened-closed" wire:ignore></canvas>
+                        </div>
+                    @else
+                        @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'folder-off'])
+                    @endif
                 @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'folder-off'])
+                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 200])
                 @endif
             </div>
             <div class="analytics-card analytics-chart-card">
                 <span class="analytics-eyebrow">Capacity</span>
                 <h2 class="analytics-chart-title">Peak appointment hours</h2>
                 <p class="analytics-chart-context">Based on scheduled appointment start times</p>
-                @if ($peakHours['has_data'] ?? false)
-                    <div
-                        style="position:relative;height:220px;"
-                        wire:key="chart-peak-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($peakHours)) }}"
-                    >
-                        <canvas id="chart-peak-hours" wire:ignore></canvas>
-                    </div>
+                @if ($canPeakHours)
+                    @if ($peakHours['has_data'] ?? false)
+                        <div
+                            style="position:relative;height:220px;"
+                            wire:key="chart-peak-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($peakHours)) }}"
+                        >
+                            <canvas id="chart-peak-hours" wire:ignore></canvas>
+                        </div>
+                    @else
+                        @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'clock-off'])
+                    @endif
                 @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'clock-off'])
+                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 220])
                 @endif
             </div>
         </div>
@@ -248,41 +297,49 @@
                 <span class="analytics-eyebrow">Clinical insights</span>
                 <h2 class="analytics-chart-title">Body areas treated</h2>
                 <p class="analytics-chart-context">Based on completed session body areas — independent of appointment scheduling</p>
-                @if ($bodyAreas['has_data'] ?? false)
-                    <div
-                        style="position:relative;height:220px;"
-                        wire:key="chart-body-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($bodyAreas)) }}"
-                    >
-                        <canvas id="chart-body-areas" wire:ignore></canvas>
-                    </div>
+                @if ($canBodyAreas)
+                    @if ($bodyAreas['has_data'] ?? false)
+                        <div
+                            style="position:relative;height:220px;"
+                            wire:key="chart-body-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($bodyAreas)) }}"
+                        >
+                            <canvas id="chart-body-areas" wire:ignore></canvas>
+                        </div>
+                    @else
+                        @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'body-scan'])
+                    @endif
                 @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'body-scan'])
+                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 220])
                 @endif
             </div>
             <div class="analytics-card analytics-chart-card">
                 <span class="analytics-eyebrow">Clinical insights</span>
                 <h2 class="analytics-chart-title">Case severity</h2>
-                @if ($caseSeverity['has_data'] ?? false)
-                    <div
-                        style="position:relative;height:160px;"
-                        wire:key="chart-severity-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($caseSeverity)) }}"
-                    >
-                        <canvas id="chart-case-severity" wire:ignore></canvas>
+                @if ($canCaseSeverity)
+                    @if ($caseSeverity['has_data'] ?? false)
+                        <div
+                            style="position:relative;height:160px;"
+                            wire:key="chart-severity-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($caseSeverity)) }}"
+                        >
+                            <canvas id="chart-case-severity" wire:ignore></canvas>
+                        </div>
+                    @else
+                        @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 160, 'icon' => 'chart-pie-off'])
+                    @endif
+                    <div class="analytics-legend analytics-legend--center">
+                        @foreach ($caseSeverity['legend'] ?? [] as $item)
+                            @if (! $loop->first)
+                                <span class="analytics-legend-sep">·</span>
+                            @endif
+                            <span class="analytics-legend-item">
+                                <span class="analytics-legend-swatch analytics-legend-swatch--round" style="background:{{ $item['color'] }};"></span>
+                                {{ $item['label'] }} {{ $item['pct'] }}%
+                            </span>
+                        @endforeach
                     </div>
                 @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 160, 'icon' => 'chart-pie-off'])
+                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 160])
                 @endif
-                <div class="analytics-legend analytics-legend--center">
-                    @foreach ($caseSeverity['legend'] ?? [] as $item)
-                        @if (! $loop->first)
-                            <span class="analytics-legend-sep">·</span>
-                        @endif
-                        <span class="analytics-legend-item">
-                            <span class="analytics-legend-swatch analytics-legend-swatch--round" style="background:{{ $item['color'] }};"></span>
-                            {{ $item['label'] }} {{ $item['pct'] }}%
-                        </span>
-                    @endforeach
-                </div>
             </div>
             <div
                 class="analytics-card analytics-chart-card analytics-case-completion-card"
@@ -290,26 +347,30 @@
             >
                 <span class="analytics-eyebrow">Clinical insights</span>
                 <h2 class="analytics-chart-title">Case completion rate</h2>
-                <p class="analytics-case-completion-value">{{ $caseCompletionRate['closed_this_period'] ?? 0 }}</p>
-                <p class="analytics-case-completion-sub">
-                    @if (($caseCompletionRate['closed_this_period'] ?? 0) === 0)
-                        0 cases closed
-                    @else
-                        cases closed
-                    @endif
-                    @if (filled($caseCompletionRate['period_range'] ?? null))
-                        ({{ $caseCompletionRate['period_range'] }})
-                    @endif
-                </p>
-                <div class="analytics-case-completion-divider"></div>
-                <p class="analytics-case-completion-context">
-                    out of {{ $caseCompletionRate['caseload_in_period'] ?? 0 }} cases in period
-                    <span class="analytics-case-completion-context-meta">({{ $caseCompletionRate['total_active'] ?? 0 }} currently active)</span>
-                </p>
-                <p class="analytics-case-completion-rate">{{ number_format((float) ($caseCompletionRate['rate'] ?? 0), 1) }}% completion rate</p>
-                <p class="analytics-case-completion-trend {{ ($caseCompletionRate['trend_positive'] ?? false) ? 'analytics-case-completion-trend--up' : (($caseCompletionRate['trend_negative'] ?? false) ? 'analytics-case-completion-trend--down' : 'analytics-case-completion-trend--neutral') }}">
-                    {{ $caseCompletionRate['trend_label'] ?? '0' }}
-                </p>
+                @if ($canCaseCompletionRate)
+                    <p class="analytics-case-completion-value">{{ $caseCompletionRate['closed_this_period'] ?? 0 }}</p>
+                    <p class="analytics-case-completion-sub">
+                        @if (($caseCompletionRate['closed_this_period'] ?? 0) === 0)
+                            0 cases closed
+                        @else
+                            cases closed
+                        @endif
+                        @if (filled($caseCompletionRate['period_range'] ?? null))
+                            ({{ $caseCompletionRate['period_range'] }})
+                        @endif
+                    </p>
+                    <div class="analytics-case-completion-divider"></div>
+                    <p class="analytics-case-completion-context">
+                        out of {{ $caseCompletionRate['caseload_in_period'] ?? 0 }} cases in period
+                        <span class="analytics-case-completion-context-meta">({{ $caseCompletionRate['total_active'] ?? 0 }} currently active)</span>
+                    </p>
+                    <p class="analytics-case-completion-rate">{{ number_format((float) ($caseCompletionRate['rate'] ?? 0), 1) }}% completion rate</p>
+                    <p class="analytics-case-completion-trend {{ ($caseCompletionRate['trend_positive'] ?? false) ? 'analytics-case-completion-trend--up' : (($caseCompletionRate['trend_negative'] ?? false) ? 'analytics-case-completion-trend--down' : 'analytics-case-completion-trend--neutral') }}">
+                        {{ $caseCompletionRate['trend_label'] ?? '0' }}
+                    </p>
+                @else
+                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 180])
+                @endif
             </div>
         </div>
 
@@ -319,91 +380,110 @@
                 <span class="analytics-eyebrow">Scheduling</span>
                 <h2 class="analytics-chart-title">Busiest days of the week</h2>
                 <p class="analytics-chart-context">Based on scheduled appointment dates</p>
-                @if ($busiestDays['has_data'] ?? false)
-                    <div
-                        style="position:relative;height:200px;"
-                        wire:key="chart-busiest-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($busiestDays)) }}"
-                    >
-                        <canvas id="chart-busiest-days" wire:ignore></canvas>
-                    </div>
+                @if ($canBusiestDays)
+                    @if ($busiestDays['has_data'] ?? false)
+                        <div
+                            style="position:relative;height:200px;"
+                            wire:key="chart-busiest-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($busiestDays)) }}"
+                        >
+                            <canvas id="chart-busiest-days" wire:ignore></canvas>
+                        </div>
+                    @else
+                        @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'calendar-off'])
+                    @endif
                 @else
-                    @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 200, 'icon' => 'calendar-off'])
+                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 200])
                 @endif
             </div>
             <div class="analytics-card analytics-chart-card analytics-inactive-card">
                 <span class="analytics-eyebrow">Patient activity</span>
                 <div class="analytics-inactive-header">
                     <h2 class="analytics-chart-title">Inactive patients</h2>
-                    @if (($inactivePatients['flagged_count'] ?? 0) > 0)
+                    @if ($canInactivePatients && ($inactivePatients['flagged_count'] ?? 0) > 0)
                         <div class="analytics-inactive-header-actions">
                             <span class="analytics-flag-badge">{{ $inactivePatients['flagged_count'] }} flagged</span>
-                            <a
-                                href="{{ route('filament.physio.exports.inactive-patients') }}"
-                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit pcd-btn--compact"
-                            >
-                                <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                <span class="pcd-btn__label">Export</span>
-                            </a>
+                            @if ($exportsEnabled)
+                                <a
+                                    href="{{ route('filament.physio.exports.inactive-patients') }}"
+                                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit pcd-btn--compact"
+                                >
+                                    <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                    <span class="pcd-btn__label">Export</span>
+                                </a>
+                            @else
+                                <span
+                                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit pcd-btn--compact analytics-export-btn--locked"
+                                    aria-disabled="true"
+                                    title="Available on {{ $upgradePlan }} plan"
+                                >
+                                    <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                    <span class="pcd-btn__label">Export</span>
+                                </span>
+                            @endif
                         </div>
                     @endif
                 </div>
 
-                <table class="analytics-table analytics-inactive-table analytics-inactive-table--header">
-                    <thead>
-                        <tr>
-                            <th class="analytics-inactive-col-patient">Patient</th>
-                            <th class="analytics-inactive-col-session">Last session</th>
-                            <th class="analytics-inactive-col-days">Days inactive</th>
-                            <th class="analytics-inactive-col-cases">Open cases</th>
-                        </tr>
-                    </thead>
-                </table>
-
-                <div class="analytics-inactive-scroll inactive-scroll">
-                    <table class="analytics-table analytics-inactive-table">
-                        <tbody>
-                            @forelse ($inactivePatients['patients'] ?? [] as $patient)
-                                <tr wire:key="inactive-patient-{{ $patient['patient_id'] }}">
-                                    <td class="analytics-inactive-col-patient">
-                                        <div class="analytics-patient-cell">
-                                            <span class="analytics-avatar">{{ $patient['initials'] }}</span>
-                                            <span>{{ $patient['full_name'] }}</span>
-                                        </div>
-                                    </td>
-                                    <td class="analytics-inactive-col-session">
-                                        @if (filled($patient['last_session_date']))
-                                            {{ $patient['last_session_date'] }}
-                                        @else
-                                            <span class="analytics-null">—</span>
-                                        @endif
-                                    </td>
-                                    <td class="analytics-inactive-col-days">
-                                        @php
-                                            $days = (int) $patient['days_inactive'];
-                                            $pillClass = $days > 35 ? 'analytics-pill--red' : 'analytics-pill--amber';
-                                        @endphp
-                                        <span class="analytics-pill {{ $pillClass }}">{{ $days }} days</span>
-                                    </td>
-                                    <td class="analytics-inactive-col-cases">
-                                        @php
-                                            $openCases = (int) ($patient['open_cases_count'] ?? 0);
-                                        @endphp
-                                        <span @class(['analytics-inactive-open-cases--muted' => $openCases === 0])>
-                                            {{ $openCases }} open
-                                        </span>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="4" class="analytics-inactive-empty">
-                                        <x-ui.icon name="check-circle" class="analytics-inactive-empty__icon" aria-hidden="true" />
-                                        <p>No inactive patients with open cases</p>
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
+                @if ($canInactivePatients)
+                    <table class="analytics-table analytics-inactive-table analytics-inactive-table--header">
+                        <thead>
+                            <tr>
+                                <th class="analytics-inactive-col-patient">Patient</th>
+                                <th class="analytics-inactive-col-session">Last session</th>
+                                <th class="analytics-inactive-col-days">Days inactive</th>
+                                <th class="analytics-inactive-col-cases">Open cases</th>
+                            </tr>
+                        </thead>
                     </table>
-                </div>
+
+                    <div class="analytics-inactive-scroll inactive-scroll">
+                        <table class="analytics-table analytics-inactive-table">
+                            <tbody>
+                                @forelse ($inactivePatients['patients'] ?? [] as $patient)
+                                    <tr wire:key="inactive-patient-{{ $patient['patient_id'] }}">
+                                        <td class="analytics-inactive-col-patient">
+                                            <div class="analytics-patient-cell">
+                                                <span class="analytics-avatar">{{ $patient['initials'] }}</span>
+                                                <span>{{ $patient['full_name'] }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="analytics-inactive-col-session">
+                                            @if (filled($patient['last_session_date']))
+                                                {{ $patient['last_session_date'] }}
+                                            @else
+                                                <span class="analytics-null">—</span>
+                                            @endif
+                                        </td>
+                                        <td class="analytics-inactive-col-days">
+                                            @php
+                                                $days = (int) $patient['days_inactive'];
+                                                $pillClass = $days > 35 ? 'analytics-pill--red' : 'analytics-pill--amber';
+                                            @endphp
+                                            <span class="analytics-pill {{ $pillClass }}">{{ $days }} days</span>
+                                        </td>
+                                        <td class="analytics-inactive-col-cases">
+                                            @php
+                                                $openCases = (int) ($patient['open_cases_count'] ?? 0);
+                                            @endphp
+                                            <span @class(['analytics-inactive-open-cases--muted' => $openCases === 0])>
+                                                {{ $openCases }} open
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="analytics-inactive-empty">
+                                            <x-ui.icon name="check-circle" class="analytics-inactive-empty__icon" aria-hidden="true" />
+                                            <p>No inactive patients with open cases</p>
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 240])
+                @endif
             </div>
         </div>
     </div>
@@ -414,12 +494,12 @@
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,
             'bookedVsCompleted' => $bookedVsCompleted,
-            'appointmentStatus' => $appointmentStatus,
-            'casesOpenedVsClosed' => $casesOpenedVsClosed,
-            'peakHours' => $peakHours,
-            'bodyAreas' => $bodyAreas,
-            'caseSeverity' => $caseSeverity,
-            'busiestDays' => $busiestDays,
+            'appointmentStatus' => $appointmentStatus ?? ['has_data' => false],
+            'casesOpenedVsClosed' => $casesOpenedVsClosed ?? ['has_data' => false],
+            'peakHours' => $peakHours ?? ['has_data' => false],
+            'bodyAreas' => $bodyAreas ?? ['has_data' => false],
+            'caseSeverity' => $caseSeverity ?? ['has_data' => false],
+            'busiestDays' => $busiestDays ?? ['has_data' => false],
         ];
     @endphp
     <script

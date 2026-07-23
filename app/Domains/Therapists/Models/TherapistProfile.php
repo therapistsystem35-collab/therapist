@@ -29,6 +29,7 @@ class TherapistProfile extends Model
         'currency',
         'lbp_rate',
         'subscription_ends_at',
+        'plan_expiry_popup_acknowledged_at',
         'max_patients',
         'max_storage',
     ];
@@ -38,6 +39,7 @@ class TherapistProfile extends Model
         return [
             'type' => \App\Domains\Therapists\Enums\TherapistType::class,
             'subscription_ends_at' => 'datetime',
+            'plan_expiry_popup_acknowledged_at' => 'datetime',
             'max_patients' => 'integer',
             'max_storage' => 'integer',
             'lbp_rate' => 'float',

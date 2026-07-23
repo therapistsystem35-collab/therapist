@@ -469,4 +469,9 @@ class Settings extends Page
             'storageStats' => $storageStats,
         ]);
     }
+
+    protected static function accessibleWhenSubscriptionLocked(): bool
+    {
+        return true;
+    }
 }

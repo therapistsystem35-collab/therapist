@@ -46,6 +46,7 @@ it('emails a qualifying therapist an Excel attachment with the canonical case co
     Mail::fake();
 
     $therapist = TherapistProfile::factory()->create();
+    assignTherapistBasicAutomationPlan($therapist->user);
     $therapist->user->update([
         'first_name' => 'Rami',
         'middle_name' => null,
@@ -133,6 +134,7 @@ it('skips and logs a qualifying therapist without an email address', function ()
     Log::spy();
 
     $therapist = TherapistProfile::factory()->create();
+    assignTherapistBasicAutomationPlan($therapist->user);
     $therapist->user->update(['email' => null]);
     makeNeglectedCase($therapist);
 
@@ -152,6 +154,7 @@ it('does not send a second report for the same therapist and calendar month', fu
     Mail::fake();
 
     $therapist = TherapistProfile::factory()->create();
+    assignTherapistBasicAutomationPlan($therapist->user);
     makeNeglectedCase($therapist);
 
     $this->artisan(SendMonthlyNeglectedCasesReportCommand::class)->assertSuccessful();
@@ -166,9 +169,11 @@ it('does not send a second report for the same therapist and calendar month', fu
 
 it('continues to later therapists when one report delivery fails', function (): void {
     $failingTherapist = TherapistProfile::factory()->create();
+    assignTherapistBasicAutomationPlan($failingTherapist->user);
     makeNeglectedCase($failingTherapist);
 
     $successfulTherapist = TherapistProfile::factory()->create();
+    assignTherapistBasicAutomationPlan($successfulTherapist->user);
     makeNeglectedCase($successfulTherapist);
 
     $mailer = new class((int) $failingTherapist->user_id) implements IMonthlyNeglectedCasesMailer

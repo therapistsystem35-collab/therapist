@@ -13,9 +13,9 @@ class DatabaseSeeder extends Seeder
      *
      * password for all accounts: "password"
      *
-     * admin@example.com    → /admin-dashboard
-     * physio@example.com   → /physio-dashboard
-     * patient1@example.com → /patient-dashboard  (see PatientSeeder::DEMO_PATIENT_EMAIL)
+     * admin@example.com … admin3@example.com → /admin-dashboard
+     * physio@example.com                       → /physio-dashboard
+     * patient1@example.com … patient3@example.com → /patient-dashboard
      *
      * DemoDataSeeder adds library, clinical, analytics, finance, and admin demo content.
      */
@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
         $this->call(AdminSettingSeeder::class);
         $this->call(\App\Domains\Finance\Database\Seeders\TransactionCategorySeeder::class);
         $this->call(SubscriptionPlanSeeder::class);
+        $this->call(AddonCatalogSeeder::class);
 
         $this->call(AdminAccountSeeder::class);
 

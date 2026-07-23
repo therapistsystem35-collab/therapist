@@ -2,10 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Domains\Addons\Models\AddonCatalog;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
+use App\Domains\Subscriptions\Services\FeatureAccessService;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\SubscriptionPlans;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 
 function validPlanEditPayload(int $planId, array $overrides = []): array
@@ -75,6 +81,33 @@ it('lets an admin create a subscription plan', function () {
         ->and($plan->has_1_month)->toBeTrue()
         ->and($plan->has_3_month)->toBeTrue()
         ->and($plan->has_6_month)->toBeFalse();
+});
+
+it('persists feature access when creating a subscription plan', function (): void {
+    actingAsAdmin();
+
+    $features = [
+        'automation_enabled' => true,
+        'analytics_exports_enabled' => true,
+        'analytics_metrics' => [
+            'stat_cards',
+            'session_status_breakdown',
+            'case_body_areas',
+        ],
+    ];
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload([
+            'name' => 'Pro With Features',
+            'features' => $features,
+        ]))
+        ->call('createPlan')
+        ->assertHasNoErrors()
+        ->assertDispatched('close-add-subscription-plan-modal');
+
+    $plan = SubscriptionPlan::query()->where('name', 'Pro With Features')->firstOrFail();
+
+    expect($plan->features)->toEqual(SubscriptionPlanFeatureCatalog::normalizeForForm($features));
 });
 
 it('rejects a duplicate plan name on create', function () {
@@ -438,4 +471,204 @@ it('updates a plan with duration in days', function (): void {
 
     expect($plan->fresh()->name)->toBe('Editable Days Plan Plus')
         ->and($plan->fresh()->duration_days)->toBe(14);
+});
+
+function starterPlanForFeatureEditTests(): SubscriptionPlan
+{
+    return SubscriptionPlan::factory()->create([
+        'name' => 'Starter',
+        'price' => 15.0,
+        'max_patients' => 50,
+        'max_storage_mb' => 1024,
+        'desc' => 'Starter plan',
+        'is_active' => true,
+        'has_1_month' => true,
+        'has_3_month' => true,
+        'has_6_month' => true,
+        'has_12_month' => true,
+        'features' => SubscriptionPlanFeatureCatalog::starterFeatures(),
+    ]);
+}
+
+function therapistSubscribedToPlan(SubscriptionPlan $plan): User
+{
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
+
+    Subscription::factory()->create([
+        'therapist_id' => $therapist->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    return $therapist;
+}
+
+it('prefills Starter feature toggles when opening the edit plan modal', function (): void {
+    actingAsAdmin();
+
+    $plan = starterPlanForFeatureEditTests();
+    $expectedFeatures = SubscriptionPlanFeatureCatalog::normalizeForForm($plan->features);
+
+    Livewire::test(SubscriptionPlans::class)
+        ->call('openEditPlan', (int) $plan->id)
+        ->assertSet('editData.features', $expectedFeatures);
+
+    $rowPayload = SubscriptionPlans::planToRowPayload($plan->fresh());
+
+    expect($rowPayload['features'])->toEqual($expectedFeatures)
+        ->and($expectedFeatures['automation_enabled'])->toBeFalse()
+        ->and($expectedFeatures['analytics_exports_enabled'])->toBeFalse()
+        ->and($expectedFeatures['analytics_metrics'])->toEqual([
+            'stat_cards',
+            'session_status_breakdown',
+            'case_body_areas',
+            'case_severity',
+            'case_completion_rate',
+        ]);
+
+    $this->get(SubscriptionPlans::getUrl(panel: 'admin'))
+        ->assertOk()
+        ->assertSee('Plan feature access', false)
+        ->assertSee('Automation enabled', false)
+        ->assertSee('Analytics exports enabled', false)
+        ->assertSee('Stat cards', false)
+        ->assertSee('Inactive-patients list', false)
+        ->assertSee(json_encode($expectedFeatures['analytics_metrics'], JSON_THROW_ON_ERROR), false);
+});
+
+it('persists feature changes submitted from the edit plan client payload', function (): void {
+    actingAsAdmin();
+
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Starter',
+        'price' => 15.0,
+        'max_patients' => 50,
+        'max_storage_mb' => 1024,
+        'desc' => 'Starter plan',
+        'is_active' => true,
+        'has_1_month' => true,
+        'has_3_month' => true,
+        'has_6_month' => true,
+        'has_12_month' => true,
+        'features' => array_merge(
+            SubscriptionPlanFeatureCatalog::starterFeatures(),
+            ['automation_enabled' => true],
+        ),
+    ]);
+    $basePayload = SubscriptionPlans::planToEditFormData($plan);
+    $updatedFeatures = [
+        'automation_enabled' => false,
+        'analytics_exports_enabled' => false,
+        'analytics_metrics' => [
+            'stat_cards',
+            'session_status_breakdown',
+            'case_body_areas',
+            'case_severity',
+            'session_peak_hours',
+        ],
+    ];
+
+    Livewire::test(SubscriptionPlans::class)
+        ->call(
+            'submitEditPlanFromClient',
+            (int) $plan->id,
+            array_merge($basePayload, ['features' => $updatedFeatures]),
+        )
+        ->assertHasNoErrors()
+        ->assertDispatched('close-edit-subscription-plan-modal');
+
+    expect($plan->fresh()->features)->toEqual(SubscriptionPlanFeatureCatalog::normalizeForForm($updatedFeatures));
+});
+
+it('leaves plan features unchanged when an edit payload omits the features section', function (): void {
+    actingAsAdmin();
+
+    $plan = starterPlanForFeatureEditTests();
+    $originalFeatures = $plan->features;
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('editingPlanId', $plan->id)
+        ->set('editData', validPlanEditPayload($plan->id, [
+            'name' => 'Starter',
+            'price' => 16,
+        ]))
+        ->call('updatePlan')
+        ->assertHasNoErrors()
+        ->assertDispatched('close-edit-subscription-plan-modal');
+
+    expect($plan->fresh())
+        ->price->toBe(16.0)
+        ->features->toEqual($originalFeatures);
+});
+
+it('busts FeatureAccessService plan cache after a real edit-plan save', function (): void {
+    actingAsAdmin();
+
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Feature Cache Plan',
+        'price' => 20.0,
+        'max_patients' => 50,
+        'max_storage_mb' => 1024,
+        'has_1_month' => true,
+        'features' => array_merge(
+            SubscriptionPlanFeatureCatalog::starterFeatures(),
+            ['automation_enabled' => true],
+        ),
+    ]);
+    $therapist = therapistSubscribedToPlan($plan);
+    $service = app(IFeatureAccessService::class);
+    $therapistUserId = (int) $therapist->id;
+
+    expect($service->hasAutomation($therapistUserId))->toBeTrue();
+
+    Cache::put(
+        FeatureAccessService::planFeaturesCacheKey((int) $plan->id),
+        array_merge(
+            SubscriptionPlanFeatureCatalog::starterFeatures(),
+            ['automation_enabled' => true],
+        ),
+        FeatureAccessService::PLAN_FEATURES_TTL_SECONDS,
+    );
+
+    $clientPayload = array_merge(
+        SubscriptionPlans::planToEditFormData($plan),
+        [
+            'features' => array_merge(
+                SubscriptionPlanFeatureCatalog::starterFeatures(),
+                ['automation_enabled' => false],
+            ),
+        ],
+    );
+
+    Livewire::test(SubscriptionPlans::class)
+        ->call('submitEditPlanFromClient', (int) $plan->id, $clientPayload)
+        ->assertHasNoErrors()
+        ->assertDispatched('close-edit-subscription-plan-modal');
+
+    expect(Cache::has(FeatureAccessService::planFeaturesCacheKey((int) $plan->id)))->toBeFalse()
+        ->and($service->hasAutomation($therapistUserId))->toBeFalse();
+});
+
+it('lets an admin update add-on catalog pricing from the subscription plans page', function (): void {
+    actingAsAdmin();
+
+    $addon = AddonCatalog::query()->updateOrCreate(
+        ['addon_key' => 'ai'],
+        ['name' => 'AI Assistant', 'price' => 15.00, 'is_active' => true],
+    );
+
+    Livewire::test(SubscriptionPlans::class)
+        ->assertSee('Add-ons')
+        ->assertSee('AI Assistant')
+        ->call('submitEditAddonFromClient', (int) $addon->id, [
+            'price' => '19.50',
+            'is_active' => false,
+        ])
+        ->assertHasNoErrors()
+        ->assertDispatched('close-edit-addon-catalog-modal');
+
+    $addon->refresh();
+
+    expect((float) $addon->price)->toBe(19.5)
+        ->and($addon->is_active)->toBeFalse();
 });

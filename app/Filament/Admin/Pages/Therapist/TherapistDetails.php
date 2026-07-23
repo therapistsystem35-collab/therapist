@@ -11,6 +11,17 @@ use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Storage\Services\StorageService;
+use App\Domains\Addons\Actions\CancelTherapistAddonAction;
+use App\Domains\Addons\Actions\MarkAddonPaymentPaidAction;
+use App\Domains\Addons\Actions\PurchaseTherapistAddonAction;
+use App\Domains\Addons\DTO\CancelTherapistAddonData;
+use App\Domains\Addons\DTO\PurchaseTherapistAddonData;
+use App\Domains\Addons\Enums\AddonStatus;
+use App\Domains\Addons\Models\TherapistAddon;
+use App\Domains\Addons\Interface\Repositories\IAddonPaymentRepository;
+use App\Domains\Addons\Interface\Repositories\ITherapistAddonRepository;
+use App\Domains\Subscriptions\Enums\PaymentStatus;
+use App\Domains\Subscriptions\Services\ExpiryNoticeService;
 use App\Domains\Subscriptions\Actions\AssignManualDaysToTherapistAction;
 use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
@@ -19,6 +30,7 @@ use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
+use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
@@ -147,6 +159,23 @@ class TherapistDetails extends Page
 
     public int $quotaLimitsTableVersion = 0;
 
+    public int $addonTableVersion = 0;
+
+    public string $aiAddonStatus = 'none';
+
+    public string $aiAddonStartedAt = '';
+
+    public string $aiAddonPeriodEndsAt = '';
+
+    public bool $aiAddonAutoRenew = false;
+
+    public bool $aiAddonCanActivate = false;
+
+    public bool $aiAddonCanCancel = false;
+
+    /** @var list<array{id: int, amount_label: string, status_label: string, paid_at_label: string, notes: string, is_pending: bool}> */
+    public array $aiAddonPayments = [];
+
     public array $planSubscriptionData = [
         'plan_id' => '',
         'duration_months' => '',
@@ -210,6 +239,16 @@ class TherapistDetails extends Page
 
     protected ResendTherapistActivationAction $resendActivationAction;
 
+    protected PurchaseTherapistAddonAction $purchaseTherapistAddonAction;
+
+    protected CancelTherapistAddonAction $cancelTherapistAddonAction;
+
+    protected MarkAddonPaymentPaidAction $markAddonPaymentPaidAction;
+
+    protected ITherapistAddonRepository $therapistAddonRepository;
+
+    protected IAddonPaymentRepository $addonPaymentRepository;
+
     public function boot(
         UpdateTherapistAction $updateAction,
         ToggleTherapistStatusAction $toggleAction,
@@ -219,6 +258,11 @@ class TherapistDetails extends Page
         AssignManualDaysToTherapistAction $assignManualDaysAction,
         AddQuotaLimitAction $addQuotaLimitAction,
         ResendTherapistActivationAction $resendActivationAction,
+        PurchaseTherapistAddonAction $purchaseTherapistAddonAction,
+        CancelTherapistAddonAction $cancelTherapistAddonAction,
+        MarkAddonPaymentPaidAction $markAddonPaymentPaidAction,
+        ITherapistAddonRepository $therapistAddonRepository,
+        IAddonPaymentRepository $addonPaymentRepository,
     ): void {
         $this->updateAction = $updateAction;
         $this->toggleAction = $toggleAction;
@@ -228,6 +272,11 @@ class TherapistDetails extends Page
         $this->assignManualDaysAction = $assignManualDaysAction;
         $this->addQuotaLimitAction = $addQuotaLimitAction;
         $this->resendActivationAction = $resendActivationAction;
+        $this->purchaseTherapistAddonAction = $purchaseTherapistAddonAction;
+        $this->cancelTherapistAddonAction = $cancelTherapistAddonAction;
+        $this->markAddonPaymentPaidAction = $markAddonPaymentPaidAction;
+        $this->therapistAddonRepository = $therapistAddonRepository;
+        $this->addonPaymentRepository = $addonPaymentRepository;
     }
 
     public function mount(): void
@@ -545,6 +594,128 @@ class TherapistDetails extends Page
             ->send();
 
         $this->dispatch('close-manual-days-subscription-modal');
+    }
+
+    public function activateAiAssistantAddon(): void
+    {
+        if ($this->therapistId === null || $this->therapistUserId === null) {
+            return;
+        }
+
+        $adminId = (int) (auth()->id() ?? 0);
+
+        try {
+            $addon = $this->purchaseTherapistAddonAction->execute(new PurchaseTherapistAddonData(
+                therapistUserId: (int) $this->therapistUserId,
+                therapistProfileId: (int) $this->therapistId,
+                addonKey: ExpiryNoticeService::AI_ADDON_KEY,
+                activatedByUserId: $adminId > 0 ? $adminId : (int) $this->therapistUserId,
+                markInitialPaymentPaid: false,
+            ));
+        } catch (Throwable $throwable) {
+            report($throwable);
+            Notification::make()
+                ->title($throwable instanceof \DomainException
+                    ? $throwable->getMessage()
+                    : 'Could not activate AI Assistant.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->applyAiAddonSummaryFromAddon($addon);
+        $this->addonTableVersion++;
+
+        Notification::make()
+            ->title('AI Assistant activated')
+            ->body('Active until '.$addon->current_period_ends_at?->format('M j, Y').'.')
+            ->success()
+            ->send();
+    }
+
+    public function cancelAiAssistantAddon(): void
+    {
+        if ($this->therapistUserId === null) {
+            return;
+        }
+
+        try {
+            $addon = $this->cancelTherapistAddonAction->execute(new CancelTherapistAddonData(
+                therapistUserId: (int) $this->therapistUserId,
+                addonKey: ExpiryNoticeService::AI_ADDON_KEY,
+            ));
+        } catch (Throwable $throwable) {
+            report($throwable);
+            Notification::make()
+                ->title($throwable instanceof \DomainException
+                    ? $throwable->getMessage()
+                    : 'Could not cancel AI Assistant.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->refreshAiAddonSummary();
+        $this->addonTableVersion++;
+
+        Notification::make()
+            ->title('AI Assistant cancelled')
+            ->body('Access continues until '.$addon->current_period_ends_at?->format('M j, Y').'.')
+            ->success()
+            ->send();
+    }
+
+    public function markAiAddonPaymentPaid(int $paymentId): void
+    {
+        if ($this->therapistUserId === null) {
+            return;
+        }
+
+        $payment = $this->addonPaymentRepository->findById($paymentId);
+
+        if ($payment === null) {
+            Notification::make()
+                ->title('Payment not found')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $addon = $payment->therapistAddon;
+
+        if ($addon === null || (int) $addon->therapist_id !== (int) $this->therapistUserId) {
+            Notification::make()
+                ->title('Payment does not belong to this therapist')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        try {
+            $this->markAddonPaymentPaidAction->execute($payment);
+        } catch (Throwable $throwable) {
+            report($throwable);
+            Notification::make()
+                ->title($throwable instanceof \DomainException
+                    ? $throwable->getMessage()
+                    : 'Could not mark payment as paid.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->refreshAiAddonSummary();
+        $this->addonTableVersion++;
+
+        Notification::make()
+            ->title('Add-on payment marked paid')
+            ->success()
+            ->send();
     }
 
     /**
@@ -1332,8 +1503,80 @@ class TherapistDetails extends Page
             ];
 
             $this->refreshStorageStats();
+            $this->refreshAiAddonSummary();
         } finally {
             $this->suppressEditRealtimeValidation = false;
         }
+    }
+
+    private function refreshAiAddonSummary(): void
+    {
+        if ($this->therapistUserId === null) {
+            $this->resetAiAddonSummary();
+
+            return;
+        }
+
+        $addon = $this->therapistAddonRepository->findLatestForTherapistAndKey(
+            (int) $this->therapistUserId,
+            ExpiryNoticeService::AI_ADDON_KEY,
+        );
+
+        if ($addon === null) {
+            $this->resetAiAddonSummary(canActivate: config('ai-assistant.enabled'));
+
+            return;
+        }
+
+        $this->applyAiAddonSummaryFromAddon($addon);
+    }
+
+    private function applyAiAddonSummaryFromAddon(TherapistAddon $addon): void
+    {
+        $addon->loadMissing('payments');
+
+        $activeAddon = $this->therapistAddonRepository->findActiveForTherapistAndKey(
+            (int) $this->therapistUserId,
+            ExpiryNoticeService::AI_ADDON_KEY,
+        );
+
+        $this->aiAddonStatus = $activeAddon !== null
+            ? AddonStatus::Active->value
+            : ($addon->status instanceof AddonStatus ? $addon->status->value : (string) $addon->status);
+        $this->aiAddonStartedAt = $addon->started_at?->format('M j, Y') ?? '';
+        $this->aiAddonPeriodEndsAt = $addon->current_period_ends_at?->format('M j, Y') ?? '';
+        $this->aiAddonAutoRenew = (bool) $addon->auto_renew;
+        $this->aiAddonCanActivate = $activeAddon === null && config('ai-assistant.enabled');
+        $this->aiAddonCanCancel = $activeAddon !== null
+            && $addon->auto_renew
+            && $addon->cancelled_at === null;
+
+        $this->aiAddonPayments = $addon->payments
+            ->sortByDesc('id')
+            ->map(static function ($payment): array {
+                $status = $payment->status;
+
+                return [
+                    'id' => (int) $payment->id,
+                    'amount_label' => PaymentTableRowFormatter::formatMoney((float) $payment->amount),
+                    'status_label' => $status instanceof PaymentStatus ? ucfirst($status->value) : (string) $status,
+                    'paid_at_label' => $payment->paid_at?->format('M j, Y · H:i') ?? '—',
+                    'notes' => (string) ($payment->notes ?? ''),
+                    'is_pending' => $status === PaymentStatus::Pending,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    private function resetAiAddonSummary(bool $canActivate = false): void
+    {
+        $this->aiAddonStatus = 'none';
+        $this->aiAddonStartedAt = '';
+        $this->aiAddonPeriodEndsAt = '';
+        $this->aiAddonAutoRenew = false;
+        $this->aiAddonCanActivate = $canActivate;
+        $this->aiAddonCanCancel = false;
+        $this->aiAddonPayments = [];
     }
 }

@@ -6,9 +6,12 @@ namespace App\Console\Commands;
 
 use App\Core\Logging\LogRedactor;
 use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Subscriptions\Jobs\SendSubscriptionExpiryWhatsAppJob;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+use App\Domains\Users\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -18,6 +21,12 @@ final class SendSubscriptionExpiryWhatsAppCommand extends Command
     protected $signature = 'theralink:send-subscription-expiry-whatsapp';
 
     protected $description = 'Queues therapist WhatsApp alerts for subscriptions expiring in less than 24 hours.';
+
+    public function __construct(
+        private readonly IFeatureAccessService $featureAccessService,
+    ) {
+        parent::__construct();
+    }
 
     public function handle(): int
     {
@@ -43,6 +52,16 @@ final class SendSubscriptionExpiryWhatsAppCommand extends Command
             $endsAt = $profile->subscription_ends_at;
 
             if ($endsAt === null) {
+                continue;
+            }
+
+            $user = $profile->user;
+
+            if ($user instanceof User && TherapistSubscriptionGuard::isLockedOut($user)) {
+                continue;
+            }
+
+            if (! $this->featureAccessService->hasAutomation((int) $profile->user_id)) {
                 continue;
             }
 

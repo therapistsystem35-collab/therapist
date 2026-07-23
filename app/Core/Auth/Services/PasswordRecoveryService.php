@@ -21,6 +21,10 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 
+/**
+ * Password recovery OTP delivery is intentionally never gated by subscription plan features.
+ * Account access recovery must remain available regardless of automation_enabled on the plan.
+ */
 final class PasswordRecoveryService implements IPasswordRecoveryService
 {
     public const int MAX_OTP_SENDS_PER_HOUR = 3;

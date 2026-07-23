@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Addons\Models\AddonCatalog;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -387,4 +388,76 @@ it('does not expose another therapist subscription history on the subscription p
         ->assertSee('Subscription history')
         ->assertSee('No subscription history yet.')
         ->assertDontSee('$999');
+});
+
+it('shows ai assistant add-on self-service on the subscription page when enabled', function (): void {
+    config(['ai-assistant.enabled' => true]);
+
+    $user = physioSubscriptionTherapist();
+    $this->actingAs($user);
+
+    AddonCatalog::query()->updateOrCreate(
+        ['addon_key' => 'ai'],
+        ['name' => 'AI Assistant', 'price' => 15.00, 'is_active' => true],
+    );
+
+    Livewire::test(Subscription::class)
+        ->assertSuccessful()
+        ->assertSee('Add-ons')
+        ->assertSee('Subscribe')
+        ->call('purchaseAiAssistantAddon')
+        ->assertNotified('AI Assistant active')
+        ->assertSee('Active');
+
+    expect(app(\App\Domains\Addons\Interface\Services\IAddonAccessService::class)
+        ->hasActiveAddon((int) $user->id, 'ai'))->toBeTrue();
+
+    expect(\App\Domains\Addons\Models\TherapistAddon::query()
+        ->where('therapist_id', $user->id)
+        ->where('status', \App\Domains\Addons\Enums\AddonStatus::Active)
+        ->exists())->toBeTrue();
+});
+
+it('cancels ai assistant add-on while keeping access until period end', function (): void {
+    config(['ai-assistant.enabled' => true]);
+
+    $user = physioSubscriptionTherapist();
+    $this->actingAs($user);
+
+    AddonCatalog::query()->updateOrCreate(
+        ['addon_key' => 'ai'],
+        ['name' => 'AI Assistant', 'price' => 15.00, 'is_active' => true],
+    );
+
+    Livewire::test(Subscription::class)
+        ->call('purchaseAiAssistantAddon')
+        ->call('cancelAiAssistantAddon')
+        ->assertNotified('AI Assistant cancelled');
+
+    $addon = \App\Domains\Addons\Models\TherapistAddon::query()
+        ->where('therapist_id', $user->id)
+        ->firstOrFail();
+
+    expect($addon->auto_renew)->toBeFalse()
+        ->and($addon->cancelled_at)->not->toBeNull()
+        ->and(app(\App\Domains\Addons\Interface\Services\IAddonAccessService::class)
+            ->hasActiveAddon((int) $user->id, 'ai'))->toBeTrue();
+});
+
+it('does not show ai assistant add-on controls on billing page', function (): void {
+    config(['ai-assistant.enabled' => true]);
+
+    $user = physioSubscriptionTherapist();
+    $user->therapistProfile?->forceFill(['subscription_ends_at' => now()->addMonth()])->save();
+
+    AddonCatalog::query()->updateOrCreate(
+        ['addon_key' => 'ai'],
+        ['name' => 'AI Assistant', 'price' => 15.00, 'is_active' => true],
+    );
+
+    $this->actingAs($user)
+        ->get('/physio-dashboard/billing')
+        ->assertOk()
+        ->assertDontSee('Add AI Assistant')
+        ->assertDontSee('AI Assistant add-on');
 });

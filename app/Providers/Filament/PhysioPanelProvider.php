@@ -5,6 +5,8 @@ namespace App\Providers\Filament;
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
+use App\Domains\Addons\Interface\Services\IAddonAccessService;
+use App\Domains\Subscriptions\Services\ExpiryNoticeService;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
@@ -72,7 +74,12 @@ class PhysioPanelProvider extends PanelProvider
                         $user = filament()->auth()->user();
 
                         return $user instanceof User
-                            && TherapistSubscriptionGuard::canUsePanelFeatures($user);
+                            && $user->isPhysioTherapist()
+                            && (bool) $user->is_active
+                            && (
+                                TherapistSubscriptionGuard::canUsePanelFeatures($user)
+                                || TherapistSubscriptionGuard::isLockedOut($user)
+                            );
                     })
                     ->sort(-10),
                 'logout' => fn (Action $action): Action => $action
@@ -132,6 +139,39 @@ class PhysioPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.physio.styles')->render())
             ->renderHook(PanelsRenderHook::CONTENT_START, fn (): string => view('filament.physio.content-shell-start')->render())
             ->renderHook(PanelsRenderHook::CONTENT_END, fn (): string => view('filament.physio.content-shell-end')->render())
+            ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                fn (array $scopes = []): string => view('filament.physio.ai-assistant-page-marker', [
+                    'pageClass' => $scopes[0] ?? null,
+                ])->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                function (): string {
+                    if (! config('ai-assistant.enabled')) {
+                        return '';
+                    }
+
+                    $user = auth()->user();
+
+                    if (! $user instanceof User) {
+                        return '';
+                    }
+
+                    $hasAccess = app(IAddonAccessService::class)
+                        ->hasActiveAddon((int) $user->id, ExpiryNoticeService::AI_ADDON_KEY);
+
+                    if (! $hasAccess) {
+                        return '';
+                    }
+
+                    return view('filament.physio.ai-assistant-widget-mount')->render();
+                },
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => view('filament.physio.expiry-notice-mount')->render(),
+            )
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.shared.loading-body')->render())
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.physio.css-gate-body')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): string => view('filament.physio.laralcn.shell-open')->render())

@@ -6,6 +6,9 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -79,6 +82,23 @@ it('filters admin patients export by search query parameter', function (): void 
 
 // ─── Physio panel ──────────────────────────────────────────────────────────────
 
+function directExportTherapistWithBasicPlan(): User
+{
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
+
+    $plan = SubscriptionPlan::factory()->create([
+        'features' => SubscriptionPlanFeatureCatalog::basicFeatures(),
+    ]);
+
+    Subscription::factory()->create([
+        'therapist_id' => $therapist->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    return $therapist;
+}
+
 it('redirects guests from physio export routes', function (): void {
     $this->get('/physio-dashboard/exports/analytics/pdf')->assertRedirect();
 });
@@ -92,8 +112,7 @@ it('redirects admin users from physio export routes', function (): void {
 });
 
 it('streams physio analytics pdf for the authenticated therapist', function (): void {
-    $therapist = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
+    $therapist = directExportTherapistWithBasicPlan();
 
     $response = $this->actingAs($therapist)
         ->get('/physio-dashboard/exports/analytics/pdf?period=monthly');
@@ -120,8 +139,7 @@ it('forbids physio patient record export for another therapists patient', functi
 it('streams physio inactive patients export without applying date filters', function (): void {
     Carbon\Carbon::setTestNow('2026-06-16');
 
-    $therapist = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
+    $therapist = directExportTherapistWithBasicPlan();
 
     $patientUser = User::factory()->create([
         'first_name' => 'Inactive',

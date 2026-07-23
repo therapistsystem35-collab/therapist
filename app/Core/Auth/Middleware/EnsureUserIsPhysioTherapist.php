@@ -41,8 +41,8 @@ class EnsureUserIsPhysioTherapist
                 ->with('error', 'Your account is suspended. Contact your administrator.');
         }
 
-        if (TherapistSubscriptionGuard::isExpired($user)) {
-            if (TherapistSubscriptionGuard::isAllowlistedWhenExpired($request)) {
+        if (TherapistSubscriptionGuard::isLockedOut($user)) {
+            if (TherapistSubscriptionGuard::isAllowlistedWhenLockedOut($request)) {
                 return $next($request);
             }
 

@@ -20,6 +20,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Actions\ExportCaseReportAction;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
@@ -258,6 +259,13 @@ final class PhysioExportController extends Controller
     {
         $this->authorizeTherapistProfile();
         $this->authorize('viewAny', Patient::class);
+
+        $therapistUserId = (int) auth()->id();
+
+        abort_unless(
+            app(IFeatureAccessService::class)->analyticsExportsEnabled($therapistUserId),
+            403,
+        );
     }
 
     private function authorizeTherapistProfile(): void

@@ -12,6 +12,7 @@ use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
 use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
+use App\Domains\Subscriptions\Listeners\BustPlanFeaturesCacheListener;
 use App\Domains\System_Loggings\Events\LoginAccountBlocked;
 use App\Domains\System_Loggings\Events\LoginAccountLocked;
 use App\Domains\System_Loggings\Listeners\RecordLoginAuditLogs;
@@ -151,6 +152,36 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             \App\Domains\Subscriptions\Interface\Services\IDiscountSubscriptionPlanService::class,
             \App\Domains\Subscriptions\Services\DiscountSubscriptionPlanService::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Services\IFeatureAccessService::class,
+            \App\Domains\Subscriptions\Services\FeatureAccessService::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Services\IExpiryNoticeService::class,
+            \App\Domains\Subscriptions\Services\ExpiryNoticeService::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Addons\Interface\Repositories\IAddonCatalogRepository::class,
+            \App\Domains\Addons\Repositories\AddonCatalogRepository::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Addons\Interface\Repositories\ITherapistAddonRepository::class,
+            \App\Domains\Addons\Repositories\TherapistAddonRepository::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Addons\Interface\Repositories\IAddonPaymentRepository::class,
+            \App\Domains\Addons\Repositories\AddonPaymentRepository::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Addons\Interface\Services\IAddonAccessService::class,
+            \App\Domains\Addons\Services\AddonAccessService::class,
         );
 
         $this->app->bind(
@@ -295,6 +326,7 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(SubscriptionPlanCreated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleCreated']);
         Event::listen(SubscriptionPlanUpdated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleUpdated']);
+        Event::listen(SubscriptionPlanUpdated::class, BustPlanFeaturesCacheListener::class);
         Event::listen(SubscriptionPlanDeleted::class, [RecordSubscriptionPlanAuditLogs::class, 'handleDeleted']);
 
         Event::listen(PatientPortalAccountCreated::class, SendActivationMessageListener::class);
