@@ -259,7 +259,7 @@
 
 .cal-card--timegrid .appt-fc-root {
     flex: 1 1 auto;
-    min-height: 360px;
+    min-height: 520px;
     overflow: hidden;
 }
 

@@ -500,7 +500,7 @@
                 var top = card.getBoundingClientRect().top;
                 var available = window.innerHeight - top - 24;
 
-                return Math.max(360, available - toolbarH);
+                return Math.max(520, available - toolbarH);
             }
 
             function applyScrollMode(view) {

@@ -54,7 +54,11 @@
             },
             openExportModal() {
                 this.exportModalOpen = true;
-                $wire.resetExportForm();
+                this.$dispatch('reset-export-modal');
+            },
+            closeExportModal() {
+                this.exportModalOpen = false;
+                this.$dispatch('close-export-modal');
             },
             openDeletePatientModal() {
                 if (this.deletePatientSubmitting) return;

@@ -35,7 +35,7 @@
                         return '';
                     }
 
-                    // Hidden E.164 from <x-phone-country-input> (Alpine syncs value).
+                    // Hidden E.164 value from the phone country input (Alpine syncs value).
                     const clean = String(input.value || '').replace(/\s/g, '');
                     const digits = clean.replace(/\D/g, '');
 

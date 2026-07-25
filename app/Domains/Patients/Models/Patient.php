@@ -7,6 +7,7 @@ namespace App\Domains\Patients\Models;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Relations\PatientInjuriesRelation;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -127,13 +128,32 @@ class Patient extends Model
 
     public function injuries(): HasMany
     {
-        $relation = $this->hasMany(Injury::class, 'user_id', 'user_id');
+        /** @var PatientInjuriesRelation $relation */
+        $relation = $this->newPatientInjuriesRelation();
 
-        if ($this->exists && $this->therapist_id !== null) {
-            return $relation->where('injuries.therapist_id', $this->therapist_id);
+        // Hydrated parent (lazy load / instance query): bind concrete therapist.
+        // Eager-load bootstrap uses newInstance() with null attributes — skip
+        // here; PatientInjuriesRelation::addEagerConstraints scopes pairs.
+        if ($this->therapist_id !== null) {
+            $relation->where(
+                $relation->getRelated()->getTable().'.therapist_id',
+                (int) $this->therapist_id,
+            );
         }
 
-        return $relation->whereColumn('injuries.therapist_id', 'patients.therapist_id');
+        return $relation;
+    }
+
+    private function newPatientInjuriesRelation(): PatientInjuriesRelation
+    {
+        $instance = $this->newRelatedInstance(Injury::class);
+
+        return new PatientInjuriesRelation(
+            $instance->newQuery(),
+            $this,
+            $instance->getTable().'.user_id',
+            'user_id',
+        );
     }
 
     public function fullName(): string

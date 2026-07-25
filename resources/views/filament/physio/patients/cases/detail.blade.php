@@ -19,7 +19,11 @@
         closeCaseSubmitting: false,
         openExportModal() {
             this.exportModalOpen = true;
-            $wire.resetExportForm();
+            this.$dispatch('reset-export-modal');
+        },
+        closeExportModal() {
+            this.exportModalOpen = false;
+            this.$dispatch('close-export-modal');
         },
     }"
     x-on:close-export-modal.window="exportModalOpen = false"
