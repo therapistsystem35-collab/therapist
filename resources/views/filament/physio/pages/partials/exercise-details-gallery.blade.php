@@ -18,7 +18,7 @@
 
     <div class="exercise-details-gallery__body">
         @if ($documents !== [])
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="grid gap-4 exercise-details-gallery__grid">
                 @foreach ($documents as $document)
                     <article class="exercise-details-gallery__frame" wire:key="exercise-document-{{ $document['id'] }}">
                         @if ($document['is_image'])

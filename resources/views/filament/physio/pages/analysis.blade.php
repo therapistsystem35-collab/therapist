@@ -1083,12 +1083,10 @@
             }
 
             if (window.__theralinkAnalyticsNavHandler) {
-                document.removeEventListener('livewire:navigated', window.__theralinkAnalyticsNavHandler);
                 document.removeEventListener('theralink-analytics-ready', window.__theralinkAnalyticsNavHandler);
             }
 
             window.__theralinkAnalyticsNavHandler = scheduleInitCharts;
-            document.addEventListener('livewire:navigated', window.__theralinkAnalyticsNavHandler);
             document.addEventListener('theralink-analytics-ready', window.__theralinkAnalyticsNavHandler);
 
             scheduleInitCharts();

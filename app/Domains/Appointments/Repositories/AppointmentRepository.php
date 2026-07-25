@@ -85,7 +85,7 @@ class AppointmentRepository implements IAppointmentRepository
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
             ->with([
-                'patient.user:id,first_name,last_name',
+                'patient.user:id,first_name,last_name,phone',
                 'injury:id,title',
             ])
             ->where('appointment_schedules.therapist_id', $therapistId)

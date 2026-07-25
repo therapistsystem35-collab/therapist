@@ -110,7 +110,7 @@
                         @if ($canEdit)
                             <button
                                 type="button"
-                                class="exercise-details-edit-btn pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!"
+                                class="exercise-details-edit-btn pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
                                 x-on:click="openEditModalPatternA()"
                             >
                                 <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -120,7 +120,7 @@
                         @if ($canDelete)
                             <button
                                 type="button"
-                                class="exercise-details-delete-btn pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit w-full! md:w-auto!"
+                                class="exercise-details-delete-btn pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit"
                                 x-on:click="openDeleteModalPatternA()"
                             >
                                 <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />

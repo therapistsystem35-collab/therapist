@@ -107,7 +107,7 @@
         </x-laralcn.sidebar>
 
         <div class="physio-laralcn-shell__inset relative flex min-h-svh flex-1 flex-col bg-background min-w-0">
-            <header class="physio-laralcn-shell__header relative flex shrink-0 items-center gap-2 border-b border-border px-6 py-3 md:px-8">
+            <header class="physio-laralcn-shell__header relative flex shrink-0 items-center gap-2 border-b border-border">
                 <div class="flex min-w-0 flex-1 items-center gap-2 pr-2">
                     <x-laralcn.sidebar.trigger class="-ml-1" />
                     <x-laralcn.separator orientation="vertical" class="mr-1 h-4" />
@@ -116,9 +116,9 @@
                         <x-laralcn.breadcrumb.list>
                             @foreach ($breadcrumbItems as $index => $crumb)
                                 @if ($index > 0)
-                                    <x-laralcn.breadcrumb.separator class="hidden md:block" />
+                                    <x-laralcn.breadcrumb.separator class="physio-laralcn-shell__breadcrumb-collapsible" />
                                 @endif
-                                <x-laralcn.breadcrumb.item @class(['hidden md:block' => $index < count($breadcrumbItems) - 1])>
+                                <x-laralcn.breadcrumb.item @class(['physio-laralcn-shell__breadcrumb-collapsible' => $index < count($breadcrumbItems) - 1])>
                                     @if (! empty($crumb['url']))
                                         <x-laralcn.breadcrumb.link href="{{ $crumb['url'] }}">
                                             {{ $crumb['label'] }}

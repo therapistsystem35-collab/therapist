@@ -61,6 +61,16 @@
     }
 }
 
+.physio-laralcn-shell__breadcrumb-collapsible {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .physio-laralcn-shell__breadcrumb-collapsible {
+        display: block;
+    }
+}
+
 .physio-laralcn-shell__header .panel-page-search {
     position: absolute;
     left: 50%;

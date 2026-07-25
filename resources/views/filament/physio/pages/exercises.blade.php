@@ -33,7 +33,7 @@
                 </div>
                 <button
                     type="button"
-                    class="pcd-btn pcd-btn--primary pcd-btn--section-edit w-full! md:w-auto!"
+                    class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
                     x-on:click="createModalOpen = true; $wire.resetCreateForm()"
                 >
                     <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />

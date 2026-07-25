@@ -18,6 +18,7 @@ use App\Domains\Appointments\Support\AppointmentScheduleStatusResolver;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 final class AppointmentService implements IAppointmentService
@@ -56,24 +57,26 @@ final class AppointmentService implements IAppointmentService
             abort_if($data->injuryId !== null, 403);
         }
 
-        $appointment = $this->repository->create([
-            'therapist_id'        => $data->therapistId,
-            'patient_id'          => $data->patientId,
-            'guest_patient_name'  => $data->guestPatientName !== null
-                ? trim($data->guestPatientName)
-                : null,
-            'injury_id'           => $data->injuryId,
-            'date'                => $data->date,
-            'time'                => $data->time,
-            'duration'            => $data->duration,
-            'type'                => $data->type->value,
-            'notes'               => $data->notes,
-        ]);
+        return DB::transaction(function () use ($data): AppointmentSchedule {
+            $appointment = $this->repository->create([
+                'therapist_id'        => $data->therapistId,
+                'patient_id'          => $data->patientId,
+                'guest_patient_name'  => $data->guestPatientName !== null
+                    ? trim($data->guestPatientName)
+                    : null,
+                'injury_id'           => $data->injuryId,
+                'date'                => $data->date,
+                'time'                => $data->time,
+                'duration'            => $data->duration,
+                'type'                => $data->type->value,
+                'notes'               => $data->notes,
+            ]);
 
-        $this->scheduleAutoClose($appointment);
-        $this->reminderService->arm($appointment, 'create', $data->therapistId);
+            $this->scheduleAutoClose($appointment);
+            $this->reminderService->arm($appointment, 'create', $data->therapistId);
 
-        return $appointment->refresh();
+            return $appointment->refresh();
+        });
     }
 
     // ─── Update ───────────────────────────────────────────────────────────────
@@ -92,10 +95,6 @@ final class AppointmentService implements IAppointmentService
 
         $originalStart = $this->scheduleStartKey($appointment);
 
-        if ($appointment->close_job_id !== null) {
-            $this->repository->updateCloseJobId($appointment->id, null);
-        }
-
         if ($data->injuryId !== null && $data->injuryId !== $appointment->injury_id) {
             $patientUserId = Patient::query()
                 ->where('id', $appointment->patient_id)
@@ -107,6 +106,10 @@ final class AppointmentService implements IAppointmentService
                 ->exists();
 
             abort_if(! $injuryBelongsToPatient, 403);
+        }
+
+        if ($appointment->close_job_id !== null) {
+            $this->repository->updateCloseJobId($appointment->id, null);
         }
 
         $updated = $this->repository->update($data->appointmentId, [

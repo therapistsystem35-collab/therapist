@@ -421,6 +421,7 @@ class AnalyticsService implements IAnalyticsService
             4 => 'Thu',
             5 => 'Fri',
             6 => 'Sat',
+            0 => 'Sun',
         ];
 
         $labels = [];
@@ -640,6 +641,7 @@ class AnalyticsService implements IAnalyticsService
             'Thu' => 'Thursday',
             'Fri' => 'Friday',
             'Sat' => 'Saturday',
+            'Sun' => 'Sunday',
             default => '',
         };
     }

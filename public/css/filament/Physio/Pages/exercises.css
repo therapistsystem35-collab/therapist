@@ -925,6 +925,13 @@ a.exercise-card-btn {
 
 .exercises-page__header-row .pcd-btn {
     flex-shrink: 0;
+    width: 100%;
+}
+
+@media (min-width: 768px) {
+    .exercises-page__header-row .pcd-btn {
+        width: auto;
+    }
 }
 
 .exercises-filters__foot .pcd-btn {
