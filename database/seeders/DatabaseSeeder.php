@@ -17,7 +17,10 @@ class DatabaseSeeder extends Seeder
      * physio@example.com                       → /physio-dashboard
      * patient1@example.com … patient3@example.com → /patient-dashboard
      *
-     * DemoDataSeeder adds library, clinical, analytics, finance, and admin demo content.
+     * DemoDataSeeder → PhysioPanelDemoSeeder (all /physio-dashboard pages for physio@example.com)
+     * plus admin analytics/notifications demo content.
+     *
+     * Physio-only reseed: php artisan db:seed --class=PhysioPanelDemoSeeder
      */
     public function run(): void
     {

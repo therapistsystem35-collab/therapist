@@ -1,6 +1,6 @@
 <x-form-modal
     title="Add patient"
-    subtitle="Fill in at least 1 field to search. Assign a therapist before creating. If no match is found, the entered data will be used to create a new patient."
+    subtitle="Search needs any 1 field. Create patient needs the fields marked with * (plus phone or a complete guardian set). Assign a therapist before creating."
     alpine-show="createModalOpen"
     alpine-close-method="closeCreateModal"
     wire-reset-method="resetAddModal"
@@ -11,7 +11,7 @@
         <div class="tm-grid">
             <div class="tm-field tm-field--full">
                 <label for="admin-ap-phone" class="tm-label">
-                    Phone number <span class="tm-hint">(optional if guardian info provided below)</span>
+                    Phone number <span class="tm-hint">(optional if a complete guardian set is provided below)</span>
                 </label>
                 <x-phone-country-input id="admin-ap-phone" model="addForm_phone" :value="$addForm_phone ?? ''" class="tm-input @error('addForm_phone') is-invalid @enderror" placeholder="81 234 567 or leave blank to search by name" />
                 @error('addForm_phone')
@@ -20,7 +20,9 @@
             </div>
 
             <div class="tm-field">
-                <label for="admin-ap-first-name" class="tm-label">First name</label>
+                <label for="admin-ap-first-name" class="tm-label">
+                    First name <span class="tm-required">*</span>
+                </label>
                 <input
                     id="admin-ap-first-name"
                     name="first_name"
@@ -38,7 +40,9 @@
             </div>
 
             <div class="tm-field">
-                <label for="admin-ap-last-name" class="tm-label">Last name</label>
+                <label for="admin-ap-last-name" class="tm-label">
+                    Last name <span class="tm-required">*</span>
+                </label>
                 <input
                     id="admin-ap-last-name"
                     name="last_name"
@@ -76,7 +80,9 @@
             </div>
 
             <div class="tm-field">
-                <label for="admin-ap-dob" class="tm-label">Date of birth</label>
+                <label for="admin-ap-dob" class="tm-label">
+                    Date of birth <span class="tm-required">*</span>
+                </label>
                 <input
                     id="admin-ap-dob"
                     name="date_of_birth"
@@ -93,7 +99,9 @@
             </div>
 
             <div class="tm-field">
-                <label for="admin-ap-gender" class="tm-label">Gender</label>
+                <label for="admin-ap-gender" class="tm-label">
+                    Gender <span class="tm-required">*</span>
+                </label>
                 <select
                     id="admin-ap-gender"
                     name="gender"
@@ -255,6 +263,10 @@
                     <span>This patient has a guardian or someone responsible for them</span>
                 </label>
             </div>
+
+            <p class="tm-hint tm-hint--section" x-show="hasGuardian" x-cloak>
+                All four guardian fields are required together — a partial set is not enough.
+            </p>
 
             <div class="tm-grid" style="margin-top:0.75rem;" x-show="hasGuardian" x-cloak>
                     <div class="tm-field">
