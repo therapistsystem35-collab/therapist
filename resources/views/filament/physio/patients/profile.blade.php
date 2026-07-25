@@ -247,7 +247,7 @@
                     </div>
                     <div>
                         <p class="pp-field-label">Phone</p>
-                        <p class="{{ $patient->phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->phone ?: '—' }}</p>
+                        <p class="{{ $patient->phone ? 'pp-field-value' : 'pp-field-empty' }}">@phoneDisplay($patient->phone, '—')</p>
                     </div>
                     <div>
                         <p class="pp-field-label">Email</p>
@@ -265,17 +265,17 @@
             </section>
 
             {{-- stat strip --}}
-            <div class="pp-grid-3" style="margin-bottom:16px;">
+            <div class="pp-grid-3 pp-stat-strip">
                 {{-- Last session --}}
                 @if ($lastSession)
-                    <a href="{{ $casesUrl }}" class="pp-stat-tile pp-stat-tile--link" style="display:block;text-decoration:none;color:inherit;">
+                    <a href="{{ $casesUrl }}" class="pp-stat-tile pp-stat-tile--link">
                         <p class="pp-stat-label">Last session</p>
                         <p class="pp-stat-value">{{ $lastSession->session_date->format('M d, Y') }}</p>
                     </a>
                 @else
                     <div class="pp-stat-tile">
                         <p class="pp-stat-label">Last session</p>
-                        <p class="pp-stat-value" style="color:#d1d5db;">No sessions yet</p>
+                        <p class="pp-stat-value pp-stat-value--muted">No sessions yet</p>
                     </div>
                 @endif
 
@@ -286,11 +286,11 @@
                         <p class="pp-stat-value">
                             {{ $nextAppointment->date->format('M d, Y') }}
                             @if ($nextApptTime)
-                                <span style="font-size:12px;font-weight:400;color:#6b7280;">&nbsp;· {{ $nextApptTime }}</span>
+                                <span class="pp-stat-value__meta">{{ $nextApptTime }}</span>
                             @endif
                         </p>
                     @else
-                        <p class="pp-stat-value" style="color:#d1d5db;">Not scheduled</p>
+                        <p class="pp-stat-value pp-stat-value--muted">Not scheduled</p>
                         <button type="button" class="pp-stat-cta" x-on:click="openBookingModal()">
                             <x-physio.icon name="calendar-plus" class="pp-icon pp-icon--xs" aria-hidden="true" /> Book now
                         </button>
@@ -298,17 +298,17 @@
                 </div>
 
                 {{-- Active cases --}}
-                <a href="{{ $casesUrl }}" class="pp-stat-tile pp-stat-tile--link" style="display:block;text-decoration:none;color:inherit;">
+                <a href="{{ $casesUrl }}" class="pp-stat-tile pp-stat-tile--link">
                     <p class="pp-stat-label">Active cases</p>
                     @if ($totalCasesCount > 0)
                         <p class="pp-stat-value">
                             {{ $activeCasesCount }}
                             @if ($totalCasesCount !== $activeCasesCount)
-                                <span style="font-size:12px;font-weight:400;color:#6b7280;">&nbsp;/ {{ $totalCasesCount }} total</span>
+                                <span class="pp-stat-value__meta">/ {{ $totalCasesCount }} total</span>
                             @endif
                         </p>
                     @else
-                        <p class="pp-stat-value" style="color:#d1d5db;">No cases yet</p>
+                        <p class="pp-stat-value pp-stat-value--muted">No cases yet</p>
                     @endif
                 </a>
             </div>
@@ -537,7 +537,7 @@
                             </div>
                             <div>
                                 <p class="pp-field-label">Family tel.</p>
-                                <p class="{{ $patient->family_tel ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->family_tel ?: '—' }}</p>
+                                <p class="{{ $patient->family_tel ? 'pp-field-value' : 'pp-field-empty' }}">@phoneDisplay($patient->family_tel, '—')</p>
                             </div>
                         </div>
                         @endif
@@ -558,7 +558,7 @@
                             </div>
                             <div>
                                 <label class="pp-inp-label" for="pi-fam-tel">Family tel.</label>
-                                <input id="pi-fam-tel" type="tel" class="pp-inp" data-lebanon-phone data-wire-model="profileForm_family_tel" placeholder="+961 81 234 567">
+                                <x-phone-country-input id="pi-fam-tel" model="profileForm_family_tel" :value="$profileForm_family_tel ?? ''" class="pp-inp" />
                                 @error('profileForm.family_tel')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                             </div>
                         </div>
@@ -630,7 +630,7 @@
                         </div>
                         <div>
                             <p class="pp-field-label">Work phone</p>
-                            <p class="{{ $patient->work_phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->work_phone ?: '—' }}</p>
+                            <p class="{{ $patient->work_phone ? 'pp-field-value' : 'pp-field-empty' }}">@phoneDisplay($patient->work_phone, '—')</p>
                         </div>
                         <div>
                             <p class="pp-field-label">Patient email</p>
@@ -693,7 +693,7 @@
                         </div>
                         <div>
                             <label class="pp-inp-label" for="so-work-phone">Work phone</label>
-                            <input id="so-work-phone" type="tel" class="pp-inp" data-lebanon-phone data-wire-model="profileForm_work_phone" placeholder="+961 81 234 567">
+                            <x-phone-country-input id="so-work-phone" model="profileForm_work_phone" :value="$profileForm_work_phone ?? ''" class="pp-inp" />
                             @error('profileForm.work_phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                         @if ($patient->user?->email)
@@ -757,7 +757,7 @@
                         </div>
                         <div>
                             <p class="pp-field-label">Insurance tel.</p>
-                            <p class="{{ $patient->insurance_phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->insurance_phone ?: '—' }}</p>
+                            <p class="{{ $patient->insurance_phone ? 'pp-field-value' : 'pp-field-empty' }}">@phoneDisplay($patient->insurance_phone, '—')</p>
                         </div>
                     </div>
                     @endif
@@ -778,7 +778,7 @@
                         </div>
                         <div>
                             <label class="pp-inp-label" for="ins-phone">Insurance tel.</label>
-                            <input id="ins-phone" type="tel" class="pp-inp" data-lebanon-phone data-wire-model="profileForm_insurance_phone" placeholder="+961 81 234 567">
+                            <x-phone-country-input id="ins-phone" model="profileForm_insurance_phone" :value="$profileForm_insurance_phone ?? ''" class="pp-inp" />
                             @error('profileForm.insurance_phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                     </div>

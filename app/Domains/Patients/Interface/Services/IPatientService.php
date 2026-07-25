@@ -23,6 +23,13 @@ interface IPatientService
         bool $skipUserIdentity = false,
     ): Patient;
 
+    /**
+     * Partial patient-row update for a single profile section.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function updateProfileAttributes(Patient $patient, array $attributes): Patient;
+
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient;
 
     /**

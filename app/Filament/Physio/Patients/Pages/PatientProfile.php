@@ -26,7 +26,6 @@ use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
-use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IMedicationService;
@@ -39,8 +38,10 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
+use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\UserCredentialGuard;
 use App\Domains\Users\Enums\UserRole;
@@ -79,7 +80,8 @@ class PatientProfile extends Page
     public array $folders = [];
 
     /**
-     * Merged payload for {@see buildProfileDetailsDto()} (rebuilt before each persist).
+     * Nested mirror of flat profileForm_* props, rebuilt before validation rules
+     * that key on profileForm.* (not used for section persistence).
      *
      * @var array<string, mixed>
      */
@@ -219,6 +221,9 @@ class PatientProfile extends Page
     // ─── Appointment booking modal (Pattern A — Alpine open state) ─────────────
     public string $bookingDate         = '';
     public string $bookingTime         = '09:00';
+    public string $bookingTimeHour     = '9';
+    public string $bookingTimeMinute   = '00';
+    public string $bookingTimePeriod   = 'AM';
     public string $bookingDuration     = '45';
     public string $bookingType         = 'followup';
     public string $bookingNotes        = '';
@@ -305,17 +310,13 @@ class PatientProfile extends Page
     {
         $user = $patient->user;
 
-        $presets = NationalityPreset::storedValues();
         $nat = $user?->nationality;
         if ($nat === null || $nat === '') {
             $this->profileForm_nationality = null;
             $this->profileForm_nationality_other = '';
-        } elseif (in_array($nat, $presets, true)) {
-            $this->profileForm_nationality = $nat;
-            $this->profileForm_nationality_other = '';
         } else {
-            $this->profileForm_nationality = 'Other';
-            $this->profileForm_nationality_other = (string) $nat;
+            $this->profileForm_nationality = NationalityHelper::normalizeForStorage($nat);
+            $this->profileForm_nationality_other = '';
         }
 
         $this->profileForm_first_name = $user?->first_name ?? '';
@@ -351,8 +352,7 @@ class PatientProfile extends Page
 
     private function syncArrayProfileFormFromPatientInfoProperties(Patient $patient): void
     {
-        $nationality = $this->profileForm_nationality ?? '';
-        $nationalityOther = $nationality === 'Other' ? $this->profileForm_nationality_other : '';
+        $nationality = NationalityHelper::normalizeForStorage($this->profileForm_nationality ?? '') ?? '';
 
         $nbChildren = $this->profileForm_nb_children !== null ? (string) $this->profileForm_nb_children : '';
 
@@ -375,7 +375,7 @@ class PatientProfile extends Page
             'mother_name' => $this->profileForm_mother_name ?? '',
             'father_name' => $this->profileForm_father_name ?? '',
             'nationality' => $nationality,
-            'nationality_other' => $nationalityOther,
+            'nationality_other' => '',
             'address' => $this->profileForm_address ?? '',
             'profession' => $this->profileForm_profession ?? '',
             'educational_level' => $this->profileForm_educational_level ?? '',
@@ -657,7 +657,7 @@ class PatientProfile extends Page
         $this->resetValidation();
         $this->resetErrorBag();
         $this->bookingDate     = now()->format('Y-m-d');
-        $this->bookingTime     = '09:00';
+        $this->populateBookingTimeFields('09:00');
         $this->bookingDuration = '45';
         $this->bookingType     = AppointmentType::FollowUp->value;
         $this->bookingNotes    = '';
@@ -671,19 +671,109 @@ class PatientProfile extends Page
         $this->reset(
             'bookingDate',
             'bookingTime',
+            'bookingTimeHour',
+            'bookingTimeMinute',
+            'bookingTimePeriod',
             'bookingDuration',
             'bookingType',
             'bookingNotes',
         );
-        $this->bookingTime     = '09:00';
+        $this->populateBookingTimeFields('09:00');
         $this->bookingDuration = '45';
         $this->bookingType     = AppointmentType::FollowUp->value;
     }
 
+    public function setBookingTimePeriod(string $period): void
+    {
+        $this->bookingTimePeriod = strtoupper($period) === 'PM' ? 'PM' : 'AM';
+        $this->syncBookingTimeFromFields();
+    }
+
+    public function updatedBookingTimeHour(): void
+    {
+        $this->syncBookingTimeFromFields();
+    }
+
+    public function updatedBookingTimeMinute(): void
+    {
+        $this->syncBookingTimeFromFields();
+    }
+
+    public function updatedBookingTimePeriod(): void
+    {
+        $this->syncBookingTimeFromFields();
+    }
+
+    public function updatedBookingTime(): void
+    {
+        $this->populateBookingTimeFields($this->bookingTime);
+    }
+
+    private function normalizeBookingTimeFields(): void
+    {
+        $hourRaw = preg_replace('/\D/', '', $this->bookingTimeHour) ?? '';
+        $minuteRaw = preg_replace('/\D/', '', $this->bookingTimeMinute) ?? '';
+
+        $hour = $hourRaw === '' ? 9 : (int) $hourRaw;
+        $minute = $minuteRaw === '' ? 0 : (int) $minuteRaw;
+
+        $this->bookingTimeHour = (string) max(1, min(12, $hour));
+        $this->bookingTimeMinute = str_pad((string) max(0, min(59, $minute)), 2, '0', STR_PAD_LEFT);
+    }
+
+    private function syncBookingTimeFromFields(): void
+    {
+        $this->normalizeBookingTimeFields();
+        $this->bookingTime = $this->composeBookingTime24();
+    }
+
+    private function populateBookingTimeFields(string $time24): void
+    {
+        $parts = explode(':', substr($time24, 0, 5));
+        $hour = isset($parts[0]) ? (int) $parts[0] : 9;
+        $minute = isset($parts[1]) ? (int) $parts[1] : 0;
+
+        $period = $hour >= 12 ? 'PM' : 'AM';
+        $hour12 = $hour % 12;
+
+        if ($hour12 === 0) {
+            $hour12 = 12;
+        }
+
+        $this->bookingTimeHour = (string) $hour12;
+        $this->bookingTimeMinute = str_pad((string) $minute, 2, '0', STR_PAD_LEFT);
+        $this->bookingTimePeriod = $period;
+        $this->bookingTime = $this->composeBookingTime24();
+    }
+
+    private function composeBookingTime24(): string
+    {
+        $hour = max(1, min(12, (int) $this->bookingTimeHour));
+        $minute = max(0, min(59, (int) $this->bookingTimeMinute));
+        $period = strtoupper(trim($this->bookingTimePeriod));
+
+        if ($period !== 'AM' && $period !== 'PM') {
+            $period = 'AM';
+        }
+
+        $hour24 = $hour % 12;
+
+        if ($period === 'PM') {
+            $hour24 += 12;
+        }
+
+        return sprintf('%02d:%02d', $hour24, $minute);
+    }
+
     public function saveBooking(): void
     {
+        $this->syncBookingTimeFromFields();
+
         $this->validate([
             'bookingDate'     => ['required', 'date', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'bookingTimeHour' => ['required', 'numeric', 'min:1', 'max:12'],
+            'bookingTimeMinute' => ['required', 'numeric', 'min:0', 'max:59'],
+            'bookingTimePeriod' => ['required', 'in:AM,PM'],
             'bookingTime'     => ['required', 'date_format:H:i'],
             'bookingDuration' => [
                 'required',
@@ -962,16 +1052,20 @@ class PatientProfile extends Page
 
         $this->authorize('update', $patient);
 
+        // Sync nested profileForm only for validation rule keys (profileForm.*).
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
         $this->normalizeOptionalInternationalPhone('family_tel');
-        $this->normalizeNationalityPresetForForm();
 
         $this->validate(
             UpdatePhysioPatientProfileRequest::patientContactRules(),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
-        $this->persistPatientContactOnly($patient);
+        $this->persistProfileSection($patient, [
+            'emergency_contact_name' => $this->emptyToNullString($this->profileForm_emergency_contact_name),
+            'emergency_contact_relation' => $this->emptyToNullString($this->profileForm_emergency_contact_relation),
+            'family_tel' => $this->emptyToNullString($this->profileForm_family_tel),
+        ]);
 
         $this->notifySuccess('Contact details saved successfully.');
         $this->dispatch('contact-details-edit-close');
@@ -1002,7 +1096,17 @@ class PatientProfile extends Page
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
-        $this->persistProfileDetails($patient);
+        $this->persistProfileSection($patient, [
+            'profession' => $this->emptyToNullString($this->profileForm_profession),
+            'educational_level' => $this->emptyToNullString($this->profileForm_educational_level),
+            'marital_status' => $this->emptyToNullString($this->profileForm_marital_status),
+            'nb_children' => $this->normalizedNbChildrenFromFlat(),
+            'mother_name' => $this->emptyToNullString($this->profileForm_mother_name),
+            'father_name' => $this->emptyToNullString($this->profileForm_father_name),
+            'first_visit_date' => $this->emptyToNullString($this->profileForm_first_visit_date),
+            'workplace' => $this->emptyToNullString($this->profileForm_workplace),
+            'work_phone' => $this->emptyToNullString($this->profileForm_work_phone),
+        ]);
         $this->editingPatientInfo = false;
         $this->profileForm_email = '';
 
@@ -1049,7 +1153,15 @@ class PatientProfile extends Page
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
-        $this->persistProfileDetails($patient);
+        $this->persistProfileSection($patient, [
+            'reffered_by' => $this->emptyToNullString($this->profileForm_reffered_by),
+            'referred_date' => $this->emptyToNullString($this->profileForm_referred_date),
+            'diagnosis' => $this->emptyToNullString($this->profileForm_diagnosis),
+            'note' => $this->emptyToNullString($this->profileForm_note),
+            'pmh' => $this->emptyToNullString($this->profileForm_pmh),
+            'family_history' => $this->emptyToNullString($this->profileForm_family_history),
+            'general_health_status' => $this->emptyToNullString($this->profileForm_general_health_status),
+        ]);
         $this->editingReferral = false;
 
         $this->notifySuccess('Referral & diagnosis saved.');
@@ -1065,13 +1177,18 @@ class PatientProfile extends Page
         $this->authorize('update', $patient);
 
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+        $this->normalizeOptionalInternationalPhone('insurance_phone');
 
         $this->validate(
             UpdatePhysioPatientProfileRequest::insuranceRules(),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
-        $this->persistProfileDetails($patient);
+        $this->persistProfileSection($patient, [
+            'insurance_provider' => $this->emptyToNullString($this->profileForm_insurance_provider),
+            'insurance_holder_name' => $this->emptyToNullString($this->profileForm_insurance_holder_name),
+            'insurance_phone' => $this->emptyToNullString($this->profileForm_insurance_phone),
+        ]);
 
         $this->notifySuccess('Insurance saved.');
         $this->dispatch('insurance-edit-close');
@@ -1093,7 +1210,11 @@ class PatientProfile extends Page
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
-        $this->persistProfileDetails($patient);
+        $this->persistProfileSection($patient, [
+            'activities_personal' => $this->emptyToNullString($this->profileForm_activities_personal),
+            'activities_work' => $this->emptyToNullString($this->profileForm_activities_work),
+            'activities_devices' => $this->emptyToNullString($this->profileForm_activities_devices),
+        ]);
 
         $this->notifySuccess('Activities saved.');
         $this->dispatch('activities-edit-close');
@@ -1132,7 +1253,9 @@ class PatientProfile extends Page
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
-        $this->persistProfileDetails($patient);
+        $this->persistProfileSection($patient, [
+            'clinical_note' => $this->emptyToNullString($this->profileForm_clinical_note),
+        ]);
         $this->editingNote = false;
 
         $this->notifySuccess('Clinical note saved.');
@@ -1376,28 +1499,20 @@ class PatientProfile extends Page
         return (int) $medication->user_id === (int) $patient->user_id;
     }
 
-    private function persistProfileDetails(Patient $patient): void
+    /**
+     * Persist only the attributes owned by the calling section.
+     *
+     * Values are taken from flat `profileForm_*` props (the wire:model /
+     * lebanon-phone targets), not from a full-profile DTO rebuild, so one
+     * card cannot null unrelated columns.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function persistProfileSection(Patient $patient, array $attributes): void
     {
-        $dto = $this->buildProfileDetailsDto();
-        $dto = $this->preserveLockedUserIdentityInDto($patient, $dto);
-
-        $updated = app(UpdatePatientProfileDetailsAction::class)->execute(
+        $updated = app(UpdatePatientProfileDetailsAction::class)->executeAttributes(
             $patient,
-            $dto,
-            skipUserIdentity: true,
-        );
-        $this->refreshPatientDisplayState($updated);
-    }
-
-    private function persistPatientContactOnly(Patient $patient): void
-    {
-        $dto = $this->buildProfileDetailsDto();
-        $dto = $this->preserveLockedUserIdentityInDto($patient, $dto);
-
-        $updated = app(UpdatePatientProfileDetailsAction::class)->execute(
-            $patient,
-            $dto,
-            skipUserIdentity: true,
+            PatientProfileSectionAttributes::onlyAllowed($attributes),
         );
         $this->refreshPatientDisplayState($updated);
     }
@@ -1581,104 +1696,18 @@ class PatientProfile extends Page
         return $rules;
     }
 
-    private function preserveLockedUserIdentityInDto(
-        Patient $patient,
-        UpdatePatientProfileDetailsData $dto,
-    ): UpdatePatientProfileDetailsData {
-        $user = $patient->user;
-
-        return new UpdatePatientProfileDetailsData(
-            firstName: (string) ($user?->first_name ?? ''),
-            middleName: $user?->middle_name,
-            lastName: (string) ($user?->last_name ?? ''),
-            fileNo: $dto->fileNo,
-            dateOfBirth: $user?->date_of_birth?->format('Y-m-d') ?? '',
-            gender: strtolower((string) ($user?->gender ?? '')),
-            phone: (string) ($user?->phone ?? ''),
-            motherName: $dto->motherName,
-            profession: $dto->profession,
-            educationalLevel: $dto->educationalLevel,
-            maritalStatus: $dto->maritalStatus,
-            nbChildren: $dto->nbChildren,
-            refferedBy: $dto->refferedBy,
-            firstVisitDate: $dto->firstVisitDate,
-            note: $dto->note,
-            familyTel: $dto->familyTel,
-            fatherName: $dto->fatherName,
-            diagnosis: $dto->diagnosis,
-            referredDate: $dto->referredDate,
-            email: $user?->email,
-            emergencyContactName: $dto->emergencyContactName,
-            emergencyContactRelation: $dto->emergencyContactRelation,
-            workplace: $dto->workplace,
-            workPhone: $dto->workPhone,
-            insuranceProvider: $dto->insuranceProvider,
-            insuranceHolderName: $dto->insuranceHolderName,
-            insurancePhone: $dto->insurancePhone,
-            pmh: $dto->pmh,
-            familyHistory: $dto->familyHistory,
-            generalHealthStatus: $dto->generalHealthStatus,
-            activitiesPersonal: $dto->activitiesPersonal,
-            activitiesWork: $dto->activitiesWork,
-            activitiesDevices: $dto->activitiesDevices,
-            clinicalNote: $dto->clinicalNote,
-        );
-    }
-
     private function sharedFieldChanged(?string $original, string $submitted): bool
     {
         return trim((string) ($original ?? '')) !== trim($submitted);
     }
 
-    private function buildProfileDetailsDto(): UpdatePatientProfileDetailsData
+    private function normalizedNbChildrenFromFlat(): ?int
     {
-        $f = $this->profileForm;
-
-        return new UpdatePatientProfileDetailsData(
-            firstName: trim((string) ($f['first_name'] ?? '')),
-            middleName: $this->emptyToNullString($f['middle_name'] ?? null),
-            lastName: trim((string) ($f['last_name'] ?? '')),
-            fileNo: trim((string) ($f['file_no'] ?? '')),
-            dateOfBirth: trim((string) ($f['date_of_birth'] ?? '')),
-            gender: trim((string) ($f['gender'] ?? '')),
-            phone: trim((string) ($f['phone'] ?? '')),
-            motherName: $this->emptyToNullString($f['mother_name'] ?? null),
-            profession: $this->emptyToNullString($f['profession'] ?? null),
-            educationalLevel: $this->emptyToNullString($f['educational_level'] ?? null),
-            maritalStatus: $this->emptyToNullString($f['marital_status'] ?? null),
-            nbChildren: $this->normalizedNbChildren(),
-            refferedBy: $this->emptyToNullString($f['reffered_by'] ?? null),
-            firstVisitDate: $this->emptyToNullString($f['first_visit_date'] ?? null),
-            note: $this->emptyToNullString($f['note'] ?? null),
-            familyTel: $this->emptyToNullString($f['family_tel'] ?? null),
-            fatherName: $this->emptyToNullString($f['father_name'] ?? null),
-            diagnosis: $this->emptyToNullString($f['diagnosis'] ?? null),
-            referredDate: $this->emptyToNullString($f['referred_date'] ?? null),
-            emergencyContactName: $this->emptyToNullString($f['emergency_contact_name'] ?? null),
-            emergencyContactRelation: $this->emptyToNullString($f['emergency_contact_relation'] ?? null),
-            workplace: $this->emptyToNullString($f['workplace'] ?? null),
-            workPhone: $this->emptyToNullString($f['work_phone'] ?? null),
-            insuranceProvider: $this->emptyToNullString($f['insurance_provider'] ?? null),
-            insuranceHolderName: $this->emptyToNullString($f['insurance_holder_name'] ?? null),
-            insurancePhone: $this->emptyToNullString($f['insurance_phone'] ?? null),
-            pmh: $this->emptyToNullString($f['pmh'] ?? null),
-            familyHistory: $this->emptyToNullString($f['family_history'] ?? null),
-            generalHealthStatus: $this->emptyToNullString($f['general_health_status'] ?? null),
-            activitiesPersonal: $this->emptyToNullString($f['activities_personal'] ?? null),
-            activitiesWork: $this->emptyToNullString($f['activities_work'] ?? null),
-            activitiesDevices: $this->emptyToNullString($f['activities_devices'] ?? null),
-            clinicalNote: $this->emptyToNullString($f['clinical_note'] ?? null),
-        );
-    }
-
-    private function normalizedNbChildren(): ?int
-    {
-        $raw = $this->profileForm['nb_children'] ?? null;
-        if ($raw === null || (is_string($raw) && trim($raw) === '')) {
+        if ($this->profileForm_nb_children === null) {
             return null;
         }
 
-        return (int) $raw;
+        return (int) $this->profileForm_nb_children;
     }
 
     private function normalizeNbChildrenForForm(): void
@@ -1713,6 +1742,7 @@ class PatientProfile extends Page
             'phone' => 'profileForm_phone',
             'family_tel' => 'profileForm_family_tel',
             'work_phone' => 'profileForm_work_phone',
+            'insurance_phone' => 'profileForm_insurance_phone',
             default => null,
         };
 
@@ -1726,6 +1756,8 @@ class PatientProfile extends Page
         $v = $this->profileForm['nationality'] ?? null;
         if ($v === '') {
             $this->profileForm['nationality'] = null;
+        } else {
+            $this->profileForm['nationality'] = NationalityHelper::normalizeForStorage($v);
         }
     }
 

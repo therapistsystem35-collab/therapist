@@ -278,6 +278,10 @@ class AppServiceProvider extends ServiceProvider
             return "<?php echo rawurlencode(\App\Core\Support\EncryptedId::encode($expression)); ?>";
         });
 
+        \Illuminate\Support\Facades\Blade::directive('phoneDisplay', function (string $expression) {
+            return "<?php echo e(app(\\App\\Domains\\Patients\\Support\\PhoneDisplayFormatter::class)->format($expression)); ?>";
+        });
+
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Subscriptions\Models\SubscriptionPlan::class,
             \App\Domains\Subscriptions\Policies\SubscriptionPlanPolicy::class,

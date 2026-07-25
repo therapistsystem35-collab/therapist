@@ -115,7 +115,7 @@ class PatientPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,
-                fn (): string => view('filament.shared.lebanon-phone-scripts')->render(),
+                fn (): string => view('filament.shared.flag-searchable-select-scripts')->render(),
             );
     }
 }

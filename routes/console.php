@@ -9,6 +9,11 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Schedule::command('theralink:clear-stale-device-sessions')
+    ->everyFifteenMinutes()
+    ->name('clear-stale-device-sessions')
+    ->withoutOverlapping();
+
 Schedule::command('theralink:reconcile-storage')->dailyAt('02:00');
 
 Schedule::command('theralink:grant-subscription-expiry-grace')->dailyAt('06:00');

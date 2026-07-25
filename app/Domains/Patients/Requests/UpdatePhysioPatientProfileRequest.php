@@ -6,13 +6,13 @@ namespace App\Domains\Patients\Requests;
 
 use App\Domains\Patients\Enums\BloodType;
 use App\Domains\Patients\Enums\NationalityPreset;
+use App\Domains\Patients\Support\NationalityHelper;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Users\Support\PersonNameRules;
 use Illuminate\Validation\Rule;
 
 final class UpdatePhysioPatientProfileRequest
 {
-    public const E164_PHONE_REGEX = '/^\+[1-9]\d{6,14}$/';
-
     /** @var list<string> */
     public const EDUCATIONAL_LEVELS = [
         'Primary',
@@ -47,8 +47,7 @@ final class UpdatePhysioPatientProfileRequest
     public static function portalPatientIdentityRules(): array
     {
         return [
-            'profileForm.nationality' => ['nullable', 'string', Rule::in(NationalityPreset::formSelectValues())],
-            'profileForm.nationality_other' => ['nullable', 'string', 'max:255', 'required_if:profileForm.nationality,Other'],
+            'profileForm.nationality' => ['nullable', 'string', NationalityHelper::validationRule()],
             'profileForm.address' => ['nullable', 'string', 'max:500'],
             'form_blood_type' => ['nullable', 'string', Rule::in(BloodType::values())],
         ];
@@ -64,7 +63,7 @@ final class UpdatePhysioPatientProfileRequest
         return [
             'profileForm.emergency_contact_name' => ['nullable', 'string', 'max:255'],
             'profileForm.emergency_contact_relation' => ['nullable', 'string', 'max:255'],
-            'profileForm.family_tel' => ['nullable', 'string', 'regex:'.self::E164_PHONE_REGEX],
+            'profileForm.family_tel' => PhoneNumberRules::optional(),
         ];
     }
 
@@ -101,14 +100,10 @@ final class UpdatePhysioPatientProfileRequest
      */
     public static function personalRules(bool $phoneRequired = true): array
     {
-        $phoneRules = $phoneRequired
-            ? ['required', 'string', 'regex:'.self::E164_PHONE_REGEX]
-            : ['nullable', 'string', 'regex:'.self::E164_PHONE_REGEX];
-
         return [
             'profileForm.date_of_birth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'profileForm.gender' => ['required', 'string', 'in:male,female'],
-            'profileForm.phone' => $phoneRules,
+            'profileForm.phone' => $phoneRequired ? PhoneNumberRules::required() : PhoneNumberRules::optional(),
         ];
     }
 
@@ -129,20 +124,19 @@ final class UpdatePhysioPatientProfileRequest
             self::personalRules($phoneRequired),
             [
                 'profileForm.mother_name' => ['nullable', 'string', 'max:255'],
-                'profileForm.nationality' => ['nullable', 'string', Rule::in(NationalityPreset::formSelectValues())],
-                'profileForm.nationality_other' => ['nullable', 'string', 'max:255', 'required_if:profileForm.nationality,Other'],
+                'profileForm.nationality' => ['nullable', 'string', NationalityHelper::validationRule()],
                 'profileForm.address' => ['nullable', 'string', 'max:500'],
                 'profileForm.profession' => ['nullable', 'string', 'max:255'],
                 'profileForm.educational_level' => ['nullable', 'string', Rule::in(self::EDUCATIONAL_LEVELS)],
                 'profileForm.marital_status' => ['nullable', 'string', Rule::in(['single', 'married', 'divorced', 'widowed'])],
                 'profileForm.nb_children' => ['nullable', 'integer', 'min:0', 'max:50'],
                 'profileForm.first_visit_date' => ['nullable', 'date', 'before_or_equal:today'],
-                'profileForm.family_tel' => ['nullable', 'string', 'regex:'.self::E164_PHONE_REGEX],
+                'profileForm.family_tel' => PhoneNumberRules::optional(),
                 'profileForm.father_name' => ['nullable', 'string', 'max:255'],
                 'profileForm.emergency_contact_name' => ['nullable', 'string', 'max:255'],
                 'profileForm.emergency_contact_relation' => ['nullable', 'string', 'max:255'],
                 'profileForm.workplace' => ['nullable', 'string', 'max:255'],
-                'profileForm.work_phone' => ['nullable', 'string', 'regex:'.self::E164_PHONE_REGEX],
+                'profileForm.work_phone' => PhoneNumberRules::optional(),
             ],
         );
 
@@ -182,7 +176,7 @@ final class UpdatePhysioPatientProfileRequest
         return [
             'profileForm.insurance_provider' => ['nullable', 'string', 'max:255'],
             'profileForm.insurance_holder_name' => ['nullable', 'string', 'max:255'],
-            'profileForm.insurance_phone' => ['nullable', 'string', 'max:30'],
+            'profileForm.insurance_phone' => PhoneNumberRules::optional(),
         ];
     }
 
@@ -214,11 +208,12 @@ final class UpdatePhysioPatientProfileRequest
     public static function messages(): array
     {
         return [
-            'profileForm.phone.regex' => 'Phone must be in international format starting with + followed by digits (e.g. +96171110001).',
+            'profileForm.phone.regex' => PhoneNumberRules::invalidMessage(),
             'profileForm.family_tel.regex' => 'Family tel. must be in international format (e.g. +1234567890).',
             'profileForm.email.email' => 'Please enter a valid email address.',
             'profileForm.email.unique' => 'This email address is already in use.',
             'profileForm.work_phone.regex' => 'Work phone must be in international format (e.g. +1234567890).',
+            'profileForm.insurance_phone.regex' => 'Insurance tel. must be in international format (e.g. +1234567890).',
             'profileForm.first_name.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'profileForm.middle_name.regex' => 'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'profileForm.last_name.regex' => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',

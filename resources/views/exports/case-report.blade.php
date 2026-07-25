@@ -140,7 +140,7 @@
         File No: {{ $patient->file_no ?? '—' }}
         @if ($age !== null) &middot; Age {{ $age }} @endif
         &middot; {{ $genderDisplay }}
-        @if ($user?->phone) &middot; {{ $user->phone }} @endif
+        @if ($user?->phone) &middot; @phoneDisplay($user->phone) @endif
         @if ($patient->user?->blood_type) &middot; Blood type: {{ $patient->user->blood_type }} @endif
     </div>
 

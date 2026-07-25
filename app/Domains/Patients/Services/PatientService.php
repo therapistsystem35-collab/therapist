@@ -17,6 +17,7 @@ use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
+use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -359,6 +360,19 @@ class PatientService implements IPatientService
         }
 
         $user->update($userUpdates);
+
+        return $updated->fresh(['user']);
+    }
+
+    public function updateProfileAttributes(Patient $patient, array $attributes): Patient
+    {
+        $allowed = PatientProfileSectionAttributes::onlyAllowed($attributes);
+
+        if ($allowed === []) {
+            return $patient->fresh(['user']) ?? $patient;
+        }
+
+        $updated = $this->patientRepository->updateProfileDetails($patient, $allowed);
 
         return $updated->fresh(['user']);
     }

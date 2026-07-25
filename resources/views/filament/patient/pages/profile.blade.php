@@ -166,22 +166,18 @@
                         </div>
 
                         <div class="pt-field pt-field--full">
-                            <label for="profile-phone" class="pt-label">
+                            <label for="profile-phone-local" class="pt-label">
                                 Phone
                                 @if ($isGuardian)
                                     <span class="pt-label-optional">(optional)</span>
                                 @endif
                             </label>
-                            <input
+                            <x-phone-country-input
                                 id="profile-phone"
-                                type="tel"
-                                data-lebanon-phone
-                                data-wire-model="phone"
-                                autocomplete="tel"
-                                placeholder="+961 81 234 567"
-                                maxlength="15"
+                                model="phone"
+                                :value="$phone ?? ''"
                                 class="pt-input pt-input--plain @error('phone') pt-input--error @enderror"
-                            >
+                            />
                             @error('phone')<p class="pt-field-error">{{ $message }}</p>@enderror
                         </div>
 
@@ -441,9 +437,9 @@
         >
             <p class="tm-confirm-text">
                 Are you sure you want to add this phone number? This will move portal login to
-                <strong class="tm-confirm-name">{{ $this->phoneTransferNewNumber }}</strong>
+                <strong class="tm-confirm-name">@phoneDisplay($this->phoneTransferNewNumber)</strong>
                 and you will no longer be able to log in with
-                <strong class="tm-confirm-name">{{ $this->phoneTransferOldNumber }}</strong>.
+                <strong class="tm-confirm-name">@phoneDisplay($this->phoneTransferOldNumber)</strong>.
             </p>
 
             <x-slot name="footer">

@@ -143,7 +143,7 @@
         File No: {{ $patient->file_no ?? '—' }}
         @if ($age !== null) &middot; Age {{ $age }} @endif
         &middot; {{ $genderDisplay }}
-        @if ($user?->phone) &middot; {{ $user->phone }} @endif
+        @if ($user?->phone) &middot; @phoneDisplay($user->phone) @endif
         @if ($patient->user?->blood_type) &middot; Blood type: {{ $patient->user->blood_type }} @endif
     </div>
 
@@ -185,7 +185,7 @@
                     </td>
                     <td>
                         <div class="lbl">Family tel.</div>
-                        <div class="val">{{ $patient->family_tel ?: '—' }}</div>
+                        <div class="val">@phoneDisplay($patient->family_tel, '—')</div>
                     </td>
                 </tr>
                 <tr>
@@ -221,7 +221,7 @@
                     </td>
                     <td>
                         <div class="lbl">Work phone</div>
-                        <div class="val">{{ $patient->work_phone ?: '—' }}</div>
+                        <div class="val">@phoneDisplay($patient->work_phone, '—')</div>
                     </td>
                 </tr>
                 <tr>
@@ -235,7 +235,7 @@
                     </td>
                     <td>
                         <div class="lbl">Insurance phone</div>
-                        <div class="val">{{ $patient->insurance_phone ?: '—' }}</div>
+                        <div class="val">@phoneDisplay($patient->insurance_phone, '—')</div>
                     </td>
                     <td>
                         <div class="lbl">Blood type</div>

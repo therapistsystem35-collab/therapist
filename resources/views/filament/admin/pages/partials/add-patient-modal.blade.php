@@ -13,18 +13,7 @@
                 <label for="admin-ap-phone" class="tm-label">
                     Phone number <span class="tm-hint">(optional if guardian info provided below)</span>
                 </label>
-                <input
-                    id="admin-ap-phone"
-                    name="phone"
-                    type="tel"
-                    data-lebanon-phone
-                    data-wire-model="addForm_phone"
-                    placeholder="+961 81 234 567 or leave blank to search by name"
-                    autocomplete="off"
-                    maxlength="15"
-                    class="tm-input @error('addForm_phone') is-invalid @enderror"
-                    @disabled($addExistingSelected)
-                />
+                <x-phone-country-input id="admin-ap-phone" model="addForm_phone" :value="$addForm_phone ?? ''" class="tm-input @error('addForm_phone') is-invalid @enderror" placeholder="81 234 567 or leave blank to search by name" />
                 @error('addForm_phone')
                     <span class="tm-error">{{ $message }}</span>
                 @enderror
@@ -310,18 +299,12 @@
                         <label for="admin-ap-guardian-phone" class="tm-label">
                             Guardian phone <span class="tm-required">*</span>
                         </label>
-                        <input
+                        <x-phone-country-input
                             id="admin-ap-guardian-phone"
-                            name="guardian_phone"
-                            type="tel"
-                            data-lebanon-phone
-                            data-wire-model="addForm_guardianPhone"
-                            data-wire-model-blur
-                            value="{{ $addForm_guardianPhone ?? '' }}"
-                            placeholder="+961 81 234 567"
-                            autocomplete="off"
-                            maxlength="15"
+                            model="addForm_guardianPhone"
+                            :value="$addForm_guardianPhone ?? ''"
                             class="tm-input @error('addForm_guardianPhone') is-invalid @enderror"
+                            blur
                         />
                         @error('addForm_guardianPhone')
                             <span class="tm-error">{{ $message }}</span>

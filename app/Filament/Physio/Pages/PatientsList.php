@@ -14,8 +14,8 @@ use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
-use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -1129,7 +1129,7 @@ class PatientsList extends Page
     private function addPatientCreationValidationRules(): array
     {
         $rules = [
-            'addForm_phone' => ['nullable', 'string', 'regex:'.UpdatePhysioPatientProfileRequest::E164_PHONE_REGEX],
+            'addForm_phone' => PhoneNumberRules::optional(),
             'addForm_firstName' => PersonNameRules::required(),
             'addForm_lastName' => PersonNameRules::required(),
             'addForm_middleName' => PersonNameRules::optional(),
@@ -1141,7 +1141,7 @@ class PatientsList extends Page
         if ($this->addForm_hasGuardian) {
             $rules['addForm_guardianFirstName'] = PersonNameRules::required();
             $rules['addForm_guardianLastName'] = PersonNameRules::required();
-            $rules['addForm_guardianPhone'] = ['required', 'string', 'regex:'.UpdatePhysioPatientProfileRequest::E164_PHONE_REGEX];
+            $rules['addForm_guardianPhone'] = PhoneNumberRules::required();
             $rules['addForm_guardianRelationship'] = ['required', 'string', Rule::in(self::GUARDIAN_RELATIONSHIPS)];
         }
 
@@ -1154,7 +1154,7 @@ class PatientsList extends Page
     private function addPatientCreationValidationMessages(): array
     {
         return [
-            'addForm_phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
+            'addForm_phone.regex' => PhoneNumberRules::invalidMessage(),
             'addForm_firstName.required' => 'First name is required.',
             'addForm_firstName.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'addForm_lastName.required' => 'Last name is required.',

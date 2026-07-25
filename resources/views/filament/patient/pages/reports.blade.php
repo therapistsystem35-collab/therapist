@@ -148,7 +148,7 @@
                                                                  a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7
                                                                  A2 2 0 0 1 22 16.92z"/>
                                                     </svg>
-                                                    {{ $therapistUser->phone }}
+                                                    @phoneDisplay($therapistUser->phone)
                                                 </a>
                                             </li>
                                         @endif

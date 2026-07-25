@@ -13,6 +13,7 @@ use App\Domains\Notifications\Events\System\TherapistCreationPostCommitFailed;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\Support\PatientDocumentStorage;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
@@ -34,7 +35,6 @@ use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Interface\Services\ITherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistFieldGuard;
-use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -654,8 +654,12 @@ class TherapistService implements ITherapistService
     {
         $formatted = $this->phoneNormalizer->format($phone);
 
-        if ($formatted === null || ! preg_match(TherapistValidationRules::E164_PHONE_PATTERN, $formatted)) {
-            throw new InvalidTherapistDataException('Phone number must be in E.164 format.');
+        if ($formatted === null || ! PhoneNumberRules::isValid($formatted)) {
+            throw new InvalidTherapistDataException(
+                is_string($formatted) && PhoneNumberRules::isLebanonE164($formatted)
+                    ? PhoneNumberRules::lebanonMessage()
+                    : 'Phone number must be in E.164 format.',
+            );
         }
 
         return $formatted;

@@ -173,7 +173,7 @@ class PhysioPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): string => view('filament.physio.laralcn.shell-close')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.panel-page-search-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.loading-scripts')->render())
-            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.lebanon-phone-scripts')->render())
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.flag-searchable-select-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.physio.panel-scripts')->render());
     }
 }

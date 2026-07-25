@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Support\EncryptedId;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use App\Filament\Admin\Pages\Patients;
+use App\Filament\Patient\Pages\Profile as PatientPortalProfile;
+use App\Filament\Physio\Patients\Pages\PatientProfile;
+use Livewire\Livewire;
+
+function lebanonPhonePanelTherapist(): User
+{
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    return $user;
+}
+
+describe('Lebanon 8-digit phone validation across panels', function (): void {
+    it('accepts a lebanon number with exactly 8 digits on admin add-patient create', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapist = lebanonPhonePanelTherapist();
+        $profile = TherapistProfile::query()->where('user_id', $therapist->id)->firstOrFail();
+
+        $this->actingAs($admin);
+
+        Livewire::test(Patients::class)
+            ->call('resetAddModal')
+            ->set('addForm_phone', '+96170111222')
+            ->set('addForm_firstName', 'Valid')
+            ->set('addForm_lastName', 'Lebanon')
+            ->set('addForm_dob', '1990-01-01')
+            ->set('addForm_gender', 'male')
+            ->call('selectAddTherapist', (int) $profile->id, 'Therapist')
+            ->call('createPatientDirectly')
+            ->assertHasNoErrors()
+            ->assertDispatched('close-admin-add-patient-modal');
+
+        expect(
+            Patient::query()
+                ->where('therapist_id', $therapist->id)
+                ->whereHas('user', fn ($q) => $q->where('phone', '+96170111222'))
+                ->exists()
+        )->toBeTrue();
+    });
+
+    it('rejects lebanon numbers with 7 or 9 digits on admin add-patient create', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapist = lebanonPhonePanelTherapist();
+        $profile = TherapistProfile::query()->where('user_id', $therapist->id)->firstOrFail();
+
+        $this->actingAs($admin);
+
+        foreach (['+9617011122', '+961701112222'] as $phone) {
+            Livewire::test(Patients::class)
+                ->call('resetAddModal')
+                ->set('addForm_phone', $phone)
+                ->set('addForm_firstName', 'Bad')
+                ->set('addForm_lastName', 'Length')
+                ->set('addForm_dob', '1990-01-01')
+                ->set('addForm_gender', 'female')
+                ->call('selectAddTherapist', (int) $profile->id, 'Therapist')
+                ->call('createPatientDirectly')
+                ->assertHasErrors(['addForm_phone'])
+                ->assertNotDispatched('close-admin-add-patient-modal');
+        }
+    });
+
+    it('accepts a non-lebanon e164 number on admin add-patient create', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapist = lebanonPhonePanelTherapist();
+        $profile = TherapistProfile::query()->where('user_id', $therapist->id)->firstOrFail();
+
+        $this->actingAs($admin);
+
+        Livewire::test(Patients::class)
+            ->call('resetAddModal')
+            ->set('addForm_phone', '+12025551234')
+            ->set('addForm_firstName', 'Us')
+            ->set('addForm_lastName', 'Number')
+            ->set('addForm_dob', '1990-01-01')
+            ->set('addForm_gender', 'male')
+            ->call('selectAddTherapist', (int) $profile->id, 'Therapist')
+            ->call('createPatientDirectly')
+            ->assertHasNoErrors()
+            ->assertDispatched('close-admin-add-patient-modal');
+    });
+
+    it('enforces lebanon 8 digits on physio patient profile phone', function (): void {
+        $therapist = lebanonPhonePanelTherapist();
+        $patient = makePatient((int) $therapist->id);
+        $patient->user->forceFill(['phone' => null, 'account_claimed_at' => null])->save();
+
+        $this->actingAs($therapist);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->set('profileForm_phone', '+9617011122')
+            ->call('savePortalIdentity')
+            ->assertHasErrors(['profileForm.phone']);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->set('profileForm_phone', '+96170111222')
+            ->call('savePortalIdentity')
+            ->assertHasNoErrors();
+
+        expect($patient->user->fresh()->phone)->toBe('+96170111222');
+
+        // Non-Lebanon E.164 on a non-locked contact field (portal identity phone locks once set).
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->set('profileForm_family_tel', '+447911123456')
+            ->call('savePatientContact')
+            ->assertHasNoErrors();
+
+        expect($patient->fresh()->family_tel)->toBe('+447911123456');
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->set('profileForm_family_tel', '+961701112222')
+            ->call('savePatientContact')
+            ->assertHasErrors(['profileForm.family_tel']);
+    });
+
+    it('enforces lebanon 8 digits on patient portal profile phone', function (): void {
+        $therapist = lebanonPhonePanelTherapist();
+        $patientUser = User::factory()->patient()->create([
+            'is_active' => true,
+            'first_name' => 'Portal',
+            'last_name' => 'Patient',
+            'phone' => '+96170111222',
+            'date_of_birth' => '1995-03-15',
+            'gender' => 'male',
+        ]);
+        Patient::factory()->create([
+            'user_id' => $patientUser->id,
+            'therapist_id' => $therapist->id,
+        ]);
+
+        $this->actingAs($patientUser);
+
+        Livewire::test(PatientPortalProfile::class)
+            ->set('phone', '+9617011122')
+            ->call('saveProfile')
+            ->assertHasErrors(['phone']);
+
+        Livewire::test(PatientPortalProfile::class)
+            ->set('phone', '+96170111222')
+            ->call('saveProfile')
+            ->assertHasNoErrors();
+
+        expect($patientUser->fresh()->phone)->toBe('+96170111222');
+
+        Livewire::test(PatientPortalProfile::class)
+            ->set('phone', '+12025551234')
+            ->call('saveProfile')
+            ->assertHasNoErrors();
+
+        expect($patientUser->fresh()->phone)->toBe('+12025551234')
+            ->and(PhoneNumberRules::lebanonMessage())->toBe('Lebanese phone numbers must have exactly 8 digits after +961.');
+    });
+});

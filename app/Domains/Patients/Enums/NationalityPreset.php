@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Enums;
 
+use App\Domains\Patients\Support\NationalityHelper;
+
 enum NationalityPreset: string
 {
     case Lebanese = 'L';
@@ -39,37 +41,8 @@ enum NationalityPreset: string
         return [...self::storedValues(), 'Other'];
     }
 
-    public static function isStoredPreset(?string $value): bool
-    {
-        $trimmed = trim((string) ($value ?? ''));
-
-        if ($trimmed === '') {
-            return false;
-        }
-
-        foreach (self::cases() as $preset) {
-            if ($preset->value === $trimmed) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     public static function displayFor(?string $stored): ?string
     {
-        $trimmed = trim((string) ($stored ?? ''));
-
-        if ($trimmed === '') {
-            return null;
-        }
-
-        foreach (self::cases() as $preset) {
-            if ($preset->value === $trimmed) {
-                return $preset->label();
-            }
-        }
-
-        return $trimmed;
+        return NationalityHelper::displayFor($stored);
     }
 }

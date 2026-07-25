@@ -368,7 +368,7 @@
                                             {{ $user->email ?? '—' }}
                                         </p>
                                         <p class="patients-page__contact-phone">
-                                            {{ $user->phone ?? '—' }}
+                                            @phoneDisplay($user->phone ?? null, '—')
                                         </p>
                                     </td>
                                     <td class="patients-page__col-status">
@@ -467,7 +467,7 @@
                                     <span class="patient-card-null">—</span>
                                 @endif
                                 <span class="{{ $user->email ? '' : 'patient-card-null' }}">{{ $user->email ?? '—' }}</span>
-                                <span class="{{ $user->phone ? '' : 'patient-card-null' }}">{{ $user->phone ?? '—' }}</span>
+                                <span class="{{ $user->phone ? '' : 'patient-card-null' }}">@phoneDisplay($user->phone ?? null, '—')</span>
                             </div>
                             <div class="patient-card-actions">
                                 @if ($detailPatientId !== null)

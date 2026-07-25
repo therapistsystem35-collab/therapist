@@ -110,19 +110,7 @@
                         <label for="et-phone" class="tm-label">
                             Phone number <span class="tm-required">*</span>
                         </label>
-                        <input
-                            id="et-phone"
-                            name="phone"
-                            type="tel"
-                            class="tm-input @error('editData.phone') border-red-500 @enderror"
-                            data-lebanon-phone
-                            data-wire-model="editData.phone"
-                            data-wire-model-blur
-                            value="{{ $editData['phone'] ?? '' }}"
-                            placeholder="+961 81 234 567"
-                            maxlength="15"
-                            required
-                        />
+                        <x-phone-country-input id="et-phone" model="editData.phone" :value="$editData['phone'] ?? ''" class="tm-input @error('editData.phone') border-red-500 @enderror" blur />
                         @error('editData.phone')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror

@@ -262,7 +262,7 @@
                                                 </div>
                                             </div>
                                         </td>
-                                        <td><span class="therapists-page__phone">{{ $profile->phone }}</span></td>
+                                        <td><span class="therapists-page__phone">@phoneDisplay($profile->phone)</span></td>
                                         <td>{{ $user->email }}</td>
                                         <td>
                                             @php $sub = $user->subscriptions->first(); @endphp

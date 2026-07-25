@@ -21,4 +21,14 @@ class UpdatePatientProfileDetailsAction
     ): Patient {
         return $this->patientService->updateProfileDetails($patient, $data, $skipUserIdentity);
     }
+
+    /**
+     * Persist only the given patient-table attributes (section save).
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function executeAttributes(Patient $patient, array $attributes): Patient
+    {
+        return $this->patientService->updateProfileAttributes($patient, $attributes);
+    }
 }

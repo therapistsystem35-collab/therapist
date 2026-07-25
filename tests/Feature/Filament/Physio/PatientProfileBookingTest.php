@@ -53,6 +53,9 @@ it('openBookingPanel sets booking form defaults', function (): void {
         ->call('openBookingPanel')
         ->assertSet('bookingType', AppointmentType::FollowUp->value)
         ->assertSet('bookingTime', '09:00')
+        ->assertSet('bookingTimeHour', '9')
+        ->assertSet('bookingTimeMinute', '00')
+        ->assertSet('bookingTimePeriod', 'AM')
         ->assertSet('bookingDuration', '45')
         ->assertSet('bookingNotes', '');
 });
@@ -223,7 +226,7 @@ it('requires bookingDate to save', function (): void {
         ->assertHasErrors(['bookingDate']);
 });
 
-it('requires bookingTime to save', function (): void {
+it('requires a valid bookingTimePeriod to save', function (): void {
     $user    = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
@@ -231,9 +234,23 @@ it('requires bookingTime to save', function (): void {
     bookingMakeComponent($user, $patient->id)
         ->call('openBookingPanel')
         ->set('bookingDate', '2026-06-10')
-        ->set('bookingTime', '')
+        ->set('bookingTimePeriod', 'XX')
         ->call('saveBooking')
-        ->assertHasErrors(['bookingTime']);
+        ->assertHasErrors(['bookingTimePeriod']);
+});
+
+it('setBookingTimePeriod updates the 24-hour bookingTime', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingTimeHour', '2')
+        ->set('bookingTimeMinute', '30')
+        ->call('setBookingTimePeriod', 'PM')
+        ->assertSet('bookingTimePeriod', 'PM')
+        ->assertSet('bookingTime', '14:30');
 });
 
 it('requires bookingType to be a valid enum value', function (): void {

@@ -13,10 +13,7 @@
             return '';
         }
 
-        if (window.TheraLinkLebanonPhoneInput) {
-            return window.TheraLinkLebanonPhoneInput.getE164(input);
-        }
-
+        // Hidden E.164 from <x-phone-country-input> (Alpine syncs value).
         return String(input.value || '').replace(/\s/g, '');
     }
 

@@ -126,10 +126,15 @@ final class ApplyContentSecurityPolicy
     {
         $sources = [
             "'self'",
-            'https://ui-avatars.com',
             'data:',
             'blob:',
         ];
+
+        foreach ((array) config('csp.img_src', []) as $host) {
+            if (is_string($host) && $host !== '') {
+                $sources[] = $host;
+            }
+        }
 
         foreach ((array) config('csp.r2_hosts', []) as $host) {
             if (is_string($host) && $host !== '') {

@@ -9,10 +9,12 @@ use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Models\InjuryLifestyle;
 use App\Domains\Injuries\Models\InjuryPhysicalAssessment;
+use App\Domains\Injuries\Models\InjuryPsychological;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\MedicalHistory;
+use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Domains\Patients\Models\SurgicalHistory;
@@ -24,9 +26,16 @@ use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Database\Seeders\FullDemo\FullDemoScale;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Rich clinical path for patient1@example.com under physio@example.com.
+ *
+ * Sessions, appointments, assessments, and form entries use absolute dates
+ * spread across {@see FullDemoScale::DATE_START} → {@see FullDemoScale::DATE_END}.
+ */
 class DemoClinicalSeeder extends Seeder
 {
     public function run(): void
@@ -56,15 +65,24 @@ class DemoClinicalSeeder extends Seeder
 
         $activeInjury = Injury::query()
             ->where('user_id', $patientUser->id)
+            ->where('therapist_id', $therapistUser->id)
             ->where('status', 'active')
             ->first();
 
+        $closedInjury = Injury::query()
+            ->where('user_id', $patientUser->id)
+            ->where('therapist_id', $therapistUser->id)
+            ->where('status', 'closed')
+            ->first();
+
         $this->seedClinicalHistory($patientUser);
-        $this->seedPhysicalAssessment($activeInjury);
+        $this->seedPhysicalAssessments($activeInjury, $closedInjury);
+        $this->seedLifestyleAndPsychological($activeInjury);
         $exerciseIds = $this->resolveExerciseIds($therapistUser);
-        $sessionIds = $this->seedSessions($activeInjury, (int) $therapistUser->id, $exerciseIds);
-        $this->seedAppointments($patient, $activeInjury, (int) $therapistUser->id, $sessionIds);
+        $sessionIds = $this->seedSessions($activeInjury, $closedInjury, (int) $therapistUser->id, $exerciseIds);
+        $this->seedAppointments($patient, $activeInjury, $closedInjury, (int) $therapistUser->id, $sessionIds);
         $this->seedFormEntries($patientUser, $therapistUser, $activeInjury, $sessionIds);
+        $this->seedSecondaryDemoPatients($therapistUser, $exerciseIds);
         $this->seedPhysioNotifications($therapistUser, $patientUser);
         $this->seedAdminNotifications($patientUser);
     }
@@ -76,7 +94,7 @@ class DemoClinicalSeeder extends Seeder
                 'user_id' => $patientUser->id,
                 'chronic_disease' => 'Mild hypertension',
                 'allergies' => 'Penicillin',
-                'since' => now()->subYears(3)->toDateString(),
+                'since' => '2023-01-15',
                 'notes' => 'Well controlled with lifestyle changes.',
             ]);
         }
@@ -87,7 +105,7 @@ class DemoClinicalSeeder extends Seeder
                 'medicationm_name' => 'Ibuprofen',
                 'dosage' => '400mg',
                 'frequency' => 'As needed',
-                'start_date' => now()->subWeeks(6)->toDateString(),
+                'start_date' => '2026-05-01',
                 'end_date' => null,
             ]);
         }
@@ -96,7 +114,7 @@ class DemoClinicalSeeder extends Seeder
             SurgicalHistory::query()->create([
                 'user_id' => $patientUser->id,
                 'surgery_name' => 'Appendectomy',
-                'surgery_date' => now()->subYears(10)->toDateString(),
+                'surgery_date' => '2016-03-10',
                 'hospital' => 'Demo General Hospital',
                 'surgeon' => 'Dr. Smith',
                 'notes' => 'No complications.',
@@ -115,35 +133,106 @@ class DemoClinicalSeeder extends Seeder
         }
     }
 
-    private function seedPhysicalAssessment(?Injury $injury): void
+    private function seedPhysicalAssessments(?Injury $activeInjury, ?Injury $closedInjury): void
+    {
+        if ($activeInjury !== null && ! InjuryPhysicalAssessment::query()->where('injury_id', $activeInjury->id)->exists()) {
+            // Initial + mid-course reassessment on the active back case.
+            InjuryPhysicalAssessment::query()->create([
+                'injury_id' => $activeInjury->id,
+                'pain_level' => 7,
+                'inspection' => 'Antalgic posture with reduced lumbar lordosis.',
+                'palpation' => 'Tenderness over L4-L5 paraspinals.',
+                'rom_data' => [
+                    'flexion' => '45°',
+                    'extension' => '10°',
+                    'lateral_flexion' => '15° each side',
+                ],
+                'strength_data' => [
+                    'core' => '3/5',
+                    'glutes' => '3/5',
+                ],
+                'medications_for_problem' => 'Ibuprofen PRN',
+                'functional_limitations' => 'Difficulty sitting > 20 minutes.',
+                'sensory_motor_reflexes' => 'DTRs intact bilaterally.',
+                'ergo_gait' => 'Antalgic gait pattern.',
+                'created_at' => Carbon::parse('2026-05-14'),
+                'updated_at' => Carbon::parse('2026-05-14'),
+            ]);
+
+            InjuryPhysicalAssessment::query()->create([
+                'injury_id' => $activeInjury->id,
+                'pain_level' => 4,
+                'inspection' => 'Improved posture; lordosis approaching normal.',
+                'palpation' => 'Mild residual tenderness L4-L5.',
+                'rom_data' => [
+                    'flexion' => '70°',
+                    'extension' => '20°',
+                    'lateral_flexion' => '25° each side',
+                ],
+                'strength_data' => [
+                    'core' => '4/5',
+                    'glutes' => '4/5',
+                ],
+                'medications_for_problem' => 'Ibuprofen PRN (reduced use)',
+                'functional_limitations' => 'Can sit 45+ minutes with breaks.',
+                'sensory_motor_reflexes' => 'DTRs intact bilaterally.',
+                'ergo_gait' => 'Near-normal gait pattern.',
+                'created_at' => Carbon::parse('2026-07-08'),
+                'updated_at' => Carbon::parse('2026-07-08'),
+            ]);
+        }
+
+        if ($closedInjury !== null && ! InjuryPhysicalAssessment::query()->where('injury_id', $closedInjury->id)->exists()) {
+            InjuryPhysicalAssessment::query()->create([
+                'injury_id' => $closedInjury->id,
+                'pain_level' => 2,
+                'inspection' => 'No visible deformity; full scapular rhythm restored.',
+                'palpation' => 'Non-tender rotator cuff insertion.',
+                'rom_data' => [
+                    'flexion' => '170°',
+                    'abduction' => '165°',
+                    'external_rotation' => '80°',
+                ],
+                'strength_data' => [
+                    'supraspinatus' => '5/5',
+                    'infraspinatus' => '4/5',
+                ],
+                'functional_limitations' => 'Occasional fatigue with overhead sport.',
+                'created_at' => Carbon::parse('2026-03-20'),
+                'updated_at' => Carbon::parse('2026-03-20'),
+            ]);
+        }
+    }
+
+    private function seedLifestyleAndPsychological(?Injury $injury): void
     {
         if ($injury === null) {
             return;
         }
 
-        if (InjuryPhysicalAssessment::query()->where('injury_id', $injury->id)->exists()) {
-            return;
+        if (! InjuryLifestyle::query()->where('injury_id', $injury->id)->exists()) {
+            InjuryLifestyle::query()->create([
+                'injury_id' => $injury->id,
+                'physical_activities_level' => 'moderate',
+                'work_type' => 'Sedentary desk work',
+                'sleep_quality' => 'fair',
+                'diet_quality' => 'good',
+                'smoking' => 'No',
+                'alcohol' => 'occasional',
+                'notes' => 'Works long hours at a laptop; limited standing breaks.',
+            ]);
         }
 
-        InjuryPhysicalAssessment::query()->create([
-            'injury_id' => $injury->id,
-            'pain_level' => 6,
-            'inspection' => 'Antalgic posture with reduced lumbar lordosis.',
-            'palpation' => 'Tenderness over L4-L5 paraspinals.',
-            'rom_data' => [
-                'flexion' => '60°',
-                'extension' => '15°',
-                'lateral_flexion' => '20° each side',
-            ],
-            'strength_data' => [
-                'core' => '3/5',
-                'glutes' => '4/5',
-            ],
-            'medications_for_problem' => 'Ibuprofen PRN',
-            'functional_limitations' => 'Difficulty sitting > 30 minutes.',
-            'sensory_motor_reflexes' => 'DTRs intact bilaterally.',
-            'ergo_gait' => 'Normal gait pattern.',
-        ]);
+        if (! InjuryPsychological::query()->where('injury_id', $injury->id)->exists()) {
+            InjuryPsychological::query()->create([
+                'injury_id' => $injury->id,
+                'stress_level' => 6,
+                'motivation_level' => 8,
+                'mental_barriers' => 'Fear of re-injury when lifting.',
+                'compliance_level' => 7,
+                'notes' => 'Highly motivated; needs pacing education.',
+            ]);
+        }
     }
 
     /**
@@ -166,55 +255,67 @@ class DemoClinicalSeeder extends Seeder
     /**
      * @return list<int>
      */
-    private function seedSessions(?Injury $injury, int $therapistUserId, array $exerciseIds): array
-    {
-        if ($injury === null) {
-            return [];
-        }
+    private function seedSessions(
+        ?Injury $activeInjury,
+        ?Injury $closedInjury,
+        int $therapistUserId,
+        array $exerciseIds,
+    ): array {
+        $sessionIds = [];
 
-        if (WorkoutSession::query()->where('injury_id', $injury->id)->exists()) {
-            return WorkoutSession::query()
-                ->where('injury_id', $injury->id)
+        if ($activeInjury !== null && ! WorkoutSession::query()->where('injury_id', $activeInjury->id)->exists()) {
+            // Spread across May → July so analysis monthly series is not a single cluster.
+            $sessionDates = [
+                ['date' => '2026-05-20', 'before' => 7, 'after' => 6],
+                ['date' => '2026-06-03', 'before' => 6, 'after' => 5],
+                ['date' => '2026-06-17', 'before' => 5, 'after' => 4],
+                ['date' => '2026-07-01', 'before' => 4, 'after' => 3],
+                ['date' => '2026-07-15', 'before' => 4, 'after' => 2],
+            ];
+
+            foreach ($sessionDates as $index => $row) {
+                $at = Carbon::parse($row['date']);
+                $session = WorkoutSession::query()->create([
+                    'injury_id' => $activeInjury->id,
+                    'therapist_id' => $therapistUserId,
+                    'session_date' => $at->toDateString(),
+                    'pain_level_before' => $row['before'],
+                    'pain_level_after' => $row['after'],
+                    'progression_evaluation' => 'Steady improvement in mobility.',
+                    'duration_minutes' => 45,
+                    'notes' => 'Session '.($index + 1).' — core stability focus.',
+                    'created_at' => $at,
+                    'updated_at' => $at,
+                ]);
+
+                $sessionIds[] = (int) $session->id;
+                $this->attachExercises((int) $session->id, $exerciseIds, $at);
+            }
+        } elseif ($activeInjury !== null) {
+            $sessionIds = WorkoutSession::query()
+                ->where('injury_id', $activeInjury->id)
                 ->pluck('id')
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
         }
 
-        $sessionDates = [
-            ['date' => now()->subWeeks(5), 'before' => 7, 'after' => 6],
-            ['date' => now()->subWeeks(4), 'before' => 6, 'after' => 5],
-            ['date' => now()->subWeeks(2), 'before' => 5, 'after' => 4],
-            ['date' => now()->subDays(5), 'before' => 4, 'after' => 3],
-        ];
-
-        $sessionIds = [];
-
-        foreach ($sessionDates as $index => $row) {
-            $session = WorkoutSession::query()->create([
-                'injury_id' => $injury->id,
-                'therapist_id' => $therapistUserId,
-                'session_date' => $row['date']->toDateString(),
-                'pain_level_before' => $row['before'],
-                'pain_level_after' => $row['after'],
-                'progression_evaluation' => 'Steady improvement in mobility.',
-                'duration_minutes' => 45,
-                'notes' => 'Session '.($index + 1).' — core stability focus.',
-            ]);
-
-            $sessionIds[] = (int) $session->id;
-
-            foreach (array_slice($exerciseIds, 0, 2) as $exerciseId) {
-                DB::table('session_exercise')->insert([
-                    'session_id' => $session->id,
-                    'exercise_id' => $exerciseId,
-                    'sets' => 3,
-                    'reps' => 12,
-                    'duration_seconds' => null,
-                    'eequipment' => null,
-                    'notes' => null,
-                    'created_at' => now(),
-                    'updated_at' => now(),
+        if ($closedInjury !== null && ! WorkoutSession::query()->where('injury_id', $closedInjury->id)->exists()) {
+            // Shoulder case sessions in Jan–Mar (separate period from active case).
+            foreach (['2026-01-28', '2026-02-11', '2026-02-25', '2026-03-11'] as $index => $date) {
+                $at = Carbon::parse($date);
+                $session = WorkoutSession::query()->create([
+                    'injury_id' => $closedInjury->id,
+                    'therapist_id' => $therapistUserId,
+                    'session_date' => $at->toDateString(),
+                    'pain_level_before' => 5 - min(3, $index),
+                    'pain_level_after' => 3 - min(2, $index),
+                    'progression_evaluation' => 'Shoulder ROM progressing well.',
+                    'duration_minutes' => 40,
+                    'notes' => 'Shoulder session '.($index + 1).'.',
+                    'created_at' => $at,
+                    'updated_at' => $at,
                 ]);
+                $this->attachExercises((int) $session->id, $exerciseIds, $at);
             }
         }
 
@@ -222,66 +323,136 @@ class DemoClinicalSeeder extends Seeder
     }
 
     /**
+     * @param  list<int>  $exerciseIds
+     */
+    private function attachExercises(int $sessionId, array $exerciseIds, Carbon $at): void
+    {
+        foreach (array_slice($exerciseIds, 0, 2) as $exerciseId) {
+            DB::table('session_exercise')->insert([
+                'session_id' => $sessionId,
+                'exercise_id' => $exerciseId,
+                'sets' => 3,
+                'reps' => 12,
+                'duration_seconds' => null,
+                'eequipment' => null,
+                'notes' => null,
+                'created_at' => $at,
+                'updated_at' => $at,
+            ]);
+        }
+    }
+
+    /**
      * @param  list<int>  $sessionIds
      */
     private function seedAppointments(
         Patient $patient,
-        ?Injury $injury,
+        ?Injury $activeInjury,
+        ?Injury $closedInjury,
         int $therapistUserId,
         array $sessionIds,
     ): void {
-        if (AppointmentSchedule::query()->where('therapist_id', $therapistUserId)->exists()) {
+        // Only skip if this patient already has appointments (analytics patients may exist later).
+        if (AppointmentSchedule::query()
+            ->where('therapist_id', $therapistUserId)
+            ->where('patient_id', $patient->id)
+            ->exists()
+        ) {
             return;
         }
 
-        $today = Carbon::today();
-        $completedSessionId = $sessionIds[2] ?? null;
+        $completedSessionId = $sessionIds[2] ?? ($sessionIds[0] ?? null);
 
+        // Deliberately in different months — not the same fortnight.
         $appointments = [
             [
-                'date' => $today->toDateString(),
+                'date' => '2026-01-22',
                 'time' => '10:00:00',
                 'duration' => 45,
+                'type' => AppointmentType::Initial,
+                'status' => AppointmentStatus::Completed,
+                'notes' => 'Initial shoulder evaluation.',
+                'injury' => $closedInjury,
+            ],
+            [
+                'date' => '2026-02-18',
+                'time' => '11:00:00',
+                'duration' => 45,
                 'type' => AppointmentType::FollowUp,
-                'status' => AppointmentStatus::Scheduled,
-                'notes' => 'Follow-up for lower back progress.',
+                'status' => AppointmentStatus::Completed,
+                'notes' => 'Shoulder follow-up — good compliance.',
+                'injury' => $closedInjury,
             ],
             [
-                'date' => $today->copy()->addDays(2)->toDateString(),
-                'time' => '14:30:00',
+                'date' => '2026-03-18',
+                'time' => '09:30:00',
+                'duration' => 30,
+                'type' => AppointmentType::Discharge,
+                'status' => AppointmentStatus::Completed,
+                'notes' => 'Shoulder case discharge visit.',
+                'injury' => $closedInjury,
+            ],
+            [
+                'date' => '2026-05-14',
+                'time' => '10:00:00',
                 'duration' => 60,
-                'type' => AppointmentType::ReAssessment,
-                'status' => AppointmentStatus::Scheduled,
-                'notes' => 'Reassess ROM and pain levels.',
+                'type' => AppointmentType::Initial,
+                'status' => AppointmentStatus::Completed,
+                'notes' => 'Initial lower-back evaluation.',
+                'injury' => $activeInjury,
             ],
             [
-                'date' => $today->copy()->subDays(5)->toDateString(),
-                'time' => '09:00:00',
+                'date' => '2026-06-10',
+                'time' => '14:00:00',
                 'duration' => 45,
                 'type' => AppointmentType::FollowUp,
                 'status' => AppointmentStatus::Completed,
                 'notes' => 'Completed session — good compliance.',
+                'injury' => $activeInjury,
                 'workout_session_id' => $completedSessionId,
             ],
             [
-                'date' => $today->copy()->subDays(10)->toDateString(),
-                'time' => '11:00:00',
-                'duration' => 30,
-                'type' => AppointmentType::Initial,
-                'status' => AppointmentStatus::Completed,
-                'notes' => 'Initial evaluation completed.',
-            ],
-            [
-                'date' => $today->copy()->subDays(3)->toDateString(),
+                'date' => '2026-06-24',
                 'time' => '16:00:00',
                 'duration' => 45,
                 'type' => AppointmentType::FollowUp,
                 'status' => AppointmentStatus::Missed,
                 'notes' => 'Patient did not attend.',
+                'injury' => $activeInjury,
+            ],
+            [
+                'date' => '2026-07-08',
+                'time' => '09:00:00',
+                'duration' => 45,
+                'type' => AppointmentType::ReAssessment,
+                'status' => AppointmentStatus::Completed,
+                'notes' => 'Reassess ROM and pain levels.',
+                'injury' => $activeInjury,
+            ],
+            [
+                'date' => '2026-07-22',
+                'time' => '10:00:00',
+                'duration' => 45,
+                'type' => AppointmentType::FollowUp,
+                'status' => AppointmentStatus::Scheduled,
+                'notes' => 'Follow-up for lower back progress.',
+                'injury' => $activeInjury,
+            ],
+            [
+                'date' => '2026-07-25',
+                'time' => '14:30:00',
+                'duration' => 60,
+                'type' => AppointmentType::FollowUp,
+                'status' => AppointmentStatus::Scheduled,
+                'notes' => 'Same-day follow-up slot for calendar demo.',
+                'injury' => $activeInjury,
             ],
         ];
 
         foreach ($appointments as $row) {
+            /** @var Injury|null $injury */
+            $injury = $row['injury'];
+
             AppointmentSchedule::query()->create([
                 'therapist_id' => $therapistUserId,
                 'patient_id' => $patient->id,
@@ -293,6 +464,8 @@ class DemoClinicalSeeder extends Seeder
                 'status' => $row['status'],
                 'notes' => $row['notes'],
                 'workout_session_id' => $row['workout_session_id'] ?? null,
+                'created_at' => Carbon::parse($row['date']),
+                'updated_at' => Carbon::parse($row['date']),
             ]);
         }
     }
@@ -317,13 +490,14 @@ class DemoClinicalSeeder extends Seeder
 
         if ($patientTemplate !== null) {
             $fields = $patientTemplate->fields()->orderBy('order_indx')->get();
+            $filledAt = Carbon::parse('2026-01-20');
             $entry = FormEntry::query()->create([
                 'template_id' => $patientTemplate->id,
                 'patient_user_id' => $patientUser->id,
                 'injury_id' => null,
                 'session_id' => null,
                 'therapist_id' => $therapistUser->id,
-                'filled_at' => now()->subMonths(2),
+                'filled_at' => $filledAt,
             ]);
 
             foreach ($fields as $field) {
@@ -348,13 +522,14 @@ class DemoClinicalSeeder extends Seeder
 
             if ($caseTemplate !== null) {
                 $fields = $caseTemplate->fields()->orderBy('order_indx')->get();
+                $filledAt = Carbon::parse('2026-05-14');
                 $entry = FormEntry::query()->create([
                     'template_id' => $caseTemplate->id,
                     'patient_user_id' => $patientUser->id,
                     'injury_id' => $injury->id,
                     'session_id' => null,
                     'therapist_id' => $therapistUser->id,
-                    'filled_at' => now()->subWeeks(6),
+                    'filled_at' => $filledAt,
                 ]);
 
                 foreach ($fields as $field) {
@@ -382,13 +557,14 @@ class DemoClinicalSeeder extends Seeder
 
             if ($sessionTemplate !== null) {
                 $fields = $sessionTemplate->fields()->orderBy('order_indx')->get();
+                $filledAt = Carbon::parse('2026-05-20');
                 $entry = FormEntry::query()->create([
                     'template_id' => $sessionTemplate->id,
                     'patient_user_id' => $patientUser->id,
                     'injury_id' => null,
                     'session_id' => $sessionId,
                     'therapist_id' => $therapistUser->id,
-                    'filled_at' => now()->subWeeks(5),
+                    'filled_at' => $filledAt,
                 ]);
 
                 foreach ($fields as $field) {
@@ -401,6 +577,137 @@ class DemoClinicalSeeder extends Seeder
                             'next_plan' => 'Progress to side plank holds.',
                             default => 'Demo answer',
                         },
+                    ]);
+                }
+            }
+        }
+    }
+
+    /**
+     * Light clinical coverage for patient2 / patient3 so Patients + Cases pages are not empty shells.
+     *
+     * @param  list<int>  $exerciseIds
+     */
+    private function seedSecondaryDemoPatients(User $therapistUser, array $exerciseIds): void
+    {
+        $specs = [
+            'patient2@example.com' => [
+                'case_open' => '2026-02-10',
+                'case_title' => 'Left Knee Rehabilitation',
+                'diagnose' => 'Patellofemoral pain syndrome',
+                'body_area' => 'Knee',
+                'severity' => 'mild',
+                'status' => 'active',
+                'sessions' => ['2026-02-24', '2026-03-24', '2026-05-12', '2026-07-07'],
+                'appointments' => [
+                    ['2026-02-10', '09:00:00', AppointmentType::Initial, AppointmentStatus::Completed],
+                    ['2026-04-15', '11:00:00', AppointmentType::FollowUp, AppointmentStatus::Completed],
+                    ['2026-07-21', '15:00:00', AppointmentType::FollowUp, AppointmentStatus::Scheduled],
+                ],
+            ],
+            'patient3@example.com' => [
+                'case_open' => '2026-04-02',
+                'case_title' => 'Cervical Mobility Program',
+                'diagnose' => 'Cervical spondylosis',
+                'body_area' => 'Neck',
+                'severity' => 'moderate',
+                'status' => 'active',
+                'sessions' => ['2026-04-16', '2026-05-28', '2026-07-09'],
+                'appointments' => [
+                    ['2026-04-02', '13:00:00', AppointmentType::Initial, AppointmentStatus::Completed],
+                    ['2026-06-05', '10:30:00', AppointmentType::FollowUp, AppointmentStatus::Missed],
+                    ['2026-07-23', '16:00:00', AppointmentType::ReAssessment, AppointmentStatus::Scheduled],
+                ],
+            ],
+        ];
+
+        foreach ($specs as $email => $spec) {
+            $patientUser = User::query()->where('email', $email)->first();
+            if ($patientUser === null) {
+                continue;
+            }
+
+            $patient = Patient::query()
+                ->where('user_id', $patientUser->id)
+                ->where('therapist_id', $therapistUser->id)
+                ->first();
+
+            if ($patient === null) {
+                continue;
+            }
+
+            $injury = Injury::query()
+                ->where('user_id', $patientUser->id)
+                ->where('therapist_id', $therapistUser->id)
+                ->first();
+
+            if ($injury === null) {
+                $opened = Carbon::parse($spec['case_open']);
+                $injury = Injury::query()->create([
+                    'user_id' => $patientUser->id,
+                    'therapist_id' => $therapistUser->id,
+                    'title' => $spec['case_title'],
+                    'diagnose' => $spec['diagnose'],
+                    'injury_type' => 'Chronic',
+                    'body_area' => $spec['body_area'],
+                    'severity' => $spec['severity'],
+                    'cause' => 'Demo secondary patient case.',
+                    'injury_date' => $opened->toDateString(),
+                    'end_date' => null,
+                    'status' => $spec['status'],
+                    'notes' => 'Seeded for physio panel testing.',
+                    'created_at' => $opened,
+                    'updated_at' => $opened,
+                ]);
+            }
+
+            if (! InjuryPhysicalAssessment::query()->where('injury_id', $injury->id)->exists()) {
+                InjuryPhysicalAssessment::query()->create([
+                    'injury_id' => $injury->id,
+                    'pain_level' => 5,
+                    'inspection' => 'Mild compensatory patterns.',
+                    'palpation' => 'Localized tenderness.',
+                    'rom_data' => ['flexion' => 'restricted'],
+                    'strength_data' => ['affected' => '4/5'],
+                    'functional_limitations' => 'Activity-related discomfort.',
+                    'created_at' => Carbon::parse($spec['case_open'])->addDay(),
+                    'updated_at' => Carbon::parse($spec['case_open'])->addDay(),
+                ]);
+            }
+
+            if (! WorkoutSession::query()->where('injury_id', $injury->id)->exists()) {
+                foreach ($spec['sessions'] as $index => $date) {
+                    $at = Carbon::parse($date);
+                    $session = WorkoutSession::query()->create([
+                        'injury_id' => $injury->id,
+                        'therapist_id' => $therapistUser->id,
+                        'session_date' => $at->toDateString(),
+                        'pain_level_before' => 6 - min(3, $index),
+                        'pain_level_after' => 4 - min(2, $index),
+                        'duration_minutes' => 45,
+                        'notes' => 'Secondary demo session '.($index + 1).'.',
+                        'created_at' => $at,
+                        'updated_at' => $at,
+                    ]);
+                    $this->attachExercises((int) $session->id, $exerciseIds, $at);
+                }
+            }
+
+            if (! AppointmentSchedule::query()->where('patient_id', $patient->id)->exists()) {
+                foreach ($spec['appointments'] as $index => [$date, $time, $type, $status]) {
+                    $at = Carbon::parse($date);
+                    AppointmentSchedule::query()->create([
+                        'therapist_id' => $therapistUser->id,
+                        'patient_id' => $patient->id,
+                        'injury_id' => $injury->id,
+                        'date' => $at->toDateString(),
+                        'time' => $time,
+                        'duration' => 45,
+                        'type' => $type,
+                        'status' => $status,
+                        'notes' => 'Secondary demo appointment.',
+                        'created_at' => $at,
+                        'updated_at' => $at,
                     ]);
                 }
             }
@@ -420,23 +727,31 @@ class DemoClinicalSeeder extends Seeder
                 'type' => 'patient_assigned',
                 'status' => 'unread',
                 'read_at' => null,
-                'created_at' => now()->subMonths(2),
+                'created_at' => Carbon::parse('2026-01-15'),
             ],
             [
                 'title' => 'Appointment reminder',
-                'message' => 'Follow-up session with Sarah Demo today at 10:00.',
+                'message' => 'Follow-up session with Sarah Demo on Jul 25 at 14:30.',
                 'type' => 'appointment_reminder',
                 'status' => 'unread',
                 'read_at' => null,
-                'created_at' => now()->subHours(3),
+                'created_at' => Carbon::parse('2026-07-24')->setTime(8, 0),
             ],
             [
                 'title' => 'Missed appointment',
-                'message' => 'Sarah Demo missed their scheduled session.',
+                'message' => 'Sarah Demo missed their scheduled session on Jun 24.',
                 'type' => 'appointment_missed',
                 'status' => 'read',
-                'read_at' => now()->subDays(2),
-                'created_at' => now()->subDays(3),
+                'read_at' => Carbon::parse('2026-06-26'),
+                'created_at' => Carbon::parse('2026-06-24'),
+            ],
+            [
+                'title' => 'Case reassessment due',
+                'message' => 'Lower Back Rehabilitation is due for reassessment.',
+                'type' => 'assessment_due',
+                'status' => 'unread',
+                'read_at' => null,
+                'created_at' => Carbon::parse('2026-07-10'),
             ],
         ];
 
@@ -476,15 +791,15 @@ class DemoClinicalSeeder extends Seeder
                 'type' => 'therapist_registered',
                 'status' => 'unread',
                 'read_at' => null,
-                'created_at' => now()->subWeek(),
+                'created_at' => Carbon::parse('2026-01-08'),
             ],
             [
                 'title' => 'Subscription payment received',
                 'message' => 'Starter plan payment from Physio Demo.',
                 'type' => 'payment_received',
                 'status' => 'read',
-                'read_at' => now()->subDays(5),
-                'created_at' => now()->subWeeks(2),
+                'read_at' => Carbon::parse('2026-02-05'),
+                'created_at' => Carbon::parse('2026-02-01'),
             ],
             [
                 'title' => 'Storage usage alert',
@@ -492,7 +807,7 @@ class DemoClinicalSeeder extends Seeder
                 'type' => 'storage_warning',
                 'status' => 'unread',
                 'read_at' => null,
-                'created_at' => now()->subDay(),
+                'created_at' => Carbon::parse('2026-07-18'),
             ],
         ];
 

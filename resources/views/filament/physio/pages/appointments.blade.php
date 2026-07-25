@@ -914,7 +914,7 @@
                                             href="tel:{{ $detail->patient->user->phone }}"
                                             class="dc-row__link"
                                         >
-                                            {{ $detail->patient->user->phone }}
+                                            @phoneDisplay($detail->patient->user->phone)
                                         </a>
                                     </div>
                                 </div>

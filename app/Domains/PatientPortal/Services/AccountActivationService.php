@@ -13,6 +13,7 @@ use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Users\Models\User;
 use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Carbon;
@@ -135,8 +136,8 @@ final class AccountActivationService implements IAccountActivationService
     {
         Validator::make(
             ['phone' => $phone],
-            ['phone' => ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/']],
-            ['phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).'],
+            ['phone' => PhoneNumberRules::required()],
+            ['phone.required' => 'Phone number is required.'],
         )->validate();
     }
 

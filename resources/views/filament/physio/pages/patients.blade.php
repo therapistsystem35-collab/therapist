@@ -35,14 +35,8 @@
                         return '';
                     }
 
-                    let clean = '';
-
-                    if (window.TheraLinkLebanonPhoneInput) {
-                        clean = window.TheraLinkLebanonPhoneInput.getE164(input);
-                    } else {
-                        clean = String(input.value || '').replace(/\s/g, '');
-                    }
-
+                    // Hidden E.164 from <x-phone-country-input> (Alpine syncs value).
+                    const clean = String(input.value || '').replace(/\s/g, '');
                     const digits = clean.replace(/\D/g, '');
 
                     if (digits.length < 7) {
@@ -229,13 +223,13 @@
                 </div>
 
                 <div class="physio-patients-filterbar__select-wrap">
-                    <label class="physio-patients-filterbar__label" for="physio-patient-account-status-filter">Account status</label>
+                    <label class="physio-patients-filterbar__label" for="physio-patient-account-status-filter">Portal status</label>
                     <select
                         id="physio-patient-account-status-filter"
                         class="physio-patients-filterbar__select"
                         wire:model.live="draftAccountStatusFilter"
                     >
-                        <option value="all">All accounts</option>
+                        <option value="all">All portals</option>
                         <option value="active">Active</option>
                         <option value="disabled">Disabled</option>
                     </select>
@@ -286,7 +280,8 @@
                             <th class="physio-patients-col physio-patients-col--name" scope="col">Name</th>
                             <th class="physio-patients-col physio-patients-col--phone" scope="col">Phone</th>
                             <th class="physio-patients-col physio-patients-col--email hidden xl:table-cell" scope="col">Email</th>
-                            <th class="physio-patients-col physio-patients-col--status" scope="col">Status</th>
+                            <th class="physio-patients-col physio-patients-col--portal" scope="col">Portal</th>
+                            <th class="physio-patients-col physio-patients-col--case" scope="col">Case</th>
                             <th class="physio-patients-col physio-patients-col--actions" scope="col">Actions</th>
                         </tr>
                     </thead>
@@ -339,7 +334,7 @@
                                             <rect x="7" y="3" width="10" height="18" rx="2" ry="2"/>
                                             <path d="M10 18h4"/>
                                         </svg>
-                                        <span>{{ $patient->phone }}</span>
+                                        <span>@phoneDisplay($patient->phone)</span>
                                     </span>
                                 </td>
                                 <td class="physio-patients-col physio-patients-col--email hidden xl:table-cell">
@@ -354,21 +349,15 @@
                                         <span class="physio-patients-email-empty">—</span>
                                     @endif
                                 </td>
-                                <td class="physio-patients-col physio-patients-col--status">
-                                    <div class="physio-patients-status-badges">
-                                        <div class="physio-patients-status-item">
-                                            <span class="physio-patients-status-micro-label">Case</span>
-                                            <span class="physio-patients-status-badge physio-patients-status-badge--case-{{ $hasOpenCase ? 'open' : 'closed' }}" title="Case status">
-                                                {{ $hasOpenCase ? 'Open' : 'Closed' }}
-                                            </span>
-                                        </div>
-                                        <div class="physio-patients-status-item">
-                                            <span class="physio-patients-status-micro-label">Account</span>
-                                            <span class="physio-patients-status-badge physio-patients-status-badge--account-{{ $accountActive ? 'active' : 'disabled' }}" title="Account status">
-                                                {{ $accountActive ? 'Active' : 'Disabled' }}
-                                            </span>
-                                        </div>
-                                    </div>
+                                <td class="physio-patients-col physio-patients-col--portal">
+                                    <span class="physio-patients-status-badge physio-patients-status-badge--account-{{ $accountActive ? 'active' : 'disabled' }}" title="Portal status">
+                                        {{ $accountActive ? 'Active' : 'Disabled' }}
+                                    </span>
+                                </td>
+                                <td class="physio-patients-col physio-patients-col--case">
+                                    <span class="physio-patients-status-badge physio-patients-status-badge--case-{{ $hasOpenCase ? 'open' : 'closed' }}" title="Case status">
+                                        {{ $hasOpenCase ? 'Open' : 'Closed' }}
+                                    </span>
                                 </td>
                                 <td class="physio-patients-col physio-patients-col--actions">
                                     <a
@@ -381,7 +370,7 @@
                             </tr>
                         @empty
                             <tr class="physio-patients-empty-row">
-                                <td class="physio-patients-empty-cell" colspan="6">
+                                <td class="physio-patients-empty-cell" colspan="7">
                                     <div class="physio-patients-empty">
                                         <svg class="physio-patients-empty__icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
@@ -434,19 +423,19 @@
                             <span class="flex-shrink-0 w-10 h-10 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-sm font-semibold" aria-hidden="true">{{ $initialsM }}</span>
                             <div class="flex-1 min-w-0">
                                 <p class="text-sm font-medium text-gray-900 truncate">{{ $listNameM }}</p>
-                                <p class="text-xs text-gray-500 mt-0.5 truncate">{{ $patient->phone }}</p>
+                                <p class="text-xs text-gray-500 mt-0.5 truncate">@phoneDisplay($patient->phone)</p>
                             </div>
                             <div class="physio-patients-status-badges flex-shrink-0">
+                                <div class="physio-patients-status-item">
+                                    <span class="physio-patients-status-micro-label">Portal</span>
+                                    <span class="physio-patients-status-badge physio-patients-status-badge--account-{{ $accountActiveM ? 'active' : 'disabled' }}" title="Portal status">
+                                        {{ $accountActiveM ? 'Active' : 'Disabled' }}
+                                    </span>
+                                </div>
                                 <div class="physio-patients-status-item">
                                     <span class="physio-patients-status-micro-label">Case</span>
                                     <span class="physio-patients-status-badge physio-patients-status-badge--case-{{ $hasOpenCaseM ? 'open' : 'closed' }}" title="Case status">
                                         {{ $hasOpenCaseM ? 'Open' : 'Closed' }}
-                                    </span>
-                                </div>
-                                <div class="physio-patients-status-item">
-                                    <span class="physio-patients-status-micro-label">Account</span>
-                                    <span class="physio-patients-status-badge physio-patients-status-badge--account-{{ $accountActiveM ? 'active' : 'disabled' }}" title="Account status">
-                                        {{ $accountActiveM ? 'Active' : 'Disabled' }}
                                     </span>
                                 </div>
                             </div>

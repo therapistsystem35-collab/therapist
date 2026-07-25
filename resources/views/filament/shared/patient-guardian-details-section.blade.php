@@ -55,7 +55,7 @@
                         </div>
                         <p class="patient-guardian-details__sub">
                             @if ($guardianUser?->phone)
-                                <span>{{ $guardianUser->phone }}</span>
+                                <span>@phoneDisplay($guardianUser->phone)</span>
                             @endif
                             @if ($guardianUser?->email)
                                 @if ($guardianUser?->phone)

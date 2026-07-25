@@ -786,6 +786,38 @@ textarea.tm-input,
     gap: 0.55rem 0.65rem;
 }
 
+/* 12-hour time row: hour : minute AM/PM */
+.tm-time-row {
+    display: grid;
+    grid-template-columns: 3.25rem auto 3.25rem minmax(0, 1fr);
+    gap: 0.35rem;
+    align-items: center;
+}
+
+.tm-time-row__sep {
+    text-align: center;
+    color: #6b7280;
+    font-weight: 600;
+}
+
+.tm-time-row .tm-input {
+    text-align: center;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+}
+
+.tm-time-row .tm-type-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem;
+    margin: 0;
+}
+
+.tm-modal .tm-time-row .tm-type-grid .tm-choice-btn {
+    min-height: 40px;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.8125rem;
+}
+
 /* Four-option grids (e.g. appointment type) — always 2×2, never 3+1 */
 .tm-type-grid.tm-type-grid--quad {
     grid-template-columns: repeat(2, minmax(0, 1fr));

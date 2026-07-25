@@ -14,6 +14,7 @@ use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PersonNameRules;
@@ -493,8 +494,8 @@ class Profile extends Page
     private function profileValidationRules(int $targetUserId, bool $phoneRequired = true): array
     {
         $phoneRules = $phoneRequired
-            ? ['required', 'string', 'regex:/^\+961[0-9]{6,10}$/']
-            : ['nullable', 'string', 'regex:/^\+961[0-9]{6,10}$/'];
+            ? PhoneNumberRules::required()
+            : PhoneNumberRules::optional();
 
         return [
             'firstName' => PersonNameRules::required(),
@@ -518,7 +519,7 @@ class Profile extends Page
     private function profileValidationMessages(): array
     {
         return [
-            'phone.regex' => 'Phone must be a valid Lebanon number (e.g. +96170123456).',
+            'phone.regex' => PhoneNumberRules::invalidMessage(),
         ];
     }
 

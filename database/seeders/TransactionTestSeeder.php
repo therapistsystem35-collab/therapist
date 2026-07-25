@@ -10,13 +10,17 @@ use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
+use Database\Seeders\FullDemo\FullDemoScale;
 use Illuminate\Database\Seeder;
 
+/**
+ * Income statement demo data for physio@example.com — Jan 1 through Jul 25.
+ */
 class TransactionTestSeeder extends Seeder
 {
     public function run(): void
     {
-        (new TransactionCategorySeeder())->run();
+        (new TransactionCategorySeeder)->run();
 
         $therapistUser = User::query()->where('email', 'physio@example.com')->first();
 
@@ -26,9 +30,7 @@ class TransactionTestSeeder extends Seeder
             return;
         }
 
-        $therapist = $therapistUser->therapistProfile;
-
-        if ($therapist === null) {
+        if ($therapistUser->therapistProfile === null) {
             return;
         }
 
@@ -40,12 +42,12 @@ class TransactionTestSeeder extends Seeder
 
         Transaction::query()->where('therapist_id', $therapistUser->id)->delete();
 
-        $year = Carbon::now()->year;
+        $year = (int) Carbon::parse(FullDemoScale::DATE_START)->year;
 
-        /** @var array<int, array{income: list<array{0: string, 1: string, 2: float}>, expense: list<array{0: string, 1: string, 2: float}>}> $janToJun */
-        $janToJun = [
+        /** @var array<int, array{income: list<array{0: string, 1: string, 2: float}>, expense: list<array{0: string, 1: string, 2: float}>}> $byMonth */
+        $byMonth = [
             1 => [
-                'income'  => [
+                'income' => [
                     ['Session Fees', 'January sessions', 480.00],
                     ['Consultation', 'New patient consults', 120.00],
                 ],
@@ -55,7 +57,7 @@ class TransactionTestSeeder extends Seeder
                 ],
             ],
             2 => [
-                'income'  => [
+                'income' => [
                     ['Session Fees', 'February sessions', 520.00],
                     ['Other Income', 'Workshop fee', 90.00],
                 ],
@@ -65,7 +67,7 @@ class TransactionTestSeeder extends Seeder
                 ],
             ],
             3 => [
-                'income'  => [
+                'income' => [
                     ['Session Fees', 'March sessions', 610.00],
                     ['Consultation', 'March consults', 140.00],
                 ],
@@ -75,7 +77,7 @@ class TransactionTestSeeder extends Seeder
                 ],
             ],
             4 => [
-                'income'  => [
+                'income' => [
                     ['Session Fees', 'April sessions', 680.00],
                     ['Consultation', 'April consults', 95.00],
                 ],
@@ -86,20 +88,20 @@ class TransactionTestSeeder extends Seeder
                 ],
             ],
             5 => [
-                'income'  => [
+                'income' => [
                     ['Session Fees', 'May sessions', 500.00],
+                    ['Consultation', 'May consults', 110.00],
                 ],
                 'expense' => [
                     ['Rent', 'May rent', 200.00],
+                    ['Supplies', 'May clinic supplies', 40.00],
                 ],
             ],
             6 => [
-                'income'  => [
+                'income' => [
                     ['Session Fees', 'June sessions batch A', 750.00],
                     ['Session Fees', 'June sessions batch B', 350.00],
-                    ['Session Fees', 'Today session payment', 120.00],
-                    ['Session Fees', 'Last week group session', 280.00],
-                    ['Consultation', 'Initial consultation', 85.00],
+                    ['Consultation', 'June initial consultations', 160.00],
                 ],
                 'expense' => [
                     ['Rent', 'June rent', 300.00],
@@ -108,13 +110,38 @@ class TransactionTestSeeder extends Seeder
                     ['Supplies', 'Supplies restock', 75.00],
                 ],
             ],
+            7 => [
+                'income' => [
+                    ['Session Fees', 'July sessions early month', 420.00],
+                    ['Session Fees', 'July sessions mid month', 380.00],
+                    ['Session Fees', 'Today session payment', 120.00],
+                    ['Session Fees', 'Last week group session', 280.00],
+                    ['Consultation', 'Initial consultation', 85.00],
+                    ['Other Income', 'July workshop deposit', 75.00],
+                ],
+                'expense' => [
+                    ['Rent', 'July rent', 300.00],
+                    ['Electricity', 'July utilities', 58.00],
+                    ['Software & Subscriptions', 'July software', 45.00],
+                    ['Supplies', 'July supplies', 62.00],
+                ],
+            ],
         ];
 
-        foreach ($janToJun as $month => $profile) {
+        foreach ($byMonth as $month => $profile) {
             $monthStart = Carbon::create($year, $month, 1)->startOfMonth();
-            $dayOffset  = 0;
+            $monthCap = $month === 7
+                ? Carbon::parse(FullDemoScale::DATE_END)
+                : $monthStart->copy()->endOfMonth();
+
+            $dayOffset = 0;
 
             foreach ($profile['income'] as [$categoryName, $description, $amount]) {
+                $date = $monthStart->copy()->addDays(min($dayOffset, max(0, $monthStart->diffInDays($monthCap))));
+                if ($date->gt($monthCap)) {
+                    $date = $monthCap->copy();
+                }
+
                 $this->createTransaction(
                     therapistId: $therapistUser->id,
                     categories: $categories,
@@ -122,7 +149,7 @@ class TransactionTestSeeder extends Seeder
                     categoryName: $categoryName,
                     description: $description,
                     amount: $amount,
-                    date: $monthStart->copy()->addDays(min($dayOffset, 20)),
+                    date: $date,
                 );
                 $dayOffset += 4;
             }
@@ -130,6 +157,11 @@ class TransactionTestSeeder extends Seeder
             $dayOffset = 1;
 
             foreach ($profile['expense'] as [$categoryName, $description, $amount]) {
+                $date = $monthStart->copy()->addDays(min($dayOffset, max(0, $monthStart->diffInDays($monthCap))));
+                if ($date->gt($monthCap)) {
+                    $date = $monthCap->copy();
+                }
+
                 $this->createTransaction(
                     therapistId: $therapistUser->id,
                     categories: $categories,
@@ -137,41 +169,40 @@ class TransactionTestSeeder extends Seeder
                     categoryName: $categoryName,
                     description: $description,
                     amount: $amount,
-                    date: $monthStart->copy()->addDays(min($dayOffset, 24)),
+                    date: $date,
                 );
                 $dayOffset += 5;
             }
         }
 
-        // Pin a few June rows to the current week for Weekly chart demo
-        $now           = Carbon::now();
+        // Pin a few July rows to the current week for Weekly chart demo (when viewing in July 2026).
+        $now = Carbon::now();
         $thisWeekStart = $now->copy()->startOfWeek(Carbon::MONDAY);
 
-        if ((int) $now->month === 6) {
+        if ((int) $now->year === $year && (int) $now->month === 7) {
             $lastWeekStart = $now->copy()->subWeek()->startOfWeek(Carbon::MONDAY);
+            $cap = Carbon::parse(FullDemoScale::DATE_END);
 
-            Transaction::query()
-                ->where('therapist_id', $therapistUser->id)
-                ->where('description', 'Today session payment')
-                ->update(['transaction_date' => $now->toDateString()]);
+            $pin = static function (string $description, Carbon $date) use ($therapistUser, $cap): void {
+                $safe = $date->gt($cap) ? $cap->copy() : $date;
+                Transaction::query()
+                    ->where('therapist_id', $therapistUser->id)
+                    ->where('description', $description)
+                    ->update(['transaction_date' => $safe->toDateString()]);
+            };
 
-            Transaction::query()
-                ->where('therapist_id', $therapistUser->id)
-                ->where('description', 'Initial consultation')
-                ->update(['transaction_date' => $thisWeekStart->copy()->addDays(1)->toDateString()]);
-
-            Transaction::query()
-                ->where('therapist_id', $therapistUser->id)
-                ->where('description', 'Resistance bands')
-                ->update(['transaction_date' => $thisWeekStart->copy()->addDays(2)->toDateString()]);
-
-            Transaction::query()
-                ->where('therapist_id', $therapistUser->id)
-                ->where('description', 'Last week group session')
-                ->update(['transaction_date' => $lastWeekStart->copy()->addDays(2)->toDateString()]);
+            $pin('Today session payment', $now->copy());
+            $pin('Initial consultation', $thisWeekStart->copy()->addDays(1));
+            $pin('Resistance bands', Carbon::parse('2026-06-12'));
+            $pin('Last week group session', $lastWeekStart->copy()->addDays(2));
+            $pin('July sessions mid month', Carbon::parse('2026-07-14'));
         }
 
-        $this->command?->info('Seeded Jan–Jun income statement demo data for physio@example.com.');
+        $this->command?->info(sprintf(
+            'Seeded %s → %s income statement demo data for physio@example.com.',
+            FullDemoScale::DATE_START,
+            FullDemoScale::DATE_END,
+        ));
     }
 
     /**
@@ -226,12 +257,12 @@ class TransactionTestSeeder extends Seeder
         Carbon $date,
     ): void {
         Transaction::create([
-            'therapist_id'            => $therapistId,
+            'therapist_id' => $therapistId,
             'transaction_category_id' => $categories[$categoryName]->id,
-            'type'                    => $type->value,
-            'description'             => $description,
-            'amount'                  => number_format($amount, 2, '.', ''),
-            'transaction_date'        => $date->toDateString(),
+            'type' => $type->value,
+            'description' => $description,
+            'amount' => number_format($amount, 2, '.', ''),
+            'transaction_date' => $date->toDateString(),
         ]);
     }
 }

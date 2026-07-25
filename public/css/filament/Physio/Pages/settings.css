@@ -399,3 +399,99 @@
         gap: 0.5rem;
     }
 }
+
+.dev-empty {
+    font-size: 13px;
+    color: #6b7280;
+    margin: 0;
+}
+
+.dev-device-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.dev-device-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.dev-device-row:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.dev-device-row__main {
+    min-width: 0;
+    flex: 1;
+}
+
+.dev-device-row__label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #111827;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.dev-device-row__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.2rem;
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+.dev-device-row__action {
+    flex-shrink: 0;
+}
+
+.dev-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 99px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.dev-badge--current {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.dev-badge--active {
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.dark .dev-badge--active {
+    background: rgba(16, 185, 129, 0.12);
+    color: #34d399;
+}
+
+/* Widen the Currency/Storage/Devices row to three columns once there's room,
+   without touching the shared two-column default other tm-settings pages use. */
+@media (min-width: 1180px) {
+    .tm-settings-profile-pair {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .dev-device-row {
+        flex-direction: column;
+    }
+}

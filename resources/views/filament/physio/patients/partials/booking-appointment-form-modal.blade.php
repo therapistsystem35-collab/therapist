@@ -61,17 +61,61 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="booking-time" class="tm-label">
+                        <span class="tm-label">
                             Time <span class="tm-required">*</span>
-                        </label>
-                        <input
-                            id="booking-time"
-                            type="time"
-                            wire:model.blur="bookingTime"
-                            step="900"
-                            required
-                            class="tm-input @error('bookingTime') is-invalid @enderror"
-                        >
+                        </span>
+                        <div class="tm-time-row">
+                            <input
+                                id="booking-time-hour"
+                                type="text"
+                                inputmode="numeric"
+                                maxlength="2"
+                                placeholder="9"
+                                wire:model.blur="bookingTimeHour"
+                                required
+                                pattern="[0-9]{1,2}"
+                                aria-label="Hour"
+                                class="tm-input @error('bookingTimeHour') is-invalid @enderror @error('bookingTime') is-invalid @enderror"
+                            >
+                            <span class="tm-time-row__sep" aria-hidden="true">:</span>
+                            <input
+                                id="booking-time-minute"
+                                type="text"
+                                inputmode="numeric"
+                                maxlength="2"
+                                placeholder="00"
+                                wire:model.blur="bookingTimeMinute"
+                                required
+                                pattern="[0-9]{1,2}"
+                                aria-label="Minute"
+                                class="tm-input @error('bookingTimeMinute') is-invalid @enderror @error('bookingTime') is-invalid @enderror"
+                            >
+                            <div
+                                class="tm-type-grid"
+                                role="group"
+                                aria-label="AM or PM"
+                            >
+                                <button
+                                    type="button"
+                                    class="tm-choice-btn {{ $bookingTimePeriod === 'AM' ? 'is-selected' : '' }}"
+                                    wire:click="setBookingTimePeriod('AM')"
+                                >AM</button>
+                                <button
+                                    type="button"
+                                    class="tm-choice-btn {{ $bookingTimePeriod === 'PM' ? 'is-selected' : '' }}"
+                                    wire:click="setBookingTimePeriod('PM')"
+                                >PM</button>
+                            </div>
+                        </div>
+                        @error('bookingTimeHour')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                        @error('bookingTimeMinute')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                        @error('bookingTimePeriod')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
                         @error('bookingTime')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror

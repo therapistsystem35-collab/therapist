@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Patients\Support;
+
+use Closure;
+
+/**
+ * Shared phone validation for every panel form.
+ *
+ * Lebanon (+961): exactly 8 subscriber digits.
+ * All other countries: generic E.164 only (no per-country length tables).
+ */
+final class PhoneNumberRules
+{
+    public const string E164_PATTERN = '/^\+[1-9]\d{6,14}$/';
+
+    public const string LEBANON_DIAL = '961';
+
+    public const int LEBANON_LOCAL_LENGTH = 8;
+
+    public const int E164_MAX_DIGITS = 15;
+
+    public static function isValid(?string $phone): bool
+    {
+        $trimmed = trim((string) ($phone ?? ''));
+
+        if ($trimmed === '' || preg_match(self::E164_PATTERN, $trimmed) !== 1) {
+            return false;
+        }
+
+        if (! self::isLebanonE164($trimmed)) {
+            return true;
+        }
+
+        return strlen(self::localDigitsAfterDial($trimmed, self::LEBANON_DIAL)) === self::LEBANON_LOCAL_LENGTH;
+    }
+
+    public static function isLebanonE164(string $phone): bool
+    {
+        $trimmed = trim($phone);
+
+        return str_starts_with($trimmed, '+'.self::LEBANON_DIAL)
+            && ctype_digit(substr($trimmed, 1));
+    }
+
+    /**
+     * Laravel attribute rule — no-ops on blank so `nullable` / `required` stay authoritative.
+     */
+    public static function validationRule(): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail): void {
+            if ($value === null) {
+                return;
+            }
+
+            if (! is_string($value)) {
+                $fail(self::invalidMessage());
+
+                return;
+            }
+
+            $trimmed = trim($value);
+
+            if ($trimmed === '') {
+                return;
+            }
+
+            if (self::isValid($trimmed)) {
+                return;
+            }
+
+            if (self::isLebanonE164($trimmed) || str_starts_with($trimmed, '+'.self::LEBANON_DIAL)) {
+                $fail(self::lebanonMessage());
+
+                return;
+            }
+
+            $fail(self::invalidMessage());
+        };
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    public static function required(): array
+    {
+        return ['required', 'string', self::validationRule()];
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    public static function optional(): array
+    {
+        return ['nullable', 'string', self::validationRule()];
+    }
+
+    public static function invalidMessage(): string
+    {
+        return 'Phone must start with + followed by digits (e.g. +96171110001).';
+    }
+
+    public static function lebanonMessage(): string
+    {
+        return 'Lebanese phone numbers must have exactly 8 digits after +961.';
+    }
+
+    private static function localDigitsAfterDial(string $e164, string $dial): string
+    {
+        $digits = substr($e164, 1);
+
+        if (! str_starts_with($digits, $dial)) {
+            return '';
+        }
+
+        return substr($digits, strlen($dial));
+    }
+}

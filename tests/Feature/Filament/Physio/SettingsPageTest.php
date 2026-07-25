@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Core\Auth\Models\DeviceFingerprint;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Settings;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 function physioSettingsTherapist(): User
@@ -163,4 +166,147 @@ it('persists currency and lbp rate to therapist profile', function (): void {
 
     expect($profile->currency)->toBe('LBP')
         ->and($profile->lbp_rate)->toBe(89500.0);
+});
+
+it('shows a revoke control for a non-current device but not for the current one, even without a matching sessions row', function (): void {
+    $user = physioSettingsTherapist();
+    $this->actingAs($user);
+
+    $currentSessionId = Session::getId();
+
+    // "This device" — session_id matches the live request's own session id.
+    DeviceFingerprint::create([
+        'user_id' => $user->id,
+        'fingerprint_hash' => hash('sha256', 'this-device'),
+        'browser_name' => 'Chrome',
+        'os_name' => 'Windows',
+        'ip_address' => '185.14.22.42',
+        'session_id' => $currentSessionId,
+        'last_seen_at' => now(),
+    ]);
+
+    // The other, genuinely-live device. Deliberately no matching "sessions"
+    // table row — this is exactly the shadow-index staleness scenario
+    // (SESSION_DRIVER=redis populates that table via a side listener, not
+    // as the source of truth) that previously hid a working Revoke button
+    // for a real, live, non-current device.
+    $otherSessionId = Str::random(40);
+    seedLiveSessionStore($otherSessionId);
+
+    DeviceFingerprint::create([
+        'user_id' => $user->id,
+        'fingerprint_hash' => hash('sha256', 'other-device'),
+        'browser_name' => 'Firefox',
+        'os_name' => 'Windows',
+        'ip_address' => '91.108.4.10',
+        'session_id' => $otherSessionId,
+        'last_seen_at' => now()->subMinutes(5),
+    ]);
+
+    $html = Livewire::test(Settings::class)->assertSuccessful()->html();
+
+    expect($html)->toContain('This device')
+        ->and(substr_count($html, 'x-on:click="requestDeviceRevoke('))->toBe(1);
+});
+
+it('shows an Active badge for a live non-current device, not for the current device', function (): void {
+    $user = physioSettingsTherapist();
+    $this->actingAs($user);
+
+    DeviceFingerprint::create([
+        'user_id' => $user->id,
+        'fingerprint_hash' => hash('sha256', 'this-device'),
+        'browser_name' => 'Chrome',
+        'os_name' => 'Windows',
+        'ip_address' => '185.14.22.42',
+        'session_id' => Session::getId(),
+        'last_seen_at' => now(),
+    ]);
+
+    DeviceFingerprint::create([
+        'user_id' => $user->id,
+        'fingerprint_hash' => hash('sha256', 'other-live'),
+        'browser_name' => 'Firefox',
+        'os_name' => 'Windows',
+        'ip_address' => '91.108.4.10',
+        'session_id' => $otherSessionId = Str::random(40),
+        'last_seen_at' => now()->subMinutes(5),
+    ]);
+    seedLiveSessionStore($otherSessionId);
+
+    $html = Livewire::test(Settings::class)->assertSuccessful()->html();
+
+    expect($html)->toContain('This device')
+        ->and($html)->toContain('dev-badge--active')
+        ->and(substr_count($html, '>Active</span>'))->toBe(1)
+        // Current row must not also show Active — "This device" is enough.
+        ->and($html)->not->toMatch('/This device<\/span>\s*<span class="dev-badge dev-badge--active">/')
+        // Live rows hide Last seen entirely (mutually exclusive with Active / This device).
+        ->and($html)->not->toContain('Last seen');
+});
+
+it('never shows an Active badge or revoke control for a logged-out device', function (): void {
+    $user = physioSettingsTherapist();
+    $this->actingAs($user);
+
+    DeviceFingerprint::create([
+        'user_id' => $user->id,
+        'fingerprint_hash' => hash('sha256', 'this-device'),
+        'browser_name' => 'Chrome',
+        'os_name' => 'Windows',
+        'ip_address' => '185.14.22.42',
+        'session_id' => Session::getId(),
+        'last_seen_at' => now(),
+    ]);
+
+    DeviceFingerprint::create([
+        'user_id' => $user->id,
+        'fingerprint_hash' => hash('sha256', 'stale-device'),
+        'browser_name' => 'Safari',
+        'os_name' => 'MacOS',
+        'ip_address' => '9.9.9.9',
+        'session_id' => null,
+        'last_seen_at' => now()->subDays(3),
+    ]);
+
+    $html = Livewire::test(Settings::class)->assertSuccessful()->html();
+
+    expect(substr_count($html, 'x-on:click="requestDeviceRevoke('))->toBe(0)
+        ->and($html)->not->toContain('dev-badge--active')
+        ->and(substr_count($html, 'Last seen'))->toBe(1)
+        ->and($html)->toContain('This device');
+});
+
+it('clears an expired session fingerprint on read and shows Last seen instead of Active', function (): void {
+    $user = physioSettingsTherapist();
+    $this->actingAs($user);
+
+    DeviceFingerprint::create([
+        'user_id' => $user->id,
+        'fingerprint_hash' => hash('sha256', 'this-device'),
+        'browser_name' => 'Chrome',
+        'os_name' => 'Windows',
+        'ip_address' => '185.14.22.42',
+        'session_id' => Session::getId(),
+        'last_seen_at' => now(),
+    ]);
+
+    // session_id set but never written to the session store — models Redis TTL expiry.
+    $expired = DeviceFingerprint::create([
+        'user_id' => $user->id,
+        'fingerprint_hash' => hash('sha256', 'expired-other'),
+        'browser_name' => 'Firefox',
+        'os_name' => 'Windows',
+        'ip_address' => '91.108.4.10',
+        'session_id' => Str::random(40),
+        'last_seen_at' => now()->subHours(2),
+    ]);
+
+    $html = Livewire::test(Settings::class)->assertSuccessful()->html();
+
+    expect($expired->fresh()->session_id)->toBeNull()
+        ->and($html)->not->toContain('dev-badge--active')
+        ->and(substr_count($html, 'x-on:click="requestDeviceRevoke('))->toBe(0)
+        ->and(substr_count($html, 'Last seen'))->toBe(1)
+        ->and($html)->toContain('This device');
 });

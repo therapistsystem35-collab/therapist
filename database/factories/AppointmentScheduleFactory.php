@@ -28,7 +28,7 @@ class AppointmentScheduleFactory extends Factory
             'patient_id' => Patient::factory(),
             'guest_patient_name' => null,
             'injury_id' => null,
-            'date' => fake()->dateTimeBetween('2026-01-01', '2026-07-18')->format('Y-m-d'),
+            'date' => fake()->dateTimeBetween('2026-01-01', '2026-07-25')->format('Y-m-d'),
             'time' => fake()->randomElement(['09:00:00', '10:00:00', '11:00:00', '14:00:00', '15:30:00']),
             'duration' => fake()->randomElement([30, 45, 60]),
             'type' => fake()->randomElement(AppointmentType::cases())->value,
