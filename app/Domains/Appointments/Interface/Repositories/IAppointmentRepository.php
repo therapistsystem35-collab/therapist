@@ -91,4 +91,11 @@ interface IAppointmentRepository
         string  $end,
         ?string $status = null,
     ): int;
+
+    /**
+     * Non-cancelled, non-missed appointments in the current Sun–Sat week
+     * (30s cached under `therapist:{id}:appt_this_week_count`). Bust via
+     * Appointments page invalidateCache on writes.
+     */
+    public function countThisWeekCached(int $therapistUserId): int;
 }

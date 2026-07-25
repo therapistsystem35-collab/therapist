@@ -19,9 +19,9 @@ interface IAnalyticsRepository
     /**
      * @return array{
      *     sessions_completed: int,
-     *     total_patients: int,
      *     new_patients: int,
-     *     noshow_rate: float,
+     *     active_patients: int,
+     *     sessions_in_period: int,
      * }
      */
     public function getStatCards(int $therapistId, Carbon $from, Carbon $to): array;
@@ -29,9 +29,9 @@ interface IAnalyticsRepository
     /**
      * @return array{
      *     sessions_completed: int,
-     *     total_patients: int,
      *     new_patients: int,
-     *     noshow_rate: float,
+     *     active_patients: int,
+     *     sessions_in_period: int,
      * }
      */
     public function getPreviousPeriodStats(int $therapistId, Carbon $prevFrom, Carbon $prevTo): array;

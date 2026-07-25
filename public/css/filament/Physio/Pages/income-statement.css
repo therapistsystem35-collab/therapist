@@ -935,8 +935,34 @@
 .is-categories-table__action-btns {
     justify-content: flex-end;
 }
-.is-categories-pagination {
-    margin-top: 4px;
+.is-categories-table__toggle-row td {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    border-bottom: none;
+}
+.is-categories-table__show-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #1a7abf;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+}
+.is-categories-table__show-all:hover {
+    color: #155a8a;
+    text-decoration: underline;
+}
+.dark .is-categories-table__show-all {
+    color: #5ba4e0;
+}
+.dark .is-categories-table__show-all:hover {
+    color: #93c5fd;
 }
 .is-category-type-pill {
     display: inline-flex;

@@ -104,7 +104,11 @@ it('renders all nine analytics widgets without locked states on the basic plan',
         ->and($html)->toContain('Busiest days of the week')
         ->and($html)->toContain('Cases opened vs closed')
         ->and($html)->toContain('Inactive patients')
-        ->and($html)->toContain('Sessions completed');
+        ->and($html)->toContain('Sessions completed')
+        ->and($html)->toContain('Active patients')
+        ->and($html)->toContain('Sessions this month')
+        ->and($html)->not->toContain('Total patients')
+        ->and($html)->not->toContain('No-show rate');
 });
 
 it('populates all nine analytics properties for Basic therapists and warms newly available metric caches', function (): void {

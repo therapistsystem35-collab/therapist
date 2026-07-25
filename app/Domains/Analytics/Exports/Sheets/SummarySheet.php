@@ -45,9 +45,9 @@ final class SummarySheet extends AbstractAnalyticsSheet
     {
         return [
             ['Sessions completed', $this->statCards['sessions_completed'] ?? 0],
-            ['Total patients', $this->statCards['total_patients'] ?? 0],
+            ['Active patients', $this->statCards['active_patients'] ?? 0],
             ['New patients', $this->statCards['new_patients'] ?? 0],
-            ['No-show rate', $this->statCards['noshow_rate_display'] ?? '0%'],
+            ['Sessions in period', $this->statCards['sessions_in_period'] ?? $this->statCards['sessions_this_week'] ?? 0],
         ];
     }
 

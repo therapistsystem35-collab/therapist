@@ -9,6 +9,7 @@ use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
@@ -115,10 +116,29 @@ interface IPatientRepository
 
     /**
      * Count of patients with at least one open case (`active` or `on_hold`)
-     * owned by the given therapist user. Powers physio Open Cases stat cards
-     * (Redis-cached, 60s TTL).
+     * owned by the given therapist user. Powers physio Open Cases / Active
+     * patients stat cards (Redis-cached, 60s TTL).
      */
     public function countOpenCasesForTherapist(int $therapistUserId): int;
+
+    /**
+     * Count of patients who had at least one open case as of `$asOf`
+     * (injury_date ≤ asOf and end_date null or > asOf). Used for
+     * period-over-period Active patients trends — not cached (point-in-time
+     * historical; callers are analytics reads).
+     */
+    public function countOpenCasesForTherapistAsOf(int $therapistUserId, CarbonInterface $asOf): int;
+
+    /**
+     * Count of patients whose open-case window overlaps [$from, $to]
+     * (injury_date ≤ to AND end_date null or ≥ from). Powers Analytics
+     * Active patients when the period filter changes.
+     */
+    public function countPatientsWithOpenCaseDuring(
+        int $therapistUserId,
+        CarbonInterface $from,
+        CarbonInterface $to,
+    ): int;
 
     /**
      * Count of patients with no open cases (all closed and/or zero cases).

@@ -43,9 +43,10 @@ class IncomeStatement extends Page
 
     private const PER_PAGE = 20;
 
-    private const CATEGORY_PER_PAGE = 10;
-
     private const CATEGORY_NAME_DISPLAY_LIMIT = 40;
+
+    /** How many locked/system categories to show before the "Show all" toggle. */
+    private const LOCKED_CATEGORY_PREVIEW_COUNT = 4;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-chart-bar';
 
@@ -122,8 +123,6 @@ class IncomeStatement extends Page
 
     /** @var list<array{id: int, name: string, isSystem: bool, transactionCount: int}> */
     public array $categoryRows = [];
-
-    public int $categoryCurrentPage = 1;
 
     /** Encoded cursor for transaction table pagination (not URL-tracked). */
     public ?string $cursor = null;
@@ -406,8 +405,7 @@ class IncomeStatement extends Page
 
     public function setCategoryFilterType(string $type): void
     {
-        $this->categoryFilterType  = $type;
-        $this->categoryCurrentPage = 1;
+        $this->categoryFilterType = $type;
         $this->loadCategoryTable();
     }
 
@@ -425,37 +423,6 @@ class IncomeStatement extends Page
             $therapistId,
             TransactionType::from($this->categoryFilterType),
         );
-
-        $this->syncCategoryPage();
-    }
-
-    public function nextCategoryPage(string $_cursor = ''): void
-    {
-        $maxPage = max(1, (int) ceil(count($this->categoryRows) / self::CATEGORY_PER_PAGE));
-
-        if ($this->categoryCurrentPage < $maxPage) {
-            $this->categoryCurrentPage++;
-        }
-    }
-
-    public function prevCategoryPage(string $_cursor = ''): void
-    {
-        if ($this->categoryCurrentPage > 1) {
-            $this->categoryCurrentPage--;
-        }
-    }
-
-    /** @return list<array{id: int, name: string, isSystem: bool, transactionCount: int}> */
-    public function getPaginatedCategoryRowsProperty(): array
-    {
-        $offset = ($this->categoryCurrentPage - 1) * self::CATEGORY_PER_PAGE;
-
-        return array_slice($this->categoryRows, $offset, self::CATEGORY_PER_PAGE);
-    }
-
-    public function getCategoryCountProperty(): int
-    {
-        return count($this->categoryRows);
     }
 
     public static function categoryNameDisplayLimit(): int
@@ -463,13 +430,9 @@ class IncomeStatement extends Page
         return self::CATEGORY_NAME_DISPLAY_LIMIT;
     }
 
-    private function syncCategoryPage(): void
+    public static function lockedCategoryPreviewCount(): int
     {
-        $maxPage = max(1, (int) ceil(count($this->categoryRows) / self::CATEGORY_PER_PAGE));
-
-        if ($this->categoryCurrentPage > $maxPage) {
-            $this->categoryCurrentPage = $maxPage;
-        }
+        return self::LOCKED_CATEGORY_PREVIEW_COUNT;
     }
 
     public function resetCategoryFormForAdd(): void

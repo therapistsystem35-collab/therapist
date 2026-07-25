@@ -19,6 +19,7 @@ use App\Domains\Users\Models\User;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -381,6 +382,54 @@ class PatientRepository implements IPatientRepository
                 Patient::query()->where('therapist_id', $therapistUserId),
             )->count(),
         );
+    }
+
+    public function countOpenCasesForTherapistAsOf(int $therapistUserId, CarbonInterface $asOf): int
+    {
+        $asOfDate = $asOf->toDateString();
+        $asOfEnd = Carbon::parse($asOf->toDateTimeString())->endOfDay();
+
+        return Patient::query()
+            ->where('therapist_id', $therapistUserId)
+            ->where('created_at', '<=', $asOfEnd)
+            ->whereHas(
+                'injuries',
+                static function (Builder $injuryQuery) use ($asOfDate): void {
+                    $injuryQuery
+                        ->whereDate('injury_date', '<=', $asOfDate)
+                        ->where(static function (Builder $openOnDate) use ($asOfDate): void {
+                            $openOnDate
+                                ->whereNull('end_date')
+                                ->orWhereDate('end_date', '>', $asOfDate);
+                        });
+                },
+            )
+            ->count();
+    }
+
+    public function countPatientsWithOpenCaseDuring(
+        int $therapistUserId,
+        CarbonInterface $from,
+        CarbonInterface $to,
+    ): int {
+        $fromDate = $from->toDateString();
+        $toDate = $to->toDateString();
+
+        return Patient::query()
+            ->where('therapist_id', $therapistUserId)
+            ->whereHas(
+                'injuries',
+                static function (Builder $injuryQuery) use ($fromDate, $toDate): void {
+                    $injuryQuery
+                        ->whereDate('injury_date', '<=', $toDate)
+                        ->where(static function (Builder $stillOpenOrClosedAfterStart) use ($fromDate): void {
+                            $stillOpenOrClosedAfterStart
+                                ->whereNull('end_date')
+                                ->orWhereDate('end_date', '>=', $fromDate);
+                        });
+                },
+            )
+            ->count();
     }
 
     public function countClosedCasesForTherapist(int $therapistUserId): int

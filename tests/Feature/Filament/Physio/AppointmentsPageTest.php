@@ -992,6 +992,7 @@ it('invalidates the stat-card cache after a successful save', function (): void 
     cache()->put("therapist:{$therapist->user_id}:appt_today_count",  999, 60);
     cache()->put("therapist:{$therapist->user_id}:appt_remaining_week",  999, 60);
     cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
+    cache()->put(\App\Domains\Appointments\Repositories\AppointmentRepository::thisWeekCountKey((int) $therapist->user_id), 999, 60);
 
     $this->mock(
         CreateAppointmentAction::class,
@@ -1012,6 +1013,7 @@ it('invalidates the stat-card cache after a successful save', function (): void 
     expect((int) cache()->get("therapist:{$therapist->user_id}:appt_today_count"))->toBe(0);
     expect((int) cache()->get("therapist:{$therapist->user_id}:appt_remaining_week"))->toBe(0);
     expect((int) cache()->get("therapist:{$therapist->user_id}:appt_missed_week"))->toBe(0);
+    expect(cache()->has(\App\Domains\Appointments\Repositories\AppointmentRepository::thisWeekCountKey((int) $therapist->user_id)))->toBeFalse();
 });
 
 it('populates every stat-card cache key after the first render', function (): void {

@@ -9,10 +9,12 @@ use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class AppointmentRepository implements IAppointmentRepository
 {
+    public const THIS_WEEK_COUNT_TTL_SECONDS = 30;
     /**
      * Lightweight payload for the month-view calendar dots.
      * Returns one row per (date, status) pair with an aggregate count —
@@ -257,5 +259,30 @@ class AppointmentRepository implements IAppointmentRepository
             ->whereBetween('date', [$start, $end])
             ->when($status !== null, fn ($q) => $q->where('status', $status))
             ->count();
+    }
+
+    /**
+     * Cache key for the Analytics / dashboard "Sessions this week" card.
+     * Distinct from `appt_remaining_week` (today→Saturday, Scheduled only).
+     */
+    public static function thisWeekCountKey(int $therapistUserId): string
+    {
+        return "therapist:{$therapistUserId}:appt_this_week_count";
+    }
+
+    /**
+     * Non-cancelled, non-missed appointments in the current Sun–Sat week.
+     * Cached 30s; busted via Appointments::invalidateCache() on writes.
+     */
+    public function countThisWeekCached(int $therapistUserId): int
+    {
+        $weekStart = Carbon::now()->startOfWeek(Carbon::SUNDAY)->format('Y-m-d');
+        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
+
+        return (int) Cache::remember(
+            self::thisWeekCountKey($therapistUserId),
+            self::THIS_WEEK_COUNT_TTL_SECONDS,
+            fn (): int => $this->countForWeek($therapistUserId, $weekStart, $weekEnd),
+        );
     }
 }

@@ -6,8 +6,10 @@ namespace App\Domains\Analytics\Repositories;
 
 use App\Domains\Analytics\Interface\Repositories\IAnalyticsRepository;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Carbon\Carbon;
@@ -83,22 +85,30 @@ class AnalyticsRepository implements IAnalyticsRepository
                     ->whereBetween('date', [$fromDate, $toDate])
                     ->count();
 
-                $totalPatients = Patient::query()
-                    ->where('therapist_id', $therapistId)
-                    ->count();
-
                 $newPatients = Patient::query()
                     ->where('therapist_id', $therapistId)
                     ->whereBetween('created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
                     ->count();
 
-                $noshowRate = $this->calculateNoshowRate($therapistId, $fromDate, $toDate);
+                // Patients whose case window overlaps the selected period.
+                $activePatients = app(IPatientRepository::class)->countPatientsWithOpenCaseDuring(
+                    $therapistId,
+                    $from,
+                    $to,
+                );
+
+                // Non-cancelled / non-missed appointments in the selected range.
+                $sessionsInPeriod = app(IAppointmentRepository::class)->countForWeek(
+                    $therapistId,
+                    $fromDate,
+                    $toDate,
+                );
 
                 return [
                     'sessions_completed' => $sessionsCompleted,
-                    'total_patients' => $totalPatients,
                     'new_patients' => $newPatients,
-                    'noshow_rate' => $noshowRate,
+                    'active_patients' => $activePatients,
+                    'sessions_in_period' => $sessionsInPeriod,
                 ];
             },
         );
@@ -686,25 +696,5 @@ class AnalyticsRepository implements IAnalyticsRepository
             ...$series,
         ];
     }
-
-    private function calculateNoshowRate(int $therapistId, string $fromDate, string $toDate): float
-    {
-        $missed = AppointmentSchedule::query()
-            ->where('therapist_id', $therapistId)
-            ->whereBetween('date', [$fromDate, $toDate])
-            ->where('status', AppointmentStatus::Missed->value)
-            ->count();
-
-        $denominator = AppointmentSchedule::query()
-            ->where('therapist_id', $therapistId)
-            ->whereBetween('date', [$fromDate, $toDate])
-            ->where('status', '!=', AppointmentStatus::Cancelled->value)
-            ->count();
-
-        if ($denominator === 0) {
-            return 0.0;
-        }
-
-        return round(($missed / $denominator) * 100, 1);
-    }
 }
+

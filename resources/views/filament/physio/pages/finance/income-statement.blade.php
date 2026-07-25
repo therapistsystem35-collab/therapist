@@ -47,6 +47,7 @@
             transactionDeleteSubmitting: false,
             categoryFormSubmitting: false,
             categoryDeleteSubmitting: false,
+            showAllLockedCategories: { income: false, expense: false },
 
             editingIdLocal: null,
             editDraft: {

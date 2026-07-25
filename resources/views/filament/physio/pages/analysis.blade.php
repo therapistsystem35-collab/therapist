@@ -135,10 +135,10 @@
                         <x-ui.icon name="users" class="analytics-stat-icon__svg" aria-hidden="true" />
                     </div>
                     <div>
-                        <p class="analytics-stat-label">Total patients</p>
-                        <p class="analytics-stat-value">{{ $statCards['total_patients'] ?? 0 }}</p>
-                        <p class="analytics-stat-trend {{ ($statCards['total_patients_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
-                            {{ $statCards['total_patients_trend'] ?? '0' }}
+                        <p class="analytics-stat-label">Active patients</p>
+                        <p class="analytics-stat-value">{{ $statCards['active_patients'] ?? 0 }}</p>
+                        <p class="analytics-stat-trend {{ ($statCards['active_patients_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
+                            {{ $statCards['active_patients_trend'] ?? '0' }}
                         </p>
                     </div>
                 </div>
@@ -155,14 +155,22 @@
                     </div>
                 </div>
                 <div class="analytics-card analytics-stat-card">
-                    <div class="analytics-stat-icon analytics-stat-icon--noshow">
-                        <x-ui.icon name="user-x" class="analytics-stat-icon__svg" aria-hidden="true" />
+                    <div class="analytics-stat-icon analytics-stat-icon--sessions-week">
+                        <x-ui.icon name="calendar-days" class="analytics-stat-icon__svg" aria-hidden="true" />
                     </div>
                     <div>
-                        <p class="analytics-stat-label">No-show rate</p>
-                        <p class="analytics-stat-value">{{ $statCards['noshow_rate_display'] ?? '0.0%' }}</p>
-                        <p class="analytics-stat-trend {{ ($statCards['noshow_rate_trend_up'] ?? false) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
-                            {{ $statCards['noshow_rate_trend'] ?? '0%' }}
+                        @php
+                            $sessionsPeriodLabel = match (true) {
+                                filled($dateFrom) && filled($dateTo) => 'Sessions in period',
+                                $period === 'weekly' => 'Sessions this week',
+                                $period === 'yearly' => 'Sessions this year',
+                                default => 'Sessions this month',
+                            };
+                        @endphp
+                        <p class="analytics-stat-label">{{ $sessionsPeriodLabel }}</p>
+                        <p class="analytics-stat-value">{{ $statCards['sessions_in_period'] ?? $statCards['sessions_this_week'] ?? 0 }}</p>
+                        <p class="analytics-stat-trend {{ ($statCards['sessions_in_period_trend_up'] ?? $statCards['sessions_this_week_trend_up'] ?? true) ? 'analytics-stat-trend--up' : 'analytics-stat-trend--down' }}">
+                            {{ $statCards['sessions_in_period_trend'] ?? $statCards['sessions_this_week_trend'] ?? '0' }}
                         </p>
                     </div>
                 </div>
@@ -277,10 +285,17 @@
                 @if ($canPeakHours)
                     @if ($peakHours['has_data'] ?? false)
                         <div
-                            style="position:relative;height:220px;"
+                            class="analytics-peak-chart-wrap"
                             wire:key="chart-peak-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($peakHours)) }}"
                         >
                             <canvas id="chart-peak-hours" wire:ignore></canvas>
+                            {{-- HTML overlay: canvas fillText inherits Chart.js ctx transforms and can paint flipped glyphs --}}
+                            <span
+                                id="analytics-peak-label"
+                                class="analytics-peak-label"
+                                hidden
+                                aria-hidden="true"
+                            >Peak</span>
                         </div>
                     @else
                         @include('filament.physio.pages.partials.analytics-chart-empty', ['height' => 220, 'icon' => 'clock-off'])
@@ -348,26 +363,27 @@
                 <span class="analytics-eyebrow">Clinical insights</span>
                 <h2 class="analytics-chart-title">Case completion rate</h2>
                 @if ($canCaseCompletionRate)
-                    <p class="analytics-case-completion-value">{{ $caseCompletionRate['closed_this_period'] ?? 0 }}</p>
-                    <p class="analytics-case-completion-sub">
-                        @if (($caseCompletionRate['closed_this_period'] ?? 0) === 0)
-                            0 cases closed
-                        @else
-                            cases closed
+                    @if (filled($caseCompletionRate['period_range'] ?? null))
+                        <p class="analytics-case-completion-period">{{ $caseCompletionRate['period_range'] }}</p>
+                    @endif
+                    <p class="analytics-case-completion-rate-value">{{ number_format((float) ($caseCompletionRate['rate'] ?? 0), 1) }}%</p>
+                    <p class="analytics-case-completion-rate-caption">Completion rate</p>
+                    <p class="analytics-case-completion-counts">
+                        {{ $caseCompletionRate['closed_this_period'] ?? 0 }} of {{ $caseCompletionRate['caseload_in_period'] ?? 0 }} cases closed
+                    </p>
+                    <p class="analytics-case-completion-active">
+                        {{ $caseCompletionRate['total_active'] ?? 0 }} currently active
+                    </p>
+                    <span
+                        class="analytics-case-completion-trend-chip {{ ($caseCompletionRate['trend_positive'] ?? false) ? 'analytics-case-completion-trend-chip--up' : (($caseCompletionRate['trend_negative'] ?? false) ? 'analytics-case-completion-trend-chip--down' : 'analytics-case-completion-trend-chip--neutral') }}"
+                    >
+                        @if ($caseCompletionRate['trend_positive'] ?? false)
+                            <x-ui.icon name="trending-up" class="analytics-case-completion-trend-chip__icon" aria-hidden="true" />
+                        @elseif ($caseCompletionRate['trend_negative'] ?? false)
+                            <x-ui.icon name="trending-down" class="analytics-case-completion-trend-chip__icon" aria-hidden="true" />
                         @endif
-                        @if (filled($caseCompletionRate['period_range'] ?? null))
-                            ({{ $caseCompletionRate['period_range'] }})
-                        @endif
-                    </p>
-                    <div class="analytics-case-completion-divider"></div>
-                    <p class="analytics-case-completion-context">
-                        out of {{ $caseCompletionRate['caseload_in_period'] ?? 0 }} cases in period
-                        <span class="analytics-case-completion-context-meta">({{ $caseCompletionRate['total_active'] ?? 0 }} currently active)</span>
-                    </p>
-                    <p class="analytics-case-completion-rate">{{ number_format((float) ($caseCompletionRate['rate'] ?? 0), 1) }}% completion rate</p>
-                    <p class="analytics-case-completion-trend {{ ($caseCompletionRate['trend_positive'] ?? false) ? 'analytics-case-completion-trend--up' : (($caseCompletionRate['trend_negative'] ?? false) ? 'analytics-case-completion-trend--down' : 'analytics-case-completion-trend--neutral') }}">
-                        {{ $caseCompletionRate['trend_label'] ?? '0' }}
-                    </p>
+                        <span>{{ $caseCompletionRate['trend_display'] ?? (($caseCompletionRate['trend_label'] ?? '0').' vs previous period') }}</span>
+                    </span>
                 @else
                     @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 180])
                 @endif
@@ -528,6 +544,32 @@
             var xAxisNoGrid = { grid: axisGrid, border: { display: false } };
             var basePlugins = { legend: { display: false }, title: { display: false } };
 
+            function hidePeakLabel() {
+                var label = document.getElementById('analytics-peak-label');
+                if (label) {
+                    label.hidden = true;
+                    label.style.left = '';
+                    label.style.top = '';
+                }
+            }
+
+            function positionPeakLabel(chart, bar) {
+                var label = document.getElementById('analytics-peak-label');
+                var canvas = chart.canvas;
+                if (!label || !canvas || !bar) {
+                    hidePeakLabel();
+                    return;
+                }
+
+                // Position with left/top only — never scale/rotate (avoids canvas ctx flip inheritance).
+                label.hidden = false;
+                label.style.transform = 'none';
+                var width = label.offsetWidth;
+                var height = label.offsetHeight;
+                label.style.left = Math.round(canvas.offsetLeft + bar.x - (width / 2)) + 'px';
+                label.style.top = Math.round(canvas.offsetTop + bar.y - 8 - height) + 'px';
+            }
+
             var peakHoursLabelPlugin = {
                 id: 'peakHoursLabel',
                 afterDatasetsDraw: function (chart) {
@@ -536,19 +578,15 @@
                     }
                     var peakIndex = chart.options.plugins.peakHoursLabel.peakIndex;
                     if (peakIndex < 0) {
+                        hidePeakLabel();
                         return;
                     }
                     var bar = chart.getDatasetMeta(0).data[peakIndex];
                     if (!bar) {
+                        hidePeakLabel();
                         return;
                     }
-                    var ctx = chart.ctx;
-                    ctx.save();
-                    ctx.textAlign = 'center';
-                    ctx.fillStyle = '#f59e0b';
-                    ctx.font = '600 11px Inter, system-ui, sans-serif';
-                    ctx.fillText('Peak', bar.x, bar.y - 8);
-                    ctx.restore();
+                    positionPeakLabel(chart, bar);
                 },
             };
 
@@ -590,6 +628,9 @@
                 }
                 chartInstances[key].destroy();
                 delete chartInstances[key];
+                if (key === 'peak') {
+                    hidePeakLabel();
+                }
             }
 
             function destroyCharts() {
@@ -773,6 +814,7 @@
                             options: {
                                 responsive: true,
                                 maintainAspectRatio: false,
+                                layout: { padding: { top: 18 } },
                                 plugins: {
                                     legend: basePlugins.legend,
                                     title: basePlugins.title,

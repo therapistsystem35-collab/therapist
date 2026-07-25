@@ -782,6 +782,100 @@ it('categories section is present and Quick Entry has no inline category add', f
         ->assertDontSeeHtml('manage-categories-modal', false);
 });
 
+it('collapses locked categories beyond the preview count behind a Show all toggle', function (): void {
+    $user = incomeStatementUser('manage-collapse@example.com');
+    $this->actingAs($user);
+
+    $previewCount = IncomeStatement::lockedCategoryPreviewCount();
+    $systemCount  = TransactionCategory::query()
+        ->whereNull('therapist_id')
+        ->where('type', 'expense')
+        ->count();
+    $overflowCount = max(0, $systemCount - $previewCount);
+
+    expect($overflowCount)->toBeGreaterThan(0);
+
+    $overflowNames = TransactionCategory::query()
+        ->whereNull('therapist_id')
+        ->where('type', 'expense')
+        ->orderBy('name')
+        ->skip($previewCount)
+        ->take($overflowCount)
+        ->pluck('name');
+
+    $component = Livewire::test(IncomeStatement::class)
+        ->call('setCategoryFilterType', 'expense');
+
+    $html = $component->html();
+
+    expect($html)
+        ->toContain('Show all ('.$overflowCount.' more)')
+        ->toContain('Show less')
+        ->toContain('showAllLockedCategories.expense')
+        ->toContain('is-categories-table__row--locked-overflow');
+
+    foreach ($overflowNames as $name) {
+        $component->assertSee((string) $name);
+    }
+});
+
+it('keeps custom categories visible and outside the locked-category collapse', function (): void {
+    $user    = incomeStatementUser('manage-custom-visible@example.com');
+    $profile = $user->therapistProfile;
+    $this->actingAs($user);
+
+    $custom = TransactionCategory::create([
+        'therapist_id' => $profile->user_id,
+        'type'         => 'expense',
+        'name'         => 'Always Visible Custom Fee',
+    ]);
+
+    $html = Livewire::test(IncomeStatement::class)
+        ->call('setCategoryFilterType', 'expense')
+        ->html();
+
+    expect($html)->toContain('Always Visible Custom Fee');
+
+    // Custom row must not carry the overflow x-show / locked-overflow class.
+    expect(preg_match(
+        '/wire:key="is-category-row-'.$custom->id.'"[^>]*class="[^"]*locked-overflow/',
+        $html,
+    ))->toBe(0);
+
+    expect(preg_match(
+        '/wire:key="is-category-row-'.$custom->id.'"[^>]*x-show=/',
+        $html,
+    ))->toBe(0);
+
+    $rows = Livewire::test(IncomeStatement::class)
+        ->call('setCategoryFilterType', 'expense')
+        ->get('categoryRows');
+
+    expect($rows[0]['name'])->toBe('Always Visible Custom Fee')
+        ->and($rows[0]['isSystem'])->toBeFalse();
+});
+
+it('uses independent Show all keys per Income and Expense tab', function (): void {
+    $user = incomeStatementUser('manage-toggle-keys@example.com');
+    $this->actingAs($user);
+
+    $incomeHtml = Livewire::test(IncomeStatement::class)
+        ->call('setCategoryFilterType', 'income')
+        ->html();
+
+    $expenseHtml = Livewire::test(IncomeStatement::class)
+        ->call('setCategoryFilterType', 'expense')
+        ->html();
+
+    expect($incomeHtml)
+        ->toContain('showAllLockedCategories.income')
+        ->not->toContain('showAllLockedCategories.expense');
+
+    expect($expenseHtml)
+        ->toContain('showAllLockedCategories.expense')
+        ->not->toContain('showAllLockedCategories.income');
+});
+
 // ── Display currency toggle ─────────────────────────────────────────────────────
 
 it('mount initializes display currency from therapist profile', function (): void {

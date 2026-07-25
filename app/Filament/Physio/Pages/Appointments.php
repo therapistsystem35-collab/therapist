@@ -28,6 +28,7 @@ use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -1537,6 +1538,7 @@ class Appointments extends Page
         cache()->forget("therapist:{$tid}:appt_today_count");
         cache()->forget("therapist:{$tid}:appt_remaining_week");
         cache()->forget("therapist:{$tid}:appt_missed_week");
+        cache()->forget(AppointmentRepository::thisWeekCountKey($tid));
 
         // Legacy keys from the previous "this-week" tile design — forget
         // them too so a deploy mid-window can't strand a stale row in

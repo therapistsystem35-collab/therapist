@@ -36,13 +36,17 @@ class TransactionCategoryService implements ITransactionCategoryService
         $counts = $this->categoryRepository->transactionCountsForCategories($customIds);
 
         return $categories
+            ->sortBy([
+                fn (TransactionCategory $c): int => $c->therapist_id === null ? 1 : 0,
+                fn (TransactionCategory $c): string => mb_strtolower($c->name),
+            ])
+            ->values()
             ->map(fn (TransactionCategory $c): array => [
                 'id'               => (int) $c->id,
                 'name'             => $c->name,
                 'isSystem'         => $c->therapist_id === null,
                 'transactionCount' => $counts[$c->id] ?? 0,
             ])
-            ->values()
             ->all();
     }
 

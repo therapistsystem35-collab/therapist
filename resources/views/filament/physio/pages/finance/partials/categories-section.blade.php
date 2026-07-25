@@ -1,14 +1,17 @@
 @php
-    use Illuminate\Support\Str;
-
     $nameDisplayLimit = \App\Filament\Physio\Pages\Finance\IncomeStatement::categoryNameDisplayLimit();
-    $paginatedRows    = $this->paginatedCategoryRows;
-    $categoryTotal    = $this->categoryCount;
-    $categoryPerPage  = 10;
-    $categoryMaxPage  = max(1, (int) ceil($categoryTotal / $categoryPerPage));
+    $previewCount     = \App\Filament\Physio\Pages\Finance\IncomeStatement::lockedCategoryPreviewCount();
+    $rows             = collect($this->categoryRows);
+    $customRows       = $rows->where('isSystem', false)->values();
+    $systemRows       = $rows->where('isSystem', true)->values();
+    $systemPreview    = $systemRows->take($previewCount);
+    $systemOverflow   = $systemRows->slice($previewCount)->values();
+    $overflowCount    = $systemOverflow->count();
+    $hasRows          = $rows->isNotEmpty();
+    $lockedShowKey    = "showAllLockedCategories.{$categoryFilterType}";
 @endphp
 
-<div class="is-card is-categories-card" wire:key="is-categories-{{ $categoryFilterType }}-{{ $categoryCurrentPage }}">
+<div class="is-card is-categories-card" wire:key="is-categories-{{ $categoryFilterType }}">
     <div class="is-categories-card__header">
         <div>
             <h2 class="is-card-title">Categories</h2>
@@ -41,7 +44,7 @@
         </div>
     </div>
 
-    <div class="is-table-scroll" wire:loading.class="opacity-60" wire:target="setCategoryFilterType, saveCategoryForm, deleteCustomCategory, nextCategoryPage, prevCategoryPage">
+    <div class="is-table-scroll" wire:loading.class="opacity-60" wire:target="setCategoryFilterType, saveCategoryForm, deleteCustomCategory">
         <table class="is-table is-categories-table">
             <thead>
                 <tr>
@@ -53,86 +56,64 @@
                 </tr>
             </thead>
             <tbody>
-                @forelse ($paginatedRows as $category)
-                    @php
-                        $fullName     = (string) ($category['name'] ?? '');
-                        $displayName  = Str::limit($fullName, $nameDisplayLimit);
-                        $isTruncated  = $displayName !== $fullName;
-                    @endphp
-                    <tr wire:key="is-category-row-{{ $category['id'] }}">
-                        <td class="is-categories-table__name" data-label="Name" @if ($isTruncated) title="{{ $fullName }}" @endif>
-                            {{ $displayName }}
-                        </td>
-                        <td data-label="Type">
-                            <span class="is-category-type-pill is-category-type-pill--{{ $categoryFilterType }}">
-                                {{ ucfirst($categoryFilterType) }}
-                            </span>
-                        </td>
-                        <td data-label="Source">
-                            @if ($category['isSystem'])
-                                <span class="is-category-source-pill is-category-source-pill--system">System</span>
-                            @else
-                                <span class="is-category-source-pill is-category-source-pill--custom">Custom</span>
-                            @endif
-                        </td>
-                        <td class="is-categories-table__num" data-label="Transactions">{{ number_format((int) ($category['transactionCount'] ?? 0)) }}</td>
-                        <td class="is-categories-table__actions" data-label="Actions">
-                            @if ($category['isSystem'])
-                                <span class="is-categories-table__locked">Locked</span>
-                            @else
-                                <div class="is-table-actions is-categories-table__action-btns">
-                                    <button
-                                        type="button"
-                                        class="pcd-icon-btn pcd-icon-btn--edit"
-                                        title="Edit"
-                                        x-on:click="openEditCategoryModal({{ $category['id'] }})"
-                                        aria-label="Edit category"
-                                    >
-                                        <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="pcd-icon-btn pcd-icon-btn--danger"
-                                        @if (($category['transactionCount'] ?? 0) > 0)
-                                            disabled
-                                            title="Cannot delete — this category has transactions."
-                                        @else
-                                            title="Delete"
-                                            x-on:click="openCategoryDeleteModal({{ $category['id'] }}, @js($fullName))"
-                                        @endif
-                                        aria-label="Delete category"
-                                    >
-                                        <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
-                                    </button>
-                                </div>
-                            @endif
+                @foreach ($customRows as $category)
+                    @include('filament.physio.pages.finance.partials.category-table-row', [
+                        'category'           => $category,
+                        'categoryFilterType' => $categoryFilterType,
+                        'nameDisplayLimit'   => $nameDisplayLimit,
+                        'isOverflowLocked'   => false,
+                        'lockedShowKey'      => $lockedShowKey,
+                    ])
+                @endforeach
+
+                @foreach ($systemPreview as $category)
+                    @include('filament.physio.pages.finance.partials.category-table-row', [
+                        'category'           => $category,
+                        'categoryFilterType' => $categoryFilterType,
+                        'nameDisplayLimit'   => $nameDisplayLimit,
+                        'isOverflowLocked'   => false,
+                        'lockedShowKey'      => $lockedShowKey,
+                    ])
+                @endforeach
+
+                @foreach ($systemOverflow as $category)
+                    @include('filament.physio.pages.finance.partials.category-table-row', [
+                        'category'           => $category,
+                        'categoryFilterType' => $categoryFilterType,
+                        'nameDisplayLimit'   => $nameDisplayLimit,
+                        'isOverflowLocked'   => true,
+                        'lockedShowKey'      => $lockedShowKey,
+                    ])
+                @endforeach
+
+                @if ($overflowCount > 0)
+                    <tr class="is-categories-table__toggle-row" wire:key="is-categories-locked-toggle-{{ $categoryFilterType }}">
+                        <td colspan="5">
+                            <button
+                                type="button"
+                                class="is-categories-table__show-all"
+                                x-on:click="{{ $lockedShowKey }} = ! {{ $lockedShowKey }}"
+                                x-bind:aria-expanded="{{ $lockedShowKey }} ? 'true' : 'false'"
+                            >
+                                <span x-show="! {{ $lockedShowKey }}">
+                                    Show all ({{ $overflowCount }} more)
+                                </span>
+                                <span x-show="{{ $lockedShowKey }}" x-cloak>
+                                    Show less
+                                </span>
+                            </button>
                         </td>
                     </tr>
-                @empty
+                @endif
+
+                @unless ($hasRows)
                     <tr>
                         <td colspan="5" class="is-categories-table__empty">
                             No categories found for this type.
                         </td>
                     </tr>
-                @endforelse
+                @endunless
             </tbody>
         </table>
     </div>
-
-    @if ($categoryTotal > $categoryPerPage)
-        <div class="is-pagination-wrap is-categories-pagination">
-            <x-ui.pagination-footer
-                :total="$categoryTotal"
-                :per-page="$categoryPerPage"
-                :current-page="$categoryCurrentPage"
-                :has-more="$categoryCurrentPage < $categoryMaxPage"
-                :has-prev="$categoryCurrentPage > 1"
-                next-cursor=""
-                prev-cursor=""
-                on-next="nextCategoryPage"
-                on-prev="prevCategoryPage"
-                label="categories"
-            />
-        </div>
-    @endif
 </div>
