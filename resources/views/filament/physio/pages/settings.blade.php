@@ -413,37 +413,25 @@
                 <article class="tm-settings-card tm-settings-card--compact">
                     <header class="tm-settings-card__head">
                         <h2 class="tm-settings-card__title">Devices</h2>
+                        @if(count($devices) > 0)
+                            <p class="tm-settings-card__subtitle">
+                                {{ count($devices) }} active {{ count($devices) === 1 ? 'device' : 'devices' }}
+                            </p>
+                        @endif
                     </header>
                     <div class="tm-settings-card__body">
                         @if(empty($devices))
-                            <p class="dev-empty">No device activity recorded yet.</p>
+                            <p class="dev-empty">No active devices.</p>
                         @else
                             <ul class="dev-device-list">
                                 @foreach($devices as $device)
                                     <li class="dev-device-row">
                                         <div class="dev-device-row__main">
                                             <div class="dev-device-row__label">
-                                                {{ $device->browserName ?? 'Unknown browser' }} on {{ $device->osName ?? 'Unknown OS' }}
+                                                {{ $device->label() }}
                                                 @if($device->isCurrent)
-                                                    {{-- Current row: "This device" alone — Active would be redundant. --}}
                                                     <span class="dev-badge dev-badge--current">This device</span>
-                                                @elseif($device->isActive)
-                                                    <span class="dev-badge dev-badge--active">Active</span>
                                                 @endif
-                                            </div>
-                                            <div class="dev-device-row__meta">
-                                                @if($device->ipAddressMasked)
-                                                    <span>{{ $device->ipAddressMasked }}</span>
-                                                @endif
-                                                @unless($device->isActive)
-                                                    <span>
-                                                        @if($device->lastSeenAt)
-                                                            Last seen {{ $device->lastSeenAt->diffForHumans() }}
-                                                        @else
-                                                            Last seen unknown
-                                                        @endif
-                                                    </span>
-                                                @endunless
                                             </div>
                                         </div>
                                         @if($device->isRevocable)

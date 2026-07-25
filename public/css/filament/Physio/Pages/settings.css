@@ -444,15 +444,6 @@
     gap: 0.4rem;
 }
 
-.dev-device-row__meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-top: 0.2rem;
-    font-size: 0.75rem;
-    color: #6b7280;
-}
-
 .dev-device-row__action {
     flex-shrink: 0;
 }
@@ -470,16 +461,6 @@
 .dev-badge--current {
     background: #eff6ff;
     color: #1d4ed8;
-}
-
-.dev-badge--active {
-    background: #ecfdf5;
-    color: #047857;
-}
-
-.dark .dev-badge--active {
-    background: rgba(16, 185, 129, 0.12);
-    color: #34d399;
 }
 
 /* Widen the Currency/Storage/Devices row to three columns once there's room,

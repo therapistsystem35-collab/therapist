@@ -17,13 +17,17 @@ class DeviceDetectionService
 
     /**
      * Build a fingerprint hash from request device signals.
+     *
+     * Uses full User-Agent + timezone only. Screen resolution is intentionally
+     * excluded — docking / display scaling mint duplicate rows with identical
+     * UI labels. UA version bumps still create a new row (accepted tradeoff so
+     * distinct concurrent machines are not collapsed into one fingerprint).
      */
     public static function getFingerprint(Request $request): string
     {
         return hash('sha256',
             $request->userAgent().'|'.
-            $request->input('timezone', 'unknown').'|'.
-            $request->input('screen_resolution', 'unknown')
+            $request->input('timezone', 'unknown')
         );
     }
 

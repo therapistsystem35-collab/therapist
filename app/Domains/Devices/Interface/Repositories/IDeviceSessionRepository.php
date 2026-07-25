@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 interface IDeviceSessionRepository
 {
     /**
-     * All device fingerprints for the user, newest last_seen_at first.
+     * Live device fingerprints for the user (session_id not null), newest first.
      *
      * @return Collection<int, DeviceFingerprint>
      */

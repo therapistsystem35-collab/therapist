@@ -672,6 +672,15 @@ textarea.tm-input,
     color: #3e6ab3;
 }
 
+.tm-settings-card__subtitle {
+    margin: 0.35rem 0 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #6b7280;
+}
+
 .tm-settings-card__body {
     display: flex;
     flex-direction: column;

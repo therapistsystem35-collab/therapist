@@ -11,17 +11,17 @@ use Illuminate\Support\Collection;
 final class DeviceSessionRepository implements IDeviceSessionRepository
 {
     /**
-     * Note: revocability is decided from device_fingerprints.session_id alone
-     * (see DeviceSessionService), not by joining the sessions table here. Under
-     * SESSION_DRIVER=redis that table is a best-effort shadow index populated
-     * by a side listener on the Login event, not the authoritative session
-     * store — treating it as a gate hid the Revoke button for genuinely live
-     * devices whenever that shadow row was missing or stale.
+     * Only live sessions. Revocability is decided from device_fingerprints.session_id
+     * alone (see DeviceSessionService), not by joining the sessions table. Under
+     * SESSION_DRIVER=redis that table is a best-effort shadow index — treating it
+     * as a gate hid the Revoke button for genuinely live devices whenever that
+     * shadow row was missing or stale.
      */
     public function activeDevicesForUser(int $userId): Collection
     {
         return DeviceFingerprint::query()
             ->forUser($userId)
+            ->whereNotNull('session_id')
             ->orderByDesc('last_seen_at')
             ->get();
     }

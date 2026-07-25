@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-it('builds a 64-character sha256 device fingerprint hash', function (): void {
+it('builds a 64-character sha256 device fingerprint hash from UA and timezone only', function (): void {
     $request = Request::create('/login', 'POST', [
         'timezone' => 'Asia/Beirut',
         'screen_resolution' => '1920x1080',
@@ -22,7 +22,8 @@ it('builds a 64-character sha256 device fingerprint hash', function (): void {
     expect($fingerprint)
         ->toHaveLength(64)
         ->toMatch('/^[a-f0-9]{64}$/')
-        ->toBe(hash('sha256', 'Mozilla/5.0 Test Browser|Asia/Beirut|1920x1080'));
+        ->toBe(hash('sha256', 'Mozilla/5.0 Test Browser|Asia/Beirut'))
+        ->not->toBe(hash('sha256', 'Mozilla/5.0 Test Browser|Asia/Beirut|1920x1080'));
 });
 
 it('uses unknown defaults when device signals are missing', function (): void {
@@ -32,7 +33,72 @@ it('uses unknown defaults when device signals are missing', function (): void {
 
     $fingerprint = DeviceDetectionService::getFingerprint($request);
 
-    expect($fingerprint)->toBe(hash('sha256', '|unknown|unknown'));
+    expect($fingerprint)->toBe(hash('sha256', '|unknown'));
+});
+
+it('reuses one fingerprint row when only screen resolution changes across logins', function (): void {
+    $user = User::factory()->therapist()->create();
+    $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/150.0.0.0 Safari/537.36';
+    $timezone = 'Asia/Beirut';
+
+    $first = Request::create('/login', 'POST', [
+        'timezone' => $timezone,
+        'screen_resolution' => '1920x1080',
+    ], [], [], ['HTTP_USER_AGENT' => $ua]);
+    $first->setLaravelSession(app('session.store'));
+
+    expect(DeviceDetectionService::handle($user, $first))->toBeNull();
+
+    $secondStore = app('session.store');
+    $secondStore->setId(Str::random(40));
+    $second = Request::create('/login', 'POST', [
+        'timezone' => $timezone,
+        'screen_resolution' => '1536x864',
+    ], [], [], ['HTTP_USER_AGENT' => $ua]);
+    $second->setLaravelSession($secondStore);
+
+    expect(DeviceDetectionService::handle($user, $second))->toBeNull()
+        ->and(
+            DeviceFingerprint::query()
+                ->where('user_id', $user->id)
+                ->count()
+        )->toBe(1)
+        ->and(DeviceDetectionService::getFingerprint($first))
+        ->toBe(DeviceDetectionService::getFingerprint($second));
+});
+
+it('mints a new fingerprint row when only the UA version substring changes', function (): void {
+    $user = User::factory()->therapist()->create();
+    $timezone = 'Asia/Beirut';
+
+    $first = Request::create('/login', 'POST', [
+        'timezone' => $timezone,
+        'screen_resolution' => '1920x1080',
+    ], [], [], [
+        'HTTP_USER_AGENT' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/150.0.0.0 Safari/537.36',
+    ]);
+    $first->setLaravelSession(app('session.store'));
+
+    expect(DeviceDetectionService::handle($user, $first))->toBeNull();
+
+    $secondStore = app('session.store');
+    $secondStore->setId(Str::random(40));
+    $second = Request::create('/login', 'POST', [
+        'timezone' => $timezone,
+        'screen_resolution' => '1920x1080',
+    ], [], [], [
+        'HTTP_USER_AGENT' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/151.0.0.0 Safari/537.36',
+    ]);
+    $second->setLaravelSession($secondStore);
+
+    expect(DeviceDetectionService::handle($user, $second))->toBeNull()
+        ->and(
+            DeviceFingerprint::query()
+                ->where('user_id', $user->id)
+                ->count()
+        )->toBe(2)
+        ->and(DeviceDetectionService::getFingerprint($first))
+        ->not->toBe(DeviceDetectionService::getFingerprint($second));
 });
 
 it('blocks a brand-new device when three fingerprints already have live session_ids, even with no sessions shadow rows', function (): void {

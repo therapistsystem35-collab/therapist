@@ -7,7 +7,7 @@ use App\Domains\Devices\Interface\Services\IDeviceSessionService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Str;
 
-it('marks a live non-current device revocable even when the sessions shadow table has no matching row', function (): void {
+it('lists only live devices and marks non-current ones revocable without a sessions shadow row', function (): void {
     $user = User::factory()->therapist()->create();
     $currentSessionId = Str::random(40);
     $otherSessionId = Str::random(40);
@@ -41,18 +41,27 @@ it('marks a live non-current device revocable even when the sessions shadow tabl
     $currentDto = collect($devices)->firstWhere('id', $current->id);
     $otherDto = collect($devices)->firstWhere('id', $other->id);
 
-    expect($currentDto->isCurrent)->toBeTrue()
-        ->and($currentDto->isActive)->toBeTrue()
+    expect($devices)->toHaveCount(2)
+        ->and($currentDto->isCurrent)->toBeTrue()
         ->and($currentDto->isRevocable)->toBeFalse()
         ->and($otherDto->isCurrent)->toBeFalse()
-        ->and($otherDto->isActive)->toBeTrue()
         ->and($otherDto->isRevocable)->toBeTrue();
 });
 
-it('clears a fingerprint whose session store payload is gone and marks it inactive on list', function (): void {
+it('clears an expired store session and omits that fingerprint from the live list', function (): void {
     $user = User::factory()->therapist()->create();
     $currentSessionId = Str::random(40);
     $expiredSessionId = Str::random(40);
+
+    DeviceFingerprint::create([
+        'user_id' => $user->id,
+        'fingerprint_hash' => hash('sha256', 'current-device'),
+        'browser_name' => 'Chrome',
+        'os_name' => 'Windows',
+        'ip_address' => '1.1.1.1',
+        'session_id' => $currentSessionId,
+        'last_seen_at' => now(),
+    ]);
 
     $expired = DeviceFingerprint::create([
         'user_id' => $user->id,
@@ -65,15 +74,25 @@ it('clears a fingerprint whose session store payload is gone and marks it inacti
     ]);
 
     $devices = app(IDeviceSessionService::class)->listForUser((int) $user->id, $currentSessionId);
-    $dto = collect($devices)->firstWhere('id', $expired->id);
 
     expect($expired->fresh()->session_id)->toBeNull()
-        ->and($dto->isActive)->toBeFalse()
-        ->and($dto->isRevocable)->toBeFalse();
+        ->and(collect($devices)->firstWhere('id', $expired->id))->toBeNull()
+        ->and($devices)->toHaveCount(1);
 });
 
-it('does not mark an already-logged-out device (null session_id) as revocable', function (): void {
+it('omits already-logged-out fingerprints from the list entirely', function (): void {
     $user = User::factory()->therapist()->create();
+    $currentSessionId = Str::random(40);
+
+    $live = DeviceFingerprint::create([
+        'user_id' => $user->id,
+        'fingerprint_hash' => hash('sha256', 'live-device'),
+        'browser_name' => 'Chrome',
+        'os_name' => 'Windows',
+        'ip_address' => '1.1.1.1',
+        'session_id' => $currentSessionId,
+        'last_seen_at' => now(),
+    ]);
 
     $loggedOut = DeviceFingerprint::create([
         'user_id' => $user->id,
@@ -85,11 +104,9 @@ it('does not mark an already-logged-out device (null session_id) as revocable', 
         'last_seen_at' => now()->subDays(3),
     ]);
 
-    $devices = app(IDeviceSessionService::class)->listForUser((int) $user->id, Str::random(40));
+    $devices = app(IDeviceSessionService::class)->listForUser((int) $user->id, $currentSessionId);
 
-    $dto = collect($devices)->firstWhere('id', $loggedOut->id);
-
-    expect($dto->isCurrent)->toBeFalse()
-        ->and($dto->isActive)->toBeFalse()
-        ->and($dto->isRevocable)->toBeFalse();
+    expect($devices)->toHaveCount(1)
+        ->and(collect($devices)->firstWhere('id', $live->id))->not->toBeNull()
+        ->and(collect($devices)->firstWhere('id', $loggedOut->id))->toBeNull();
 });

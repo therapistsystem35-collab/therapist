@@ -206,46 +206,17 @@ it('shows a revoke control for a non-current device but not for the current one,
     $html = Livewire::test(Settings::class)->assertSuccessful()->html();
 
     expect($html)->toContain('This device')
+        ->and($html)->toContain('2 active devices')
+        ->and($html)->toContain('Chrome on Windows')
+        ->and($html)->toContain('Firefox on Windows')
+        ->and($html)->not->toContain('Last seen')
+        ->and($html)->not->toContain('185.xx.xx.42')
+        ->and($html)->not->toContain('91.xx.xx.10')
+        ->and($html)->not->toContain('dev-badge--active')
         ->and(substr_count($html, 'x-on:click="requestDeviceRevoke('))->toBe(1);
 });
 
-it('shows an Active badge for a live non-current device, not for the current device', function (): void {
-    $user = physioSettingsTherapist();
-    $this->actingAs($user);
-
-    DeviceFingerprint::create([
-        'user_id' => $user->id,
-        'fingerprint_hash' => hash('sha256', 'this-device'),
-        'browser_name' => 'Chrome',
-        'os_name' => 'Windows',
-        'ip_address' => '185.14.22.42',
-        'session_id' => Session::getId(),
-        'last_seen_at' => now(),
-    ]);
-
-    DeviceFingerprint::create([
-        'user_id' => $user->id,
-        'fingerprint_hash' => hash('sha256', 'other-live'),
-        'browser_name' => 'Firefox',
-        'os_name' => 'Windows',
-        'ip_address' => '91.108.4.10',
-        'session_id' => $otherSessionId = Str::random(40),
-        'last_seen_at' => now()->subMinutes(5),
-    ]);
-    seedLiveSessionStore($otherSessionId);
-
-    $html = Livewire::test(Settings::class)->assertSuccessful()->html();
-
-    expect($html)->toContain('This device')
-        ->and($html)->toContain('dev-badge--active')
-        ->and(substr_count($html, '>Active</span>'))->toBe(1)
-        // Current row must not also show Active — "This device" is enough.
-        ->and($html)->not->toMatch('/This device<\/span>\s*<span class="dev-badge dev-badge--active">/')
-        // Live rows hide Last seen entirely (mutually exclusive with Active / This device).
-        ->and($html)->not->toContain('Last seen');
-});
-
-it('never shows an Active badge or revoke control for a logged-out device', function (): void {
+it('omits logged-out devices from the Devices card entirely', function (): void {
     $user = physioSettingsTherapist();
     $this->actingAs($user);
 
@@ -271,13 +242,16 @@ it('never shows an Active badge or revoke control for a logged-out device', func
 
     $html = Livewire::test(Settings::class)->assertSuccessful()->html();
 
-    expect(substr_count($html, 'x-on:click="requestDeviceRevoke('))->toBe(0)
+    expect($html)->toContain('This device')
+        ->and($html)->toContain('1 active device')
+        ->and($html)->toContain('Chrome on Windows')
+        ->and($html)->not->toContain('Safari on MacOS')
+        ->and($html)->not->toContain('Last seen')
         ->and($html)->not->toContain('dev-badge--active')
-        ->and(substr_count($html, 'Last seen'))->toBe(1)
-        ->and($html)->toContain('This device');
+        ->and(substr_count($html, 'x-on:click="requestDeviceRevoke('))->toBe(0);
 });
 
-it('clears an expired session fingerprint on read and shows Last seen instead of Active', function (): void {
+it('clears an expired session fingerprint on read and omits it from the Devices card', function (): void {
     $user = physioSettingsTherapist();
     $this->actingAs($user);
 
@@ -305,8 +279,10 @@ it('clears an expired session fingerprint on read and shows Last seen instead of
     $html = Livewire::test(Settings::class)->assertSuccessful()->html();
 
     expect($expired->fresh()->session_id)->toBeNull()
+        ->and($html)->toContain('This device')
+        ->and($html)->toContain('1 active device')
+        ->and($html)->not->toContain('Firefox on Windows')
+        ->and($html)->not->toContain('Last seen')
         ->and($html)->not->toContain('dev-badge--active')
-        ->and(substr_count($html, 'x-on:click="requestDeviceRevoke('))->toBe(0)
-        ->and(substr_count($html, 'Last seen'))->toBe(1)
-        ->and($html)->toContain('This device');
+        ->and(substr_count($html, 'x-on:click="requestDeviceRevoke('))->toBe(0);
 });
