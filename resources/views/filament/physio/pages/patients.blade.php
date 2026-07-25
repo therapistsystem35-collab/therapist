@@ -29,21 +29,28 @@
                 const checked = (id) => document.getElementById(id)?.checked ?? false;
 
                 const phoneValue = (id) => {
+                    // Combine country dial + local via Alpine state (not only the
+                    // hidden input — Livewire morph can wipe input.value).
+                    if (typeof window.theralinkReadPhoneE164 === 'function') {
+                        return window.theralinkReadPhoneE164(id);
+                    }
+
                     const input = document.getElementById(id);
 
                     if (!input) {
                         return '';
                     }
 
-                    // Hidden E.164 value from the phone country input (Alpine syncs value).
-                    const clean = String(input.value || '').replace(/\s/g, '');
+                    const clean = String(
+                        input.dataset?.lebanonPhoneE164 || input.value || '',
+                    ).replace(/[\s\-()]/g, '');
                     const digits = clean.replace(/\D/g, '');
 
                     if (digits.length < 7) {
                         return '';
                     }
 
-                    return clean;
+                    return clean.charAt(0) === '+' ? clean : `+${digits}`;
                 };
 
                 return {

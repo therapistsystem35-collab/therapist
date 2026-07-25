@@ -6,11 +6,14 @@ use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PhoneCountryHelper;
 use Illuminate\Support\Facades\Blade;
 
-it('builds flagcdn.com urls for iso2 codes', function (): void {
-    expect(PhoneCountryHelper::flagImageUrl('LB'))
-        ->toBe('https://flagcdn.com/24x18/lb.png')
-        ->and(PhoneCountryHelper::flagImageUrl('US'))
-        ->toBe('https://flagcdn.com/24x18/us.png');
+it('exports theralinkReadPhoneE164 that prefers alpine e164 over a wiped hidden input', function (): void {
+    $js = (string) file_get_contents(public_path('js/shared/flag-searchable-select.js'));
+
+    expect($js)->toContain('function readPhoneE164')
+        ->and($js)->toContain('window.theralinkReadPhoneE164 = readPhoneE164')
+        ->and($js)->toContain("Alpine.\$data(root)")
+        ->and($js)->toContain('livewire:morph.updated')
+        ->and($js)->toContain("digits.charAt(0) === '0'");
 });
 
 it('includes flagcdn.com flag urls in phone and nationality options', function (): void {

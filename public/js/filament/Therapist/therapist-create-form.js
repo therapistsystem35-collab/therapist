@@ -13,8 +13,21 @@
             return '';
         }
 
-        // Hidden E.164 from <x-phone-country-input> (Alpine syncs value).
-        return String(input.value || '').replace(/\s/g, '');
+        if (typeof window.theralinkReadPhoneE164 === 'function') {
+            return window.theralinkReadPhoneE164(input);
+        }
+
+        // Fallback: hidden E.164 from <x-phone-country-input>.
+        const clean = String(
+            input.dataset?.lebanonPhoneE164 || input.value || '',
+        ).replace(/[\s\-()]/g, '');
+        const digits = clean.replace(/\D/g, '');
+
+        if (digits.length < 7) {
+            return '';
+        }
+
+        return clean.charAt(0) === '+' ? clean : `+${digits}`;
     }
 
     window.therapistCreateFormValidator = function (plansPayload) {

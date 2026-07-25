@@ -94,6 +94,62 @@
         };
     }
 
+    /**
+     * Read a complete E.164 phone from <x-phone-country-input>.
+     *
+     * Prefer Alpine component state (dial + local) over the hidden input value:
+     * Livewire morph can recreate the hidden input empty while Alpine `local`
+     * still holds the digits the user typed.
+     *
+     * @param {HTMLElement|string|null} inputOrId Hidden input, its id, or null
+     * @returns {string} E.164 string or '' when incomplete
+     */
+    function readPhoneE164(inputOrId) {
+        var input = typeof inputOrId === 'string'
+            ? document.getElementById(inputOrId)
+            : inputOrId;
+
+        if (!input) {
+            return '';
+        }
+
+        var root = input.closest('.phone-country-input');
+        var raw = '';
+
+        if (root && window.Alpine && typeof window.Alpine.$data === 'function') {
+            try {
+                var data = window.Alpine.$data(root);
+
+                if (data && typeof data.sync === 'function') {
+                    data.sync(true);
+                }
+
+                if (data && typeof data.e164 === 'string' && data.e164) {
+                    raw = data.e164;
+                }
+            } catch (error) {
+                // Fall through to DOM / dataset.
+            }
+        }
+
+        if (!raw) {
+            raw = String(
+                (input.dataset && input.dataset.lebanonPhoneE164)
+                    || input.value
+                    || '',
+            );
+        }
+
+        var clean = String(raw).replace(/[\s\-()]/g, '');
+        var digits = clean.replace(/\D/g, '');
+
+        if (digits.length < 7) {
+            return '';
+        }
+
+        return clean.charAt(0) === '+' ? clean : '+' + digits;
+    }
+
     function phoneInput(config) {
         return {
             options: normalizeOptions(config.options),
@@ -131,17 +187,44 @@
             init() {
                 this.local = this.clampLocalDigits(String(this.local || '').replace(/\D/g, ''));
                 this.sync();
+
+                var self = this;
+
+                // After Livewire morphs sibling fields, the hidden input can be
+                // recreated without a value — re-apply dial+local → E.164.
+                this._onMorphUpdated = function () {
+                    if (!self.$el || !self.$el.isConnected) {
+                        return;
+                    }
+
+                    self.sync(false);
+                };
+
+                document.addEventListener('livewire:morph.updated', this._onMorphUpdated);
+            },
+
+            destroy() {
+                if (this._onMorphUpdated) {
+                    document.removeEventListener('livewire:morph.updated', this._onMorphUpdated);
+                }
             },
 
             selectCountry(option) {
                 this.selectedIso = option.iso;
                 this.local = this.clampLocalDigits(String(this.local || '').replace(/\D/g, ''));
                 this.localError = '';
-                this.sync();
+                this.sync(true);
             },
 
             onLocalInput() {
                 var digits = String(this.local || '').replace(/\D/g, '');
+
+                // Lebanon national format often includes a leading 0; drop it when
+                // +961 is already selected so 081999923 → 81999923.
+                if (this.selectedIso === 'LB' && digits.charAt(0) === '0') {
+                    digits = digits.replace(/^0+/, '');
+                }
+
                 this.local = this.clampLocalDigits(digits);
                 this.localError = '';
                 this.sync(false);
@@ -208,6 +291,7 @@
         window.Alpine.data('nationalitySelect', nationalitySelect);
         window.__theralinkFlagFallbackSrc = FLAG_FALLBACK_SRC;
         window.__theralinkOnFlagError = onFlagError;
+        window.theralinkReadPhoneE164 = readPhoneE164;
     }
 
     if (window.Alpine) {

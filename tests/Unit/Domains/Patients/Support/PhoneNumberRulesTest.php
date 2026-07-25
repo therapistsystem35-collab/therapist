@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Validator;
 
 it('accepts lebanon numbers with exactly 8 local digits', function (): void {
     expect(PhoneNumberRules::isValid('+96170111222'))->toBeTrue()
-        ->and(PhoneNumberRules::isValid('+96181234567'))->toBeTrue();
+        ->and(PhoneNumberRules::isValid('+96181234567'))->toBeTrue()
+        ->and(PhoneNumberRules::isValid('+96181999923'))->toBeTrue();
 });
 
 it('rejects lebanon numbers with 7 or 9 local digits', function (): void {

@@ -238,6 +238,10 @@ class PatientsList extends Page
         if (in_array($property, ['caseStatusFilter', 'accountStatusFilter', 'search'], true)) {
             $this->refreshFilteredList();
         }
+
+        if ($property === 'addForm_phone') {
+            $this->clearContactDetailsRequiredErrorWhenPhoneValid();
+        }
     }
 
     /**
@@ -750,6 +754,7 @@ class PatientsList extends Page
     public function searchPatient(?array $formPayload = null): void
     {
         $this->hydrateAddPatientFormFromPayload($formPayload);
+        $this->normalizeAddFormPhonesForValidation();
 
         // Phone is optional — the therapist may register a patient
         // with only name (+ optional DOB) at the first encounter. The
@@ -1222,7 +1227,18 @@ class PatientsList extends Page
             return;
         }
 
-        $this->addForm_phone = (string) ($formPayload['phone'] ?? '');
+        // Prefer a usable payload phone. When the payload phone is empty
+        // (common after Livewire morph wipes the hidden E.164 input) but
+        // Alpine already synced a complete number into Livewire via
+        // wire.set, keep the existing Livewire value instead of wiping it.
+        $payloadPhone = trim((string) ($formPayload['phone'] ?? ''));
+
+        if ($payloadPhone !== '') {
+            $this->addForm_phone = $payloadPhone;
+        } elseif (trim($this->addForm_phone) === '') {
+            $this->addForm_phone = '';
+        }
+
         $this->addForm_firstName = (string) ($formPayload['firstName'] ?? '');
         $this->addForm_lastName = (string) ($formPayload['lastName'] ?? '');
         $this->addForm_middleName = (string) ($formPayload['middleName'] ?? '');
@@ -1230,12 +1246,31 @@ class PatientsList extends Page
         $this->addForm_gender = (string) ($formPayload['gender'] ?? '');
         $this->addForm_email = (string) ($formPayload['email'] ?? '');
         $this->addForm_hasGuardian = (bool) ($formPayload['hasGuardian'] ?? false);
+
+        $payloadGuardianPhone = trim((string) ($formPayload['guardianPhone'] ?? ''));
+
+        if ($payloadGuardianPhone !== '') {
+            $this->addForm_guardianPhone = $payloadGuardianPhone;
+        } elseif (trim($this->addForm_guardianPhone) === '') {
+            $this->addForm_guardianPhone = '';
+        }
+
         $this->addForm_guardianFirstName = (string) ($formPayload['guardianFirstName'] ?? '');
         $this->addForm_guardianLastName = (string) ($formPayload['guardianLastName'] ?? '');
-        $this->addForm_guardianPhone = (string) ($formPayload['guardianPhone'] ?? '');
         $this->addForm_guardianRelationship = (string) ($formPayload['guardianRelationship'] ?? '');
     }
 
+    private function clearContactDetailsRequiredErrorWhenPhoneValid(): void
+    {
+        $normalized = app(PhoneE164Normalizer::class)->formatOrBlank($this->addForm_phone) ?? '';
+
+        if ($normalized === '' || ! PhoneNumberRules::isValid($normalized)) {
+            return;
+        }
+
+        $this->addForm_phone = $normalized;
+        $this->resetValidation('addForm_phone');
+    }
     private function syncGuardianFieldsWithCheckbox(): void
     {
         if ($this->addForm_hasGuardian) {

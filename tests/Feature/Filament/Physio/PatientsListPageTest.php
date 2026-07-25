@@ -1653,3 +1653,174 @@ describe('add patient modal — guardian capture', function (): void {
             ->assertSet('addForm_guardianRelationship', '');
     });
 });
+
+describe('Add patient phone contact validation (+961 / 81999923)', function (): void {
+    /**
+     * @return array<string, mixed>
+     */
+    function addPatientPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'phone' => '',
+            'firstName' => 'Hsen',
+            'lastName' => 'Najdi',
+            'middleName' => '',
+            'dob' => '2000-01-01',
+            'gender' => 'male',
+            'email' => '',
+            'hasGuardian' => false,
+            'guardianFirstName' => '',
+            'guardianLastName' => '',
+            'guardianPhone' => '',
+            'guardianRelationship' => '',
+        ], $overrides);
+    }
+
+    it('accepts +961 with 8-digit local 81999923 on create patient directly', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', addPatientPayload([
+                'phone' => '+96181999923',
+            ]))
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        expect(
+            Patient::query()
+                ->whereHas('user', fn ($query) => $query
+                    ->where('first_name', 'Hsen')
+                    ->where('last_name', 'Najdi')
+                    ->where('phone', '+96181999923'))
+                ->exists()
+        )->toBeTrue();
+    });
+
+    it('fails when patient phone is empty and guardian is not provided', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', addPatientPayload([
+                'phone' => '',
+            ]))
+            ->assertHasErrors(['addForm_phone'])
+            ->assertNotDispatched('close-add-patient-modal');
+    });
+
+    it('passes when patient phone is empty but guardian contact set is complete', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', addPatientPayload([
+                'phone' => '',
+                'hasGuardian' => true,
+                'guardianFirstName' => 'Rana',
+                'guardianLastName' => 'Haddad',
+                'guardianPhone' => '+96170111555',
+                'guardianRelationship' => 'mother',
+            ]))
+            ->assertHasNoErrors()
+            ->assertRedirect();
+    });
+
+    it('rejects an invalid lebanon patient phone length', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', addPatientPayload([
+                'phone' => '+9618199992', // 7 local digits
+            ]))
+            ->assertHasErrors(['addForm_phone']);
+    });
+
+    it('clears the contact-details error after a valid phone is set', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', addPatientPayload(['phone' => '']))
+            ->assertHasErrors(['addForm_phone'])
+            ->set('addForm_phone', '+96181999923')
+            ->assertHasNoErrors(['addForm_phone']);
+    });
+
+    it('keeps a Livewire-synced phone when the form payload phone is empty after morph', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        // Simulates: Alpine wire.set already wrote E.164, but collectAddPatientFormPayload
+        // read an empty hidden input after Livewire morph.
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_phone', '+96181999923')
+            ->call('createPatientDirectly', addPatientPayload([
+                'phone' => '',
+                'firstName' => 'Morph',
+                'lastName' => 'Survivor',
+            ]))
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        expect(
+            Patient::query()
+                ->whereHas('user', fn ($query) => $query
+                    ->where('first_name', 'Morph')
+                    ->where('last_name', 'Survivor')
+                    ->where('phone', '+96181999923'))
+                ->exists()
+        )->toBeTrue();
+    });
+
+    it('uses the same phone normalization for search and create', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        $payload = addPatientPayload([
+            'phone' => '+961 81 999 923',
+            'firstName' => 'Search',
+            'lastName' => 'Create',
+        ]);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('searchPatient', $payload)
+            ->assertHasNoErrors()
+            ->assertSet('addForm_phone', '+96181999923')
+            ->assertSet('searchState', 'notfound')
+            ->call('createNewPatient', $payload)
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        expect(
+            Patient::query()
+                ->whereHas('user', fn ($query) => $query
+                    ->where('first_name', 'Search')
+                    ->where('last_name', 'Create')
+                    ->where('phone', '+96181999923'))
+                ->exists()
+        )->toBeTrue();
+    });
+});
