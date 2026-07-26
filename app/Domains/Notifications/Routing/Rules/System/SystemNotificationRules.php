@@ -32,6 +32,8 @@ final class SystemNotificationRules
             SystemNotificationType::ACCOUNT_REACTIVATED => ['therapist', 'admin'],
             SystemNotificationType::THERAPIST_CREATION_POST_COMMIT_FAILED => ['admin'],
             SystemNotificationType::THERAPIST_ACTIVATION_MESSAGE_FAILED => ['admin'],
+            SystemNotificationType::EXPORT_READY => ['requesting_user'],
+            SystemNotificationType::EXPORT_FAILED => ['requesting_user'],
         };
     }
 }

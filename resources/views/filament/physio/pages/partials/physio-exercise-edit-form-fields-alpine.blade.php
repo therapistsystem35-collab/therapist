@@ -32,13 +32,12 @@
         </div>
 
         <div class="tm-field">
-            <label for="physio-library-edit-target" class="tm-label">Target muscle <span class="tm-required">*</span></label>
+            <label for="physio-library-edit-target" class="tm-label">Target muscle</label>
             <select
                 id="physio-library-edit-target"
                 name="target_munscle"
                 class="tm-input"
                 x-model="editDraft.target_munscle"
-                required
             >
                 <option value="Not specified">Not specified</option>
                 @foreach ($this->getTargetMuscleOptions() as $targetMuscleOption)
@@ -61,13 +60,12 @@
         </div>
 
         <div class="tm-field">
-            <label for="physio-library-edit-body" class="tm-label">Body area <span class="tm-required">*</span></label>
+            <label for="physio-library-edit-body" class="tm-label">Body area</label>
             <select
                 id="physio-library-edit-body"
                 name="body_area"
                 class="tm-input"
                 x-model="editDraft.body_area"
-                required
             >
                 <option value="Not specified">Not specified</option>
                 @foreach ($this->getBodyAreaOptions() as $bodyAreaOption)

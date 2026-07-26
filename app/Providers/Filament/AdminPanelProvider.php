@@ -24,6 +24,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use App\Http\Controllers\Exports\AdminExportController;
+use App\Http\Controllers\Exports\TherapistExportDownloadController;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -89,6 +90,8 @@ class AdminPanelProvider extends PanelProvider
                     ->name('exports.patients');
                 Route::get('/exports/contact-submissions', [AdminExportController::class, 'contactSubmissions'])
                     ->name('exports.contact-submissions');
+                Route::get('/therapist-exports/{exportRequest}/download', TherapistExportDownloadController::class)
+                    ->name('therapist-exports.download');
             })
             ->spa()
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())

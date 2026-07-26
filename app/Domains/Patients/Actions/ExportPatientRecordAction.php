@@ -25,7 +25,7 @@ class ExportPatientRecordAction
     /**
      * @param  array<int, string>  $sections
      */
-    public function execute(Patient $patient, array $sections): DomPdf
+    public function execute(Patient $patient, array $sections, ?string $generatedBy = null): DomPdf
     {
         $patient->load([
             'user',
@@ -72,6 +72,7 @@ class ExportPatientRecordAction
             'cases' => $patient->injuries,
             'formEntries' => $formEntries,
             'logoDataUri' => ExportLogoHelper::logoDataUri(),
+            'generatedBy' => $generatedBy,
         ])->setPaper('A4', 'portrait');
 
         return $pdf;

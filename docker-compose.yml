@@ -68,7 +68,10 @@ services:
     image: therapist-system-app:latest
     restart: unless-stopped
     working_dir: /var/www/html
-    command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+    # Two queue:work processes in this one container — see docker/queue-workers.sh
+    # for why a single worker can't safely cover both queues (RedisQueue's
+    # retry_after is bound per connection instance, not per queue name).
+    command: bash docker/queue-workers.sh
     depends_on:
       postgres:
         condition: service_healthy

@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Sessions\Actions\AddExerciseToSessionAction;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
-use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Illuminate\Support\Facades\DB;
@@ -85,7 +84,7 @@ it('returns a SessionExercise model instance', function () {
     expect(app(AddExerciseToSessionAction::class)->execute($data))->toBeInstanceOf(SessionExercise::class);
 });
 
-it('rejects rows with no sets, reps, or duration', function () {
+it('allows rows with no sets, reps, or duration', function () {
     $session = WorkoutSession::factory()->create();
     $exercise = makeExerciseRow();
 
@@ -100,6 +99,5 @@ it('rejects rows with no sets, reps, or duration', function () {
         notes: null,
     );
 
-    expect(fn () => app(AddExerciseToSessionAction::class)->execute($data))
-        ->toThrow(InvalidSessionExerciseException::class);
+    expect(app(AddExerciseToSessionAction::class)->execute($data))->toBeInstanceOf(SessionExercise::class);
 });

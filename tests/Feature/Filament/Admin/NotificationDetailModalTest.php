@@ -137,6 +137,48 @@ describe('Admin notification detail modal', function (): void {
             ->assertDontSeeHtml('notif-filter-tabs');
     });
 
+    it('shows a Download action for a still-downloadable export_ready notification', function (): void {
+        $admin = User::factory()->admin()->create();
+        $sender = User::factory()->admin()->create();
+
+        $notification = adminNotifCreate((int) $admin->id, (int) $sender->id, [
+            'title' => 'Export Ready',
+            'type' => 'export_ready',
+            'metadata' => [
+                'action_url' => 'https://example.test/admin-dashboard/therapist-exports/1/download',
+                'action_expires_at' => now()->addHours(48)->toIso8601String(),
+            ],
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Notifications::class)
+            ->call('openNotificationDetail', $notification->id)
+            ->assertSeeHtml('https://example.test/admin-dashboard/therapist-exports/1/download')
+            ->assertSee('Download');
+    });
+
+    it('hides the Download action once the export has expired', function (): void {
+        $admin = User::factory()->admin()->create();
+        $sender = User::factory()->admin()->create();
+
+        $notification = adminNotifCreate((int) $admin->id, (int) $sender->id, [
+            'title' => 'Export Ready',
+            'type' => 'export_ready',
+            'metadata' => [
+                'action_url' => 'https://example.test/admin-dashboard/therapist-exports/1/download',
+                'action_expires_at' => now()->subHour()->toIso8601String(),
+            ],
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Notifications::class)
+            ->call('openNotificationDetail', $notification->id)
+            ->assertDontSeeHtml('https://example.test/admin-dashboard/therapist-exports/1/download')
+            ->assertDontSee('Download');
+    });
+
     it('paginates admin notifications at 50 per page', function (): void {
         $admin = User::factory()->admin()->create();
         $sender = User::factory()->admin()->create();

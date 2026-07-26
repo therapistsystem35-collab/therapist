@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Exports\Enums\TherapistExportStatus;
+use App\Domains\Exports\Jobs\GenerateTherapistExportJob;
+use App\Domains\Exports\Models\TherapistExportRequest;
+use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use App\Filament\Admin\Pages\Therapist\TherapistDetails;
+use Illuminate\Support\Facades\Queue;
+use Livewire\Livewire;
+
+it('shows no export status when none exists and enables the button', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->assertSet('exportStatus', null);
+});
+
+it('requests an export, creates a pending row, and dispatches the job onto the exports queue', function (): void {
+    Queue::fake();
+
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->call('confirmExportTherapist')
+        ->assertSet('exportStatus', TherapistExportStatus::Pending->value);
+
+    $request = TherapistExportRequest::query()->where('therapist_id', $profile->user_id)->sole();
+
+    expect($request->status)->toBe(TherapistExportStatus::Pending)
+        ->and($request->requested_by)->toBe($admin->id);
+
+    Queue::assertPushed(GenerateTherapistExportJob::class, function (GenerateTherapistExportJob $job) use ($request): bool {
+        return $job->therapistExportRequestId === $request->id
+            && $job->connection === 'exports'
+            && $job->queue === 'exports';
+    });
+
+    expect(AuditLog::query()->where('action', 'therapist.export_requested')->exists())->toBeTrue();
+});
+
+it('disables duplicate requests while one is already pending or generating', function (): void {
+    Queue::fake();
+
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+
+    TherapistExportRequest::create([
+        'therapist_id' => $profile->user_id,
+        'requested_by' => $admin->id,
+        'status' => TherapistExportStatus::Generating,
+        'requested_at' => now(),
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->assertSet('exportStatus', TherapistExportStatus::Generating->value)
+        ->call('confirmExportTherapist')
+        ->assertSet('exportStatus', TherapistExportStatus::Generating->value);
+
+    // Still exactly one row — the duplicate attempt did not create a second request.
+    expect(TherapistExportRequest::query()->where('therapist_id', $profile->user_id)->count())->toBe(1);
+
+    Queue::assertNotPushed(GenerateTherapistExportJob::class);
+});
+
+it('allows a new export once the previous one is ready, failed, or expired', function (string $priorStatus): void {
+    Queue::fake();
+
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+
+    TherapistExportRequest::create([
+        'therapist_id' => $profile->user_id,
+        'requested_by' => $admin->id,
+        'status' => $priorStatus,
+        'requested_at' => now()->subDay(),
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->call('confirmExportTherapist')
+        ->assertSet('exportStatus', TherapistExportStatus::Pending->value);
+
+    expect(TherapistExportRequest::query()->where('therapist_id', $profile->user_id)->count())->toBe(2);
+
+    Queue::assertPushed(GenerateTherapistExportJob::class, 1);
+})->with([
+    'ready' => [TherapistExportStatus::Ready->value],
+    'failed' => [TherapistExportStatus::Failed->value],
+    'expired' => [TherapistExportStatus::Expired->value],
+]);

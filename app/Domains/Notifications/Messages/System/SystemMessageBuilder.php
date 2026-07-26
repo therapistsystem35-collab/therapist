@@ -25,6 +25,8 @@ final class SystemMessageBuilder
         $therapistName = (string) ($payload['therapist_name'] ?? 'Therapist');
         $failedStep = (string) ($payload['failed_step'] ?? 'post-creation setup');
         $maxPatients = (int) ($payload['max_patients'] ?? 0);
+        $expiresAt = (string) ($payload['expires_at'] ?? '');
+        $failureReason = (string) ($payload['reason'] ?? 'an unexpected error occurred');
 
         return match ($type) {
             SystemNotificationType::STORAGE_80 => $recipientRole === 'admin'
@@ -122,6 +124,22 @@ final class SystemMessageBuilder
                     'message' => "The account for {$therapistName} was created, but the activation WhatsApp could not be sent. Resend the activation link from Therapist Details after checking Twilio configuration.",
                 ],
                 default => throw new InvalidArgumentException('THERAPIST_ACTIVATION_MESSAGE_FAILED is admin-only.'),
+            },
+            SystemNotificationType::EXPORT_READY => match ($recipientRole) {
+                'requesting_user' => [
+                    'title' => 'Export Ready',
+                    'message' => $expiresAt !== ''
+                        ? "Export ready for {$therapistName} — download before {$expiresAt}."
+                        : "Export ready for {$therapistName}.",
+                ],
+                default => throw new InvalidArgumentException('EXPORT_READY is requesting-user-only.'),
+            },
+            SystemNotificationType::EXPORT_FAILED => match ($recipientRole) {
+                'requesting_user' => [
+                    'title' => 'Export Failed',
+                    'message' => "Export failed for {$therapistName}: {$failureReason}",
+                ],
+                default => throw new InvalidArgumentException('EXPORT_FAILED is requesting-user-only.'),
             },
         };
     }

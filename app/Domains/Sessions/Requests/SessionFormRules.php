@@ -54,27 +54,9 @@ final class SessionFormRules
     {
         return [
             "{$prefix}_exercise_id" => ['required', 'integer', 'exists:exercise,id'],
-            "{$prefix}_sets" => [
-                'nullable',
-                'integer',
-                'min:1',
-                'max:20',
-                "required_without_all:{$prefix}_reps,{$prefix}_duration_seconds",
-            ],
-            "{$prefix}_reps" => [
-                'nullable',
-                'integer',
-                'min:1',
-                'max:500',
-                "required_without_all:{$prefix}_sets,{$prefix}_duration_seconds",
-            ],
-            "{$prefix}_duration_seconds" => [
-                'nullable',
-                'integer',
-                'min:1',
-                'max:86400',
-                "required_without_all:{$prefix}_sets,{$prefix}_reps",
-            ],
+            "{$prefix}_sets" => ['nullable', 'integer', 'min:1', 'max:20'],
+            "{$prefix}_reps" => ['nullable', 'integer', 'min:1', 'max:500'],
+            "{$prefix}_duration_seconds" => ['nullable', 'integer', 'min:1', 'max:86400'],
             "{$prefix}_weight" => ['nullable', 'numeric', 'min:0', 'max:1000'],
             "{$prefix}_equipment" => ['nullable', 'string', 'max:255'],
             "{$prefix}_notes" => ['nullable', 'string', 'max:1000'],

@@ -686,9 +686,6 @@ class PatientSessionDetail extends Page
         return [
             'exerciseForm_exercise_id.required' => 'Please select an exercise.',
             'exerciseForm_exercise_id.exists' => 'The selected exercise is invalid.',
-            'exerciseForm_sets.required_without_all' => 'Enter at least one of sets, reps, or duration.',
-            'exerciseForm_reps.required_without_all' => 'Enter at least one of sets, reps, or duration.',
-            'exerciseForm_duration_seconds.required_without_all' => 'Enter at least one of sets, reps, or duration.',
             'exerciseForm_sets.min' => 'Sets must be at least 1.',
             'exerciseForm_sets.max' => 'Sets cannot exceed 20.',
             'exerciseForm_reps.min' => 'Reps must be at least 1.',

@@ -38,10 +38,9 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="physio-edit-exercise-target" class="tm-label">Target muscle <span class="tm-required">*</span></label>
+                        <label for="physio-edit-exercise-target" class="tm-label">Target muscle</label>
                         <select
                             id="physio-edit-exercise-target"
-                            required
                             class="tm-input @error('editData.target_munscle') is-invalid @enderror"
                             wire:model.blur="editData.target_munscle"
                         >
@@ -66,10 +65,9 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="physio-edit-exercise-body" class="tm-label">Body area <span class="tm-required">*</span></label>
+                        <label for="physio-edit-exercise-body" class="tm-label">Body area</label>
                         <select
                             id="physio-edit-exercise-body"
-                            required
                             class="tm-input @error('editData.body_area') is-invalid @enderror"
                             wire:model.blur="editData.body_area"
                         >

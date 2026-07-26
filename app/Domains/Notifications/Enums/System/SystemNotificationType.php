@@ -22,6 +22,8 @@ enum SystemNotificationType: string implements NotificationType
     case THERAPIST_ACTIVATION_MESSAGE_FAILED = 'therapist_activation_message_failed';
     case ADDON_EXPIRY_1D = 'addon_expiry_1d';
     case REFERRAL_GIFT_GRANTED = 'referral_gift_granted';
+    case EXPORT_READY = 'export_ready';
+    case EXPORT_FAILED = 'export_failed';
 
     public function value(): string
     {
@@ -45,6 +47,8 @@ enum SystemNotificationType: string implements NotificationType
             self::THERAPIST_ACTIVATION_MESSAGE_FAILED => 'Therapist Activation WhatsApp Failed',
             self::ADDON_EXPIRY_1D => 'Add-on Expiring Tomorrow',
             self::REFERRAL_GIFT_GRANTED => 'Referral Gift Granted',
+            self::EXPORT_READY => 'Export Ready',
+            self::EXPORT_FAILED => 'Export Failed',
         };
     }
 

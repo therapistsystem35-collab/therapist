@@ -39,7 +39,10 @@ kill_timeout = '30s'
 
 [processes]
   app = ''
-  worker = 'php artisan queue:work --sleep=3 --tries=3 --max-time=3600'
+  # Two queue:work processes on this one machine — see docker/queue-workers.sh
+  # for why a single worker can't safely cover both queues (RedisQueue's
+  # retry_after is bound per connection instance, not per queue name).
+  worker = 'bash docker/queue-workers.sh'
   scheduler = 'php artisan schedule:work'
 
 [[vm]]

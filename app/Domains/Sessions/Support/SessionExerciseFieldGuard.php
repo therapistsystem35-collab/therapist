@@ -16,15 +16,6 @@ final class SessionExerciseFieldGuard
 
     private const WEIGHT_MAX = 1000;
 
-    public static function assertMetricsPresent(?int $sets, ?int $reps, ?int $durationSeconds): void
-    {
-        if ($sets === null && $reps === null && $durationSeconds === null) {
-            throw new InvalidSessionExerciseException(
-                'At least one of sets, reps, or duration is required.',
-            );
-        }
-    }
-
     public static function assertBounds(
         ?int $sets,
         ?int $reps,

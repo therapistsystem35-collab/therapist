@@ -97,7 +97,6 @@ class SessionExerciseService implements ISessionExerciseService
         ?float $weight,
         ?int $durationSeconds,
     ): void {
-        SessionExerciseFieldGuard::assertMetricsPresent($sets, $reps, $durationSeconds);
         SessionExerciseFieldGuard::assertBounds($sets, $reps, $weight, $durationSeconds);
     }
 

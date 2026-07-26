@@ -16,6 +16,11 @@ Schedule::command('theralink:clear-stale-device-sessions')
 
 Schedule::command('theralink:reconcile-storage')->dailyAt('02:00');
 
+Schedule::command('theralink:clean-therapist-exports')
+    ->dailyAt('04:00') // after reconcile-storage (02:00) and livewire-tmp clean (03:00)
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::command('theralink:grant-subscription-expiry-grace')->dailyAt('06:00');
 
 Schedule::command('theralink:check-subscription-expiry')->dailyAt('08:00');

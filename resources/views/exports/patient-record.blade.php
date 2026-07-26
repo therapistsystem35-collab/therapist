@@ -6,7 +6,11 @@
 
     $user = $patient->user;
     $auth = auth()->user();
-    $generatedBy = trim(($auth?->first_name ?? '').' '.($auth?->last_name ?? '')) ?: ($auth?->email ?? '—');
+    // Queued callers (no request/session context) pass $generatedBy explicitly;
+    // request-scoped callers fall back to the authenticated user, as before.
+    $generatedBy = (isset($generatedBy) && trim((string) $generatedBy) !== '')
+        ? $generatedBy
+        : (trim(($auth?->first_name ?? '').' '.($auth?->last_name ?? '')) ?: ($auth?->email ?? '—'));
 
     $fullName = trim(implode(' ', array_filter([
         $user?->first_name,

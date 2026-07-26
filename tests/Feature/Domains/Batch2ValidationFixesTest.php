@@ -211,7 +211,7 @@ describe('Batch 2 — Session validation', function (): void {
 });
 
 describe('Batch 2 — Session exercise validation', function (): void {
-    it('rejects session exercises with no sets, reps, or duration', function (): void {
+    it('allows session exercises with no sets, reps, or duration', function (): void {
         $session = WorkoutSession::factory()->create();
         $exercise = \App\Domains\Exercises\Models\Exercise::query()->create([
             'name' => 'Squat',
@@ -225,7 +225,7 @@ describe('Batch 2 — Session exercise validation', function (): void {
             'is_default' => true,
         ]);
 
-        expect(fn () => app(AddExerciseToSessionAction::class)->execute(new AddExerciseToSessionData(
+        $row = app(AddExerciseToSessionAction::class)->execute(new AddExerciseToSessionData(
             sessionId: (int) $session->id,
             exerciseId: (int) $exercise->id,
             sets: null,
@@ -234,7 +234,12 @@ describe('Batch 2 — Session exercise validation', function (): void {
             durationSeconds: null,
             equipment: null,
             notes: null,
-        )))->toThrow(InvalidSessionExerciseException::class);
+        ));
+
+        expect($row)->toBeInstanceOf(SessionExercise::class)
+            ->and($row->sets)->toBeNull()
+            ->and($row->reps)->toBeNull()
+            ->and($row->duration_seconds)->toBeNull();
     });
 
     it('rejects duplicate exercises on the same session via service guard', function (): void {

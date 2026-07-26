@@ -77,4 +77,14 @@ final class R2PathBuilder
             ltrim($extension, '.'),
         );
     }
+
+    public static function therapistExportPath(int $therapistId, string $timestamp): string
+    {
+        return sprintf(
+            'therapist-exports/%d/%s_%s.zip',
+            $therapistId,
+            $timestamp,
+            (string) Str::uuid(),
+        );
+    }
 }

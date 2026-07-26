@@ -36,6 +36,10 @@ use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Exports\Actions\RequestTherapistExportAction;
+use App\Domains\Exports\Enums\TherapistExportStatus;
+use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
+use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Therapists\Actions\AddQuotaLimitAction;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
 use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
@@ -159,6 +163,11 @@ class TherapistDetails extends Page
 
     public int $storageStatsVersion = 0;
 
+    /** Raw TherapistExportStatus value of the most recent export request, or null if none exists. */
+    public ?string $exportStatus = null;
+
+    public int $exportStatusVersion = 0;
+
     public int $quotaLimitsTableVersion = 0;
 
     public int $addonTableVersion = 0;
@@ -257,6 +266,8 @@ class TherapistDetails extends Page
 
     protected IAddonPaymentRepository $addonPaymentRepository;
 
+    protected RequestTherapistExportAction $requestExportAction;
+
     public function boot(
         UpdateTherapistAction $updateAction,
         ToggleTherapistStatusAction $toggleAction,
@@ -272,6 +283,7 @@ class TherapistDetails extends Page
         MarkAddonPaymentPaidAction $markAddonPaymentPaidAction,
         ITherapistAddonRepository $therapistAddonRepository,
         IAddonPaymentRepository $addonPaymentRepository,
+        RequestTherapistExportAction $requestExportAction,
     ): void {
         $this->updateAction = $updateAction;
         $this->toggleAction = $toggleAction;
@@ -287,6 +299,7 @@ class TherapistDetails extends Page
         $this->markAddonPaymentPaidAction = $markAddonPaymentPaidAction;
         $this->therapistAddonRepository = $therapistAddonRepository;
         $this->addonPaymentRepository = $addonPaymentRepository;
+        $this->requestExportAction = $requestExportAction;
     }
 
     public function mount(): void
@@ -1378,6 +1391,30 @@ class TherapistDetails extends Page
         }
     }
 
+    public function confirmExportTherapist(): void
+    {
+        if ($this->therapistUserId === null || $this->therapistUserId <= 0) {
+            return;
+        }
+
+        try {
+            $this->requestExportAction->execute($this->therapistUserId, (int) auth()->id());
+
+            $this->refreshExportStatus();
+
+            $this->notifySuccess(
+                "Export started — you'll be notified when it's ready.",
+            );
+        } catch (TherapistExportAlreadyInProgressException $exception) {
+            $this->refreshExportStatus();
+            $this->notifyWarning($exception->getMessage());
+        } catch (Throwable) {
+            $this->notifyError(
+                'Could not start the export. Please try again.',
+            );
+        }
+    }
+
     public function getTitle(): string
     {
         return $this->therapistName !== '' ? $this->therapistName : 'Therapist Details';
@@ -1499,6 +1536,30 @@ class TherapistDetails extends Page
 
         $this->storageStats = $this->storageService->getStats($this->therapistId);
         $this->storageStatsVersion++;
+    }
+
+    /**
+     * No polling: status is recomputed on page load and immediately after the
+     * admin triggers an export. Completion while the admin is elsewhere on
+     * the page is surfaced via the in-app notification (Task 4), and picked
+     * up here again on the next page visit/refresh.
+     */
+    private function refreshExportStatus(): void
+    {
+        if ($this->therapistUserId === null || $this->therapistUserId <= 0) {
+            $this->exportStatus = null;
+            $this->exportStatusVersion++;
+
+            return;
+        }
+
+        $latest = TherapistExportRequest::query()
+            ->where('therapist_id', $this->therapistUserId)
+            ->latest('id')
+            ->first();
+
+        $this->exportStatus = $latest?->status->value;
+        $this->exportStatusVersion++;
     }
 
     private function loadTherapist(int $therapistId): void
@@ -1623,6 +1684,7 @@ class TherapistDetails extends Page
 
             $this->refreshStorageStats();
             $this->refreshAiAddonSummary();
+            $this->refreshExportStatus();
         } finally {
             $this->suppressEditRealtimeValidation = false;
         }

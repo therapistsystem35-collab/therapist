@@ -17,7 +17,6 @@
         <fieldset class="tm-form-body" x-bind:disabled="createExerciseSubmitting">
             <div class="tm-section">
                 <p class="tm-section__title">Exercise details</p>
-                <p class="tm-hint">At least one of sets, reps, or duration is required.</p>
 
                 <div class="tm-grid">
                     <div class="tm-field tm-field--full">

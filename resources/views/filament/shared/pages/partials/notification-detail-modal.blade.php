@@ -1,5 +1,9 @@
 @php
     $notification = $this->viewingNotification;
+    $actionUrl = $notification?->metadata['action_url'] ?? null;
+    $actionExpiresAt = $notification?->metadata['action_expires_at'] ?? null;
+    $actionAvailable = filled($actionUrl)
+        && ($actionExpiresAt === null || \Illuminate\Support\Carbon::parse($actionExpiresAt)->isFuture());
 @endphp
 
 {{-- Pattern A shell: Alpine store keeps the dialog open across Livewire remorphs. --}}
@@ -48,6 +52,11 @@
             >
                 Close
             </button>
+            @if ($actionAvailable)
+                <a href="{{ $actionUrl }}" class="tm-btn tm-btn--primary" target="_blank" rel="noopener">
+                    Download
+                </a>
+            @endif
         </div>
     @endif
 </x-form-modal>

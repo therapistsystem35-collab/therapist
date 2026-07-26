@@ -95,10 +95,12 @@
             manualDaysModalOpen: false,
             referralGiftModalOpen: false,
             quotaLimitModalOpen: false,
+            exportModalOpen: false,
             planSubscriptionSubmitting: false,
             manualDaysSubmitting: false,
             referralGiftSubmitting: false,
             quotaLimitSubmitting: false,
+            exportSubmitting: false,
             init() {
                 if (!Alpine.store('therapistQuotaModal')) {
                     Alpine.store('therapistQuotaModal', {
@@ -127,6 +129,20 @@
             },
             closeEditTherapistModalFromServer() {
                 this.editModalOpen = false;
+            },
+            async confirmExportTherapist() {
+                if (this.exportSubmitting) return;
+                this.exportSubmitting = true;
+                try {
+                    await this.livewire().confirmExportTherapist();
+                } finally {
+                    this.exportSubmitting = false;
+                    this.exportModalOpen = false;
+                }
+            },
+            closeExportModal() {
+                if (this.exportSubmitting) return;
+                this.exportModalOpen = false;
             },
             closePlanSubscriptionModal() {
                 this.planSubscriptionModalOpen = false;
@@ -299,7 +315,7 @@
         x-on:close-referral-gift-modal.window="closeReferralGiftModal(); syncSubscriptionSummaryFromWire()"
         x-on:therapist-subscriptions-changed.window="syncSubscriptionSummaryFromWire()"
         x-on:close-quota-limit-modal.window="closeQuotaLimitModal()"
-        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen || referralGiftModalOpen || quotaLimitModalOpen) ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen || referralGiftModalOpen || quotaLimitModalOpen || exportModalOpen) ? 'hidden' : ''"
     >
             <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -355,6 +371,25 @@
                                 </span>
                             </button>
                         @endif
+
+                        @php
+                            $exportInProgress = in_array($exportStatus, ['pending', 'generating'], true);
+                        @endphp
+                        <button
+                            type="button"
+                            class="pcd-btn pcd-btn--secondary"
+                            x-on:click="exportModalOpen = true"
+                            @disabled($exportInProgress)
+                        >
+                            <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">
+                                @if ($exportInProgress)
+                                    Export in progress…
+                                @else
+                                    Export data
+                                @endif
+                            </span>
+                        </button>
 
                         <div class="therapist-details__account-toggle">
                             <span class="therapist-details__account-toggle-label">Active</span>
@@ -579,6 +614,7 @@
     @include('filament.admin.TherapistPage.partials.add-manual-days-subscription-modal')
     @include('filament.admin.TherapistPage.partials.send-referral-gift-modal')
     @include('filament.admin.TherapistPage.partials.add-quota-limit-modal')
+    @include('filament.admin.TherapistPage.partials.export-therapist-confirm')
 
     @php
         $planSubscriptionJsPath = public_path('js/filament/Therapist/therapist-plan-subscription-form.js');
