@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
-use App\Domains\Addons\Enums\AddonStatus;
-use App\Domains\Addons\Interface\Repositories\ITherapistAddonRepository;
-use App\Domains\Addons\Models\TherapistAddon;
+use App\Domains\Subscriptions\Addons\Enums\AddonStatus;
+use App\Domains\Subscriptions\Addons\Interface\Repositories\ITherapistAddonRepository;
+use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
 use App\Domains\Subscriptions\DTO\ExpiryNoticeData;
 use App\Domains\Subscriptions\Interface\Services\IExpiryNoticeService;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;

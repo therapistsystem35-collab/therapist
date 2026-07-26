@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\Addons\Actions\UpdateAddonCatalogAction;
-use App\Domains\Addons\DTO\UpdateAddonCatalogData;
-use App\Domains\Addons\Interface\Repositories\IAddonCatalogRepository;
-use App\Domains\Addons\Models\AddonCatalog;
+use App\Domains\Subscriptions\Addons\Actions\UpdateAddonCatalogAction;
+use App\Domains\Subscriptions\Addons\DTO\UpdateAddonCatalogData;
+use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonCatalogRepository;
+use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 use App\Domains\Subscriptions\Actions\CreateSubscriptionPlanAction;
 use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;

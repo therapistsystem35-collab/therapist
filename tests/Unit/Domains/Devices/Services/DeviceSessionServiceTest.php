@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Auth\Models\DeviceFingerprint;
-use App\Domains\Devices\Interface\Services\IDeviceSessionService;
+use App\Domains\Therapists\Devices\Interface\Services\IDeviceSessionService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Str;
 

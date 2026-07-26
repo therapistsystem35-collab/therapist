@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
-use App\Domains\Addons\Actions\CancelTherapistAddonAction;
-use App\Domains\Addons\Actions\PurchaseTherapistAddonAction;
-use App\Domains\Addons\DTO\CancelTherapistAddonData;
-use App\Domains\Addons\DTO\PurchaseTherapistAddonData;
-use App\Domains\Addons\Interface\Repositories\IAddonCatalogRepository;
-use App\Domains\Addons\Interface\Repositories\ITherapistAddonRepository;
+use App\Domains\Subscriptions\Addons\Actions\CancelTherapistAddonAction;
+use App\Domains\Subscriptions\Addons\Actions\PurchaseTherapistAddonAction;
+use App\Domains\Subscriptions\Addons\DTO\CancelTherapistAddonData;
+use App\Domains\Subscriptions\Addons\DTO\PurchaseTherapistAddonData;
+use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonCatalogRepository;
+use App\Domains\Subscriptions\Addons\Interface\Repositories\ITherapistAddonRepository;
 use App\Domains\Subscriptions\Actions\CancelTherapistSubscriptionAction;
 use App\Domains\Subscriptions\Actions\SubscribeTherapistToPlanAction;
 use App\Domains\Subscriptions\DTO\CancelTherapistSubscriptionData;

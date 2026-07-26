@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
-use App\Domains\Addons\Interface\Services\IAddonAccessService;
+use App\Domains\Subscriptions\Addons\Interface\Services\IAddonAccessService;
 use App\Domains\Subscriptions\Services\ExpiryNoticeService;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientAssessments;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Addons\Models\AddonCatalog;
+use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -410,12 +410,12 @@ it('shows ai assistant add-on self-service on the subscription page when enabled
         ->assertDispatched('ai-assistant-access-changed')
         ->assertSee('Active');
 
-    expect(app(\App\Domains\Addons\Interface\Services\IAddonAccessService::class)
+    expect(app(\App\Domains\Subscriptions\Addons\Interface\Services\IAddonAccessService::class)
         ->hasActiveAddon((int) $user->id, 'ai'))->toBeTrue();
 
-    expect(\App\Domains\Addons\Models\TherapistAddon::query()
+    expect(\App\Domains\Subscriptions\Addons\Models\TherapistAddon::query()
         ->where('therapist_id', $user->id)
-        ->where('status', \App\Domains\Addons\Enums\AddonStatus::Active)
+        ->where('status', \App\Domains\Subscriptions\Addons\Enums\AddonStatus::Active)
         ->exists())->toBeTrue();
 });
 
@@ -435,13 +435,13 @@ it('cancels ai assistant add-on while keeping access until period end', function
         ->call('cancelAiAssistantAddon')
         ->assertNotified('AI Assistant cancelled');
 
-    $addon = \App\Domains\Addons\Models\TherapistAddon::query()
+    $addon = \App\Domains\Subscriptions\Addons\Models\TherapistAddon::query()
         ->where('therapist_id', $user->id)
         ->firstOrFail();
 
     expect($addon->auto_renew)->toBeFalse()
         ->and($addon->cancelled_at)->not->toBeNull()
-        ->and(app(\App\Domains\Addons\Interface\Services\IAddonAccessService::class)
+        ->and(app(\App\Domains\Subscriptions\Addons\Interface\Services\IAddonAccessService::class)
             ->hasActiveAddon((int) $user->id, 'ai'))->toBeTrue();
 });
 

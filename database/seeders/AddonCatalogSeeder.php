@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Domains\Addons\Models\AddonCatalog;
+use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 use Illuminate\Database\Seeder;
 
 final class AddonCatalogSeeder extends Seeder

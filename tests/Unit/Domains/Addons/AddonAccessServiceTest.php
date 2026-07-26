@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Domains\Addons\Enums\AddonStatus;
-use App\Domains\Addons\Models\AddonCatalog;
-use App\Domains\Addons\Models\TherapistAddon;
-use App\Domains\Addons\Services\AddonAccessService;
+use App\Domains\Subscriptions\Addons\Enums\AddonStatus;
+use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
+use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
+use App\Domains\Subscriptions\Addons\Services\AddonAccessService;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;

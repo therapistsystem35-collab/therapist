@@ -170,23 +170,23 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
-            \App\Domains\Addons\Interface\Repositories\IAddonCatalogRepository::class,
-            \App\Domains\Addons\Repositories\AddonCatalogRepository::class,
+            \App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonCatalogRepository::class,
+            \App\Domains\Subscriptions\Addons\Repositories\AddonCatalogRepository::class,
         );
 
         $this->app->bind(
-            \App\Domains\Addons\Interface\Repositories\ITherapistAddonRepository::class,
-            \App\Domains\Addons\Repositories\TherapistAddonRepository::class,
+            \App\Domains\Subscriptions\Addons\Interface\Repositories\ITherapistAddonRepository::class,
+            \App\Domains\Subscriptions\Addons\Repositories\TherapistAddonRepository::class,
         );
 
         $this->app->bind(
-            \App\Domains\Addons\Interface\Repositories\IAddonPaymentRepository::class,
-            \App\Domains\Addons\Repositories\AddonPaymentRepository::class,
+            \App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonPaymentRepository::class,
+            \App\Domains\Subscriptions\Addons\Repositories\AddonPaymentRepository::class,
         );
 
         $this->app->bind(
-            \App\Domains\Addons\Interface\Services\IAddonAccessService::class,
-            \App\Domains\Addons\Services\AddonAccessService::class,
+            \App\Domains\Subscriptions\Addons\Interface\Services\IAddonAccessService::class,
+            \App\Domains\Subscriptions\Addons\Services\AddonAccessService::class,
         );
 
         $this->app->bind(

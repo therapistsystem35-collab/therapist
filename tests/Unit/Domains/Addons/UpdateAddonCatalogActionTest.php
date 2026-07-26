@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Addons\Actions\UpdateAddonCatalogAction;
-use App\Domains\Addons\DTO\UpdateAddonCatalogData;
-use App\Domains\Addons\Models\AddonCatalog;
+use App\Domains\Subscriptions\Addons\Actions\UpdateAddonCatalogAction;
+use App\Domains\Subscriptions\Addons\DTO\UpdateAddonCatalogData;
+use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 
 it('updates addon catalog price and active flag', function (): void {
     $addon = AddonCatalog::query()->create([

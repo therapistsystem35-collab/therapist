@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Addons\Models\AddonCatalog;
+use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;

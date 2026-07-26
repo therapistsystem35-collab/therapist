@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Domains\Addons\Actions\CancelTherapistAddonAction;
-use App\Domains\Addons\Actions\PurchaseTherapistAddonAction;
-use App\Domains\Addons\DTO\CancelTherapistAddonData;
-use App\Domains\Addons\DTO\PurchaseTherapistAddonData;
-use App\Domains\Addons\Enums\AddonStatus;
-use App\Domains\Addons\Models\AddonCatalog;
-use App\Domains\Addons\Models\TherapistAddon;
-use App\Domains\Addons\Services\AddonAccessService;
+use App\Domains\Subscriptions\Addons\Actions\CancelTherapistAddonAction;
+use App\Domains\Subscriptions\Addons\Actions\PurchaseTherapistAddonAction;
+use App\Domains\Subscriptions\Addons\DTO\CancelTherapistAddonData;
+use App\Domains\Subscriptions\Addons\DTO\PurchaseTherapistAddonData;
+use App\Domains\Subscriptions\Addons\Enums\AddonStatus;
+use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
+use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
+use App\Domains\Subscriptions\Addons\Services\AddonAccessService;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Domains\Devices\Interface\Repositories\IDeviceSessionRepository;
-use App\Domains\Devices\Interface\Services\IDeviceSessionService;
-use App\Domains\Devices\Repositories\DeviceSessionRepository;
-use App\Domains\Devices\Services\DeviceSessionService;
+use App\Domains\Therapists\Devices\Interface\Repositories\IDeviceSessionRepository;
+use App\Domains\Therapists\Devices\Interface\Services\IDeviceSessionService;
+use App\Domains\Therapists\Devices\Repositories\DeviceSessionRepository;
+use App\Domains\Therapists\Devices\Services\DeviceSessionService;
 use Illuminate\Support\ServiceProvider;
 
 class DevicesServiceProvider extends ServiceProvider

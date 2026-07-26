@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Addons\Services\AddonExpiryProcessingService;
+use App\Domains\Subscriptions\Addons\Services\AddonExpiryProcessingService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 

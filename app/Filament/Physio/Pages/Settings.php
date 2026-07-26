@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
-use App\Domains\Devices\Actions\RevokeDeviceSessionAction;
-use App\Domains\Devices\Exceptions\DeviceSessionNotRevocableException;
-use App\Domains\Devices\Interface\Services\IDeviceSessionService;
+use App\Domains\Therapists\Devices\Actions\RevokeDeviceSessionAction;
+use App\Domains\Therapists\Devices\Exceptions\DeviceSessionNotRevocableException;
+use App\Domains\Therapists\Devices\Interface\Services\IDeviceSessionService;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
 use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
