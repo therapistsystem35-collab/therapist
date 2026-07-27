@@ -166,6 +166,10 @@ class TherapistDetails extends Page
     /** Raw TherapistExportStatus value of the most recent export request, or null if none exists. */
     public ?string $exportStatus = null;
 
+    public ?int $exportProgressPercent = null;
+
+    public ?string $exportCurrentStep = null;
+
     public int $exportStatusVersion = 0;
 
     public int $quotaLimitsTableVersion = 0;
@@ -1539,15 +1543,17 @@ class TherapistDetails extends Page
     }
 
     /**
-     * No polling: status is recomputed on page load and immediately after the
-     * admin triggers an export. Completion while the admin is elsewhere on
-     * the page is surfaced via the in-app notification (Task 4), and picked
-     * up here again on the next page visit/refresh.
+     * Recomputed on page load, immediately after the admin triggers an export,
+     * and via wire:poll (see the quick-actions export progress markup) while a
+     * request is pending/generating. Completion while the admin is elsewhere on
+     * the page is also surfaced via the in-app notification (Task 4).
      */
-    private function refreshExportStatus(): void
+    public function refreshExportStatus(): void
     {
         if ($this->therapistUserId === null || $this->therapistUserId <= 0) {
             $this->exportStatus = null;
+            $this->exportProgressPercent = null;
+            $this->exportCurrentStep = null;
             $this->exportStatusVersion++;
 
             return;
@@ -1559,6 +1565,8 @@ class TherapistDetails extends Page
             ->first();
 
         $this->exportStatus = $latest?->status->value;
+        $this->exportProgressPercent = $latest?->progress_percent;
+        $this->exportCurrentStep = $latest?->current_step;
         $this->exportStatusVersion++;
     }
 

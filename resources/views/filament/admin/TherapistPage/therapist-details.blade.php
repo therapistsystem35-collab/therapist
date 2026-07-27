@@ -4,6 +4,10 @@
         'Trial', 'None' => 'neutral',
         default => 'danger',
     };
+
+    $therapistDetailsCssVer = @filemtime(public_path('css/filament/Admin/Pages/therapist-details.css')) ?: time();
+    $therapistsCssVer = @filemtime(public_path('css/filament/Admin/Pages/therapists.css')) ?: time();
+    $planDetailsCssVer = @filemtime(public_path('css/filament/Admin/Pages/plan-details.css')) ?: time();
 @endphp
 
 <style>
@@ -38,9 +42,9 @@
 
 <x-filament::page>
     @push('styles')
-        <link href="{{ asset('css/filament/Admin/Pages/therapist-details.css') }}" rel="stylesheet">
-        <link href="{{ asset('css/filament/Admin/Pages/therapists.css') }}" rel="stylesheet">
-        <link href="{{ asset('css/filament/Admin/Pages/plan-details.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Admin/Pages/therapist-details.css') }}?v={{ $therapistDetailsCssVer }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Admin/Pages/therapists.css') }}?v={{ $therapistsCssVer }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Admin/Pages/plan-details.css') }}?v={{ $planDetailsCssVer }}" rel="stylesheet">
     @endpush
     <div
         class="therapist-details"
@@ -374,22 +378,46 @@
 
                         @php
                             $exportInProgress = in_array($exportStatus, ['pending', 'generating'], true);
+                            $exportGenerating = $exportStatus === 'generating';
                         @endphp
-                        <button
-                            type="button"
-                            class="pcd-btn pcd-btn--secondary"
-                            x-on:click="exportModalOpen = true"
-                            @disabled($exportInProgress)
+                        <div
+                            class="therapist-details__export-action"
+                            wire:key="therapist-export-action"
+                            wire:poll.3s.keep-alive="refreshExportStatus"
                         >
-                            <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                            <span class="pcd-btn__label">
-                                @if ($exportInProgress)
-                                    Export in progress…
-                                @else
-                                    Export data
-                                @endif
-                            </span>
-                        </button>
+                            <button
+                                type="button"
+                                class="pcd-btn pcd-btn--secondary"
+                                x-on:click="exportModalOpen = true"
+                                @disabled($exportInProgress)
+                            >
+                                <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">
+                                    @if ($exportInProgress)
+                                        Export in progress…
+                                    @else
+                                        Export data
+                                    @endif
+                                </span>
+                            </button>
+
+                            @if ($exportGenerating)
+                                <div class="therapist-details__export-progress" aria-label="Export progress">
+                                    <span class="therapist-details__export-progress-label">
+                                        {{ $exportProgressPercent ?? 0 }}%
+                                        @if ($exportCurrentStep)
+                                            — {{ $exportCurrentStep }}
+                                        @endif
+                                    </span>
+                                    <div class="therapist-details__export-progress-track">
+                                        <div
+                                            class="therapist-details__export-progress-fill"
+                                            style="width: {{ $exportProgressPercent ?? 0 }}%;"
+                                        ></div>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
 
                         <div class="therapist-details__account-toggle">
                             <span class="therapist-details__account-toggle-label">Active</span>

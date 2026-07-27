@@ -25,24 +25,61 @@ zero regressions from that fix, and the 4 added assertions/tests (2 in
 `GenerateTherapistExportJobNotificationTest`, 2 more cases in
 `NotificationDetailModalTest`) all pass.
 
-This reproduces **37**, one more than the 36 documented below. The extra failure is
+This reproduced **37**, one more than the 36 documented below. The extra failure was
 **not** item 8 (`NotificationDetailModalTest :: it renders gmail-style inbox row
 markup`) — that one was already part of the original 36. The genuinely new,
-undocumented failure is:
+undocumented failure was:
 
 - `Tests\Feature\Filament\Admin\AnalyticsPageTest :: it updates analytics data when period filter changes`
-  — fails with "Failed asserting that 0 matches expected 1" at
-  `tests/Feature/Filament/Admin/AnalyticsPageTest.php:75`. Unrelated to the export/
-  notification work; not investigated further here per the reconciliation task's scope.
 
-This is consistent with the pattern already noted below for 2026-07-26 (the clean
-baseline briefly showed 37 that day too, with a different one-off extra —
-`FeatureAccessServiceTest`'s cache-busting test — attributed to test-order/cache
-flakiness rather than a stable 37th failure). The stable, deterministic core remains
-the 36 tests listed below; a 37th, apparently order/state-dependent failure has now
-been observed on two separate occasions with two different identities. Treat "37,
-with the 37th varying" as the current expectation for full-suite comparisons rather
-than a fixed count of 36.
+### Root cause — confirmed, not "intermittent" (2026-07-27, follow-up investigation)
+
+This was initially filed below as an "intermittent 37th slot." That framing was wrong.
+Investigation found a **fully deterministic, calendar-day-dependent bug in the test
+fixture**, not flakiness:
+
+- The test creates a `TherapistProfile` with `created_at => now()->subDays(2)`, then
+  asserts it's counted under the `'weekly'` period filter.
+- `AdminAnalyticsDateRangeResolver::resolve()` computes `'weekly'` as
+  `[now()->startOfWeek(MONDAY), now()->endOfWeek(SUNDAY)]`.
+- On any Monday or Tuesday (app timezone `Asia/Beirut`), `now()->subDays(2)` lands on
+  the **prior** week's Sat/Sun — outside that Mon–Sun window — so
+  `summary.new_therapists` is genuinely `0`, not `1`. The test passes the other 5 days
+  of the week (Wed–Sun) purely by chance of when it happens to run.
+- Confirmed via 10 back-to-back isolated runs of just this test (all 10 failed
+  identically, "Failed asserting that 0 matches expected 1" — zero variance, ruling out
+  a race condition) plus manual boundary-date calculation, both on a Monday.
+- **Fixed**: the test now freezes time with `Carbon::setTestNow('2025-06-11 10:00:00')`
+  (a Wednesday, matching this codebase's existing time-freezing convention — see
+  `AnalysisInactivePatientsTest`) and clears it at the end. Verified 5/5 passes in
+  isolation post-fix, plus the full `AnalyticsPageTest` file (11/11 passing, no
+  leakage into sibling tests from the frozen clock).
+
+This is **not** the same situation as the 2026-07-26 case referenced below
+(`FeatureAccessServiceTest`'s cache-busting test, attributed at the time to
+test-order/cache flakiness) — that one was not re-investigated here and its cause
+remains unconfirmed. Do not conflate the two: this doc previously implied a general
+"37, with a varying 37th" pattern across both; that was an overgeneralization from a
+single prior data point. Each one-off extra failure beyond the 36 below should be
+root-caused on its own rather than assumed to be part of a known "intermittent slot."
+
+With the `AnalyticsPageTest` fix applied, full-suite runs should return to the stable
+36 documented below (assuming no other one-off extras surface).
+
+#### Note on full-suite run contamination during this investigation
+
+Two of four attempted full-suite runs during this investigation returned wildly
+elevated failure counts (148 and 100 failed, vs. the stable 37/36) with widespread
+`QueryException`/deadlock errors across unrelated test files (Console commands,
+Patient/Physio Filament pages, etc.). `pg_stat_activity` showed concurrent, actively
+churning connections against the shared `therapist_testing` database at the same time
+— consistent with another actor (this repo shows evidence of concurrent work via
+Cursor/another Claude Code session) running tests against the same database
+simultaneously, not a code defect. The two clean runs (37 failed, byte-for-byte
+identical failing-test names to the established baseline) are the ones to trust. If
+full-suite runs return failure counts far above ~37, suspect shared-database
+contention before assuming a real regression — rerun rather than trust a single noisy
+result.
 
 ## Reproduction proof
 
@@ -66,7 +103,12 @@ plan_features cache immediately when a plan is updated through UpdateSubscriptio
 which is unrelated to Addons/Devices and consistent with pre-existing test-order/cache
 flakiness rather than something the reorg fixed or caused.
 
-## Known failing tests (36 stable + 1 intermittent, see 2026-07-27 update above)
+## Known failing tests (36 — stable core)
+
+See the "2026-07-27 update" section above for the now-resolved `AnalyticsPageTest`
+case (was briefly an extra 37th failure; root-caused and fixed) and a note on
+transient full-suite-run contamination from concurrent test execution against the
+shared database.
 
 1. `Tests\Feature\Addons\ProcessAddonExpiryCommandTest :: it expires addons when renewal payment is not paid`
 2. `Tests\Feature\Addons\ProcessAddonExpiryCommandTest :: it renews addon when paid renewal payment exists`
@@ -105,14 +147,11 @@ flakiness rather than something the reorg fixed or caused.
 35. `Tests\Unit\Domains\Addons\UpdateAddonCatalogActionTest :: it updates addon catalog price and active flag`
 36. `Tests\Unit\Domains\PatientPortal\PortalAccessBadgeTest :: Portal access badge → it shows activation pending when guardian logged in but patient has not`
 
-37. *(intermittent — not always present; identity has varied across recordings, see
-    "2026-07-27 update" above)* `Tests\Feature\Filament\Admin\AnalyticsPageTest :: it
-    updates analytics data when period filter changes` — reproduced consistently across
-    two consecutive runs on 2026-07-27, but was a different test
-    (`FeatureAccessServiceTest`'s cache-busting case) when this pattern first appeared
-    on 2026-07-26. Do not assume either specific test name is the permanent 37th
-    failure — treat any single extra failure beyond the 36 above as consistent with
-    this known intermittent slot until it's root-caused.
+~~37. `Tests\Feature\Filament\Admin\AnalyticsPageTest :: it updates analytics data when
+period filter changes`~~ — **resolved 2026-07-27**, see the "Root cause — confirmed,
+not 'intermittent'" section above. This was a deterministic Monday/Tuesday-only test
+bug (unfrozen time + a week-boundary-sensitive fixture), not flakiness; fixed by
+freezing time in the test. No longer expected to fail.
 
 Note: items 1, 2, and 35 above are under the pre-reorg `tests/Feature/Addons/` and
 `tests/Unit/Domains/Addons/` paths (test file *locations* were intentionally left
