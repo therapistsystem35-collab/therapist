@@ -7,6 +7,7 @@ use App\Domains\Appointments\Actions\CreateAppointmentAction;
 use App\Domains\Appointments\Actions\RescheduleAppointmentAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -59,6 +60,7 @@ describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
             type: AppointmentType::FollowUp,
             injuryId: null,
             notes: null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(fn () => app(CreateAppointmentAction::class)->execute($dto))
@@ -79,6 +81,7 @@ describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
             type: AppointmentType::FollowUp,
             injuryId: null,
             notes: null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(fn () => app(CreateAppointmentAction::class)->execute($dto))
@@ -99,6 +102,7 @@ describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
             type: AppointmentType::FollowUp,
             injuryId: null,
             notes: null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(fn () => app(CreateAppointmentAction::class)->execute($dto))
@@ -118,6 +122,7 @@ describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
             type: AppointmentType::FollowUp,
             injuryId: null,
             notes: null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(fn () => app(CreateAppointmentAction::class)->execute($dto))
@@ -137,6 +142,7 @@ describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
             type: AppointmentType::FollowUp,
             injuryId: null,
             notes: null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(fn () => app(CreateAppointmentAction::class)->execute($dto))
@@ -165,6 +171,7 @@ describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
             type: AppointmentType::FollowUp,
             injuryId: null,
             notes: null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(fn () => app(RescheduleAppointmentAction::class)->execute($dto, $therapist->user_id))

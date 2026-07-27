@@ -316,6 +316,15 @@
     padding-block: 6px;
 }
 
+.legend-bar--locations {
+    padding-block: 6px;
+}
+
+.appt-loc-legend-icon {
+    width: 12px;
+    height: 12px;
+}
+
 .legend-bar__label {
     font-weight: 500;
     color: var(--appt-muted);
@@ -403,6 +412,20 @@
 .d-type-badge.follow-up { background: #dbeafe; color: #1e40af; }
 .d-type-badge.re-assessment { background: #ffedd5; color: #9a3412; }
 .d-type-badge.discharge { background: #d1fae5; color: #065f46; }
+
+/* Location badge (Clinic / Private) — neutral gray chip + icon.
+   Chromatic blue/teal fills were removed to avoid STATUS/TYPE legend collision. */
+.appt-loc-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--appt-surface-muted, #f3f4f6);
+    color: var(--appt-text, #374151);
+}
 
 
 /* ── DETAIL MODAL ────────────────────────────────────────────── */

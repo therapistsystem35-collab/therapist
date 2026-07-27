@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -32,6 +33,7 @@ class AppointmentScheduleFactory extends Factory
             'time' => fake()->randomElement(['09:00:00', '10:00:00', '11:00:00', '14:00:00', '15:30:00']),
             'duration' => fake()->randomElement([30, 45, 60]),
             'type' => fake()->randomElement(AppointmentType::cases())->value,
+            'location_type' => fake()->randomElement(AppointmentLocationType::cases())->value,
             'status' => fake()->randomElement(AppointmentStatus::cases())->value,
             'notes' => fake()->optional(0.3)->sentence(5),
             'workout_session_id' => null,
@@ -58,6 +60,20 @@ class AppointmentScheduleFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'status' => AppointmentStatus::Completed->value,
+        ]);
+    }
+
+    public function clinic(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'location_type' => AppointmentLocationType::Clinic->value,
+        ]);
+    }
+
+    public function private(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'location_type' => AppointmentLocationType::Private->value,
         ]);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
@@ -12,6 +13,8 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -75,6 +78,7 @@ function jobCreateData(TherapistProfile $therapist, Patient $patient): CreateApp
         type:        AppointmentType::Initial,
         injuryId:    null,
         notes:       null,
+        locationType: AppointmentLocationType::Clinic,
     );
 }
 
@@ -235,7 +239,10 @@ describe('service integration', function () {
         $reminderService = Mockery::mock(IAppointmentReminderService::class);
         $reminderService->shouldIgnoreMissing();
 
-        $this->service = new AppointmentService(new AppointmentRepository(), $reminderService);
+        $auditLogService = Mockery::mock(IAuditLogService::class);
+        $auditLogService->shouldReceive('log')->andReturn(new AuditLog())->byDefault();
+
+        $this->service = new AppointmentService(new AppointmentRepository(), $reminderService, $auditLogService);
     });
 
     afterEach(function (): void {
@@ -296,6 +303,7 @@ describe('service integration', function () {
                 type:          AppointmentType::FollowUp,
                 injuryId:      null,
                 notes:         null,
+                locationType:  AppointmentLocationType::Clinic,
             ),
             $therapist->user_id,
         );

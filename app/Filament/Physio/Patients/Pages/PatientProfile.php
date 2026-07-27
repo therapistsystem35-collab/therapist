@@ -9,6 +9,7 @@ use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Injuries\Actions\CreateCaseAction;
@@ -226,6 +227,7 @@ class PatientProfile extends Page
     public string $bookingTimePeriod   = 'AM';
     public string $bookingDuration     = '45';
     public string $bookingType         = 'followup';
+    public string $bookingLocationType = 'clinic';
     public string $bookingNotes        = '';
     public bool   $bookingConflictWarn = false;
 
@@ -660,6 +662,7 @@ class PatientProfile extends Page
         $this->populateBookingTimeFields('09:00');
         $this->bookingDuration = '45';
         $this->bookingType     = AppointmentType::FollowUp->value;
+        $this->bookingLocationType = AppointmentLocationType::Clinic->value;
         $this->bookingNotes    = '';
     }
 
@@ -676,11 +679,13 @@ class PatientProfile extends Page
             'bookingTimePeriod',
             'bookingDuration',
             'bookingType',
+            'bookingLocationType',
             'bookingNotes',
         );
         $this->populateBookingTimeFields('09:00');
         $this->bookingDuration = '45';
         $this->bookingType     = AppointmentType::FollowUp->value;
+        $this->bookingLocationType = AppointmentLocationType::Clinic->value;
     }
 
     public function setBookingTimePeriod(string $period): void
@@ -782,6 +787,7 @@ class PatientProfile extends Page
                 'max:'.AppointmentFieldGuard::DURATION_MAX,
             ],
             'bookingType'     => ['required', 'in:' . implode(',', AppointmentType::values())],
+            'bookingLocationType' => ['required', 'in:' . implode(',', AppointmentLocationType::values())],
             'bookingNotes'    => ['nullable', 'string', 'max:'.AppointmentFieldGuard::NOTES_MAX],
         ]);
 
@@ -796,6 +802,7 @@ class PatientProfile extends Page
                 type:        AppointmentType::from($this->bookingType),
                 injuryId:    null,
                 notes:       blank($this->bookingNotes) ? null : trim($this->bookingNotes),
+                locationType: AppointmentLocationType::from($this->bookingLocationType),
             );
 
             app(CreateAppointmentAction::class)->execute($data);

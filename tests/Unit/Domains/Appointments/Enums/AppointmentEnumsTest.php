@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 
@@ -276,6 +277,79 @@ describe('AppointmentType', function () {
         $options = AppointmentType::options();
         foreach (AppointmentType::cases() as $type) {
             expect($options[$type->value])->toBe($type->label());
+        }
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// AppointmentLocationType — 2 types (Clinic / Private)
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('AppointmentLocationType', function () {
+
+    // ── Backed values ─────────────────────────────────────────────────────
+
+    it('has exactly 2 cases', function () {
+        expect(AppointmentLocationType::cases())->toHaveCount(2);
+    });
+
+    it('has correct backed string values', function () {
+        expect(AppointmentLocationType::Clinic->value)->toBe('clinic');
+        expect(AppointmentLocationType::Private->value)->toBe('private');
+    });
+
+    it('can be created from string value', function () {
+        expect(AppointmentLocationType::from('clinic'))->toBe(AppointmentLocationType::Clinic);
+        expect(AppointmentLocationType::from('private'))->toBe(AppointmentLocationType::Private);
+    });
+
+    it('returns null for unknown value via tryFrom', function () {
+        expect(AppointmentLocationType::tryFrom('unknown'))->toBeNull();
+        expect(AppointmentLocationType::tryFrom('home'))->toBeNull();
+        expect(AppointmentLocationType::tryFrom(''))->toBeNull();
+    });
+
+    // ── Labels ────────────────────────────────────────────────────────────
+
+    it('returns correct labels', function () {
+        expect(AppointmentLocationType::Clinic->label())->toBe('Clinic');
+        expect(AppointmentLocationType::Private->label())->toBe('Private');
+    });
+
+    it('every location type has a non-empty label', function () {
+        foreach (AppointmentLocationType::cases() as $location) {
+            expect($location->label())->toBeString()->not->toBeEmpty();
+        }
+    });
+
+    // ── Static helpers ────────────────────────────────────────────────────
+
+    it('values returns both string values', function () {
+        $values = AppointmentLocationType::values();
+        expect($values)->toHaveCount(2);
+        expect($values)->toContain('clinic');
+        expect($values)->toContain('private');
+    });
+
+    it('options returns associative array of value to label', function () {
+        $options = AppointmentLocationType::options();
+        expect($options)->toBeArray();
+        expect($options)->toHaveCount(2);
+        expect($options['clinic'])->toBe('Clinic');
+        expect($options['private'])->toBe('Private');
+    });
+
+    it('options keys are the enum values', function () {
+        $options = AppointmentLocationType::options();
+        foreach (AppointmentLocationType::cases() as $location) {
+            expect($options)->toHaveKey($location->value);
+        }
+    });
+
+    it('options values are the enum labels', function () {
+        $options = AppointmentLocationType::options();
+        foreach (AppointmentLocationType::cases() as $location) {
+            expect($options[$location->value])->toBe($location->label());
         }
     });
 });

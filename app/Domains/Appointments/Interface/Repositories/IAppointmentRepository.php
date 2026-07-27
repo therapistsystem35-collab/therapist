@@ -21,8 +21,9 @@ interface IAppointmentRepository
         int     $therapistId,
         int     $year,
         int     $month,
-        ?string $status    = null,
-        ?int    $patientId = null,
+        ?string $status       = null,
+        ?int    $patientId    = null,
+        ?string $locationType = null,
     ): Collection;
 
     /**
@@ -32,8 +33,9 @@ interface IAppointmentRepository
         int     $therapistId,
         string  $start,
         string  $end,
-        ?string $status    = null,
-        ?int    $patientId = null,
+        ?string $status       = null,
+        ?int    $patientId    = null,
+        ?string $locationType = null,
     ): Collection;
 
     /**
@@ -45,8 +47,9 @@ interface IAppointmentRepository
     public function getForDate(
         int     $therapistId,
         string  $date,
-        ?string $status    = null,
-        ?int    $patientId = null,
+        ?string $status       = null,
+        ?int    $patientId    = null,
+        ?string $locationType = null,
     ): Collection;
 
     public function findForTherapist(int $id, int $therapistId): ?AppointmentSchedule;

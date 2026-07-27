@@ -170,6 +170,32 @@
 
             <div class="tm-divider"></div>
 
+            <div class="tm-section">
+                <p class="tm-section__title">Location</p>
+                <div class="tm-field tm-field--full">
+                    <div
+                        class="tm-type-grid appt-loc-toggle @error('bookingLocationType') is-invalid @enderror"
+                        role="radiogroup"
+                        aria-label="Appointment location"
+                    >
+                        @foreach (\App\Domains\Appointments\Enums\AppointmentLocationType::cases() as $locationCase)
+                            <button
+                                type="button"
+                                class="tm-choice-btn appt-loc-toggle__btn appt-loc-toggle__btn--{{ $locationCase->value }} {{ $bookingLocationType === $locationCase->value ? 'is-selected' : '' }}"
+                                wire:click="$set('bookingLocationType', '{{ $locationCase->value }}')"
+                                role="radio"
+                                aria-checked="{{ $bookingLocationType === $locationCase->value ? 'true' : 'false' }}"
+                            >{{ $locationCase->label() }}</button>
+                        @endforeach
+                    </div>
+                    @error('bookingLocationType')
+                        <span class="tm-error">{{ $message }}</span>
+                    @enderror
+                </div>
+            </div>
+
+            <div class="tm-divider"></div>
+
             <div class="tm-section" style="padding-bottom:0.25rem;">
                 <p class="tm-section__title">Notes</p>
                 <div class="tm-field tm-field--full">

@@ -170,6 +170,13 @@ class TherapistDetails extends Page
 
     public ?string $exportCurrentStep = null;
 
+    public ?int $exportPatientsProcessed = null;
+
+    public ?int $exportTotalPatients = null;
+
+    /** Estimated seconds remaining, derived each tick from observed per-patient throughput so far this run. Null until at least one patient has completed. */
+    public ?int $exportEtaSeconds = null;
+
     public int $exportStatusVersion = 0;
 
     public int $quotaLimitsTableVersion = 0;
@@ -1554,6 +1561,9 @@ class TherapistDetails extends Page
             $this->exportStatus = null;
             $this->exportProgressPercent = null;
             $this->exportCurrentStep = null;
+            $this->exportPatientsProcessed = null;
+            $this->exportTotalPatients = null;
+            $this->exportEtaSeconds = null;
             $this->exportStatusVersion++;
 
             return;
@@ -1567,7 +1577,35 @@ class TherapistDetails extends Page
         $this->exportStatus = $latest?->status->value;
         $this->exportProgressPercent = $latest?->progress_percent;
         $this->exportCurrentStep = $latest?->current_step;
+        $this->exportPatientsProcessed = $latest?->patients_processed;
+        $this->exportTotalPatients = $latest?->total_patients;
+        $this->exportEtaSeconds = $this->estimateExportSecondsRemaining($latest);
         $this->exportStatusVersion++;
+    }
+
+    /**
+     * Derives an ETA from throughput observed so far in this run — there is no
+     * historical baseline, so no estimate is possible before the first patient
+     * completes (avoids a divide-by-zero and a wild single-sample estimate).
+     */
+    private function estimateExportSecondsRemaining(?TherapistExportRequest $request): ?int
+    {
+        if ($request === null
+            || $request->status !== TherapistExportStatus::Generating
+            || $request->export_started_at === null
+            || $request->patients_processed === null
+            || $request->patients_processed <= 0
+            || $request->total_patients === null
+            || $request->total_patients <= $request->patients_processed
+        ) {
+            return null;
+        }
+
+        $elapsedSeconds = $request->export_started_at->diffInSeconds(now());
+        $perPatientSeconds = $elapsedSeconds / $request->patients_processed;
+        $remainingPatients = $request->total_patients - $request->patients_processed;
+
+        return (int) round($perPatientSeconds * $remainingPatients);
     }
 
     private function loadTherapist(int $therapistId): void

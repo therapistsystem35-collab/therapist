@@ -56,6 +56,44 @@ it('increases progress_percent monotonically across patients and only reaches 10
         ->and($request->progress_percent)->toBe(100);
 });
 
+it('records total_patients, patients_processed, and export_started_at as the export runs', function (): void {
+    Storage::fake('r2');
+
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
+    $admin = User::factory()->admin()->create();
+
+    Patient::factory()->count(3)->create(['therapist_id' => $therapist->id]);
+
+    $request = TherapistExportRequest::create([
+        'therapist_id' => $therapist->id,
+        'requested_by' => $admin->id,
+        'status' => TherapistExportStatus::Pending,
+        'requested_at' => now(),
+    ]);
+
+    $processedSnapshots = [];
+
+    $this->mock(ExportPatientRecordAction::class, function ($mock) use (&$processedSnapshots, $request): void {
+        $mock->shouldReceive('execute')
+            ->andReturnUsing(function (...$args) use (&$processedSnapshots, $request) {
+                $processedSnapshots[] = $request->fresh()->patients_processed;
+
+                return (new ExportPatientRecordAction)->execute(...$args);
+            });
+    });
+
+    app(GenerateTherapistExportAction::class)->execute($request);
+
+    $request->refresh();
+
+    expect($processedSnapshots)->toBe([0, 1, 2])
+        ->and($request->total_patients)->toBe(3)
+        ->and($request->patients_processed)->toBe(3)
+        ->and($request->export_started_at)->not->toBeNull()
+        ->and($request->export_started_at->isPast())->toBeTrue();
+});
+
 it('retains the last reached progress_percent when the export job fails partway through, rather than resetting', function (): void {
     Storage::fake('r2');
 

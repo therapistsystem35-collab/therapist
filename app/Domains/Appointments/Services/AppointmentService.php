@@ -18,6 +18,7 @@ use App\Domains\Appointments\Support\AppointmentScheduleStatusResolver;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -26,6 +27,7 @@ final class AppointmentService implements IAppointmentService
     public function __construct(
         private readonly IAppointmentRepository $repository,
         private readonly IAppointmentReminderService $reminderService,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     // ─── Create ───────────────────────────────────────────────────────────────
@@ -69,8 +71,17 @@ final class AppointmentService implements IAppointmentService
                 'time'                => $data->time,
                 'duration'            => $data->duration,
                 'type'                => $data->type->value,
+                'location_type'       => $data->locationType->value,
                 'notes'               => $data->notes,
             ]);
+
+            $this->auditLogService->log(
+                'appointment.location_type.set',
+                $appointment,
+                $data->therapistId,
+                [],
+                ['location_type' => $appointment->location_type->value],
+            );
 
             $this->scheduleAutoClose($appointment);
             $this->reminderService->arm($appointment, 'create', $data->therapistId);
@@ -94,6 +105,7 @@ final class AppointmentService implements IAppointmentService
         abort_if($appointment === null, 403);
 
         $originalStart = $this->scheduleStartKey($appointment);
+        $originalLocationType = $appointment->location_type;
 
         if ($data->injuryId !== null && $data->injuryId !== $appointment->injury_id) {
             $patientUserId = Patient::query()
@@ -118,8 +130,19 @@ final class AppointmentService implements IAppointmentService
             'time'           => $data->time,
             'duration'       => $data->duration,
             'type'           => $data->type->value,
+            'location_type'  => $data->locationType->value,
             'notes'          => $data->notes,
         ]);
+
+        if ($originalLocationType !== $updated->location_type) {
+            $this->auditLogService->log(
+                'appointment.location_type.changed',
+                $updated,
+                $therapistId,
+                ['location_type' => $originalLocationType->value],
+                ['location_type' => $updated->location_type->value],
+            );
+        }
 
         // After date/time/duration change: derive status from the new window
         // (past → Completed, future → Scheduled) unless Cancelled/Missed —

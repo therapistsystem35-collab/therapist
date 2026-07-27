@@ -11,6 +11,7 @@ use App\Domains\Appointments\Actions\MarkNoShowAction;
 use App\Domains\Appointments\Actions\RescheduleAppointmentAction;
 use App\Domains\Appointments\Actions\RescheduleToScheduledAction;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -612,6 +613,163 @@ it('saveAppointment accepts a typed walk-in name without selecting a profile', f
         ->assertNotified();
 });
 
+describe('location_type', function (): void {
+
+    it('defaults newLocationType to clinic when opening the slide-over', function (): void {
+        [$user] = apptPageMakeTherapist();
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('openSlideover')
+            ->assertSet('newLocationType', AppointmentLocationType::Clinic->value);
+    });
+
+    it('persists location_type clinic by default on create', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('openSlideover')
+            ->set('selectedPatientId', $patient->id)
+            ->set('newDate', '2026-06-10')
+            ->set('newTimeHour', '2')
+            ->set('newTimeMinute', '00')
+            ->set('newTimePeriod', 'PM')
+            ->set('newDuration', '45')
+            ->set('newType', AppointmentType::Initial->value)
+            ->call('saveAppointment')
+            ->assertNotified();
+
+        $appt = AppointmentSchedule::query()->where('patient_id', $patient->id)->firstOrFail();
+        expect($appt->location_type)->toBe(AppointmentLocationType::Clinic);
+    });
+
+    it('persists an explicit private selection on create', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('openSlideover')
+            ->set('selectedPatientId', $patient->id)
+            ->set('newDate', '2026-06-10')
+            ->set('newTimeHour', '2')
+            ->set('newTimeMinute', '00')
+            ->set('newTimePeriod', 'PM')
+            ->set('newDuration', '45')
+            ->set('newType', AppointmentType::Initial->value)
+            ->set('newLocationType', AppointmentLocationType::Private->value)
+            ->call('saveAppointment')
+            ->assertNotified();
+
+        $appt = AppointmentSchedule::query()->where('patient_id', $patient->id)->firstOrFail();
+        expect($appt->location_type)->toBe(AppointmentLocationType::Private);
+    });
+
+    it('saveAppointment calls CreateAppointmentAction with the selected locationType', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        actingAs($user);
+
+        $this->mock(
+            CreateAppointmentAction::class,
+            function (MockInterface $mock): void {
+                $mock->shouldReceive('execute')
+                    ->once()
+                    ->withArgs(fn ($data): bool => $data->locationType === AppointmentLocationType::Private);
+            },
+        );
+
+        Livewire::test(Appointments::class)
+            ->call('openSlideover')
+            ->set('selectedPatientId', $patient->id)
+            ->set('newDate', '2026-06-10')
+            ->set('newTimeHour', '2')
+            ->set('newTimeMinute', '00')
+            ->set('newTimePeriod', 'PM')
+            ->set('newDuration', '45')
+            ->set('newType', AppointmentType::Initial->value)
+            ->set('newLocationType', AppointmentLocationType::Private->value)
+            ->call('saveAppointment')
+            ->assertNotified();
+    });
+
+    it('rejects an invalid newLocationType value', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('openSlideover')
+            ->set('selectedPatientId', $patient->id)
+            ->set('newDate', '2026-06-10')
+            ->set('newTimeHour', '2')
+            ->set('newTimeMinute', '00')
+            ->set('newTimePeriod', 'PM')
+            ->set('newDuration', '45')
+            ->set('newType', AppointmentType::Initial->value)
+            ->set('newLocationType', 'not-a-real-option')
+            ->call('saveAppointment')
+            ->assertHasErrors(['newLocationType']);
+    });
+
+    it('openEdit prefills newLocationType from the existing appointment', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'location_type' => AppointmentLocationType::Private->value,
+        ]);
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('openEdit', EncryptedId::encode($appt->id))
+            ->assertSet('newLocationType', AppointmentLocationType::Private->value);
+    });
+
+    it('updates location_type when saving an edit', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'location_type' => AppointmentLocationType::Clinic->value,
+        ]);
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('openEdit', EncryptedId::encode($appt->id))
+            ->set('newDate',     '2026-07-01')
+            ->set('newTimeHour', '11')
+            ->set('newTimeMinute', '30')
+            ->set('newTimePeriod', 'AM')
+            ->set('newDuration', '90')
+            ->set('newType',     AppointmentType::ReAssessment->value)
+            ->set('newLocationType', AppointmentLocationType::Private->value)
+            ->call('saveAppointment')
+            ->assertNotified();
+
+        expect($appt->fresh()->location_type)->toBe(AppointmentLocationType::Private);
+    });
+
+    it('preserves location_type when dragging an appointment via rescheduleFromCalendar', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'date'          => '2026-07-05',
+            'time'          => '10:00:00',
+            'duration'      => 45,
+            'status'        => AppointmentStatus::Scheduled->value,
+            'location_type' => AppointmentLocationType::Private->value,
+        ]);
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('rescheduleFromCalendar', $appt->id, '2026-07-05', '12:00')
+            ->assertReturned(true);
+
+        expect($appt->fresh()->location_type)->toBe(AppointmentLocationType::Private);
+    });
+});
+
 it('completeAppointment calls CompleteAppointmentAction with the therapist id', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
     $patient            = apptPageMakePatient($therapist);
@@ -775,6 +933,36 @@ it('opens and closes the detail panel for an appointment owned by this therapist
         ->call('closeDetail')
         ->assertSet('showDetail', false)
         ->assertSet('detailApptId', 0);
+});
+
+it('renders the clinic location badge in the detail panel', function (): void {
+    [$user, $therapist] = apptPageMakeTherapist();
+    $patient            = apptPageMakePatient($therapist);
+    $appt               = apptPageMakeAppt($therapist, $patient, [
+        'location_type' => AppointmentLocationType::Clinic->value,
+    ]);
+
+    actingAs($user);
+
+    Livewire::test(Appointments::class)
+        ->call('openDetail', $appt->id)
+        ->assertSee('appt-loc-badge', false)
+        ->assertSee('Clinic');
+});
+
+it('renders the private location badge in the detail panel', function (): void {
+    [$user, $therapist] = apptPageMakeTherapist();
+    $patient            = apptPageMakePatient($therapist);
+    $appt               = apptPageMakeAppt($therapist, $patient, [
+        'location_type' => AppointmentLocationType::Private->value,
+    ]);
+
+    actingAs($user);
+
+    Livewire::test(Appointments::class)
+        ->call('openDetail', $appt->id)
+        ->assertSee('appt-loc-badge', false)
+        ->assertSee('Private');
 });
 
 it('returns null from getDetailAppointment for an appointment owned by another therapist', function (): void {
@@ -1749,6 +1937,170 @@ describe('status filter', function () {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
+// Location filter — mirrors statusFilter Pattern D wiring
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('location filter', function () {
+
+    it('day view shows only clinic when location filter is clinic', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, [
+            'date'          => '2026-05-27',
+            'time'          => '09:00:00',
+            'location_type' => AppointmentLocationType::Clinic->value,
+        ]);
+        apptPageMakeAppt($therapist, $patient, [
+            'date'          => '2026-05-27',
+            'time'          => '10:00:00',
+            'location_type' => AppointmentLocationType::Private->value,
+        ]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27)
+            ->set('locationFilter', 'clinic');
+
+        $appts = $component->instance()->getDayAppointments();
+        expect($appts)->toHaveCount(1);
+        expect($appts[0]->location_type)->toBe(AppointmentLocationType::Clinic);
+    });
+
+    it('day view shows only private when location filter is private', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, [
+            'date'          => '2026-05-27',
+            'time'          => '09:00:00',
+            'location_type' => AppointmentLocationType::Clinic->value,
+        ]);
+        apptPageMakeAppt($therapist, $patient, [
+            'date'          => '2026-05-27',
+            'time'          => '10:00:00',
+            'location_type' => AppointmentLocationType::Private->value,
+        ]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27)
+            ->set('locationFilter', 'private');
+
+        $appts = $component->instance()->getDayAppointments();
+        expect($appts)->toHaveCount(1);
+        expect($appts[0]->location_type)->toBe(AppointmentLocationType::Private);
+    });
+
+    it('day view shows both location types when location filter is all', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, [
+            'date'          => '2026-05-27',
+            'time'          => '09:00:00',
+            'location_type' => AppointmentLocationType::Clinic->value,
+        ]);
+        apptPageMakeAppt($therapist, $patient, [
+            'date'          => '2026-05-27',
+            'time'          => '10:00:00',
+            'location_type' => AppointmentLocationType::Private->value,
+        ]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27)
+            ->set('locationFilter', 'all');
+
+        expect($component->instance()->getDayAppointments())->toHaveCount(2);
+    });
+
+    it('location filter combines with status filter (both applied together)', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        apptPageMakeAppt($therapist, $patient, [
+            'date'          => '2026-05-27',
+            'time'          => '09:00:00',
+            'status'        => AppointmentStatus::Scheduled->value,
+            'location_type' => AppointmentLocationType::Clinic->value,
+        ]);
+        apptPageMakeAppt($therapist, $patient, [
+            'date'          => '2026-05-27',
+            'time'          => '10:00:00',
+            'status'        => AppointmentStatus::Completed->value,
+            'location_type' => AppointmentLocationType::Clinic->value,
+        ]);
+        apptPageMakeAppt($therapist, $patient, [
+            'date'          => '2026-05-27',
+            'time'          => '11:00:00',
+            'status'        => AppointmentStatus::Scheduled->value,
+            'location_type' => AppointmentLocationType::Private->value,
+        ]);
+
+        actingAs($user);
+
+        $component = Livewire::test(Appointments::class)
+            ->set('currentYear', 2026)
+            ->set('currentMonth', 5)
+            ->set('currentDay', 27)
+            ->set('statusFilter', 'scheduled')
+            ->set('locationFilter', 'clinic');
+
+        $appts = $component->instance()->getDayAppointments();
+        expect($appts)->toHaveCount(1);
+        expect($appts[0]->status)->toBe(AppointmentStatus::Scheduled);
+        expect($appts[0]->location_type)->toBe(AppointmentLocationType::Clinic);
+    });
+
+    it('location filter applies to calendar events via getCalendarEvents', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        $clinic = apptPageMakeAppt($therapist, $patient, [
+            'date'          => '2026-05-27',
+            'time'          => '09:00:00',
+            'location_type' => AppointmentLocationType::Clinic->value,
+        ]);
+        $private = apptPageMakeAppt($therapist, $patient, [
+            'date'          => '2026-05-27',
+            'time'          => '10:00:00',
+            'location_type' => AppointmentLocationType::Private->value,
+        ]);
+
+        actingAs($user);
+
+        $events = Livewire::test(Appointments::class)
+            ->set('locationFilter', 'private')
+            ->instance()
+            ->getCalendarEvents('2026-05-27', '2026-05-28');
+
+        $ids = collect($events)->pluck('extendedProps.appointment_id')->all();
+
+        expect($ids)->toContain($private->id)
+            ->and($ids)->not->toContain($clinic->id);
+    });
+
+    it('changing location filter dispatches appointments-updated', function (): void {
+        [$user] = apptPageMakeTherapist();
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->set('locationFilter', 'clinic')
+            ->assertDispatched('appointments-updated');
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
 // Toolbar patient filter
 // ═════════════════════════════════════════════════════════════════════════════
 
@@ -2033,6 +2385,7 @@ describe('week view appointments', function () {
                 type:        AppointmentType::FollowUp,
                 injuryId:    null,
                 notes:       null,
+                locationType: AppointmentLocationType::Clinic,
             ),
         );
 
@@ -2122,6 +2475,7 @@ describe('week view appointments', function () {
                 type:        AppointmentType::FollowUp,
                 injuryId:    null,
                 notes:       null,
+                locationType: AppointmentLocationType::Clinic,
             ),
         );
 
@@ -2904,6 +3258,48 @@ describe('calendar events', function (): void {
         $event = collect($events)->firstWhere('extendedProps.appointment_id', $appt->id);
 
         expect($event['duration'])->toBe('01:30');
+    });
+
+    it('carries a clinic location className and extendedProp', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'date'          => '2026-07-05',
+            'time'          => '09:00:00',
+            'location_type' => AppointmentLocationType::Clinic->value,
+        ]);
+
+        actingAs($user);
+
+        $events = Livewire::test(Appointments::class)
+            ->instance()
+            ->getCalendarEvents('2026-07-01', '2026-07-31');
+
+        $event = collect($events)->firstWhere('extendedProps.appointment_id', $appt->id);
+
+        expect($event['classNames'])->toContain('appt-loc-fc-event--clinic')
+            ->and($event['extendedProps']['location_type'])->toBe('clinic');
+    });
+
+    it('carries a private location className and extendedProp', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'date'          => '2026-07-05',
+            'time'          => '09:00:00',
+            'location_type' => AppointmentLocationType::Private->value,
+        ]);
+
+        actingAs($user);
+
+        $events = Livewire::test(Appointments::class)
+            ->instance()
+            ->getCalendarEvents('2026-07-01', '2026-07-31');
+
+        $event = collect($events)->firstWhere('extendedProps.appointment_id', $appt->id);
+
+        expect($event['classNames'])->toContain('appt-loc-fc-event--private')
+            ->and($event['extendedProps']['location_type'])->toBe('private');
     });
 });
 

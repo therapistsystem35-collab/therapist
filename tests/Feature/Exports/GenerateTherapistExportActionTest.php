@@ -91,6 +91,17 @@ it('generates a ready export with the expected zip structure', function (): void
     $documentFile = collect($names)->first(fn (string $name): bool => str_contains($name, '/Documents/scan.pdf'));
     expect($documentFile)->not->toBeNull();
 
+    $jsonFile = collect($names)->first(fn (string $name): bool => str_contains($name, '/Clinical_Data/patient_data.json'));
+    expect($jsonFile)->not->toBeNull();
+
+    $decoded = json_decode($zip->getFromName($jsonFile), true);
+
+    expect($decoded)->toHaveKeys(['patient', 'referral', 'medications', 'medical_history', 'surgical_history', 'rehabilitation', 'cases'])
+        ->and($decoded['patient']['id'])->toBe($patient->id)
+        ->and($decoded['patient']['first_name'])->toBe($patient->user->first_name)
+        ->and($decoded['cases'])->toHaveCount(1)
+        ->and($decoded['cases'][0]['sessions'])->toHaveCount(1);
+
     $zip->close();
     @unlink($localCopy);
 

@@ -21,6 +21,7 @@ use App\Domains\Appointments\Actions\RescheduleAppointmentAction;
 use App\Domains\Appointments\Actions\RescheduleToScheduledAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\AppointmentNotEditableException;
@@ -119,6 +120,13 @@ class Appointments extends Page
         $this->dispatch('appointments-updated');
     }
 
+    public string $locationFilter = 'all';
+
+    public function updatedLocationFilter(): void
+    {
+        $this->dispatch('appointments-updated');
+    }
+
     // Toolbar patient filter — separate from the slide-over patient search.
     public string $toolbarPatientSearch        = '';
     public int    $toolbarSelectedPatientId    = 0;
@@ -137,6 +145,7 @@ class Appointments extends Page
     public string $newTimePeriod    = 'AM';
     public string $newDuration      = '45';
     public string $newType          = 'followup';
+    public string $newLocationType  = 'clinic';
     public string $newNotes         = '';
 
     /**
@@ -573,12 +582,13 @@ class Appointments extends Page
 
         return $this->repository
             ->getForRange(
-                therapistId: $this->therapistId(),
-                start:       $start,
-                end:         $endInclusive,
-                status:      $this->statusFilter !== 'all' ? $this->statusFilter : null,
-                patientId:   $this->toolbarSelectedPatientId > 0
-                                 ? $this->toolbarSelectedPatientId : null,
+                therapistId:  $this->therapistId(),
+                start:        $start,
+                end:          $endInclusive,
+                status:       $this->statusFilter !== 'all' ? $this->statusFilter : null,
+                patientId:    $this->toolbarSelectedPatientId > 0
+                                  ? $this->toolbarSelectedPatientId : null,
+                locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
             )
             ->map(fn (AppointmentSchedule $appt): array => $this->mapAppointmentToCalendarEvent($appt))
             ->values()
@@ -602,6 +612,7 @@ class Appointments extends Page
             'appt-fc-event--'.$appt->status->value,
             $overdue ? 'appt-fc-event--overdue' : null,
             'appt-fc-event-type--'.$appt->type->value,
+            'appt-loc-fc-event--'.$appt->location_type->value,
         ]));
 
         return [
@@ -612,6 +623,7 @@ class Appointments extends Page
             'extendedProps' => [
                 'status'         => $appt->status->value,
                 'type'           => $appt->type->value,
+                'location_type'  => $appt->location_type->value,
                 'appointment_id' => (int) $appt->id,
                 'is_guest'       => $appt->patient_id === null,
                 'injury_id'      => $appt->injury_id !== null ? (int) $appt->injury_id : null,
@@ -774,6 +786,7 @@ class Appointments extends Page
             type:          $appt->type,
             injuryId:      $appt->injury_id !== null ? (int) $appt->injury_id : null,
             notes:         $appt->notes,
+            locationType:  $appt->location_type,
         );
 
         app(RescheduleAppointmentAction::class)->execute($data, $this->therapistId());
@@ -799,11 +812,12 @@ class Appointments extends Page
         $today       = Carbon::now()->toDateString();
 
         $dotData = $this->repository->getForMonth(
-            therapistId: $this->therapistId(),
-            year:        $this->currentYear,
-            month:       $this->currentMonth,
-            status:      $this->statusFilter !== 'all' ? $this->statusFilter : null,
-            patientId:   $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
+            therapistId:  $this->therapistId(),
+            year:         $this->currentYear,
+            month:        $this->currentMonth,
+            status:       $this->statusFilter !== 'all' ? $this->statusFilter : null,
+            patientId:    $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
+            locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
         );
 
         $byDate = $dotData->groupBy(
@@ -851,12 +865,13 @@ class Appointments extends Page
         $weekStart = $date->copy()->startOfWeek(Carbon::SUNDAY);
 
         $appointments = $this->repository->getForRange(
-            therapistId: $this->therapistId(),
-            start:       $weekStart->format('Y-m-d'),
-            end:         $weekStart->copy()->addDays(6)->format('Y-m-d'),
-            status:      $this->statusFilter !== 'all' ? $this->statusFilter : null,
-            patientId:   $this->toolbarSelectedPatientId > 0
-                             ? $this->toolbarSelectedPatientId : null,
+            therapistId:  $this->therapistId(),
+            start:        $weekStart->format('Y-m-d'),
+            end:          $weekStart->copy()->addDays(6)->format('Y-m-d'),
+            status:       $this->statusFilter !== 'all' ? $this->statusFilter : null,
+            patientId:    $this->toolbarSelectedPatientId > 0
+                              ? $this->toolbarSelectedPatientId : null,
+            locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
         );
 
         $byDate = $appointments->groupBy(fn ($a) => $a->date->format('Y-m-d'));
@@ -931,10 +946,11 @@ class Appointments extends Page
 
         return $this->repository
             ->getForDate(
-                therapistId: $this->therapistId(),
-                date:        $date,
-                status:      $this->statusFilter !== 'all' ? $this->statusFilter : null,
-                patientId:   $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
+                therapistId:  $this->therapistId(),
+                date:         $date,
+                status:       $this->statusFilter !== 'all' ? $this->statusFilter : null,
+                patientId:    $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
+                locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
             )
             ->all();
     }
@@ -1025,6 +1041,7 @@ class Appointments extends Page
         $this->populateNewTimeFields('09:00');
         $this->newDuration   = '45';
         $this->newType       = AppointmentType::FollowUp->value;
+        $this->newLocationType = AppointmentLocationType::Clinic->value;
         $this->showSlideover = true;
     }
 
@@ -1072,6 +1089,7 @@ class Appointments extends Page
         $this->populateNewTimeFields('09:00');
         $this->newDuration   = '45';
         $this->newType       = AppointmentType::FollowUp->value;
+        $this->newLocationType = AppointmentLocationType::Clinic->value;
         $this->showSlideover = true;
     }
 
@@ -1119,6 +1137,7 @@ class Appointments extends Page
         $this->populateNewTimeFields(substr((string) $appt->time, 0, 5));
         $this->newDuration   = (string) $appt->duration;
         $this->newType       = $appt->type->value;
+        $this->newLocationType = $appt->location_type->value;
         $this->newNotes      = (string) ($appt->notes ?? '');
 
         $this->editingPatientName = $this->appointmentPatientDisplayName($appt);
@@ -1171,6 +1190,7 @@ class Appointments extends Page
             'newTime'         => ['required', 'date_format:H:i'],
             'newDuration'     => ['required', 'numeric', "min:{$durationMin}", "max:{$durationMax}"],
             'newType'         => ['required', 'in:' . implode(',', AppointmentType::values())],
+            'newLocationType' => ['required', 'in:' . implode(',', AppointmentLocationType::values())],
             'newNotes'        => ['nullable', 'string', 'max:'.AppointmentFieldGuard::NOTES_MAX],
         ];
 
@@ -1203,6 +1223,7 @@ class Appointments extends Page
                     type:          AppointmentType::from($this->newType),
                     injuryId:      $this->editingInjuryId > 0 ? $this->editingInjuryId : null,
                     notes:         blank($this->newNotes) ? null : trim($this->newNotes),
+                    locationType:  AppointmentLocationType::from($this->newLocationType),
                 );
 
                 app(RescheduleAppointmentAction::class)->execute($data, $this->therapistId());
@@ -1247,6 +1268,7 @@ class Appointments extends Page
                 type:             AppointmentType::from($this->newType),
                 injuryId:         null,
                 notes:            blank($this->newNotes) ? null : trim($this->newNotes),
+                locationType:     AppointmentLocationType::from($this->newLocationType),
             );
 
             app(CreateAppointmentAction::class)->execute($data);

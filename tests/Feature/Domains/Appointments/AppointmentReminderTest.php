@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Interface\Services\IAppointmentReminderRecipientResolver;
 use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
@@ -94,6 +95,7 @@ function reminderCreateData(
         type: AppointmentType::FollowUp,
         injuryId: null,
         notes: null,
+            locationType: AppointmentLocationType::Clinic,
     );
 }
 
@@ -203,6 +205,7 @@ it('invalidates the old token and re-arms after a date or time reschedule', func
         type: AppointmentType::FollowUp,
         injuryId: null,
         notes: 'Moved',
+            locationType: AppointmentLocationType::Clinic,
     ), $therapist->id);
 
     $fresh = $appointment->fresh();
@@ -231,6 +234,7 @@ it('invalidates and does not re-arm when rescheduled to less than 24 hours away'
         type: AppointmentType::FollowUp,
         injuryId: null,
         notes: null,
+            locationType: AppointmentLocationType::Clinic,
     ), $therapist->id);
 
     expect($appointment->fresh()->reminder_job_id)->toBeNull()
@@ -257,6 +261,7 @@ it('preserves reminder state when an edit does not change date or time', functio
         type: AppointmentType::ReAssessment,
         injuryId: null,
         notes: 'Only non-start fields changed',
+            locationType: AppointmentLocationType::Clinic,
     ), $therapist->id);
 
     $fresh = $appointment->fresh();

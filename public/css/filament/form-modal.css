@@ -939,6 +939,40 @@ textarea.tm-input,
     outline-offset: 2px;
 }
 
+/* ── Location toggle (Clinic / Private) ──────────────────────────────
+   Two-option segmented pill, reusing the tm-type-grid (2-col) / tm-choice-btn
+   base chrome from the appointment-type control above — this is a distinct,
+   smaller control, not the 4-option tm-type-grid--quad card grid.
+   Colors reuse --appt-fc-brand-blue / --appt-fc-brand-teal (defined on
+   .appointments-page in appointments-fullcalendar.css). This stylesheet is
+   also loaded on pages without that ancestor (e.g. the patient-profile
+   inline booking modal), so the var() fallback repeats the same hex the
+   token already carries — not a new color. */
+.appt-loc-toggle {
+    --appt-loc-clinic: var(--appt-fc-brand-blue, #207fbf);
+    --appt-loc-private: var(--appt-fc-brand-teal, #4caf93);
+}
+
+.tm-modal .appt-loc-toggle .appt-loc-toggle__btn--clinic.is-selected {
+    border-color: var(--appt-loc-clinic);
+    background: rgba(32, 127, 191, 0.12);
+    color: var(--appt-loc-clinic);
+}
+
+.tm-modal .appt-loc-toggle .appt-loc-toggle__btn--private.is-selected {
+    border-color: var(--appt-loc-private);
+    background: rgba(76, 175, 147, 0.14);
+    color: #2f6e5c;
+}
+
+.tm-modal .appt-loc-toggle .appt-loc-toggle__btn--clinic:focus-visible {
+    outline-color: var(--appt-loc-clinic);
+}
+
+.tm-modal .appt-loc-toggle .appt-loc-toggle__btn--private:focus-visible {
+    outline-color: var(--appt-loc-private);
+}
+
 .tm-prefill-card {
     display: flex;
     align-items: center;

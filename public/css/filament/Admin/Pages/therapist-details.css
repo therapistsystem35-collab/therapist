@@ -71,12 +71,23 @@
     color: #9ca3af;
 }
 
+.therapist-details__export-progress-percent {
+    font-weight: 700;
+    color: #111827;
+}
+
+.dark .therapist-details__export-progress-percent {
+    color: #e5e7eb;
+}
+
 .therapist-details__export-progress-track {
+    position: relative;
     width: 100%;
-    height: 4px;
+    height: 5px;
     background: #e5e7eb;
     border-radius: 99px;
     overflow: hidden;
+    box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.06);
 }
 
 .dark .therapist-details__export-progress-track {
@@ -88,6 +99,54 @@
     border-radius: 99px;
     background: #1a7abf;
     transition: width 0.3s ease;
+}
+
+/* A running export is a live background job now that polling actually works —
+   the stripe sweep is the visual cue that this bar is being driven by real
+   progress, not frozen at whatever value the last full page load left it at. */
+.therapist-details__export-progress-fill--active {
+    background-image: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.28) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.28) 50%,
+        rgba(255, 255, 255, 0.28) 75%,
+        transparent 75%,
+        transparent
+    );
+    background-size: 0.85rem 0.85rem;
+    animation: therapist-details-export-stripes 1s linear infinite;
+}
+
+.therapist-details__export-progress-fill--indeterminate {
+    position: absolute;
+    inset: 0;
+    width: 40% !important;
+    background: #1a7abf;
+    animation: therapist-details-export-indeterminate 1.4s ease-in-out infinite;
+}
+
+@keyframes therapist-details-export-stripes {
+    from { background-position: 0.85rem 0; }
+    to { background-position: 0 0; }
+}
+
+@keyframes therapist-details-export-indeterminate {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(250%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .therapist-details__export-progress-fill--active {
+        animation: none;
+    }
+
+    .therapist-details__export-progress-fill--indeterminate {
+        animation: none;
+        left: 0;
+        transform: none;
+    }
 }
 
 .therapist-details__quick-actions .pcd-btn,

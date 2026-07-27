@@ -7,6 +7,7 @@ use App\Console\Commands\SendSubscriptionExpiryWhatsAppCommand;
 use App\Core\Auth\Jobs\DispatchPasswordResetOtpJob;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Interface\Services\IAppointmentService;
@@ -86,6 +87,7 @@ function gatingCreateData(User $therapist, \App\Domains\Patients\Models\Patient 
         type: AppointmentType::FollowUp,
         injuryId: null,
         notes: null,
+            locationType: AppointmentLocationType::Clinic,
     );
 }
 
@@ -139,6 +141,7 @@ describe('appointment reminder arming', function (): void {
             type: AppointmentType::FollowUp,
             injuryId: null,
             notes: 'Moved',
+            locationType: AppointmentLocationType::Clinic,
         ), $therapist->id);
 
         Queue::assertNotPushed(SendAppointmentReminderJob::class);
@@ -165,6 +168,7 @@ describe('appointment reminder arming', function (): void {
             type: AppointmentType::FollowUp,
             injuryId: null,
             notes: 'Moved',
+            locationType: AppointmentLocationType::Clinic,
         ), $therapist->id);
 
         Queue::assertPushed(SendAppointmentReminderJob::class);

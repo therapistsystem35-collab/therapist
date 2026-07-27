@@ -84,6 +84,20 @@ final class TherapistExportZipBuilder
     }
 
     /**
+     * @param  array<string, mixed>  $data
+     */
+    public function addPatientJson(string $folderName, string $relativePath, array $data): void
+    {
+        $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        if ($json === false) {
+            throw new RuntimeException("Could not encode JSON for [{$folderName}/{$relativePath}].");
+        }
+
+        $this->addPatientFile($folderName, $relativePath, $json);
+    }
+
+    /**
      * @param  resource  $stream
      */
     public function addPatientDocumentStream(string $folderName, string $originalFileName, $stream): void

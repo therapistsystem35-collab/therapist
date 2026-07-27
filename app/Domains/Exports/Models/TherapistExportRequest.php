@@ -24,6 +24,9 @@ class TherapistExportRequest extends Model
         'failure_reason',
         'progress_percent',
         'current_step',
+        'patients_processed',
+        'total_patients',
+        'export_started_at',
     ];
 
     protected function casts(): array
@@ -35,6 +38,9 @@ class TherapistExportRequest extends Model
             'expires_at' => 'datetime',
             'patient_count' => 'integer',
             'progress_percent' => 'integer',
+            'patients_processed' => 'integer',
+            'total_patients' => 'integer',
+            'export_started_at' => 'datetime',
         ];
     }
 

@@ -44,15 +44,18 @@ final class GenerateTherapistExportAction
 
     public function execute(TherapistExportRequest $request): void
     {
+        $therapistId = (int) $request->therapist_id;
+        $generatedBy = $request->requestedByUser?->fullName() ?: 'Admin';
+        $totalPatients = Patient::query()->where('therapist_id', $therapistId)->count();
+
         $request->forceFill([
             'status' => TherapistExportStatus::Generating,
             'progress_percent' => 0,
             'current_step' => 'Starting export...',
+            'total_patients' => $totalPatients,
+            'patients_processed' => 0,
+            'export_started_at' => now(),
         ])->save();
-
-        $therapistId = (int) $request->therapist_id;
-        $generatedBy = $request->requestedByUser?->fullName() ?: 'Admin';
-        $totalPatients = Patient::query()->where('therapist_id', $therapistId)->count();
 
         $zip = new TherapistExportZipBuilder;
         $zip->ensureCsvHeader('patients', [
@@ -101,6 +104,7 @@ final class GenerateTherapistExportAction
                         $request->forceFill([
                             'progress_percent' => $progressPercent,
                             'current_step' => "Processing patient {$patientCount} of {$totalPatients}",
+                            'patients_processed' => $patientCount,
                         ])->save();
                     }
                 });
@@ -186,6 +190,7 @@ final class GenerateTherapistExportAction
         ], $generatedBy)->output();
 
         $zip->addPatientFile($folder, 'Clinical_Data/clinical_intake.pdf', $intakePdf);
+        $zip->addPatientJson($folder, 'Clinical_Data/patient_data.json', $this->buildPatientJsonData($patient, $isActive));
 
         foreach ($patient->injuries as $index => $case) {
             $case->setRelation('patient', $patient);
@@ -223,6 +228,88 @@ final class GenerateTherapistExportAction
         }
 
         $this->exportPatientDocuments($patient, $therapistId, $folder, $zip);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildPatientJsonData(Patient $patient, bool $isActive): array
+    {
+        $user = $patient->user;
+
+        return [
+            'patient' => [
+                'id' => $patient->id,
+                'file_no' => $patient->file_no,
+                'first_name' => $user?->first_name,
+                'last_name' => $user?->last_name,
+                'date_of_birth' => $user?->date_of_birth !== null ? (string) $user->date_of_birth : null,
+                'gender' => $user?->gender,
+                'phone' => $user?->phone,
+                'email' => $user?->email,
+                'is_active' => $isActive,
+                'first_visit_date' => $patient->first_visit_date !== null ? (string) $patient->first_visit_date : null,
+            ],
+            'referral' => [
+                'referred_by' => $patient->reffered_by,
+                'referred_date' => $patient->referred_date !== null ? (string) $patient->referred_date : null,
+                'diagnosis' => $patient->diagnosis,
+                'pmh' => $patient->pmh,
+                'family_history' => $patient->family_history,
+                'general_health_status' => $patient->general_health_status,
+                'insurance_provider' => $patient->insurance_provider,
+                'insurance_holder_name' => $patient->insurance_holder_name,
+                'insurance_phone' => $patient->insurance_phone,
+            ],
+            'medications' => $patient->medicationHistory->map(static fn ($medication): array => [
+                'name' => $medication->medicationm_name,
+                'dosage' => $medication->dosage,
+                'frequency' => $medication->frequency,
+                'start_date' => $medication->start_date !== null ? (string) $medication->start_date : null,
+                'end_date' => $medication->end_date !== null ? (string) $medication->end_date : null,
+            ])->all(),
+            'medical_history' => $patient->medicalHistory->map(static fn ($history): array => [
+                'chronic_disease' => $history->chronic_disease,
+                'allergies' => $history->allergies,
+                'since' => $history->since !== null ? (string) $history->since : null,
+                'notes' => $history->notes,
+            ])->all(),
+            'surgical_history' => $patient->surgicalHistory->map(static fn ($surgery): array => [
+                'surgery_name' => $surgery->surgery_name,
+                'surgery_date' => $surgery->surgery_date !== null ? (string) $surgery->surgery_date : null,
+                'hospital' => $surgery->hospital,
+                'surgeon' => $surgery->surgeon,
+                'notes' => $surgery->notes,
+            ])->all(),
+            'rehabilitation' => $patient->previousRehabilation->map(static fn ($rehab): array => [
+                'condition' => $rehab->condition,
+                'treatment_type' => $rehab->treatment_type,
+                'duration' => $rehab->duration,
+                'clinic' => $rehab->clinic,
+                'notes' => $rehab->notes,
+            ])->all(),
+            'cases' => $patient->injuries->map(static fn ($case): array => [
+                'id' => $case->id,
+                'title' => $case->title,
+                'status' => $case->status,
+                'body_area' => $case->body_area,
+                'severity' => $case->severity,
+                'diagnosis' => $case->diagnose,
+                'cause' => $case->cause,
+                'notes' => $case->notes,
+                'injury_date' => $case->injury_date !== null ? (string) $case->injury_date : null,
+                'end_date' => $case->end_date !== null ? (string) $case->end_date : null,
+                'sessions' => $case->workoutSessions->map(static fn ($session): array => [
+                    'id' => $session->id,
+                    'session_date' => $session->session_date !== null ? (string) $session->session_date : null,
+                    'duration_minutes' => $session->duration_minutes,
+                    'pain_level_before' => $session->pain_level_before,
+                    'pain_level_after' => $session->pain_level_after,
+                    'progression_evaluation' => $session->progression_evaluation,
+                    'notes' => $session->notes,
+                ])->all(),
+            ])->all(),
+        ];
     }
 
     private function exportPatientDocuments(Patient $patient, int $therapistId, string $folder, TherapistExportZipBuilder $zip): void

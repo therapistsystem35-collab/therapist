@@ -106,7 +106,7 @@ it('allows a new export once the previous one is ready, failed, or expired', fun
     'expired' => [TherapistExportStatus::Expired->value],
 ]);
 
-it('renders the live progress element and polls only while the export is generating', function (): void {
+it('renders the live progress element with patients-done count and eta while the export is generating', function (): void {
     $admin = User::factory()->admin()->create();
     $profile = TherapistProfile::factory()->create();
 
@@ -117,6 +117,9 @@ it('renders the live progress element and polls only while the export is generat
         'requested_at' => now(),
         'progress_percent' => 42,
         'current_step' => 'Processing patient 4 of 18',
+        'patients_processed' => 4,
+        'total_patients' => 18,
+        'export_started_at' => now()->subMinutes(2),
     ]);
 
     $this->actingAs($admin);
@@ -125,12 +128,16 @@ it('renders the live progress element and polls only while the export is generat
         ->test(TherapistDetails::class)
         ->assertSet('exportProgressPercent', 42)
         ->assertSet('exportCurrentStep', 'Processing patient 4 of 18')
-        ->assertSeeHtml('wire:poll.3s="refreshExportStatus"')
+        ->assertSet('exportPatientsProcessed', 4)
+        ->assertSet('exportTotalPatients', 18)
+        ->assertSeeHtml('wire:poll.3s.keep-alive="refreshExportStatus"')
         ->assertSee('42%')
-        ->assertSee('Processing patient 4 of 18');
+        ->assertSee('Processing patient 4 of 18')
+        ->assertSee('4 of 18 patients done')
+        ->assertSee('min remaining');
 });
 
-it('hides the progress element and does not poll while a request is only pending', function (): void {
+it('shows a queued message (not the percent detail) and still polls while a request is only pending', function (): void {
     $admin = User::factory()->admin()->create();
     $profile = TherapistProfile::factory()->create();
 
@@ -145,11 +152,36 @@ it('hides the progress element and does not poll while a request is only pending
 
     Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
         ->test(TherapistDetails::class)
-        ->assertDontSeeHtml('wire:poll.3s="refreshExportStatus"')
-        ->assertDontSee('Export progress');
+        ->assertSeeHtml('wire:poll.3s.keep-alive="refreshExportStatus"')
+        ->assertSee('Queued')
+        ->assertDontSee('Processing patient');
 });
 
-it('hides the progress element and stops polling once the export is ready', function (): void {
+it('shows no eta before the first patient has finished processing', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+
+    TherapistExportRequest::create([
+        'therapist_id' => $profile->user_id,
+        'requested_by' => $admin->id,
+        'status' => TherapistExportStatus::Generating,
+        'requested_at' => now(),
+        'progress_percent' => 0,
+        'current_step' => 'Starting export...',
+        'patients_processed' => 0,
+        'total_patients' => 10,
+        'export_started_at' => now(),
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->assertSet('exportEtaSeconds', null)
+        ->assertSee('Estimating…');
+});
+
+it('hides the percent detail and stops updating once the export is ready', function (): void {
     $admin = User::factory()->admin()->create();
     $profile = TherapistProfile::factory()->create();
 
@@ -167,11 +199,10 @@ it('hides the progress element and stops polling once the export is ready', func
 
     Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
         ->test(TherapistDetails::class)
-        ->assertDontSeeHtml('wire:poll.3s="refreshExportStatus"')
         ->assertDontSee('Processing patient');
 });
 
-it('hides the progress element and stops polling once the export has failed', function (): void {
+it('hides the percent detail once the export has failed', function (): void {
     $admin = User::factory()->admin()->create();
     $profile = TherapistProfile::factory()->create();
 
@@ -188,6 +219,5 @@ it('hides the progress element and stops polling once the export has failed', fu
 
     Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
         ->test(TherapistDetails::class)
-        ->assertDontSeeHtml('wire:poll.3s="refreshExportStatus"')
         ->assertDontSee('Processing patient');
 });
