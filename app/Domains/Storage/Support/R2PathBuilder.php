@@ -87,4 +87,9 @@ final class R2PathBuilder
             (string) Str::uuid(),
         );
     }
+
+    public static function backupPath(string $filename): string
+    {
+        return 'backup/scheduled/'.ltrim($filename, '/');
+    }
 }

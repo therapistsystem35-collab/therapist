@@ -277,6 +277,7 @@ final class NotificationRepository implements INotificationRepository
             'account_reactivated' => 'success',
             'export_ready' => 'success',
             'export_failed' => 'danger',
+            'backup_failed' => 'danger',
             default => null,
         };
     }

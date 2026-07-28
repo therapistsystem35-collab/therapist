@@ -93,6 +93,28 @@ final class GenerateTherapistExportJob implements ShouldQueue
         }
     }
 
+    // Reached on a queue-worker timeout kill, which bypasses handle()'s own try/catch entirely.
+    public function failed(Throwable $exception): void
+    {
+        $request = TherapistExportRequest::query()->find($this->therapistExportRequestId);
+
+        if ($request === null) {
+            return;
+        }
+
+        if (! in_array($request->status, [TherapistExportStatus::Pending, TherapistExportStatus::Generating], true)) {
+            // Already resolved (Ready/Failed/Expired) by the normal handle() path — don't clobber it.
+            return;
+        }
+
+        $this->markFailed(
+            $request,
+            $exception,
+            app(IAuditLogService::class),
+            app(INotificationService::class),
+        );
+    }
+
     private function markFailed(
         TherapistExportRequest $request,
         Throwable $exception,

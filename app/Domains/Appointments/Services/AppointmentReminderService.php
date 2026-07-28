@@ -37,12 +37,36 @@ final class AppointmentReminderService implements IAppointmentReminderService
         ?int $actorId = null,
     ): void {
         if (! $this->featureAccessService->hasAutomation((int) $appointment->therapist_id)) {
+            $this->auditLogService->log(
+                'reminder.skipped_feature_gate',
+                $appointment,
+                $actorId,
+                [],
+                [
+                    'appointment_id' => (int) $appointment->id,
+                    'trigger' => $trigger,
+                    'therapist_id' => (int) $appointment->therapist_id,
+                ],
+            );
+
             return;
         }
 
         $therapist = User::query()->find((int) $appointment->therapist_id);
 
         if ($therapist instanceof User && TherapistSubscriptionGuard::isLockedOut($therapist)) {
+            $this->auditLogService->log(
+                'reminder.skipped_subscription_lockout',
+                $appointment,
+                $actorId,
+                [],
+                [
+                    'appointment_id' => (int) $appointment->id,
+                    'trigger' => $trigger,
+                    'therapist_id' => (int) $appointment->therapist_id,
+                ],
+            );
+
             return;
         }
 

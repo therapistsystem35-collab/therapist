@@ -141,6 +141,13 @@ final class SystemMessageBuilder
                 ],
                 default => throw new InvalidArgumentException('EXPORT_FAILED is requesting-user-only.'),
             },
+            SystemNotificationType::BACKUP_FAILED => match ($recipientRole) {
+                'admin' => [
+                    'title' => 'Database Backup Failed',
+                    'message' => "The scheduled database backup failed: {$failureReason}",
+                ],
+                default => throw new InvalidArgumentException('BACKUP_FAILED is admin-only.'),
+            },
         };
     }
 }

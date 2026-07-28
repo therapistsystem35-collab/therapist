@@ -8,6 +8,7 @@ use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
@@ -49,6 +50,7 @@ it('skips appointment reminder arming for locked therapists', function (): void 
         ->arm($appointment, 'test');
 
     expect($appointment->fresh()->reminder_job_id)->toBeNull();
+    expect(AuditLog::query()->where('action', 'reminder.skipped_subscription_lockout')->count())->toBe(1);
 
     Carbon::setTestNow();
 });

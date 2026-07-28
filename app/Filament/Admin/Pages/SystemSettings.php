@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Core\Logging\LogRedactor;
+use App\Domains\Backups\Actions\GenerateManualDatabaseBackupAction;
+use App\Domains\Backups\Exceptions\BackupFailedException;
 use App\Domains\Settings\Actions\UpdateGeneralSettingsAction;
 use App\Domains\Settings\Actions\UpdateNotificationSettingsAction;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
@@ -22,6 +25,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 use UnitEnum;
 
@@ -202,6 +206,41 @@ class SystemSettings extends Page
             $this->notifySaved('Notifications');
         } catch (Throwable $e) {
             $this->notifySaveFailed($e);
+        }
+    }
+
+    public function downloadDatabaseBackup(
+        GenerateManualDatabaseBackupAction $action,
+        IAdminSettingService $service,
+    ): ?StreamedResponse {
+        $this->authorize('update', $service->getOrCreate());
+
+        try {
+            return $action->execute((int) Auth::id());
+        } catch (BackupFailedException $e) {
+            Notification::make()
+                ->title('Database backup failed')
+                ->body('Could not generate the encrypted backup. Check server logs and try again.')
+                ->danger()
+                ->send();
+
+            Log::error('Admin manual database backup failed', [
+                'error' => LogRedactor::maskSensitiveSubstrings($e->getMessage()),
+            ]);
+
+            return null;
+        } catch (Throwable $e) {
+            Notification::make()
+                ->title('Database backup failed')
+                ->body('Something went wrong while generating the backup. Please try again.')
+                ->danger()
+                ->send();
+
+            Log::error('Admin manual database backup failed', [
+                'error' => LogRedactor::maskSensitiveSubstrings($e->getMessage()),
+            ]);
+
+            return null;
         }
     }
 

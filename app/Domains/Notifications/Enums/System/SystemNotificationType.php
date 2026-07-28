@@ -24,6 +24,7 @@ enum SystemNotificationType: string implements NotificationType
     case REFERRAL_GIFT_GRANTED = 'referral_gift_granted';
     case EXPORT_READY = 'export_ready';
     case EXPORT_FAILED = 'export_failed';
+    case BACKUP_FAILED = 'backup_failed';
 
     public function value(): string
     {
@@ -49,6 +50,7 @@ enum SystemNotificationType: string implements NotificationType
             self::REFERRAL_GIFT_GRANTED => 'Referral Gift Granted',
             self::EXPORT_READY => 'Export Ready',
             self::EXPORT_FAILED => 'Export Failed',
+            self::BACKUP_FAILED => 'Database Backup Failed',
         };
     }
 

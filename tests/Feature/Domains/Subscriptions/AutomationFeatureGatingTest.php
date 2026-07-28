@@ -22,6 +22,7 @@ use App\Domains\Patients\Mail\MonthlyNeglectedCasesReportMail;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -106,6 +107,7 @@ describe('appointment reminder arming', function (): void {
 
         expect($appointment->reminder_job_id)->toBeNull();
         Queue::assertNotPushed(SendAppointmentReminderJob::class);
+        expect(AuditLog::query()->where('action', 'reminder.skipped_feature_gate')->count())->toBe(1);
     });
 
     it('dispatches reminders for Basic-plan therapists on create', function (): void {

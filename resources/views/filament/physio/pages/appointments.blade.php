@@ -634,6 +634,19 @@
                     height: fcHeight,
                     expandRows: !isTimeGrid,
                     slotEventOverlap: true,
+                    // Use "am"/"pm" (short) instead of FullCalendar's default "a"/"p" (narrow).
+                    eventTimeFormat: {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        omitZeroMinute: true,
+                        meridiem: 'short',
+                    },
+                    slotLabelFormat: {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        omitZeroMinute: true,
+                        meridiem: 'short',
+                    },
                     // Theme colors come from CSS classNames — disable FC default blue+white text.
                     eventBackgroundColor: 'transparent',
                     eventBorderColor: 'transparent',

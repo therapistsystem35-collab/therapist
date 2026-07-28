@@ -34,6 +34,7 @@ final class SystemNotificationRules
             SystemNotificationType::THERAPIST_ACTIVATION_MESSAGE_FAILED => ['admin'],
             SystemNotificationType::EXPORT_READY => ['requesting_user'],
             SystemNotificationType::EXPORT_FAILED => ['requesting_user'],
+            SystemNotificationType::BACKUP_FAILED => ['admin'],
         };
     }
 }

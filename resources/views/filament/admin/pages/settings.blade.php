@@ -9,6 +9,8 @@
             pendingSectionLabel: '',
             passwordConfirmModalOpen: false,
             passwordSaveSubmitting: false,
+            backupConfirmModalOpen: false,
+            backupDownloadSubmitting: false,
 
             requestSettingsSave(action, label, formEl = null) {
                 if (formEl && ! formEl.reportValidity()) {
@@ -64,9 +66,30 @@
                         this.passwordConfirmModalOpen = false;
                     });
             },
+            requestBackupDownload() {
+                this.backupConfirmModalOpen = true;
+            },
+            cancelBackupDownload() {
+                if (this.backupDownloadSubmitting) {
+                    return;
+                }
+                this.backupConfirmModalOpen = false;
+            },
+            confirmBackupDownload() {
+                if (this.backupDownloadSubmitting) {
+                    return;
+                }
+                this.backupDownloadSubmitting = true;
+                $wire.downloadDatabaseBackup()
+                    .catch(() => {})
+                    .finally(() => {
+                        this.backupDownloadSubmitting = false;
+                        this.backupConfirmModalOpen = false;
+                    });
+            },
         }"
         x-on:close-admin-password-confirm-modal.window="passwordConfirmModalOpen = false"
-        x-effect="document.body.style.overflow = ( confirmModalOpen || passwordConfirmModalOpen) ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = ( confirmModalOpen || passwordConfirmModalOpen || backupConfirmModalOpen) ? 'hidden' : ''"
     >
             <x-ui.admin-page-header
                 title="Settings"
@@ -193,6 +216,32 @@
                             </div>
                         </form>
                     </article>
+
+                    {{-- Data export (manual encrypted DB backup) --}}
+                    <article class="tm-settings-card">
+                        <header class="tm-settings-card__head">
+                            <h2 class="tm-settings-card__title">Data export</h2>
+                        </header>
+
+                        <div class="tm-settings-card__body">
+                            <p class="tm-settings-card__subtitle">
+                                Download an encrypted PostgreSQL backup to your computer. The file is
+                                generated on demand and is not stored on the server or uploaded to R2.
+                                You will need the backup encryption passphrase to decrypt it.
+                            </p>
+
+                            <div class="tm-settings-card__actions">
+                                <button
+                                    type="button"
+                                    class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                                    x-on:click="requestBackupDownload()"
+                                    x-bind:disabled="backupDownloadSubmitting"
+                                >
+                                    <span class="pcd-btn__label">Download database backup</span>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
                 </div>
 
                 <div class="tm-settings-column">
@@ -261,5 +310,40 @@
         />
 
         <x-settings-password-confirm-modal dialog-id="admin-settings-password-confirm" />
+
+        <x-confirm-modal
+            title="Download database backup?"
+            alpine-show="backupConfirmModalOpen"
+            lock-when="backupDownloadSubmitting"
+            dialog-id="admin-settings-backup-confirm"
+        >
+            <p class="tm-confirm-text">
+                Generate an encrypted database backup and download it to your computer?
+            </p>
+            <p class="tm-confirm-hint">
+                The file is not stored on the server or uploaded to R2. You will need the backup
+                encryption passphrase to open it.
+            </p>
+
+            <x-slot name="footer">
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-bind:disabled="backupDownloadSubmitting"
+                    x-on:click="cancelBackupDownload()"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--primary"
+                    x-bind:disabled="backupDownloadSubmitting"
+                    x-on:click="confirmBackupDownload()"
+                >
+                    <span x-show="! backupDownloadSubmitting">Download backup</span>
+                    <span x-show="backupDownloadSubmitting" x-cloak>Preparing…</span>
+                </button>
+            </x-slot>
+        </x-confirm-modal>
     </div>
 </x-filament::page>
