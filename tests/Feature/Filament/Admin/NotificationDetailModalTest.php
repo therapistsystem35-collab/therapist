@@ -131,8 +131,9 @@ describe('Admin notification detail modal', function (): void {
             ->assertSeeHtml('notif-item__subject')
             ->assertSeeHtml('notif-item__preview')
             ->assertSeeHtml('openNotificationDetail(')
-            ->assertSeeHtml('notif-filters-dropdowns')
-            ->assertSeeHtml('notif-filter-select')
+            ->assertSeeHtml('notif-toolbar')
+            ->assertSeeHtml('notif-period-pills')
+            ->assertSeeHtml('Notification filters')
             ->assertDontSeeHtml('wire:click="bulkMarkAsRead"')
             ->assertDontSeeHtml('notif-filter-tabs');
     });

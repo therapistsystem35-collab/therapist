@@ -110,7 +110,7 @@
                                     required
                                     aria-required="true"
                                     autocomplete="name"
-                                    aria-describedby="contact-name-hint contact-name-error"
+                                    aria-describedby="{{ $errors->has('name') ? 'contact-name-error' : 'contact-name-hint' }}"
                                     @error('name') aria-invalid="true" @enderror
                                 >
                                 <p id="contact-name-hint" class="tl-contact-field__hint">Enter the name you would like us to reply to.</p>
@@ -134,7 +134,7 @@
                                     aria-required="true"
                                     autocomplete="email"
                                     inputmode="email"
-                                    aria-describedby="contact-email-hint contact-email-error"
+                                    aria-describedby="{{ $errors->has('email') ? 'contact-email-error' : 'contact-email-hint' }}"
                                     @error('email') aria-invalid="true" @enderror
                                 >
                                 <p id="contact-email-hint" class="tl-contact-field__hint">Use an address where your practice can receive follow-up.</p>
@@ -158,7 +158,7 @@
                                     maxlength="30"
                                     autocomplete="tel"
                                     inputmode="tel"
-                                    aria-describedby="contact-phone-hint contact-phone-error"
+                                    aria-describedby="{{ $errors->has('phone') ? 'contact-phone-error' : 'contact-phone-hint' }}"
                                     @error('phone') aria-invalid="true" @enderror
                                 >
                                 <p id="contact-phone-hint" class="tl-contact-field__hint">Optional. Include a country code if you expect a call back.</p>
@@ -177,7 +177,7 @@
                                     name="enquiry_type"
                                     required
                                     aria-required="true"
-                                    aria-describedby="contact-enquiry-type-hint contact-enquiry-type-error"
+                                    aria-describedby="{{ $errors->has('enquiry_type') ? 'contact-enquiry-type-error' : 'contact-enquiry-type-hint' }}"
                                     @error('enquiry_type') aria-invalid="true" @enderror
                                 >
                                     <option value="">Choose an enquiry type</option>
@@ -206,7 +206,7 @@
                                 maxlength="150"
                                 required
                                 aria-required="true"
-                                aria-describedby="contact-subject-hint contact-subject-error"
+                                aria-describedby="{{ $errors->has('subject') ? 'contact-subject-error' : 'contact-subject-hint' }}"
                                 @error('subject') aria-invalid="true" @enderror
                             >
                             <p id="contact-subject-hint" class="tl-contact-field__hint">Keep it short and specific so we can route it quickly.</p>
@@ -228,7 +228,7 @@
                                 maxlength="5000"
                                 required
                                 aria-required="true"
-                                aria-describedby="contact-message-hint contact-message-error contact-privacy-note"
+                                aria-describedby="{{ $errors->has('message') ? 'contact-message-error contact-privacy-note' : 'contact-message-hint contact-privacy-note' }}"
                                 @error('message') aria-invalid="true" @enderror
                             >{{ old('message', $values['message'] ?? '') }}</textarea>
                             <p id="contact-message-hint" class="tl-contact-field__hint">Include enough context for a useful reply. Minimum 20 characters.</p>

@@ -24,6 +24,11 @@ class TransactionCategoryService implements ITransactionCategoryService
         return $this->categoryRepository->listForTherapist($therapistId, $type);
     }
 
+    public function findSystemCategory(string $name, TransactionType $type): ?TransactionCategory
+    {
+        return $this->categoryRepository->findSystemCategory($name, $type);
+    }
+
     public function getCategoriesForManagement(int $therapistId, TransactionType $type): array
     {
         $categories = $this->categoryRepository->listForTherapist($therapistId, $type);

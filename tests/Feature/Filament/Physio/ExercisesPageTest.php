@@ -16,7 +16,7 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Livewire;
 
 /**
- * Minimal PNG (1×1) so mime sniffing works without GD jpeg/webp extensions.
+ * Minimal PNG (1x1) so mime sniffing works without GD jpeg/webp extensions.
  */
 function fakePhysioCreateExercisePng(string $name = 'pose.png'): \Illuminate\Http\Testing\File
 {
@@ -233,7 +233,7 @@ it('allows physio therapists to open exercise details for a valid exercise', fun
 
     $url = ExerciseDetails::getUrl(['exercise' => (int) $exercise->getKey()], panel: 'physio');
 
-    $this->actingAs($user)->get($url)->assertOk()->assertSee('Detail View Target', false)->assertSee('Summary', false)->assertSee('Description', false)->assertDontSee('exercise-details-edit-btn', false);
+    $this->actingAs($user)->get($url)->assertOk()->assertSee('Detail View Target', false)->assertSee('Exercise overview', false)->assertSee('Description', false)->assertDontSee('exercise-details-edit-btn', false);
 });
 
 it('shows edit button on exercise details for therapist-owned custom exercises', function (): void {

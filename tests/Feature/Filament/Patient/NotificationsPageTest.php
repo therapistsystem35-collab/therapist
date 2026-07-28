@@ -161,21 +161,11 @@ describe('Patient notifications actions', function (): void {
 });
 
 describe('Patient notifications nav badge', function (): void {
-    it('reflects the unread count', function (): void {
+    it('uses the shared live badge instead of a static navigation badge', function (): void {
         ['patientUser' => $patientUser] = notifPatientContext();
 
         createNotifForUser((int) $patientUser->id);
         createNotifForUser((int) $patientUser->id);
-        createNotifForUser((int) $patientUser->id, ['status' => 'read', 'read_at' => now()]);
-
-        $this->actingAs($patientUser);
-
-        expect(Notifications::getNavigationBadge())->toBe('2');
-    });
-
-    it('returns null when there are no unread notifications', function (): void {
-        ['patientUser' => $patientUser] = notifPatientContext();
-
         createNotifForUser((int) $patientUser->id, ['status' => 'read', 'read_at' => now()]);
 
         $this->actingAs($patientUser);

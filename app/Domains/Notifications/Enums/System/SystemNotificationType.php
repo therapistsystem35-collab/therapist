@@ -25,6 +25,7 @@ enum SystemNotificationType: string implements NotificationType
     case EXPORT_READY = 'export_ready';
     case EXPORT_FAILED = 'export_failed';
     case BACKUP_FAILED = 'backup_failed';
+    case AdminBroadcast = 'admin_broadcast';
 
     public function value(): string
     {
@@ -51,6 +52,7 @@ enum SystemNotificationType: string implements NotificationType
             self::EXPORT_READY => 'Export Ready',
             self::EXPORT_FAILED => 'Export Failed',
             self::BACKUP_FAILED => 'Database Backup Failed',
+            self::AdminBroadcast => 'Admin Broadcast',
         };
     }
 

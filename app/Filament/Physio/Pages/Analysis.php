@@ -137,6 +137,11 @@ class Analysis extends Page
         $this->loadAnalytics();
     }
 
+    public function exportInactivePatients(): mixed
+    {
+        return redirect()->route('filament.physio.exports.inactive-patients');
+    }
+
     /**
      * @return array{
      *     from: Carbon,

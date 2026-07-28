@@ -22,6 +22,8 @@
      x-data="{
          createExerciseModalOpen: false,
          createExerciseSubmitting: false,
+         paymentModalOpen: false,
+         paymentSubmitting: false,
          saveSessionSubmitting: false,
          updateExerciseSubmitting: false,
          removeExerciseSubmitting: false,
@@ -30,7 +32,8 @@
          },
      }"
      x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false"
-     x-effect="document.body.style.overflow = (createExerciseModalOpen || $wire.showDeleteSessionModal) ? 'hidden' : ''">
+     x-on:close-session-payment-modal.window="paymentModalOpen = false"
+     x-effect="document.body.style.overflow = (createExerciseModalOpen || paymentModalOpen || $wire.showDeleteSessionModal) ? 'hidden' : ''">
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -45,6 +48,14 @@
 
     <div class="pcd-header-actions flex-col! md:flex-row! w-full md:w-auto">
       @unless ($isCaseClosed)
+      <button
+        type="button"
+        x-on:click="paymentModalOpen = true; $wire.resetPaymentForm()"
+        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit w-full! md:w-auto!"
+      >
+        <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+        <span class="pcd-btn__label">Add Payment</span>
+      </button>
       <button
         type="button"
         wire:click="editSession"
@@ -97,6 +108,19 @@
             Pain: {{ $session->pain_level_before }} → {{ $session->pain_level_after }}
             {{ $session->pain_level_after < $session->pain_level_before ? '↓' : '↑' }}
           </span>
+        @endif
+
+        {{-- Payment status (description-linked Session Fees sum) --}}
+        @php
+            $paymentSummary = $this->sessionPaymentSummary;
+        @endphp
+        @if ($paymentSummary['count'] > 0)
+          <span class="psd-payment-badge psd-payment-badge--paid">
+            Paid: {{ $this->formatSessionPaymentTotal((float) $paymentSummary['total']) }}
+            ({{ $paymentSummary['count'] }} {{ $paymentSummary['count'] === 1 ? 'payment' : 'payments' }})
+          </span>
+        @else
+          <span class="psd-payment-badge psd-payment-badge--unpaid">Not paid yet</span>
         @endif
 
         {{-- Therapist --}}
@@ -542,6 +566,7 @@
   </div>
 
   @include('filament.physio.patients.sessions.partials.add-session-exercise-modal')
+  @include('filament.physio.patients.sessions.partials.add-session-payment-modal')
 
   {{-- U3 + P1: Alpine-driven visibility AND Alpine-driven confirm text. --}}
   {{-- Server-side guard in deleteSession() still validates as defence- --}}

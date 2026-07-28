@@ -148,6 +148,9 @@ final class SystemMessageBuilder
                 ],
                 default => throw new InvalidArgumentException('BACKUP_FAILED is admin-only.'),
             },
+            SystemNotificationType::AdminBroadcast => throw new InvalidArgumentException(
+                'AdminBroadcast uses admin-authored title/message via CreateNotificationData, not SystemMessageBuilder.',
+            ),
         };
     }
 }

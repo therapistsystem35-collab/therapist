@@ -101,6 +101,9 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.admin.css-gate-body')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): string => view('filament.admin.laralcn.shell-open')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): string => view('filament.admin.laralcn.shell-close')->render())
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.laralcn.collapsed-groups-script', [
+                'navGroups' => \Filament\Facades\Filament::getNavigation(),
+            ])->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.panel-page-search-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.loading-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.flag-searchable-select-scripts')->render())

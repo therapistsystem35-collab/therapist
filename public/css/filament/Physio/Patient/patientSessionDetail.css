@@ -98,3 +98,35 @@
         padding: 1rem;
     }
 }
+
+.psd-payment-category-badge {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    margin-top: 0.25rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: #E6F1FB;
+    color: #185FA5;
+}
+
+.psd-payment-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 20px;
+}
+
+.psd-payment-badge--paid {
+    background: #EAF3DE;
+    color: #3B6D11;
+}
+
+.psd-payment-badge--unpaid {
+    background: #f3f4f6;
+    color: #6b7280;
+}

@@ -665,6 +665,59 @@
                     <textarea id="pcd-session-notes" class="pcd-textarea pcd-textarea--tall" wire:model="sessionForm_notes" rows="4" placeholder="Session notes, observations..."></textarea>
                 </div>
 
+                <div class="pcd-modal-field pcd-session-payment">
+                    <label class="pcd-session-payment__toggle">
+                        <input
+                            type="checkbox"
+                            wire:model.live="sessionForm_paymentEnabled"
+                            class="pcd-session-payment__checkbox"
+                        >
+                        <span>Patient paid for this session</span>
+                    </label>
+
+                    @if ($sessionForm_paymentEnabled)
+                        <div class="pcd-session-payment__fields">
+                            <div class="pcd-modal-row2">
+                                <div>
+                                    <label class="pcd-label" for="pcd-session-payment-amount">
+                                        Amount ({{ $this->therapistCurrencySymbol() }}) <span class="pcd-req">*</span>
+                                    </label>
+                                    <input
+                                        id="pcd-session-payment-amount"
+                                        class="pcd-input"
+                                        type="number"
+                                        step="0.01"
+                                        min="0.01"
+                                        wire:model="sessionForm_paymentAmount"
+                                        placeholder="0.00"
+                                    >
+                                    @error('sessionForm_paymentAmount')
+                                        <p class="pcd-field-error">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                                <div>
+                                    <label class="pcd-label" for="pcd-session-payment-date">
+                                        Date <span class="pcd-req">*</span>
+                                    </label>
+                                    <input
+                                        id="pcd-session-payment-date"
+                                        class="pcd-input"
+                                        type="date"
+                                        wire:model="sessionForm_paymentDate"
+                                    >
+                                    @error('sessionForm_paymentDate')
+                                        <p class="pcd-field-error">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="pcd-session-payment__category">
+                                <span class="pcd-label">Category</span>
+                                <span class="pcd-session-payment__badge" aria-label="Category: Session Fees">Session Fees</span>
+                            </div>
+                        </div>
+                    @endif
+                </div>
+
                 <div class="pcd-modal-footer flex-col-reverse! md:flex-row!">
                     <button type="button" class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="closeSessionModal">Cancel</button>
                     <button type="button"

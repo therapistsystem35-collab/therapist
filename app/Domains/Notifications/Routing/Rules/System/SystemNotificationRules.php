@@ -35,6 +35,9 @@ final class SystemNotificationRules
             SystemNotificationType::EXPORT_READY => ['requesting_user'],
             SystemNotificationType::EXPORT_FAILED => ['requesting_user'],
             SystemNotificationType::BACKUP_FAILED => ['admin'],
+            // Admin-authored broadcasts bypass the router (CreateNotificationData
+            // per recipient). Empty roles keep notify() from creating accidental rows.
+            SystemNotificationType::AdminBroadcast => [],
         };
     }
 }

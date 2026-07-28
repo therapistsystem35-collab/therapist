@@ -21,6 +21,7 @@ function analysisInactiveMakeTherapist(): array
 {
     $user = User::factory()->therapist()->create();
     $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    assignTherapistBasicAutomationPlan($user);
 
     return [$therapist, $user];
 }

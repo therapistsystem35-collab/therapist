@@ -37,7 +37,7 @@ function batch4MakePatient(TherapistProfile $therapist): Patient
     ]);
 }
 
-describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
+describe('Batch 4 - AppointmentFieldGuard domain guards', function (): void {
     beforeEach(function (): void {
         Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0));
     });
@@ -179,7 +179,7 @@ describe('Batch 4 — AppointmentFieldGuard domain guards', function (): void {
     });
 });
 
-describe('Batch 4 — calendar walk-in trim and guest name', function (): void {
+describe('Batch 4 - calendar walk-in trim and guest name', function (): void {
     beforeEach(function (): void {
         Carbon::setTestNow(Carbon::create(2026, 5, 27, 12, 0, 0));
     });
@@ -213,7 +213,7 @@ describe('Batch 4 — calendar walk-in trim and guest name', function (): void {
     });
 });
 
-describe('Batch 4 — create-only not-in-past date', function (): void {
+describe('Batch 4 - create-only not-in-past date', function (): void {
     beforeEach(function (): void {
         Carbon::setTestNow(Carbon::create(2026, 5, 27, 12, 0, 0));
     });
@@ -271,7 +271,7 @@ describe('Batch 4 — create-only not-in-past date', function (): void {
     });
 });
 
-describe('Batch 4 — PatientProfile saveBooking rules', function (): void {
+describe('Batch 4 - PatientProfile saveBooking rules', function (): void {
     beforeEach(function (): void {
         Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0));
     });
@@ -306,9 +306,9 @@ describe('Batch 4 — PatientProfile saveBooking rules', function (): void {
             ->test(PatientProfile::class)
             ->call('openBookingPanel')
             ->set('bookingDate', '2026-06-10')
-            ->set('bookingTime', 'abc')
+            ->set('bookingTimePeriod', 'XX')
             ->call('saveBooking')
-            ->assertHasErrors(['bookingTime']);
+            ->assertHasErrors(['bookingTimePeriod']);
     });
 
     it('rejects a past bookingDate on profile create', function (): void {
@@ -327,7 +327,7 @@ describe('Batch 4 — PatientProfile saveBooking rules', function (): void {
     });
 });
 
-describe('Batch 4 — shared duration constants', function (): void {
+describe('Batch 4 - shared duration constants', function (): void {
     it('exposes duration bounds used by calendar and profile paths', function (): void {
         expect(AppointmentFieldGuard::DURATION_MIN)->toBe(1)
             ->and(AppointmentFieldGuard::DURATION_MAX)->toBe(480)

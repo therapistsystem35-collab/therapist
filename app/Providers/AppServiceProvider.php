@@ -327,6 +327,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\Users\Policies\UserPolicy::class,
         );
 
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Notifications\Models\Notification::class,
+            \App\Domains\Notifications\Policies\NotificationPolicy::class,
+        );
+
         View::composer('*', function (\Illuminate\View\View $view): void {
             if (! $view->offsetExists('cspNonce')) {
                 $view->with('cspNonce', Vite::cspNonce() ?? Vite::useCspNonce());

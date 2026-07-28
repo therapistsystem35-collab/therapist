@@ -611,7 +611,73 @@
             <div class="is-table-header">
                 <div>
                     <h2 class="is-card-title">Transactions</h2>
-                    <p class="sub" style="margin-top:4px;">{{ $periodRangeLabel }}</p>
+                    <p class="sub" style="margin-top:4px;">{{ $transactionsFilterRangeLabel }}</p>
+                </div>
+            </div>
+
+            <div class="is-table-filters">
+                <div class="is-filter-group">
+                    <span class="is-filter-group__label">Table period</span>
+                    <div class="is-period-pills is-table-period-pills">
+                        <button
+                            type="button"
+                            class="{{ $transactionsFilter === 'daily' ? 'is-active' : '' }}"
+                            wire:click="setTransactionsFilter('daily')"
+                        >Daily</button>
+                        <button
+                            type="button"
+                            class="{{ $transactionsFilter === 'weekly' ? 'is-active' : '' }}"
+                            wire:click="setTransactionsFilter('weekly')"
+                        >Weekly</button>
+                        <button
+                            type="button"
+                            class="{{ $transactionsFilter === 'monthly' ? 'is-active' : '' }}"
+                            wire:click="setTransactionsFilter('monthly')"
+                        >Monthly</button>
+                        <button
+                            type="button"
+                            class="{{ $transactionsFilter === 'all' ? 'is-active' : '' }}"
+                            wire:click="setTransactionsFilter('all')"
+                        >All</button>
+                    </div>
+                </div>
+
+                <div class="is-filter-group is-filter-group--date is-date-range is-table-date-range">
+                    <label for="is-tx-date-from">Date range</label>
+                    <input
+                        type="date"
+                        id="is-tx-date-from"
+                        wire:model.live="transactionsFilterFrom"
+                        aria-label="Transactions from date"
+                    >
+                    <span class="is-date-range__sep">to</span>
+                    <input
+                        type="date"
+                        id="is-tx-date-to"
+                        wire:model.live="transactionsFilterTo"
+                        aria-label="Transactions to date"
+                    >
+                    <button
+                        type="button"
+                        class="pcd-btn pcd-btn--primary pcd-btn--section-edit pcd-btn--compact"
+                        wire:click="applyTransactionsCustomRange"
+                        @disabled(! $this->canApplyTransactionsCustomRange())
+                        wire:loading.attr="disabled"
+                        wire:target="applyTransactionsCustomRange"
+                    >
+                        <span class="pcd-btn__label" wire:loading.remove wire:target="applyTransactionsCustomRange">Apply</span>
+                        <span class="pcd-btn__label" wire:loading wire:target="applyTransactionsCustomRange">Applying…</span>
+                    </button>
+                    @if ($transactionsFilter === 'custom' && ! blank($transactionsFilterFrom) && ! blank($transactionsFilterTo))
+                        <button
+                            type="button"
+                            class="pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact"
+                            wire:click="clearTransactionsCustomRange"
+                            aria-label="Clear transactions date range"
+                        >
+                            <span class="pcd-btn__label">Clear</span>
+                        </button>
+                    @endif
                 </div>
             </div>
 
@@ -619,7 +685,7 @@
                 <div class="is-empty-state">
                     <x-ui.icon name="receipt-off" class="is-empty-state__icon" aria-hidden="true" />
                     <p>No transactions in this period.</p>
-                    <p class="sub">Add a transaction using the form above or change the period filter.</p>
+                    <p class="sub">Add a transaction using the form above or change the table filter.</p>
                 </div>
             @else
                 <p class="is-table-scroll-hint">Swipe horizontally to see all columns</p>

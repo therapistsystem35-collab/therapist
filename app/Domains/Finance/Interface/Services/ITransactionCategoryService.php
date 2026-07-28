@@ -15,6 +15,8 @@ interface ITransactionCategoryService
      */
     public function listForTherapist(int $therapistId, TransactionType $type): Collection;
 
+    public function findSystemCategory(string $name, TransactionType $type): ?TransactionCategory;
+
     /**
      * @return list<array{id: int, name: string, isSystem: bool, transactionCount: int}>
      */

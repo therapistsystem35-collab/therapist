@@ -383,16 +383,7 @@ abstract class BaseNotificationsPage extends Page
 
     public static function getNavigationBadge(): ?string
     {
-        $user = auth()->user();
-
-        if ($user === null) {
-            return null;
-        }
-
-        // Always global — nav badge must show total unread regardless of date filter
-        $count = app(INotificationService::class)->unreadCount((int) $user->id);
-
-        return $count > 0 ? (string) $count : null;
+        return null;
     }
 
     public static function getNavigationBadgeColor(): ?string

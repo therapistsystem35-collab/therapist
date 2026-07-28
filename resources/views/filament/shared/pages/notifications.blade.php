@@ -40,6 +40,9 @@
                     markAllConfirmOpen: false,
                     markAllConfirming: false,
                     detailModalOpen: false,
+                    broadcastModalOpen: false,
+                    broadcastConfirmOpen: false,
+                    broadcastSubmitting: false,
                 });
             };
 
@@ -59,9 +62,25 @@
                 $store.notifModals.detailModalOpen = false;
                 $wire.closeNotificationDetail();
             },
+            @if ($isAdminPanel)
+            closeBroadcastModal() {
+                if ($store.notifModals.broadcastSubmitting) return;
+                $store.notifModals.broadcastConfirmOpen = false;
+                $store.notifModals.broadcastModalOpen = false;
+                $wire.resetBroadcastForm();
+            },
+            @endif
         }"
         x-on:open-notification-detail.window="$store.notifModals.detailModalOpen = true"
-        x-effect="document.body.style.overflow = ($store.notifModals.deleteConfirmOpen || $store.notifModals.markAllConfirmOpen || $store.notifModals.detailModalOpen) ? 'hidden' : ''"
+        @if ($isAdminPanel)
+        x-on:open-broadcast-confirm.window="$store.notifModals.broadcastConfirmOpen = true"
+        x-on:close-broadcast-modal.window="
+            $store.notifModals.broadcastConfirmOpen = false;
+            $store.notifModals.broadcastModalOpen = false;
+            $store.notifModals.broadcastSubmitting = false;
+        "
+        @endif
+        x-effect="document.body.style.overflow = ($store.notifModals.deleteConfirmOpen || $store.notifModals.markAllConfirmOpen || $store.notifModals.detailModalOpen || ($store.notifModals.broadcastModalOpen || false) || ($store.notifModals.broadcastConfirmOpen || false)) ? 'hidden' : ''"
     >
         <div class="notif-page__inner">
         @if (filament()->getId() === 'admin')
@@ -69,18 +88,34 @@
                 :title="$this->panelTitle"
                 :subtitle="$this->panelSubtitle"
             >
-                @if ($globalUnreadCount > 0)
-                    <x-slot:actions>
+                {{-- Broadcast is anchored to this Admin Notifications header slot only — never inserted by DOM position relative to other nav/actions. --}}
+                <x-slot:actions>
+                    <div
+                        class="notif-broadcast-header-actions"
+                        data-admin-notifications-header-actions
+                    >
                         <button
                             type="button"
-                            x-on:click="$store.notifModals.markAllConfirmOpen = true"
-                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!"
+                            data-admin-notifications-broadcast
+                            x-on:click="$store.notifModals.broadcastModalOpen = true"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
                         >
-                            <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                            <span class="pcd-btn__label">Mark all as read</span>
+                            <x-ui.icon name="megaphone" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Broadcast</span>
                         </button>
-                    </x-slot:actions>
-                @endif
+                        @if ($globalUnreadCount > 0)
+                            <button
+                                type="button"
+                                data-admin-notifications-mark-all-read
+                                x-on:click="$store.notifModals.markAllConfirmOpen = true"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
+                            >
+                                <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Mark all as read</span>
+                            </button>
+                        @endif
+                    </div>
+                </x-slot:actions>
             </x-ui.admin-page-header>
         @elseif (filament()->getId() === 'physio')
             <header class="notif-page__header">
@@ -372,5 +407,9 @@
         </x-confirm-modal>
 
         @include('filament.shared.pages.partials.notification-detail-modal')
+
+        @if ($isAdminPanel)
+            @include('filament.admin.pages.partials.broadcast-notification-modal')
+        @endif
     </div>
 </x-filament-panels::page>

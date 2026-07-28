@@ -34,7 +34,7 @@ it('shows only active plans in tier display order', function (): void {
 
     $this->get('/home')
         ->assertOk()
-        ->assertSee('Plans designed around the way your practice works.')
+        ->assertSee('A plan for the size of your practice.')
         ->assertSeeInOrder(['Alpha Practice Plan', 'Zulu Practice Plan', 'Conversation Plan'])
         ->assertDontSee('Hidden Admin Plan');
 });
@@ -78,10 +78,8 @@ it('uses contact us instead of invented pricing for a zero-price plan', function
     $this->get('/home')
         ->assertOk()
         ->assertSee('Conversation Plan')
-        ->assertSee('Custom-built for clinics')
         ->assertSee('Contact us')
-        ->assertSee('Patient capacity tailored to your clinic')
-        ->assertSee('Storage scaled to your needs')
+        ->assertSee('Capacity and storage tailored to your clinic.')
         ->assertDontSee('Up to 100 patients')
         ->assertDontSee('$0');
 });
@@ -134,12 +132,13 @@ it('omits the complete plans section when no active plans exist', function (): v
 
     $this->get('/home')
         ->assertOk()
-        ->assertDontSee('Plans designed around the way your practice works.')
+        ->assertDontSee('A plan for the size of your practice.')
         ->assertDontSee('id="plans"', false)
-        ->assertSee('Bring your therapy practice workflow into one clear space.');
+        ->assertSee('Run your practice.')
+        ->assertSee('Keep care connected.');
 });
 
-it('escapes admin-entered plan names and descriptions', function (): void {
+it('escapes admin-entered plan names and does not render descriptions as html', function (): void {
     SubscriptionPlan::factory()->create([
         'name' => 'Plan <b>Bold</b>',
         'desc' => '<script>alert(1)</script>',
@@ -150,7 +149,6 @@ it('escapes admin-entered plan names and descriptions', function (): void {
     $this->get('/home')
         ->assertOk()
         ->assertSee('Plan &lt;b&gt;Bold&lt;/b&gt;', false)
-        ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
         ->assertDontSee('<b>Bold</b>', false)
         ->assertDontSee('<script>alert(1)</script>', false);
 });
@@ -211,7 +209,6 @@ it('positions TheraLink for therapy practices with transparent physiotherapy-fir
         ->assertOk()
         ->assertSee('For modern therapy practices')
         ->assertSee('Launching first with physiotherapy, with more therapy disciplines to follow.')
-        ->assertSee('The platform is designed to expand across therapy disciplines as additional modules become available.')
         ->assertDontSee('Practice use cases')
         ->assertDontSee('Solo therapist')
         ->assertDontSee('Start free trial')

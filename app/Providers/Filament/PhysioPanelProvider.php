@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
+use App\Domains\Subscriptions\Addons\Interface\Services\IAddonAccessService;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
@@ -135,6 +136,12 @@ class PhysioPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.css-gate-critical')->render())
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.physio.styles')->render())
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                fn (): string => request()->is('physio-dashboard/patients*')
+                    ? view('filament.shared.tabler-icons-webfont', ['push' => false])->render()
+                    : '',
+            )
             ->renderHook(PanelsRenderHook::CONTENT_START, fn (): string => view('filament.physio.content-shell-start')->render())
             ->renderHook(PanelsRenderHook::CONTENT_END, fn (): string => view('filament.physio.content-shell-end')->render())
             ->renderHook(
@@ -156,6 +163,10 @@ class PhysioPanelProvider extends PanelProvider
                         return '';
                     }
 
+                    if (! app(IAddonAccessService::class)->hasActiveAddon((int) $user->id, 'ai')) {
+                        return '';
+                    }
+
                     return view('filament.physio.ai-assistant-widget-mount')->render();
                 },
             )
@@ -171,6 +182,9 @@ class PhysioPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.physio.css-gate-body')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): string => view('filament.physio.laralcn.shell-open')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): string => view('filament.physio.laralcn.shell-close')->render())
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.laralcn.collapsed-groups-script', [
+                'navGroups' => \Filament\Facades\Filament::getNavigation(),
+            ])->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.panel-page-search-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.loading-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.flag-searchable-select-scripts')->render())

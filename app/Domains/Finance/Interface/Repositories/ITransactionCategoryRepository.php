@@ -17,6 +17,8 @@ interface ITransactionCategoryRepository
 
     public function findById(int $id): ?TransactionCategory;
 
+    public function findSystemCategory(string $name, TransactionType $type): ?TransactionCategory;
+
     public function nameExistsForTherapist(int $therapistId, TransactionType $type, string $name): bool;
 
     public function nameExistsForTherapistExcept(

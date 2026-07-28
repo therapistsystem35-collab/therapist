@@ -1334,3 +1334,50 @@ svg.pcd-icon.pcd-icon--md {
 .pcd-modal-footer .pcd-btn--primary {
     padding: 9px 24px;
 }
+
+/* Optional session payment (Log Session modal) */
+.pcd-session-payment {
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.pcd-session-payment__toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #374151;
+    cursor: pointer;
+    margin-bottom: 0;
+}
+
+.pcd-session-payment__checkbox {
+    width: 16px;
+    height: 16px;
+    accent-color: #207FBF;
+}
+
+.pcd-session-payment__fields {
+    margin-top: 14px;
+}
+
+.pcd-session-payment__category {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.pcd-session-payment__badge {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #E6F1FB;
+    color: #185FA5;
+}

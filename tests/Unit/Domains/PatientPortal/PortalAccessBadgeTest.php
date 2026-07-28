@@ -10,7 +10,7 @@ use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Users\Models\User;
 
 describe('Portal access badge', function (): void {
-    it('shows activation pending when guardian logged in but patient has not', function (): void {
+    it('shows awaiting first login when guardian activation is complete but patient has not logged in', function (): void {
         $guardianUser = User::factory()->patient()->create([
             'phone' => '+96178111111',
             'account_claimed_at' => now(),
@@ -38,7 +38,7 @@ describe('Portal access badge', function (): void {
         $service = app(PatientPortalActivationService::class);
 
         expect($service->hasCompletedActivation($patientUser))->toBeTrue()
-            ->and($service->resolvePortalAccessBadge($patientUser))->toBe(PortalAccessBadge::ActivationPending);
+            ->and($service->resolvePortalAccessBadge($patientUser))->toBe(PortalAccessBadge::AwaitingFirstLogin);
     });
 
     it('shows active only after the patient user has logged in', function (): void {

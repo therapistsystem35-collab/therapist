@@ -19,13 +19,13 @@ interface ITransactionService
      */
     public function listTransactions(
         int $therapistId,
-        Carbon $from,
-        Carbon $to,
+        ?Carbon $from = null,
+        ?Carbon $to = null,
         int $perPage = 20,
         ?Cursor $cursor = null,
     ): CursorPaginator;
 
-    public function countTransactions(int $therapistId, Carbon $from, Carbon $to): int;
+    public function countTransactions(int $therapistId, ?Carbon $from = null, ?Carbon $to = null): int;
 
     /**
      * Cached stat-grid totals only (Revenue / Expenses / Net Profit / margin).
@@ -50,6 +50,17 @@ interface ITransactionService
         Carbon $to,
         string $bucket = 'day',
     ): IncomeStatementData;
+
+    /**
+     * Sum Session Fees payments matched by auto-generated description for a session.
+     *
+     * @return array{total: float, count: int}
+     */
+    public function sumSessionPayments(
+        int $therapistId,
+        string $patientFullName,
+        string $sessionDate,
+    ): array;
 
     public function createTransaction(CreateTransactionData $data, int $therapistId): Transaction;
 

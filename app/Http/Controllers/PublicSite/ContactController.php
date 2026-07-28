@@ -55,7 +55,7 @@ final class ContactController extends Controller
         } catch (Throwable $exception) {
             Log::error('contact.submission_persistence_failed', [
                 'exception_type' => $exception::class,
-                'message' => LogRedactor::maskSensitiveSubstrings($exception->getMessage()),
+                'message' => LogRedactor::maskSensitiveSubstrings($exception::class),
             ]);
 
             return redirect()

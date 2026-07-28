@@ -44,6 +44,7 @@
         id="{{ $id }}"
         type="hidden"
         x-ref="hidden"
+        value="{{ $value }}"
         :value="e164"
         data-wire-model="{{ $model }}"
         @if($blur) data-wire-model-blur @endif

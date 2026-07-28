@@ -19,8 +19,7 @@ it('expires addons when renewal payment is not paid', function (): void {
         'subscription_ends_at' => now()->addMonth(),
     ]);
 
-    $catalog = AddonCatalog::query()->create([
-        'addon_key' => 'ai',
+    $catalog = AddonCatalog::query()->updateOrCreate(['addon_key' => 'ai'], [
         'name' => 'AI Assistant',
         'price' => 15.00,
         'is_active' => true,
@@ -60,8 +59,7 @@ it('renews addon when paid renewal payment exists', function (): void {
         'subscription_ends_at' => now()->addMonth(),
     ]);
 
-    $catalog = AddonCatalog::query()->create([
-        'addon_key' => 'ai',
+    $catalog = AddonCatalog::query()->updateOrCreate(['addon_key' => 'ai'], [
         'name' => 'AI Assistant',
         'price' => 15.00,
         'is_active' => true,
@@ -94,7 +92,7 @@ it('renews addon when paid renewal payment exists', function (): void {
         'payment_provider' => 'manual',
         'status' => PaymentStatus::Paid,
         'paid_at' => now(),
-        'notes' => 'Renewal period — marked paid',
+        'notes' => 'Renewal period '.chr(226).chr(128).chr(148).' marked paid',
     ]);
 
     $this->artisan('theralink:process-addon-expiry')->assertSuccessful();

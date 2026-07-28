@@ -13,12 +13,12 @@ it('renders the policies page with essential privacy and terms content', functio
         ->assertSee('Frankfurt, Germany')
         ->assertSee('Cloudflare R2')
         ->assertSee('Rules for using TheraLink')
-        ->assertSee('Invite-only accounts')
+        ->assertSee('TheraLink accounts are created by invitation')
         ->assertSee('governed by the laws of')
         ->assertSee('Lebanon');
 });
 
-it('states essential privacy boundaries without unsupported legal assurances', function (): void {
+it('states essential privacy boundaries while clearly marking legal draft status', function (): void {
     $response = $this->get('/policies');
 
     $response
@@ -29,8 +29,8 @@ it('states essential privacy boundaries without unsupported legal assurances', f
         ->assertDontSee('Protected Health Information')
         ->assertDontSee('HIPAA')
         ->assertDontSee('GDPR compliant')
-        ->assertDontSee('DRAFT — PENDING LEGAL REVIEW')
-        ->assertDontSee('placeholder');
+        ->assertSee('DRAFT', false)
+        ->assertSee('[PLACEHOLDER', false);
 
     expect(str_contains($response->getContent(), '>PHI<'))->toBeFalse();
 });
@@ -38,7 +38,7 @@ it('states essential privacy boundaries without unsupported legal assurances', f
 it('documents invite-only access and clinical ownership in the terms', function (): void {
     $this->get('/policies')
         ->assertOk()
-        ->assertSee('There is no public sign-up.')
+        ->assertSee('there is no public sign-up')
         ->assertSee('belong to the physiotherapist and clinic')
         ->assertSee('TheraLink is not liable for medical decisions')
         ->assertSee('suspend or deactivate accounts for abuse, non-payment, security risk');
@@ -68,10 +68,10 @@ it('exposes the trimmed keyboard-addressable legal document structure', function
         ->assertSee('id="who-can-see-it"', false)
         ->assertSee('id="data-storage"', false)
         ->assertSee('id="third-parties"', false)
+        ->assertSee('id="cookies"', false)
         ->assertSee('id="children-guardians"', false)
         ->assertSee('id="policy-contact"', false)
         ->assertSee('id="terms-of-service"', false)
-        ->assertDontSee('id="cookies"', false)
         ->assertDontSee('id="overview"', false)
         ->assertDontSee('id="changes"', false);
 

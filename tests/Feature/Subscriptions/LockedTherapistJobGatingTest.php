@@ -80,12 +80,14 @@ it('mounts ai widget only when addon access is granted', function (): void {
     $response->assertOk();
     expect($response->getContent())->not->toContain('x-persist="ai-assistant-widget"');
 
-    $catalog = AddonCatalog::query()->create([
-        'addon_key' => 'ai',
-        'name' => 'AI Assistant',
-        'price' => 15.00,
-        'is_active' => true,
-    ]);
+    $catalog = AddonCatalog::query()->updateOrCreate(
+        ['addon_key' => 'ai'],
+        [
+            'name' => 'AI Assistant',
+            'price' => 15.00,
+            'is_active' => true,
+        ],
+    );
 
     $addon = TherapistAddon::query()->create([
         'therapist_id' => $user->id,

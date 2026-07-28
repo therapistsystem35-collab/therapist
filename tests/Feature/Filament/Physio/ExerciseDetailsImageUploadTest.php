@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Models\ExerciseImage;
+use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\ExerciseDetails;
@@ -12,7 +12,7 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Livewire;
 
 /**
- * Minimal PNG (1×1) so mime sniffing works without GD jpeg/webp extensions.
+ * Minimal PNG (1x1) so mime sniffing works without GD jpeg/webp extensions.
  */
 function fakeExerciseDetailsPng(string $name = 'pose.png'): \Illuminate\Http\Testing\File
 {
@@ -53,18 +53,21 @@ it('uploads an image from exercise details for an owned custom exercise', functi
 
     Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
         ->test(ExerciseDetails::class)
-        ->set('uploadImage', fakeExerciseDetailsPng())
-        ->call('uploadExerciseImage')
+        ->set('uploadDocument', fakeExerciseDetailsPng())
+        ->call('uploadExerciseDocument')
         ->assertHasNoErrors()
         ->assertNotified()
+        ->assertDispatched('close-upload-exercise-document-modal')
         ->assertDispatched('close-upload-exercise-image-modal');
 
-    $row = ExerciseImage::query()->where('exercise_id', $exercise->getKey())->first();
+    $row = ExerciseDocument::query()->where('exercise_id', $exercise->getKey())->first();
 
     expect($row)->not->toBeNull()
-        ->and($row->image_url)->toStartWith('exercises/'.$user->getKey().'/'.$exercise->getKey().'/');
+        ->and($row->file_path)->toStartWith('exercises/'.$user->getKey().'/'.$exercise->getKey().'/')
+        ->and($row->category)->toBe('image')
+        ->and($row->uploaded_by)->toBe((int) $user->getKey());
 
-    Storage::disk('r2')->assertExists((string) $row->image_url);
+    Storage::disk('r2')->assertExists((string) $row->file_path);
 });
 
 it('returns 404 when another therapist opens exercise details', function (): void {
@@ -157,11 +160,11 @@ it('rejects non-image files on exercise details upload', function (): void {
 
     Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
         ->test(ExerciseDetails::class)
-        ->set('uploadImage', TemporaryUploadedFile::fake()->create('notes.pdf', 100, 'application/pdf'))
-        ->call('uploadExerciseImage')
-        ->assertHasErrors(['uploadImage']);
+        ->set('uploadDocument', TemporaryUploadedFile::fake()->create('notes.txt', 100, 'text/plain'))
+        ->call('uploadExerciseDocument')
+        ->assertHasErrors(['uploadDocument']);
 
-    expect(ExerciseImage::query()->where('exercise_id', $exercise->getKey())->exists())->toBeFalse();
+    expect(ExerciseDocument::query()->where('exercise_id', $exercise->getKey())->exists())->toBeFalse();
 });
 
 it('loads signed image urls on the exercise details page', function (): void {
@@ -190,10 +193,16 @@ it('loads signed image urls on the exercise details page', function (): void {
     $path = 'exercises/'.$user->getKey().'/'.$exercise->getKey().'/demo.jpg';
     Storage::disk('r2')->put($path, 'fake-image-bytes', 'private');
 
-    ExerciseImage::query()->create([
+    ExerciseDocument::query()->create([
         'exercise_id' => $exercise->getKey(),
-        'image_url' => $path,
-        'order_idx' => 1,
+        'file_path' => $path,
+        'file_name' => 'demo.jpg',
+        'file_type' => 'jpg',
+        'file_size' => strlen('fake-image-bytes'),
+        'formatted_file_size' => '16 B',
+        'file_hash' => hash('sha256', 'fake-image-bytes'),
+        'category' => 'image',
+        'uploaded_by' => $user->getKey(),
     ]);
 
     $this->actingAs($user);
@@ -201,12 +210,14 @@ it('loads signed image urls on the exercise details page', function (): void {
     $component = Livewire::withQueryParams(['exercise' => (string) $exercise->getKey()])
         ->test(ExerciseDetails::class);
 
-    $images = $component->get('images');
+    $documents = $component->get('documents');
 
-    expect($images)->toBeArray()
-        ->and($images)->toHaveCount(1)
-        ->and($images[0]['url'] ?? '')->toContain($path)
-        ->and((int) ($images[0]['order_idx'] ?? 0))->toBe(1);
+    expect($documents)->toBeArray()
+        ->and($documents)->toHaveCount(1)
+        ->and($documents[0]['url'] ?? '')->toContain($path)
+        ->and($documents[0]['file_name'] ?? '')->toBe('demo.jpg')
+        ->and($documents[0]['category'] ?? '')->toBe('image')
+        ->and($documents[0]['is_image'] ?? false)->toBeTrue();
 
-    $component->assertSee('Images', false);
+    $component->assertSee('Attachments', false);
 });

@@ -519,13 +519,12 @@ it('serves income statement pdf via the direct export route', function (): void 
         ->assertHeader('content-type', 'application/pdf');
 });
 
-// ── Transaction table period filter ───────────────────────────────────────────
+// ── Page-level period (stats/charts — not the transactions table) ─────────────
 
 it('lists only transactions in the weekly period', function (): void {
     Carbon::setTestNow('2026-06-10'); // Wed — week is Jun 8–14
 
     $user    = incomeStatementUser('is-table-weekly@example.com');
-    $profile = $user->therapistProfile;
     $incCat  = incomeStatementIncomeCat();
     $this->actingAs($user);
 
@@ -541,8 +540,11 @@ it('lists only transactions in the weekly period', function (): void {
     $component = Livewire::test(IncomeStatement::class)
         ->call('setPeriod', 'weekly');
 
-    expect($component->get('transactionCount'))->toBe(1)
-        ->and($component->get('transactions')->count())->toBe(1);
+    // Page-level weekly drives stats only; table defaults to monthly independently.
+    expect((float) $component->get('statementData')['totalRevenue'])->toBe(100.0)
+        ->and($component->get('period'))->toBe('weekly')
+        ->and($component->get('transactionsFilter'))->toBe('monthly')
+        ->and($component->get('transactionCount'))->toBe(2);
 
     Carbon::setTestNow();
 });
@@ -551,7 +553,6 @@ it('lists only transactions in the yearly period', function (): void {
     Carbon::setTestNow('2026-06-15');
 
     $user    = incomeStatementUser('is-table-yearly@example.com');
-    $profile = $user->therapistProfile;
     $incCat  = incomeStatementIncomeCat();
     $this->actingAs($user);
 
@@ -567,7 +568,8 @@ it('lists only transactions in the yearly period', function (): void {
     $component = Livewire::test(IncomeStatement::class)
         ->call('setPeriod', 'yearly');
 
-    expect($component->get('transactionCount'))->toBe(1);
+    expect((float) $component->get('statementData')['totalRevenue'])->toBe(100.0)
+        ->and($component->get('period'))->toBe('yearly');
 
     Carbon::setTestNow();
 });
@@ -936,4 +938,200 @@ it('shows display currency toggle in the income statement toolbar', function ():
         ->assertSeeHtml('is-currency-pills', false)
         ->assertSee('USD ($)')
         ->assertSee('LBP (L.L.)');
+});
+
+// ── Transactions table standalone filter ──────────────────────────────────────
+
+it('table filter daily / weekly / monthly / all / custom scopes rows independently', function (): void {
+    Carbon::setTestNow('2026-06-10'); // Wed — week Jun 8–14; month June
+
+    $user = incomeStatementUser('is-tx-filter-options@example.com');
+    $incCat = incomeStatementIncomeCat();
+    $this->actingAs($user);
+
+    Transaction::create([
+        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
+        'type' => 'income', 'amount' => '10.00', 'transaction_date' => '2026-06-10',
+    ]);
+    Transaction::create([
+        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
+        'type' => 'income', 'amount' => '20.00', 'transaction_date' => '2026-06-01',
+    ]);
+    Transaction::create([
+        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
+        'type' => 'income', 'amount' => '30.00', 'transaction_date' => '2026-05-15',
+    ]);
+
+    $component = Livewire::test(IncomeStatement::class);
+
+    $component->call('setTransactionsFilter', 'daily');
+    expect($component->get('transactionCount'))->toBe(1);
+
+    $component->call('setTransactionsFilter', 'weekly');
+    expect($component->get('transactionCount'))->toBe(1);
+
+    $component->call('setTransactionsFilter', 'monthly');
+    expect($component->get('transactionCount'))->toBe(2);
+
+    $component->call('setTransactionsFilter', 'all');
+    expect($component->get('transactionCount'))->toBe(3);
+
+    $component
+        ->set('transactionsFilterFrom', '2026-06-01')
+        ->set('transactionsFilterTo', '2026-06-01')
+        ->call('applyTransactionsCustomRange')
+        ->assertSet('transactionsFilter', 'custom');
+    expect($component->get('transactionCount'))->toBe(1);
+
+    Carbon::setTestNow();
+});
+
+it('page-level period does not change table filter results', function (): void {
+    Carbon::setTestNow('2026-06-10');
+
+    $user = incomeStatementUser('is-tx-indep-page@example.com');
+    $incCat = incomeStatementIncomeCat();
+    $this->actingAs($user);
+
+    Transaction::create([
+        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
+        'type' => 'income', 'amount' => '10.00', 'transaction_date' => '2026-06-10',
+    ]);
+    Transaction::create([
+        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
+        'type' => 'income', 'amount' => '20.00', 'transaction_date' => '2026-06-01',
+    ]);
+
+    $component = Livewire::test(IncomeStatement::class)
+        ->call('setTransactionsFilter', 'weekly')
+        ->assertSet('transactionCount', 1)
+        ->call('setPeriod', 'monthly');
+
+    expect($component->get('transactionsFilter'))->toBe('weekly')
+        ->and($component->get('transactionCount'))->toBe(1)
+        ->and($component->get('period'))->toBe('monthly')
+        ->and((float) $component->get('statementData')['totalRevenue'])->toBe(30.0);
+
+    Carbon::setTestNow();
+});
+
+it('table filter does not change stat card totals', function (): void {
+    Carbon::setTestNow('2026-06-10');
+
+    $user = incomeStatementUser('is-tx-indep-stats@example.com');
+    $incCat = incomeStatementIncomeCat();
+    $this->actingAs($user);
+
+    Transaction::create([
+        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
+        'type' => 'income', 'amount' => '10.00', 'transaction_date' => '2026-06-10',
+    ]);
+    Transaction::create([
+        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
+        'type' => 'income', 'amount' => '20.00', 'transaction_date' => '2026-06-01',
+    ]);
+
+    $component = Livewire::test(IncomeStatement::class)
+        ->call('setPeriod', 'monthly');
+
+    $revenueBefore = (float) $component->get('statementData')['totalRevenue'];
+    $expensesBefore = (float) $component->get('statementData')['totalExpenses'];
+    $netBefore = (float) $component->get('statementData')['netProfit'];
+
+    $component->call('setTransactionsFilter', 'daily');
+
+    expect($component->get('transactionCount'))->toBe(1)
+        ->and((float) $component->get('statementData')['totalRevenue'])->toBe($revenueBefore)
+        ->and((float) $component->get('statementData')['totalExpenses'])->toBe($expensesBefore)
+        ->and((float) $component->get('statementData')['netProfit'])->toBe($netBefore)
+        ->and($revenueBefore)->toBe(30.0);
+
+    Carbon::setTestNow();
+});
+
+it('changing transactions filter resets cursor pagination', function (): void {
+    Carbon::setTestNow('2026-06-15');
+
+    $user = incomeStatementUser('is-tx-filter-cursor@example.com');
+    $incCat = incomeStatementIncomeCat();
+    $this->actingAs($user);
+
+    for ($i = 1; $i <= 25; $i++) {
+        Transaction::create([
+            'therapist_id' => $user->id,
+            'transaction_category_id' => $incCat->id,
+            'type' => 'income',
+            'amount' => '10.00',
+            'transaction_date' => '2026-06-'.str_pad((string) min($i, 28), 2, '0', STR_PAD_LEFT),
+        ]);
+    }
+
+    $component = Livewire::test(IncomeStatement::class)
+        ->call('setTransactionsFilter', 'monthly');
+
+    $encodedNext = $component->get('transactions')->nextCursor()?->encode();
+    expect($encodedNext)->not->toBeNull();
+
+    $component
+        ->call('nextPage', $encodedNext)
+        ->assertSet('currentPage', 2)
+        ->call('setTransactionsFilter', 'all')
+        ->assertSet('cursor', null)
+        ->assertSet('currentPage', 1);
+
+    Carbon::setTestNow();
+});
+
+it('all filter returns unbounded rows and still paginates', function (): void {
+    Carbon::setTestNow('2026-06-15');
+
+    $user = incomeStatementUser('is-tx-filter-all@example.com');
+    $incCat = incomeStatementIncomeCat();
+    $this->actingAs($user);
+
+    for ($i = 1; $i <= 22; $i++) {
+        Transaction::create([
+            'therapist_id' => $user->id,
+            'transaction_category_id' => $incCat->id,
+            'type' => 'income',
+            'amount' => '5.00',
+            'transaction_date' => $i <= 11 ? '2026-05-'.str_pad((string) $i, 2, '0', STR_PAD_LEFT)
+                : '2026-06-'.str_pad((string) ($i - 11), 2, '0', STR_PAD_LEFT),
+        ]);
+    }
+
+    $component = Livewire::test(IncomeStatement::class)
+        ->call('setTransactionsFilter', 'all');
+
+    expect($component->get('transactionCount'))->toBe(22)
+        ->and($component->get('transactions')->count())->toBe(20)
+        ->and($component->get('transactions')->hasMorePages())->toBeTrue();
+
+    $encodedNext = $component->get('transactions')->nextCursor()?->encode();
+    $component->call('nextPage', $encodedNext);
+
+    expect($component->get('transactions')->count())->toBe(2);
+
+    Carbon::setTestNow();
+});
+
+it('rejects incomplete and reversed transactions custom ranges', function (): void {
+    $user = incomeStatementUser('is-tx-filter-validate@example.com');
+    $this->actingAs($user);
+
+    Livewire::test(IncomeStatement::class)
+        ->set('transactionsFilterFrom', '2026-01-01')
+        ->set('transactionsFilterTo', null)
+        ->call('applyTransactionsCustomRange')
+        ->assertSet('transactionsFilterFrom', null)
+        ->assertSet('transactionsFilterTo', null)
+        ->assertNotified();
+
+    Livewire::test(IncomeStatement::class)
+        ->set('transactionsFilterFrom', '2026-06-10')
+        ->set('transactionsFilterTo', '2026-06-01')
+        ->call('applyTransactionsCustomRange')
+        ->assertSet('transactionsFilterFrom', null)
+        ->assertSet('transactionsFilterTo', null)
+        ->assertNotified();
 });
