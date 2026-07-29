@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Core\Auth\Services\LoginAttemptService;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
-use Illuminate\Auth\Events\Failed;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 
 beforeEach(function (): void {
@@ -23,7 +23,7 @@ function postFailedLogin(string $email, string $password = 'wrong-password'): \I
     ]));
 }
 
-it('locks a known account after five failed attempts and blocks the next login', function (): void {
+it('locks a known account after five failed attempts and rejects further logins with retry messaging', function (): void {
     $user = User::factory()->create();
 
     for ($i = 1; $i <= 5; $i++) {
@@ -40,8 +40,11 @@ it('locks a known account after five failed attempts and blocks the next login',
     expect(LoginAttemptService::isLocked($user->email))
         ->toMatchArray(['locked' => true, 'blocked' => false]);
 
-    postFailedLogin($user->email, 'wrong-while-locked')
+    $response = postFailedLogin($user->email, 'wrong-while-locked')
         ->assertSessionHasErrors('email');
+
+    expect($response->getSession()->get('errors')->get('email'))
+        ->toBe([LoginAttemptService::temporaryLockMessage($user->locked_until)]);
 
     $user->refresh();
     expect($user->login_attempts)->toBe(5);
@@ -81,6 +84,21 @@ it('blocks the account at nine failed attempts', function (): void {
 
     expect(LoginAttemptService::isLocked($user->email))
         ->toMatchArray(['locked' => true, 'blocked' => true]);
+});
+
+it('shows a permanent block message once the account is blocked', function (): void {
+    $user = User::factory()->create([
+        'login_attempts' => LoginAttemptService::MAX_ATTEMPTS_STAGE3,
+        'blocked_at' => now(),
+        'locked_until' => null,
+        'is_active' => false,
+    ]);
+
+    $response = postFailedLogin($user->email, 'wrong-while-blocked')
+        ->assertSessionHasErrors('email');
+
+    expect($response->getSession()->get('errors')->get('email'))
+        ->toBe([LoginAttemptService::blockedMessage()]);
 });
 
 it('throttles credential spraying by IP across non-existent emails', function (): void {
@@ -216,29 +234,84 @@ it('resets attempts after a successful email login', function (): void {
         ->and($user->locked_until)->toBeNull();
 });
 
-it('returns identical failure messages for wrong password, locked, and unknown accounts', function (): void {
+it('returns identical retry messaging for real and fake identifiers after the same lockout threshold', function (): void {
     $user = User::factory()->create();
-
-    $wrongPasswordResponse = postFailedLogin($user->email, 'wrong-password');
-    $unknownResponse = postFailedLogin('unknown.user@theralink.test', 'wrong-password');
+    $unknownEmail = 'unknown.user@theralink.test';
 
     for ($i = 1; $i <= LoginAttemptService::MAX_ATTEMPTS_STAGE1; $i++) {
-        LoginAttemptService::recordFailedAttempt($user->email);
+        postFailedLogin($user->email, 'real-'.$i)->assertSessionHasErrors('email');
+        postFailedLogin($unknownEmail, 'fake-'.$i)->assertSessionHasErrors('email');
     }
 
     $lockedResponse = postFailedLogin($user->email, 'wrong-while-locked');
+    $unknownLockedResponse = postFailedLogin($unknownEmail, 'wrong-while-locked');
 
-    $expectedMessage = LoginAttemptService::genericFailureMessage();
+    $expectedMessage = LoginAttemptService::temporaryLockMessage($user->fresh()->locked_until);
+
+    expect($lockedResponse->getSession()->get('errors')->get('email'))
+        ->toBe([$expectedMessage])
+        ->and($unknownLockedResponse->getSession()->get('errors')->get('email'))
+        ->toBe([$expectedMessage]);
+});
+
+it('keeps generic failure messaging for a normal wrong-password attempt', function (): void {
+    $user = User::factory()->create();
+
+    $wrongPasswordResponse = postFailedLogin($user->email, 'wrong-password');
 
     expect($wrongPasswordResponse->getSession()->get('errors')->get('email'))
-        ->toBe([$expectedMessage])
-        ->and($unknownResponse->getSession()->get('errors')->get('email'))
-        ->toBe([$expectedMessage])
-        ->and($lockedResponse->getSession()->get('errors')->get('email'))
-        ->toBe([$expectedMessage]);
+        ->toBe([LoginAttemptService::genericFailureMessage()]);
+});
+
+it('renders the countdown payload and disables the sign-in button during a temporary lock', function (): void {
+    Carbon::setTestNow('2026-07-29 12:00:00');
+
+    $user = User::factory()->create([
+        'login_attempts' => LoginAttemptService::MAX_ATTEMPTS_STAGE1,
+        'locked_until' => now()->addMinutes(LoginAttemptService::LOCKOUT_STAGE1_MINUTES),
+        'blocked_at' => null,
+    ]);
+
+    $response = test()->post(route('login.store'), withTurnstile([
+        'email' => $user->email,
+        'password' => 'wrong-while-locked',
+    ]));
+
+    $response->assertSessionHasErrors([
+        'email' => LoginAttemptService::temporaryLockMessage($user->locked_until),
+    ]);
+
+    $followUp = test()->withSession([
+        '_old_input' => ['email' => $user->email],
+    ])->get(route('login'));
+
+    $followUp->assertSee('data-lockout-active="true"', false)
+        ->assertSee('data-lockout-seconds="300"', false)
+        ->assertSee('data-lockout-blocked="false"', false);
+
+    Carbon::setTestNow();
+});
+
+it('does not create additional auth.login.failed audit rows during an active lock', function (): void {
+    $user = User::factory()->create();
+
+    for ($i = 1; $i <= LoginAttemptService::MAX_ATTEMPTS_STAGE1; $i++) {
+        postFailedLogin($user->email, 'wrong-'.$i)->assertSessionHasErrors('email');
+    }
+
+    $baselineFailedRows = AuditLog::query()
+        ->where('action', 'auth.login.failed')
+        ->where('entity_id', $user->id)
+        ->count();
+
+    postFailedLogin($user->email, 'wrong-while-locked')->assertSessionHasErrors('email');
 
     $user->refresh();
-    expect($user->locked_until)->not->toBeNull()
+    expect(AuditLog::query()
+        ->where('action', 'auth.login.failed')
+        ->where('entity_id', $user->id)
+        ->count())->toBe($baselineFailedRows)
+        ->and($user->locked_until)->not->toBeNull()
         ->and($user->locked_until->isFuture())->toBeTrue();
 });
 

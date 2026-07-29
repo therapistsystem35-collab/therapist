@@ -13,11 +13,14 @@ use App\Domains\Users\Support\UserCredentialGuard;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Core\Logging\LogRedactor;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class LoginAttemptService
 {
     public const int MAX_ATTEMPTS_STAGE1 = 5;
+    public const int PUBLIC_ATTEMPT_TTL_MINUTES = 30;
+    public const int PUBLIC_BLOCK_TTL_DAYS = 30;
 
     public static function genericFailureMessage(): string
     {
@@ -27,6 +30,20 @@ class LoginAttemptService
     public const int MAX_ATTEMPTS_STAGE3 = 9;
     public const int LOCKOUT_STAGE1_MINUTES = 5;
     public const int LOCKOUT_STAGE2_MINUTES = 10;
+
+    public static function blockedMessage(): string
+    {
+        return 'Too many attempts. Your account is blocked. Contact your administrator.';
+    }
+
+    public static function temporaryLockMessage(Carbon $lockedUntil): string
+    {
+        $secondsRemaining = max(1, now()->diffInSeconds($lockedUntil, false));
+        $minutesRemaining = max(1, (int) ceil($secondsRemaining / 60));
+        $unit = $minutesRemaining === 1 ? 'minute' : 'minutes';
+
+        return "Too many attempts. Try again in {$minutesRemaining} {$unit}.";
+    }
 
     /**
      * Record a failed login attempt and return account lock/block status.
@@ -47,23 +64,39 @@ class LoginAttemptService
             $user = self::resolveAndLockUser($login);
 
             if (! $user) {
-                return [
-                    'blocked' => false,
-                    'locked' => false,
-                    'attempts' => 0,
-                    'locked_until' => null,
-                    'message' => self::genericFailureMessage(),
-                ];
+                return self::recordPublicFailedAttempt($login);
             }
 
             if ($user->blocked_at !== null) {
-                return [
-                    'blocked' => true,
-                    'locked' => false,
-                    'attempts' => (int) $user->login_attempts,
-                    'locked_until' => null,
-                    'message' => self::genericFailureMessage(),
-                ];
+                self::syncPublicLockoutState(
+                    $login,
+                    blocked: true,
+                    lockedUntil: null,
+                    attempts: (int) $user->login_attempts,
+                );
+
+                return self::buildStatus(
+                    blocked: true,
+                    locked: true,
+                    attempts: (int) $user->login_attempts,
+                    lockedUntil: null,
+                );
+            }
+
+            if ($user->locked_until !== null && $user->locked_until->isFuture()) {
+                self::syncPublicLockoutState(
+                    $login,
+                    blocked: false,
+                    lockedUntil: $user->locked_until,
+                    attempts: (int) $user->login_attempts,
+                );
+
+                return self::buildStatus(
+                    blocked: false,
+                    locked: true,
+                    attempts: (int) $user->login_attempts,
+                    lockedUntil: $user->locked_until,
+                );
             }
 
             $user->login_attempts = ((int) $user->login_attempts) + 1;
@@ -98,13 +131,19 @@ class LoginAttemptService
                     'ip' => request()->ip(),
                 ]);
 
-                return [
-                    'blocked' => true,
-                    'locked' => false,
-                    'attempts' => self::MAX_ATTEMPTS_STAGE3,
-                    'locked_until' => null,
-                    'message' => self::genericFailureMessage(),
-                ];
+                self::syncPublicLockoutState(
+                    $login,
+                    blocked: true,
+                    lockedUntil: null,
+                    attempts: self::MAX_ATTEMPTS_STAGE3,
+                );
+
+                return self::buildStatus(
+                    blocked: true,
+                    locked: true,
+                    attempts: self::MAX_ATTEMPTS_STAGE3,
+                    lockedUntil: null,
+                );
             }
 
             if ($user->login_attempts >= self::MAX_ATTEMPTS_STAGE2) {
@@ -136,13 +175,19 @@ class LoginAttemptService
                     app(NotifyAccountLockoutAction::class)->execute($user);
                 }
 
-                return [
-                    'blocked' => false,
-                    'locked' => true,
-                    'attempts' => (int) $user->login_attempts,
-                    'locked_until' => $user->locked_until,
-                    'message' => self::genericFailureMessage(),
-                ];
+                self::syncPublicLockoutState(
+                    $login,
+                    blocked: false,
+                    lockedUntil: $user->locked_until,
+                    attempts: (int) $user->login_attempts,
+                );
+
+                return self::buildStatus(
+                    blocked: false,
+                    locked: true,
+                    attempts: (int) $user->login_attempts,
+                    lockedUntil: $user->locked_until,
+                );
             }
 
             if ($user->login_attempts >= self::MAX_ATTEMPTS_STAGE1) {
@@ -174,24 +219,35 @@ class LoginAttemptService
                     app(NotifyAccountLockoutAction::class)->execute($user);
                 }
 
-                return [
-                    'blocked' => false,
-                    'locked' => true,
-                    'attempts' => (int) $user->login_attempts,
-                    'locked_until' => $user->locked_until,
-                    'message' => self::genericFailureMessage(),
-                ];
+                self::syncPublicLockoutState(
+                    $login,
+                    blocked: false,
+                    lockedUntil: $user->locked_until,
+                    attempts: (int) $user->login_attempts,
+                );
+
+                return self::buildStatus(
+                    blocked: false,
+                    locked: true,
+                    attempts: (int) $user->login_attempts,
+                    lockedUntil: $user->locked_until,
+                );
             }
 
             $user->save();
+            self::syncPublicLockoutState(
+                $login,
+                blocked: false,
+                lockedUntil: null,
+                attempts: (int) $user->login_attempts,
+            );
 
-            return [
-                'blocked' => false,
-                'locked' => false,
-                'attempts' => (int) $user->login_attempts,
-                'locked_until' => null,
-                'message' => self::genericFailureMessage(),
-            ];
+            return self::buildStatus(
+                blocked: false,
+                locked: false,
+                attempts: (int) $user->login_attempts,
+                lockedUntil: null,
+            );
         });
     }
 
@@ -210,6 +266,8 @@ class LoginAttemptService
             $user->login_attempts = 0;
             $user->locked_until = null;
             $user->save();
+
+            self::clearPublicLockout($login);
         });
     }
 
@@ -229,37 +287,88 @@ class LoginAttemptService
             $user = self::resolveAndLockUser($login);
 
             if (! $user) {
-                return ['locked' => false, 'blocked' => false];
+                return self::publicLockoutStatus($login);
             }
 
             if ($user->blocked_at !== null) {
-                return [
-                    'locked' => true,
-                    'blocked' => true,
-                    'message' => self::genericFailureMessage(),
-                    'locked_until' => null,
-                ];
+                self::syncPublicLockoutState(
+                    $login,
+                    blocked: true,
+                    lockedUntil: null,
+                    attempts: (int) $user->login_attempts,
+                );
+
+                return self::buildStatus(
+                    blocked: true,
+                    locked: true,
+                    attempts: (int) $user->login_attempts,
+                    lockedUntil: null,
+                );
             }
 
             if ($user->locked_until !== null && $user->locked_until->isFuture()) {
-                return [
-                    'locked' => true,
-                    'blocked' => false,
-                    'message' => self::genericFailureMessage(),
-                    'locked_until' => $user->locked_until,
-                ];
+                self::syncPublicLockoutState(
+                    $login,
+                    blocked: false,
+                    lockedUntil: $user->locked_until,
+                    attempts: (int) $user->login_attempts,
+                );
+
+                return self::buildStatus(
+                    blocked: false,
+                    locked: true,
+                    attempts: (int) $user->login_attempts,
+                    lockedUntil: $user->locked_until,
+                );
             }
 
             if ($user->locked_until !== null && $user->locked_until->isPast()) {
                 $user->locked_until = null;
                 $user->login_attempts = 0;
                 $user->save();
+                self::clearPublicLockout($login);
 
-                return ['locked' => false, 'blocked' => false];
+                return self::buildStatus(
+                    blocked: false,
+                    locked: false,
+                    attempts: 0,
+                    lockedUntil: null,
+                );
             }
 
-            return ['locked' => false, 'blocked' => false];
+            $publicStatus = self::publicLockoutStatus($login);
+
+            if ($publicStatus['locked'] === true) {
+                return $publicStatus;
+            }
+
+            return self::buildStatus(
+                blocked: false,
+                locked: false,
+                attempts: (int) $user->login_attempts,
+                lockedUntil: null,
+            );
         });
+    }
+
+    public static function flashDataForStatus(array $status): ?array
+    {
+        if (($status['locked'] ?? false) !== true) {
+            return null;
+        }
+
+        /** @var ?Carbon $lockedUntil */
+        $lockedUntil = $status['locked_until'] ?? null;
+        $secondsRemaining = $lockedUntil instanceof Carbon
+            ? max(1, now()->diffInSeconds($lockedUntil, false))
+            : 0;
+
+        return [
+            'blocked' => (bool) ($status['blocked'] ?? false),
+            'seconds_remaining' => $secondsRemaining,
+            'locked_until' => $lockedUntil?->toIso8601String(),
+            'message' => (string) ($status['message'] ?? self::genericFailureMessage()),
+        ];
     }
 
     /**
@@ -296,6 +405,195 @@ class LoginAttemptService
         return $isPhone
             ? UserCredentialGuard::findAuthenticatableByPhone($input)
             : UserCredentialGuard::findAuthenticatableByEmail($input);
+    }
+
+    private static function recordPublicFailedAttempt(string $login): array
+    {
+        $currentState = self::readPublicLockoutState($login);
+
+        if ($currentState !== null && ($currentState['blocked'] || $currentState['locked_until']?->isFuture())) {
+            return self::buildStatus(
+                blocked: (bool) $currentState['blocked'],
+                locked: true,
+                attempts: (int) $currentState['attempts'],
+                lockedUntil: $currentState['locked_until'],
+            );
+        }
+
+        $attempts = (($currentState['attempts'] ?? 0) + 1);
+        $lockedUntil = null;
+        $blocked = false;
+
+        if ($attempts >= self::MAX_ATTEMPTS_STAGE3) {
+            $blocked = true;
+        } elseif ($attempts >= self::MAX_ATTEMPTS_STAGE2) {
+            $lockedUntil = now()->addMinutes(self::LOCKOUT_STAGE2_MINUTES);
+        } elseif ($attempts >= self::MAX_ATTEMPTS_STAGE1) {
+            $lockedUntil = now()->addMinutes(self::LOCKOUT_STAGE1_MINUTES);
+        }
+
+        self::syncPublicLockoutState(
+            $login,
+            blocked: $blocked,
+            lockedUntil: $lockedUntil,
+            attempts: $attempts,
+        );
+
+        return self::buildStatus(
+            blocked: $blocked,
+            locked: $blocked || $lockedUntil instanceof Carbon,
+            attempts: $attempts,
+            lockedUntil: $lockedUntil,
+        );
+    }
+
+    private static function publicLockoutStatus(string $login): array
+    {
+        $state = self::readPublicLockoutState($login);
+
+        if ($state === null) {
+            return self::buildStatus(
+                blocked: false,
+                locked: false,
+                attempts: 0,
+                lockedUntil: null,
+            );
+        }
+
+        $isLocked = $state['blocked'] || $state['locked_until']?->isFuture() === true;
+
+        return self::buildStatus(
+            blocked: (bool) $state['blocked'],
+            locked: $isLocked,
+            attempts: (int) $state['attempts'],
+            lockedUntil: $state['locked_until'],
+        );
+    }
+
+    /**
+     * @return array{attempts:int, blocked:bool, locked_until:?Carbon}|null
+     */
+    private static function readPublicLockoutState(string $login): ?array
+    {
+        $key = self::publicLockoutKey($login);
+
+        if ($key === null) {
+            return null;
+        }
+
+        $state = Cache::get($key);
+
+        if (! is_array($state)) {
+            return null;
+        }
+
+        $lockedUntil = isset($state['locked_until']) && is_string($state['locked_until'])
+            ? Carbon::parse($state['locked_until'])
+            : null;
+
+        if ($lockedUntil !== null && $lockedUntil->isPast()) {
+            Cache::forget($key);
+
+            return null;
+        }
+
+        return [
+            'attempts' => (int) ($state['attempts'] ?? 0),
+            'blocked' => (bool) ($state['blocked'] ?? false),
+            'locked_until' => $lockedUntil,
+        ];
+    }
+
+    private static function syncPublicLockoutState(string $login, bool $blocked, ?Carbon $lockedUntil, int $attempts): void
+    {
+        $key = self::publicLockoutKey($login);
+
+        if ($key === null) {
+            return;
+        }
+
+        if (! $blocked && $lockedUntil === null && $attempts <= 0) {
+            Cache::forget($key);
+
+            return;
+        }
+
+        $ttl = $blocked
+            ? now()->addDays(self::PUBLIC_BLOCK_TTL_DAYS)
+            : ($lockedUntil ?? now()->addMinutes(self::PUBLIC_ATTEMPT_TTL_MINUTES));
+
+        Cache::put($key, [
+            'attempts' => $attempts,
+            'blocked' => $blocked,
+            'locked_until' => $lockedUntil?->toIso8601String(),
+        ], $ttl);
+    }
+
+    private static function clearPublicLockout(string $login): void
+    {
+        $key = self::publicLockoutKey($login);
+
+        if ($key !== null) {
+            Cache::forget($key);
+        }
+    }
+
+    private static function publicLockoutKey(string $login): ?string
+    {
+        $normalized = self::normalizeLogin($login);
+
+        if ($normalized === null) {
+            return null;
+        }
+
+        return 'public-login-lockout:'.$normalized;
+    }
+
+    private static function normalizeLogin(string $login): ?string
+    {
+        $input = trim($login);
+
+        if ($input === '') {
+            return null;
+        }
+
+        $isPhone = (bool) preg_match('/^\+?[\d\s\-]{7,20}$/', $input);
+
+        if ($isPhone) {
+            $digits = preg_replace('/[^\d+]/', '', $input);
+
+            return $digits !== '' ? $digits : null;
+        }
+
+        return mb_strtolower($input);
+    }
+
+    /**
+     * @return array{
+     *     blocked: bool,
+     *     locked: bool,
+     *     locked_until: ?Carbon,
+     *     attempts: int,
+     *     message: string
+     * }
+     */
+    private static function buildStatus(bool $blocked, bool $locked, int $attempts, ?Carbon $lockedUntil): array
+    {
+        $message = self::genericFailureMessage();
+
+        if ($blocked) {
+            $message = self::blockedMessage();
+        } elseif ($locked && $lockedUntil instanceof Carbon) {
+            $message = self::temporaryLockMessage($lockedUntil);
+        }
+
+        return [
+            'blocked' => $blocked,
+            'locked' => $locked,
+            'attempts' => $attempts,
+            'locked_until' => $lockedUntil,
+            'message' => $message,
+        ];
     }
 
     /**

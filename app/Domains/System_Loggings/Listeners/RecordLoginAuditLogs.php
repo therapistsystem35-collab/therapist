@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\System_Loggings\Listeners;
 
+use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Logging\LogRedactor;
 use App\Domains\System_Loggings\Events\LoginAccountBlocked;
 use App\Domains\System_Loggings\Events\LoginAccountLocked;
@@ -28,6 +29,12 @@ final class RecordLoginAuditLogs
         $email = (string) ($event->credentials['email'] ?? '');
 
         if ($email === '') {
+            return;
+        }
+
+        $lockStatus = LoginAttemptService::isLocked($email);
+
+        if (($lockStatus['locked'] ?? false) === true) {
             return;
         }
 
