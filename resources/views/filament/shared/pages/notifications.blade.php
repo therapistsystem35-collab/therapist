@@ -1,13 +1,17 @@
 <x-filament-panels::page>
-    @push('styles')
-        <link rel="stylesheet" href="{{ asset('css/filament/shared/notifications.css') }}?v={{ @filemtime(public_path('css/filament/shared/notifications.css')) }}">
-    @endpush
-
     @php
         $isPhysioPanel = filament()->getId() === 'physio';
         $isAdminPanel = filament()->getId() === 'admin';
-        $usePcdActions = $isPhysioPanel || $isAdminPanel;
+        $isPatientPanel = filament()->getId() === 'patient';
+        $usePcdActions = $isAdminPanel || $isPhysioPanel || $isPatientPanel;
     @endphp
+
+    @push('styles')
+        <link rel="stylesheet" href="{{ asset('css/filament/shared/notifications.css') }}?v={{ @filemtime(public_path('css/filament/shared/notifications.css')) }}">
+        @if ($isPatientPanel)
+            <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
+        @endif
+    @endpush
 
     @php
         $notifications = $this->notifications;
@@ -117,9 +121,9 @@
                     </div>
                 </x-slot:actions>
             </x-ui.admin-page-header>
-        @elseif (filament()->getId() === 'physio')
+        @elseif ($isPhysioPanel || $isPatientPanel)
             <header class="notif-page__header">
-                <div>
+                <div @class(['notif-page__header-text' => $isPatientPanel])>
                     <h1 class="notif-page__title">{{ $this->panelTitle }}</h1>
                     <p class="notif-page__subtitle">{{ $this->panelSubtitle }}</p>
                 </div>
@@ -129,44 +133,10 @@
                         <button
                             type="button"
                             x-on:click="$store.notifModals.markAllConfirmOpen = true"
-                            @class([
-                                'pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!' => $isPhysioPanel,
-                                'notif-page__mark-all' => ! $isPhysioPanel,
-                            ])
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!"
                         >
-                            @if ($isPhysioPanel)
-                                <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                <span class="pcd-btn__label">Mark all as read</span>
-                            @else
-                                Mark all as read
-                            @endif
-                        </button>
-                    </div>
-                @endif
-            </header>
-        @else
-            <header class="notif-page__header">
-                <div class="notif-page__header-text">
-                    <h1 class="notif-page__title">{{ $this->panelTitle }}</h1>
-                    <p class="notif-page__subtitle">{{ $this->panelSubtitle }}</p>
-                </div>
-
-                @if ($globalUnreadCount > 0)
-                    <div class="notif-page__header-actions">
-                        <button
-                            type="button"
-                            x-on:click="$store.notifModals.markAllConfirmOpen = true"
-                            @class([
-                                'pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!' => $isPhysioPanel,
-                                'notif-page__mark-all' => ! $isPhysioPanel,
-                            ])
-                        >
-                            @if ($isPhysioPanel)
-                                <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                <span class="pcd-btn__label">Mark all as read</span>
-                            @else
-                                Mark all as read
-                            @endif
+                            <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Mark all as read</span>
                         </button>
                     </div>
                 @endif
@@ -408,7 +378,7 @@
 
         @include('filament.shared.pages.partials.notification-detail-modal')
 
-        @if ($isAdminPanel)
+        @if ($isAdminPanel && $this instanceof \App\Filament\Admin\Pages\Notifications)
             @include('filament.admin.pages.partials.broadcast-notification-modal')
         @endif
     </div>

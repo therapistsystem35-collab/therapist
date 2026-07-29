@@ -23,7 +23,7 @@
         'activity' => [
             'label' => 'Activity',
             'value' => $tabCounts['activity'] ?? 0,
-            'meta' => 'Practice updates',
+            'meta' => $this->activityStatMeta,
             'icon' => 'bolt',
         ],
     ];

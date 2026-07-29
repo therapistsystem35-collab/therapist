@@ -267,9 +267,30 @@ it('renders the patient sidebar badge on notifications with the danger badge var
 
     $notificationsPosition = strpos($html, '/patient-dashboard/notifications');
     $badgePosition = strpos($html, 'fi-sidebar-item-badge-ctn', $notificationsPosition ?: 0);
+    $badgeSlice = $badgePosition === false
+        ? ''
+        : substr($html, $badgePosition, 450);
 
     expect($notificationsPosition)->not->toBeFalse()
         ->and($badgePosition)->not->toBeFalse()
         ->and($badgePosition)->toBeGreaterThan($notificationsPosition)
-        ->and($html)->toContain('fi-color-danger');
+        ->and($html)->toContain('fi-color-danger')
+        // Patient sidebar is not collapsible on desktop — the badge container itself
+        // must not gate visibility on $store.sidebar.isOpen.
+        ->and($badgeSlice)->not->toContain('x-show="$store.sidebar.isOpen"');
+});
+
+it('styles unread notification rows with the red attention marker', function (): void {
+    $patientUser = User::factory()->patient()->create(['is_active' => true]);
+    sidebarBadgePatientFor($patientUser);
+    sidebarBadgeNotification((int) $patientUser->id, ['title' => 'Unread red marker']);
+
+    $html = $this->actingAs($patientUser)
+        ->get('/patient-dashboard/notifications')
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->toContain('notif-item unread')
+        ->and($html)->toContain('notif-item__unread-marker')
+        ->and($html)->toContain('css/filament/shared/notifications.css');
 });

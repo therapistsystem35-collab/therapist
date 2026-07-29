@@ -26,7 +26,8 @@
 
 /* Panel shells own outer inset and content width — match other pages */
 .fi-panel-admin .notif-page,
-.fi-panel-physio .notif-page {
+.fi-panel-physio .notif-page,
+.fi-panel-patient .notif-page {
     width: 100%;
     max-width: none;
     margin-inline: 0;
@@ -742,11 +743,11 @@
 }
 
 .notif-item.unread {
-    background: color-mix(in srgb, var(--notif-primary) 4%, white);
+    background: color-mix(in srgb, #dc2626 4%, white);
 }
 
 .notif-item.unread:hover {
-    background: color-mix(in srgb, var(--notif-primary) 8%, white);
+    background: color-mix(in srgb, #dc2626 8%, white);
 }
 
 .notif-item__unread-marker {
@@ -757,8 +758,9 @@
     flex-shrink: 0;
 }
 
+/* Unread — always red (attention signal), matches Unread filter/stat badges */
 .notif-item.unread .notif-item__unread-marker {
-    background: var(--primary-color, #207FBF);
+    background: #dc2626;
 }
 
 .notif-item__from {
@@ -1002,7 +1004,8 @@
     }
 
     .fi-panel-admin .notif-page,
-    .fi-panel-physio .notif-page {
+    .fi-panel-physio .notif-page,
+    .fi-panel-patient .notif-page {
         padding: 0;
     }
 }
@@ -1020,13 +1023,37 @@
     --notif-primary-border: rgba(32, 127, 191, 0.22);
 }
 
+.fi-panel-patient .notif-page {
+    --primary-color: #0EA5E9;
+    --notif-primary: #0EA5E9;
+    --notif-primary-soft: rgba(14, 165, 233, 0.08);
+    --notif-primary-border: rgba(14, 165, 233, 0.22);
+}
+
+.fi-panel-patient .notif-page__header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+    .fi-panel-patient .notif-page__header {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+}
+
 .fi-panel-admin .notif-bulk-bar .pcd-btn,
-.fi-panel-physio .notif-bulk-bar .pcd-btn {
+.fi-panel-physio .notif-bulk-bar .pcd-btn,
+.fi-panel-patient .notif-bulk-bar .pcd-btn {
     flex-shrink: 0;
 }
 
 .fi-panel-admin .notif-load-more-wrap .pcd-btn,
-.fi-panel-physio .notif-load-more-wrap .pcd-btn {
+.fi-panel-physio .notif-load-more-wrap .pcd-btn,
+.fi-panel-patient .notif-load-more-wrap .pcd-btn {
     min-width: 12rem;
     justify-content: center;
 }

@@ -146,6 +146,14 @@ abstract class BaseNotificationsPage extends Page
         };
     }
 
+    public function getActivityStatMetaProperty(): string
+    {
+        return match (filament()->getId()) {
+            'patient' => 'Account updates',
+            default => 'Practice updates',
+        };
+    }
+
     public function setTab(string $tab): void
     {
         $this->activeTab = $tab;
