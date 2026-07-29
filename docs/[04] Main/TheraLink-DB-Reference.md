@@ -1,6 +1,6 @@
 # TheraLink — Database & Migration Reference
 
-> **Last Updated:** Jul 14, 2026
+> **Last Updated:** Jul 29, 2026
 > **Purpose:** Canonical reference for all models, tables, and migrations. Use this in every development decision.
 > **Stack:** Laravel 12 · PHP 8.2+ · PostgreSQL 16
 
@@ -81,7 +81,31 @@
 | Model | Path |
 |---|---|
 | `Exercise` | `app/Domains/Exercises/Models/Exercise.php` |
+| `ExerciseDocument` | `app/Domains/Exercises/Models/ExerciseDocument.php` |
 | `ExerciseImage` | `app/Domains/Exercises/Models/ExerciseImage.php` |
+
+> `exercise.video_url` (nullable, Jul 2026) — external demo video link.
+> `exercise_documents` — R2-backed attachments (max 5 per exercise): `file_path`, `file_name`,
+> `file_type`, `file_size`, `file_hash`, `category` (`image`|`pdf`|`document`), `uploaded_by`.
+> Legacy `exercises_image.image_url` stores R2 object keys; migrated to `exercise_documents` via
+> `2026_07_21_000004`.
+
+### Contact Domain
+| Model | Path |
+|---|---|
+| `ContactSubmission` | `app/Domains/Contact/Models/ContactSubmission.php` |
+
+> Public contact form rows: `name`, `email`, `phone`, `subject`, `message`, `enquiry_type`
+> (`ContactEnquiryType`), `submitted_at`, `ip_address`, `user_agent`.
+
+### Exports Domain
+| Model | Path |
+|---|---|
+| `TherapistExportRequest` | `app/Domains/Exports/Models/TherapistExportRequest.php` |
+
+> Async admin therapist data export: `therapist_id` → `users`, `requested_by` → `users`,
+> `status` (`TherapistExportStatus`), `r2_path`, progress cols (`progress_percent`,
+> `current_step`, `patients_processed`, `total_patients`, `export_started_at`), 48h `expires_at`.
 
 ### Templates Domain
 | Model | Path |
@@ -104,6 +128,8 @@
 >
 > Reminder state (Jul 22): `reminder_job_id` (nullable string UUID — valid delayed-job token),
 > `reminder_sent_at` (nullable timestamp — sticky send marker). Walk-ins never armed.
+>
+> Location type (Jul 27): `location_type` string, default `clinic`; enum values `clinic` | `private`.
 
 ### Finance Domain
 | Model | Path |
@@ -121,7 +147,7 @@
 | `Notification` | `app/Domains/Notifications/Models/Notification.php` |
 | `Reminder` | `app/Domains/Notifications/Models/Reminder.php` |
 
-> In-app inbox (Jun 25): `notifications.user_id`, `body`, `read_at`, `severity` added; legacy `to_user_id`/`message`/`status` retained for back-compat. System types include `storage_80`, `storage_95`, `storage_full`, `subscription_expiry_7d`, `subscription_expiry_1d`, `subscription_expired`, `subscription_renewal_grace`, `referral_gift_granted`, `account_suspended`, `account_reactivated`.
+> In-app inbox (Jun 25): `notifications.user_id`, `body`, `read_at`, `severity` added; legacy `to_user_id`/`message`/`status` retained for back-compat. System types include `storage_80`, `storage_95`, `storage_full`, `subscription_expiry_7d`, `subscription_expiry_1d`, `subscription_expired`, `subscription_renewal_grace`, `referral_gift_granted`, `account_suspended`, `account_reactivated`, `admin_broadcast`, `backup_failed`. Unread-count indexes (Jul 28): `(user_id, read_at)`, `(to_user_id, read_at)`.
 
 ### Subscriptions Domain
 | Model | Path |
@@ -167,7 +193,7 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 
 ## 2. Migration Inventory
 
-**Total: 64 migration files** (squashed base schema in April 29 batch + follow-up alterations through Jul 14, 2026)
+**Total: 64+ migration files** (squashed base schema in April 29 batch + follow-up alterations through Jul 29, 2026)
 
 ### Framework Defaults
 | File | Purpose |
@@ -237,6 +263,19 @@ status, paid_at, failed_at, invoice_number, provider_response, notes
 | File | Purpose |
 |---|---|
 | `2026_07_22_000001_add_reminder_state_to_appointment_schedules_table.php` | `reminder_job_id`, `reminder_sent_at` on `appointment_schedules` |
+
+### Jul 19–29 — Contact, exercises, exports, appointments, notifications
+| File | Purpose |
+|---|---|
+| `2026_07_19_000001_create_contact_submissions_table.php` | `contact_submissions` |
+| `2026_07_22_000003_add_submission_details_to_contact_submissions_table.php` | `enquiry_type`, `submitted_at` on contact rows |
+| `2026_07_21_000002_create_exercise_documents_table.php` | `exercise_documents` |
+| `2026_07_21_000004_migrate_exercises_image_to_exercise_documents.php` | Legacy image → document migration |
+| `2026_07_26_000001_create_therapist_export_requests_table.php` | `therapist_export_requests` |
+| `2026_07_27_000001_add_progress_tracking_to_therapist_export_requests_table.php` | Export progress cols |
+| `2026_07_27_000002_add_progress_timing_columns_to_therapist_export_requests_table.php` | `export_started_at` |
+| `2026_07_27_000003_add_location_type_to_appointment_schedules_table.php` | `location_type` on appointments |
+| `2026_07_28_000001_add_unread_count_indexes_to_notifications_table.php` | Unread badge query indexes |
 
 > **`account_activation_tokens` schema:** `user_id` FK → `users`, `token_hash` (unique, SHA-256), `expires_at`, `consumed_at` nullable, index on `(user_id, consumed_at)`.
 

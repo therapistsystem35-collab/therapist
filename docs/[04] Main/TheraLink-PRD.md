@@ -1,8 +1,11 @@
 # TheraLink — Product Requirements Document
 
-> **Version 1.0 · Phase 1: Physiotherapy Module · May 2025 · Confidential**
+> **Version 1.1 · Phase 1: Physiotherapy Module · Updated Jul 29, 2026 · Confidential**
 >
 > Stack: Laravel 12 · PHP 8.2+ · PostgreSQL · Livewire 3 · Filament 4 · Tailwind CSS v4
+>
+> **Implementation reference:** `TheraLink-Project-Flows.md` (current-state flows) ·
+> `TheraLink-DB-Reference.md` (schema)
 
 ---
 
@@ -66,6 +69,8 @@ The Admin is the system operator — typically the clinic owner or a trusted adm
 - Manages the exercise library available to all physiotherapists.
 - Monitors billing, system logs, and storage usage across all accounts.
 - Controls global system settings, email notifications, and subscription pricing.
+- Reviews public contact form submissions and browses the business audit trail (System Activity).
+- Triggers therapist data exports and database backups when required for compliance or ops.
 
 > **Therapists cannot self-register. All accounts are created exclusively by the Admin.**
 
@@ -133,6 +138,7 @@ Key capabilities:
 - Activate, suspend, or deactivate a therapist account at any time.
 - View the therapist's patient list, session count, and storage usage.
 - **Referral gift (Jul 2026):** On Therapist Details, admin can manually confirm a successful referral and **Send gift** — grants exactly **1 month (30 days)** via the same `add_validity_days` extension pipeline as manual days, tagged in notes as `Referral gift: …` for subscription history. Therapist receives an in-app notification immediately and a one-time celebratory popup on next login. No automated referral tracking — admin-confirmed only.
+- **Therapist data export (Jul 2026):** **Export data** on Therapist Details queues a background ZIP (clinical PDFs, patient JSON, case PDFs, original documents, CSV summaries) to R2 with live progress on the page. Download via signed URL; 48-hour retention. Admin-only; no automated fee gate in Phase 1.
 
 ### 3.2 Patient Overview
 
@@ -152,9 +158,11 @@ The admin maintains a shared exercise library available to all physiotherapy acc
 - Exercise name and description.
 - Target muscle group and difficulty level.
 - Equipment required.
-- Instructional notes or attachments.
+- Instructional notes.
+- Optional demo **video URL** (external link).
+- Up to **5 R2-backed attachments** per exercise (images, PDFs, documents) — stored in `exercise_documents`; legacy `exercises_image` migrated Jul 2026.
 
-Therapists can use these library exercises when building session plans. They may also create their own private exercises (see Section 4.3).
+Therapists can use these library exercises when building session plans. They may also create their own private exercises with the same attachment support (see Section 4.3). Approved patient portal Case Detail shows exercise attachments when reports-access is granted.
 
 ### 3.4 Subscription Plans
 
@@ -182,27 +190,42 @@ Each therapist account is assigned a storage quota. The admin can:
 
 Storage limits prevent system abuse and ensure fair resource allocation across accounts.
 
-### 3.7 System Logs
+### 3.7 System Logs & Activity
 
 Two separate stores — do not conflate them:
 
-- **Business audit trail (`audit_logs`):** append-only rows written by `AuditLogService` — login events, data changes, file events, subscription events. Immutable; no deletion by any user including admin.
-- **Operational observability (LogBull):** uncaught exceptions (`exception.uncaught`), messaging/delivery failures, CSP violations, slow queries, and failed queue jobs — shipped via `Log::channel('logbull')` when `LOGBULL_PROJECT_ID` is set. Browsed in the LogBull UI (admin dashboard quick link); not stored in the app database.
+- **Business audit trail (`audit_logs`):** append-only rows written by `AuditLogService` — login events, data changes, file events, subscription events, export/backup events. Immutable; no deletion by any user including admin. Browsed in-app via **System Activity** (`/admin-dashboard/system-activity`) — read-only filters, details modal, optional links to Patient/Therapist detail pages. Dashboard shows a recent-activity preview only.
+- **Operational observability (LogBull):** uncaught exceptions (`exception.uncaught`), messaging/delivery failures, CSP violations, slow queries, and failed queue jobs — shipped via `Log::channel('logbull')` when `LOGBULL_PROJECT_ID` is set. Channel tap applies `LogBullRedactionProcessor` and level filtering (debug/warning/error only). Browsed in the LogBull UI (admin sidebar + dashboard quick link); not stored in the app database.
 
 The legacy `system_errors` table and in-app Errors page were removed Jul 14, 2026.
 
 ### 3.8 Notifications
 
+Shared in-app inbox at `/admin-dashboard/notifications`, `/physio-dashboard/notifications`, `/patient-dashboard/notifications` (`BaseNotificationsPage`).
+
+- **Sidebar unread badge (Jul 2026):** live count on Notifications nav item (`NotificationBadge` Livewire, 15s poll); patient guardians see ward notifications in the same count.
+- **Admin broadcast (Jul 2026):** Admin Notifications page — send custom title/body to All Users, All Therapists, All Patients, or specific user(s); preview count matches send path; audit `admin.broadcast_notification_sent`.
 - **Welcome onboarding message** sent automatically via WhatsApp when a new therapist account is created:
   - **Token path** (password blank): `TherapistAccountCreated` → `SendTherapistActivationMessageListener` → Twilio activation template with `/activate/{token}` link.
   - **Admin-password path** (password set on create): `SendLoginReadyMessageAction` → Twilio login-ready template with `{APP_URL}/login` — no activation token.
 - Subscription expiry **in-app** notifications (7-day, 1-day, past-due) — ✅ wired via `theralink:check-subscription-expiry` (daily 08:00); respects `AdminSetting.expiry_reminders`. Email/SMS not wired.
-- Pre-expiry auto-grace **in-app** renewal notice — ✅ wired via `theralink:grant-subscription-expiry-grace` (daily 06:00); adds 3 days when expiry is today/tomorrow.
+- Pre-expiry auto-grace **in-app** renewal notice — ✅ wired via `theralink:grant-subscription-expiry-grace` (daily 06:00); adds 3 days when expiry is today/tomorrow (extends `subscription_ends_at` before lockout — distinct from post-expiry grace popup).
 - **Referral gift granted** — ✅ in-app to therapist when admin sends a referral gift from Therapist Details (`referral_gift_granted`); no admin copy.
 - Storage threshold **in-app** alerts (80% / 95% / full) — ✅ wired on upload/reconcile via `StorageService::checkThresholds()` → `NotificationService`. Email not wired.
+- **Database backup failed** — ✅ in-app to first admin when scheduled backup fails (`SystemNotificationType::BACKUP_FAILED`).
 - Account suspension or reactivation **in-app** notifications — ✅ wired; email not wired.
 
-### 3.9 System Settings
+### 3.9 Contact Submissions
+
+Public marketing site contact form (`/contact`) persists every submission to `contact_submissions` and sends email to operators. Admin inbox at `/admin-dashboard/contact-submissions`:
+
+- Search (name/email), enquiry-type filter, date presets + custom range (Apply/Clear).
+- **View details** modal for full message, IP, user agent.
+- Filtered CSV export (`SpreadsheetFormulaGuard` on user-controlled fields).
+
+Enquiry types: request access, plans and pricing, account help, product question, privacy or security, feedback, other.
+
+### 3.10 System Settings
 
 Global configuration options available to the admin:
 
@@ -211,7 +234,8 @@ Global configuration options available to the admin:
 - Email server configuration (SMTP settings).
 - Timezone and regional date/time format.
 - Maintenance mode toggle (makes the system read-only for therapists).
-- Audit retention policy (how long logs are stored).
+- Subscription expiry reminder toggle (`expiry_reminders`).
+- **Data export card (Jul 2026):** manual **Download database backup** — GPG-encrypted pg_dump stream (same passphrase as scheduled backups); confirm modal before download.
 
 ---
 
@@ -250,7 +274,8 @@ A full calendar-based scheduling system with three views:
 | Date & Time | Date picker; time via hour, minute, and AM/PM |
 | Duration | Session duration in minutes (1–480; default 45) |
 | Type | Initial / Follow-up / Re-assessment / Discharge |
-| Status | Scheduled / Confirmed / Completed / Cancelled / No-show |
+| Location | **Clinic** or **Private** (Jul 2026) — segmented toggle on booking modals; filterable on calendar |
+| Status | Scheduled / Completed / Cancelled / Missed |
 | Notes | Brief pre-session notes or reminders |
 
 #### 4.2.2 Automation
@@ -258,16 +283,19 @@ A full calendar-based scheduling system with three views:
 - Automated WhatsApp reminder sent to patient (or guardian) 24 hours before appointment — ✅
   wired (Jul 2026): per-appointment delayed job, walk-ins excluded, mandatory, no therapist toggle.
   Email/SMS and in-app patient notification for reminders remain Phase 2.
-- Appointment status automatically updates to "No-show" if not marked as completed after the scheduled time.
+- Appointment status automatically updates to **Completed** at end time via background job;
+  **Missed** is set manually by the therapist.
 - Cancelled appointment triggers notification log entry.
 
-**Implementation status (Jun 16, 2026; reminder Jul 22, 2026):** ✅ Complete at `/physio-dashboard/appointments`.
-Domain: `App/Domains/Appointments/`. Three calendar views (month/week/day); booking from calendar,
-patient profile, or month cell. **Guest / walk-in patients** — book by typed name without a
-patient profile (`guest_patient_name`, nullable `patient_id`). Booking modal: type-ahead patient
-search, hour/minute + **AM/PM** time, duration **1–480 minutes**. Status management, detail
-modal, Day/Week PDF export, cached stat cards. **WhatsApp 24h reminder** for linked
-patients/guardians (Jul 2026). See `TheraLink-Project-Flows.md` §6.
+**Implementation status (Jul 29, 2026):** ✅ Complete at `/physio-dashboard/appointments`.
+Domain: `App/Domains/Appointments/`. **FullCalendar** month/week/day views; drag-and-drop and
+resize reschedule (scheduled rows only). Three booking entry points: calendar slide-over,
+patient profile inline modal, calendar date click. **Guest / walk-in patients** — book by typed
+name without a patient profile (`guest_patient_name`, nullable `patient_id`). Booking modal:
+type-ahead patient search, hour/minute + **AM/PM** time, duration **1–480 minutes**,
+**Clinic/Private** location toggle. Status management, detail modal with location badge,
+Day/Week/Month PDF export, cached stat cards. **WhatsApp 24h reminder** for linked
+patients/guardians. See `TheraLink-Project-Flows.md` §6.
 
 ### 4.3 Exercises
 
@@ -286,7 +314,14 @@ Physiotherapists use exercises as building blocks for patient session plans.
 | Difficulty Level | Beginner / Intermediate / Advanced |
 | Equipment Required | e.g. Resistance band, Foam roller, None |
 | Description | Step-by-step instructions |
+| Video URL | Optional external demo link |
+| Attachments | Up to 5 files (image / PDF / document) stored on R2 |
 | Notes | Therapist-specific notes or patient modifications |
+
+**Implementation status (Jul 2026):** ✅ Admin library + therapist "My Exercises" with create/edit
+modals supporting attachments and video URL; detail gallery pages; JSON library API for card
+grids; patient portal reads signed attachment URLs on approved Case Detail. See
+`TheraLink-Project-Flows.md` §7.
 
 ### 4.4 Templates (Clinical Forms)
 
@@ -395,6 +430,11 @@ Sessions are individual treatment visits attached to a specific case.
 | Session Notes | Therapist notes on patient response and progress |
 | Pain Level (pre/post) | Patient-reported pain score before and after session |
 | Status | Planned / Completed / Cancelled |
+| Session payment | Optional income entry on **Log Session** (system category Session Fees) or **Add Payment** on session detail — links to Income Statement ledger |
+
+**Implementation status (Jul 2026):** Session payment quick-entry wired on case Log Session flow
+and session detail Add Payment modal; **Paid / Not paid yet** badge from linked transactions.
+See `TheraLink-Project-Flows.md` §10.
 
 ### 4.8 Analytics
 
@@ -441,14 +481,15 @@ Track clinic financial performance over time:
 - Net profit calculation for selected period.
 - Printable income statement report.
 
-**Implementation status (Jun 16, 2026):** ✅ Complete at `/physio-dashboard/income-statement`.
+**Implementation status (Jul 29, 2026):** ✅ Complete at `/physio-dashboard/income-statement`.
 Domain: `App/Domains/Finance/`. Features: weekly/monthly/yearly/custom period filters; stat
 cards (revenue, expenses, net profit, margin) with Redis cache (stat cards only, 60s TTL);
 live charts (Revenue vs Expenses series + expense donut with top-4 + **Other** rollup) and PDF;
-Quick Entry + transaction CRUD; **Manage Categories** modal (rename/delete custom categories,
-system defaults read-only); inline new-category row under Category field; period-scoped
-cursor-paginated table with mobile card layout; responsive CSS (desktop / tablet / phone);
-therapist currency on Settings. See `TheraLink-Project-Flows.md` §10.
+Quick Entry + transaction CRUD; **session payment quick-entry** from Log Session / session detail
+(system **Session Fees** category, description-linked paid badge); **Manage Categories** modal
+(rename/delete custom categories, system defaults read-only); inline new-category row under
+Category field; period-scoped cursor-paginated table with mobile card layout; responsive CSS;
+therapist currency + LBP rate on Settings. See `TheraLink-Project-Flows.md` §10.
 
 ### 4.10 Billing
 
@@ -459,15 +500,28 @@ Manage the therapist's own TheraLink subscription:
 - Download invoices as PDF.
 - View next renewal date and renewal cost.
 
+**Implementation status (Jul 2026):** ✅ Physio self-service at `/physio-dashboard/subscription`
+(subscribe/cancel via demo gateway) and `/physio-dashboard/billing` (payment history).
+Post-expiry: login redirect to subscription page; 3-day grace then hard lockout (Subscription +
+Settings only). See `TheraLink-Project-Flows.md` §12 / §14.
+
 ### 4.11 Notifications
 
-**Implementation status (Jun 2026):** ✅ In-app notification inbox at `/physio-dashboard/notifications` (shared `BaseNotificationsPage` with Admin and Patient panels). System alerts for storage thresholds, subscription expiry, and account status are delivered in-app — not email/SMS.
+**Implementation status (Jul 2026):** ✅ In-app notification inbox at `/physio-dashboard/notifications`
+(shared `BaseNotificationsPage` with Admin and Patient panels). **Sidebar unread badge** on all
+panels (15s poll; guardian-aware on Patient). System alerts for storage thresholds, subscription
+expiry, account status, and referral gift are delivered in-app — not email/SMS.
 
 - New appointment booked or cancelled (Phase 2: by patient) — ⏳ not started.
-- Appointment reminder (day before) — ✅ WhatsApp to patient/guardian (`SendAppointmentReminderJob`, §6);
+- Appointment reminder (day before) — ✅ WhatsApp to patient/guardian (`SendAppointmentReminderJob`, §4.2);
   email/SMS/in-app patient reminder — ⏳ Phase 2.
 - Subscription expiry warning (7 days and 1 day before) — ✅ in-app (`subscription_expiry_7d`, `subscription_expiry_1d`).
-- Post-expiry grace + pre-expiry auto-grace popup — ✅ one-time modal on login (`PhysioExpiryNoticeModal`; plan grace and/or AI add-on expiry; alert styling).
+- **Post-expiry grace popup (Jul 2026):** after `subscription_ends_at` passes, therapist retains
+  full panel access for **3 days** (`TherapistSubscriptionGuard::POST_EXPIRY_GRACE_DAYS`); one-time
+  `PhysioExpiryNoticeModal` on login shows days remaining (defers behind referral gift popup if both
+  pending). After grace ends, hard lockout — **Subscription + Settings + Logout** only.
+- **AI add-on expiry popup (Jul 2026):** separate acknowledgement on `therapist_addons` when AI
+  add-on period ends (can show in same modal as plan grace).
 - **Referral gift popup** — ✅ one-time celebratory modal on first login after admin grant (`PhysioReferralGiftModal`; shown **before** any pending expiry-warning popup on the same login).
 - **Referral gift inbox alert** — ✅ in-app when admin sends gift (`referral_gift_granted`).
 - Storage limit warning (80% and 95% usage) — ✅ in-app (`storage_80`, `storage_95`, `storage_full`).
@@ -568,7 +622,8 @@ Token-path patient creation and manual resend call `SendPatientActivationAction`
 | Build Tooling | Vite |
 | Object Storage | Cloudflare R2 (S3-compatible; per-therapist quota via `max_storage`) |
 | Cache / Queue / Sessions | Redis (`predis`) |
-| Observability | LogBull (`logbull/logbull`, port 4005, `mem_limit: 1g`) — optional; ships uncaught exceptions, operational failures, slow queries, and failed jobs when `LOGBULL_PROJECT_ID` set. Business audit trail stays in `audit_logs` only. **Self-contained embedded stack** (not app Postgres/Redis): PostgreSQL 17 on internal port 5437 (`./logbull-data`), Valkey 8, OpenSearch (256 MiB heap) |
+| Observability | LogBull (`logbull/logbull`, port 4005, `mem_limit: 1g`) — optional; ships uncaught exceptions, operational failures, slow queries, and failed jobs when `LOGBULL_PROJECT_ID` set. Channel tap (`TapLogBullChannel`) applies `LogBullRedactionProcessor` and level filter (debug/warning/error). Business audit trail stays in `audit_logs` only; browsed via Admin System Activity page. **Self-contained embedded stack** (not app Postgres/Redis): PostgreSQL 17 on internal port 5437 (`./logbull-data`), Valkey 8, OpenSearch (256 MiB heap) |
+| Backups | Scheduled GPG-encrypted pg_dump → R2 (`theralink:backup-database` daily 01:00); manual download from Admin Settings. Requires `BACKUP_ENCRYPTION_PASSPHRASE`. |
 | Scheduling | Laravel Task Scheduler (cron-based automations) |
 | Email | Laravel Mail via SMTP (most flows use in-app notifications in Phase 1) |
 | Authentication | Laravel Fortify + session-based auth |
@@ -621,7 +676,7 @@ App/Domains/Patients/
     └── MedicationService.php
 ```
 
-**Active domains in Phase 1:** Patients, Injuries (Cases), Users, Medications, Exercises, Appointments, Finance, PatientPortal.
+**Active domains in Phase 1:** Patients, Injuries (Cases), Users, Medications, Exercises, Appointments, Finance, PatientPortal, Notifications, Contact, Backups, Exports, System_Loggings.
 
 ### 5.4 Service Provider Bindings
 
@@ -653,7 +708,8 @@ $this->app->bind(IInjuryService::class, InjuryService::class);
 - Public auth forms (`/login`, `/forgot-password`, `/activate/{token}`) require Cloudflare Turnstile verification before credentials or recovery logic runs. Turnstile failures do not increment login lockout counters.
 - Each therapist can only access their own patients and data (strict scoping at query level).
 - All file uploads are validated for type and size before storage.
-- `audit_logs` (business audit trail) are append-only — no deletion by any user. Operational errors are observed in LogBull, not in the app database.
+- `audit_logs` (business audit trail) are append-only — no deletion by any user. Operational errors are observed in LogBull (redacted at channel level), not in the app database.
+- Post-expiry subscription: 3-day grace window with full panel access, then hard lockout to Subscription + Settings only (`TherapistSubscriptionGuard`).
 
 ---
 
@@ -690,24 +746,33 @@ Token flow: hashed in `account_activation_tokens`, plain token only in WhatsApp 
 | Appointment Reminder | 24 hours before appointment | ✅ WhatsApp to patient/guardian (Jul 2026); email/SMS/in-app — Phase 2 |
 | No-show Detection | N/A by design | Manual only; `CloseAppointmentAtEndTimeJob` sets `Completed` at end time |
 | Subscription Expiry Warning | 7 days, 1 day, and past-due | ✅ In-app notifications to therapist + admin (`theralink:check-subscription-expiry`, daily 08:00) |
-| Pre-expiry auto-grace | Expiry today or tomorrow | ✅ Adds 3 days + in-app notice (`theralink:grant-subscription-expiry-grace`, daily 06:00) |
+| Pre-expiry auto-grace | Expiry today or tomorrow | ✅ Adds 3 days to `subscription_ends_at` + in-app notice (`theralink:grant-subscription-expiry-grace`, daily 06:00) |
+| Post-expiry grace popup | First login after expiry (within 3 days) | ✅ `PhysioExpiryNoticeModal` — countdown; defers behind referral gift popup |
+| Subscription expiry WhatsApp | Within 24h of end | ✅ Hourly command; gated by plan `hasAutomation` feature |
 | Referral gift | Admin confirms referral on Therapist Details | ✅ +30 days via `add_validity_days`, in-app `referral_gift_granted`, one-time celebratory login popup (manual — no automated referral tracking) |
 | Storage Alert | Usage crosses 80%, 95%, or 100% | ✅ In-app notifications on upload/reconcile (`StorageService::checkThresholds()`) |
+| Database backup | Daily 01:00 | ✅ GPG-encrypted dump → R2 `backup/scheduled/`; failure → admin in-app alert + audit |
+| Therapist data export cleanup | Daily 04:00 | ✅ Expires Ready exports past 48h; deletes R2 object |
+| Stuck export reconcile | Every 15 min | ✅ Recovers stuck `Generating` export rows |
+| Admin broadcast | Admin sends from Notifications page | ✅ `BroadcastNotificationsJob`; audit before dispatch |
 | Patient Inactivity Alert | Configurable threshold (e.g. 30 days no session) | ⏳ Not wired |
 | Session Report Generation | End of week (configurable) | ⏳ Not wired *(distinct from patient portal on-demand PDFs)* |
 | Reports-access auto-decline | Every 30 min | ✅ `AutoDeclineStalePendingReportsAccessJob` |
+| Activation link resend | Hourly | ✅ `ResendDuePatientActivationLinksJob` |
 | Storage reconcile | Daily 02:00 | ✅ `theralink:reconcile-storage` |
+| Livewire temp cleanup | Daily 03:00 | ✅ Deletes `livewire-tmp` files older than 24 h |
 
 ---
 
 ## 7. Development Phases & Roadmap
 
-### Phase 1 — Therapist Management System *(In Development)*
+### Phase 1 — Therapist Management System *(Largely complete — Jul 2026)*
 
-- Admin panel: therapist management, exercises, billing, logs, settings.
-- Therapist panel: patients, cases, sessions, medications, appointments.
+- Admin panel: therapist management, exercises, billing, logs, settings, system activity, contact submissions, backups, data export.
+- Therapist panel: patients, cases, sessions, medications, appointments (FullCalendar, Clinic/Private), session payments.
 - Physiotherapy discipline only.
-- Limited, read-only patient portal: WhatsApp activation, My Files drill-down, reports-access consent, on-demand case and session PDF reports, password change. (**Implemented** Jun 19–22, 2026; WhatsApp channel wired Jun 23 — see `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §15 / §20, `TheraLink-Project-Flows.md` §15.)
+- Public marketing site with contact form persistence.
+- Limited, read-only patient portal: WhatsApp activation, My Files drill-down, reports-access consent, on-demand case and session PDF reports, password change, exercise attachments on Case Detail. (**Implemented** Jun 19–22, 2026; WhatsApp channel wired Jun 23 — see `TheraLink-Patient-Account-and-Portal-Architecture.md` Part II §15 / §20, `TheraLink-Project-Flows.md` §15.)
 
 ### Phase 2 — Patient Accounts (Web + Mobile) *(Planned)*
 
@@ -728,25 +793,36 @@ Token flow: hashed in `account_activation_tokens`, plain token only in WhatsApp 
 
 ### Current Task Status
 
-> Full-suite baseline (Jun 29, 2026): **1417 passed, 0 failed** (8706 assertions). See `TheraLink-Project-Flows.md` Appendix B.
+> Doc baseline (Jul 29, 2026): see `TheraLink-Project-Flows.md` Appendix B for full test history.
+> Prior full-suite: **2185 passed, 27 failed (pre-existing), 3 skipped** (Jul 22, 2026).
 
 | Task | Description | Status |
 |---|---|---|
 | Patient management (profile, medications, dedup) | Core record-keeping | ✅ Done |
 | Cases & sessions | Case detail, sessions, assessments, exports | ✅ Done |
-| Appointments | Calendar (month/week/day), guest booking | ✅ Done |
-| Analytics + Income Statement | Period filters, exports, category management | ✅ Done |
+| Appointments | FullCalendar, guest booking, Clinic/Private location, WhatsApp reminder | ✅ Done |
+| Analytics + Income Statement | Period filters, exports, session payment quick-entry | ✅ Done |
 | Storage & documents | R2 uploads, quota enforcement, admin overview | ✅ Done |
+| Exercise attachments | R2 documents + video URL, portal read on Case Detail | ✅ Done (Jul 2026) |
 | Patient portal (Phase 1) | My Files, consent, on-demand PDFs, activation | ✅ Done |
-| In-app notifications | Shared inbox + system alerts (storage, subscription) | ✅ Done (Jun 25) |
+| In-app notifications | Shared inbox + system alerts + sidebar badge | ✅ Done |
+| Admin broadcast notifications | Custom message to role-based audiences | ✅ Done (Jul 2026) |
+| System Activity | Read-only audit log browser | ✅ Done (Jul 2026) |
+| Contact submissions | Public form persistence + admin inbox/export | ✅ Done (Jul 2026) |
+| Database backup | Scheduled R2 + manual Settings download | ✅ Done (Jul 2026) |
+| Therapist data export | Queued ZIP, live progress, signed download | ✅ Done (Jul 2026) |
+| LogBull channel redaction | Tap + processor on logbull channel | ✅ Done (Jul 2026) |
 | Admin subscription plans | Plan CRUD, billing-period flags, discounts | ✅ Done |
-| Referral gift (admin manual) | 1-month grant, in-app alert, celebratory login popup | ✅ Done (Jul 23) |
+| Referral gift (admin manual) | 1-month grant, in-app alert, celebratory login popup | ✅ Done (Jul 2026) |
+| Post-expiry grace + lockout | 3-day grace popup, then Subscription+Settings only | ✅ Done (Jul 2026) |
 | Therapist quota limits | `quota_limits` table + admin UI on Therapist Details | ✅ Done |
-| Template Forms (custom clinical forms) | Domain models exist; field-builder UI unconfirmed | 🔶 Partial |
-| Therapist Billing page (own subscription view) | `/physio-dashboard/billing` | ⏳ Placeholder |
-| Admin Billing page | `/admin-dashboard/billing` | ⏳ Placeholder |
+| Therapist Billing page (own subscription) | `/physio-dashboard/subscription` + billing history | ✅ Done |
+| Admin Billing page | `/admin-dashboard/billing` stats + payments table | ✅ Done |
+| Template Forms (custom clinical forms) | Patient-scoped field builder live; global nav dummy | 🔶 Partial |
 | Scheduling preferences (Settings §4.12.4) | Working hours, default duration | ⏳ Not started |
 | Patient inactivity alerts | Configurable email/notification | ⏳ Not started |
+| Therapist export fee bands | Patient-count-based service fee | ⏳ Not in code |
+| Post-cancellation export grace window | 3-day gate after therapist cancels | ⏳ Not in code |
 
 ---
 
@@ -863,4 +939,4 @@ Defined in `public/css/login.css`. Public auth blades (`login`, `forgot-password
 
 ---
 
-*© 2025 TheraLink. All rights reserved. Confidential.*
+*© 2025–2026 TheraLink. All rights reserved. Confidential.*
