@@ -57,6 +57,10 @@ describe('Closed case read-only — case detail', function (): void {
             ->assertNotified()
             ->call('openDocumentUpload')
             ->assertSet('showDocumentUpload', false)
+            ->assertNotified()
+            ->call('openAssignTemplateModal')
+            ->set('assignPickerTemplateId', 1)
+            ->call('assignSelectedTemplate')
             ->assertNotified();
     });
 
@@ -112,7 +116,12 @@ describe('Closed case read-only — session detail', function (): void {
             ->call('saveSession')
             ->assertNotified()
             ->call('saveExercise')
-            ->assertNotified();
+            ->assertNotified()
+            ->call('openAssignTemplateModal')
+            ->set('assignPickerTemplateId', 1)
+            ->call('assignSelectedTemplate')
+            ->assertNotified()
+            ->call('persistFillAnswer', 1, 'blocked');
     });
 });
 

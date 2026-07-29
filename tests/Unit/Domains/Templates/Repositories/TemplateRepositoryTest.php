@@ -68,6 +68,33 @@ it('returns only system templates for a given level', function () {
         ->and($results->first()->name)->toBe('System case');
 });
 
+it('excludes inactive system templates from picker queries', function () {
+    Template::query()->create([
+        'user_id' => null,
+        'name' => 'Inactive system',
+        'desc' => null,
+        'type' => 'system',
+        'level' => 'case',
+        'is_default' => true,
+        'is_active' => false,
+    ]);
+
+    Template::query()->create([
+        'user_id' => null,
+        'name' => 'Active system',
+        'desc' => null,
+        'type' => 'system',
+        'level' => 'case',
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    $results = app(ITemplateRepository::class)->getSystemTemplates('case');
+
+    expect($results)->toHaveCount(1)
+        ->and($results->first()->name)->toBe('Active system');
+});
+
 it('loads template fields ordered by order_indx', function () {
     $template = Template::query()->create([
         'user_id' => null,

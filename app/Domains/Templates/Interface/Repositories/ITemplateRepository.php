@@ -48,4 +48,14 @@ interface ITemplateRepository
     public function createField(array $attributes): TemplateField;
 
     public function deleteTemplate(Template $template): void;
+
+    public function templateHasAnsweredData(Template|int $template): bool;
+
+    public function fieldHasAnsweredData(TemplateField|int $field): bool;
+
+    public function deactivateTemplate(Template $template): Template;
+
+    public function archiveField(TemplateField $field): TemplateField;
+
+    public function deleteField(TemplateField $field): void;
 }

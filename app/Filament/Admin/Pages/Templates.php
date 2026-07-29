@@ -8,6 +8,7 @@ use App\Domains\Templates\Actions\CreateAdminTemplateAction;
 use App\Domains\Templates\Actions\UpdateAdminTemplateAction;
 use App\Domains\Templates\DTO\CreateAdminTemplateData;
 use App\Domains\Templates\DTO\UpdateAdminTemplateData;
+use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Interface\Services\ITemplateService;
@@ -41,6 +42,7 @@ class Templates extends Page
      *     type: string,
      *     level: string,
      *     is_default: string,
+     *     fields: array<int, array{label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}>,
      * }
      */
     public array $createData = [
@@ -51,6 +53,7 @@ class Templates extends Page
         'type' => '',
         'level' => '',
         'is_default' => '1',
+        'fields' => [],
     ];
 
     public ?int $editingTemplateId = null;
@@ -157,7 +160,44 @@ class Templates extends Page
             'type' => '',
             'level' => '',
             'is_default' => '1',
+            'fields' => [],
         ];
+    }
+
+    public function addField(): void
+    {
+        $this->createData['fields'][] = $this->emptyFieldRow();
+    }
+
+    public function removeField(int $index): void
+    {
+        if (! isset($this->createData['fields'][$index])) {
+            return;
+        }
+
+        unset($this->createData['fields'][$index]);
+        $this->createData['fields'] = array_values($this->createData['fields']);
+    }
+
+    public function addFieldOption(int $fieldIndex): void
+    {
+        if (! isset($this->createData['fields'][$fieldIndex])) {
+            return;
+        }
+
+        $this->createData['fields'][$fieldIndex]['options'][] = '';
+    }
+
+    public function removeFieldOption(int $fieldIndex, int $optionIndex): void
+    {
+        if (! isset($this->createData['fields'][$fieldIndex]['options'][$optionIndex])) {
+            return;
+        }
+
+        unset($this->createData['fields'][$fieldIndex]['options'][$optionIndex]);
+        $this->createData['fields'][$fieldIndex]['options'] = array_values(
+            $this->createData['fields'][$fieldIndex]['options']
+        );
     }
 
     public function resetEditForm(): void
@@ -215,6 +255,21 @@ class Templates extends Page
             ? (int) $admin->id
             : (int) $this->createData['therapist_user_id'];
 
+        // Fields are optional here: an empty array preserves the pure
+        // metadata-only create path exactly as it worked before Task 6. Only
+        // run the shared domain normalization when the admin actually added
+        // field rows, so a never-touched fields array never trips the
+        // "add at least one field" guard inside normalizeCustomTemplateFields().
+        try {
+            $fields = $this->createData['fields'] === []
+                ? []
+                : $this->templateService->normalizeCustomTemplateFields($this->createData['fields']);
+        } catch (ValidationException $exception) {
+            $this->notifyValidationFailure($exception);
+
+            throw $exception;
+        }
+
         try {
             $this->createAction->execute(new CreateAdminTemplateData(
                 userId: $userId,
@@ -223,6 +278,7 @@ class Templates extends Page
                 type: $this->createData['type'],
                 level: $this->createData['level'],
                 isDefault: $isAdminOwner,
+                fields: $fields,
             ));
         } catch (Throwable $throwable) {
             $this->notifyCreateFailed(
@@ -334,7 +390,46 @@ class Templates extends Page
             $this->syncEditIsDefaultFromOwnerType();
         }
 
+        // Field-array rows are validated at submit time via the shared domain
+        // normalization (mirrors PatientTemplates' updatedNewTemplateFields
+        // side effects), not per-keystroke — skip the generic validateOnly().
+        if (str_starts_with($propertyName, 'createData.fields.')) {
+            $this->applyFieldTypeSideEffects($propertyName);
+
+            return;
+        }
+
         $this->validateOnly($propertyName);
+    }
+
+    /**
+     * Mirrors PatientTemplates::updatedNewTemplateFields() — when a field
+     * row's type changes, force `required` off for section headers and seed
+     * a first empty option for option-bearing types.
+     */
+    private function applyFieldTypeSideEffects(string $propertyName): void
+    {
+        if (! str_ends_with($propertyName, '.type')) {
+            return;
+        }
+
+        $segments = explode('.', $propertyName);
+        $index = (int) ($segments[2] ?? -1);
+
+        if (! isset($this->createData['fields'][$index])) {
+            return;
+        }
+
+        if (($this->createData['fields'][$index]['type'] ?? '') === TemplateFieldType::Section->value) {
+            $this->createData['fields'][$index]['required'] = false;
+        }
+
+        if (
+            in_array($this->createData['fields'][$index]['type'] ?? '', TemplateFieldType::optionBearingValues(), true)
+            && ($this->createData['fields'][$index]['options'] ?? []) === []
+        ) {
+            $this->createData['fields'][$index]['options'] = [''];
+        }
     }
 
     /**
@@ -377,6 +472,12 @@ class Templates extends Page
             'editData.level' => ['required', 'string', Rule::in(TemplateLevel::values())],
             'createData.is_default' => ['required', 'string', Rule::in(['0', '1'])],
             'editData.is_default' => ['required', 'string', Rule::in(['0', '1'])],
+            // Fields are optional on create — an admin may still create a pure
+            // metadata template with zero fields, exactly as before Task 6.
+            // Full per-row validation (type/label/options/scale) happens via
+            // the shared TemplateService::normalizeCustomTemplateFields()
+            // domain method at submit time, not here.
+            'createData.fields' => ['array'],
         ];
     }
 
@@ -470,6 +571,22 @@ class Templates extends Page
             'type' => '',
             'level' => '',
             'is_default' => '1',
+        ];
+    }
+
+    /**
+     * @return array{label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}
+     */
+    private function emptyFieldRow(): array
+    {
+        return [
+            'label' => '',
+            'type' => TemplateFieldType::Text->value,
+            'required' => false,
+            'options' => [],
+            'scale_min' => 0,
+            'scale_max' => 10,
+            'scale_step' => 1,
         ];
     }
 

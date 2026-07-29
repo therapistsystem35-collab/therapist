@@ -10,6 +10,7 @@ use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use Illuminate\Support\Facades\DB;
+use LogicException;
 
 it('creates a patient-level form entry with answers', function () {
     $therapist = makeTherapistProfile();
@@ -105,4 +106,21 @@ it('returns a FormEntry model instance', function () {
     );
 
     expect(app(CreateFormEntryAction::class)->execute($data))->toBeInstanceOf(FormEntry::class);
+});
+
+it('rejects case or session scoped entries through createEntry', function () {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+
+    $data = new CreateFormEntryData(
+        templateId: 1,
+        therapistId: (int) $therapist->user_id,
+        patientUserId: (int) $patient->user_id,
+        injuryId: 99,
+        sessionId: null,
+        answers: [],
+    );
+
+    expect(fn () => app(CreateFormEntryAction::class)->execute($data))
+        ->toThrow(LogicException::class);
 });

@@ -7,6 +7,7 @@ namespace App\Domains\Templates\Repositories;
 use App\Domains\Templates\Interface\Repositories\IFormEntryRepository;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
+use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -29,7 +30,7 @@ class FormEntryRepository implements IFormEntryRepository
             ->where('injury_id', $injuryId)
             ->whereNull('session_id')
             ->with('template')
-            ->orderByDesc('filled_at')
+            ->orderByDesc('assigned_at')
             ->get();
     }
 
@@ -38,7 +39,7 @@ class FormEntryRepository implements IFormEntryRepository
         return FormEntry::query()
             ->where('session_id', $sessionId)
             ->with('template')
-            ->orderByDesc('filled_at')
+            ->orderByDesc('assigned_at')
             ->get();
     }
 
@@ -64,5 +65,42 @@ class FormEntryRepository implements IFormEntryRepository
 
             return $entry->fresh(['answers.templateField', 'template']);
         });
+    }
+
+    public function createAssignment(array $entryAttributes): FormEntry
+    {
+        $injuryId = $entryAttributes['injury_id'] ?? null;
+        $sessionId = $entryAttributes['session_id'] ?? null;
+
+        if ($injuryId !== null && $sessionId !== null) {
+            throw TemplateCannotBeAssignedException::mutuallyExclusiveScope();
+        }
+
+        if (($entryAttributes['assigned_at'] ?? null) === null) {
+            throw TemplateCannotBeAssignedException::assignedAtRequired();
+        }
+
+        return FormEntry::query()->create($entryAttributes);
+    }
+
+    public function upsertAnswer(int $formEntryId, int $templateFieldId, string $value): FormAnswer
+    {
+        return FormAnswer::query()->updateOrCreate(
+            [
+                'form_entry_id' => $formEntryId,
+                'template_field_id' => $templateFieldId,
+            ],
+            [
+                'value' => $value,
+            ],
+        );
+    }
+
+    public function touchFilledAt(int $formEntryId): void
+    {
+        FormEntry::query()
+            ->whereKey($formEntryId)
+            ->whereNull('filled_at')
+            ->update(['filled_at' => now()]);
     }
 }

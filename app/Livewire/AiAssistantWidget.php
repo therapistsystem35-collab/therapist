@@ -7,7 +7,6 @@ namespace App\Livewire;
 use App\Domains\Subscriptions\Addons\Interface\Services\IAddonAccessService;
 use App\Domains\Subscriptions\Services\ExpiryNoticeService;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Patients\Pages\PatientAssessments;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientCases;
 use App\Filament\Physio\Patients\Pages\PatientFiles;
@@ -33,7 +32,6 @@ class AiAssistantWidget extends Component
         PatientCases::class,
         PatientCaseDetail::class,
         PatientSessionDetail::class,
-        PatientAssessments::class,
         PatientFiles::class,
         PatientFolder::class,
         PatientMedicalHistory::class,

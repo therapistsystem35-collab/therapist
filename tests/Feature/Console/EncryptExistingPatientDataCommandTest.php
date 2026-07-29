@@ -91,6 +91,7 @@ it('encrypts all command-covered models without double-encrypting on re-run', fu
         'template_id' => $template->id,
         'patient_user_id' => $user->id,
         'therapist_id' => $therapist->id,
+        'assigned_at' => now(),
         'filled_at' => now(),
     ]);
     $formAnswer = FormAnswer::query()->create([

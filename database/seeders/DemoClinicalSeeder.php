@@ -497,6 +497,7 @@ class DemoClinicalSeeder extends Seeder
                 'injury_id' => null,
                 'session_id' => null,
                 'therapist_id' => $therapistUser->id,
+                'assigned_at' => $filledAt,
                 'filled_at' => $filledAt,
             ]);
 
@@ -529,6 +530,7 @@ class DemoClinicalSeeder extends Seeder
                     'injury_id' => $injury->id,
                     'session_id' => null,
                     'therapist_id' => $therapistUser->id,
+                    'assigned_at' => $filledAt,
                     'filled_at' => $filledAt,
                 ]);
 
@@ -564,6 +566,7 @@ class DemoClinicalSeeder extends Seeder
                     'injury_id' => null,
                     'session_id' => $sessionId,
                     'therapist_id' => $therapistUser->id,
+                    'assigned_at' => $filledAt,
                     'filled_at' => $filledAt,
                 ]);
 

@@ -7,7 +7,6 @@ namespace App\Domains\Injuries\Models;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Models\FormEntry;
-use App\Domains\Templates\Models\Template;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -27,7 +26,6 @@ class Injury extends Model
     protected $fillable = [
         'user_id',
         'therapist_id',
-        'template_id',
         'title',
         'diagnose',
         'injury_type',
@@ -71,11 +69,6 @@ class Injury extends Model
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
-    }
-
-    public function template(): BelongsTo
-    {
-        return $this->belongsTo(Template::class);
     }
 
     public function formEntries(): HasMany

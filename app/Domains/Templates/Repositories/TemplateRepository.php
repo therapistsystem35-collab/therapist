@@ -6,6 +6,7 @@ namespace App\Domains\Templates\Repositories;
 
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Interface\Repositories\ITemplateRepository;
+use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,6 +16,7 @@ class TemplateRepository implements ITemplateRepository
     public function getSystemTemplates(string $level): Collection
     {
         return Template::query()
+            ->active()
             ->where('type', TemplateType::System->value)
             ->where('level', $level)
             ->orderBy('name')
@@ -24,6 +26,7 @@ class TemplateRepository implements ITemplateRepository
     public function getCustomTemplates(int $therapistId, string $level): Collection
     {
         return Template::query()
+            ->active()
             ->where('type', TemplateType::Custom->value)
             ->where('user_id', $therapistId)
             ->where('level', $level)
@@ -79,5 +82,40 @@ class TemplateRepository implements ITemplateRepository
     public function deleteTemplate(Template $template): void
     {
         $template->delete();
+    }
+
+    public function templateHasAnsweredData(Template|int $template): bool
+    {
+        $templateId = $template instanceof Template ? (int) $template->id : $template;
+
+        return FormAnswer::query()
+            ->whereHas('templateField', fn ($query) => $query->where('template_id', $templateId))
+            ->exists();
+    }
+
+    public function fieldHasAnsweredData(TemplateField|int $field): bool
+    {
+        $fieldId = $field instanceof TemplateField ? (int) $field->id : $field;
+
+        return FormAnswer::query()->where('template_field_id', $fieldId)->exists();
+    }
+
+    public function deactivateTemplate(Template $template): Template
+    {
+        $template->update(['is_active' => false]);
+
+        return $template->fresh();
+    }
+
+    public function archiveField(TemplateField $field): TemplateField
+    {
+        $field->update(['archived_at' => now()]);
+
+        return $field->fresh();
+    }
+
+    public function deleteField(TemplateField $field): void
+    {
+        $field->delete();
     }
 }

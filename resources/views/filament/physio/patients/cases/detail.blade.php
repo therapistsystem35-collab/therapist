@@ -9,6 +9,10 @@
 @push('styles')
 <link rel="stylesheet"
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/Physio/Patient/assigned-templates.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/assigned-templates.css')) }}">
 @endpush
 
 <div
@@ -17,6 +21,9 @@
         exportModalOpen: false,
         closeCaseModalOpen: false,
         closeCaseSubmitting: false,
+        assignTemplateModalOpen: false,
+        fillTemplateModalOpen: false,
+        assignTemplateSubmitting: false,
         openExportModal() {
             this.exportModalOpen = true;
             this.$dispatch('reset-export-modal');
@@ -28,7 +35,8 @@
     }"
     x-on:close-export-modal.window="exportModalOpen = false"
     x-on:close-close-case-modal.window="closeCaseModalOpen = false; closeCaseSubmitting = false"
-    x-effect="document.body.style.overflow = (exportModalOpen || closeCaseModalOpen) ? 'hidden' : ''"
+    x-on:close-assign-template-modal.window="assignTemplateModalOpen = false"
+    x-effect="document.body.style.overflow = (exportModalOpen || closeCaseModalOpen || assignTemplateModalOpen || fillTemplateModalOpen) ? 'hidden' : ''"
     @scroll-to-case-info.window="$nextTick(() => document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
 >
 
@@ -380,6 +388,8 @@
 
     {{-- ═══ PHYSICAL EXAMINATION ═══ --}}
     @include('filament.physio.patients.partials.physical-examination-card')
+
+    @include('filament.physio.patients.partials.assigned-templates-section')
 
     <div class="pcd-card pcd-card--table pcd-documents-card">
       <div class="pcd-card__toolbar pcd-documents-card__toolbar">

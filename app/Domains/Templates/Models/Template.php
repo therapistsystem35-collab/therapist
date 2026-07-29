@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Models;
 
-use App\Domains\Injuries\Models\Injury;
 use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Users\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,15 +24,31 @@ class Template extends Model
         'is_default',
         'type',
         'level',
+        'is_active',
     ];
 
     protected function casts(): array
     {
         return [
             'is_default' => 'boolean',
+            'is_active' => 'boolean',
             'type' => TemplateType::class,
             'level' => TemplateLevel::class,
         ];
+    }
+
+    public function isActive(): bool
+    {
+        return (bool) $this->is_active;
+    }
+
+    /**
+     * @param  Builder<Template>  $query
+     * @return Builder<Template>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
     }
 
     public function user(): BelongsTo
@@ -43,11 +59,6 @@ class Template extends Model
     public function fields(): HasMany
     {
         return $this->hasMany(TemplateField::class);
-    }
-
-    public function injuries(): HasMany
-    {
-        return $this->hasMany(Injury::class);
     }
 
     public function formEntries(): HasMany

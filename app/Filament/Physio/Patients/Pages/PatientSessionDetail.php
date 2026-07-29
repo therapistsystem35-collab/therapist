@@ -24,9 +24,12 @@ use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Requests\SessionFormRules;
+use App\Domains\Templates\Enums\TemplateLevel;
+use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Finance\Interface\Services\ITransactionService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
+use App\Filament\Physio\Patients\Concerns\ManagesAssignedTemplates;
 use App\Filament\Physio\Patients\Concerns\RecordsSessionPayment;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
@@ -40,6 +43,7 @@ class PatientSessionDetail extends Page
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
     use GuardsClosedPhysioCase;
+    use ManagesAssignedTemplates;
     use NotifiesWithFilament;
     use RecordsSessionPayment;
 
@@ -206,6 +210,26 @@ class PatientSessionDetail extends Page
 
         $this->initSessionEditFields($session);
         $this->resetPaymentForm();
+        $this->initializeAssignedTemplateSupport();
+    }
+
+    protected function templateAssignmentLevel(): TemplateLevel
+    {
+        return TemplateLevel::Session;
+    }
+
+    protected function templateAssignmentTargetId(): int
+    {
+        return $this->sessionId;
+    }
+
+    protected function assignedTemplatesList(): Collection
+    {
+        if ($this->sessionId <= 0) {
+            return new Collection;
+        }
+
+        return app(IFormEntryService::class)->listForSession($this->sessionId);
     }
 
     /**

@@ -53,6 +53,7 @@ it('allows unlink when only relationship-scoped form entries exist', function ()
     FormEntry::query()->create([
         'patient_user_id' => $patient->user_id,
         'therapist_id' => $therapist->user_id,
+        'assigned_at' => now(),
         'filled_at' => now(),
     ]);
 

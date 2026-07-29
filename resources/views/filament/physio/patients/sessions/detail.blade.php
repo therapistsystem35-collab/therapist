@@ -16,6 +16,10 @@
   href="{{ asset('css/filament/Physio/Patient/patientSessionDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientSessionDetail.css')) }}">
 <link rel="stylesheet"
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/Physio/Patient/assigned-templates.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/assigned-templates.css')) }}">
 @endpush
 
 <div class="case-detail-page p-4! md:px-8! md:py-4!"
@@ -27,13 +31,17 @@
          saveSessionSubmitting: false,
          updateExerciseSubmitting: false,
          removeExerciseSubmitting: false,
+         assignTemplateModalOpen: false,
+         fillTemplateModalOpen: false,
+         assignTemplateSubmitting: false,
          runWire(flag, callback) {
              return window.tlRunWire(this, flag, callback);
          },
      }"
      x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false"
      x-on:close-session-payment-modal.window="paymentModalOpen = false"
-     x-effect="document.body.style.overflow = (createExerciseModalOpen || paymentModalOpen || $wire.showDeleteSessionModal) ? 'hidden' : ''">
+     x-on:close-assign-template-modal.window="assignTemplateModalOpen = false"
+     x-effect="document.body.style.overflow = (createExerciseModalOpen || paymentModalOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || fillTemplateModalOpen) ? 'hidden' : ''">
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -276,6 +284,8 @@
     @endif
 
   </div>
+
+  @include('filament.physio.patients.partials.assigned-templates-section')
 
   {{-- EXERCISES CARD --}}
   <div style="background:#ffffff; border:1px solid #e5e7eb;

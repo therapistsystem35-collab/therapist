@@ -7,13 +7,13 @@ namespace App\Filament\Physio\Patients\Pages;
 use App\Domains\Templates\Actions\CreateCustomTemplateAction;
 use App\Domains\Templates\Actions\DeleteCustomTemplateAction;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
+use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
 use App\Filament\Concerns\NotifiesWithFilament;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Validation\ValidationException;
 
 class PatientTemplates extends Page
 {
@@ -41,7 +41,7 @@ class PatientTemplates extends Page
 
     public ?string $newTemplate_desc = null;
 
-    /** @var array<int, array{label: string, type: string, required: bool, options: array<int, string>}> */
+    /** @var array<int, array{label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}> */
     public array $newTemplate_fields = [];
 
     public ?int $deletingTemplateId = null;
@@ -83,12 +83,7 @@ class PatientTemplates extends Page
 
     public function addField(): void
     {
-        $this->newTemplate_fields[] = [
-            'label' => '',
-            'type' => 'text',
-            'required' => false,
-            'options' => [],
-        ];
+        $this->newTemplate_fields[] = $this->emptyFieldRow();
     }
 
     public function removeField(int $index): void
@@ -122,6 +117,26 @@ class PatientTemplates extends Page
         );
     }
 
+    public function updatedNewTemplateFields(mixed $value, ?string $key = null): void
+    {
+        if ($key === null || ! str_ends_with($key, '.type')) {
+            return;
+        }
+
+        $index = (int) explode('.', $key)[0];
+
+        if (($this->newTemplate_fields[$index]['type'] ?? '') === TemplateFieldType::Section->value) {
+            $this->newTemplate_fields[$index]['required'] = false;
+        }
+
+        if (
+            in_array($this->newTemplate_fields[$index]['type'] ?? '', TemplateFieldType::optionBearingValues(), true)
+            && ($this->newTemplate_fields[$index]['options'] ?? []) === []
+        ) {
+            $this->newTemplate_fields[$index]['options'] = [''];
+        }
+    }
+
     public function saveTemplate(): void
     {
         $this->validate([
@@ -129,31 +144,10 @@ class PatientTemplates extends Page
             'newTemplate_level' => ['required', 'in:patient,case,session'],
             'newTemplate_desc' => ['nullable', 'string', 'max:5000'],
             'newTemplate_fields' => ['required', 'array', 'min:1'],
-            'newTemplate_fields.*.label' => ['required', 'string', 'max:255'],
-            'newTemplate_fields.*.type' => ['required', 'in:text,number,textarea,select,boolean,date'],
+            'newTemplate_fields.*.type' => ['required', TemplateFieldType::validationInRule()],
         ]);
 
-        $fields = [];
-
-        foreach ($this->newTemplate_fields as $index => $field) {
-            $options = array_values(array_filter(
-                array_map('trim', $field['options'] ?? []),
-                fn (string $option): bool => $option !== ''
-            ));
-
-            if ($field['type'] === 'select' && $options === []) {
-                throw ValidationException::withMessages([
-                    "newTemplate_fields.{$index}.options" => 'Select fields need at least one option.',
-                ]);
-            }
-
-            $fields[] = [
-                'label' => trim($field['label']),
-                'type' => $field['type'],
-                'required' => (bool) ($field['required'] ?? false),
-                'options' => $field['type'] === 'select' ? $options : null,
-            ];
-        }
+        $fields = app(ITemplateService::class)->normalizeCustomTemplateFields($this->newTemplate_fields);
 
         app(CreateCustomTemplateAction::class)->execute(new CreateCustomTemplateData(
             therapistId: (int) auth()->id(),
@@ -249,18 +243,29 @@ class PatientTemplates extends Page
         return $loaded;
     }
 
+    /**
+     * @return array{label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}
+     */
+    private function emptyFieldRow(): array
+    {
+        return [
+            'label' => '',
+            'type' => TemplateFieldType::Text->value,
+            'required' => false,
+            'options' => [],
+            'scale_min' => 0,
+            'scale_max' => 10,
+            'scale_step' => 1,
+        ];
+    }
+
     private function resetCreateForm(): void
     {
         $this->newTemplate_name = '';
         $this->newTemplate_level = 'case';
         $this->newTemplate_desc = null;
         $this->newTemplate_fields = [
-            [
-                'label' => '',
-                'type' => 'text',
-                'required' => false,
-                'options' => [],
-            ],
+            $this->emptyFieldRow(),
         ];
     }
 }

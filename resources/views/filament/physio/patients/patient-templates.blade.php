@@ -1,3 +1,7 @@
+@php
+    use App\Domains\Templates\Enums\TemplateFieldType;
+    use App\Domains\Templates\Services\FormEntryService;
+@endphp
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
 <div class="p-4! md:px-8! md:py-4!" style="background:#f9fafb; min-height:100vh;"
@@ -163,19 +167,18 @@
                             <label style="display:block; font-size:11px; color:#6b7280; margin-bottom:4px;">Type</label>
                             <select wire:model.live="newTemplate_fields.{{ $index }}.type"
                                 style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 8px; font-size:12px; box-sizing:border-box;">
-                                <option value="text">Text</option>
-                                <option value="number">Number</option>
-                                <option value="textarea">Textarea</option>
-                                <option value="select">Select</option>
-                                <option value="boolean">Boolean</option>
-                                <option value="date">Date</option>
+                                @foreach (TemplateFieldType::cases() as $fieldType)
+                                    <option value="{{ $fieldType->value }}">{{ $fieldType->label() }}</option>
+                                @endforeach
                             </select>
                         </div>
                         <div style="padding-bottom:6px;">
-                            <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#374151; cursor:pointer;">
-                                <input type="checkbox" wire:model="newTemplate_fields.{{ $index }}.required">
-                                Required
-                            </label>
+                            @if (($field['type'] ?? '') !== 'section')
+                                <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#374151; cursor:pointer;">
+                                    <input type="checkbox" wire:model="newTemplate_fields.{{ $index }}.required">
+                                    Required
+                                </label>
+                            @endif
                         </div>
                         <button type="button" wire:click="removeField({{ $index }})"
                             @if(count($newTemplate_fields) <= 1) disabled @endif
@@ -183,7 +186,7 @@
                             title="Remove field">✕</button>
                     </div>
 
-                    @if (($field['type'] ?? '') === 'select')
+                    @if (in_array($field['type'] ?? '', TemplateFieldType::optionBearingValues(), true))
                         <div style="margin-top:8px; padding-top:10px; border-top:1px solid #e5e7eb;">
                             <p style="font-size:11px; color:#6b7280; margin:0 0 8px;">Options</p>
                             @foreach ($field['options'] ?? [] as $optionIndex => $option)
@@ -203,6 +206,32 @@
                             </button>
                             @error('newTemplate_fields.'.$index.'.options')
                                 <p style="font-size:11px; color:#dc2626; margin-top:4px;">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
+
+                    @if (TemplateFieldType::tryFrom($field['type'] ?? '')?->bearsScaleConfig())
+                        <div style="margin-top:8px; padding-top:10px; border-top:1px solid #e5e7eb; display:grid; grid-template-columns:repeat(3, 1fr); gap:10px;">
+                            <div>
+                                <label style="display:block; font-size:11px; color:#6b7280; margin-bottom:4px;">Min</label>
+                                <input type="number" wire:model="newTemplate_fields.{{ $index }}.scale_min"
+                                    style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 10px; font-size:12px; box-sizing:border-box;">
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:11px; color:#6b7280; margin-bottom:4px;">Max</label>
+                                <input type="number" wire:model="newTemplate_fields.{{ $index }}.scale_max"
+                                    style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 10px; font-size:12px; box-sizing:border-box;">
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:11px; color:#6b7280; margin-bottom:4px;">Step</label>
+                                <input type="number" min="1" wire:model="newTemplate_fields.{{ $index }}.scale_step"
+                                    style="width:100%; border:1px solid #e5e7eb; border-radius:6px; padding:6px 10px; font-size:12px; box-sizing:border-box;">
+                            </div>
+                            @error('newTemplate_fields.'.$index.'.scale_max')
+                                <p style="font-size:11px; color:#dc2626; margin-top:4px; grid-column:1 / -1;">{{ $message }}</p>
+                            @enderror
+                            @error('newTemplate_fields.'.$index.'.scale_step')
+                                <p style="font-size:11px; color:#dc2626; margin-top:4px; grid-column:1 / -1;">{{ $message }}</p>
                             @enderror
                         </div>
                     @endif
@@ -268,11 +297,17 @@
                         @endif
                     </p>
                     <p style="font-size:12px; color:#6b7280; margin:0; text-transform:capitalize;">
-                        Type: {{ $field->type }}
+                        Type: {{ TemplateFieldType::tryFrom($field->type)?->label() ?? $field->type }}
                     </p>
-                    @if ($field->type === 'select' && ! empty($field->option_json))
+                    @if (in_array($field->type, TemplateFieldType::optionBearingValues(), true) && ! empty($field->option_json))
                         <p style="font-size:11px; color:#9ca3af; margin:6px 0 0;">
-                            Options: {{ implode(', ', $field->option_json) }}
+                            Options: {{ implode(', ', app(FormEntryService::class)->normalizeSelectOptions($field)) }}
+                        </p>
+                    @endif
+                    @if ($field->type === 'scale' && is_array($field->option_json))
+                        <p style="font-size:11px; color:#9ca3af; margin:6px 0 0;">
+                            Scale: {{ $field->option_json['min'] ?? 0 }}–{{ $field->option_json['max'] ?? 10 }}
+                            (step {{ $field->option_json['step'] ?? 1 }})
                         </p>
                     @endif
                 </div>

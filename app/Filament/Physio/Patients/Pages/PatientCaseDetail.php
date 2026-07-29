@@ -26,8 +26,11 @@ use App\Domains\Sessions\Actions\CreateSessionAction;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Requests\SessionFormRules;
+use App\Domains\Templates\Enums\TemplateLevel;
+use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
+use App\Filament\Physio\Patients\Concerns\ManagesAssignedTemplates;
 use App\Filament\Physio\Patients\Concerns\ManagesPhysicalExamination;
 use App\Filament\Physio\Patients\Concerns\RecordsSessionPayment;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
@@ -44,6 +47,7 @@ class PatientCaseDetail extends Page
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
     use GuardsClosedPhysioCase;
+    use ManagesAssignedTemplates;
     use ManagesPhysicalExamination;
     use NotifiesWithFilament;
     use RecordsSessionPayment;
@@ -171,6 +175,26 @@ class PatientCaseDetail extends Page
 
         $this->initCaseEditFields($case);
         $this->initializePhysicalExamination();
+        $this->initializeAssignedTemplateSupport();
+    }
+
+    protected function templateAssignmentLevel(): TemplateLevel
+    {
+        return TemplateLevel::Case;
+    }
+
+    protected function templateAssignmentTargetId(): int
+    {
+        return $this->caseId;
+    }
+
+    protected function assignedTemplatesList(): \Illuminate\Database\Eloquent\Collection
+    {
+        if ($this->caseId <= 0) {
+            return new \Illuminate\Database\Eloquent\Collection;
+        }
+
+        return app(IFormEntryService::class)->listForCase($this->caseId);
     }
 
     /**

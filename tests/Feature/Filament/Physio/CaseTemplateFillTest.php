@@ -1,0 +1,351 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Support\EncryptedId;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Templates\Models\FormAnswer;
+use App\Domains\Templates\Models\FormEntry;
+use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Models\TemplateField;
+use App\Domains\Users\Models\User;
+use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
+use Livewire\Livewire;
+
+function caseFillTemplate(int $therapistUserId, string $level = 'case', bool $isActive = true): Template
+{
+    return Template::query()->create([
+        'user_id' => $therapistUserId,
+        'name' => ucfirst($level).' template '.fake()->unique()->word(),
+        'desc' => null,
+        'type' => 'custom',
+        'level' => $level,
+        'is_default' => false,
+        'is_active' => $isActive,
+    ]);
+}
+
+function caseFillLivewire(Injury $case, $patient, User $user)
+{
+    return Livewire::actingAs($user)->withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])->test(PatientCaseDetail::class);
+}
+
+it('assigns fills and reloads a case template entry', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Pain level',
+        'field_key' => 'pain_level',
+        'type' => 'number',
+        'required' => true,
+        'order_indx' => 1,
+    ]);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)
+        ->call('assignSelectedTemplate')
+        ->assertSet('assignPickerTemplateId', null);
+
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+
+    $component->call('openFillTemplateModal', (int) $entry->id)
+        ->set('fillAnswers.'.$field->id, '7')
+        ->call('openFillTemplateModal', (int) $entry->id);
+
+    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('7')
+        ->and($entry->fresh()->filled_at)->not->toBeNull();
+});
+
+it('persists the last rapid edit to the same field', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Note',
+        'field_key' => 'note',
+        'type' => 'text',
+        'required' => false,
+        'order_indx' => 1,
+    ]);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+
+    $component->call('openFillTemplateModal', (int) $entry->id)
+        ->call('persistFillAnswer', (int) $field->id, 'first')
+        ->call('persistFillAnswer', (int) $field->id, 'second');
+
+    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('second');
+});
+
+it('shows an inline field error without blocking sibling field saves', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+    $numberField = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Score',
+        'field_key' => 'score',
+        'type' => 'number',
+        'required' => false,
+        'order_indx' => 1,
+    ]);
+    $textField = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Comment',
+        'field_key' => 'comment',
+        'type' => 'text',
+        'required' => false,
+        'order_indx' => 2,
+    ]);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+    $component->call('openFillTemplateModal', (int) $entry->id);
+
+    $component->call('persistFillAnswer', (int) $textField->id, 'Saved comment')
+        ->call('persistFillAnswer', (int) $numberField->id, 'bad');
+
+    expect($component->get('fillFieldErrors')[(int) $numberField->id] ?? null)
+        ->toContain('must be a number')
+        ->and(FormAnswer::query()->where('form_entry_id', $entry->id)->where('template_field_id', $textField->id)->value('value'))
+        ->toBe('Saved comment');
+});
+
+it('creates two independently fillable entries when assigning the same template twice', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+
+    expect(FormEntry::query()->where('injury_id', $case->id)->count())->toBe(2);
+});
+
+it('only offers case-level templates in the assign picker', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $caseTemplate = caseFillTemplate((int) $therapist->user_id, 'case');
+    $sessionTemplate = caseFillTemplate((int) $therapist->user_id, 'session');
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->call('openAssignTemplateModal');
+
+    $pickerIds = $component->get('assignPickerTemplateIds');
+
+    expect($pickerIds)->toContain((int) $caseTemplate->id)
+        ->not->toContain((int) $sessionTemplate->id);
+});
+
+it('does not render archived fields in the fill modal', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+    $activeField = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Visible',
+        'field_key' => 'visible',
+        'type' => 'text',
+        'required' => false,
+        'order_indx' => 1,
+    ]);
+    TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Hidden archived',
+        'field_key' => 'hidden',
+        'type' => 'text',
+        'required' => false,
+        'order_indx' => 2,
+        'archived_at' => now(),
+    ]);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+
+    $component->call('openFillTemplateModal', (int) $entry->id)
+        ->assertSee('Visible')
+        ->assertDontSee('Hidden archived');
+
+    expect(array_keys($component->get('fillAnswers')))->toBe([(int) $activeField->id]);
+});
+
+it('blocks assign and fill mutations on a closed case', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->forPatient($patient)->closed()->create([
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->call('openAssignTemplateModal')
+        ->set('assignPickerTemplateId', $template->id)
+        ->call('assignSelectedTemplate')
+        ->assertNotified();
+
+    expect(FormEntry::query()->where('injury_id', $case->id)->count())->toBe(0);
+});
+
+it('persists a yes or no boolean field through the fill modal', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Red flags present',
+        'field_key' => 'red_flags',
+        'type' => 'boolean',
+        'required' => true,
+        'order_indx' => 1,
+    ]);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+
+    $component->call('openFillTemplateModal', (int) $entry->id)
+        ->call('persistFillAnswer', (int) $field->id, '1');
+
+    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('1');
+});
+
+it('round-trips multiselect values as json in form answers', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Symptoms',
+        'field_key' => 'symptoms',
+        'type' => 'multiselect',
+        'required' => true,
+        'option_json' => ['options' => ['Swelling', 'Stiffness', 'Weakness']],
+        'order_indx' => 1,
+    ]);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+
+    $component->call('openFillTemplateModal', (int) $entry->id)
+        ->call('persistFillAnswer', (int) $field->id, '["Swelling","Weakness"]');
+
+    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))
+        ->toBe('["Swelling","Weakness"]');
+});
+
+it('enforces scale bounds during fill saves', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Pain today',
+        'field_key' => 'pain_today',
+        'type' => 'scale',
+        'required' => true,
+        'option_json' => ['min' => 0, 'max' => 5, 'step' => 1],
+        'order_indx' => 1,
+    ]);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+
+    $component->call('openFillTemplateModal', (int) $entry->id)
+        ->call('persistFillAnswer', (int) $field->id, '7');
+
+    expect($component->get('fillFieldErrors')[(int) $field->id] ?? '')
+        ->toContain('between 0 and 5');
+
+    $component->call('persistFillAnswer', (int) $field->id, '4');
+
+    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))
+        ->toBe('4');
+});
+
+it('renders section headers without creating form answers', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+    $section = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Pain Assessment',
+        'field_key' => 'pain_assessment',
+        'type' => 'section',
+        'required' => false,
+        'order_indx' => 1,
+    ]);
+    $textField = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Notes',
+        'field_key' => 'notes',
+        'type' => 'text',
+        'required' => false,
+        'order_indx' => 2,
+    ]);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+
+    $component->call('openFillTemplateModal', (int) $entry->id)
+        ->assertSee('Pain Assessment')
+        ->call('persistFillAnswer', (int) $textField->id, 'Saved note');
+
+    expect(array_keys($component->get('fillAnswers')))->toBe([(int) $textField->id])
+        ->and(FormAnswer::query()->where('form_entry_id', $entry->id)->count())->toBe(1)
+        ->and(FormAnswer::query()->where('template_field_id', $section->id)->exists())->toBeFalse();
+});
