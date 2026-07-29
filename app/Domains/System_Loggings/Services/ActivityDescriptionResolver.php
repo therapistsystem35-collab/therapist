@@ -1,0 +1,267 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\System_Loggings\Services;
+
+use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\System_Loggings\Support\ActivityLabels;
+use Illuminate\Support\Str;
+
+final class ActivityDescriptionResolver
+{
+    public function __construct(
+        private readonly ActivityLabels $labels,
+    ) {}
+
+    public function describe(AuditLog $log, string $actor): string
+    {
+        $action = (string) $log->action;
+        $target = $this->target($log);
+        $new = is_array($log->new_values) ? $log->new_values : [];
+        $old = is_array($log->old_values) ? $log->old_values : [];
+
+        return match ($action) {
+            'admin.analytics_exported' => "{$actor} exported admin analytics".($this->value($new, 'format') !== null ? ' as '.$this->value($new, 'format') : '').'.',
+            'admin.broadcast_notification_sent' => $this->broadcastDescription($actor, $new),
+            'appointment.location_type.changed', 'appointment.location_type.set' => $this->locationDescription($actor, $target, $old, $new),
+            'auth.login.blocked' => 'A login attempt was blocked for '.$this->loginTarget($new, $target).'.',
+            'auth.login.failed' => 'A login attempt failed for '.$this->loginTarget($new, $target).'.',
+            'auth.login.locked' => 'Login access was temporarily locked for '.$this->loginTarget($new, $target).'.',
+            'device.new_login' => "{$actor} signed in from a new device.",
+            'device.session_revoked' => "{$actor} revoked a device session for {$target}.",
+            'exercise.created' => "{$actor} created {$target}.",
+            'exercise.deleted' => "{$actor} deleted {$target}.",
+            'exercise.document_deleted' => "{$actor} deleted a document from {$target}.",
+            'exercise.document_uploaded' => "{$actor} uploaded a document to {$target}.",
+            'exercise.image_uploaded' => "{$actor} uploaded an image for {$target}.",
+            'exercise.updated' => "{$actor} updated {$target}".$this->changedFieldsSuffix($old, $new).'.',
+            'injury.closed' => "{$actor} closed {$target}.",
+            'injury.document_uploaded' => "{$actor} uploaded a case document to {$target}.",
+            'injury.opened' => "{$actor} opened {$target}.",
+            'password_recovery.email_initiated' => 'Password recovery was started by email for '.$this->loginTarget($new, $target).'.',
+            'password_recovery.no_email_on_file' => 'Password recovery could not send email because no deliverable email was on file for '.$this->loginTarget($new, $target).'.',
+            'password_recovery.otp_sent' => 'A password recovery code was sent'.($this->value($new, 'channel') !== null ? ' by '.$this->value($new, 'channel') : '').' for '.$target.'.',
+            'password_recovery.phone_initiated' => 'Password recovery was started by phone for '.$this->loginTarget($new, $target).'.',
+            'patient.case_report_email_failed' => "Sending the case report email failed for {$target}.",
+            'patient.case_report_email_skipped' => "The case report email was skipped for {$target}.",
+            'patient.case_report_emailed' => "A case report was emailed for {$target}.",
+            'patient.case_report_viewed' => "{$actor} viewed a case report for {$target}.",
+            'patient.created' => "{$actor} created {$target}.",
+            'patient.document_uploaded' => "{$actor} uploaded a patient document to {$target}.",
+            'patient.guardian_portal_access_transferred' => "{$actor} transferred guardian portal access for {$target}.",
+            'patient.guardian_relationship_removed' => "{$actor} removed a guardian relationship for {$target}.",
+            'patient.identity_field_updated' => "{$actor} updated {$target}".($this->value($new, 'field') !== null ? "'s ".$this->readableField((string) $this->value($new, 'field')) : '').'.',
+            'patient.identity_updated' => "{$actor} updated {$target}'s profile".$this->changedFieldsSuffix($old, $new).'.',
+            'patient.monthly_neglected_cases_report_sent' => "A monthly neglected-cases report was sent for {$target}.",
+            'patient.portal_activation_resent' => "{$actor} resent the portal activation link to {$target}.",
+            'patient.portal_activation_sent' => "{$actor} sent the portal activation link to {$target}.",
+            'patient.reports_access_approved' => "{$actor} approved reports access for {$target}.",
+            'patient.reports_access_auto_approved' => "Reports access was automatically approved for {$target}.",
+            'patient.reports_access_auto_declined' => "Reports access was automatically declined for {$target}.",
+            'patient.reports_access_declined' => "{$actor} declined reports access for {$target}.",
+            'patient.reports_access_resent' => "{$actor} resent a reports access request for {$target}.",
+            'patient.session_report_viewed' => "{$actor} viewed a session report for {$target}.",
+            'patient.unlinked' => "{$actor} unlinked {$target}.",
+            'patient.user_orphan_cleanup' => "{$actor} cleaned up an orphaned user account for {$target}.",
+            'settings.updated' => "{$actor} updated system settings".$this->changedFieldsSuffix($old, $new).'.',
+            'storage.r2_delete_failed' => "A storage object deletion failed for {$target}.",
+            'storage.upload_blocked_quota' => $this->quotaBlockedDescription($actor, $target, $new),
+            'system.backup_completed' => 'A scheduled database backup completed'.($this->value($new, 'filename') !== null ? ': '.$this->value($new, 'filename') : '').'.',
+            'system.backup_manual_downloaded' => "{$actor} downloaded a manual database backup".($this->value($new, 'filename') !== null ? ': '.$this->value($new, 'filename') : '').'.',
+            'therapist.activation_message_failed' => "Sending a therapist activation message failed for {$target}.",
+            'therapist.activation_resent' => "{$actor} resent the therapist activation link to {$target}.",
+            'therapist.created' => "{$actor} created {$target}.",
+            'therapist.deleted' => "{$actor} deleted {$target}.",
+            'therapist.export_downloaded' => "{$actor} downloaded a therapist export for {$target}.",
+            'therapist.export_failed' => "A therapist export failed for {$target}.",
+            'therapist.export_generated' => "A therapist export was generated for {$target}".$this->patientCountSuffix($new).'.',
+            'therapist.export_requested' => "{$actor} requested a therapist export for {$target}.",
+            'therapist.login_ready_message_sent' => "{$actor} sent a login-ready message to {$target}.",
+            'therapist.password_reset_by_admin' => "{$actor} reset the password for {$target}.",
+            'therapist.profile_updated' => "{$actor} updated {$target}'s profile".$this->changedFieldsSuffix($old, $new).'.',
+            'therapist.quota_limit_added' => "{$actor} added quota for {$target}.",
+            'therapist.storage_quota_changed' => $this->quotaChangedDescription($actor, $target, $old, $new),
+            'therapist.subscription_assigned' => "{$actor} assigned a subscription to {$target}".$this->planSuffix($new).'.',
+            'therapist.subscription_cancelled' => "{$actor} cancelled the subscription for {$target}.",
+            'therapist.subscription_manual_days' => "{$actor} added manual validity days to {$target}".$this->daysSuffix($new).'.',
+            'therapist.subscription_subscribed_demo' => "{$actor} started a demo subscription for {$target}".$this->planSuffix($new).'.',
+            'user.account_lockout_notified' => "{$actor} notified {$target} about an account lockout.",
+            'user.other_sessions_revoked_on_reset' => "Other sessions were revoked after a password reset for {$target}.",
+            'user.password_reset_completed' => "Password reset was completed for {$target}.",
+            default => $this->fallback($actor, $log),
+        };
+    }
+
+    private function fallback(string $actor, AuditLog $log): string
+    {
+        return sprintf(
+            '%s performed %s on %s.',
+            $actor,
+            Str::lower($this->labels->actionLabel((string) $log->action)),
+            $this->target($log),
+        );
+    }
+
+    private function target(AuditLog $log): string
+    {
+        $entity = $this->labels->entityLabel($log->entity_type);
+
+        return $log->entity_id !== null ? "{$entity} #{$log->entity_id}" : $entity;
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    private function value(array $values, string $key): ?string
+    {
+        if (! array_key_exists($key, $values) || $values[$key] === null || $values[$key] === '') {
+            return null;
+        }
+
+        if (is_bool($values[$key])) {
+            return $values[$key] ? 'yes' : 'no';
+        }
+
+        if (is_scalar($values[$key])) {
+            return (string) $values[$key];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    private function loginTarget(array $values, string $fallback): string
+    {
+        return $this->value($values, 'email')
+            ?? $this->value($values, 'phone')
+            ?? $this->value($values, 'identifier')
+            ?? $this->value($values, 'login')
+            ?? $fallback;
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    private function broadcastDescription(string $actor, array $values): string
+    {
+        $audience = $this->value($values, 'audience');
+        $count = $this->value($values, 'recipient_count');
+        $title = $this->value($values, 'title');
+
+        $sentence = "{$actor} sent a broadcast notification";
+        $sentence .= $audience !== null ? ' to '.Str::lower(Str::headline($audience)) : '';
+        $sentence .= $count !== null ? " for {$count} recipients" : '';
+        $sentence .= $title !== null ? " titled \"{$title}\"" : '';
+
+        return $sentence.'.';
+    }
+
+    /**
+     * @param array<string, mixed> $old
+     * @param array<string, mixed> $new
+     */
+    private function locationDescription(string $actor, string $target, array $old, array $new): string
+    {
+        $from = $this->value($old, 'location_type');
+        $to = $this->value($new, 'location_type');
+
+        if ($from !== null && $to !== null) {
+            return "{$actor} changed {$target}'s location from {$from} to {$to}.";
+        }
+
+        return "{$actor} set {$target}'s location".($to !== null ? " to {$to}" : '').'.';
+    }
+
+    /**
+     * @param array<string, mixed> $old
+     * @param array<string, mixed> $new
+     */
+    private function quotaChangedDescription(string $actor, string $target, array $old, array $new): string
+    {
+        $from = $this->value($old, 'quota_mb');
+        $to = $this->value($new, 'quota_mb');
+
+        if ($from !== null && $to !== null) {
+            return "{$actor} changed {$target}'s storage quota from {$from} MB to {$to} MB.";
+        }
+
+        return "{$actor} changed {$target}'s storage quota.";
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    private function quotaBlockedDescription(string $actor, string $target, array $values): string
+    {
+        $size = $this->value($values, 'file_size');
+        $quota = $this->value($values, 'quota_mb');
+
+        $sentence = "{$actor} was blocked from uploading to {$target} because the storage quota was exceeded";
+        $sentence .= $size !== null ? " (file size {$size} bytes" : '';
+        $sentence .= $quota !== null ? ($size !== null ? ", quota {$quota} MB" : " (quota {$quota} MB") : '';
+        $sentence .= ($size !== null || $quota !== null) ? ')' : '';
+
+        return $sentence.'.';
+    }
+
+    /**
+     * @param array<string, mixed> $old
+     * @param array<string, mixed> $new
+     */
+    private function changedFieldsSuffix(array $old, array $new): string
+    {
+        $fields = array_values(array_unique(array_merge(array_keys($old), array_keys($new))));
+
+        if ($fields === []) {
+            return '';
+        }
+
+        $readable = collect($fields)
+            ->take(3)
+            ->map(fn (string $field): string => $this->readableField($field))
+            ->implode(', ');
+
+        $extra = count($fields) > 3 ? ' and '.(count($fields) - 3).' more' : '';
+
+        return " ({$readable}{$extra})";
+    }
+
+    private function readableField(string $field): string
+    {
+        return Str::lower(Str::headline($field));
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    private function planSuffix(array $values): string
+    {
+        $plan = $this->value($values, 'plan_name') ?? $this->value($values, 'subscription_plan_id') ?? $this->value($values, 'plan_id');
+
+        return $plan !== null ? " ({$plan})" : '';
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    private function daysSuffix(array $values): string
+    {
+        $days = $this->value($values, 'days') ?? $this->value($values, 'extra_days');
+
+        return $days !== null ? " ({$days} days)" : '';
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    private function patientCountSuffix(array $values): string
+    {
+        $count = $this->value($values, 'patient_count');
+
+        return $count !== null ? " for {$count} patients" : '';
+    }
+}
+

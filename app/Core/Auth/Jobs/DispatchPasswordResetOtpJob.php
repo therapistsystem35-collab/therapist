@@ -109,5 +109,16 @@ final class DispatchPasswordResetOtpJob implements ShouldQueue
             'masked_contact' => LogRedactor::maskContact((string) ($user->phone ?? $user->email)),
             'channel' => $this->channel,
         ]);
+
+        $auditLogService->log(
+            'password_recovery.otp_sent',
+            $user,
+            null,
+            [],
+            [
+                'user_id' => (int) $user->id,
+                'channel' => $this->channel,
+            ],
+        );
     }
 }

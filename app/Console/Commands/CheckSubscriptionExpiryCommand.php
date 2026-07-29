@@ -10,6 +10,7 @@ use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -25,6 +26,7 @@ class CheckSubscriptionExpiryCommand extends Command
 
     public function __construct(
         private readonly ISubscriptionRepository $subscriptionRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {
         parent::__construct();
     }
@@ -80,6 +82,18 @@ class CheckSubscriptionExpiryCommand extends Command
                 if ($latestPlanSubscription !== null
                     && $latestPlanSubscription->status !== SubscriptionStatus::Expired) {
                     $this->subscriptionRepository->markExpired($latestPlanSubscription);
+
+                    $this->auditLogService->log(
+                        'subscription.expired_by_scheduler',
+                        $latestPlanSubscription,
+                        null,
+                        [],
+                        [
+                            'therapist_user_id' => (int) $user->id,
+                            'plan_id' => $planId !== null ? (int) $planId : null,
+                            'subscription_id' => (int) $latestPlanSubscription->id,
+                        ],
+                    );
                 }
 
                 Log::warning('Subscription: plan expired', [

@@ -10,7 +10,6 @@ use App\Domains\PatientPortal\Services\PatientCaseReportEmailRecipientResolver;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -116,15 +115,6 @@ final class SendPatientCaseReportEmailAction
         $this->clearDelivery((int) $injury->id, $deliveryToken);
 
         $values = ['reason' => $reason];
-
-        try {
-            Log::info('patient.case_report_email_skipped', [
-                'injury_id' => (int) $injury->id,
-                'reason' => $reason,
-            ]);
-        } catch (Throwable) {
-            // Logging must never affect queued delivery handling.
-        }
 
         $this->safeAudit('patient.case_report_email_skipped', $injury, $values);
     }

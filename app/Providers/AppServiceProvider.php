@@ -198,6 +198,10 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\System_Loggings\Interface\Services\IAuditLogService::class,
             \App\Domains\System_Loggings\Services\AuditLogService::class,
         );
+        $this->app->bind(
+            \App\Domains\System_Loggings\Interface\Services\ISystemActivityAdminService::class,
+            \App\Domains\System_Loggings\Services\SystemActivityAdminService::class,
+        );
 
         $this->app->bind(
             \App\Domains\Settings\Interface\Repositories\IAdminSettingRepository::class,

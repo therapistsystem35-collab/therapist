@@ -126,6 +126,7 @@ return [
         'logbull' => [
             'driver' => 'custom',
             'via' => \LogBull\Handlers\LaravelHandler::class,
+            'tap' => [\App\Core\Logging\TapLogBullChannel::class],
             'project_id' => env('LOGBULL_PROJECT_ID'),
             // Ingestion host (app → LogBull). Local Compose: http://logbull:4005.
             // Fly: http://thera-link-logbull.internal:4005 (set via secret; no public UI URL).

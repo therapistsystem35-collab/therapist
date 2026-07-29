@@ -8,9 +8,11 @@ use App\Domains\Storage\DTO\StorageQuotaReservation;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Storage\Interface\Repositories\IStorageRepository;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Throwable;
 
 final class UploadGuard
 {
@@ -101,6 +103,8 @@ final class UploadGuard
                 'file_size' => $incomingFileBytes,
             ]);
 
+            self::auditQuotaBlockedUpload($therapistProfileId, $quotaMb, $incomingFileBytes);
+
             throw new StorageQuotaExceededException(
                 'Storage quota exceeded. Please contact your administrator to increase your limit.',
             );
@@ -165,5 +169,34 @@ final class UploadGuard
             $count + 1,
             now()->addSeconds(self::RESERVATION_PENDING_TTL_SECONDS),
         );
+    }
+
+    private static function auditQuotaBlockedUpload(
+        int $therapistProfileId,
+        int $quotaMb,
+        int $incomingFileBytes,
+    ): void {
+        try {
+            app(IAuditLogService::class)->log(
+                'storage.upload_blocked_quota',
+                actorId: auth()->id(),
+                newValues: [
+                    'quota_mb' => $quotaMb,
+                    'file_size' => $incomingFileBytes,
+                ],
+                entityType: 'therapist_profile',
+                entityId: $therapistProfileId,
+            );
+        } catch (Throwable $exception) {
+            try {
+                Log::channel('logbull')->error('storage.upload_blocked_quota_audit_failed', [
+                    'exception_class' => $exception::class,
+                    'message' => $exception->getMessage(),
+                    'therapist_id' => $therapistProfileId,
+                ]);
+            } catch (Throwable) {
+                // Logging must never hide the original quota exception.
+            }
+        }
     }
 }

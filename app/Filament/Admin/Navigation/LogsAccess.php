@@ -38,7 +38,7 @@ final class LogsAccess
     public static function getNavigationItems(): array
     {
         return [
-            NavigationItem::make('Logs')
+            NavigationItem::make('Check logs')
                 ->group('System')
                 ->icon('heroicon-o-document-text')
                 ->isActiveWhen(fn (): bool => false)
