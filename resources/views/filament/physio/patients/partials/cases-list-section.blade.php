@@ -17,17 +17,6 @@
       aria-label="Search cases by title"
     />
   </div>
-
-  <div class="cl-toolbar__meta">
-    <label class="cl-per-page" for="cases-per-page">
-      <span class="cl-per-page__label">Rows</span>
-      <select id="cases-per-page" wire:model.live="perPage" class="cl-per-page__select">
-        @foreach ($this->perPageOptions as $option)
-          <option value="{{ $option }}">{{ $option }}</option>
-        @endforeach
-      </select>
-    </label>
-  </div>
 </div>
 
 {{-- Table (desktop / tablet) --}}

@@ -6,6 +6,7 @@ namespace App\Filament\Physio\Pages;
 
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Interface\Services\IAnalyticsService;
+use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
@@ -92,6 +93,7 @@ class Analysis extends Page
 
     public function mount(): void
     {
+        $this->period = PhysioUiPrefs::defaultPeriod('monthly');
         $this->loadAnalytics();
     }
 
@@ -118,6 +120,7 @@ class Analysis extends Page
     public function setPeriod(string $period): void
     {
         $this->period = $period;
+        PhysioUiPrefs::rememberDefaultPeriod($period);
         $this->dateFrom = '';
         $this->dateTo = '';
         $this->loadAnalytics();

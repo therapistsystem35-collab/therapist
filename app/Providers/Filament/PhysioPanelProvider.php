@@ -132,6 +132,7 @@ class PhysioPanelProvider extends PanelProvider
             ->spa()
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.css-gate-critical')->render())
+            ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.ui-prefs-script')->render())
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.physio.styles')->render())
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,

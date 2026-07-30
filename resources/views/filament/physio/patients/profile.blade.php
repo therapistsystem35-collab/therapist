@@ -40,6 +40,20 @@
             infoOpen: true,
             recordsOpen: true,
             casesOpen: true,
+            init() {
+                const prefs = window.theralinkPhysioUiPrefs;
+                if (! prefs) {
+                    return;
+                }
+
+                this.infoOpen = prefs.getBool(prefs.KEYS.infoOpen, true);
+                this.recordsOpen = prefs.getBool(prefs.KEYS.recordsOpen, true);
+                this.casesOpen = prefs.getBool(prefs.KEYS.casesOpen, true);
+
+                this.$watch('infoOpen', (value) => prefs.setBool(prefs.KEYS.infoOpen, value));
+                this.$watch('recordsOpen', (value) => prefs.setBool(prefs.KEYS.recordsOpen, value));
+                this.$watch('casesOpen', (value) => prefs.setBool(prefs.KEYS.casesOpen, value));
+            },
             scrollToCases() {
                 this.casesOpen = true;
                 this.$nextTick(() => {

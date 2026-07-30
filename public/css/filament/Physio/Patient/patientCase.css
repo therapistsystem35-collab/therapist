@@ -219,39 +219,6 @@
     border-color: rgba(32, 127, 191, 0.5);
     box-shadow: 0 0 0 4px rgba(32, 127, 191, 0.12);
 }
-.cl-toolbar__meta {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-}
-.cl-per-page {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 13px;
-    color: #6b7280;
-}
-.cl-per-page__label {
-    font-size: 12px;
-    font-weight: 500;
-    color: #9ca3af;
-    white-space: nowrap;
-}
-.cl-per-page__select {
-    min-width: 4.5rem;
-    padding: 8px 10px;
-    border-radius: 8px;
-    border: 1px solid #dbe3ed;
-    font-size: 13px;
-    color: #111827;
-    background: #ffffff;
-    cursor: pointer;
-}
-.cl-per-page__select:focus {
-    outline: none;
-    border-color: rgba(32, 127, 191, 0.5);
-    box-shadow: 0 0 0 4px rgba(32, 127, 191, 0.12);
-}
 .cl-pagination {
     padding: 1rem 1.5rem;
     border-top: 1px solid #f3f4f6;
@@ -265,9 +232,6 @@
     }
     .cl-search {
         max-width: none;
-    }
-    .cl-toolbar__meta {
-        justify-content: flex-end;
     }
     .cl-pagination {
         padding: 1rem;

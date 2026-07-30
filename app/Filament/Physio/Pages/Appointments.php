@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Core\Support\EncryptedId;
+use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Appointments\Actions\CancelAppointmentAction;
 use App\Domains\Appointments\Actions\CompleteAppointmentAction;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
@@ -97,11 +98,11 @@ class Appointments extends Page
     public int $currentDay   = 26;
 
     /**
-     * Pin the calendar to today + day view on first render.
+     * Pin the calendar to today on first render; restore the last chosen view.
      *
      * Called once per Livewire lifecycle (Filament's full-page mount), so
      * later navigation (`navigatePrev`, `switchToDay`, etc.) keeps the
-     * therapist's chosen day — only the initial load is forced to today.
+     * therapist's chosen day — only the initial load pins the date to today.
      */
     public function mount(): void
     {
@@ -109,7 +110,7 @@ class Appointments extends Page
         $this->currentYear  = (int) $today->year;
         $this->currentMonth = (int) $today->month;
         $this->currentDay   = (int) $today->day;
-        $this->calendarView = 'day';
+        $this->calendarView = PhysioUiPrefs::calendarView('day');
     }
 
     // ─── Search / filter ──────────────────────────────────────────────────────
@@ -696,6 +697,7 @@ class Appointments extends Page
         }
 
         $this->calendarView = $view;
+        PhysioUiPrefs::rememberCalendarView($view);
         $this->clampCurrentDay();
         $this->skipRender();
     }
@@ -1639,6 +1641,7 @@ class Appointments extends Page
         $this->currentMonth = (int) $today->month;
         $this->currentDay   = (int) $today->day;
         $this->calendarView = 'day';
+        PhysioUiPrefs::rememberCalendarView('day');
 
         $this->dispatchCalendarSync();
     }
@@ -1649,6 +1652,7 @@ class Appointments extends Page
         $this->currentMonth = $month;
         $this->currentDay   = $day;
         $this->calendarView = 'day';
+        PhysioUiPrefs::rememberCalendarView('day');
 
         $this->dispatchCalendarSync();
     }

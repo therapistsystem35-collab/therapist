@@ -27,7 +27,6 @@ it('filters patient cases in memory and resets to page 1 on search', function ()
         'patient_id' => $encryptedPatientId,
     ])
         ->test(PatientProfile::class)
-        ->set('perPage', 10)
         ->set('page', 2)
         ->set('search', 'knee')
         ->assertSet('page', 1)

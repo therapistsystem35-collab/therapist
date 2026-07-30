@@ -7,6 +7,7 @@ namespace App\Filament\Physio\Pages\Finance;
 use App\Domains\Finance\Actions\CreateCustomCategoryAction;
 use App\Domains\Finance\Actions\CreateTransactionAction;
 use App\Domains\Finance\Support\CurrencyHelper;
+use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
 use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
 use App\Domains\Finance\Actions\DeleteCustomCategoryAction;
@@ -156,6 +157,7 @@ class IncomeStatement extends Page
 
     public function mount(): void
     {
+        $this->period = PhysioUiPrefs::defaultPeriod('monthly');
         $this->createData['transactionDate'] = Carbon::today()->toDateString();
         $this->displayCurrency = auth()->user()?->therapistProfile?->currency ?? 'USD';
         $this->currencySymbol  = CurrencyHelper::symbol($this->displayCurrency);
@@ -183,6 +185,7 @@ class IncomeStatement extends Page
     public function setPeriod(string $period): void
     {
         $this->period   = $period;
+        PhysioUiPrefs::rememberDefaultPeriod($period);
         $this->dateFrom = '';
         $this->dateTo   = '';
         $this->resetCursor();

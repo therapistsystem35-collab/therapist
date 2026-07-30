@@ -275,7 +275,6 @@
                             <th class="physio-patients-col physio-patients-col--email hidden xl:table-cell" scope="col">Email</th>
                             <th class="physio-patients-col physio-patients-col--portal" scope="col">Portal</th>
                             <th class="physio-patients-col physio-patients-col--case" scope="col">Case</th>
-                            <th class="physio-patients-col physio-patients-col--actions" scope="col">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="physio-patients-table__body">
@@ -306,8 +305,10 @@
                             <tr
                                 class="physio-patients-row patient-row"
                                 wire:key="patient-row-{{ $patient->id }}"
+                                role="link"
                                 tabindex="0"
                                 data-profile-url="{{ $profileUrl }}"
+                                aria-label="View details for {{ $listName }}"
                             >
                                 {{-- Continuous row numbering across pages: page 1 → 1–20,
                                      page 2 → 21–40, etc. $this->offset is computed by the
@@ -323,22 +324,11 @@
                                     </div>
                                 </td>
                                 <td class="physio-patients-col physio-patients-col--phone">
-                                    <span class="physio-patients-phone-cell">
-                                        <svg class="physio-patients-inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                                            <rect x="7" y="3" width="10" height="18" rx="2" ry="2"/>
-                                            <path d="M10 18h4"/>
-                                        </svg>
-                                        <span>@phoneDisplay($patient->phone)</span>
-                                    </span>
+                                    <span class="physio-patients-phone-cell">@phoneDisplay($patient->phone)</span>
                                 </td>
                                 <td class="physio-patients-col physio-patients-col--email hidden xl:table-cell">
                                     @if ($hasEmail)
-                                        <span class="physio-patients-email-cell">
-                                            <svg class="physio-patients-inline-icon physio-patients-inline-icon--muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
-                                            </svg>
-                                            <span class="physio-patients-email-text">{{ $patientEmail }}</span>
-                                        </span>
+                                        <span class="physio-patients-email-text">{{ $patientEmail }}</span>
                                     @else
                                         <span class="physio-patients-email-empty">—</span>
                                     @endif
@@ -353,18 +343,10 @@
                                         {{ $hasOpenCase ? 'Open' : 'Closed' }}
                                     </span>
                                 </td>
-                                <td class="physio-patients-col physio-patients-col--actions">
-                                    <a
-                                        href="{{ $profileUrl }}"
-                                        class="physio-patients-action-btn row-action"
-                                    >
-                                        View details
-                                    </a>
-                                </td>
                             </tr>
                         @empty
                             <tr class="physio-patients-empty-row">
-                                <td class="physio-patients-empty-cell" colspan="7">
+                                <td class="physio-patients-empty-cell" colspan="6">
                                     <div class="physio-patients-empty">
                                         <svg class="physio-patients-empty__icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />

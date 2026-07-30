@@ -62,10 +62,7 @@ trait ManagesPatientCasesList
 
     public int $page = 1;
 
-    public int $perPage = 10;
-
-    /** @var list<int> */
-    private const CASES_PER_PAGE_OPTIONS = [10, 25, 50];
+    private const int PER_PAGE = 10;
 
     public function getCasesProperty(): Collection
     {
@@ -109,9 +106,14 @@ trait ManagesPatientCasesList
         return $this->filteredCases->count();
     }
 
+    public function getPerPageProperty(): int
+    {
+        return self::PER_PAGE;
+    }
+
     public function getCasesLastPageProperty(): int
     {
-        return max(1, (int) ceil($this->casesTotal / max(1, $this->perPage)));
+        return max(1, (int) ceil($this->casesTotal / max(1, self::PER_PAGE)));
     }
 
     public function getEffectivePageProperty(): int
@@ -121,32 +123,15 @@ trait ManagesPatientCasesList
 
     public function getPaginatedCasesProperty(): Collection
     {
-        $offset = ($this->effectivePage - 1) * $this->perPage;
+        $offset = ($this->effectivePage - 1) * self::PER_PAGE;
 
         return $this->filteredCases
-            ->slice($offset, $this->perPage)
+            ->slice($offset, self::PER_PAGE)
             ->values();
-    }
-
-    /**
-     * @return list<int>
-     */
-    public function getPerPageOptionsProperty(): array
-    {
-        return self::CASES_PER_PAGE_OPTIONS;
     }
 
     public function updatedSearch(): void
     {
-        $this->page = 1;
-    }
-
-    public function updatedPerPage(): void
-    {
-        if (! in_array($this->perPage, self::CASES_PER_PAGE_OPTIONS, true)) {
-            $this->perPage = self::CASES_PER_PAGE_OPTIONS[0];
-        }
-
         $this->page = 1;
     }
 
