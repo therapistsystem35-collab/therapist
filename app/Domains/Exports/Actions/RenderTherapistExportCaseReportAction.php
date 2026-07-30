@@ -16,7 +16,7 @@ use Barryvdh\DomPDF\PDF as DomPdf;
  * Runs inside a queued job with no request/session context, so $generatedBy
  * must always be supplied by the caller — this view never calls auth().
  * Assumes $case is already eager-loaded with workoutSessions.sessionExercises.exercise,
- * physicalAssessments, lifestyles, psychologicalRecords.
+ * formEntries.template, formEntries.answers.templateField, lifestyles, psychologicalRecords.
  */
 final class RenderTherapistExportCaseReportAction
 {

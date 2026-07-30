@@ -86,11 +86,6 @@ class Injury extends Model
         return $this->hasMany(InjuryDocument::class);
     }
 
-    public function physicalAssessments(): HasMany
-    {
-        return $this->hasMany(InjuryPhysicalAssessment::class);
-    }
-
     public function lifestyles(): HasMany
     {
         return $this->hasMany(InjuryLifestyle::class);

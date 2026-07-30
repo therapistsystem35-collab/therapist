@@ -31,7 +31,6 @@ use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
 use App\Filament\Physio\Patients\Concerns\ManagesAssignedTemplates;
-use App\Filament\Physio\Patients\Concerns\ManagesPhysicalExamination;
 use App\Filament\Physio\Patients\Concerns\RecordsSessionPayment;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
@@ -48,7 +47,6 @@ class PatientCaseDetail extends Page
     use DecryptsRouteIds;
     use GuardsClosedPhysioCase;
     use ManagesAssignedTemplates;
-    use ManagesPhysicalExamination;
     use NotifiesWithFilament;
     use RecordsSessionPayment;
     use WithFileUploads;
@@ -174,7 +172,6 @@ class PatientCaseDetail extends Page
         $this->caseId = (int) $case->id;
 
         $this->initCaseEditFields($case);
-        $this->initializePhysicalExamination();
         $this->initializeAssignedTemplateSupport();
     }
 
@@ -234,7 +231,6 @@ class PatientCaseDetail extends Page
 
         $case->load([
             'documents',
-            'physicalAssessments',
             'lifestyles',
             'psychologicalRecords',
         ]);

@@ -7,10 +7,13 @@
     $isFillMode = $mode === 'fill';
     $isPreviewMode = ! $isFillMode;
     $scaleConfig = $scaleConfig ?? ['min' => 0, 'max' => 10, 'step' => 1];
+    $gridConfig = $gridConfig ?? ['rows' => [], 'columns' => [], 'input' => ['type' => 'number', 'min' => 0, 'max' => 100, 'suffix' => null]];
     $options = $options ?? [];
     $fieldValue = $fieldValue ?? null;
     $stringValue = is_string($fieldValue) ? $fieldValue : '';
-    $arrayValue = is_array($fieldValue) ? array_values(array_map(static fn ($item): string => (string) $item, $fieldValue)) : [];
+    $arrayValue = ($fieldType === TemplateFieldType::Multiselect && is_array($fieldValue))
+        ? array_values(array_map(static fn ($item): string => (string) $item, $fieldValue))
+        : [];
     $previewText = $stringValue !== '' ? $stringValue : 'No answer yet';
 @endphp
 
@@ -187,6 +190,54 @@
                 @if ($isPreviewMode && $stringValue === '')
                     <div class="tpl-fillout-preview tpl-fillout-preview--subtle">No answer yet</div>
                 @endif
+                @break
+
+            @case(TemplateFieldType::Grid)
+                @php
+                    $gridValue = is_array($fieldValue) ? $fieldValue : [];
+                    $gridSuffix = $gridConfig['input']['suffix'] ?? '';
+                @endphp
+                <div class="tpl-fillout-grid-wrap">
+                    <table class="tpl-fillout-grid-table">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                @foreach ($gridConfig['columns'] as $column)
+                                    <th>{{ $column['label'] }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($gridConfig['rows'] as $row)
+                                <tr>
+                                    <td>{{ $row['label'] }}</td>
+                                    @foreach ($gridConfig['columns'] as $column)
+                                        @php
+                                            $cellValue = (string) ($gridValue[$row['key']][$column['key']] ?? '');
+                                        @endphp
+                                        <td>
+                                            @if ($isFillMode)
+                                                <input
+                                                    type="number"
+                                                    class="tpl-fillout-grid-input @if($hasError ?? false) is-invalid @endif"
+                                                    wire:model.live.debounce.600ms="fillAnswers.{{ $fieldId }}.{{ $row['key'] }}.{{ $column['key'] }}"
+                                                    min="{{ $gridConfig['input']['min'] }}"
+                                                    max="{{ $gridConfig['input']['max'] }}"
+                                                    placeholder="{{ $gridSuffix }}"
+                                                    @disabled($disabled ?? false)
+                                                />
+                                            @else
+                                                <span class="{{ $cellValue === '' ? 'tpl-fillout-grid-empty' : '' }}">
+                                                    {{ $cellValue === '' ? '—' : $cellValue.$gridSuffix }}
+                                                </span>
+                                            @endif
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
                 @break
 
             @default

@@ -216,6 +216,23 @@ class PreviewTemplate extends Page
 
     /**
      * @param  TemplateField|object  $field
+     * @return array{rows: list<array{key: string, label: string}>, columns: list<array{key: string, label: string}>, input: array{type: string, min: int, max: int, suffix: string|null}}
+     */
+    public function previewGridForField(object $field): array
+    {
+        if ($field instanceof TemplateField) {
+            return app(\App\Domains\Templates\Services\FormEntryService::class)->normalizeGridConfig($field);
+        }
+
+        return [
+            'rows' => [],
+            'columns' => [],
+            'input' => ['type' => 'number', 'min' => 0, 'max' => 100, 'suffix' => null],
+        ];
+    }
+
+    /**
+     * @param  TemplateField|object  $field
      * @return array{min: int, max: int, step: int}|null
      */
     public function previewScaleForField(object $field): ?array

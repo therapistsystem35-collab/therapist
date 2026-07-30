@@ -386,6 +386,182 @@ it('opens filled entries in preview mode without persisting edits and shows labe
     expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('8');
 });
 
+/**
+ * @return array{rows: array<int, array{key: string, label: string}>, columns: array<int, array{key: string, label: string}>, input: array{type: string, min: int, max: int, suffix: string}}
+ */
+function caseFillGridOptionJson(): array
+{
+    return [
+        'rows' => [
+            ['key' => 'neck', 'label' => 'Neck'],
+            ['key' => 'shoulder', 'label' => 'Shoulder'],
+        ],
+        'columns' => [
+            ['key' => 'left', 'label' => 'Left'],
+            ['key' => 'right', 'label' => 'Right'],
+        ],
+        'input' => ['type' => 'number', 'min' => 0, 'max' => 360, 'suffix' => '°'],
+    ];
+}
+
+it('renders grid row and column labels in the fill modal for a rom style field', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+    TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Range of Motion',
+        'field_key' => 'rom',
+        'type' => 'grid',
+        'required' => false,
+        'option_json' => caseFillGridOptionJson(),
+        'order_indx' => 1,
+    ]);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+
+    $component->call('openFillTemplateModal', (int) $entry->id)
+        ->assertSee('Neck')
+        ->assertSee('Shoulder')
+        ->assertSee('Left')
+        ->assertSee('Right');
+});
+
+it('round-trips grid values as nested json in form answers', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Range of Motion',
+        'field_key' => 'rom',
+        'type' => 'grid',
+        'required' => false,
+        'option_json' => caseFillGridOptionJson(),
+        'order_indx' => 1,
+    ]);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+
+    $gridValue = json_encode(['neck' => ['left' => '90', 'right' => '85']], JSON_THROW_ON_ERROR);
+
+    $component->call('openFillTemplateModal', (int) $entry->id)
+        ->call('persistFillAnswer', (int) $field->id, $gridValue);
+
+    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))
+        ->toBe($gridValue);
+});
+
+it('rejects grid values outside configured bounds during fill saves', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Range of Motion',
+        'field_key' => 'rom',
+        'type' => 'grid',
+        'required' => false,
+        'option_json' => caseFillGridOptionJson(),
+        'order_indx' => 1,
+    ]);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+
+    $component->call('openFillTemplateModal', (int) $entry->id)
+        ->call('persistFillAnswer', (int) $field->id, json_encode(['neck' => ['left' => '400']], JSON_THROW_ON_ERROR));
+
+    expect($component->get('fillFieldErrors')[(int) $field->id] ?? '')
+        ->toContain('between 0 and 360');
+});
+
+it('rejects an unknown grid row key during fill saves', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Range of Motion',
+        'field_key' => 'rom',
+        'type' => 'grid',
+        'required' => false,
+        'option_json' => caseFillGridOptionJson(),
+        'order_indx' => 1,
+    ]);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+
+    $component->call('openFillTemplateModal', (int) $entry->id)
+        ->call('persistFillAnswer', (int) $field->id, json_encode(['not_a_joint' => ['left' => '90']], JSON_THROW_ON_ERROR));
+
+    expect($component->get('fillFieldErrors')[(int) $field->id] ?? '')
+        ->toContain('unknown row');
+});
+
+it('persists grid values typed cell-by-cell through the real wire:model binding without requiring every cell', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Range of Motion',
+        'field_key' => 'rom',
+        'type' => 'grid',
+        'required' => false,
+        'option_json' => caseFillGridOptionJson(),
+        'order_indx' => 1,
+    ]);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+
+    // Each grid input is bound to its own leaf path (fillAnswers.{id}.{row}.{col}),
+    // so Livewire's updated() hook fires per-cell — not with the whole grid —
+    // unlike persistFillAnswer() called directly with a pre-built JSON string.
+    $component->call('openFillTemplateModal', (int) $entry->id)
+        ->set('fillAnswers.'.$field->id.'.neck.left', '90')
+        ->assertHasNoErrors()
+        ->set('fillAnswers.'.$field->id.'.shoulder.left', '170');
+
+    expect($component->get('fillFieldErrors')[(int) $field->id] ?? null)->toBeNull();
+
+    $stored = FormAnswer::query()->where('form_entry_id', $entry->id)->where('template_field_id', $field->id)->value('value');
+
+    expect(json_decode((string) $stored, true))->toBe([
+        'neck' => ['left' => '90'],
+        'shoulder' => ['left' => '170'],
+    ]);
+});
+
 it('unassigns a case template entry without deleting the template definition', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);

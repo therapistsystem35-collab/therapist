@@ -262,3 +262,247 @@ it('decodes multiselect json values for round-trip use', function (): void {
     expect($service->decodeMultiselectValue('["A","B"]'))->toBe(['A', 'B'])
         ->and($service->decodeMultiselectValue('[]'))->toBe([]);
 });
+
+/**
+ * @return array{rows: array<int, array{key: string, label: string}>, columns: array<int, array{key: string, label: string}>, input: array{type: string, min: int, max: int, suffix: string}}
+ */
+function gridRomFieldOptionJson(): array
+{
+    return [
+        'rows' => [
+            ['key' => 'neck', 'label' => 'Neck'],
+            ['key' => 'shoulder', 'label' => 'Shoulder'],
+        ],
+        'columns' => [
+            ['key' => 'left', 'label' => 'Left'],
+            ['key' => 'right', 'label' => 'Right'],
+        ],
+        'input' => ['type' => 'number', 'min' => 0, 'max' => 360, 'suffix' => '°'],
+    ];
+}
+
+it('accepts and stores a valid grid payload within configured bounds', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = makeSaveAnswerCaseTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Range of Motion',
+        'field_key' => 'rom',
+        'type' => 'grid',
+        'required' => false,
+        'option_json' => gridRomFieldOptionJson(),
+        'order_indx' => 1,
+    ]);
+    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+        templateId: (int) $template->id,
+        injuryId: (int) $case->id,
+        therapistUserId: (int) $therapist->user_id,
+    ));
+
+    $value = json_encode(['neck' => ['left' => '90', 'right' => '85'], 'shoulder' => ['left' => '170']], JSON_THROW_ON_ERROR);
+
+    app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+        formEntryId: (int) $entry->id,
+        templateFieldId: (int) $field->id,
+        value: $value,
+        therapistUserId: (int) $therapist->user_id,
+    ));
+
+    $answer = FormAnswer::query()->where('form_entry_id', $entry->id)->firstOrFail();
+
+    expect($answer->fresh()->value)->toBe($value);
+    assertRawColumnEncrypted('form_answers', (int) $answer->id, 'value', $value);
+});
+
+it('allows a partially filled grid payload when the field is not required', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = makeSaveAnswerCaseTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Range of Motion',
+        'field_key' => 'rom',
+        'type' => 'grid',
+        'required' => false,
+        'option_json' => gridRomFieldOptionJson(),
+        'order_indx' => 1,
+    ]);
+    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+        templateId: (int) $template->id,
+        injuryId: (int) $case->id,
+        therapistUserId: (int) $therapist->user_id,
+    ));
+
+    $value = json_encode(['neck' => ['left' => '90']], JSON_THROW_ON_ERROR);
+
+    app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+        formEntryId: (int) $entry->id,
+        templateFieldId: (int) $field->id,
+        value: $value,
+        therapistUserId: (int) $therapist->user_id,
+    ));
+
+    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe($value);
+});
+
+it('rejects an empty grid payload for a required grid field', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = makeSaveAnswerCaseTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Range of Motion',
+        'field_key' => 'rom',
+        'type' => 'grid',
+        'required' => true,
+        'option_json' => gridRomFieldOptionJson(),
+        'order_indx' => 1,
+    ]);
+    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+        templateId: (int) $template->id,
+        injuryId: (int) $case->id,
+        therapistUserId: (int) $therapist->user_id,
+    ));
+
+    expect(fn () => app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+        formEntryId: (int) $entry->id,
+        templateFieldId: (int) $field->id,
+        value: '',
+        therapistUserId: (int) $therapist->user_id,
+    )))->toThrow(FormEntryAnswerCannotBeSavedException::class, 'is required');
+});
+
+it('rejects a grid payload containing an unknown row key', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = makeSaveAnswerCaseTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Range of Motion',
+        'field_key' => 'rom',
+        'type' => 'grid',
+        'required' => false,
+        'option_json' => gridRomFieldOptionJson(),
+        'order_indx' => 1,
+    ]);
+    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+        templateId: (int) $template->id,
+        injuryId: (int) $case->id,
+        therapistUserId: (int) $therapist->user_id,
+    ));
+
+    $value = json_encode(['not_a_joint' => ['left' => '90']], JSON_THROW_ON_ERROR);
+
+    expect(fn () => app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+        formEntryId: (int) $entry->id,
+        templateFieldId: (int) $field->id,
+        value: $value,
+        therapistUserId: (int) $therapist->user_id,
+    )))->toThrow(FormEntryAnswerCannotBeSavedException::class, 'unknown row');
+});
+
+it('rejects a grid payload containing an unknown column key', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = makeSaveAnswerCaseTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Range of Motion',
+        'field_key' => 'rom',
+        'type' => 'grid',
+        'required' => false,
+        'option_json' => gridRomFieldOptionJson(),
+        'order_indx' => 1,
+    ]);
+    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+        templateId: (int) $template->id,
+        injuryId: (int) $case->id,
+        therapistUserId: (int) $therapist->user_id,
+    ));
+
+    $value = json_encode(['neck' => ['diagonal' => '90']], JSON_THROW_ON_ERROR);
+
+    expect(fn () => app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+        formEntryId: (int) $entry->id,
+        templateFieldId: (int) $field->id,
+        value: $value,
+        therapistUserId: (int) $therapist->user_id,
+    )))->toThrow(FormEntryAnswerCannotBeSavedException::class, 'unknown column');
+});
+
+it('rejects a grid cell value outside the configured bounds', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = makeSaveAnswerCaseTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Range of Motion',
+        'field_key' => 'rom',
+        'type' => 'grid',
+        'required' => false,
+        'option_json' => gridRomFieldOptionJson(),
+        'order_indx' => 1,
+    ]);
+    $entry = app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+        templateId: (int) $template->id,
+        injuryId: (int) $case->id,
+        therapistUserId: (int) $therapist->user_id,
+    ));
+
+    $value = json_encode(['neck' => ['left' => '400']], JSON_THROW_ON_ERROR);
+
+    expect(fn () => app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+        formEntryId: (int) $entry->id,
+        templateFieldId: (int) $field->id,
+        value: $value,
+        therapistUserId: (int) $therapist->user_id,
+    )))->toThrow(FormEntryAnswerCannotBeSavedException::class, 'between 0 and 360');
+});
+
+it('decodes grid json values for round-trip use', function (): void {
+    $service = app(FormEntryService::class);
+
+    expect($service->decodeGridValue('{"neck":{"left":"90","right":"85"}}'))
+        ->toBe(['neck' => ['left' => '90', 'right' => '85']])
+        ->and($service->decodeGridValue(''))->toBe([])
+        ->and($service->decodeGridValue('{}'))->toBe([]);
+});
+
+it('normalizes grid option_json into rows columns and input bounds', function (): void {
+    $service = app(FormEntryService::class);
+
+    $field = TemplateField::query()->make([
+        'option_json' => gridRomFieldOptionJson(),
+    ]);
+
+    $config = $service->normalizeGridConfig($field);
+
+    expect($config['rows'])->toBe(gridRomFieldOptionJson()['rows'])
+        ->and($config['columns'])->toBe(gridRomFieldOptionJson()['columns'])
+        ->and($config['input'])->toBe(['type' => 'number', 'min' => 0, 'max' => 360, 'suffix' => '°']);
+});

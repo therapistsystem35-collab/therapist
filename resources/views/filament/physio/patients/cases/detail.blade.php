@@ -117,8 +117,7 @@
     <div class="cd-page-stack">
 
     @php
-        $physicalAssessment = $case->physicalAssessments->first();
-        $caseHasAssessment = $physicalAssessment?->isFilled() ?? false;
+        $caseHasAssessment = \App\Domains\Templates\Support\PhysicalExamSystemTemplates::isCompleted($this->assignedTemplates);
 
         $caseSeverityLabel = match ($case->severity) {
             'severe' => 'Severe',
@@ -187,7 +186,7 @@
                     @if (blank($case->diagnose))
                         <p class="pcd-info-v pcd-info-v--muted">—</p>
                         @if (! $caseHasAssessment)
-                            <p class="pcd-case-info-hint">Complete the Physical Examination section first, then write the diagnosis here.</p>
+                            <p class="pcd-case-info-hint">Assign and fill a physical examination template first, then write the diagnosis here.</p>
                         @endif
                     @else
                         <p class="pcd-info-v pcd-info-v--pre">{{ $case->diagnose }}</p>
@@ -394,9 +393,6 @@
             @endforelse
         </div>
     </div>
-
-    {{-- ═══ PHYSICAL EXAMINATION ═══ --}}
-    @include('filament.physio.patients.partials.physical-examination-card')
 
     @include('filament.physio.patients.partials.assigned-templates-section')
 

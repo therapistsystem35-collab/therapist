@@ -9,10 +9,7 @@ use App\Domains\Injuries\Actions\CreateCaseAction;
 use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
-use App\Domains\Injuries\DTO\UpdatePhysicalAssessmentData;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
-use App\Domains\Injuries\Exceptions\InvalidPhysicalAssessmentException;
-use App\Domains\Injuries\Interface\Services\IPhysicalAssessmentService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Requests\StoreCaseRequest;
 use App\Domains\Injuries\Requests\UpdateCaseRequest;
@@ -273,38 +270,6 @@ describe('Batch 2 — Session exercise validation', function (): void {
             equipment: null,
             notes: null,
         )))->toThrow(InvalidSessionExerciseException::class);
-    });
-});
-
-describe('Batch 2 — Physical assessment validation', function (): void {
-    it('rejects ROM values above 360 degrees via PhysicalAssessmentService', function (): void {
-        $therapist = makeTherapistProfile();
-        $patient = makePatient((int) $therapist->user_id);
-        $case = Injury::factory()->forPatient($patient)->create([
-            'injury_date' => now()->subMonth(),
-        ]);
-        $assessment = \App\Domains\Injuries\Models\InjuryPhysicalAssessment::factory()->create([
-            'injury_id' => $case->id,
-        ]);
-
-        $this->actingAs($therapist->user);
-
-        expect(fn () => app(IPhysicalAssessmentService::class)->save(
-            new UpdatePhysicalAssessmentData(
-                injuryId: (int) $case->id,
-                inspection: null,
-                palpation: null,
-                romData: ['knee' => ['left' => 400, 'right' => null]],
-                strengthData: null,
-                painLevel: null,
-                medicationsForProblem: null,
-                functionalLimitations: null,
-                sensoryMotorReflexes: null,
-                ergoGait: null,
-            ),
-            therapistUserId: (int) $therapist->user_id,
-            patientUserId: (int) $patient->user_id,
-        ))->toThrow(InvalidPhysicalAssessmentException::class);
     });
 });
 

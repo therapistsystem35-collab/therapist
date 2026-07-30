@@ -88,7 +88,8 @@ final class GenerateTherapistExportAction
                             ->orderByDesc('id'),
                         'injuries.workoutSessions' => static fn ($q) => $q->orderBy('session_date')->orderBy('id'),
                         'injuries.workoutSessions.sessionExercises.exercise',
-                        'injuries.physicalAssessments',
+                        'injuries.formEntries.template',
+                        'injuries.formEntries.answers.templateField',
                         'injuries.lifestyles',
                         'injuries.psychologicalRecords',
                     ]);

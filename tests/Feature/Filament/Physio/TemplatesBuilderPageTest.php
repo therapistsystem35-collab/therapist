@@ -285,6 +285,41 @@ it('rejects missing field labels through consolidated builder normalization', fu
         ->assertHasErrors(['newTemplate_fields.0.label']);
 });
 
+it('rejects a grid field type during consolidated builder save validation since grid is seed-defined only', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_name', 'Grid rejection template')
+        ->set('newTemplate_fields', [
+            [
+                'id' => null,
+                'label' => 'Should not be creatable',
+                'type' => 'grid',
+                'required' => false,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+        ])
+        ->call('saveTemplate')
+        ->assertHasErrors(['newTemplate_fields.0.type']);
+
+    expect(Template::query()->where('name', 'Grid rejection template')->exists())->toBeFalse();
+});
+
+it('never renders grid as a selectable field type option in the physio builder', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->call('addField')
+        ->assertDontSeeHtml('value="grid"');
+});
+
 it('inserts a new question after the selected index from the inline add bar', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);

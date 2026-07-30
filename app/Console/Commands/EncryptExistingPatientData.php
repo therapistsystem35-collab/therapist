@@ -6,7 +6,6 @@ namespace App\Console\Commands;
 
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryLifestyle;
-use App\Domains\Injuries\Models\InjuryPhysicalAssessment;
 use App\Domains\Injuries\Models\InjuryPsychological;
 use App\Domains\Patients\Models\MedicalHistory;
 use App\Domains\Patients\Models\MedicationHistory;
@@ -46,14 +45,6 @@ class EncryptExistingPatientData extends Command
         $this->encryptModel(SurgicalHistory::class, ['surgery_name', 'hospital', 'surgeon', 'notes']);
         $this->encryptModel(PreviousRehabilation::class, ['condition', 'clinic', 'notes']);
         $this->encryptModel(Injury::class, ['diagnose', 'notes', 'cause']);
-        $this->encryptModel(InjuryPhysicalAssessment::class, [
-            'inspection',
-            'palpation',
-            'functional_limitations',
-            'medications_for_problem',
-            'sensory_motor_reflexes',
-            'ergo_gait',
-        ]);
         $this->encryptModel(InjuryPsychological::class, ['notes', 'mental_barriers']);
         $this->encryptModel(InjuryLifestyle::class, ['notes']);
         $this->encryptModel(WorkoutSession::class, ['progression_evaluation', 'notes']);

@@ -85,7 +85,7 @@
       </td>
 
       <td style="padding:14px 12px; font-size:13px; color:#374151;">
-        @if($case->physicalAssessments->first()?->isFilled())
+        @if(\App\Domains\Templates\Support\PhysicalExamSystemTemplates::isCompleted($case->formEntries))
           Done
         @else
           Pending

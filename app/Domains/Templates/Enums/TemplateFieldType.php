@@ -15,6 +15,7 @@ enum TemplateFieldType: string
     case Multiselect = 'multiselect';
     case Scale = 'scale';
     case Section = 'section';
+    case Grid = 'grid';
 
     public function label(): string
     {
@@ -28,6 +29,7 @@ enum TemplateFieldType: string
             self::Multiselect => 'Multi-select',
             self::Scale => 'Scale',
             self::Section => 'Section header',
+            self::Grid => 'Grid',
         };
     }
 
@@ -46,12 +48,32 @@ enum TemplateFieldType: string
         return $this === self::Scale;
     }
 
+    public function bearsGridConfig(): bool
+    {
+        return $this === self::Grid;
+    }
+
     /**
      * @return list<string>
      */
     public static function values(): array
     {
         return array_column(self::cases(), 'value');
+    }
+
+    /**
+     * Field types selectable through the generic template builder UI (admin
+     * create + physio builder). Grid is code/seed-defined only and must
+     * never appear here.
+     *
+     * @return list<self>
+     */
+    public static function creatable(): array
+    {
+        return array_values(array_filter(
+            self::cases(),
+            static fn (self $case): bool => $case !== self::Grid,
+        ));
     }
 
     /**

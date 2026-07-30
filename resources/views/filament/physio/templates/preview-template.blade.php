@@ -39,6 +39,7 @@
                             $fieldType = TemplateFieldType::tryFrom((string) ($field->type ?? ''));
                             $options = $fieldType?->bearsOptions() ? $this->previewOptionsForField($field) : [];
                             $scaleConfig = $fieldType?->bearsScaleConfig() ? ($this->previewScaleForField($field) ?? ['min' => 0, 'max' => 10, 'step' => 1]) : null;
+                            $gridConfig = $fieldType?->bearsGridConfig() ? $this->previewGridForField($field) : null;
                         @endphp
 
                         @include('filament.physio.templates.partials.template-field-render', [
@@ -48,6 +49,7 @@
                             'wireKey' => 'preview-field-'.$index,
                             'options' => $options,
                             'scaleConfig' => $scaleConfig,
+                            'gridConfig' => $gridConfig,
                         ])
                     @endforeach
                 @endif

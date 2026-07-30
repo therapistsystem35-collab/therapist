@@ -130,7 +130,7 @@
                                                 wire:model.live="newTemplate_fields.{{ $index }}.type"
                                                 @disabled($this->fieldsAreLocked())
                                             >
-                                                @foreach (TemplateFieldType::cases() as $fieldType)
+                                                @foreach (TemplateFieldType::creatable() as $fieldType)
                                                     <option value="{{ $fieldType->value }}">{{ $fieldType->label() }}</option>
                                                 @endforeach
                                             </select>

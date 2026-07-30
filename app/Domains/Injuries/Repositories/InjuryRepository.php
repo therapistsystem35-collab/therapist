@@ -31,7 +31,7 @@ class InjuryRepository implements IInjuryRepository
     public function listForPatient(int $patientUserId, int $therapistUserId): Collection
     {
         return Injury::query()
-            ->with('physicalAssessments')
+            ->with('formEntries.template')
             ->where('user_id', $patientUserId)
             ->where('therapist_id', $therapistUserId)
             ->orderByDesc('id')
@@ -44,7 +44,6 @@ class InjuryRepository implements IInjuryRepository
             ->with([
                 'workoutSessions.therapist',
                 'documents.uploader',
-                'physicalAssessments',
                 'lifestyles',
                 'psychologicalRecords',
             ])
@@ -63,7 +62,6 @@ class InjuryRepository implements IInjuryRepository
         return $injury->fresh([
             'workoutSessions.therapist',
             'documents.uploader',
-            'physicalAssessments',
             'lifestyles',
             'psychologicalRecords',
         ]);
@@ -79,7 +77,6 @@ class InjuryRepository implements IInjuryRepository
         return $injury->fresh([
             'workoutSessions.therapist',
             'documents.uploader',
-            'physicalAssessments',
             'lifestyles',
             'psychologicalRecords',
         ]);

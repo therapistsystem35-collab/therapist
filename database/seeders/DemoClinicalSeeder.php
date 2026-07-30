@@ -10,7 +10,6 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryLifestyle;
-use App\Domains\Injuries\Models\InjuryPhysicalAssessment;
 use App\Domains\Injuries\Models\InjuryPsychological;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Models\MedicalHistory;
@@ -76,7 +75,6 @@ class DemoClinicalSeeder extends Seeder
             ->first();
 
         $this->seedClinicalHistory($patientUser);
-        $this->seedPhysicalAssessments($activeInjury, $closedInjury);
         $this->seedLifestyleAndPsychological($activeInjury);
         $exerciseIds = $this->resolveExerciseIds($therapistUser);
         $sessionIds = $this->seedSessions($activeInjury, $closedInjury, (int) $therapistUser->id, $exerciseIds);
@@ -129,77 +127,6 @@ class DemoClinicalSeeder extends Seeder
                 'duration' => '6 weeks',
                 'clinic' => 'City Rehab Center',
                 'notes' => 'Full recovery achieved.',
-            ]);
-        }
-    }
-
-    private function seedPhysicalAssessments(?Injury $activeInjury, ?Injury $closedInjury): void
-    {
-        if ($activeInjury !== null && ! InjuryPhysicalAssessment::query()->where('injury_id', $activeInjury->id)->exists()) {
-            // Initial + mid-course reassessment on the active back case.
-            InjuryPhysicalAssessment::query()->create([
-                'injury_id' => $activeInjury->id,
-                'pain_level' => 7,
-                'inspection' => 'Antalgic posture with reduced lumbar lordosis.',
-                'palpation' => 'Tenderness over L4-L5 paraspinals.',
-                'rom_data' => [
-                    'flexion' => '45°',
-                    'extension' => '10°',
-                    'lateral_flexion' => '15° each side',
-                ],
-                'strength_data' => [
-                    'core' => '3/5',
-                    'glutes' => '3/5',
-                ],
-                'medications_for_problem' => 'Ibuprofen PRN',
-                'functional_limitations' => 'Difficulty sitting > 20 minutes.',
-                'sensory_motor_reflexes' => 'DTRs intact bilaterally.',
-                'ergo_gait' => 'Antalgic gait pattern.',
-                'created_at' => Carbon::parse('2026-05-14'),
-                'updated_at' => Carbon::parse('2026-05-14'),
-            ]);
-
-            InjuryPhysicalAssessment::query()->create([
-                'injury_id' => $activeInjury->id,
-                'pain_level' => 4,
-                'inspection' => 'Improved posture; lordosis approaching normal.',
-                'palpation' => 'Mild residual tenderness L4-L5.',
-                'rom_data' => [
-                    'flexion' => '70°',
-                    'extension' => '20°',
-                    'lateral_flexion' => '25° each side',
-                ],
-                'strength_data' => [
-                    'core' => '4/5',
-                    'glutes' => '4/5',
-                ],
-                'medications_for_problem' => 'Ibuprofen PRN (reduced use)',
-                'functional_limitations' => 'Can sit 45+ minutes with breaks.',
-                'sensory_motor_reflexes' => 'DTRs intact bilaterally.',
-                'ergo_gait' => 'Near-normal gait pattern.',
-                'created_at' => Carbon::parse('2026-07-08'),
-                'updated_at' => Carbon::parse('2026-07-08'),
-            ]);
-        }
-
-        if ($closedInjury !== null && ! InjuryPhysicalAssessment::query()->where('injury_id', $closedInjury->id)->exists()) {
-            InjuryPhysicalAssessment::query()->create([
-                'injury_id' => $closedInjury->id,
-                'pain_level' => 2,
-                'inspection' => 'No visible deformity; full scapular rhythm restored.',
-                'palpation' => 'Non-tender rotator cuff insertion.',
-                'rom_data' => [
-                    'flexion' => '170°',
-                    'abduction' => '165°',
-                    'external_rotation' => '80°',
-                ],
-                'strength_data' => [
-                    'supraspinatus' => '5/5',
-                    'infraspinatus' => '4/5',
-                ],
-                'functional_limitations' => 'Occasional fatigue with overhead sport.',
-                'created_at' => Carbon::parse('2026-03-20'),
-                'updated_at' => Carbon::parse('2026-03-20'),
             ]);
         }
     }
@@ -661,20 +588,6 @@ class DemoClinicalSeeder extends Seeder
                     'notes' => 'Seeded for physio panel testing.',
                     'created_at' => $opened,
                     'updated_at' => $opened,
-                ]);
-            }
-
-            if (! InjuryPhysicalAssessment::query()->where('injury_id', $injury->id)->exists()) {
-                InjuryPhysicalAssessment::query()->create([
-                    'injury_id' => $injury->id,
-                    'pain_level' => 5,
-                    'inspection' => 'Mild compensatory patterns.',
-                    'palpation' => 'Localized tenderness.',
-                    'rom_data' => ['flexion' => 'restricted'],
-                    'strength_data' => ['affected' => '4/5'],
-                    'functional_limitations' => 'Activity-related discomfort.',
-                    'created_at' => Carbon::parse($spec['case_open'])->addDay(),
-                    'updated_at' => Carbon::parse($spec['case_open'])->addDay(),
                 ]);
             }
 

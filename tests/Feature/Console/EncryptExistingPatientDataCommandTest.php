@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Console\Commands\EncryptExistingPatientData;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryLifestyle;
-use App\Domains\Injuries\Models\InjuryPhysicalAssessment;
 use App\Domains\Injuries\Models\InjuryPsychological;
 use App\Domains\Patients\Models\MedicalHistory;
 use App\Domains\Patients\Models\MedicationHistory;
@@ -65,7 +64,6 @@ it('encrypts all command-covered models without double-encrypting on re-run', fu
     $surgical = SurgicalHistory::factory()->for($user)->create();
     $rehab = PreviousRehabilation::factory()->for($user)->create();
     $injury = Injury::factory()->create();
-    $physical = InjuryPhysicalAssessment::factory()->for($injury)->create();
     $psychological = InjuryPsychological::query()->create(['injury_id' => $injury->id]);
     $lifestyle = InjuryLifestyle::query()->create(['injury_id' => $injury->id]);
     $session = WorkoutSession::factory()->create();
@@ -109,8 +107,6 @@ it('encrypts all command-covered models without double-encrypting on re-run', fu
         ['table' => 'surgical_history', 'id' => (int) $surgical->id, 'field' => 'surgery_name', 'plaintext' => 'ACL reconstruction', 'model' => SurgicalHistory::class, 'modelId' => (int) $surgical->id],
         ['table' => 'previous_rehabilation', 'id' => (int) $rehab->id, 'field' => 'condition', 'plaintext' => 'Frozen shoulder', 'model' => PreviousRehabilation::class, 'modelId' => (int) $rehab->id],
         ['table' => 'injuries', 'id' => (int) $injury->id, 'field' => 'diagnose', 'plaintext' => 'Meniscus tear', 'model' => Injury::class, 'modelId' => (int) $injury->id],
-        ['table' => 'injury_physical_assessments', 'id' => (int) $physical->id, 'field' => 'inspection', 'plaintext' => 'Visible swelling over lateral malleolus', 'model' => InjuryPhysicalAssessment::class, 'modelId' => (int) $physical->id],
-        ['table' => 'injury_physical_assessments', 'id' => (int) $physical->id, 'field' => 'ergo_gait', 'plaintext' => 'Antalgic gait pattern', 'model' => InjuryPhysicalAssessment::class, 'modelId' => (int) $physical->id],
         ['table' => 'injury_psychological', 'id' => (int) $psychological->id, 'field' => 'notes', 'plaintext' => 'Anxious about return to sport', 'model' => InjuryPsychological::class, 'modelId' => (int) $psychological->id],
         ['table' => 'injury_lifestyles', 'id' => (int) $lifestyle->id, 'field' => 'notes', 'plaintext' => 'Desk job, limited daily walking', 'model' => InjuryLifestyle::class, 'modelId' => (int) $lifestyle->id],
         ['table' => 'workout_sessions', 'id' => (int) $session->id, 'field' => 'notes', 'plaintext' => 'Completed all prescribed exercises', 'model' => WorkoutSession::class, 'modelId' => (int) $session->id],

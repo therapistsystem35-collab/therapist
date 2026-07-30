@@ -49,7 +49,8 @@ class ExportPatientRecordAction
                 $query->orderBy('session_date')->orderBy('id');
             },
             'injuries.workoutSessions.sessionExercises.exercise',
-            'injuries.physicalAssessments',
+            'injuries.formEntries.template',
+            'injuries.formEntries.answers.templateField',
             'injuries.lifestyles',
             'injuries.psychologicalRecords',
             'injuries.documents',

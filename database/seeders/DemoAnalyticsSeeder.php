@@ -9,7 +9,6 @@ use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Injuries\Models\InjuryPhysicalAssessment;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Users\Enums\UserRole;
@@ -167,26 +166,6 @@ class DemoAnalyticsSeeder extends Seeder
                 ]);
                 $injuryIds[] = (int) $injury->id;
                 $casesCreated++;
-
-                if ($c === 0 || $i % 2 === 0) {
-                    InjuryPhysicalAssessment::query()->create([
-                        'injury_id' => $injury->id,
-                        'pain_level' => 3 + (($i + $c) % 6),
-                        'inspection' => 'Mild swelling; posture compensation noted.',
-                        'palpation' => 'Localized tenderness over affected area.',
-                        'rom_data' => [
-                            'flexion' => (40 + ($i * 3) % 40).'°',
-                            'extension' => (10 + ($i % 15)).'°',
-                        ],
-                        'strength_data' => [
-                            'affected' => (3 + ($i % 2)).'/5',
-                            'contralateral' => '5/5',
-                        ],
-                        'functional_limitations' => 'Limited ADLs during flare-ups.',
-                        'created_at' => $caseOpen->copy()->addDays(1),
-                        'updated_at' => $caseOpen->copy()->addDays(1),
-                    ]);
-                }
 
                 $sessionCap = $status === 'closed' ? 5 : 4;
                 $sessionDate = $caseOpen->copy()->addDays(2);
