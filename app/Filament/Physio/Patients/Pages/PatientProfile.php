@@ -11,11 +11,6 @@ use App\Domains\Appointments\Actions\CreateAppointmentAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
-use App\Domains\Injuries\Actions\CreateCaseAction;
-use App\Domains\Injuries\DTO\CreateCaseData;
-use App\Domains\Injuries\Interface\Services\IInjuryService;
-use App\Domains\Injuries\Models\Injury;
-use App\Domains\Injuries\Requests\StoreCaseRequest;
 use App\Domains\Patients\Actions\Medication\CreateMedicationAction;
 use App\Domains\Patients\Actions\Medication\DeleteMedicationAction;
 use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
@@ -53,6 +48,7 @@ use App\Filament\Concerns\ManagesPatientPortalActivation;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use App\Filament\Physio\Pages\PatientsList;
+use App\Filament\Physio\Patients\Concerns\ManagesPatientCasesList;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -66,6 +62,7 @@ class PatientProfile extends Page
     use AuthorizesPhysioPatientAccess;
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
+    use ManagesPatientCasesList;
     use ManagesPatientPortalActivation;
     use NotifiesWithFilament;
 
@@ -169,20 +166,6 @@ class PatientProfile extends Page
      * Bound to the Patient Info edit-mode email input (display only).
      */
     public string $profileForm_email = '';
-
-    /**
-     * @var array<string, string|null>
-     */
-    public array $caseForm = [
-        'title' => '',
-        'body_area' => '',
-        'injury_type' => '',
-        'severity' => '',
-        'cause' => '',
-        'injury_date' => '',
-        'diagnose' => '',
-        'notes' => '',
-    ];
 
     public bool $editingReferral = false;
 
@@ -572,29 +555,6 @@ class PatientProfile extends Page
         return app(IMedicationService::class)->listForPatient((int) $patient->user_id);
     }
 
-    public function getCasesProperty(): Collection
-    {
-        $patient = $this->patient;
-
-        if ($patient === null) {
-            return new Collection;
-        }
-
-        $cases = app(IInjuryService::class)->listForPatient((int) $patient->user_id, (int) auth()->id());
-
-        return $cases
-            ->sort(function (Injury $a, Injury $b): int {
-                $orderA = $a->status === 'active' ? 0 : 1;
-                $orderB = $b->status === 'active' ? 0 : 1;
-                if ($orderA !== $orderB) {
-                    return $orderA <=> $orderB;
-                }
-
-                return ((int) $b->id) <=> ((int) $a->id);
-            })
-            ->values();
-    }
-
     public function deletePatient(string $confirmText = ''): void
     {
         if ($confirmText !== 'DELETE') {
@@ -721,44 +681,6 @@ class PatientProfile extends Page
     public function getBookingDurations(): array
     {
         return ['30' => '30 min', '45' => '45 min', '60' => '60 min', '90' => '90 min'];
-    }
-
-    public function resetCreateCaseForm(): void
-    {
-        $this->resetCaseForm();
-        $this->resetErrorBag(array_keys(StoreCaseRequest::rules()));
-    }
-
-    public function createCase(): void
-    {
-        $patient = $this->patient;
-        if ($patient === null) {
-            abort(404);
-        }
-
-        $this->authorize('update', $patient);
-        $this->validate(StoreCaseRequest::rules());
-
-        app(CreateCaseAction::class)->execute(new CreateCaseData(
-            patientUserId: (int) $patient->user_id,
-            therapistUserId: (int) auth()->id(),
-            title: trim((string) $this->caseForm['title']),
-            diagnose: $this->emptyToNullString($this->caseForm['diagnose'] ?? null),
-            injuryType: $this->emptyToNullString($this->caseForm['injury_type'] ?? null),
-            bodyArea: $this->emptyToNullString($this->caseForm['body_area'] ?? null),
-            severity: $this->emptyToNullString($this->caseForm['severity'] ?? null),
-            cause: $this->emptyToNullString($this->caseForm['cause'] ?? null),
-            injuryDate: $this->emptyToNullString($this->caseForm['injury_date'] ?? null),
-            notes: $this->emptyToNullString($this->caseForm['notes'] ?? null),
-        ));
-
-        $this->resetCreateCaseForm();
-        $this->dispatch('close-create-case-modal');
-
-        Notification::make()
-            ->title('Case created')
-            ->success()
-            ->send();
     }
 
     public function openPatientInfoSection(): void
@@ -1752,19 +1674,5 @@ class PatientProfile extends Page
         $trimmed = trim((string) $value);
 
         return $trimmed === '' ? null : $trimmed;
-    }
-
-    private function resetCaseForm(): void
-    {
-        $this->caseForm = [
-            'title' => '',
-            'body_area' => '',
-            'injury_type' => '',
-            'severity' => '',
-            'cause' => '',
-            'injury_date' => '',
-            'diagnose' => '',
-            'notes' => '',
-        ];
     }
 }

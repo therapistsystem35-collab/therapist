@@ -8,7 +8,7 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
-use App\Filament\Physio\Patients\Pages\PatientCases;
+use App\Filament\Physio\Patients\Pages\PatientProfile;
 use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
 use Livewire\Livewire;
 
@@ -135,7 +135,7 @@ describe('Closed case read-only — session detail', function (): void {
 });
 
 describe('Closed case read-only — cases list', function (): void {
-    it('blocks editing a closed case from the list page', function (): void {
+    it('blocks editing a closed case from the patient profile list', function (): void {
         ['user' => $user, 'patient' => $patient, 'case' => $case] = closedCaseFixture();
 
         $this->actingAs($user);
@@ -143,7 +143,7 @@ describe('Closed case read-only — cases list', function (): void {
         Livewire::withQueryParams([
             'patient_id' => EncryptedId::encode((int) $patient->id),
         ])
-            ->test(PatientCases::class)
+            ->test(PatientProfile::class)
             ->call('openEditCase', (int) $case->id)
             ->assertSet('editingCaseId', null)
             ->assertNotified();

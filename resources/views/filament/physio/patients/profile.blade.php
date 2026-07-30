@@ -28,6 +28,8 @@
         x-data="{
             createCaseModalOpen: false,
             createCaseSubmitting: false,
+            editCaseModalOpen: false,
+            editCaseSubmitting: false,
             deletePatientModalOpen: false,
             guardianHandoffModalOpen: @entangle('showGuardianHandoffConfirmModal'),
             guardianHandoffSubmitting: false,
@@ -38,6 +40,7 @@
             bookingModalOpen: false,
             bookingSubmitting: false,
             activeTab: 'overview',
+            infoOpen: true,
             goToTab(tab, sectionId = null) {
                 this.activeTab = tab;
                 if (sectionId) {
@@ -45,6 +48,11 @@
                         document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     });
                 }
+            },
+            scrollToCases() {
+                this.$nextTick(() => {
+                    document.getElementById('section-cases')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
             },
             openBookingModal() {
                 if (this.bookingSubmitting) return;
@@ -97,9 +105,11 @@
             },
         }"
         x-on:close-create-case-modal.window="createCaseModalOpen = false; createCaseSubmitting = false"
+        x-on:close-edit-case-modal.window="editCaseModalOpen = false; editCaseSubmitting = false"
         x-on:close-export-modal.window="exportModalOpen = false"
         x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false"
-        x-effect="document.body.style.overflow = (createCaseModalOpen || deletePatientModalOpen || guardianHandoffModalOpen || unlinkBlockedModalOpen || exportModalOpen || bookingModalOpen) ? 'hidden' : ''"
+        x-init="if (window.location.hash === '#section-cases') { scrollToCases(); }"
+        x-effect="document.body.style.overflow = (createCaseModalOpen || editCaseModalOpen || deletePatientModalOpen || guardianHandoffModalOpen || unlinkBlockedModalOpen || exportModalOpen || bookingModalOpen) ? 'hidden' : ''"
     >
         @if ($patient)
             @php
@@ -144,7 +154,6 @@
                 $rehabilitationUrl = \App\Filament\Physio\Patients\Pages\PatientRehabilitation::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $patientFilesUrl = \App\Filament\Physio\Patients\Pages\PatientFiles::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $appointmentsUrl = \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio');
-                $casesUrl = \Filament\Facades\Filament::getUrl().'/patients/cases?patient_id='.rawurlencode($this->encryptedPatientId);
                 $activeCasesCount = $cases->where('status', 'active')->count();
                 $totalCasesCount  = $cases->count();
                 $nextApptTime = $nextAppointment?->time ? \Illuminate\Support\Carbon::parse($nextAppointment->time)->format('g:i A') : null;
@@ -161,9 +170,6 @@
                 <div class="pp-header-actions">
                     <button type="button" class="pp-btn-secondary" x-on:click="openBookingModal()">
                         <x-physio.icon name="calendar-event" class="pp-icon pp-icon--sm" aria-hidden="true" /> Schedule
-                    </button>
-                    <button type="button" class="pp-btn-primary" x-on:click="createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()">
-                        <x-physio.icon name="plus" class="pp-icon pp-icon--sm" aria-hidden="true" /> New case
                     </button>
                     {{-- ⋯ overflow menu --}}
                     <div class="pp-overflow-menu" x-data="{ open: false }" x-on:keydown.escape.window="open = false">
@@ -202,116 +208,191 @@
                 </div>
             </div>
 
-            {{-- patient information --}}
-            <section class="pp-card pp-patient-info-card" aria-labelledby="pp-patient-info-heading">
-                <div class="pp-card-head pp-patient-info-card__head">
-                    <div>
-                        <h2 id="pp-patient-info-heading" class="pp-section-label">Patient information</h2>
-                        <p class="pp-section-sub">Key demographics and contact details</p>
+            {{-- patient information — collapsible summary --}}
+            <section
+                class="pp-card pp-patient-info-card"
+                aria-labelledby="pp-patient-info-heading"
+            >
+                <div class="pp-info-header">
+                    <button
+                        type="button"
+                        class="pp-info-toggle"
+                        x-on:click="infoOpen = !infoOpen"
+                        :aria-expanded="infoOpen.toString()"
+                        aria-controls="pp-patient-info-body"
+                    >
+                        <div class="pp-info-toggle__titles">
+                            <h2 id="pp-patient-info-heading" class="pp-section-label">Patient information</h2>
+                            <p class="pp-section-sub" x-text="infoOpen ? 'Demographics, contact, and care snapshot' : 'Tap to expand details'"></p>
+                        </div>
+                        <div class="pp-info-toggle__meta">
+                            @if ($patient->is_active)
+                                <span class="pp-badge-active">
+                                    <span class="pp-badge-active__dot" aria-hidden="true"></span>
+                                    Active
+                                </span>
+                            @else
+                                <span class="pp-badge-inactive">
+                                    <span class="pp-badge-inactive__dot" aria-hidden="true"></span>
+                                    Inactive
+                                </span>
+                            @endif
+                            <span class="pp-info-chevron pp-info-chevron--open" :class="{ 'pp-info-chevron--open': infoOpen }" aria-hidden="true">
+                                <x-physio.icon name="chevron-down" class="pp-icon pp-icon--sm" />
+                            </span>
+                        </div>
+                    </button>
+
+                    <div class="pp-info-peek">
+                        <span class="pp-info-chip">
+                            <span class="pp-info-chip__k">File</span>
+                            <span class="pp-info-chip__v">{{ $patient->file_no }}</span>
+                        </span>
+                        <span class="pp-info-chip">
+                            <span class="pp-info-chip__k">Profile</span>
+                            <span class="pp-info-chip__v">
+                                {{ collect([$ageYrs, $genderFull])->filter()->implode(' · ') ?: '—' }}
+                            </span>
+                        </span>
+                        <button
+                            type="button"
+                            class="pp-info-chip pp-info-chip--action"
+                            x-on:click="scrollToCases()"
+                        >
+                            <span class="pp-info-chip__k">Cases</span>
+                            <span class="pp-info-chip__v">
+                                @if ($totalCasesCount > 0)
+                                    {{ $activeCasesCount }} active
+                                    @if ($totalCasesCount !== $activeCasesCount)
+                                        <span class="pp-info-chip__muted">/ {{ $totalCasesCount }}</span>
+                                    @endif
+                                @else
+                                    None yet
+                                @endif
+                            </span>
+                        </button>
+                        @if ($nextAppointment)
+                            <span class="pp-info-chip">
+                                <span class="pp-info-chip__k">Next visit</span>
+                                <span class="pp-info-chip__v">
+                                    {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}
+                                </span>
+                            </span>
+                        @else
+                            <button type="button" class="pp-info-chip pp-info-chip--action" x-on:click="openBookingModal()">
+                                <span class="pp-info-chip__k">Next visit</span>
+                                <span class="pp-info-chip__v">Book now</span>
+                            </button>
+                        @endif
                     </div>
-                    @if ($patient->is_active)
-                        <span class="pp-badge-active">
-                            <span class="pp-badge-active__dot" aria-hidden="true"></span>
-                            Active
-                        </span>
-                    @else
-                        <span class="pp-badge-inactive">
-                            <span class="pp-badge-inactive__dot" aria-hidden="true"></span>
-                            Inactive
-                        </span>
-                    @endif
                 </div>
 
-                <div class="pp-patient-info-grid">
-                    <div>
-                        <p class="pp-field-label">File number</p>
-                        <p class="pp-field-value">{{ $patient->file_no }}</p>
-                    </div>
-                    <div>
-                        <p class="pp-field-label">Age</p>
-                        <p class="{{ $ageYrs ? 'pp-field-value' : 'pp-field-empty' }}">{{ $ageYrs ?? '—' }}</p>
-                    </div>
-                    <div>
-                        <p class="pp-field-label">Gender</p>
-                        <p class="{{ $genderFull ? 'pp-field-value' : 'pp-field-empty' }}">{{ $genderFull ?? '—' }}</p>
-                    </div>
-                    <div>
-                        <p class="pp-field-label">Date of birth</p>
-                        <p class="{{ $patient->user?->date_of_birth ? 'pp-field-value' : 'pp-field-empty' }}">
-                            @if ($patient->user?->date_of_birth)
-                                {{ $patient->user->date_of_birth->format('M d, Y') }}
-                            @else
-                                —
-                            @endif
-                        </p>
-                    </div>
-                    <div>
-                        <p class="pp-field-label">Phone</p>
-                        <p class="{{ $patient->phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->phone ?: '—' }}</p>
-                    </div>
-                    <div>
-                        <p class="pp-field-label">Email</p>
-                        <p class="{{ $patient->user?->email ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->user?->email ?: '—' }}</p>
-                    </div>
-                    <div>
-                        <p class="pp-field-label">Nationality</p>
-                        <p class="{{ ($natDisplay ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}">{{ ($natDisplay ?? '') !== '' ? $natDisplay : '—' }}</p>
-                    </div>
-                    <div>
-                        <p class="pp-field-label">Blood type</p>
-                        <p class="{{ ($portalContact['blood_type'] ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalContact['blood_type'] ?: '—' }}</p>
+                <div
+                    id="pp-patient-info-body"
+                    class="pp-info-collapse pp-info-collapse--open"
+                    :class="{ 'pp-info-collapse--open': infoOpen }"
+                    x-bind:inert="!infoOpen"
+                >
+                    <div class="pp-info-collapse__inner">
+                        <div class="pp-info-groups">
+                            <div class="pp-info-group">
+                                <p class="pp-info-group__title">Identity</p>
+                                <dl class="pp-info-dl">
+                                    <div class="pp-info-dl__row">
+                                        <dt>File number</dt>
+                                        <dd>{{ $patient->file_no }}</dd>
+                                    </div>
+                                    <div class="pp-info-dl__row">
+                                        <dt>Age</dt>
+                                        <dd class="{{ $ageYrs ? '' : 'is-empty' }}">{{ $ageYrs ?? '—' }}</dd>
+                                    </div>
+                                    <div class="pp-info-dl__row">
+                                        <dt>Gender</dt>
+                                        <dd class="{{ $genderFull ? '' : 'is-empty' }}">{{ $genderFull ?? '—' }}</dd>
+                                    </div>
+                                    <div class="pp-info-dl__row">
+                                        <dt>Date of birth</dt>
+                                        <dd class="{{ $patient->user?->date_of_birth ? '' : 'is-empty' }}">
+                                            {{ $patient->user?->date_of_birth?->format('M d, Y') ?? '—' }}
+                                        </dd>
+                                    </div>
+                                    <div class="pp-info-dl__row">
+                                        <dt>Nationality</dt>
+                                        <dd class="{{ ($natDisplay ?? '') !== '' ? '' : 'is-empty' }}">{{ ($natDisplay ?? '') !== '' ? $natDisplay : '—' }}</dd>
+                                    </div>
+                                    <div class="pp-info-dl__row">
+                                        <dt>Blood type</dt>
+                                        <dd class="{{ ($portalContact['blood_type'] ?? '') !== '' ? '' : 'is-empty' }}">{{ $portalContact['blood_type'] ?: '—' }}</dd>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            <div class="pp-info-group">
+                                <p class="pp-info-group__title">Contact</p>
+                                <dl class="pp-info-dl">
+                                    <div class="pp-info-dl__row">
+                                        <dt>Phone</dt>
+                                        <dd class="{{ $patient->phone ? '' : 'is-empty' }}">{{ $patient->phone ?: '—' }}</dd>
+                                    </div>
+                                    <div class="pp-info-dl__row">
+                                        <dt>Email</dt>
+                                        <dd class="{{ $patient->user?->email ? '' : 'is-empty' }}">{{ $patient->user?->email ?: '—' }}</dd>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            <div class="pp-info-group pp-info-group--care">
+                                <p class="pp-info-group__title">Care snapshot</p>
+                                <dl class="pp-info-dl">
+                                    <div class="pp-info-dl__row">
+                                        <dt>Last session</dt>
+                                        <dd>
+                                            @if ($lastSession)
+                                                <button type="button" class="pp-field-action" x-on:click="scrollToCases()">
+                                                    {{ $lastSession->session_date->format('M d, Y') }}
+                                                </button>
+                                            @else
+                                                <span class="is-empty">No sessions yet</span>
+                                            @endif
+                                        </dd>
+                                    </div>
+                                    <div class="pp-info-dl__row">
+                                        <dt>Next appointment</dt>
+                                        <dd>
+                                            @if ($nextAppointment)
+                                                {{ $nextAppointment->date->format('M d, Y') }}
+                                                @if ($nextApptTime)
+                                                    <span class="pp-field-meta">&nbsp;· {{ $nextApptTime }}</span>
+                                                @endif
+                                            @else
+                                                <span class="is-empty">Not scheduled</span>
+                                                <button type="button" class="pp-field-cta" x-on:click="openBookingModal()">
+                                                    <x-physio.icon name="calendar-plus" class="pp-icon pp-icon--xs" aria-hidden="true" /> Book now
+                                                </button>
+                                            @endif
+                                        </dd>
+                                    </div>
+                                    <div class="pp-info-dl__row">
+                                        <dt>Active cases</dt>
+                                        <dd>
+                                            @if ($totalCasesCount > 0)
+                                                <button type="button" class="pp-field-action" x-on:click="scrollToCases()">
+                                                    {{ $activeCasesCount }}
+                                                    @if ($totalCasesCount !== $activeCasesCount)
+                                                        <span class="pp-field-meta">&nbsp;/ {{ $totalCasesCount }} total</span>
+                                                    @endif
+                                                </button>
+                                            @else
+                                                <span class="is-empty">No cases yet</span>
+                                            @endif
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
-
-            {{-- stat strip --}}
-            <div class="pp-grid-3" style="margin-bottom:16px;">
-                {{-- Last session --}}
-                @if ($lastSession)
-                    <a href="{{ $casesUrl }}" class="pp-stat-tile pp-stat-tile--link" style="display:block;text-decoration:none;color:inherit;">
-                        <p class="pp-stat-label">Last session</p>
-                        <p class="pp-stat-value">{{ $lastSession->session_date->format('M d, Y') }}</p>
-                    </a>
-                @else
-                    <div class="pp-stat-tile">
-                        <p class="pp-stat-label">Last session</p>
-                        <p class="pp-stat-value" style="color:#d1d5db;">No sessions yet</p>
-                    </div>
-                @endif
-
-                {{-- Next appointment --}}
-                <div class="pp-stat-tile">
-                    <p class="pp-stat-label">Next appointment</p>
-                    @if ($nextAppointment)
-                        <p class="pp-stat-value">
-                            {{ $nextAppointment->date->format('M d, Y') }}
-                            @if ($nextApptTime)
-                                <span style="font-size:12px;font-weight:400;color:#6b7280;">&nbsp;· {{ $nextApptTime }}</span>
-                            @endif
-                        </p>
-                    @else
-                        <p class="pp-stat-value" style="color:#d1d5db;">Not scheduled</p>
-                        <button type="button" class="pp-stat-cta" x-on:click="openBookingModal()">
-                            <x-physio.icon name="calendar-plus" class="pp-icon pp-icon--xs" aria-hidden="true" /> Book now
-                        </button>
-                    @endif
-                </div>
-
-                {{-- Active cases --}}
-                <a href="{{ $casesUrl }}" class="pp-stat-tile pp-stat-tile--link" style="display:block;text-decoration:none;color:inherit;">
-                    <p class="pp-stat-label">Active cases</p>
-                    @if ($totalCasesCount > 0)
-                        <p class="pp-stat-value">
-                            {{ $activeCasesCount }}
-                            @if ($totalCasesCount !== $activeCasesCount)
-                                <span style="font-size:12px;font-weight:400;color:#6b7280;">&nbsp;/ {{ $totalCasesCount }} total</span>
-                            @endif
-                        </p>
-                    @else
-                        <p class="pp-stat-value" style="color:#d1d5db;">No cases yet</p>
-                    @endif
-                </a>
-            </div>
 
             {{-- Patient records (always visible, above tabs) --}}
             <div id="section-patient-records" class="pp-card pp-card--records">
@@ -323,19 +404,7 @@
                 </div>
 
                 @php
-                    $casesCount = $cases->count();
                     $recordFolders = [
-                        [
-                            'href' => $casesUrl,
-                            'variant' => 'cases',
-                            'icon' => 'note',
-                            'title' => 'Cases',
-                            'count' => $casesCount > 0
-                                ? $casesCount.' '.($casesCount === 1 ? 'case' : 'cases')
-                                : 'Not filled',
-                            'filled' => $casesCount > 0,
-                            'desc' => 'Injury & rehab episodes',
-                        ],
                         [
                             'href' => $medicalHistoryUrl,
                             'variant' => 'medical',
@@ -409,6 +478,22 @@
                             </span>
                         </a>
                     @endforeach
+                </div>
+            </div>
+
+            {{-- Cases (inlined from former patients/cases page) --}}
+            <div id="section-cases" class="pp-card" style="margin-bottom:16px;">
+                <div class="pp-card-head">
+                    <div>
+                        <p class="pp-section-label">Cases</p>
+                        <p class="pp-section-sub">Injury and rehabilitation episodes for this patient.</p>
+                    </div>
+                    <button type="button" class="pp-btn-primary" x-on:click="createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()">
+                        <x-physio.icon name="plus" class="pp-icon pp-icon--sm" aria-hidden="true" /> New case
+                    </button>
+                </div>
+                <div class="cl-card" style="border:none;box-shadow:none;padding:0;">
+                    @include('filament.physio.patients.partials.cases-list-section')
                 </div>
             </div>
 
@@ -1174,6 +1259,7 @@
         @endif
 
         @include('filament.physio.patients.partials.create-case-modal')
+        @include('filament.physio.patients.partials.edit-case-modal')
         @include('filament.physio.patients.partials.delete-patient-confirm-modal')
         @include('filament.physio.patients.partials.guardian-handoff-confirm-modal')
         @include('filament.physio.patients.partials.unlink-blocked-modal')

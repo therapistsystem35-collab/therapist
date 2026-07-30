@@ -9,6 +9,7 @@
         'calendar-week' => 'heroicon-o-calendar',
         'chevron-left' => 'heroicon-o-chevron-left',
         'chevron-right' => 'heroicon-o-chevron-right',
+        'chevron-down' => 'heroicon-o-chevron-down',
         'clock' => 'heroicon-o-clock',
         'plus' => 'heroicon-o-plus',
         'printer' => 'heroicon-o-printer',

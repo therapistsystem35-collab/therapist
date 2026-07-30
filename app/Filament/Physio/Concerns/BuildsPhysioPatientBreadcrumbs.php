@@ -8,7 +8,6 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
-use App\Filament\Physio\Patients\Pages\PatientCases;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 
 trait BuildsPhysioPatientBreadcrumbs
@@ -42,7 +41,7 @@ trait BuildsPhysioPatientBreadcrumbs
     {
         return [
             'label' => 'Cases',
-            'url' => PatientCases::getUrl(['patient_id' => $encryptedPatientId], panel: 'physio'),
+            'url' => PatientProfile::getUrl(['patient_id' => $encryptedPatientId], panel: 'physio').'#section-cases',
         ];
     }
 
