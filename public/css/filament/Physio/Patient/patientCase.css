@@ -279,9 +279,17 @@
     cursor: pointer;
     transition: background-color 0.15s ease;
 }
+.cl-table__row--clickable td:first-child {
+    box-shadow: inset 3px 0 0 transparent;
+    transition: box-shadow 0.15s ease, background-color 0.15s ease;
+}
 .cl-table__row--clickable:hover td,
 .cl-table__row--clickable:focus-visible td {
     background: #f3f8fc;
+}
+.cl-table__row--clickable:hover td:first-child,
+.cl-table__row--clickable:focus-visible td:first-child {
+    box-shadow: inset 3px 0 0 #207fbf;
 }
 .cl-table__row--clickable:focus-visible {
     outline: 2px solid #207fbf;
@@ -296,11 +304,13 @@
 }
 .cl-case-card--clickable {
     cursor: pointer;
-    transition: background-color 0.15s ease;
+    border-left: 3px solid transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .cl-case-card--clickable:hover,
 .cl-case-card--clickable:focus-visible {
     background: #f3f8fc;
+    border-left-color: #207fbf;
 }
 .cl-case-card--clickable:focus-visible {
     outline: 2px solid #207fbf;

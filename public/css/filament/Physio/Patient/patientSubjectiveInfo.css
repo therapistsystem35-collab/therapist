@@ -13,3 +13,46 @@
 .si-page .pp-patient-info-card {
     margin-bottom: 16px;
 }
+
+.si-tab-empty {
+    margin-top: 8px;
+}
+
+.si-tab-empty__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3.5rem 1.5rem;
+    border: 1px dashed #e5e7eb;
+    border-radius: 0.875rem;
+    background: #ffffff;
+}
+
+.si-tab-empty__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 0.875rem;
+    background: #f3f4f6;
+    color: #9ca3af;
+    margin-bottom: 1rem;
+}
+
+.si-tab-empty__title {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #111827;
+}
+
+.si-tab-empty__sub {
+    margin: 0.35rem 0 0;
+    max-width: 22rem;
+    font-size: 0.8125rem;
+    color: #6b7280;
+    line-height: 1.45;
+}

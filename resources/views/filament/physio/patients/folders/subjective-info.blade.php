@@ -51,11 +51,20 @@
 @endphp
 <div class="si-page patients-page page-container pp-page p-4! md:px-8! md:py-6!"
      x-data="{
-         activeTab: 'overview',
+         activeTab: null,
          infoOpen: true,
          guardianHandoffModalOpen: @entangle('showGuardianHandoffConfirmModal'),
          guardianHandoffSubmitting: false,
-         goToTab(tab) { this.activeTab = tab; },
+         goToTab(tab, sectionId = null) {
+             if (sectionId != null) {
+                 this.activeTab = tab;
+                 this.$nextTick(() => {
+                     document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                 });
+                 return;
+             }
+             this.activeTab = this.activeTab === tab ? null : tab;
+         },
          confirmGuardianHandoffSave() {
              if (this.guardianHandoffSubmitting) return;
              this.guardianHandoffSubmitting = true;
@@ -91,6 +100,16 @@
                 <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'clinical' }" :aria-selected="activeTab === 'clinical'" x-on:click="goToTab('clinical')">Clinical Intake</button>
                 <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'insurance' }" :aria-selected="activeTab === 'insurance'" x-on:click="goToTab('insurance')">Insurance &amp; Referral</button>
             </nav>
+
+            <div x-show="activeTab === null" x-cloak class="pp-tab-panel si-tab-empty">
+                <div class="si-tab-empty__inner">
+                    <div class="si-tab-empty__icon" aria-hidden="true">
+                        <x-physio.icon name="file-text" class="pp-icon pp-icon--empty" />
+                    </div>
+                    <p class="si-tab-empty__title">Select a section</p>
+                    <p class="si-tab-empty__sub">Choose Overview, Clinical Intake, or Insurance &amp; Referral above to view and edit details.</p>
+                </div>
+            </div>
 
             {{-- ═══ OVERVIEW TAB ═══ --}}
             <div x-show="activeTab === 'overview'" x-cloak class="pp-tab-panel">
