@@ -54,18 +54,21 @@ describe('physio patients split filters — repository', function (): void {
             ->and($allIds)->toHaveCount(4);
     });
 
-    it('filters by account status active/disabled/all independently', function (): void {
+    it('filters by portal status active/not activated/all independently', function (): void {
         $therapist = TherapistProfile::factory()->create();
 
-        $activeUser = User::factory()->patient()->create(['is_active' => true]);
+        $activeUser = User::factory()->patient()->create([
+            'is_active' => true,
+            'account_claimed_at' => now(),
+        ]);
         $activePatient = Patient::factory()->create([
             'user_id' => $activeUser->id,
             'therapist_id' => $therapist->user_id,
         ]);
 
-        $disabledUser = User::factory()->patient()->create(['is_active' => false]);
-        Patient::factory()->create([
-            'user_id' => $disabledUser->id,
+        $notActivatedUser = User::factory()->patient()->create(['is_active' => false]);
+        $notActivatedPatient = Patient::factory()->create([
+            'user_id' => $notActivatedUser->id,
             'therapist_id' => $therapist->user_id,
         ]);
 
@@ -76,30 +79,36 @@ describe('physio patients split filters — repository', function (): void {
             new PhysioPatientListFilterData(accountStatusFilter: 'active'),
         )->getCollection()->pluck('id')->all();
 
-        $disabledIds = $repo->listForTherapist(
+        $notActivatedIds = $repo->listForTherapist(
             (int) $therapist->user_id,
-            new PhysioPatientListFilterData(accountStatusFilter: 'disabled'),
+            new PhysioPatientListFilterData(accountStatusFilter: 'not_activated'),
         )->getCollection()->pluck('id')->all();
 
         expect($activeIds)->toContain($activePatient->id)
             ->and($activeIds)->toHaveCount(1)
-            ->and($disabledIds)->toHaveCount(1)
-            ->and($disabledIds)->not->toContain($activePatient->id);
+            ->and($notActivatedIds)->toBe([$notActivatedPatient->id])
+            ->and($notActivatedIds)->not->toContain($activePatient->id);
     });
 
-    it('ANDs case status and account status together', function (): void {
+    it('ANDs case status and portal status together', function (): void {
         $therapist = TherapistProfile::factory()->create();
 
         $openActive = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $openActive->user->update(['is_active' => true]);
+        $openActive->user->update([
+            'is_active' => true,
+            'account_claimed_at' => now(),
+        ]);
         Injury::factory()->forPatient($openActive)->create(['status' => 'active']);
 
-        $openDisabled = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $openDisabled->user->update(['is_active' => false]);
-        Injury::factory()->forPatient($openDisabled)->create(['status' => 'active']);
+        $openNotActivated = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
+        $openNotActivated->user->update(['is_active' => false]);
+        Injury::factory()->forPatient($openNotActivated)->create(['status' => 'active']);
 
         $closedActive = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $closedActive->user->update(['is_active' => true]);
+        $closedActive->user->update([
+            'is_active' => true,
+            'account_claimed_at' => now(),
+        ]);
 
         $ids = app(IPatientRepository::class)
             ->listForTherapist(
@@ -114,7 +123,7 @@ describe('physio patients split filters — repository', function (): void {
             ->all();
 
         expect($ids)->toContain($openActive->id)
-            ->and($ids)->not->toContain($openDisabled->id)
+            ->and($ids)->not->toContain($openNotActivated->id)
             ->and($ids)->not->toContain($closedActive->id);
     });
 
@@ -174,20 +183,34 @@ describe('physio patients split filters — repository', function (): void {
 });
 
 describe('physio patients split filters — Livewire page', function (): void {
-    it('applies case and account filters via applyFilters with DOM overrides', function (): void {
+    it('applies case and portal filters via applyFilters with DOM overrides', function (): void {
         $user = User::factory()->therapist()->create();
         $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
         $openActive = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $openActive->user->update(['first_name' => 'Open', 'last_name' => 'Active', 'is_active' => true]);
+        $openActive->user->update([
+            'first_name' => 'Open',
+            'last_name' => 'Active',
+            'is_active' => true,
+            'account_claimed_at' => now(),
+        ]);
         Injury::factory()->forPatient($openActive)->create(['status' => 'active']);
 
-        $openDisabled = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $openDisabled->user->update(['first_name' => 'Open', 'last_name' => 'Disabled', 'is_active' => false]);
-        Injury::factory()->forPatient($openDisabled)->create(['status' => 'active']);
+        $openNotActivated = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
+        $openNotActivated->user->update([
+            'first_name' => 'Open',
+            'last_name' => 'NotActivated',
+            'is_active' => false,
+        ]);
+        Injury::factory()->forPatient($openNotActivated)->create(['status' => 'active']);
 
         $closedActive = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $closedActive->user->update(['first_name' => 'Closed', 'last_name' => 'Active', 'is_active' => true]);
+        $closedActive->user->update([
+            'first_name' => 'Closed',
+            'last_name' => 'Active',
+            'is_active' => true,
+            'account_claimed_at' => now(),
+        ]);
 
         $this->actingAs($user);
 
@@ -196,7 +219,7 @@ describe('physio patients split filters — Livewire page', function (): void {
 
         expect($caseOnly->get('totalCount'))->toBe(2)
             ->and(collect($caseOnly->get('patients')->items())->pluck('id')->all())
-            ->toContain($openActive->id, $openDisabled->id);
+            ->toContain($openActive->id, $openNotActivated->id);
 
         $combined = Livewire::test(PatientsList::class)
             ->call('applyFilters', null, 'open', 'active');
@@ -233,10 +256,10 @@ describe('physio patients split filters — Livewire page', function (): void {
         $this->actingAs($user);
 
         $component = Livewire::test(PatientsList::class)
-            ->call('applyFilters', 'Filtered', 'closed', 'disabled')
+            ->call('applyFilters', 'Filtered', 'closed', 'not_activated')
             ->assertSet('search', 'Filtered')
             ->assertSet('caseStatusFilter', 'closed')
-            ->assertSet('accountStatusFilter', 'disabled');
+            ->assertSet('accountStatusFilter', 'not_activated');
 
         $encoded = $component->get('patients')->nextCursor()?->encode();
         if ($encoded !== null) {
@@ -256,7 +279,12 @@ describe('physio patients split filters — Livewire page', function (): void {
         $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
         $match = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $match->user->update(['first_name' => 'UrlRound', 'last_name' => 'Trip', 'is_active' => true]);
+        $match->user->update([
+            'first_name' => 'UrlRound',
+            'last_name' => 'Trip',
+            'is_active' => true,
+            'account_claimed_at' => now(),
+        ]);
         Injury::factory()->forPatient($match)->create(['status' => 'active']);
 
         Patient::factory()->create(['therapist_id' => $therapist->user_id]);
@@ -293,29 +321,32 @@ describe('physio patients split filters — Livewire page', function (): void {
             ->assertSet('currentPage', 1);
     });
 
-    it('applies account status from DOM overrides when server drafts are stale', function (): void {
+    it('applies portal status from DOM overrides when server drafts are stale', function (): void {
         $user = User::factory()->therapist()->create();
         $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
         $activePatient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $activePatient->user->update(['is_active' => true]);
+        $activePatient->user->update([
+            'is_active' => true,
+            'account_claimed_at' => now(),
+        ]);
         Injury::factory()->forPatient($activePatient)->create(['status' => 'active']);
 
-        $disabledPatient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
-        $disabledPatient->user->update(['is_active' => false]);
-        Injury::factory()->forPatient($disabledPatient)->create(['status' => 'active']);
+        $notActivatedPatient = Patient::factory()->create(['therapist_id' => $therapist->user_id]);
+        $notActivatedPatient->user->update(['is_active' => false]);
+        Injury::factory()->forPatient($notActivatedPatient)->create(['status' => 'active']);
 
         $this->actingAs($user);
 
         $component = Livewire::test(PatientsList::class)
             ->assertSet('draftAccountStatusFilter', 'all')
             ->assertSet('accountStatusFilter', 'all')
-            ->call('applyFilters', '', 'all', 'disabled');
+            ->call('applyFilters', '', 'all', 'not_activated');
 
-        expect($component->get('accountStatusFilter'))->toBe('disabled')
+        expect($component->get('accountStatusFilter'))->toBe('not_activated')
             ->and($component->get('totalCount'))->toBe(1)
             ->and(collect($component->get('patients')->items())->pluck('id')->all())
-            ->toBe([$disabledPatient->id]);
+            ->toBe([$notActivatedPatient->id]);
     });
 });
 
@@ -378,7 +409,7 @@ describe('physio patients row badges — has_open_case hydration', function (): 
             ->assertSet('totalCount', 1)
             ->assertSee('OpenBadge RowTest')
             ->assertSee('Case')
-            ->assertSee('Account')
+            ->assertSee('Portal')
             ->assertSeeHtml('physio-patients-status-badge--case-open');
     });
 
@@ -403,5 +434,29 @@ describe('physio patients row badges — has_open_case hydration', function (): 
             ->assertSet('totalCount', 1)
             ->assertSee('ClosedBadge RowTest')
             ->assertSeeHtml('physio-patients-status-badge--case-closed');
+    });
+
+    it('renders Not activated and never Disabled for an unclaimed patient row', function (): void {
+        $user = User::factory()->therapist()->create();
+        $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $portalUser = User::factory()->patient()->create([
+            'first_name' => 'Portal',
+            'middle_name' => null,
+            'last_name' => 'Pending',
+            'is_active' => false,
+        ]);
+        $patient = Patient::factory()->create([
+            'user_id' => $portalUser->id,
+            'therapist_id' => $therapist->user_id,
+        ]);
+        Injury::factory()->forPatient($patient)->create(['status' => 'active']);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->assertSee('Portal Pending')
+            ->assertSee('Not activated')
+            ->assertDontSee('Disabled');
     });
 });

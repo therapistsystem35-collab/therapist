@@ -20,7 +20,9 @@ use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
+use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
+use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 use Twilio\Exceptions\TwilioException;
@@ -513,7 +515,7 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
         $this->actingAs($therapistUser);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->assertSee('Portal not activated');
     });
 
@@ -529,7 +531,7 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
         $this->actingAs($therapistUser);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->assertSee('Activation pending');
     });
 
@@ -539,9 +541,40 @@ describe('Physio PatientProfile — read-only portal badge', function (): void {
         $this->actingAs($therapistUser);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->assertSee('Portal active')
             ->assertDontSee('Identity and contact details can only be set at creation');
+    });
+
+    it('does not expose disabled wording on therapist profile for an unclaimed suspended account', function (): void {
+        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makePatientForPortal();
+        $patientUser->forceFill(['is_active' => false])->save();
+        $this->actingAs($therapistUser);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientSubjectiveInfo::class)
+            ->assertSee('Portal not activated')
+            ->assertDontSee('Disabled');
+    });
+
+    it('collapses every non-claimed therapist list portal state to "Not activated"', function (): void {
+        ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makePatientForPortal();
+        $patientUser->forceFill([
+            'is_active' => false,
+            'portal_enabled_at' => now(),
+        ])->save();
+        \App\Domains\PatientPortal\Models\AccountActivationToken::create([
+            'user_id' => $patientUser->id,
+            'token_hash' => hash('sha256', 'test-activation-token-scaffold-list-collapse'),
+            'expires_at' => now()->addHours(48),
+            'consumed_at' => null,
+        ]);
+        $this->actingAs($therapistUser);
+
+        Livewire::test(PatientsList::class)
+            ->assertSee('Not activated')
+            ->assertDontSee('Disabled')
+            ->assertDontSee('Activation pending');
     });
 
     it('does not show inline activation controls on therapist profile when portal is not yet active', function (): void {

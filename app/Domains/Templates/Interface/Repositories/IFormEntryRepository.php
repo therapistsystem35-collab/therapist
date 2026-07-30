@@ -25,6 +25,8 @@ interface IFormEntryRepository
      */
     public function listForSession(int $sessionId): Collection;
 
+    public function findOwnedAssignment(int $entryId, int $therapistId): ?FormEntry;
+
     public function findWithAnswers(int $entryId): ?FormEntry;
 
     /**

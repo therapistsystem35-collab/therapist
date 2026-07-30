@@ -21,6 +21,7 @@ use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Database\Eloquent\Collection;
 use LogicException;
 
@@ -28,6 +29,7 @@ class FormEntryService implements IFormEntryService
 {
     public function __construct(
         private readonly IFormEntryRepository $formEntryRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function listForPatient(int $patientUserId): Collection
@@ -43,6 +45,11 @@ class FormEntryService implements IFormEntryService
     public function listForSession(int $sessionId): Collection
     {
         return $this->formEntryRepository->listForSession($sessionId);
+    }
+
+    public function findOwnedAssignment(int $entryId, int $therapistId): ?FormEntry
+    {
+        return $this->formEntryRepository->findOwnedAssignment($entryId, $therapistId);
     }
 
     public function findWithAnswers(int $entryId): ?FormEntry
@@ -209,6 +216,17 @@ class FormEntryService implements IFormEntryService
         return $this->formEntryRepository->listCaseUsagesForTemplate($templateId, $therapistId);
     }
 
+    public function setAssignmentActive(int $entryId, int $therapistId, bool $active): FormEntry
+    {
+        $entry = $this->formEntryRepository->findOwnedAssignment($entryId, $therapistId);
+
+        if ($entry === null) {
+            throw FormEntryCannotBeUpdatedException::notOwned();
+        }
+
+        return $this->persistAssignmentActiveState($entry, $therapistId, $active);
+    }
+
     public function setCaseUsageActive(int $entryId, int $templateId, int $therapistId, bool $active): FormEntry
     {
         $entry = $this->formEntryRepository->findCaseUsageForTemplate($entryId, $templateId, $therapistId);
@@ -217,7 +235,7 @@ class FormEntryService implements IFormEntryService
             throw FormEntryCannotBeUpdatedException::notOwned();
         }
 
-        return $this->formEntryRepository->setActive($entry, $active);
+        return $this->persistAssignmentActiveState($entry, $therapistId, $active);
     }
 
     private function validateAnswerValue(TemplateField $field, TemplateFieldType $fieldType, string $value): void
@@ -415,5 +433,38 @@ class FormEntryService implements IFormEntryService
             array_map(static fn ($option): string => (string) $option, $optionJson),
             static fn (string $option): bool => $option !== '',
         ));
+    }
+
+    private function persistAssignmentActiveState(FormEntry $entry, int $therapistId, bool $active): FormEntry
+    {
+        $oldValues = $this->assignmentAuditValues($entry);
+        $updated = $this->formEntryRepository->setActive($entry, $active);
+
+        $this->auditLogService->log(
+            $active ? 'template.assignment.reactivated' : 'template.assignment.unassigned',
+            $updated,
+            $therapistId,
+            $oldValues,
+            $this->assignmentAuditValues($updated),
+        );
+
+        return $updated;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function assignmentAuditValues(FormEntry $entry): array
+    {
+        return [
+            'template_id' => $entry->template_id !== null ? (int) $entry->template_id : null,
+            'patient_user_id' => $entry->patient_user_id !== null ? (int) $entry->patient_user_id : null,
+            'injury_id' => $entry->injury_id !== null ? (int) $entry->injury_id : null,
+            'session_id' => $entry->session_id !== null ? (int) $entry->session_id : null,
+            'therapist_id' => $entry->therapist_id !== null ? (int) $entry->therapist_id : null,
+            'assigned_at' => $entry->assigned_at?->toAtomString(),
+            'filled_at' => $entry->filled_at?->toAtomString(),
+            'is_active' => (bool) $entry->is_active,
+        ];
     }
 }

@@ -12,10 +12,32 @@ class SessionRepository implements ISessionRepository
 {
     public function listForCase(int $injuryId): Collection
     {
-        return WorkoutSession::query()
+        $sessions = WorkoutSession::query()
             ->where('injury_id', $injuryId)
             ->orderByDesc('session_date')
+            ->orderByDesc('id')
             ->get();
+
+        $chronologicalOrdinals = WorkoutSession::query()
+            ->where('injury_id', $injuryId)
+            ->orderBy('session_date')
+            ->orderBy('id')
+            ->get(['id'])
+            ->values()
+            ->mapWithKeys(
+                static fn (WorkoutSession $session, int $index): array => [
+                    (int) $session->id => $index + 1,
+                ],
+            );
+
+        $sessions->each(function (WorkoutSession $session) use ($chronologicalOrdinals): void {
+            $session->setAttribute(
+                'case_ordinal',
+                (int) ($chronologicalOrdinals->get((int) $session->id) ?? 0),
+            );
+        });
+
+        return $sessions;
     }
 
     public function findById(int $id): ?WorkoutSession

@@ -3,7 +3,7 @@
     use App\Domains\Templates\Services\FormEntryService;
 
     /** @var \App\Domains\Templates\Models\Template|null $template */
-    $template = $this->template;
+    $template = $this->loadedTemplate;
     $fields = $template?->fields ?? collect();
 @endphp
 

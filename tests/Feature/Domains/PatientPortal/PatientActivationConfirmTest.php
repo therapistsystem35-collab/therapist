@@ -20,6 +20,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
+use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 
@@ -287,7 +288,7 @@ describe('B2 — physio PatientProfile manual send', function (): void {
         $this->actingAs($therapistUser);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->assertSee('Portal active')
             ->assertDontSee('Send activation link');
     });

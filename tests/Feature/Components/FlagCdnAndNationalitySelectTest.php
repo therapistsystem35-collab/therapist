@@ -8,6 +8,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
+use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Vite;
 use Livewire\Livewire;
@@ -142,7 +143,7 @@ it('renders work phone, insurance phone, and nationality selects on physio profi
         'therapist_id' => $user->id,
     ]);
 
-    $url = PatientProfile::getUrl(
+    $url = PatientSubjectiveInfo::getUrl(
         ['patient_id' => EncryptedId::encode((int) $patient->id)],
         panel: 'physio',
     );

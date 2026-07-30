@@ -35,7 +35,10 @@ class TemplateDetails extends Page
     #[Locked]
     public int $templateId = 0;
 
-    public ?Template $template = null;
+    // Named differently from the `template` mount()/query-string parameter: Livewire hydrates
+    // public properties from matching mount params on every mount, and a `?Template $template`
+    // property collides with the raw int `?template=` value, throwing a TypeError.
+    public ?Template $loadedTemplate = null;
 
     public Collection $caseUsages;
 
@@ -60,7 +63,7 @@ class TemplateDetails extends Page
         abort_unless($template !== null, 404);
 
         $this->templateId = $templateId;
-        $this->template = $template;
+        $this->loadedTemplate = $template;
         $this->caseUsages = new Collection;
         $this->loadCaseUsages();
     }
@@ -75,7 +78,7 @@ class TemplateDetails extends Page
 
     public function getTitle(): string
     {
-        return $this->template?->name ?? 'Template details';
+        return $this->loadedTemplate?->name ?? 'Template details';
     }
 
     public function getHeading(): string|Htmlable|null
@@ -125,13 +128,13 @@ class TemplateDetails extends Page
 
     public function canEdit(): bool
     {
-        return $this->template !== null
-            && $this->templateService->canEditCustomTemplateMetadata($this->template, (int) auth()->id());
+        return $this->loadedTemplate !== null
+            && $this->templateService->canEditCustomTemplateMetadata($this->loadedTemplate, (int) auth()->id());
     }
 
     public function ownerLabel(): string
     {
-        if ($this->template?->type === TemplateType::System) {
+        if ($this->loadedTemplate?->type === TemplateType::System) {
             return 'Shared template';
         }
 
@@ -140,11 +143,11 @@ class TemplateDetails extends Page
 
     public function levelLabel(): string
     {
-        if ($this->template?->level instanceof TemplateLevel) {
-            return $this->template->level->label();
+        if ($this->loadedTemplate?->level instanceof TemplateLevel) {
+            return $this->loadedTemplate->level->label();
         }
 
-        return ucfirst((string) ($this->template?->level ?? ''));
+        return ucfirst((string) ($this->loadedTemplate?->level ?? ''));
     }
 
     public function canToggleTemplateActive(): bool
@@ -154,19 +157,19 @@ class TemplateDetails extends Page
 
     public function toggleTemplateActive(): void
     {
-        if ($this->template === null || ! $this->canToggleTemplateActive()) {
+        if ($this->loadedTemplate === null || ! $this->canToggleTemplateActive()) {
             return;
         }
 
-        if ($this->template->isActive()) {
-            $this->templateService->deactivateTemplate($this->template, (int) auth()->id());
+        if ($this->loadedTemplate->isActive()) {
+            $this->templateService->deactivateTemplate($this->loadedTemplate, (int) auth()->id());
             $this->notifySuccess('Template deactivated.');
         } else {
-            $this->templateService->activateTemplate($this->template, (int) auth()->id());
+            $this->templateService->activateTemplate($this->loadedTemplate, (int) auth()->id());
             $this->notifySuccess('Template activated.');
         }
 
-        $this->template = $this->template->fresh();
+        $this->loadedTemplate = $this->loadedTemplate->fresh();
     }
 
     public function toggleCaseUsageActive(int $entryId): void

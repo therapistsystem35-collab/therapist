@@ -4,7 +4,7 @@
     dialog-id="assign-template"
     alpine-show="assignTemplateModalOpen"
     wire-reset-method="resetAssignTemplateModal"
-    alpine-close-method="assignTemplateModalOpen = false"
+    modal-class="at-assign-modal"
 >
     <form
         x-on:submit.prevent="
@@ -14,21 +14,123 @@
     >
         <fieldset class="tm-form-body" x-bind:disabled="assignTemplateSubmitting">
             <div class="tm-section">
-                <div class="tm-field tm-field--full">
+                <div class="at-assign-intro">
+                    <p class="at-modal-lead">Assign a reusable template to capture structured answers on this {{ $this->templateAssignmentLevel()->value }}.</p>
+                    <p class="at-modal-copy">Only active templates are shown here. You can fill the template right away or come back to it later from the assigned templates list.</p>
+                </div>
+
+                <div class="tm-field tm-field--full at-assign-field">
                     <label for="assign-template-select" class="tm-label">
                         Template <span class="tm-required">*</span>
                     </label>
-                    <select
-                        id="assign-template-select"
-                        required
-                        wire:model="assignPickerTemplateId"
-                        class="tm-input"
+                    <div
+                        class="at-template-combobox"
+                        x-data="{
+                            open: false,
+                            query: '',
+                            selectedId: @entangle('assignPickerTemplateId').live,
+                            options: @js(collect($this->assignPickerTemplates)->map(fn ($template) => [
+                                'id' => (int) $template->id,
+                                'name' => (string) $template->name,
+                            ])->values()->all()),
+                            get selected() {
+                                return this.options.find((row) => Number(row.id) === Number(this.selectedId)) || null;
+                            },
+                            matches() {
+                                const q = this.query.trim().toLowerCase();
+                                if (q === '') {
+                                    return this.options;
+                                }
+
+                                return this.options.filter((row) => String(row.name || '').toLowerCase().includes(q));
+                            },
+                            select(row) {
+                                this.selectedId = Number(row.id);
+                                this.open = false;
+                                this.query = '';
+                            },
+                            resetIfMissing() {
+                                if (this.selectedId === null || this.selected !== null) {
+                                    return;
+                                }
+
+                                this.selectedId = null;
+                            },
+                        }"
+                        x-init="resetIfMissing()"
+                        x-on:keydown.escape.window="open = false"
+                        x-on:click.outside="open = false"
                     >
-                        <option value="">— Select template —</option>
-                        @foreach ($this->assignPickerTemplates as $template)
-                            <option value="{{ $template->id }}">{{ $template->name }}</option>
-                        @endforeach
-                    </select>
+                        <input
+                            id="assign-template-select"
+                            type="hidden"
+                            wire:model="assignPickerTemplateId"
+                        >
+
+                        <button
+                            type="button"
+                            class="at-template-combobox__trigger tm-input"
+                            x-bind:class="{ 'at-template-combobox__trigger--open': open }"
+                            x-on:click="open = !open; if (open) { $nextTick(() => $refs.templateQuery?.focus()) }"
+                            x-bind:aria-expanded="open.toString()"
+                            aria-haspopup="listbox"
+                            aria-labelledby="assign-template-select"
+                        >
+                            <span
+                                class="at-template-combobox__value"
+                                x-bind:class="{ 'at-template-combobox__value--placeholder': selected === null }"
+                                x-text="selected ? selected.name : '— Select template —'"
+                            ></span>
+                            <x-ui.icon name="chevron-right" class="at-template-combobox__chevron" />
+                        </button>
+
+                        <div
+                            class="at-template-combobox__panel"
+                            x-show="open"
+                            x-cloak
+                            x-transition.opacity.duration.120ms
+                            role="listbox"
+                            aria-labelledby="assign-template-select"
+                        >
+                            <div class="at-template-combobox__search">
+                                <input
+                                    type="search"
+                                    class="tm-input at-template-combobox__search-input"
+                                    placeholder="Search templates by name…"
+                                    autocomplete="off"
+                                    x-ref="templateQuery"
+                                    x-model="query"
+                                    x-on:keydown.escape.stop="open = false"
+                                />
+                            </div>
+
+                            <ul class="at-template-combobox__list">
+                                <template x-for="row in matches()" :key="row.id">
+                                    <li>
+                                        <button
+                                            type="button"
+                                            class="at-template-combobox__option"
+                                            role="option"
+                                            x-on:click="select(row)"
+                                        >
+                                            <span class="at-template-combobox__option-name" x-text="row.name"></span>
+                                        </button>
+                                    </li>
+                                </template>
+                            </ul>
+
+                            <p
+                                class="at-template-combobox__empty"
+                                x-show="matches().length === 0"
+                                x-cloak
+                            >
+                                No templates match that name.
+                            </p>
+                        </div>
+                    </div>
+                    <p class="at-modal-hint">
+                        {{ count($this->assignPickerTemplates) }} active {{ count($this->assignPickerTemplates) === 1 ? 'template is' : 'templates are' }} available for this {{ $this->templateAssignmentLevel()->value }}.
+                    </p>
                 </div>
             </div>
         </fieldset>
@@ -42,8 +144,13 @@
             >
                 Cancel
             </button>
-            <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="assignTemplateSubmitting">
-                Assign
+            <button
+                type="submit"
+                class="tm-btn tm-btn--primary"
+                x-bind:disabled="assignTemplateSubmitting"
+            >
+                <span x-show="! assignTemplateSubmitting">Assign</span>
+                <span x-show="assignTemplateSubmitting" x-cloak>Assigning…</span>
             </button>
         </div>
     </form>

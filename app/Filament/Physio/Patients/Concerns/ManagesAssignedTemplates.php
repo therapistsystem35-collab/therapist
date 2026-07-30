@@ -7,6 +7,7 @@ namespace App\Filament\Physio\Patients\Concerns;
 use App\Domains\Templates\Actions\AssignTemplateToCaseAction;
 use App\Domains\Templates\Actions\AssignTemplateToSessionAction;
 use App\Domains\Templates\Actions\SaveFormEntryAnswerAction;
+use App\Domains\Templates\Actions\UnassignTemplateAssignmentAction;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
@@ -28,16 +29,27 @@ trait ManagesAssignedTemplates
     #[Locked]
     public ?int $fillingEntryId = null;
 
+    public string $fillModalMode = 'fill';
+
     /** @var array<int, string|array<int, string>> */
     public array $fillAnswers = [];
 
     /** @var array<int, string> */
     public array $fillFieldErrors = [];
 
+    public int $fillSaveInFlight = 0;
+
+    public bool $fillSavedIndicator = false;
+
     public ?int $assignPickerTemplateId = null;
 
     /** @var list<int> */
     public array $assignPickerTemplateIds = [];
+
+    #[Locked]
+    public ?int $removeAssignedTemplateEntryId = null;
+
+    public ?string $removeAssignedTemplateName = null;
 
     private ?FormEntryAnswerSaveQueue $fillAnswerSaveQueue = null;
 
@@ -60,7 +72,7 @@ trait ManagesAssignedTemplates
     public function getAssignedTemplatesProperty(): Collection
     {
         return $this->assignedTemplatesList()
-            ->loadMissing(['template', 'answers']);
+            ->loadMissing(['template', 'answers.templateField']);
     }
 
     public function getAssignPickerTemplatesProperty(): array
@@ -139,6 +151,25 @@ trait ManagesAssignedTemplates
 
     public function openFillTemplateModal(int $entryId): void
     {
+        $this->openTemplateEntryModal($entryId, 'fill');
+    }
+
+    public function openViewTemplateModal(int $entryId): void
+    {
+        $this->openTemplateEntryModal($entryId, 'preview');
+    }
+
+    public function switchFillTemplateModalToEdit(): void
+    {
+        if ($this->fillingEntryId === null || $this->isCaseClosed()) {
+            return;
+        }
+
+        $this->fillModalMode = 'fill';
+    }
+
+    private function openTemplateEntryModal(int $entryId, string $mode): void
+    {
         $entry = $this->resolveOwnedFormEntry($entryId);
 
         if ($entry === null) {
@@ -146,8 +177,11 @@ trait ManagesAssignedTemplates
         }
 
         $this->fillingEntryId = (int) $entry->id;
+        $this->fillModalMode = $mode === 'preview' ? 'preview' : 'fill';
         $this->fillAnswers = [];
         $this->fillFieldErrors = [];
+        $this->fillSaveInFlight = 0;
+        $this->fillSavedIndicator = $entry->filled_at !== null;
         $this->fillAnswerSaveQueue()->reset();
 
         foreach ($this->answerableFieldsForEntry($entry) as $field) {
@@ -168,9 +202,91 @@ trait ManagesAssignedTemplates
     public function resetFillTemplateModal(): void
     {
         $this->fillingEntryId = null;
+        $this->fillModalMode = 'fill';
         $this->fillAnswers = [];
         $this->fillFieldErrors = [];
+        $this->fillSaveInFlight = 0;
+        $this->fillSavedIndicator = false;
         $this->fillAnswerSaveQueue()->reset();
+        $this->dispatch('close-fill-template-modal');
+    }
+
+    public function confirmRemoveAssignedTemplate(int $entryId): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
+        $entry = $this->resolveOwnedFormEntry($entryId);
+
+        if ($entry === null) {
+            return;
+        }
+
+        $this->removeAssignedTemplateEntryId = (int) $entry->id;
+        $this->removeAssignedTemplateName = $this->entryDisplayName($entry);
+        $this->dispatch('open-remove-assigned-template-modal');
+    }
+
+    public function resetRemoveAssignedTemplateModal(): void
+    {
+        $this->removeAssignedTemplateEntryId = null;
+        $this->removeAssignedTemplateName = null;
+    }
+
+    public function removeAssignedTemplate(): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
+        if ($this->removeAssignedTemplateEntryId === null) {
+            return;
+        }
+
+        app(UnassignTemplateAssignmentAction::class)->execute(
+            $this->removeAssignedTemplateEntryId,
+            $this->therapistUserId(),
+        );
+
+        if ($this->fillingEntryId === $this->removeAssignedTemplateEntryId) {
+            $this->resetFillTemplateModal();
+        }
+
+        $this->resetRemoveAssignedTemplateModal();
+        $this->dispatch('close-remove-assigned-template-modal');
+        $this->notifySuccess('Template unassigned.');
+    }
+
+    public function fillSaveStatusKey(): string
+    {
+        if ($this->fillFieldErrors !== []) {
+            return 'error';
+        }
+
+        if ($this->fillSaveInFlight > 0) {
+            return 'saving';
+        }
+
+        if ($this->fillSavedIndicator) {
+            return 'saved';
+        }
+
+        return 'idle';
+    }
+
+    public function fillSaveStatusLabel(): string
+    {
+        if ($this->fillModalMode === 'preview') {
+            return 'Read-only view';
+        }
+
+        return match ($this->fillSaveStatusKey()) {
+            'error' => 'Some fields need attention',
+            'saving' => 'Saving…',
+            'saved' => 'All changes saved',
+            default => 'Changes save automatically',
+        };
     }
 
     public function updatedFillAnswers(mixed $value, string $key): void
@@ -179,7 +295,7 @@ trait ManagesAssignedTemplates
             return;
         }
 
-        if ($this->isCaseClosed()) {
+        if ($this->isCaseClosed() || $this->fillModalMode !== 'fill') {
             return;
         }
 
@@ -189,7 +305,7 @@ trait ManagesAssignedTemplates
 
     public function setFillAnswer(int $fieldId, string $value): void
     {
-        if ($this->fillingEntryId === null || $this->isCaseClosed()) {
+        if ($this->fillingEntryId === null || $this->isCaseClosed() || $this->fillModalMode !== 'fill') {
             return;
         }
 
@@ -232,28 +348,35 @@ trait ManagesAssignedTemplates
             return;
         }
 
-        if ($this->isCaseClosed()) {
+        if ($this->isCaseClosed() || $this->fillModalMode !== 'fill') {
             return;
         }
 
-        $this->fillAnswerSaveQueue()->persist(
-            $fieldId,
-            $value,
-            function (string $valueToSave) use ($fieldId): void {
-                try {
-                    app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
-                        formEntryId: (int) $this->fillingEntryId,
-                        templateFieldId: $fieldId,
-                        value: $valueToSave,
-                        therapistUserId: $this->therapistUserId(),
-                    ));
+        $this->fillSaveInFlight++;
 
-                    unset($this->fillFieldErrors[$fieldId]);
-                } catch (FormEntryAnswerCannotBeSavedException $exception) {
-                    $this->fillFieldErrors[$fieldId] = $exception->getMessage();
-                }
-            },
-        );
+        try {
+            $this->fillAnswerSaveQueue()->persist(
+                $fieldId,
+                $value,
+                function (string $valueToSave) use ($fieldId): void {
+                    try {
+                        app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+                            formEntryId: (int) $this->fillingEntryId,
+                            templateFieldId: $fieldId,
+                            value: $valueToSave,
+                            therapistUserId: $this->therapistUserId(),
+                        ));
+
+                        unset($this->fillFieldErrors[$fieldId]);
+                        $this->fillSavedIndicator = true;
+                    } catch (FormEntryAnswerCannotBeSavedException $exception) {
+                        $this->fillFieldErrors[$fieldId] = $exception->getMessage();
+                    }
+                },
+            );
+        } finally {
+            $this->fillSaveInFlight = max(0, $this->fillSaveInFlight - 1);
+        }
     }
 
     /**
@@ -285,12 +408,43 @@ trait ManagesAssignedTemplates
             return 'Filled '.$entry->filled_at->format('M d, Y');
         }
 
-        return Str::limit((string) $firstAnswer->value, 40);
+        $label = trim((string) ($firstAnswer->templateField?->label ?? ''));
+        $value = $this->formatEntryAnswerPreview($entry, (int) $firstAnswer->template_field_id, (string) $firstAnswer->value);
+
+        if ($label === '') {
+            return $value;
+        }
+
+        return Str::limit($label.': '.$value, 60);
     }
 
     public function entryStatusLabel(FormEntry $entry): string
     {
         return $entry->filled_at === null ? 'Not yet filled' : 'Last filled '.$entry->filled_at->format('M d, Y g:i A');
+    }
+
+    public function entryDisplayName(FormEntry $entry): string
+    {
+        $name = trim((string) ($entry->template?->name ?? ''));
+
+        return $name !== '' ? $name : 'Deleted template';
+    }
+
+    public function isFillModalPreview(): bool
+    {
+        return $this->fillModalMode === 'preview';
+    }
+
+    public function fieldAnswerValue(FormEntry $entry, TemplateField $field): string|array
+    {
+        $answer = $entry->answers->firstWhere('template_field_id', (int) $field->id);
+        $rawValue = (string) ($answer?->value ?? '');
+
+        if ($field->type === TemplateFieldType::Multiselect->value) {
+            return app(FormEntryService::class)->decodeMultiselectValue($rawValue);
+        }
+
+        return $rawValue;
     }
 
     /**
@@ -334,6 +488,10 @@ trait ManagesAssignedTemplates
             return null;
         }
 
+        if (! $entry->isActive()) {
+            return null;
+        }
+
         if ((int) $entry->therapist_id !== $this->therapistUserId()) {
             return null;
         }
@@ -349,5 +507,22 @@ trait ManagesAssignedTemplates
         }
 
         return $entry;
+    }
+
+    private function formatEntryAnswerPreview(FormEntry $entry, int $fieldId, string $rawValue): string
+    {
+        $field = $entry->template?->fields->firstWhere('id', $fieldId);
+
+        if ($field === null || $rawValue === '') {
+            return $rawValue;
+        }
+
+        $fieldType = TemplateFieldType::tryFrom((string) $field->type);
+
+        return match ($fieldType) {
+            TemplateFieldType::Boolean => $rawValue === '1' ? 'Yes' : ($rawValue === '0' ? 'No' : $rawValue),
+            TemplateFieldType::Multiselect => implode(', ', app(FormEntryService::class)->decodeMultiselectValue($rawValue)),
+            default => $rawValue,
+        };
     }
 }

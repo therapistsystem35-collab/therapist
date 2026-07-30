@@ -16,6 +16,8 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\PatientPortal\Enums\TherapistPortalStatus;
+use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -96,9 +98,15 @@ class PatientsList extends Page
 
     protected IPhysioPatientListService $physioPatientListService;
 
-    public function boot(IPhysioPatientListService $physioPatientListService): void
+    protected TherapistPortalStatusResolver $therapistPortalStatusResolver;
+
+    public function boot(
+        IPhysioPatientListService $physioPatientListService,
+        TherapistPortalStatusResolver $therapistPortalStatusResolver,
+    ): void
     {
         $this->physioPatientListService = $physioPatientListService;
+        $this->therapistPortalStatusResolver = $therapistPortalStatusResolver;
     }
 
     /**
@@ -453,7 +461,7 @@ class PatientsList extends Page
             caseStatusFilter: in_array($this->caseStatusFilter, ['open', 'closed'], true)
                 ? $this->caseStatusFilter
                 : null,
-            accountStatusFilter: in_array($this->accountStatusFilter, ['active', 'disabled'], true)
+            accountStatusFilter: in_array($this->accountStatusFilter, ['active', 'not_activated'], true)
                 ? $this->accountStatusFilter
                 : null,
         );
@@ -473,7 +481,7 @@ class PatientsList extends Page
             $this->caseStatusFilter = 'all';
         }
 
-        if (! in_array($this->accountStatusFilter, ['all', 'active', 'disabled'], true)) {
+        if (! in_array($this->accountStatusFilter, ['all', 'active', 'not_activated'], true)) {
             $this->accountStatusFilter = 'all';
         }
     }
@@ -525,6 +533,21 @@ class PatientsList extends Page
     public function resetCursor(): void
     {
         $this->refreshFilteredList();
+    }
+
+    /**
+     * @return array<int, TherapistPortalStatus>
+     */
+    public function getPortalStatusBadgesProperty(): array
+    {
+        $badges = [];
+
+        foreach ($this->patients->items() as $patient) {
+            $badges[(int) $patient->id] = $this->therapistPortalStatusResolver
+                ->resolveForPatientUser($patient->user);
+        }
+
+        return $badges;
     }
 
     /**

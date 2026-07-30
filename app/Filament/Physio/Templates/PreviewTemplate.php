@@ -29,7 +29,10 @@ class PreviewTemplate extends Page
     #[Locked]
     public ?int $templateId = null;
 
-    public ?Template $template = null;
+    // Named differently from the `template` mount() parameter: Livewire hydrates public
+    // properties from matching mount params on every mount, and a `?Template $template`
+    // property collides with the raw int `?template=` value, throwing a TypeError.
+    public ?Template $loadedTemplate = null;
 
     /** @var array{name: string, description: string|null, level: string, fields: array<int, array<string, mixed>>}|null */
     public ?array $draftTemplate = null;
@@ -72,7 +75,7 @@ class PreviewTemplate extends Page
         abort_unless($template !== null, 404);
 
         $this->templateId = $templateId;
-        $this->template = $template;
+        $this->loadedTemplate = $template;
     }
 
     public function getTitle(): string
@@ -115,9 +118,9 @@ class PreviewTemplate extends Page
                 'label' => $this->templateId !== null ? 'Edit template' : 'Create template',
                 'url' => $this->backUrl(),
             ];
-        } elseif ($this->template !== null) {
+        } elseif ($this->loadedTemplate !== null) {
             $items[] = [
-                'label' => $this->template->name,
+                'label' => $this->loadedTemplate->name,
                 'url' => TemplateDetails::getUrl(['template' => $this->templateId], panel: 'physio'),
             ];
         }
@@ -153,7 +156,7 @@ class PreviewTemplate extends Page
                 : 'Untitled template';
         }
 
-        return $this->template?->name ?? 'Template preview';
+        return $this->loadedTemplate?->name ?? 'Template preview';
     }
 
     public function templateDescription(): string
@@ -164,8 +167,8 @@ class PreviewTemplate extends Page
             return $description !== '' ? $description : 'No description provided yet.';
         }
 
-        return trim((string) ($this->template?->desc ?? '')) !== ''
-            ? (string) $this->template?->desc
+        return trim((string) ($this->loadedTemplate?->desc ?? '')) !== ''
+            ? (string) $this->loadedTemplate?->desc
             : 'No description provided yet.';
     }
 
@@ -185,7 +188,7 @@ class PreviewTemplate extends Page
             });
         }
 
-        return $this->template?->fields ?? collect();
+        return $this->loadedTemplate?->fields ?? collect();
     }
 
     public function isDraftPreview(): bool
