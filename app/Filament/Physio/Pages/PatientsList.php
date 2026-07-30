@@ -216,7 +216,7 @@ class PatientsList extends Page
 
     protected static ?string $navigationLabel = 'Patients';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 30;
 
     protected static ?string $slug = 'patients';
 

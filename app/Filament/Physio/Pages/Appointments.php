@@ -54,7 +54,7 @@ class Appointments extends Page
 
     protected static ?string $title = 'Appointments';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 20;
 
     public function getHeading(): string|Htmlable|null
     {

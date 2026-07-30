@@ -43,7 +43,7 @@ class Settings extends Page
 
     protected static string|UnitEnum|null $navigationGroup = 'System';
 
-    protected static ?int $navigationSort = 99;
+    protected static ?int $navigationSort = 920;
 
     protected string $view = 'filament.physio.pages.settings';
 

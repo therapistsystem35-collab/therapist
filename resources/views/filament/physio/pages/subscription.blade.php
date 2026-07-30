@@ -87,12 +87,12 @@
         <header class="plans-view-mode__header">
             <div>
                 <h1 class="plans-view-mode__title">Subscription</h1>
-                <p class="plans-view-mode__subtitle">Compare plans, manage billing periods, and update your TheraLink subscription.</p>
+                <p class="plans-view-mode__subtitle">Compare plans and manage your TheraLink subscription.</p>
             </div>
         </header>
 
         <div class="plans-view-mode__shell">
-            @include('filament.physio.pages.partials.current-subscription-banner', [
+            @include('filament.physio.pages.partials.subscription-overview', [
                 'accountContext' => $accountContext,
             ])
 

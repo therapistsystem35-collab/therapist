@@ -1,14 +1,24 @@
 {{--
-  Collapsible patient information summary (Identity / Contact / Care).
+  Collapsible patient information summary (Identity / Contact [/ Details]).
   Expected locals: $patient, $ageYrs, $genderFull,
-  $lastSession, $nextAppointment, $nextApptTime, $activeCasesCount, $totalCasesCount.
+  $nextAppointment, $nextApptTime, $activeCasesCount, $totalCasesCount.
   Optional: $infoActionsMode = 'interactive' | 'profile-links' (default interactive).
   Optional: $patientProfileUrl for profile-links mode.
+  Optional extended (subjective): $natDisplay, $bloodType, $address,
+  $emergencyContactName, $emergencyContactRelation, $familyTel.
 --}}
 @php
     $infoActionsMode = $infoActionsMode ?? 'interactive';
     $patientProfileUrl = $patientProfileUrl ?? null;
     $casesSectionUrl = $patientProfileUrl ? $patientProfileUrl.'#section-cases' : null;
+    $natDisplay = filled($natDisplay ?? null) ? (string) $natDisplay : null;
+    $bloodType = filled($bloodType ?? null) ? (string) $bloodType : null;
+    $address = filled($address ?? null) ? (string) $address : null;
+    $emergencyContactName = filled($emergencyContactName ?? null) ? (string) $emergencyContactName : null;
+    $emergencyContactRelation = filled($emergencyContactRelation ?? null) ? (string) $emergencyContactRelation : null;
+    $familyTel = filled($familyTel ?? null) ? (string) $familyTel : null;
+    $showExtendedDetails = ($showExtendedDetails ?? false) === true;
+    $emergencySummary = collect([$emergencyContactName, $emergencyContactRelation])->filter()->implode(' · ');
 @endphp
 
 <section
@@ -25,7 +35,7 @@
         >
             <div class="pp-info-toggle__titles">
                 <h2 id="pp-patient-info-heading" class="pp-section-label">Patient information</h2>
-                <p class="pp-section-sub" x-text="infoOpen ? 'Demographics, contact, and care snapshot' : 'Tap to expand details'"></p>
+                <p class="pp-section-sub" x-text="infoOpen ? '{{ $showExtendedDetails ? 'Demographics, contact, and clinical details' : 'Demographics and contact' }}' : 'Tap to expand details'"></p>
             </div>
             <div class="pp-info-toggle__meta">
                 @if ($patient->is_active)
@@ -56,6 +66,18 @@
                     {{ collect([$ageYrs, $genderFull])->filter()->implode(' · ') ?: '—' }}
                 </span>
             </span>
+            @if ($showExtendedDetails && $natDisplay)
+                <span class="pp-info-chip">
+                    <span class="pp-info-chip__k">Nationality</span>
+                    <span class="pp-info-chip__v">{{ $natDisplay }}</span>
+                </span>
+            @endif
+            @if ($showExtendedDetails && $bloodType)
+                <span class="pp-info-chip">
+                    <span class="pp-info-chip__k">Blood</span>
+                    <span class="pp-info-chip__v">{{ $bloodType }}</span>
+                </span>
+            @endif
             @if ($infoActionsMode === 'interactive')
                 <button
                     type="button"
@@ -164,82 +186,43 @@
                     </dl>
                 </div>
 
-                <div class="pp-info-group pp-info-group--care">
-                    <p class="pp-info-group__title">Care snapshot</p>
-                    <dl class="pp-info-dl">
-                        <div class="pp-info-dl__row">
-                            <dt>Last session</dt>
-                            <dd>
-                                @if ($lastSession)
-                                    @if ($infoActionsMode === 'interactive')
-                                        <button type="button" class="pp-field-action" x-on:click="scrollToCases()">
-                                            {{ $lastSession->session_date->format('M d, Y') }}
-                                        </button>
-                                    @elseif ($casesSectionUrl)
-                                        <a href="{{ $casesSectionUrl }}" class="pp-field-action">
-                                            {{ $lastSession->session_date->format('M d, Y') }}
-                                        </a>
-                                    @else
-                                        {{ $lastSession->session_date->format('M d, Y') }}
-                                    @endif
-                                @else
-                                    <span class="is-empty">No sessions yet</span>
-                                @endif
-                            </dd>
-                        </div>
-                        <div class="pp-info-dl__row">
-                            <dt>Next appointment</dt>
-                            <dd>
-                                @if ($nextAppointment)
-                                    {{ $nextAppointment->date->format('M d, Y') }}
-                                    @if ($nextApptTime)
-                                        <span class="pp-field-meta">&nbsp;· {{ $nextApptTime }}</span>
-                                    @endif
-                                @else
-                                    <span class="is-empty">Not scheduled</span>
-                                    @if ($infoActionsMode === 'interactive')
-                                        <button type="button" class="pp-field-cta" x-on:click="openBookingModal()">
-                                            <x-physio.icon name="calendar-plus" class="pp-icon pp-icon--xs" aria-hidden="true" /> Book now
-                                        </button>
-                                    @elseif ($patientProfileUrl)
-                                        <a href="{{ $patientProfileUrl }}" class="pp-field-cta">
-                                            <x-physio.icon name="calendar-plus" class="pp-icon pp-icon--xs" aria-hidden="true" /> Book now
-                                        </a>
-                                    @endif
-                                @endif
-                            </dd>
-                        </div>
-                        <div class="pp-info-dl__row">
-                            <dt>Active cases</dt>
-                            <dd>
-                                @if ($totalCasesCount > 0)
-                                    @if ($infoActionsMode === 'interactive')
-                                        <button type="button" class="pp-field-action" x-on:click="scrollToCases()">
-                                            {{ $activeCasesCount }}
-                                            @if ($totalCasesCount !== $activeCasesCount)
-                                                <span class="pp-field-meta">&nbsp;/ {{ $totalCasesCount }} total</span>
-                                            @endif
-                                        </button>
-                                    @elseif ($casesSectionUrl)
-                                        <a href="{{ $casesSectionUrl }}" class="pp-field-action">
-                                            {{ $activeCasesCount }}
-                                            @if ($totalCasesCount !== $activeCasesCount)
-                                                <span class="pp-field-meta">&nbsp;/ {{ $totalCasesCount }} total</span>
-                                            @endif
-                                        </a>
-                                    @else
-                                        {{ $activeCasesCount }}
-                                        @if ($totalCasesCount !== $activeCasesCount)
-                                            <span class="pp-field-meta">&nbsp;/ {{ $totalCasesCount }} total</span>
+                @if ($showExtendedDetails)
+                    <div class="pp-info-group pp-info-group--details">
+                        <p class="pp-info-group__title">Additional details</p>
+                        <dl class="pp-info-dl">
+                            <div class="pp-info-dl__row">
+                                <dt>Nationality</dt>
+                                <dd class="{{ $natDisplay ? '' : 'is-empty' }}">{{ $natDisplay ?? '—' }}</dd>
+                            </div>
+                            <div class="pp-info-dl__row">
+                                <dt>Blood type</dt>
+                                <dd class="{{ $bloodType ? '' : 'is-empty' }}">{{ $bloodType ?? '—' }}</dd>
+                            </div>
+                            <div class="pp-info-dl__row">
+                                <dt>Address</dt>
+                                <dd class="{{ $address ? '' : 'is-empty' }}">{{ $address ?? '—' }}</dd>
+                            </div>
+                            <div class="pp-info-dl__row">
+                                <dt>Emergency</dt>
+                                <dd class="{{ $emergencySummary || $familyTel ? '' : 'is-empty' }}">
+                                    @if ($emergencySummary || $familyTel)
+                                        @if ($emergencySummary)
+                                            {{ $emergencySummary }}
                                         @endif
+                                        @if ($familyTel)
+                                            @if ($emergencySummary)
+                                                <span class="pp-field-meta">&nbsp;·</span>
+                                            @endif
+                                            @phoneDisplay($familyTel, '—')
+                                        @endif
+                                    @else
+                                        —
                                     @endif
-                                @else
-                                    <span class="is-empty">No cases yet</span>
-                                @endif
-                            </dd>
-                        </div>
-                    </dl>
-                </div>
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
+                @endif
             </div>
         </div>
     </div>

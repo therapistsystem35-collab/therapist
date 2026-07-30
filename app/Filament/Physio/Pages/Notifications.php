@@ -15,7 +15,7 @@ class Notifications extends BaseNotificationsPage
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bell';
 
-    protected static ?int $navigationSort = 90;
+    protected static ?int $navigationSort = 910;
 
     protected static string|UnitEnum|null $navigationGroup = 'System';
 

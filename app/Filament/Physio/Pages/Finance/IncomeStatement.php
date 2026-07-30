@@ -34,7 +34,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Throwable;
-use UnitEnum;
 
 class IncomeStatement extends Page
 {
@@ -52,9 +51,7 @@ class IncomeStatement extends Page
 
     protected static ?string $navigationLabel = 'Income Statement';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Finance';
-
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 70;
 
     protected static ?string $slug = 'income-statement';
 

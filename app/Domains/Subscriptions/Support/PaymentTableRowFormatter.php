@@ -21,29 +21,6 @@ final class PaymentTableRowFormatter
     /**
      * @return array<string, mixed>
      */
-    public static function formatRow(Payment $payment): array
-    {
-        $payment->loadMissing('subscription.plan');
-
-        $status = self::resolveStatus($payment);
-        $planName = self::resolvePlanName($payment);
-        $truncatedPlan = self::truncate($planName, self::PLAN_NAME_LIMIT);
-
-        return [
-            'id' => (int) $payment->id,
-            'plan_name' => $truncatedPlan['text'],
-            'plan_name_title' => $truncatedPlan['title'],
-            'amount' => self::formatMoney($payment->amount, $payment->currency),
-            'status_label' => $status['label'],
-            'status_variant' => $status['variant'],
-            'invoice_number' => self::formatInvoiceNumber($payment),
-            'display_date' => self::formatDisplayDate($payment),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
     public static function formatAdminRow(Payment $payment): array
     {
         $payment->loadMissing([
@@ -135,17 +112,6 @@ final class PaymentTableRowFormatter
         }
 
         return trim($payment->invoice_number);
-    }
-
-    private static function formatDisplayDate(Payment $payment): string
-    {
-        $date = $payment->paid_at ?? $payment->created_at;
-
-        if ($date === null) {
-            return '—';
-        }
-
-        return $date->format('Y-m-d')."\u{00a0}".$date->format('H:i');
     }
 
     /**

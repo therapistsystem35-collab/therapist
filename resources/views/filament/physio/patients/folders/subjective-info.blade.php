@@ -27,14 +27,6 @@
     $ageYrs = $patient->user?->date_of_birth && $patient->age > 0 ? $patient->age.' yrs' : null;
 
     $cases = $this->cases;
-    $injuryIds = $cases->pluck('id')->filter()->values();
-    $lastSession = $injuryIds->isEmpty()
-        ? null
-        : \App\Domains\Sessions\Models\WorkoutSession::query()
-            ->whereIn('injury_id', $injuryIds)
-            ->orderByDesc('session_date')
-            ->orderByDesc('id')
-            ->first();
     $nextAppointment = $patient->appointments()
         ->where('status', '!=', \App\Domains\Appointments\Enums\AppointmentStatus::Cancelled->value)
         ->whereDate('date', '>=', now()->toDateString())
@@ -85,13 +77,19 @@
       'patient' => $patient,
       'ageYrs' => $ageYrs,
       'genderFull' => $genderFull,
-      'lastSession' => $lastSession,
       'nextAppointment' => $nextAppointment,
       'nextApptTime' => $nextApptTime,
       'activeCasesCount' => $activeCasesCount,
       'totalCasesCount' => $totalCasesCount,
       'infoActionsMode' => 'profile-links',
       'patientProfileUrl' => $patientProfileUrl,
+      'showExtendedDetails' => true,
+      'natDisplay' => $natDisplay,
+      'bloodType' => $portalContact['blood_type'],
+      'address' => $portalContact['address'],
+      'emergencyContactName' => $patient->emergency_contact_name,
+      'emergencyContactRelation' => $patient->emergency_contact_relation,
+      'familyTel' => $patient->family_tel,
   ])
 
             {{-- Tab navigation --}}

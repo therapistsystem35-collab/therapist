@@ -28,7 +28,7 @@ class TemplatesList extends Page
 
     protected static ?string $navigationLabel = 'Templates';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 50;
 
     protected static ?string $slug = 'templates';
 

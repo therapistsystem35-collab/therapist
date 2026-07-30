@@ -19,26 +19,6 @@ interface IPaymentRepository
      * @param  array{
      *     status?: string|null,
      *     order?: string|null,
-     * }  $filters
-     */
-    public function paginateForTherapist(int $therapistUserId, array $filters, int $perPage, int $page = 1): LengthAwarePaginator;
-
-    public function countForTherapist(int $therapistUserId): int;
-
-    /**
-     * @return array{
-     *     total_paid: float,
-     *     paid_count: int,
-     *     failed_count: int,
-     *     outstanding_count: int,
-     * }
-     */
-    public function statsForTherapist(int $therapistUserId): array;
-
-    /**
-     * @param  array{
-     *     status?: string|null,
-     *     order?: string|null,
      *     search?: string|null,
      *     plan_id?: int|string|null,
      * }  $filters

@@ -120,11 +120,6 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
-            \App\Domains\Subscriptions\Interface\Services\ITherapistBillingService::class,
-            \App\Domains\Subscriptions\Services\TherapistBillingService::class,
-        );
-
-        $this->app->bind(
             \App\Domains\Subscriptions\Interface\Services\IAdminBillingService::class,
             \App\Domains\Subscriptions\Services\AdminBillingService::class,
         );
@@ -256,11 +251,6 @@ class AppServiceProvider extends ServiceProvider
         \Livewire\Livewire::component(
             'app.filament.physio.livewire.subscription-history-table',
             \App\Filament\Physio\Livewire\SubscriptionHistoryTable::class,
-        );
-
-        \Livewire\Livewire::component(
-            'app.filament.physio.livewire.therapist-payments-table',
-            \App\Filament\Physio\Livewire\TherapistPaymentsTable::class,
         );
 
         \Livewire\Livewire::component(

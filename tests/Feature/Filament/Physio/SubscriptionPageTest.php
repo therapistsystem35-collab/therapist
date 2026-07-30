@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Subscription;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 function physioSubscriptionTherapist(): User
@@ -445,20 +448,41 @@ it('cancels ai assistant add-on while keeping access until period end', function
             ->hasActiveAddon((int) $user->id, 'ai'))->toBeTrue();
 });
 
-it('does not show ai assistant add-on controls on billing page', function (): void {
-    config(['ai-assistant.enabled' => true]);
+it('renders usage trend chart payload on the subscription page', function (): void {
+    Carbon::setTestNow('2026-04-10 12:00:00');
 
     $user = physioSubscriptionTherapist();
-    $user->therapistProfile?->forceFill(['subscription_ends_at' => now()->addMonth()])->save();
 
-    AddonCatalog::query()->updateOrCreate(
-        ['addon_key' => 'ai'],
-        ['name' => 'AI Assistant', 'price' => 15.00, 'is_active' => true],
-    );
+    Patient::factory()->create([
+        'therapist_id' => $user->id,
+        'created_at' => Carbon::parse('2026-04-09 10:00:00'),
+    ]);
 
-    $this->actingAs($user)
-        ->get('/physio-dashboard/billing')
-        ->assertOk()
-        ->assertDontSee('Add AI Assistant')
-        ->assertDontSee('AI Assistant add-on');
+    $fileUsage = FileUsage::query()->create([
+        'user_id' => $user->id,
+        'uploaded_by' => $user->id,
+        'source_type' => 'patient_document',
+        'source_id' => 1,
+        'file_name' => 'scan.pdf',
+        'file_size' => 1024 * 1024,
+        'file_path' => 'patients/1/scan.pdf',
+    ]);
+    $fileUsage->forceFill([
+        'created_at' => Carbon::parse('2026-04-09 11:00:00'),
+        'updated_at' => Carbon::parse('2026-04-09 11:00:00'),
+    ])->saveQuietly();
+
+    $this->actingAs($user);
+
+    Livewire::test(Subscription::class)
+        ->assertSuccessful()
+        ->assertSee('New patients · last 30 days')
+        ->assertSee('Storage')
+        ->assertSeeHtml('physio-usage-patients-chart')
+        ->assertDontSeeHtml('physio-usage-storage-chart')
+        ->assertSeeHtml('physio-usage-trends-payload')
+        ->assertSet('usageTrends.patients.has_data', true)
+        ->assertSet('usageTrends.storage.has_data', true);
+
+    Carbon::setTestNow();
 });

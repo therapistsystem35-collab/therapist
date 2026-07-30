@@ -1,3 +1,7 @@
+@php
+    $storage = $this->usageStats['storage'] ?? null;
+@endphp
+
 @if ($accountContext['current_plan'] !== null)
     @php
         $currentPlan = $accountContext['current_plan'];
@@ -10,7 +14,6 @@
         class="physio-subscription-current {{ $isActive ? '' : 'physio-subscription-current--expired' }}"
         aria-label="Your registered subscription"
     >
-        <div class="physio-subscription-current__glow" aria-hidden="true"></div>
         <div class="physio-subscription-current__inner">
             <div class="physio-subscription-current__head">
                 <div>
@@ -68,13 +71,77 @@
                         </span>
                     </div>
                 @endif
-                @if ($currentPlan['max_storage_label'] !== null)
-                    <div class="physio-subscription-current__stat">
-                        <span class="physio-subscription-current__stat-label">Storage</span>
-                        <span class="physio-subscription-current__stat-value">{{ $currentPlan['max_storage_label'] }}</span>
-                    </div>
-                @endif
             </div>
+
+            @if (is_array($storage))
+                <div class="physio-subscription-current__storage">
+                    <div class="physio-subscription-current__storage-head">
+                        <span class="physio-subscription-current__stat-label">Storage usage</span>
+                        <span class="physio-subscription-current__storage-summary">{{ $storage['summary_label'] }}</span>
+                    </div>
+
+                    @if ($storage['is_unlimited'])
+                        <p class="physio-subscription-current__storage-caption">No storage limit on your account.</p>
+                    @elseif ($storage['percent'] !== null)
+                        <div
+                            class="physio-subscription-usage__meter physio-subscription-usage__meter--lg"
+                            role="progressbar"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            aria-valuenow="{{ $storage['percent'] }}"
+                            aria-label="Storage used"
+                        >
+                            <div
+                                class="physio-subscription-usage__meter-fill"
+                                style="width: {{ $storage['percent'] }}%;"
+                            ></div>
+                        </div>
+                        <p class="physio-subscription-current__storage-caption">
+                            {{ $storage['percent'] }}% of your storage limit
+                        </p>
+                    @else
+                        <p class="physio-subscription-current__storage-caption">{{ $storage['used_label'] }} used</p>
+                    @endif
+                </div>
+            @endif
         </div>
     </section>
+@else
+    <article class="physio-subscription-usage__card physio-subscription-usage__card--plan-empty">
+        <p class="physio-subscription-usage__label">Your plan</p>
+        <p class="physio-subscription-usage__value">No active plan</p>
+        <p class="physio-subscription-usage__caption">Choose a plan below to unlock full account access.</p>
+
+        @if (is_array($storage))
+            <div class="physio-subscription-current__storage physio-subscription-current__storage--empty-plan">
+                <div class="physio-subscription-current__storage-head">
+                    <span class="physio-subscription-current__stat-label">Storage usage</span>
+                    <span class="physio-subscription-current__storage-summary">{{ $storage['summary_label'] }}</span>
+                </div>
+
+                @if ($storage['is_unlimited'])
+                    <p class="physio-subscription-current__storage-caption">No storage limit on your account.</p>
+                @elseif ($storage['percent'] !== null)
+                    <div
+                        class="physio-subscription-usage__meter physio-subscription-usage__meter--lg"
+                        role="progressbar"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuenow="{{ $storage['percent'] }}"
+                        aria-label="Storage used"
+                    >
+                        <div
+                            class="physio-subscription-usage__meter-fill"
+                            style="width: {{ $storage['percent'] }}%;"
+                        ></div>
+                    </div>
+                    <p class="physio-subscription-current__storage-caption">
+                        {{ $storage['percent'] }}% of your storage limit
+                    </p>
+                @else
+                    <p class="physio-subscription-current__storage-caption">{{ $storage['used_label'] }} used</p>
+                @endif
+            </div>
+        @endif
+    </article>
 @endif

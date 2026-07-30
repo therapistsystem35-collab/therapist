@@ -59,7 +59,6 @@
         .template-details-page,
         .template-builder-page,
         .templates-page,
-        .billing-page,
         .analytics-page,
         .appointments-page,
         .plans-view-mode,
@@ -91,7 +90,6 @@
         .patients-page__header,
         .exercises-page__header,
         .templates-page__header,
-        .billing-page__header,
         .analytics-page__header,
         .appointments-page__header,
         .plans-view-mode__header,
@@ -108,7 +106,6 @@
 
 @media (min-width: 768px) {
     .fi-panel-physio :is(
-            .billing-page__header,
             .appointments-page__header,
             .notif-page__header,
             .templates-page__header,
@@ -138,7 +135,6 @@
         .patients-page__heading,
         .exercises-page__title,
         .templates-page__title,
-        .billing-page__title,
         .analytics-page__title,
         .appointments-page__title,
         .plans-view-mode__title,
@@ -162,7 +158,6 @@
         .patients-page__subheading,
         .exercises-page__intro,
         .templates-page__subtitle,
-        .billing-page__subtitle,
         .analytics-page__subtitle,
         .appointments-page__subtitle,
         .plans-view-mode__subtitle,
@@ -381,8 +376,6 @@
     .template-details-page,
     .template-preview-page,
     .templates-page,
-    .billing-page,
-    .physio-billing,
     .analytics-page,
     .appointments-page,
     .cal-wrap,

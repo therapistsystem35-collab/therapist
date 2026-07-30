@@ -7,7 +7,7 @@ use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Billing;
+use App\Filament\Physio\Pages\Subscription;
 use Livewire\Livewire;
 
 it('formats unlimited patient and storage limits when max is -1', function (): void {
@@ -32,9 +32,9 @@ it('calculates patient and storage usage percentages from profile limits', funct
         ->and($storage['summary_label'])->toBe('512.0 MB / 1.0 GB');
 });
 
-it('renders account usage on the billing and usage page', function (): void {
+it('renders account usage on the subscription page', function (): void {
     $user = User::factory()->therapist()->create();
-    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create([
         'max_patients' => 100,
         'max_storage' => 1024,
     ]);
@@ -55,10 +55,9 @@ it('renders account usage on the billing and usage page', function (): void {
 
     $this->actingAs($user);
 
-    Livewire::test(Billing::class)
+    Livewire::test(Subscription::class)
         ->assertSuccessful()
-        ->assertSee('Billing & Usage')
-        ->assertSee('Account usage')
+        ->assertSee('Subscription')
         ->assertSee('Patients')
         ->assertSee('Storage')
         ->assertSee('3 / 100')
@@ -76,7 +75,7 @@ it('shows unlimited labels when therapist profile limits are -1', function (): v
 
     $this->actingAs($user);
 
-    Livewire::test(Billing::class)
+    Livewire::test(Subscription::class)
         ->assertSuccessful()
         ->assertSee('0 / Unlimited')
         ->assertSee('No patient limit on your account.')

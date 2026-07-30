@@ -131,44 +131,6 @@
             </div>
         </header>
 
-        <section class="physio-patients-stats" aria-labelledby="physio-patients-stats-heading">
-            <h2 id="physio-patients-stats-heading" class="physio-patients-stats__heading">Caseload overview</h2>
-            <div class="physio-patients-stats__grid">
-                <article class="physio-patients-stat">
-                    <div class="physio-patients-stat__head">
-                        <p class="physio-patients-stat__label">Total patients</p>
-                        <span class="physio-patients-stat__icon" aria-hidden="true">
-                            <x-ui.icon name="users" class="size-4" />
-                        </span>
-                    </div>
-                    <p class="physio-patients-stat__value">{{ number_format($this->caseloadCount) }}</p>
-                    <p class="physio-patients-stat__meta">Your full caseload</p>
-                </article>
-
-                <article class="physio-patients-stat physio-patients-stat--open">
-                    <div class="physio-patients-stat__head">
-                        <p class="physio-patients-stat__label">Open cases</p>
-                        <span class="physio-patients-stat__icon physio-patients-stat__icon--success" aria-hidden="true">
-                            <x-ui.icon name="check-circle" class="size-4" />
-                        </span>
-                    </div>
-                    <p class="physio-patients-stat__value physio-patients-stat__value--open">{{ number_format($this->openCaseCount) }}</p>
-                    <p class="physio-patients-stat__meta">Active or on hold</p>
-                </article>
-
-                <article class="physio-patients-stat physio-patients-stat--closed">
-                    <div class="physio-patients-stat__head">
-                        <p class="physio-patients-stat__label">Closed cases</p>
-                        <span class="physio-patients-stat__icon physio-patients-stat__icon--muted" aria-hidden="true">
-                            <x-ui.icon name="user-x" class="size-4" />
-                        </span>
-                    </div>
-                    <p class="physio-patients-stat__value physio-patients-stat__value--closed">{{ number_format($this->closedCaseCount) }}</p>
-                    <p class="physio-patients-stat__meta">No open injuries</p>
-                </article>
-            </div>
-        </section>
-
         @php
             $filtersActive = strlen(trim($search)) >= 2
                 || ($caseStatusFilter !== 'all' && $caseStatusFilter !== '')
@@ -272,6 +234,30 @@
 
         <div class="physio-patients-table-card tl-loading-table-anchor">
             <x-loading.table-overlay target="applyFilters,clearFilters,prevPage,previousPage,nextPage" />
+
+            <div class="physio-patients-table-meta" aria-label="Caseload summary">
+                <span class="physio-patients-table-meta__item">
+                    <span class="physio-patients-table-meta__label">Patients</span>
+                    <span class="physio-patients-table-meta__value">{{ number_format($this->caseloadCount) }}</span>
+                </span>
+                <span class="physio-patients-table-meta__sep" aria-hidden="true">·</span>
+                <span class="physio-patients-table-meta__item">
+                    <span class="physio-patients-table-meta__label">Open cases</span>
+                    <span class="physio-patients-table-meta__value physio-patients-table-meta__value--open">{{ number_format($this->openCaseCount) }}</span>
+                </span>
+                <span class="physio-patients-table-meta__sep" aria-hidden="true">·</span>
+                <span class="physio-patients-table-meta__item">
+                    <span class="physio-patients-table-meta__label">Closed cases</span>
+                    <span class="physio-patients-table-meta__value physio-patients-table-meta__value--closed">{{ number_format($this->closedCaseCount) }}</span>
+                </span>
+                @if ($filtersActive)
+                    <span class="physio-patients-table-meta__sep" aria-hidden="true">·</span>
+                    <span class="physio-patients-table-meta__item">
+                        <span class="physio-patients-table-meta__label">Showing</span>
+                        <span class="physio-patients-table-meta__value">{{ number_format($this->totalCount) }}</span>
+                    </span>
+                @endif
+            </div>
 
             {{-- Desktop / tablet table — hidden on mobile.
                  The toggle lives on the <table> itself (per the patients-section

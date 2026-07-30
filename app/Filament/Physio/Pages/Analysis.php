@@ -25,7 +25,7 @@ class Analysis extends Page
 
     protected static ?string $navigationLabel = 'Analytics';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 60;
 
     protected static ?string $slug = 'analysis';
 

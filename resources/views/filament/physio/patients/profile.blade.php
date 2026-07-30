@@ -96,21 +96,12 @@
         @if ($patient)
             @php
                 $cases = $this->cases;
-                $injuryIds = $cases->pluck('id')->filter()->values();
                 $genderFull = match ($patient->user?->gender) {
                     'male' => 'Male',
                     'female' => 'Female',
                     default => null,
                 };
                 $ageDisplay = $patient->user?->date_of_birth === null || $patient->age <= 0 ? null : (string) $patient->age;
-
-                $lastSession = $injuryIds->isEmpty()
-                    ? null
-                    : \App\Domains\Sessions\Models\WorkoutSession::query()
-                        ->whereIn('injury_id', $injuryIds)
-                        ->orderByDesc('session_date')
-                        ->orderByDesc('id')
-                        ->first();
 
                 $nextAppointment = $patient->appointments()
                     ->where('status', '!=', \App\Domains\Appointments\Enums\AppointmentStatus::Cancelled->value)
@@ -187,7 +178,6 @@
                 'patient' => $patient,
                 'ageYrs' => $ageYrs,
                 'genderFull' => $genderFull,
-                'lastSession' => $lastSession,
                 'nextAppointment' => $nextAppointment,
                 'nextApptTime' => $nextApptTime,
                 'activeCasesCount' => $activeCasesCount,

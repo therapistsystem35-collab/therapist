@@ -7,7 +7,6 @@ use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Analysis;
 use App\Filament\Physio\Pages\Appointments;
-use App\Filament\Physio\Pages\Billing;
 use App\Filament\Physio\Pages\Dashboard;
 use App\Filament\Physio\Pages\Exercises;
 use App\Filament\Physio\Pages\Finance\IncomeStatement;
@@ -50,7 +49,6 @@ dataset('physio trait pages locked out', [
     'Exercises' => [Exercises::class],
     'TemplatesList' => [TemplatesList::class],
     'Analysis' => [Analysis::class],
-    'Billing' => [Billing::class],
     'IncomeStatement' => [IncomeStatement::class],
     'Notifications' => [Notifications::class],
 ]);

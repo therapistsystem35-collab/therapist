@@ -239,7 +239,6 @@ class PhysioPanelDemoSeeder extends Seeder
                 ['/physio-dashboard/templates', 'Templates'],
                 ['/physio-dashboard/analysis', 'Analysis'],
                 ['/physio-dashboard/income-statement', 'Income statement'],
-                ['/physio-dashboard/billing', 'Billing & usage'],
                 ['/physio-dashboard/subscription', 'Subscription'],
                 ['/physio-dashboard/notifications', 'Notifications'],
                 ['/physio-dashboard/settings', 'Settings'],

@@ -385,20 +385,10 @@
 .physio-subscription-current {
     position: relative;
     margin-bottom: 1.5rem;
-    border-radius: 1rem;
+    border-radius: var(--radius-card, 0.875rem);
     overflow: hidden;
-    border: 1px solid rgba(32, 127, 191, 0.22);
-    background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 55%, #ecfeff 100%);
-    box-shadow: 0 10px 30px rgba(32, 127, 191, 0.08);
-}
-
-.physio-subscription-current__glow {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 12rem;
-    height: 12rem;
-    background: radial-gradient(circle, rgba(32, 127, 191, 0.18) 0%, transparent 70%);
-    pointer-events: none;
+    border: 1px solid var(--color-border);
+    background: #f8fafc;
 }
 
 .physio-subscription-current__inner {
@@ -468,7 +458,7 @@
 
 .physio-subscription-current--expired {
     border-color: rgba(220, 38, 38, 0.18);
-    background: linear-gradient(135deg, #fef2f2 0%, #ffffff 55%, #fff7ed 100%);
+    background: #f8fafc;
 }
 
 .physio-subscription-current__subtitle {
@@ -504,6 +494,39 @@
     font-size: 0.95rem;
     font-weight: 600;
     color: #111827;
+}
+
+.physio-subscription-current__storage {
+    margin-top: 1.15rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.physio-subscription-current__storage--empty-plan {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.physio-subscription-current__storage-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.65rem;
+}
+
+.physio-subscription-current__storage-summary {
+    font-size: 0.9rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    color: #0f172a;
+}
+
+.physio-subscription-current__storage-caption {
+    margin: 0.55rem 0 0;
+    font-size: 0.8rem;
+    color: var(--color-muted);
 }
 
 .physio-subscription-page-footer {
@@ -680,6 +703,187 @@
     max-width: 28rem;
     font-size: 0.9rem;
     color: var(--color-muted);
+}
+
+/* Subscription overview: plan (with storage) + patients chart */
+.physio-subscription-overview {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    width: 100%;
+    min-width: 0;
+    align-items: stretch;
+}
+
+@media (min-width: 1024px) {
+    .physio-subscription-overview {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    }
+}
+
+.physio-subscription-overview .physio-subscription-current {
+    margin-bottom: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.physio-subscription-overview .physio-subscription-current__inner {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.physio-subscription-overview .physio-subscription-current__grid {
+    margin-top: auto;
+}
+
+.physio-subscription-usage__card {
+    border-radius: var(--radius-card, 0.875rem);
+    border: 1px solid var(--color-border);
+    background: #f8fafc;
+    padding: 1.25rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.dark .physio-subscription-usage__card {
+    background: rgba(15, 23, 42, 0.45);
+}
+
+.physio-subscription-usage__card--plan-empty {
+    background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+}
+
+.physio-subscription-usage__card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+}
+
+.physio-subscription-usage__label {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.physio-subscription-usage__value {
+    margin: 0.5rem 0 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: #0f172a;
+}
+
+.dark .physio-subscription-usage__value {
+    color: #f8fafc;
+}
+
+.physio-subscription-usage__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.75rem;
+    padding: 0.5rem;
+    background: rgba(32, 127, 191, 0.1);
+    color: var(--color-primary);
+}
+
+.physio-subscription-usage__icon--storage {
+    background: rgba(76, 175, 147, 0.12);
+    color: #2f7a62;
+}
+
+.physio-subscription-usage__meter {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.2);
+    overflow: hidden;
+}
+
+.physio-subscription-usage__meter--lg {
+    height: 0.75rem;
+    margin-top: 0.35rem;
+}
+
+.physio-subscription-usage__meter-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #207fbf, #4caf93);
+    transition: width 240ms ease;
+}
+
+.physio-subscription-usage__caption {
+    margin: 0.65rem 0 0;
+    font-size: 0.8rem;
+    color: var(--color-muted);
+}
+
+.physio-subscription-usage__chart-wrap {
+    margin-top: auto;
+    padding-top: 1rem;
+}
+
+.physio-subscription-usage__chart-label {
+    margin: 0 0 0.65rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.physio-subscription-usage__chart {
+    position: relative;
+    height: 8.5rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.physio-subscription-usage__chart canvas {
+    max-width: 100%;
+}
+
+.physio-subscription-usage__chart-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 8.5rem;
+    border: 1px dashed var(--color-border);
+    border-radius: 0.75rem;
+    background: rgba(248, 250, 252, 0.6);
+    text-align: center;
+    padding: 1rem;
+}
+
+.dark .physio-subscription-usage__chart-empty {
+    background: rgba(15, 23, 42, 0.4);
+}
+
+.physio-subscription-usage__chart-empty p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--color-muted);
+}
+
+.physio-subscription-usage__chart-empty-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    color: #cbd5e1;
 }
 
 /* Subscription history section */

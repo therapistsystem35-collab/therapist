@@ -29,7 +29,7 @@ class Dashboard extends Page
 
     protected static ?string $title = 'Dashboard';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 10;
 
     public function mount(): void
     {

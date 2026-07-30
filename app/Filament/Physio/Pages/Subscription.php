@@ -21,6 +21,9 @@ use App\Domains\Subscriptions\Services\ExpiryNoticeService;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
+use App\Domains\Therapists\Interface\Services\ITherapistUsageService;
+use App\Domains\Therapists\Support\TherapistUsageFormatter;
+use App\Domains\Therapists\Support\TherapistUsageTrendBuilder;
 use App\Domains\Users\Models\User;
 use BackedEnum;
 use DomainException;
@@ -37,7 +40,7 @@ class Subscription extends Page
 
     protected static ?string $navigationLabel = 'Subscription';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 80;
 
     protected static ?string $slug = 'subscription';
 
@@ -52,6 +55,8 @@ class Subscription extends Page
     protected IAddonCatalogRepository $addonCatalogRepository;
 
     protected ITherapistAddonRepository $therapistAddonRepository;
+
+    protected ITherapistUsageService $usageService;
 
     public bool $subscribeThankYouOpen = false;
 
@@ -80,12 +85,14 @@ class Subscription extends Page
         ISubscriptionRepository $subscriptionRepository,
         IAddonCatalogRepository $addonCatalogRepository,
         ITherapistAddonRepository $therapistAddonRepository,
+        ITherapistUsageService $usageService,
     ): void {
         $this->previewService = $previewService;
         $this->accountService = $accountService;
         $this->subscriptionRepository = $subscriptionRepository;
         $this->addonCatalogRepository = $addonCatalogRepository;
         $this->therapistAddonRepository = $therapistAddonRepository;
+        $this->usageService = $usageService;
     }
 
     public function getTitle(): string
@@ -140,6 +147,42 @@ class Subscription extends Page
         }
 
         return $this->accountService->buildAccountContext($user);
+    }
+
+    /**
+     * @return array{
+     *     patients: array<string, mixed>,
+     *     storage: array<string, mixed>,
+     * }
+     */
+    public function getUsageStatsProperty(): array
+    {
+        $userId = Auth::id();
+
+        if ($userId === null) {
+            return TherapistUsageFormatter::emptySnapshot();
+        }
+
+        return $this->usageService->snapshotForTherapist((int) $userId);
+    }
+
+    /**
+     * @return array{
+     *     from: string,
+     *     to: string,
+     *     patients: array{labels: list<string>, values: list<float>, has_data: bool},
+     *     storage: array{labels: list<string>, values: list<float>, has_data: bool},
+     * }
+     */
+    public function getUsageTrendsProperty(): array
+    {
+        $userId = Auth::id();
+
+        if ($userId === null) {
+            return TherapistUsageTrendBuilder::emptyTrends(30);
+        }
+
+        return $this->usageService->trendsForTherapist((int) $userId, 30);
     }
 
     public function cancelSubscription(CancelTherapistSubscriptionAction $action): void
