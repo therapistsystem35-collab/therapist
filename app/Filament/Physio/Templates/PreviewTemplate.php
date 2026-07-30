@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Templates;
 
+use App\Domains\Templates\Enums\TemplateFieldType;
+use App\Domains\Templates\Interface\Services\ITemplateService;
+use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Models\TemplateField;
 use App\Filament\Physio\Pages\TemplatesList;
-use App\Filament\Physio\Support\DummyPhysioTemplateCatalog;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
 
 class PreviewTemplate extends Page
 {
+    private const DRAFT_SESSION_KEY = 'physio.templates.builder_draft';
+
     protected static ?string $navigationLabel = null;
 
     protected static ?string $slug = 'templates/preview';
@@ -21,42 +27,51 @@ class PreviewTemplate extends Page
     protected string $view = 'filament.physio.templates.preview-template';
 
     #[Locked]
-    public string $templateKey = '';
+    public ?int $templateId = null;
 
-    /**
-     * @var array{
-     *     key: string,
-     *     name: string,
-     *     description: string,
-     *     icon: string,
-     *     icon_tone: string,
-     *     question_count: int,
-     *     response_count: int,
-     *     updated_label: string,
-     *     questions: list<array{
-     *         order: int,
-     *         title: string,
-     *         type: string,
-     *         type_class: string,
-     *         options: list<string>
-     *     }>
-     * }
-     */
-    public array $template = [];
+    public ?Template $template = null;
 
-    public function mount(): void
+    /** @var array{name: string, description: string|null, level: string, fields: array<int, array<string, mixed>>}|null */
+    public ?array $draftTemplate = null;
+
+    protected ITemplateService $templateService;
+
+    public function boot(ITemplateService $templateService): void
     {
-        $key = trim((string) request()->query('template', DummyPhysioTemplateCatalog::defaultKey()));
+        $this->templateService = $templateService;
+    }
 
-        if ($key === '') {
-            $key = DummyPhysioTemplateCatalog::defaultKey();
+    public function mount(?int $template = null, ?int $draft = null): void
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        $isDraft = $draft !== null ? (bool) $draft : request()->boolean('draft');
+
+        if ($isDraft) {
+            $draft = session()->get(self::DRAFT_SESSION_KEY);
+
+            abort_unless(is_array($draft), 404);
+
+            $this->templateId = isset($draft['templateId']) ? (int) $draft['templateId'] : null;
+            $this->draftTemplate = [
+                'name' => (string) ($draft['newTemplate_name'] ?? ''),
+                'description' => $draft['newTemplate_desc'] ?? null,
+                'level' => (string) ($draft['newTemplate_level'] ?? ''),
+                'fields' => is_array($draft['newTemplate_fields'] ?? null)
+                    ? array_values($draft['newTemplate_fields'])
+                    : [],
+            ];
+
+            return;
         }
 
-        $template = DummyPhysioTemplateCatalog::find($key);
+        $templateId = $template ?? request()->integer('template');
+        abort_unless($templateId > 0, 404);
 
+        $template = $this->templateService->findVisibleToTherapist($templateId, (int) auth()->id());
         abort_unless($template !== null, 404);
 
-        $this->templateKey = $key;
+        $this->templateId = $templateId;
         $this->template = $template;
     }
 
@@ -95,15 +110,15 @@ class PreviewTemplate extends Page
             ],
         ];
 
-        if ($this->isFromCreateFlow()) {
+        if ($this->isDraftPreview()) {
             $items[] = [
-                'label' => 'Create template',
-                'url' => EditTemplate::getUrl(panel: 'physio'),
+                'label' => $this->templateId !== null ? 'Edit template' : 'Create template',
+                'url' => $this->backUrl(),
             ];
-        } else {
+        } elseif ($this->template !== null) {
             $items[] = [
-                'label' => $this->template['name'] ?? 'Template details',
-                'url' => TemplateDetails::getUrl(['template' => $this->templateKey], panel: 'physio'),
+                'label' => $this->template->name,
+                'url' => TemplateDetails::getUrl(['template' => $this->templateId], panel: 'physio'),
             ];
         }
 
@@ -117,29 +132,133 @@ class PreviewTemplate extends Page
 
     public function backUrl(): string
     {
-        if ($this->isFromCreateFlow()) {
-            return EditTemplate::getUrl(panel: 'physio');
+        $parameters = [];
+
+        if ($this->templateId !== null) {
+            $parameters['template'] = $this->templateId;
         }
 
-        return EditTemplate::getUrl(['template' => $this->templateKey], panel: 'physio');
-    }
+        if ($this->isDraftPreview()) {
+            $parameters['draft'] = 1;
+        }
 
-    public function isFromCreateFlow(): bool
-    {
-        return ! request()->has('template');
+        return EditTemplate::getUrl($parameters, panel: 'physio');
     }
 
     public function templateName(): string
     {
-        return trim((string) ($this->template['name'] ?? '')) !== ''
-            ? (string) $this->template['name']
-            : 'Patient intake form';
+        if ($this->draftTemplate !== null) {
+            return trim((string) $this->draftTemplate['name']) !== ''
+                ? (string) $this->draftTemplate['name']
+                : 'Untitled template';
+        }
+
+        return $this->template?->name ?? 'Template preview';
     }
 
     public function templateDescription(): string
     {
-        return trim((string) ($this->template['description'] ?? '')) !== ''
-            ? (string) $this->template['description']
-            : 'See how patients will experience this form before publishing it.';
+        if ($this->draftTemplate !== null) {
+            $description = trim((string) ($this->draftTemplate['description'] ?? ''));
+
+            return $description !== '' ? $description : 'No description provided yet.';
+        }
+
+        return trim((string) ($this->template?->desc ?? '')) !== ''
+            ? (string) $this->template?->desc
+            : 'No description provided yet.';
+    }
+
+    /**
+     * @return Collection<int, TemplateField>|Collection<int, object>
+     */
+    public function previewFields(): Collection
+    {
+        if ($this->draftTemplate !== null) {
+            return collect($this->draftTemplate['fields'] ?? [])->map(function (array $field): object {
+                return (object) [
+                    'label' => (string) ($field['label'] ?? ''),
+                    'type' => (string) ($field['type'] ?? TemplateFieldType::Text->value),
+                    'required' => (bool) ($field['required'] ?? false),
+                    'option_json' => $this->draftOptionJson($field),
+                ];
+            });
+        }
+
+        return $this->template?->fields ?? collect();
+    }
+
+    public function isDraftPreview(): bool
+    {
+        return $this->draftTemplate !== null;
+    }
+
+    /**
+     * @param  TemplateField|object  $field
+     * @return list<string>
+     */
+    public function previewOptionsForField(object $field): array
+    {
+        if ($field instanceof TemplateField) {
+            return app(\App\Domains\Templates\Services\FormEntryService::class)->normalizeSelectOptions($field);
+        }
+
+        $optionJson = is_array($field->option_json ?? null) ? $field->option_json : [];
+
+        return array_values(array_filter(
+            array_map(static fn ($option): string => (string) $option, $optionJson['options'] ?? []),
+            static fn (string $option): bool => $option !== '',
+        ));
+    }
+
+    /**
+     * @param  TemplateField|object  $field
+     * @return array{min: int, max: int, step: int}|null
+     */
+    public function previewScaleForField(object $field): ?array
+    {
+        if ($field instanceof TemplateField) {
+            return app(\App\Domains\Templates\Services\FormEntryService::class)->normalizeScaleConfig($field);
+        }
+
+        $optionJson = is_array($field->option_json ?? null) ? $field->option_json : null;
+
+        if ($optionJson === null) {
+            return null;
+        }
+
+        return [
+            'min' => (int) ($optionJson['min'] ?? 0),
+            'max' => (int) ($optionJson['max'] ?? 10),
+            'step' => max(1, (int) ($optionJson['step'] ?? 1)),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     * @return array<string, mixed>|null
+     */
+    private function draftOptionJson(array $field): ?array
+    {
+        $type = TemplateFieldType::tryFrom((string) ($field['type'] ?? ''));
+
+        if ($type?->bearsOptions()) {
+            return [
+                'options' => array_values(array_filter(
+                    array_map(static fn ($option): string => trim((string) $option), $field['options'] ?? []),
+                    static fn (string $option): bool => $option !== '',
+                )),
+            ];
+        }
+
+        if ($type?->bearsScaleConfig()) {
+            return [
+                'min' => (int) ($field['scale_min'] ?? 0),
+                'max' => (int) ($field['scale_max'] ?? 10),
+                'step' => max(1, (int) ($field['scale_step'] ?? 1)),
+            ];
+        }
+
+        return null;
     }
 }

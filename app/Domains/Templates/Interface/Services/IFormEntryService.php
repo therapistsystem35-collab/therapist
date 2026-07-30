@@ -38,4 +38,11 @@ interface IFormEntryService
     public function assignToSession(AssignTemplateToSessionData $data): FormEntry;
 
     public function saveAnswer(SaveFormEntryAnswerData $data): FormAnswer;
+
+    /**
+     * @return Collection<int, FormEntry>
+     */
+    public function listCaseUsagesForTemplate(int $templateId, int $therapistId): Collection;
+
+    public function setCaseUsageActive(int $entryId, int $templateId, int $therapistId, bool $active): FormEntry;
 }

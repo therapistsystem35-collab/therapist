@@ -4,12 +4,28 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Templates;
 
+use App\Domains\Templates\Actions\CreateCustomTemplateAction;
+use App\Domains\Templates\Actions\UpdateCustomTemplateAction;
+use App\Domains\Templates\DTO\CreateCustomTemplateData;
+use App\Domains\Templates\DTO\UpdateCustomTemplateData;
+use App\Domains\Templates\Enums\TemplateFieldType;
+use App\Domains\Templates\Enums\TemplateLevel;
+use App\Domains\Templates\Interface\Services\ITemplateService;
+use App\Domains\Templates\Models\Template;
+use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Pages\TemplatesList;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use Throwable;
 
 class EditTemplate extends Page
 {
+    use NotifiesWithFilament;
+
+    private const DRAFT_SESSION_KEY = 'physio.templates.builder_draft';
+
     protected static ?string $navigationLabel = null;
 
     protected static ?string $slug = 'templates/create';
@@ -18,9 +34,184 @@ class EditTemplate extends Page
 
     protected string $view = 'filament.physio.templates.edit-template';
 
+    #[Locked]
+    public ?int $templateId = null;
+
+    public string $newTemplate_name = '';
+
+    public string $newTemplate_level = TemplateLevel::Case->value;
+
+    public ?string $newTemplate_desc = null;
+
+    /** @var array<int, array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}> */
+    public array $newTemplate_fields = [];
+
+    protected CreateCustomTemplateAction $createAction;
+
+    protected UpdateCustomTemplateAction $updateAction;
+
+    protected ITemplateService $templateService;
+
+    public function boot(
+        CreateCustomTemplateAction $createAction,
+        UpdateCustomTemplateAction $updateAction,
+        ITemplateService $templateService,
+    ): void {
+        $this->createAction = $createAction;
+        $this->updateAction = $updateAction;
+        $this->templateService = $templateService;
+    }
+
+    public function mount(?int $template = null): void
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        $templateId = $template ?? request()->integer('template');
+
+        if ($templateId > 0) {
+            $template = $this->templateService->findVisibleToTherapist($templateId, (int) auth()->id());
+
+            abort_unless(
+                $template !== null && $this->templateService->canEditCustomTemplateMetadata($template, (int) auth()->id()),
+                403,
+            );
+
+            $this->fillFromTemplate($template);
+        }
+
+        if (request()->boolean('draft')) {
+            $this->restoreDraftFromSession();
+        }
+    }
+
+    public function updatedNewTemplateFields(mixed $value, ?string $key = null): void
+    {
+        if ($key === null || ! str_ends_with($key, '.type')) {
+            return;
+        }
+
+        $index = (int) explode('.', $key)[0];
+
+        if (($this->newTemplate_fields[$index]['type'] ?? '') === TemplateFieldType::Section->value) {
+            $this->newTemplate_fields[$index]['required'] = false;
+        }
+
+        if (
+            in_array($this->newTemplate_fields[$index]['type'] ?? '', TemplateFieldType::optionBearingValues(), true)
+            && ($this->newTemplate_fields[$index]['options'] ?? []) === []
+        ) {
+            $this->newTemplate_fields[$index]['options'] = [''];
+        }
+    }
+
+    public function addField(): void
+    {
+        $this->newTemplate_fields[] = $this->emptyFieldRow();
+    }
+
+    public function addFieldAfter(int $afterIndex): void
+    {
+        if (! isset($this->newTemplate_fields[$afterIndex])) {
+            return;
+        }
+
+        array_splice($this->newTemplate_fields, $afterIndex + 1, 0, [$this->emptyFieldRow()]);
+        $this->newTemplate_fields = array_values($this->newTemplate_fields);
+    }
+
+    public function removeField(int $index): void
+    {
+        if (! isset($this->newTemplate_fields[$index])) {
+            return;
+        }
+
+        unset($this->newTemplate_fields[$index]);
+        $this->newTemplate_fields = array_values($this->newTemplate_fields);
+    }
+
+    public function addFieldOption(int $fieldIndex): void
+    {
+        if (! isset($this->newTemplate_fields[$fieldIndex])) {
+            return;
+        }
+
+        $this->newTemplate_fields[$fieldIndex]['options'][] = '';
+    }
+
+    public function removeFieldOption(int $fieldIndex, int $optionIndex): void
+    {
+        if (! isset($this->newTemplate_fields[$fieldIndex]['options'][$optionIndex])) {
+            return;
+        }
+
+        unset($this->newTemplate_fields[$fieldIndex]['options'][$optionIndex]);
+        $this->newTemplate_fields[$fieldIndex]['options'] = array_values(
+            $this->newTemplate_fields[$fieldIndex]['options'],
+        );
+    }
+
+    public function previewTemplate()
+    {
+        $this->storeDraftInSession();
+
+        $parameters = ['draft' => 1];
+
+        if ($this->templateId !== null) {
+            $parameters['template'] = $this->templateId;
+        }
+
+        return $this->redirect(PreviewTemplate::getUrl($parameters, panel: 'physio'), navigate: false);
+    }
+
+    public function saveTemplate()
+    {
+        try {
+            $this->validate($this->rules(), $this->messages());
+            $fields = $this->templateService->normalizeCustomTemplateFields($this->newTemplate_fields);
+        } catch (ValidationException $exception) {
+            $this->notifyValidationFailure($exception);
+
+            throw $exception;
+        }
+
+        try {
+            if ($this->templateId === null) {
+                $this->createAction->execute(new CreateCustomTemplateData(
+                    therapistId: (int) auth()->id(),
+                    name: trim($this->newTemplate_name),
+                    description: $this->normalizedDescription(),
+                    level: $this->newTemplate_level,
+                    fields: $fields,
+                ));
+
+                $message = 'Template created.';
+            } else {
+                $this->updateAction->execute(new UpdateCustomTemplateData(
+                    templateId: $this->templateId,
+                    therapistId: (int) auth()->id(),
+                    name: trim($this->newTemplate_name),
+                    description: $this->normalizedDescription(),
+                    level: $this->newTemplate_level,
+                    fields: $fields,
+                ));
+
+                $message = 'Template updated.';
+            }
+        } catch (Throwable $throwable) {
+            $this->notifyError('Template could not be saved.');
+
+            throw $throwable;
+        }
+
+        session()->forget(self::DRAFT_SESSION_KEY);
+        $this->notifySuccess($message);
+
+        return $this->redirect(TemplatesList::getUrl(panel: 'physio'), navigate: false);
+    }
+
     public function getTitle(): string
     {
-        return 'Create template';
+        return $this->isEditing() ? 'Edit template' : 'Create template';
     }
 
     public function getHeading(): string|Htmlable|null
@@ -52,14 +243,187 @@ class EditTemplate extends Page
                 'url' => TemplatesList::getUrl(panel: 'physio'),
             ],
             [
-                'label' => 'Create template',
+                'label' => $this->getTitle(),
                 'url' => null,
             ],
         ];
     }
 
-    public function previewUrl(): string
+    public function cancelUrl(): string
     {
-        return PreviewTemplate::getUrl(panel: 'physio');
+        return TemplatesList::getUrl(panel: 'physio');
+    }
+
+    public function summaryTotalQuestions(): int
+    {
+        return count($this->newTemplate_fields);
+    }
+
+    public function summaryRequiredQuestions(): int
+    {
+        return count(array_filter(
+            $this->newTemplate_fields,
+            static fn (array $field): bool => (bool) ($field['required'] ?? false),
+        ));
+    }
+
+    public function isEditing(): bool
+    {
+        return $this->templateId !== null;
+    }
+
+    public function fieldsAreLocked(): bool
+    {
+        if (! $this->isEditing()) {
+            return false;
+        }
+
+        $template = $this->currentTemplate();
+
+        if ($template === null) {
+            return false;
+        }
+
+        return ! $this->templateService->canMutateCustomTemplateFields($template, (int) auth()->id());
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    protected function rules(): array
+    {
+        return [
+            'newTemplate_name' => ['required', 'string', 'max:255'],
+            'newTemplate_level' => ['required', 'in:'.implode(',', TemplateLevel::values())],
+            'newTemplate_desc' => ['nullable', 'string', 'max:5000'],
+            'newTemplate_fields' => ['required', 'array', 'min:1'],
+            'newTemplate_fields.*.type' => ['required', TemplateFieldType::validationInRule()],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'newTemplate_name.required' => 'Template name is required.',
+            'newTemplate_name.max' => 'Template name may not exceed 255 characters.',
+            'newTemplate_level.required' => 'Please choose a template level.',
+            'newTemplate_level.in' => 'Invalid template level.',
+            'newTemplate_desc.max' => 'Description may not exceed 5000 characters.',
+            'newTemplate_fields.required' => 'Add at least one field.',
+            'newTemplate_fields.min' => 'Add at least one field.',
+            'newTemplate_fields.*.type.required' => 'Field type is required.',
+            'newTemplate_fields.*.type.in' => 'Invalid field type selected.',
+        ];
+    }
+
+    private function normalizedDescription(): ?string
+    {
+        if ($this->newTemplate_desc === null) {
+            return null;
+        }
+
+        $description = trim($this->newTemplate_desc);
+
+        return $description !== '' ? $description : null;
+    }
+
+    private function fillFromTemplate(Template $template): void
+    {
+        $this->templateId = (int) $template->id;
+        $this->newTemplate_name = (string) $template->name;
+        $this->newTemplate_level = $template->level?->value ?? (string) $template->level;
+        $this->newTemplate_desc = $template->desc;
+        $this->newTemplate_fields = $template->fields
+            ->map(fn ($field): array => $this->fieldRowFromModel($field))
+            ->values()
+            ->all();
+    }
+
+    private function currentTemplate(): ?Template
+    {
+        if ($this->templateId === null) {
+            return null;
+        }
+
+        return $this->templateService->findVisibleToTherapist($this->templateId, (int) auth()->id());
+    }
+
+    /**
+     * @return array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}
+     */
+    private function emptyFieldRow(): array
+    {
+        return [
+            'id' => null,
+            'label' => '',
+            'type' => TemplateFieldType::Text->value,
+            'required' => false,
+            'options' => [],
+            'scale_min' => 0,
+            'scale_max' => 10,
+            'scale_step' => 1,
+        ];
+    }
+
+    /**
+     * @return array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}
+     */
+    private function fieldRowFromModel($field): array
+    {
+        $row = $this->emptyFieldRow();
+        $optionJson = is_array($field->option_json) ? $field->option_json : [];
+        $row['id'] = (int) $field->id;
+        $row['label'] = (string) $field->label;
+        $row['type'] = (string) $field->type;
+        $row['required'] = (bool) $field->required;
+
+        if (TemplateFieldType::tryFrom((string) $field->type)?->bearsOptions()) {
+            $row['options'] = array_values(array_filter(
+                array_map(static fn ($option): string => (string) $option, $optionJson['options'] ?? []),
+                static fn (string $option): bool => $option !== '',
+            ));
+        }
+
+        if (TemplateFieldType::tryFrom((string) $field->type)?->bearsScaleConfig()) {
+            $row['scale_min'] = (int) ($optionJson['min'] ?? 0);
+            $row['scale_max'] = (int) ($optionJson['max'] ?? 10);
+            $row['scale_step'] = max(1, (int) ($optionJson['step'] ?? 1));
+        }
+
+        return $row;
+    }
+
+    private function storeDraftInSession(): void
+    {
+        session()->put(self::DRAFT_SESSION_KEY, [
+            'templateId' => $this->templateId,
+            'newTemplate_name' => $this->newTemplate_name,
+            'newTemplate_level' => $this->newTemplate_level,
+            'newTemplate_desc' => $this->newTemplate_desc,
+            'newTemplate_fields' => $this->newTemplate_fields,
+        ]);
+    }
+
+    private function restoreDraftFromSession(): void
+    {
+        $draft = session()->get(self::DRAFT_SESSION_KEY);
+
+        if (! is_array($draft)) {
+            return;
+        }
+
+        if (($draft['templateId'] ?? null) !== $this->templateId) {
+            return;
+        }
+
+        $this->newTemplate_name = (string) ($draft['newTemplate_name'] ?? $this->newTemplate_name);
+        $this->newTemplate_level = (string) ($draft['newTemplate_level'] ?? $this->newTemplate_level);
+        $this->newTemplate_desc = $draft['newTemplate_desc'] ?? $this->newTemplate_desc;
+        $this->newTemplate_fields = is_array($draft['newTemplate_fields'] ?? null)
+            ? array_values($draft['newTemplate_fields'])
+            : $this->newTemplate_fields;
     }
 }

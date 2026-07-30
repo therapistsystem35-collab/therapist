@@ -6,6 +6,7 @@ namespace App\Domains\Templates\Interface\Services;
 
 use App\Domains\Templates\DTO\CreateAdminTemplateData;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
+use App\Domains\Templates\DTO\UpdateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
@@ -26,9 +27,16 @@ interface ITemplateService
     /**
      * @return Collection<int, Template>
      */
+    public function listVisibleToTherapist(int $therapistId): Collection;
+
+    /**
+     * @return Collection<int, Template>
+     */
     public function listAllForAdmin(): Collection;
 
     public function findWithFields(int $templateId): ?Template;
+
+    public function findVisibleToTherapist(int $templateId, int $therapistId): ?Template;
 
     public function createAdminTemplate(CreateAdminTemplateData $data): Template;
 
@@ -36,9 +44,19 @@ interface ITemplateService
 
     public function createCustomTemplate(CreateCustomTemplateData $data): Template;
 
+    public function updateCustomTemplate(UpdateCustomTemplateData $data): Template;
+
     public function deleteCustomTemplate(Template $template): void;
 
     public function deactivateTemplate(Template $template, int $actingUserId): void;
+
+    public function activateTemplate(Template $template, int $actingUserId): void;
+
+    public function canHardDelete(Template $template): bool;
+
+    public function canEditCustomTemplateMetadata(Template $template, int $actingUserId): bool;
+
+    public function canMutateCustomTemplateFields(Template $template, int $actingUserId): bool;
 
     public function archiveField(TemplateField $field): TemplateField;
 

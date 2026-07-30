@@ -8,6 +8,7 @@ use App\Domains\Templates\Interface\Repositories\IFormEntryRepository;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -102,5 +103,35 @@ class FormEntryRepository implements IFormEntryRepository
             ->whereKey($formEntryId)
             ->whereNull('filled_at')
             ->update(['filled_at' => now()]);
+    }
+
+    public function listCaseUsagesForTemplate(int $templateId, int $therapistId): Collection
+    {
+        return $this->caseUsagesForTemplateQuery($templateId, $therapistId)
+            ->with(['injury', 'patient'])
+            ->orderByDesc('assigned_at')
+            ->get();
+    }
+
+    public function findCaseUsageForTemplate(int $entryId, int $templateId, int $therapistId): ?FormEntry
+    {
+        return $this->caseUsagesForTemplateQuery($templateId, $therapistId)
+            ->find($entryId);
+    }
+
+    public function setActive(FormEntry $entry, bool $active): FormEntry
+    {
+        $entry->update(['is_active' => $active]);
+
+        return $entry->fresh();
+    }
+
+    private function caseUsagesForTemplateQuery(int $templateId, int $therapistId): Builder
+    {
+        return FormEntry::query()
+            ->where('template_id', $templateId)
+            ->where('therapist_id', $therapistId)
+            ->whereNotNull('injury_id')
+            ->whereNull('session_id');
     }
 }

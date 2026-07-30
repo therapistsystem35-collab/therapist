@@ -13,6 +13,7 @@ use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
+use App\Domains\Templates\Exceptions\FormEntryCannotBeUpdatedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
 use App\Domains\Templates\Interface\Repositories\IFormEntryRepository;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
@@ -201,6 +202,22 @@ class FormEntryService implements IFormEntryService
         $this->formEntryRepository->touchFilledAt((int) $entry->id);
 
         return $answer;
+    }
+
+    public function listCaseUsagesForTemplate(int $templateId, int $therapistId): Collection
+    {
+        return $this->formEntryRepository->listCaseUsagesForTemplate($templateId, $therapistId);
+    }
+
+    public function setCaseUsageActive(int $entryId, int $templateId, int $therapistId, bool $active): FormEntry
+    {
+        $entry = $this->formEntryRepository->findCaseUsageForTemplate($entryId, $templateId, $therapistId);
+
+        if ($entry === null) {
+            throw FormEntryCannotBeUpdatedException::notOwned();
+        }
+
+        return $this->formEntryRepository->setActive($entry, $active);
     }
 
     private function validateAnswerValue(TemplateField $field, TemplateFieldType $fieldType, string $value): void

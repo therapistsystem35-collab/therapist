@@ -6,6 +6,7 @@ namespace App\Domains\Templates\Services;
 
 use App\Domains\Templates\DTO\CreateAdminTemplateData;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
+use App\Domains\Templates\DTO\UpdateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Enums\TemplateType;
@@ -15,6 +16,7 @@ use App\Domains\Templates\Interface\Repositories\ITemplateRepository;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
@@ -25,6 +27,7 @@ class TemplateService implements ITemplateService
 {
     public function __construct(
         private readonly ITemplateRepository $templateRepository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function getAvailableTemplates(int $therapistId, string $level): array
@@ -40,6 +43,11 @@ class TemplateService implements ITemplateService
         return $this->templateRepository->getAllCustomTemplates($therapistId);
     }
 
+    public function listVisibleToTherapist(int $therapistId): Collection
+    {
+        return $this->templateRepository->listVisibleToTherapist($therapistId);
+    }
+
     public function listAllForAdmin(): Collection
     {
         return $this->templateRepository->listAllForAdmin();
@@ -48,6 +56,11 @@ class TemplateService implements ITemplateService
     public function findWithFields(int $templateId): ?Template
     {
         return $this->templateRepository->findWithFields($templateId);
+    }
+
+    public function findVisibleToTherapist(int $templateId, int $therapistId): ?Template
+    {
+        return $this->templateRepository->findVisibleToTherapistWithFields($templateId, $therapistId);
     }
 
     public function createAdminTemplate(CreateAdminTemplateData $data): Template
@@ -96,6 +109,57 @@ class TemplateService implements ITemplateService
         return $template->fresh(['fields']);
     }
 
+    public function updateCustomTemplate(UpdateCustomTemplateData $data): Template
+    {
+        $template = Template::query()
+            ->with(['fields' => fn ($query) => $query->active()->orderBy('order_indx')])
+            ->findOrFail($data->templateId);
+
+        if (! $this->canEditCustomTemplateMetadata($template, $data->therapistId)) {
+            throw ValidationException::withMessages([
+                'template' => 'This template can no longer be edited.',
+            ]);
+        }
+
+        $normalizedFields = $data->fields;
+
+        if (! $this->canMutateCustomTemplateFields($template, $data->therapistId)) {
+            if (! $this->fieldsMatchActiveTemplateFields($template, $normalizedFields)) {
+                throw ValidationException::withMessages([
+                    'newTemplate_fields' => 'Fields on a used template can no longer be changed.',
+                ]);
+            }
+        }
+
+        $oldValues = $this->templateAuditValues($template);
+
+        $this->templateRepository->updateTemplate($template, [
+            'name' => $data->name,
+            'desc' => $data->description,
+            'level' => $data->level,
+        ]);
+
+        if ($this->canMutateCustomTemplateFields($template, $data->therapistId)) {
+            foreach ($template->fields as $field) {
+                $this->templateRepository->deleteField($field);
+            }
+
+            $this->persistFields($template->fresh(), $normalizedFields);
+        }
+
+        $updated = $template->fresh(['fields' => fn ($query) => $query->active()->orderBy('order_indx')]);
+
+        $this->auditLogService->log(
+            'template.updated',
+            $updated,
+            $data->therapistId,
+            $oldValues,
+            $this->templateAuditValues($updated),
+        );
+
+        return $updated;
+    }
+
     public function deleteCustomTemplate(Template $template): void
     {
         if ($template->type !== TemplateType::Custom) {
@@ -106,16 +170,84 @@ class TemplateService implements ITemplateService
             throw TemplateHasAnsweredDataException::hasAnsweredData();
         }
 
+        $oldValues = $this->templateAuditValues($template);
+
         $this->templateRepository->deleteTemplate($template);
+
+        $this->auditLogService->log(
+            'template.deleted',
+            $template,
+            oldValues: $oldValues,
+        );
     }
 
     public function deactivateTemplate(Template $template, int $actingUserId): void
     {
         $actingUser = User::query()->findOrFail($actingUserId);
 
-        $this->assertCanDeactivate($template, $actingUserId, $actingUser->isAdmin());
+        $this->assertCanToggleActive($template, $actingUserId, $actingUser->isAdmin());
 
+        $oldValues = $this->templateAuditValues($template);
         $this->templateRepository->deactivateTemplate($template);
+        $updated = $template->fresh();
+
+        $this->auditLogService->log(
+            'template.deactivated',
+            $updated,
+            $actingUserId,
+            $oldValues,
+            $this->templateAuditValues($updated),
+        );
+    }
+
+    public function activateTemplate(Template $template, int $actingUserId): void
+    {
+        $actingUser = User::query()->findOrFail($actingUserId);
+
+        $this->assertCanToggleActive($template, $actingUserId, $actingUser->isAdmin());
+
+        $oldValues = $this->templateAuditValues($template);
+        $this->templateRepository->activateTemplate($template);
+        $updated = $template->fresh();
+
+        $this->auditLogService->log(
+            'template.activated',
+            $updated,
+            $actingUserId,
+            $oldValues,
+            $this->templateAuditValues($updated),
+        );
+    }
+
+    public function canHardDelete(Template $template): bool
+    {
+        if ($template->type !== TemplateType::Custom) {
+            return false;
+        }
+
+        return ! $this->templateRepository->templateHasAnsweredData($template);
+    }
+
+    public function canEditCustomTemplateMetadata(Template $template, int $actingUserId): bool
+    {
+        if ($template->type !== TemplateType::Custom) {
+            return false;
+        }
+
+        if ((int) $template->user_id !== $actingUserId) {
+            return false;
+        }
+
+        return true;
+    }
+
+    public function canMutateCustomTemplateFields(Template $template, int $actingUserId): bool
+    {
+        if (! $this->canEditCustomTemplateMetadata($template, $actingUserId)) {
+            return false;
+        }
+
+        return ! $this->templateRepository->templateHasAnsweredData($template);
     }
 
     public function archiveField(TemplateField $field): TemplateField
@@ -236,6 +368,8 @@ class TemplateService implements ITemplateService
      */
     private function persistFields(Template $template, array $fields): void
     {
+        $usedFieldKeys = [];
+
         foreach ($fields as $index => $field) {
             $optionJson = $field['option_json'] ?? null;
 
@@ -243,10 +377,16 @@ class TemplateService implements ITemplateService
                 $optionJson = ['options' => array_values($field['options'])];
             }
 
+            $fieldKey = $this->uniqueFieldKeyForTemplateField(
+                (string) $field['label'],
+                $index,
+                $usedFieldKeys,
+            );
+
             $this->templateRepository->createField([
                 'template_id' => $template->id,
                 'label' => $field['label'],
-                'field_key' => Str::slug((string) $field['label'], '_'),
+                'field_key' => $fieldKey,
                 'type' => $field['type'],
                 'required' => $field['required'] ?? false,
                 'option_json' => $optionJson,
@@ -255,7 +395,31 @@ class TemplateService implements ITemplateService
         }
     }
 
-    private function assertCanDeactivate(
+    /**
+     * @param  array<string, true>  $usedFieldKeys
+     */
+    private function uniqueFieldKeyForTemplateField(string $label, int $index, array &$usedFieldKeys): string
+    {
+        $baseKey = Str::slug($label, '_');
+
+        if ($baseKey === '') {
+            $baseKey = 'field_'.($index + 1);
+        }
+
+        $candidate = $baseKey;
+        $suffix = 2;
+
+        while (isset($usedFieldKeys[$candidate])) {
+            $candidate = $baseKey.'_'.$suffix;
+            $suffix++;
+        }
+
+        $usedFieldKeys[$candidate] = true;
+
+        return $candidate;
+    }
+
+    private function assertCanToggleActive(
         Template $template,
         int $actingUserId,
         bool $actingUserIsAdmin,
@@ -275,5 +439,42 @@ class TemplateService implements ITemplateService
         if ((int) $template->user_id !== $actingUserId) {
             throw TemplateCannotBeDeactivatedException::notOwned();
         }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function templateAuditValues(Template $template): array
+    {
+        return [
+            'user_id' => $template->user_id,
+            'name' => $template->name,
+            'desc' => $template->desc,
+            'type' => $template->type instanceof TemplateType ? $template->type->value : $template->type,
+            'level' => $template->level?->value ?? $template->level,
+            'is_default' => (bool) $template->is_default,
+            'is_active' => (bool) $template->is_active,
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $submittedFields
+     */
+    private function fieldsMatchActiveTemplateFields(Template $template, array $submittedFields): bool
+    {
+        $activeFields = $template->fields
+            ->filter(static fn (TemplateField $field): bool => ! $field->isArchived())
+            ->values()
+            ->map(static function (TemplateField $field): array {
+                return [
+                    'label' => (string) $field->label,
+                    'type' => (string) $field->type,
+                    'required' => (bool) $field->required,
+                    'option_json' => is_array($field->option_json) ? $field->option_json : null,
+                ];
+            })
+            ->all();
+
+        return $activeFields === $submittedFields;
     }
 }

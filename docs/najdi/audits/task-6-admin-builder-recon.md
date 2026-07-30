@@ -167,3 +167,76 @@ No failures, no skips in either run — this is a clean, stable baseline to diff
 1. **Sharing approach: Option B.** Duplicate the field-array-builder Blade markup and Livewire glue methods (`addField`/`removeField`/`addFieldOption`/`removeFieldOption`/etc.) independently in Admin's `Templates.php` and its two modal partials, but have Admin's create/update flow call the same `TemplateService::normalizeCustomTemplateFields()` (and extend `CreateAdminTemplateData`/`UpdateAdminTemplateData` with a `fields` property so `TemplateService::createAdminTemplate()`/`updateAdminTemplate()` can persist them via the same `TemplateRepository::createField()` call `createCustomTemplate()` already uses). Justified by: (a) this codebase's actual convention for two panels managing same-shaped domain data with structurally different page shapes (Exercises: separate Livewire per panel, shared domain Support/Action/DTO classes) rather than the Notifications precedent (shared Livewire base class), which only fits when the page shape is nearly identical across panels — Templates' Admin vs. Physio pages are not; (b) DDD — the shared source of truth already lives in the service layer (`TemplateFieldType` enum, `normalizeCustomTemplateFields()`), so Option B introduces no logic duplication, only view-layer duplication, consistent with the rest of the app.
 2. **`is_default`/`type`/`level` coupling: leave as-is.** Confirmed today an admin can still freely mismatch `type=system` against a specific therapist's `user_id` (or vice versa), and `getSystemTemplates()` still ignores `user_id` entirely. No new risk from adding fields — a mis-attributed template becomes "confusing but harmless" rather than "confusing and inert." Tightening this is an independent decision already flagged as an open question in Task 1's doc; Task 6 should not silently fold it in.
 3. **Scope: create-only for Task 6; edit-fields is a labeled follow-up.** The therapist builder itself has no edit-fields flow to reach parity with, so create-only fully satisfies "bring Admin up to the same field-building capability as the therapist side." Flagging explicitly (per the brief) that `TemplateService::updateAdminTemplate()` has zero guard and lets admins freely edit metadata (including on templates with live answered data) forever, while fields would be frozen at creation-time under this recommendation — a real inconsistency, but resolving it needs new machinery beyond "add field-building capability," so it's named here rather than silently expanded into Task 6's scope. The domain-layer building blocks for a future edit-fields flow (`archiveField()`, `removeFieldFromTemplate()`) already exist and are tested, so that follow-up would be comparatively cheap once this task ships.
+
+---
+
+## Phase 2 — Result
+
+**Status:** Complete — all three recommendations approved and implemented exactly as scoped. Create-only. Edit-fields untouched. `is_default`/`type`/`level` coupling untouched. `getSystemTemplates()` untouched.
+
+### Files created / modified
+
+| Path | Change |
+|---|---|
+| `app/Domains/Templates/DTO/CreateAdminTemplateData.php` | Added `public array $fields = []` (default empty — keeps metadata-only create working unchanged). |
+| `app/Domains/Templates/Services/TemplateService.php` | Extracted the `template_fields` persistence loop into a new `private persistFields(Template $template, array $fields): void`; `createCustomTemplate()` now calls it (behavior-identical to before); `createAdminTemplate()` now also calls it and returns `$template->fresh(['fields'])`. `updateAdminTemplate()` left byte-for-byte unchanged. |
+| `app/Filament/Admin/Pages/Templates.php` | Added a `fields` key to `$createData` (default `[]`); added `addField()`, `removeField()`, `addFieldOption()`, `removeFieldOption()`, `emptyFieldRow()` (mirroring `PatientTemplates.php`'s equivalents); extended the existing `updated()` hook with `applyFieldTypeSideEffects()` (mirrors `updatedNewTemplateFields()` — forces `required=false` for `section`, seeds a first empty option for option-bearing types); added a light `createData.fields => ['array']` rule; `createTemplate()` now normalizes non-empty field rows via the shared `TemplateService::normalizeCustomTemplateFields()` before building `CreateAdminTemplateData` with a `fields` argument. `updateTemplate()` and `submitEditTemplateFromClient()` left byte-for-byte unchanged. |
+| `resources/views/filament/admin/pages/partials/create-template-modal.blade.php` | Added a new "Fields" section: repeatable field rows (label, type dropdown over `TemplateFieldType::cases()`, required checkbox, remove button), an options sub-panel gated on `TemplateFieldType::optionBearingValues()`, and a scale sub-panel gated on `TemplateFieldType::tryFrom(...)?->bearsScaleConfig()`, all styled with Admin's existing `tm-*` classes (no inline styles, no shared-component edits). `edit-template-modal.blade.php` was **not touched**. |
+| `public/css/filament/Admin/Pages/templates.css` | Added new classes backing the field-row markup (`.tm-field-row`, `.tm-field-row__grid`, `.tm-field-row__remove`, `.tm-checkbox-label`, `.tm-options`, `.tm-options__row`, `.tm-scale-grid`, `.tm-add-field-btn`, `.tm-btn--compact`, `.tm-btn--secondary`), plus one raw `@media (max-width: 640px)` block for the row grid — no Tailwind responsive utility classes added to this file, consistent with the file's existing convention. |
+| `resources/views/filament/physio/patients/patient-templates.blade.php` | One-line fix at the scale sub-panel gate: replaced the raw string-literal comparison `@if (($field['type'] ?? '') === 'scale')` with `@if (TemplateFieldType::tryFrom($field['type'] ?? '')?->bearsScaleConfig())`, matching how the options sub-panel already uses `TemplateFieldType::optionBearingValues()`. Nothing else in this file was touched (the enum was already imported at the top of the file). |
+| `tests/Feature/Filament/Admin/TemplatesBuilderTest.php` | **New** — Admin-side field-builder test file (see exact test names below). |
+| `docs/najdi/audits/task-6-admin-builder-recon.md` | This section appended. |
+
+`tests/Feature/Filament/Admin/TemplatesPageTest.php` was **not modified** — confirmed via `git diff` showing zero changes to that file; all 8 of its existing tests still pass, unchanged.
+
+### Confirmation of the two additional approved changes
+
+1. **Shared `persistFields()` helper** — implemented as `private function persistFields(Template $template, array $fields): void` on `TemplateService`, called by both `createCustomTemplate()` and `createAdminTemplate()`. The `template_fields` persistence loop now exists in exactly one place.
+2. **`patient-templates.blade.php` enum-consistency fix** — the scale sub-panel gate at (now) line 213 uses `TemplateFieldType::tryFrom($field['type'] ?? '')?->bearsScaleConfig()` instead of the raw `'scale'` string literal. Confirmed this is the only change made to that file in this task; the pre-existing options-panel gate on `TemplateFieldType::optionBearingValues()` a few lines above was left as-is (already correct).
+
+### Confirmation edit-fields was not touched
+
+- `UpdateAdminTemplateData` — verified unchanged: still exactly `templateId, userId, name, description, type, level, isDefault`, no `fields` property.
+- `TemplateService::updateAdminTemplate()` — verified unchanged: still a bare `Template::query()->findOrFail(...)` + `TemplateRepository::updateTemplate()` call, no `persistFields()` call, no field handling of any kind.
+- `Templates.php::updateTemplate()` and `::submitEditTemplateFromClient()` — verified unchanged (same validation, same DTO construction, same flow as Phase 1).
+- `edit-template-modal.blade.php` — verified unchanged: no `fields` references anywhere in the file.
+- `TemplateRepository::getSystemTemplates()` — verified unchanged: still `Template::query()->active()->where('type', TemplateType::System->value)->where('level', $level)->orderBy('name')->get()`, still ignores `user_id`.
+
+### Deviation from the literal approved sketch (explained, not silent)
+
+The recon's Section 3 sketch described Admin's fields as `required`-style (mirroring `PatientTemplates::saveTemplate()`'s `'newTemplate_fields' => ['required', 'array', 'min:1']`, i.e. at least one field mandatory). Implementing that literally would have **broken existing, must-stay-unchanged tests** in `TemplatesPageTest.php` (e.g. `'lists template cards and creates an admin-owned template'`), which call `createTemplate()` without ever touching a fields array and assert the template is created successfully. Since the brief was explicit that those 8 tests "must still pass completely unchanged," fields were implemented as **optional** on Admin's create flow instead: `$this->createData['fields']` defaults to `[]`, and `TemplateService::normalizeCustomTemplateFields()` is only invoked when the admin has actually added at least one row. An empty fields array skips normalization entirely and creates a pure metadata-only template exactly as before Task 6 — a template created with fields still goes through the exact same full validation (type/label/options/scale) as the therapist builder. This is an additive, backward-compatible interpretation of "gains a `fields` array/property," not a functional gap: every one of the four rejection behaviors requested (invalid type, missing select options, missing multiselect options, missing label) is still fully enforced whenever fields are present.
+
+One related, pre-existing quirk (not introduced by this task) worth naming: `normalizeCustomTemplateFields()`'s `ValidationException`s use the hardcoded error-bag key `newTemplate_fields.*` (baked in from Task 5, written only for `PatientTemplates`'s own property name). Admin's Livewire property is `createData.fields.*`, not `newTemplate_fields.*`. Rather than modify the shared domain method's contract (out of scope — the brief says not to write a second normalization implementation, and changing its error-key shape would be a second, subtler kind of divergence), Admin's Blade `@error()` directives for field-level domain errors (label/options/scale) intentionally reference the literal `newTemplate_fields.*` key so validation feedback still displays correctly in the UI. This is verified working end-to-end by the new rejection tests below (`assertHasErrors(['newTemplate_fields.0.type'])` etc., passing against Admin's own component).
+
+### Tests added
+
+**File:** `tests/Feature/Filament/Admin/TemplatesBuilderTest.php` (new, 8 tests):
+
+1. `it creates an admin-owned system template with fields of every supported type` — all nine `TemplateFieldType` cases in one template; asserts `option_json` shapes for `select`, `multiselect`, `scale`, and `required=false` forced on `section`.
+2. `it creates a therapist-owned custom template with fields` — covers the "either ownership" requirement with a therapist-owned/custom template carrying two fields.
+3. `it still creates a metadata-only template with zero fields when none are added` — backward-compatibility guard for the optional-fields deviation above.
+4. `it rejects an invalid field type during Admin create validation`
+5. `it rejects a select field without options through domain normalization`
+6. `it rejects a multiselect field without options through domain normalization`
+7. `it rejects missing field labels through domain normalization`
+8. `it round trips fields from an admin-created system template through case assignment and fill` — the integration test: an admin creates a `type=system` template with a `number` and a `multiselect` field via `Templates::class`; a different (non-creating) therapist assigns it to a `Case` via `PatientCaseDetail::assignSelectedTemplate()` (reusing Task 3's `AssignTemplateToCaseAction`), fills both fields via `openFillTemplateModal()`/`persistFillAnswer()` (reusing Task 4's fill mechanism and `SaveFormEntryAnswerAction`), and asserts the resulting `FormAnswer` rows hold the correct values (`'7'` for the number field, `'["Swelling"]'` JSON for the multiselect field) and that `FormEntry.filled_at` is set.
+
+### Targeted test run (exact counts)
+
+Ran inside Docker (`docker compose exec -T app php artisan test --env=testing <paths>`):
+
+```
+tests/Feature/Filament/Admin/TemplatesPageTest.php
+tests/Feature/Filament/Physio/PatientTemplatesBuilderTest.php
+tests/Unit/Domains/Templates/
+tests/Feature/Filament/Physio/TemplatesListPageTest.php
+tests/Feature/Filament/Physio/CaseTemplateFillTest.php
+tests/Feature/Filament/Physio/SessionTemplateFillTest.php
+tests/Feature/Filament/Admin/TemplatesBuilderTest.php
+```
+
+**Result: 99 passed, 0 failed, 0 skipped (282 assertions), duration 8.62s–8.87s across repeated runs.**
+
+(Baseline before Phase 2 was 91 passed, 0 failed, 0 skipped, 235 assertions — the delta is exactly the 8 new tests added above, 47 new assertions, with zero regressions to any of the 91 pre-existing tests.)
+
+The full, unfiltered suite was **not** run, per the STOP GATE instruction — that remains deferred to a separate, explicit decision after this task closes.

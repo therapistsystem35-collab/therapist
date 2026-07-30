@@ -4,15 +4,24 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Templates;
 
+use App\Domains\Templates\Enums\TemplateLevel;
+use App\Domains\Templates\Enums\TemplateType;
+use App\Domains\Templates\Interface\Services\IFormEntryService;
+use App\Domains\Templates\Interface\Services\ITemplateService;
+use App\Domains\Templates\Models\FormEntry;
+use App\Domains\Templates\Models\Template;
+use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Pages\TemplatesList;
-use App\Filament\Physio\Support\DummyPhysioTemplateCatalog;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Locked;
 
 class TemplateDetails extends Page
 {
+    use NotifiesWithFilament;
+
     protected static string|BackedEnum|null $navigationIcon = null;
 
     protected static ?string $navigationLabel = null;
@@ -24,50 +33,49 @@ class TemplateDetails extends Page
     protected string $view = 'filament.physio.templates.template-details';
 
     #[Locked]
-    public string $templateKey = '';
+    public int $templateId = 0;
 
-    /**
-     * @var array{
-     *     key: string,
-     *     name: string,
-     *     description: string,
-     *     icon: string,
-     *     icon_tone: string,
-     *     question_count: int,
-     *     response_count: int,
-     *     updated_label: string,
-     *     questions: list<array{
-     *         order: int,
-     *         title: string,
-     *         type: string,
-     *         type_class: string,
-     *         options: list<string>
-     *     }>
-     * }
-     */
-    public array $template = [];
+    public ?Template $template = null;
 
-    public function mount(): void
+    public Collection $caseUsages;
+
+    protected ITemplateService $templateService;
+
+    protected IFormEntryService $formEntryService;
+
+    public function boot(ITemplateService $templateService, IFormEntryService $formEntryService): void
     {
-        $key = trim((string) request()->query('template', DummyPhysioTemplateCatalog::defaultKey()));
+        $this->templateService = $templateService;
+        $this->formEntryService = $formEntryService;
+    }
 
-        if ($key === '') {
-            $key = DummyPhysioTemplateCatalog::defaultKey();
-        }
+    public function mount(?int $template = null): void
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $template = DummyPhysioTemplateCatalog::find($key);
+        $templateId = $template ?? request()->integer('template');
+        abort_unless($templateId > 0, 404);
 
+        $template = $this->templateService->findVisibleToTherapist($templateId, (int) auth()->id());
         abort_unless($template !== null, 404);
 
-        $this->templateKey = $key;
+        $this->templateId = $templateId;
         $this->template = $template;
+        $this->caseUsages = new Collection;
+        $this->loadCaseUsages();
+    }
+
+    public function loadCaseUsages(): void
+    {
+        $this->caseUsages = $this->formEntryService->listCaseUsagesForTemplate(
+            $this->templateId,
+            (int) auth()->id(),
+        );
     }
 
     public function getTitle(): string
     {
-        $name = trim((string) ($this->template['name'] ?? ''));
-
-        return $name !== '' ? $name : 'Template details';
+        return $this->template?->name ?? 'Template details';
     }
 
     public function getHeading(): string|Htmlable|null
@@ -105,18 +113,105 @@ class TemplateDetails extends Page
         ];
     }
 
-    public function detailsUrlFor(string $templateKey): string
-    {
-        return self::getUrl(['template' => $templateKey], panel: 'physio');
-    }
-
     public function editUrl(): string
     {
-        return EditTemplate::getUrl(['template' => $this->templateKey], panel: 'physio');
+        return EditTemplate::getUrl(['template' => $this->templateId], panel: 'physio');
     }
 
     public function previewUrl(): string
     {
-        return PreviewTemplate::getUrl(['template' => $this->templateKey], panel: 'physio');
+        return PreviewTemplate::getUrl(['template' => $this->templateId], panel: 'physio');
+    }
+
+    public function canEdit(): bool
+    {
+        return $this->template !== null
+            && $this->templateService->canEditCustomTemplateMetadata($this->template, (int) auth()->id());
+    }
+
+    public function ownerLabel(): string
+    {
+        if ($this->template?->type === TemplateType::System) {
+            return 'Shared template';
+        }
+
+        return 'My custom template';
+    }
+
+    public function levelLabel(): string
+    {
+        if ($this->template?->level instanceof TemplateLevel) {
+            return $this->template->level->label();
+        }
+
+        return ucfirst((string) ($this->template?->level ?? ''));
+    }
+
+    public function canToggleTemplateActive(): bool
+    {
+        return $this->canEdit();
+    }
+
+    public function toggleTemplateActive(): void
+    {
+        if ($this->template === null || ! $this->canToggleTemplateActive()) {
+            return;
+        }
+
+        if ($this->template->isActive()) {
+            $this->templateService->deactivateTemplate($this->template, (int) auth()->id());
+            $this->notifySuccess('Template deactivated.');
+        } else {
+            $this->templateService->activateTemplate($this->template, (int) auth()->id());
+            $this->notifySuccess('Template activated.');
+        }
+
+        $this->template = $this->template->fresh();
+    }
+
+    public function toggleCaseUsageActive(int $entryId): void
+    {
+        $entry = $this->caseUsages->firstWhere('id', $entryId);
+
+        if ($entry === null) {
+            return;
+        }
+
+        $wasActive = $entry->isActive();
+
+        $this->formEntryService->setCaseUsageActive(
+            $entryId,
+            $this->templateId,
+            (int) auth()->id(),
+            ! $wasActive,
+        );
+
+        $this->notifySuccess($wasActive ? 'Case usage deactivated.' : 'Case usage activated.');
+        $this->loadCaseUsages();
+    }
+
+    public function caseUsageLabel(FormEntry $entry): string
+    {
+        $caseTitle = trim((string) ($entry->injury?->title ?? '')) !== ''
+            ? (string) $entry->injury?->title
+            : 'Untitled case';
+
+        $patientName = trim((string) ($entry->patient?->fullName() ?? '')) !== ''
+            ? (string) $entry->patient?->fullName()
+            : 'Unknown patient';
+
+        return $caseTitle.' — '.$patientName;
+    }
+
+    public function caseUsageStatusLabel(FormEntry $entry): string
+    {
+        return $entry->isActive() ? 'Active' : 'Inactive';
+    }
+
+    public function caseUsageFillLabel(FormEntry $entry): string
+    {
+        return $entry->filled_at === null
+            ? 'Not yet filled'
+            : 'Filled '.$entry->filled_at->format('M j, Y');
     }
 }
