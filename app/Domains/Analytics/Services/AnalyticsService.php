@@ -7,10 +7,8 @@ namespace App\Domains\Analytics\Services;
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Interface\Repositories\IAnalyticsRepository;
 use App\Domains\Analytics\Interface\Services\IAnalyticsService;
-use App\Domains\Patients\Models\Patient;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class AnalyticsService implements IAnalyticsService
@@ -35,34 +33,28 @@ class AnalyticsService implements IAnalyticsService
             $prevTo,
         );
 
-        $therapistUserId = (int) DB::table('therapist_profiles')
-            ->where('id', $filter->therapistId)
-            ->value('user_id');
-
-        $previous['total_patients'] = Patient::query()
-            ->where('therapist_id', $therapistUserId)
-            ->where('created_at', '<=', $prevTo->copy()->endOfDay())
-            ->count();
-
         $sessionsTrend = $this->countTrendDelta($current['sessions_completed'], $previous['sessions_completed']);
-        $totalPatientsTrend = $this->countTrendDelta($current['total_patients'], $previous['total_patients']);
+        $activePatientsTrend = $this->countTrendDelta($current['active_patients'], $previous['active_patients']);
         $newTrend = $this->countTrendDelta($current['new_patients'], $previous['new_patients']);
-        $noshowTrend = $this->rateTrendDelta($current['noshow_rate'], $previous['noshow_rate']);
+        $sessionsInPeriodTrend = $this->countTrendDelta($current['sessions_in_period'], $previous['sessions_in_period']);
 
         return [
             'sessions_completed' => $current['sessions_completed'],
             'sessions_completed_trend' => $sessionsTrend['label'],
             'sessions_completed_trend_up' => $sessionsTrend['positive'],
-            'total_patients' => $current['total_patients'],
-            'total_patients_trend' => $totalPatientsTrend['label'],
-            'total_patients_trend_up' => $totalPatientsTrend['positive'],
+            'active_patients' => $current['active_patients'],
+            'active_patients_trend' => $activePatientsTrend['label'],
+            'active_patients_trend_up' => $activePatientsTrend['positive'],
             'new_patients' => $current['new_patients'],
             'new_patients_trend' => $newTrend['label'],
             'new_patients_trend_up' => $newTrend['positive'],
-            'noshow_rate' => $current['noshow_rate'],
-            'noshow_rate_display' => number_format($current['noshow_rate'], 1).'%',
-            'noshow_rate_trend' => $noshowTrend['label'],
-            'noshow_rate_trend_up' => ! $noshowTrend['positive'],
+            'sessions_in_period' => $current['sessions_in_period'],
+            'sessions_in_period_trend' => $sessionsInPeriodTrend['label'],
+            'sessions_in_period_trend_up' => $sessionsInPeriodTrend['positive'],
+            // Backward-compatible aliases for anything still reading the old keys.
+            'sessions_this_week' => $current['sessions_in_period'],
+            'sessions_this_week_trend' => $sessionsInPeriodTrend['label'],
+            'sessions_this_week_trend_up' => $sessionsInPeriodTrend['positive'],
         ];
     }
 
@@ -385,6 +377,10 @@ class AnalyticsService implements IAnalyticsService
 
         $trend = $closed - $previousClosed;
         $trendLabel = ($trend > 0 ? '+' : '').$trend;
+        $trendComparisonLabel = $this->previousPeriodComparisonLabel($filter->from, $filter->to);
+        $trendDisplay = $trend === 0
+            ? '0 vs '.$trendComparisonLabel
+            : $trendLabel.' vs '.$trendComparisonLabel;
 
         $from = $filter->from->copy()->startOfDay();
         $to = $filter->to->copy()->startOfDay();
@@ -402,6 +398,8 @@ class AnalyticsService implements IAnalyticsService
             'period_range' => $periodRange,
             'trend' => $trend,
             'trend_label' => $trendLabel,
+            'trend_comparison_label' => $trendComparisonLabel,
+            'trend_display' => $trendDisplay,
             'trend_positive' => $trend > 0,
             'trend_negative' => $trend < 0,
             'trend_neutral' => $trend === 0,
@@ -423,6 +421,7 @@ class AnalyticsService implements IAnalyticsService
             4 => 'Thu',
             5 => 'Fri',
             6 => 'Sat',
+            0 => 'Sun',
         ];
 
         $labels = [];
@@ -476,7 +475,7 @@ class AnalyticsService implements IAnalyticsService
             $prevTo,
         );
 
-        $noshowTrend = round($current['noshow_rate'] - $previous['noshow_rate'], 1);
+        $sessionsDelta = $current['sessions_completed'] - $previous['sessions_completed'];
         $inactiveCount = (int) $inactive['flagged_count'];
         $sentences = [];
 
@@ -487,12 +486,12 @@ class AnalyticsService implements IAnalyticsService
             }
         }
 
-        if ($noshowTrend > 0) {
-            $sentences[] = 'No-show rate is up '.number_format($noshowTrend, 1).'%.';
-        } elseif ($noshowTrend < 0) {
-            $sentences[] = 'No-show rate is down '.number_format(abs($noshowTrend), 1).'%.';
+        if ($sessionsDelta > 0) {
+            $sentences[] = 'Completed sessions are up '.$sessionsDelta.' vs the previous period.';
+        } elseif ($sessionsDelta < 0) {
+            $sentences[] = 'Completed sessions are down '.abs($sessionsDelta).' vs the previous period.';
         } else {
-            $sentences[] = 'No-show rate is unchanged.';
+            $sentences[] = 'Completed sessions are unchanged vs the previous period.';
         }
 
         if ($inactiveCount > 0) {
@@ -516,6 +515,21 @@ class AnalyticsService implements IAnalyticsService
         $prevFrom = $prevTo->copy()->subDays($days - 1)->startOfDay();
 
         return [$prevFrom, $prevTo];
+    }
+
+    /**
+     * Human label for the equal-length window immediately before the selected range.
+     */
+    private function previousPeriodComparisonLabel(Carbon $from, Carbon $to): string
+    {
+        $days = $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1;
+
+        return match (true) {
+            $days <= 8 => 'last week',
+            $days <= 32 => 'last month',
+            $days <= 370 => 'last year',
+            default => 'previous period',
+        };
     }
 
     /**
@@ -627,6 +641,7 @@ class AnalyticsService implements IAnalyticsService
             'Thu' => 'Thursday',
             'Fri' => 'Friday',
             'Sat' => 'Saturday',
+            'Sun' => 'Sunday',
             default => '',
         };
     }
@@ -641,20 +656,6 @@ class AnalyticsService implements IAnalyticsService
 
         return [
             'label' => $delta === 0 ? '0' : $sign.$delta,
-            'positive' => $delta >= 0,
-        ];
-    }
-
-    /**
-     * @return array{label: string, positive: bool}
-     */
-    private function rateTrendDelta(float $current, float $previous): array
-    {
-        $delta = round($current - $previous, 1);
-        $sign = $delta > 0 ? '+' : '';
-
-        return [
-            'label' => $delta === 0.0 ? '0%' : $sign.number_format($delta, 1).'%',
             'positive' => $delta >= 0,
         ];
     }

@@ -16,21 +16,32 @@
   href="{{ asset('css/filament/Physio/Patient/patientSessionDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientSessionDetail.css')) }}">
 <link rel="stylesheet"
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/Physio/Patient/assigned-templates.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/assigned-templates.css')) }}">
 @endpush
 
 <div class="case-detail-page p-4! md:px-8! md:py-4!"
      x-data="{
          createExerciseModalOpen: false,
          createExerciseSubmitting: false,
+         paymentModalOpen: false,
+         paymentSubmitting: false,
          saveSessionSubmitting: false,
          updateExerciseSubmitting: false,
          removeExerciseSubmitting: false,
+         assignTemplateModalOpen: false,
+         fillTemplateModalOpen: false,
+         assignTemplateSubmitting: false,
          runWire(flag, callback) {
              return window.tlRunWire(this, flag, callback);
          },
      }"
      x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false"
-     x-effect="document.body.style.overflow = (createExerciseModalOpen || $wire.showDeleteSessionModal) ? 'hidden' : ''">
+     x-on:close-session-payment-modal.window="paymentModalOpen = false"
+     x-on:close-assign-template-modal.window="assignTemplateModalOpen = false"
+     x-effect="document.body.style.overflow = (createExerciseModalOpen || paymentModalOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || fillTemplateModalOpen) ? 'hidden' : ''">
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -45,6 +56,14 @@
 
     <div class="pcd-header-actions flex-col! md:flex-row! w-full md:w-auto">
       @unless ($isCaseClosed)
+      <button
+        type="button"
+        x-on:click="paymentModalOpen = true; $wire.resetPaymentForm()"
+        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit w-full! md:w-auto!"
+      >
+        <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+        <span class="pcd-btn__label">Add Payment</span>
+      </button>
       <button
         type="button"
         wire:click="editSession"
@@ -97,6 +116,19 @@
             Pain: {{ $session->pain_level_before }} → {{ $session->pain_level_after }}
             {{ $session->pain_level_after < $session->pain_level_before ? '↓' : '↑' }}
           </span>
+        @endif
+
+        {{-- Payment status (description-linked Session Fees sum) --}}
+        @php
+            $paymentSummary = $this->sessionPaymentSummary;
+        @endphp
+        @if ($paymentSummary['count'] > 0)
+          <span class="psd-payment-badge psd-payment-badge--paid">
+            Paid: {{ $this->formatSessionPaymentTotal((float) $paymentSummary['total']) }}
+            ({{ $paymentSummary['count'] }} {{ $paymentSummary['count'] === 1 ? 'payment' : 'payments' }})
+          </span>
+        @else
+          <span class="psd-payment-badge psd-payment-badge--unpaid">Not paid yet</span>
         @endif
 
         {{-- Therapist --}}
@@ -252,6 +284,8 @@
     @endif
 
   </div>
+
+  @include('filament.physio.patients.partials.assigned-templates-section')
 
   {{-- EXERCISES CARD --}}
   <div style="background:#ffffff; border:1px solid #e5e7eb;
@@ -542,6 +576,7 @@
   </div>
 
   @include('filament.physio.patients.sessions.partials.add-session-exercise-modal')
+  @include('filament.physio.patients.sessions.partials.add-session-payment-modal')
 
   {{-- U3 + P1: Alpine-driven visibility AND Alpine-driven confirm text. --}}
   {{-- Server-side guard in deleteSession() still validates as defence- --}}

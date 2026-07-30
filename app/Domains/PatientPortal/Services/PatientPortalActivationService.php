@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\PatientPortal\Services;
 
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
+use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\GuardianPatient;
@@ -101,6 +102,35 @@ final class PatientPortalActivationService
             ->where('user_id', $targetUser->id)
             ->whereNotNull('consumed_at')
             ->exists();
+    }
+
+    /**
+     * Portal badge for the clinical patient user — not the guardian activation proxy.
+     */
+    public function resolvePortalAccessBadge(User $patientUser): PortalAccessBadge
+    {
+        if ($patientUser->hasClaimedAccount()) {
+            return PortalAccessBadge::Active;
+        }
+
+        if ($patientUser->wasProvisionedWithAdminPassword()) {
+            return PortalAccessBadge::AwaitingFirstLogin;
+        }
+
+        if (AccountActivationToken::query()
+            ->where('user_id', $patientUser->id)
+            ->whereNotNull('consumed_at')
+            ->exists()) {
+            return PortalAccessBadge::AwaitingFirstLogin;
+        }
+
+        $lastSent = $this->activationService->lastActivationSentAt($patientUser);
+
+        if ($patientUser->hasPendingActivationToken() || $lastSent !== null) {
+            return PortalAccessBadge::ActivationPending;
+        }
+
+        return PortalAccessBadge::NotActivated;
     }
 
     public function activationTargetHasClaimedAccount(User $patientUser): bool

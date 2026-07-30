@@ -93,6 +93,13 @@
 
 <div class="tm-divider"></div>
 
+@include('filament.admin.pages.partials.subscription-plan-feature-gating-fields', [
+    'idPrefix' => $idPrefix,
+    'useAlpine' => true,
+])
+
+<div class="tm-divider"></div>
+
 @include('filament.admin.pages.partials.subscription-plan-billing-period-toggles', [
     'idPrefix' => $idPrefix,
     'useAlpine' => true,

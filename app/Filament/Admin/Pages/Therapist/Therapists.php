@@ -126,13 +126,29 @@ class Therapists extends Page
         $this->discountRepository = $discountRepository;
     }
 
-    public function applyFilters(?string $draftSearchOverride = null): void
-    {
+    public function applyFilters(
+        ?string $draftSearchOverride = null,
+        ?string $draftStatusOverride = null,
+        ?string $draftPlanIdOverride = null,
+        ?string $draftEndingWithinOverride = null,
+    ): void {
         // Copy toolbar drafts → applied query filters.
-        // Optional override flushes the search input immediately so Enter/Apply
-        // cannot race past wire:model.live.debounce and apply a stale draft.
+        // Optional overrides flush toolbar inputs immediately so Enter/Apply
+        // cannot race past wire:model.live (debounced text) or in-flight select sync.
         if ($draftSearchOverride !== null) {
             $this->draftSearch = $draftSearchOverride;
+        }
+
+        if ($draftStatusOverride !== null) {
+            $this->draftStatus = $draftStatusOverride;
+        }
+
+        if ($draftPlanIdOverride !== null) {
+            $this->draftPlanId = $draftPlanIdOverride;
+        }
+
+        if ($draftEndingWithinOverride !== null) {
+            $this->draftEndingWithin = $draftEndingWithinOverride;
         }
 
         $nextStatus = $this->draftStatus;
@@ -381,21 +397,13 @@ class Therapists extends Page
 
         $this->resetPage();
 
-        if ($passwordBlank && session()->pull('therapist_activation_whatsapp_failed')) {
-            Notification::make()
-                ->title('Therapist created, but activation WhatsApp failed')
-                ->body('The account was saved. Resend the activation link from Therapist Details after checking Twilio configuration.')
-                ->warning()
-                ->send();
-        } else {
-            Notification::make()
-                ->title('Therapist created successfully')
-                ->body($passwordBlank
-                    ? 'An activation link was sent by WhatsApp so the therapist can set their password.'
-                    : null)
-                ->success()
-                ->send();
-        }
+        Notification::make()
+            ->title('Therapist created successfully')
+            ->body($passwordBlank
+                ? 'An activation link will be sent by WhatsApp so the therapist can set their password.'
+                : null)
+            ->success()
+            ->send();
 
         $this->closeCreateTherapistModal();
     }
@@ -658,31 +666,63 @@ class Therapists extends Page
 
     protected function getViewData(): array
     {
-        $dto = $this->buildFilterDto();
-        $therapists = $this->therapistService->getFilteredTherapists($dto, $this->getPage());
+        return $this->withFilterApplyDebugCompletion(
+            'admin.therapists',
+            function (): array {
+                $dto = $this->buildFilterDto();
+                $therapists = $this->therapistService->getFilteredTherapists($dto, $this->getPage());
 
-        if ($therapists->isEmpty() && $therapists->total() > 0 && $this->getPage() > 1) {
-            $this->resetPage();
-            $therapists = $this->therapistService->getFilteredTherapists($dto, $this->getPage());
-        }
+                if ($therapists->isEmpty() && $therapists->total() > 0 && $this->getPage() > 1) {
+                    $this->resetPage();
+                    $therapists = $this->therapistService->getFilteredTherapists($dto, $this->getPage());
+                }
 
-        $this->flushFilterApplyDebug('admin.therapists', [
-            'search' => $dto->search ?? '*',
-            'status' => $dto->status ?? '*',
-            'planId' => $dto->planId ?? '*',
-            'endingWithin' => $dto->endingWithin ?? '*',
-            'logic' => 'AND between dimensions',
-            'page' => $this->getPage(),
-        ], [
-            'total' => $therapists->total(),
-            'page' => $therapists->currentPage(),
-            'per_page' => $therapists->perPage(),
-            'ids' => $this->filterDebugIds($therapists->items()),
-        ]);
+                return [
+                    'dto' => $dto,
+                    'therapists' => $therapists,
+                    'viewData' => [
+                        'stats' => $this->therapistService->stats(),
+                        'therapists' => $therapists,
+                    ],
+                ];
+            },
+            function (mixed $result): array {
+                if (! is_array($result)) {
+                    $dto = $this->buildFilterDto();
 
-        return [
-            'stats' => $this->therapistService->stats(),
-            'therapists' => $therapists,
-        ];
+                    return [
+                        'search' => $dto->search ?? '*',
+                        'status' => $dto->status ?? '*',
+                        'planId' => $dto->planId ?? '*',
+                        'endingWithin' => $dto->endingWithin ?? '*',
+                        'logic' => 'AND between dimensions',
+                        'page' => $this->getPage(),
+                    ];
+                }
+
+                /** @var \App\Domains\Therapists\DTO\FilterTherapistsDTO $dto */
+                $dto = $result['dto'];
+
+                return [
+                    'search' => $dto->search ?? '*',
+                    'status' => $dto->status ?? '*',
+                    'planId' => $dto->planId ?? '*',
+                    'endingWithin' => $dto->endingWithin ?? '*',
+                    'logic' => 'AND between dimensions',
+                    'page' => $this->getPage(),
+                ];
+            },
+            function (mixed $result): array {
+                /** @var array{therapists: \Illuminate\Contracts\Pagination\LengthAwarePaginator} $result */
+                $therapists = $result['therapists'];
+
+                return [
+                    'total' => $therapists->total(),
+                    'page' => $therapists->currentPage(),
+                    'per_page' => $therapists->perPage(),
+                    'ids' => $this->filterDebugIds($therapists->items()),
+                ];
+            },
+        )['viewData'];
     }
 }

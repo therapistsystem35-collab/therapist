@@ -117,11 +117,23 @@ DB enum values: `pending`, `paid`, `failed`, `overdue`, `refunded`.
 
 **Migrations:** `2026_06_23_000003_create_add_validity_days_table.php`, `2026_07_04_000002_add_from_to_dates_to_add_validity_days_table.php`.
 
+**Notes markers (greppable):**
+
+| Source | `notes` prefix / value |
+|--------|------------------------|
+| Admin manual days | Free text (optional) |
+| Admin referral gift | `Referral gift: ` (+ optional admin note) |
+| Pre-expiry auto-grace job | `Auto grace: subscription expiry approaching (scheduled job)` |
+| Therapist cancel grace | Cancellation-specific note from cancel service |
+
 ### `therapist_profiles` (subscription-relevant)
 
 | Column | Type | Nullable | Default |
 |--------|------|----------|---------|
 | subscription_ends_at | timestamp | yes | null |
+| plan_expiry_popup_acknowledged_at | timestamp | yes | null |
+| referral_gift_granted_at | timestamp | yes | null |
+| referral_gift_popup_acknowledged_at | timestamp | yes | null |
 | max_patients | unsigned int | yes | null |
 | max_storage | unsigned int | yes | null |
 | currency | string | no | `'USD'` |
@@ -213,6 +225,8 @@ DB enum values: `pending`, `paid`, `failed`, `overdue`, `refunded`.
 | Admin creates therapist + plan | `TherapistService::createTherapist()` | ✅ |
 | Admin assigns/changes plan | `TherapistSubscriptionAssignmentService::assignPlan()` | ✅ Resets window from **now** |
 | Admin adds manual days | `assignManualDays()` | ✅ Extends from current end |
+| Admin sends referral gift | `GrantReferralGiftToTherapistAction` → `assignManualDays()` (30 days, `Referral gift: ` notes) | ✅ Extends from current end |
+| Pre-expiry auto-grace job | `SubscriptionExpiryGraceService` → `assignManualDays()` (3 days) | ✅ Extends from current end |
 | Therapist self-subscribes | `TherapistSelfSubscriptionService::subscribeViaDemoPayment()` | ✅ Resets from now |
 | Therapist cancels | `TherapistSubscriptionCancellationService::cancelForTherapist()` | ✅ 7-day grace via `add_validity_days` |
 | Expiry notifications | `theralink:check-subscription-expiry` (daily) | ✅ Respects `expiry_reminders` setting |
@@ -245,6 +259,7 @@ Filament Pages / Livewire  →  Actions (execute DTO)  →  Services  →  Repos
 | `Actions/UpdateDiscountSubscriptionPlanStatusAction.php` | Toggle discount | `UpdateDiscountStatusDTO` | `DiscountSubscriptionPlan` |
 | `Actions/AssignPlanSubscriptionToTherapistAction.php` | Admin plan assignment | `AssignPlanSubscriptionData` | `Subscription` |
 | `Actions/AssignManualDaysToTherapistAction.php` | Admin manual day extension | `AssignManualDaysSubscriptionData` | `Subscription` |
+| `Actions/GrantReferralGiftToTherapistAction.php` | Admin referral gift (1 month) | `GrantReferralGiftData` | `Subscription` |
 | `Actions/SubscribeTherapistToPlanAction.php` | Therapist self-subscribe | `SubscribeTherapistPlanData` | `Subscription` |
 | `Actions/CancelTherapistSubscriptionAction.php` | Therapist cancellation | `CancelTherapistSubscriptionData` | `Carbon` (new ends_at) |
 
@@ -259,6 +274,8 @@ Filament Pages / Livewire  →  Actions (execute DTO)  →  Services  →  Repos
 | `Services/TherapistSubscriptionCancellationService.php` | Cancel + grace | `cancelForTherapist` |
 | `Services/TherapistSubscriptionAccountService.php` | UI context builder | `buildAccountContext` |
 | `Services/TherapistSubscriptionHistoryService.php` | Merged history | `paginateForTherapist` (subscriptions + validity days) |
+| `Services/ReferralGiftPopupService.php` | Referral gift login popup | `shouldShowPopup`, `acknowledgePopup` |
+| `Services/ExpiryNoticeService.php` | Expiry/grace login popup | `resolveForUser`, acknowledge plan/AI popups |
 | `Services/TherapistBillingService.php` | Therapist payments | `paginateForTherapist`, `statsForTherapist` |
 | `Services/AdminBillingService.php` | Global payments | `paginateAll`, `statsGlobal` |
 | `Services/SubscriptionPlanPreviewService.php` | Plan cards + pricing | `buildPreviewPayload` |
@@ -292,6 +309,7 @@ Interfaces in `Interface/Repositories/`, implementations in `Repositories/`, bou
 | `UpdateDiscountStatusDTO` | discountId, isActive |
 | `AssignPlanSubscriptionData` | therapistProfileId, therapistUserId, planId, durationMonths, ?discountId |
 | `AssignManualDaysSubscriptionData` | therapistProfileId, therapistUserId, days, ?notes |
+| `GrantReferralGiftData` | therapistProfileId, therapistUserId, adminUserId, ?notes |
 | `SubscribeTherapistPlanData` | therapistProfileId, therapistUserId, planId, durationMonths |
 | `CancelTherapistSubscriptionData` | therapistUserId |
 
@@ -300,6 +318,7 @@ Interfaces in `Interface/Repositories/`, implementations in `Repositories/`, bou
 | Class | Role |
 |-------|------|
 | `Support/SubscriptionDurationCalculator.php` | 30 days/month; `fromNow`, `extensionBase`, `extendFromCurrent` |
+| `Support/ReferralGiftSupport.php` | 1-month gift days; `NOTES_PREFIX = 'Referral gift: '` |
 | `Support/SubscriptionPlanPricing.php` | Period support, discount math, `formatMoney` ($ prefix) |
 | `Support/SubscriptionPlanUsageGuard.php` | Blocks downgrade below current patient/storage usage |
 | `Support/SubscriptionPlanFieldGuard.php` | Plan field validation (name 3–120, price 0–5000, etc.) |
@@ -355,7 +374,7 @@ Registered in `AppServiceProvider` against `SubscriptionPlan` and `Subscription`
 | `/subscription-plans/view-mode` | `Filament/Admin/Pages/SubscriptionPlansViewMode.php` | Read-only plan preview | ✅ |
 | `/billing` | `Filament/Admin/Pages/Billing.php` + `AdminPaymentsTable` Livewire | Global payment stats + searchable/filterable table | ✅ Live data |
 | `/therapists` | `Filament/Admin/Pages/Therapist/Therapists.php` | Create therapist with `plan_id` + `duration_months` + optional discount | ✅ |
-| `/therapist-details?therapist_id={encrypted}` | `Filament/Admin/Pages/Therapist/TherapistDetails.php` | Assign plan, manual days, view subscription history, renewal date | ✅ |
+| `/therapist-details?therapist_id={encrypted}` | `Filament/Admin/Pages/Therapist/TherapistDetails.php` | Assign plan, manual days, **send referral gift**, view subscription history, renewal date | ✅ |
 | System settings (notifications) | `Filament/Admin/Pages/SystemSettings.php` | Toggle `payment_reminder`, `expiry_reminders` | 🔶 Settings only |
 | Dashboard subscription/MRR cards | `resources/views/filament/admin/pages/dashboard.blade.php` | — | ❌ Hardcoded `94`, `$48.2k`, `92% renewal` |
 
@@ -383,6 +402,8 @@ No subscription/billing UI found.
 | `TherapistSubscriptionHistoryTable` | `Filament/Admin/Livewire/TherapistSubscriptionHistoryTable.php` | Admin view of therapist subscription history |
 | `SubscriptionHistoryTable` | `Filament/Physio/Livewire/SubscriptionHistoryTable.php` | Physio subscription + validity day history |
 | `TherapistValidityDaysTable` | `Filament/Admin/Livewire/TherapistValidityDaysTable.php` | Admin validity day records |
+| `PhysioReferralGiftModal` | `Livewire/PhysioReferralGiftModal.php` | One-time celebratory popup after referral gift (physio panel mount) |
+| `PhysioExpiryNoticeModal` | `Livewire/PhysioExpiryNoticeModal.php` | One-time expiry/grace popup; defers when referral gift pending |
 
 ---
 
@@ -436,6 +457,10 @@ No subscription/billing UI found.
 - `days`: required, integer, min:1, max:1000
 - `notes`: nullable, string, max:500
 
+**Referral gift** (`TherapistDetails::referralGiftRules`):
+- Fixed 30 days (not admin-configurable)
+- `notes`: nullable, string, max:500 (stored as `Referral gift: {note}`)
+
 **Physio subscribe** (`Subscription::confirmSubscribe`):
 - `planId`: required, integer, exists:subscription_plans,id
 - `durationMonths`: required, integer, in:1,3,6,12
@@ -449,6 +474,7 @@ No subscription/billing UI found.
 |-----------|------------|---------------|
 | Assign plan | New subscription row, cancel prior active, update profile ends_at + quotas, demo payment row | Audit log `therapist.subscription_assigned`, info log |
 | Manual days | New subscription row (plan_id=null), add_validity_days row, extend ends_at | Audit log `therapist.subscription_manual_days` |
+| Referral gift | Same as manual days (30 days; notes `Referral gift: …`); sets `referral_gift_granted_at`; in-app `referral_gift_granted` | Popup on therapist next login |
 | Self-subscribe | Same as assign plan | Audit log `therapist.subscription_subscribed_demo` |
 | Cancel | Mark subscription cancelled, reset ends_at to now, add 7-day grace validity row | Audit log `therapist.subscription_cancelled` |
 | Create therapist | User + profile + subscription + payment | Audit `therapist.created`, stats cache bust |
@@ -528,6 +554,7 @@ ValidityExtension
   --cancel--> [Cancelled subscription row] + [Grace access 7 days]
   --new plan (admin/self)--> [Cancelled old rows] + [New active row] (window resets from now)
   --manual days (admin)--> [Extended access] (stacked on current end)
+  --referral gift (admin)--> [Extended access] (+30 days; notes `Referral gift: `)
   --auto-renew (NOT IN THERALINK)--> [Extended access] (stack from current end)
 
 [Expired access]
@@ -654,7 +681,9 @@ SubscriberPlansPage, SubscriberBillingPage
 |------|-------|----------------|
 | Plan CRUD | `SubscriptionPlansPageTest`, `SubscriptionPlanWorkflowTest`, unit DTO/action tests | Validation, create/update/delete, delete blocked when subscriptions linked |
 | Admin assign | `TherapistDetailsSubscriptionAssignmentTest`, `TherapistDetailsSubscriptionsTest` | Plan assign resets ends_at from now, manual days stack, validity day records |
+| Referral gift | `ReferralGiftFlowTest` | 30-day grant, `Referral gift: ` marker, notification, popup once, ordering before expiry popup |
 | Physio subscribe/cancel | `SubscriptionPageTest`, `SubscriptionSubscribeFlowTest`, `SubscriptionCancelFlowTest` | Demo payment, grace period, plan cards, zero-price exclusion |
+| Expiry / login popups | `ExpiryNoticeFlowTest`, `ReferralGiftFlowTest` | Grace/AI expiry modal; referral gift defers expiry modal |
 | Billing | `BillingPageTest` (admin + physio) | Stats, filters, scoping, pagination, truncation, empty states |
 | History | `SubscriptionHistoryTableTest` | Merged subscription + validity day rows |
 | Expiry command | `CheckSubscriptionExpiryCommandTest` | Marks expired when past; skips active |

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Models\User;
@@ -74,25 +75,25 @@ it('filters patients by search term for the therapist', function () {
     $repo = app(IPatientRepository::class);
     $therapistUserId = (int) $therapist->user_id;
 
-    expect($repo->listForTherapist($therapistUserId, 'Aurelia'))
+    expect($repo->listForTherapist($therapistUserId, new PhysioPatientListFilterData(search: 'Aurelia')))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist($therapistUserId, 'Aurelia')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($therapistUserId, new PhysioPatientListFilterData(search: 'Aurelia'))->first()->id)->toBe($match->id);
 
-    expect($repo->listForTherapist($therapistUserId, 'hawthorne'))
+    expect($repo->listForTherapist($therapistUserId, new PhysioPatientListFilterData(search: 'hawthorne')))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist($therapistUserId, 'hawthorne')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($therapistUserId, new PhysioPatientListFilterData(search: 'hawthorne'))->first()->id)->toBe($match->id);
 
-    expect($repo->listForTherapist($therapistUserId, 'Aurelia Hawthorne'))
+    expect($repo->listForTherapist($therapistUserId, new PhysioPatientListFilterData(search: 'Aurelia Hawthorne')))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist($therapistUserId, 'Aurelia Hawthorne')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($therapistUserId, new PhysioPatientListFilterData(search: 'Aurelia Hawthorne'))->first()->id)->toBe($match->id);
 
-    expect($repo->listForTherapist($therapistUserId, '71234567'))
+    expect($repo->listForTherapist($therapistUserId, new PhysioPatientListFilterData(search: '71234567')))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist($therapistUserId, '71234567')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($therapistUserId, new PhysioPatientListFilterData(search: '71234567'))->first()->id)->toBe($match->id);
 
-    expect($repo->listForTherapist($therapistUserId, 'aurelia.hawthorne@example.com'))
+    expect($repo->listForTherapist($therapistUserId, new PhysioPatientListFilterData(search: 'aurelia.hawthorne@example.com')))
         ->toHaveCount(1)
-        ->and($repo->listForTherapist($therapistUserId, 'aurelia.hawthorne@example.com')->first()->id)->toBe($match->id);
+        ->and($repo->listForTherapist($therapistUserId, new PhysioPatientListFilterData(search: 'aurelia.hawthorne@example.com'))->first()->id)->toBe($match->id);
 
     $otherTherapist = makeTherapistProfile();
     $otherTherapistPatient = makePatient((int) $otherTherapist->user_id);
@@ -101,7 +102,7 @@ it('filters patients by search term for the therapist', function () {
         'last_name' => 'Hawthorne',
     ]);
 
-    expect($repo->listForTherapist($therapistUserId, 'NoSuchThingZZZ'))
+    expect($repo->listForTherapist($therapistUserId, new PhysioPatientListFilterData(search: 'NoSuchThingZZZ')))
         ->toHaveCount(0);
 });
 

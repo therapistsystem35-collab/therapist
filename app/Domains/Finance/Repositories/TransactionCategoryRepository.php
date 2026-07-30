@@ -27,6 +27,15 @@ class TransactionCategoryRepository implements ITransactionCategoryRepository
         return TransactionCategory::query()->find($id);
     }
 
+    public function findSystemCategory(string $name, TransactionType $type): ?TransactionCategory
+    {
+        return TransactionCategory::query()
+            ->whereNull('therapist_id')
+            ->where('type', $type->value)
+            ->where('name', $name)
+            ->first();
+    }
+
     public function nameExistsForTherapist(int $therapistId, TransactionType $type, string $name): bool
     {
         return TransactionCategory::query()

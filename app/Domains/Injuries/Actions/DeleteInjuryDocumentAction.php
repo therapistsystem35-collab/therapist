@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Injuries\Actions;
 
+use App\Domains\Injuries\Exceptions\InjuryDocumentFileNotFoundException;
 use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Injuries\Support\CaseMutationGuard;
+use App\Domains\Storage\Services\R2ObjectCleanupService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
@@ -14,6 +17,7 @@ final class DeleteInjuryDocumentAction
 {
     public function __construct(
         private readonly IInjuryDocumentService $injuryDocumentService,
+        private readonly R2ObjectCleanupService $objectCleanupService,
     ) {}
 
     public function execute(int $documentId, int $therapistProfileId): void
@@ -28,28 +32,27 @@ final class DeleteInjuryDocumentAction
             throw new ModelNotFoundException;
         }
 
-        $filePath = PatientDocumentStorage::normalizePath((string) $document->file_path);
+        $injury = Injury::query()->find((int) $document->injury_id);
 
-        if ($filePath !== '') {
-            $referenceCount = $this->countPathReferences($therapistUserId, $filePath);
+        if ($injury === null) {
+            throw new InjuryDocumentFileNotFoundException('Case not found.');
+        }
 
-            if ($referenceCount <= 1) {
-                PatientDocumentStorage::disk()->delete($filePath);
-                $this->decrementStorageUsed($therapistProfileId, (int) ($document->file_size ?? 0));
-            }
+        CaseMutationGuard::assertOpen($injury, 'Cannot modify documents on a closed case.');
+
+        $objectDeleted = $this->objectCleanupService->deleteIfUnreferenced(
+            storedPath: (string) $document->file_path,
+            pendingDeleteIds: ['injury_documents' => [(int) $document->id]],
+            sourceType: $document->getMorphClass(),
+            sourceId: (int) $document->id,
+            actorId: $therapistUserId > 0 ? $therapistUserId : null,
+        );
+
+        if ($objectDeleted) {
+            $this->decrementStorageUsed($therapistProfileId, (int) ($document->file_size ?? 0));
         }
 
         $this->injuryDocumentService->delete($document);
-    }
-
-    private function countPathReferences(int $therapistUserId, string $filePath): int
-    {
-        return (int) DB::table('injury_documents')
-            ->join('injuries', 'injury_documents.injury_id', '=', 'injuries.id')
-            ->join('patients', 'injuries.user_id', '=', 'patients.user_id')
-            ->where('patients.therapist_id', $therapistUserId)
-            ->where('injury_documents.file_path', $filePath)
-            ->count();
     }
 
     private function decrementStorageUsed(int $therapistProfileId, int $bytes): void

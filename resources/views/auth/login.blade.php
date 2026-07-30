@@ -9,7 +9,27 @@
     <x-turnstile-scripts />
 </head>
 <body>
-    <div class="login-page">
+    @php
+        $loginLockout = session('login_lockout');
+        $loginIdentifier = old('email', '');
+
+        if (! is_array($loginLockout) && is_string($loginIdentifier) && $loginIdentifier !== '') {
+            $lockStatus = \App\Core\Auth\Services\LoginAttemptService::isLocked($loginIdentifier);
+            $loginLockout = \App\Core\Auth\Services\LoginAttemptService::flashDataForStatus($lockStatus);
+        }
+
+        $lockoutBlocked = is_array($loginLockout) && (bool) ($loginLockout['blocked'] ?? false);
+        $lockoutSeconds = is_array($loginLockout) ? max(0, (int) ($loginLockout['seconds_remaining'] ?? 0)) : 0;
+        $lockoutActive = $lockoutBlocked || $lockoutSeconds > 0;
+    @endphp
+    <div class="login-page login-page--fit-viewport">
+        <a href="{{ url('/home') }}" class="login-page-home-btn">
+            <svg class="login-page-home-btn__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5 12 3l9 7.5"/>
+                <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-5h4v5h4a1 1 0 0 0 1-1V9.5"/>
+            </svg>
+            <span>Back to home</span>
+        </a>
         <div class="login-card">
             <header class="login-card__header">
                 <div class="login-card__logo-wrap">
@@ -21,7 +41,7 @@
                     >
                 </div>
                 <p class="login-card__tagline">Therapist Management System</p>
-                <p class="login-card__context">Secure access for therapists and administrators</p>
+                <p class="login-card__context">Secure access for therapists and patients</p>
             </header>
 
             @if (session('error'))
@@ -90,10 +110,28 @@
 
                 <x-turnstile-widget />
 
-                <button type="submit" class="login-button" id="loginBtn">
+                <button
+                    type="submit"
+                    class="login-button"
+                    id="loginBtn"
+                    @if ($lockoutActive) disabled @endif
+                    data-lockout-active="{{ $lockoutActive ? 'true' : 'false' }}"
+                    data-lockout-blocked="{{ $lockoutBlocked ? 'true' : 'false' }}"
+                    data-lockout-seconds="{{ $lockoutSeconds }}"
+                    data-lockout-idle-label="Sign In"
+                    data-lockout-blocked-label="Contact administrator"
+                >
                     <span class="login-button__inner">
                         <span class="login-button__label">
-                            <span class="login-button__text">Sign In</span>
+                            <span class="login-button__text">
+                                @if ($lockoutBlocked)
+                                    Contact administrator
+                                @elseif ($lockoutSeconds > 0)
+                                    Sign In disabled
+                                @else
+                                    Sign In
+                                @endif
+                            </span>
                             {{-- Idle: compact ECG to the right of the label; stroke inherits button text color --}}
                             <svg
                                 class="login-button__pulse login-button__pulse--idle"

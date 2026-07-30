@@ -86,7 +86,8 @@ class AdminPatientsExport
             'Gender',
             'Assigned Therapist(s)',
             'Discipline(s)',
-            'Status',
+            'Case Status',
+            'Account Status',
             'Registered On',
         ];
     }
@@ -117,6 +118,8 @@ class AdminPatientsExport
                     ->unique()
                     ->implode(', ');
 
+                $caseStatus = (bool) ($user->has_open_case ?? false) ? 'Open' : 'Closed';
+
                 return [
                     SpreadsheetFormulaGuard::sanitize(trim(implode(' ', array_filter([
                         $user->first_name,
@@ -131,6 +134,7 @@ class AdminPatientsExport
                     SpreadsheetFormulaGuard::sanitize($user->gender ?? '—'),
                     SpreadsheetFormulaGuard::sanitize($therapists !== '' ? $therapists : '—'),
                     SpreadsheetFormulaGuard::sanitize($disciplines !== '' ? $disciplines : '—'),
+                    $caseStatus,
                     (bool) $user->is_active ? 'Active' : 'Disabled',
                     $user->created_at !== null ? $user->created_at->format('M d, Y') : '—',
                 ];

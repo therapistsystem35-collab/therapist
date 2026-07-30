@@ -308,6 +308,39 @@ describe('create', function () {
         expect($fresh->duration)->toBe(60);
         expect($fresh->notes)->toBe('Bring x-ray');
     });
+
+    it('defaults location_type to clinic when omitted', function () {
+        [$t] = repoMakeTherapist();
+        $p   = repoMakePatient($t);
+
+        $appt = $this->repo->create([
+            'therapist_id' => $t->user_id,
+            'patient_id'   => $p->id,
+            'date'         => '2026-06-15',
+            'time'         => '14:30:00',
+            'duration'     => 60,
+            'type'         => 'initial',
+        ]);
+
+        expect($appt->fresh()->location_type)->toBe(\App\Domains\Appointments\Enums\AppointmentLocationType::Clinic);
+    });
+
+    it('persists an explicitly supplied location_type', function () {
+        [$t] = repoMakeTherapist();
+        $p   = repoMakePatient($t);
+
+        $appt = $this->repo->create([
+            'therapist_id'  => $t->user_id,
+            'patient_id'    => $p->id,
+            'date'          => '2026-06-15',
+            'time'          => '14:30:00',
+            'duration'      => 60,
+            'type'          => 'initial',
+            'location_type' => 'private',
+        ]);
+
+        expect($appt->fresh()->location_type)->toBe(\App\Domains\Appointments\Enums\AppointmentLocationType::Private);
+    });
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -385,6 +418,16 @@ describe('update', function () {
 
         expect($returned)->toBeInstanceOf(AppointmentSchedule::class);
         expect($returned->duration)->toBe(90);
+    });
+
+    it('persists a changed location_type', function () {
+        [$t] = repoMakeTherapist();
+        $p    = repoMakePatient($t);
+        $appt = repoMakeAppt($t, $p, ['location_type' => 'clinic']);
+
+        $this->repo->update($appt->id, ['location_type' => 'private']);
+
+        expect($appt->fresh()->location_type)->toBe(\App\Domains\Appointments\Enums\AppointmentLocationType::Private);
     });
 });
 
@@ -728,6 +771,55 @@ describe('getForRange with filters', function () {
 
         expect($result)->toHaveCount(1);
         expect($result->first()->patient_id)->toBe($p1->id);
+    });
+
+    it('returns only the matching location_type when locationType filter is set', function () {
+        [$t] = repoMakeTherapist();
+        $p   = repoMakePatient($t);
+
+        repoMakeAppt($t, $p, ['date' => '2026-06-01', 'time' => '09:00:00', 'location_type' => 'clinic']);
+        repoMakeAppt($t, $p, ['date' => '2026-06-02', 'time' => '09:00:00', 'location_type' => 'private']);
+
+        $result = $this->repo->getForRange($t->user_id, '2026-06-01', '2026-06-07', locationType: 'private');
+
+        expect($result)->toHaveCount(1);
+        expect($result->first()->location_type)->toBe(\App\Domains\Appointments\Enums\AppointmentLocationType::Private);
+    });
+
+    it('applies status and locationType filters together', function () {
+        [$t] = repoMakeTherapist();
+        $p   = repoMakePatient($t);
+
+        repoMakeAppt($t, $p, [
+            'date'          => '2026-06-01',
+            'time'          => '09:00:00',
+            'status'        => 'scheduled',
+            'location_type' => 'clinic',
+        ]);
+        repoMakeAppt($t, $p, [
+            'date'          => '2026-06-02',
+            'time'          => '09:00:00',
+            'status'        => 'scheduled',
+            'location_type' => 'private',
+        ]);
+        repoMakeAppt($t, $p, [
+            'date'          => '2026-06-03',
+            'time'          => '09:00:00',
+            'status'        => 'completed',
+            'location_type' => 'clinic',
+        ]);
+
+        $result = $this->repo->getForRange(
+            $t->user_id,
+            '2026-06-01',
+            '2026-06-07',
+            status: 'scheduled',
+            locationType: 'clinic',
+        );
+
+        expect($result)->toHaveCount(1);
+        expect($result->first()->status)->toBe(AppointmentStatus::Scheduled);
+        expect($result->first()->location_type)->toBe(\App\Domains\Appointments\Enums\AppointmentLocationType::Clinic);
     });
 });
 

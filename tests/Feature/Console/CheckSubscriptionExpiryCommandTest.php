@@ -7,6 +7,7 @@ use App\Domains\Notifications\Models\Notification;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
@@ -30,6 +31,20 @@ it('marks the latest plan subscription expired when the profile end date has pas
     $this->artisan(CheckSubscriptionExpiryCommand::class)->assertSuccessful();
 
     expect($subscription->refresh()->status)->toBe(SubscriptionStatus::Expired);
+
+    $audit = AuditLog::query()
+        ->where('action', 'subscription.expired_by_scheduler')
+        ->where('entity_type', $subscription->getMorphClass())
+        ->where('entity_id', $subscription->id)
+        ->first();
+
+    expect($audit)->not->toBeNull()
+        ->and($audit->user_id)->toBeNull()
+        ->and($audit->new_values)->toMatchArray([
+            'therapist_user_id' => (int) $user->id,
+            'plan_id' => (int) $plan->id,
+            'subscription_id' => (int) $subscription->id,
+        ]);
 
     Carbon::setTestNow();
 });

@@ -8,6 +8,7 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
 use App\Domains\Patients\Models\Patient;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
@@ -16,6 +17,7 @@ use Filament\Panel;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
 
 class Dashboard extends Page
 {
@@ -56,13 +58,30 @@ class Dashboard extends Page
     }
 
     /**
-     * Active patient count for the "Active Patients" stat card.
-     *
-     * Uses the raw `is_active` flag scoped to this therapist's user id —
-     * a single indexed scan, never a relationship traversal. Fast at any
-     * patient volume.
+     * Six rows are fetched so the dashboard remains bounded while preserving one
+     * sentinel row for a future full-list treatment. The Blade renders the first five.
      */
-    public function getActivePatientCountProperty(): int
+    public function getPendingFollowUpsProperty(): SupportCollection
+    {
+        $therapistUserId = (int) (auth()->id() ?? 0);
+
+        if ($therapistUserId === 0) {
+            return collect();
+        }
+
+        return app(IPatientRepository::class)
+            ->findPendingFollowUpsForTherapist($therapistUserId, 6);
+    }
+
+    public function getPendingFollowUpsPreviewProperty(): SupportCollection
+    {
+        return $this->pendingFollowUps->take(5);
+    }
+
+    /**
+     * Open-case count for the "Open cases" stat card.
+     */
+    public function getOpenCaseCountProperty(): int
     {
         $therapistUserId = (int) (auth()->id() ?? 0);
 
@@ -70,7 +89,7 @@ class Dashboard extends Page
             return 0;
         }
 
-        return app(IPatientRepository::class)->countActiveForTherapist($therapistUserId);
+        return app(IPhysioPatientListService::class)->countOpenCasesForTherapist($therapistUserId);
     }
 
     /**
@@ -85,7 +104,7 @@ class Dashboard extends Page
             return 0;
         }
 
-        $today = Carbon::now()->format('Y-m-d');
+        $today   = Carbon::now()->format('Y-m-d');
 
         return (int) cache()->remember(
             "therapist:{$therapistUserId}:appt_today_count",
@@ -105,7 +124,7 @@ class Dashboard extends Page
             return 0;
         }
 
-        $today   = Carbon::now()->format('Y-m-d');
+        $today = Carbon::now()->format('Y-m-d');
         $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
 
         return (int) cache()->remember(

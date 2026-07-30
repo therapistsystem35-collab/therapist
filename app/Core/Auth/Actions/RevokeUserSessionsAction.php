@@ -8,6 +8,7 @@ use App\Core\Auth\Models\DeviceFingerprint;
 use App\Core\Auth\Models\Session;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Str;
+use SessionHandlerInterface;
 
 final class RevokeUserSessionsAction
 {
@@ -29,6 +30,12 @@ final class RevokeUserSessionsAction
         $sessionIds = $sessionsQuery->pluck('id')->all();
 
         if ($sessionIds !== []) {
+            $handler = $this->sessionHandler();
+
+            foreach ($sessionIds as $sessionId) {
+                $handler->destroy((string) $sessionId);
+            }
+
             DeviceFingerprint::query()
                 ->whereIn('session_id', $sessionIds)
                 ->update(['session_id' => null]);
@@ -49,5 +56,54 @@ final class RevokeUserSessionsAction
         }
 
         return count($sessionIds);
+    }
+
+    /**
+     * Revoke exactly one session belonging to the user, leaving every other
+     * session untouched. Returns false if the session does not belong to the
+     * user (idempotent no-op).
+     *
+     * Ownership is decided from device_fingerprints.session_id (authoritative
+     * under SESSION_DRIVER=redis) and, secondarily, from the sessions table
+     * shadow row. Requiring the shadow join alone hid live devices whenever
+     * that row was missing or stale — the same class of bug as the
+     * isRevocable list fix.
+     */
+    public function executeForSession(User $user, string $sessionId): bool
+    {
+        $userId = (int) $user->id;
+
+        $ownedViaFingerprint = DeviceFingerprint::query()
+            ->where('user_id', $userId)
+            ->where('session_id', $sessionId)
+            ->exists();
+
+        $ownedViaSessionsTable = Session::query()
+            ->where('user_id', $userId)
+            ->where('id', $sessionId)
+            ->exists();
+
+        if (! $ownedViaFingerprint && ! $ownedViaSessionsTable) {
+            return false;
+        }
+
+        $this->sessionHandler()->destroy($sessionId);
+
+        DeviceFingerprint::query()
+            ->where('user_id', $userId)
+            ->where('session_id', $sessionId)
+            ->update(['session_id' => null]);
+
+        Session::query()
+            ->where('user_id', $userId)
+            ->where('id', $sessionId)
+            ->delete();
+
+        return true;
+    }
+
+    private function sessionHandler(): SessionHandlerInterface
+    {
+        return app('session')->getHandler();
     }
 }

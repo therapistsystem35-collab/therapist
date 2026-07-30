@@ -16,24 +16,24 @@
 
     <div
         x-data="{
-            removeGuardianModalOpen: @entangle('showRemoveGuardianModal'),
-            removeGuardianSubmitting: false,
-            closeRemoveGuardianModal() {
-                if (this.removeGuardianSubmitting) return;
-                this.removeGuardianModalOpen = false;
-                $wire.cancelRemoveGuardianAccess();
+            phoneTransferModalOpen: @entangle('showPhoneTransferConfirmModal'),
+            phoneTransferSubmitting: false,
+            closePhoneTransferModal() {
+                if (this.phoneTransferSubmitting) return;
+                this.phoneTransferModalOpen = false;
+                $wire.cancelPhoneTransferAccess();
             },
-            async confirmRemoveGuardian() {
-                if (this.removeGuardianSubmitting) return;
-                this.removeGuardianSubmitting = true;
+            async confirmPhoneTransfer() {
+                if (this.phoneTransferSubmitting) return;
+                this.phoneTransferSubmitting = true;
                 try {
-                    await $wire.confirmRemoveGuardianAccess();
+                    await $wire.confirmPhoneTransferAccess();
                 } finally {
-                    this.removeGuardianSubmitting = false;
+                    this.phoneTransferSubmitting = false;
                 }
             },
         }"
-        x-effect="document.body.style.overflow = removeGuardianModalOpen ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = phoneTransferModalOpen ? 'hidden' : ''"
     >
 
     @if ($isGuardian && $guardedName)
@@ -166,17 +166,18 @@
                         </div>
 
                         <div class="pt-field pt-field--full">
-                            <label for="profile-phone" class="pt-label">Phone</label>
-                            <input
+                            <label for="profile-phone-local" class="pt-label">
+                                Phone
+                                @if ($isGuardian)
+                                    <span class="pt-label-optional">(optional)</span>
+                                @endif
+                            </label>
+                            <x-phone-country-input
                                 id="profile-phone"
-                                type="tel"
-                                data-lebanon-phone
-                                data-wire-model="phone"
-                                autocomplete="tel"
-                                placeholder="+961 81 234 567"
-                                maxlength="15"
+                                model="phone"
+                                :value="$phone ?? ''"
                                 class="pt-input pt-input--plain @error('phone') pt-input--error @enderror"
-                            >
+                            />
                             @error('phone')<p class="pt-field-error">{{ $message }}</p>@enderror
                         </div>
 
@@ -275,7 +276,11 @@
                 </div>
                 <ul class="pt-prof-tips">
                     <li>Changes here update your portal login identity and contact details.</li>
+                    @if ($isGuardian)
+                    <li>Phone is optional for managed profiles — guardians receive activation messages on their own number.</li>
+                    @else
                     <li>Phone must be a valid Lebanon number starting with +961.</li>
+                    @endif
                     <li>Nationality, blood type, and address sync across all your therapist records.</li>
                 </ul>
             </aside>
@@ -402,13 +407,20 @@
             <div class="pt-prof-card pt-prof-card--danger-zone">
                 <h3 class="pt-prof-danger-title">Guardian access</h3>
                 <p class="pt-prof-danger-desc">
-                    You can end your access to {{ $guardedName ?? 'this profile' }}&rsquo;s account at any time.
-                    Their records with their therapist are not affected.
+                    To end your access to {{ $guardedName ?? 'this profile' }}&rsquo;s account, first enter their
+                    phone number in the form above. Portal login will move to that number and they will receive
+                    a WhatsApp activation link.
                 </p>
+                @unless ($this->canEndGuardianAccess)
+                    <p class="pt-prof-danger-hint">
+                        Add a complete patient phone number (e.g. +96170123456) above to enable this action.
+                    </p>
+                @endunless
                 <button
                     type="button"
                     class="pt-prof-danger-btn"
-                    x-on:click="removeGuardianModalOpen = true; $wire.openRemoveGuardianModal()"
+                    @disabled(! $this->canEndGuardianAccess)
+                    x-on:click="phoneTransferModalOpen = true; $wire.openPhoneTransferConfirmModal()"
                 >
                     End my access to this profile
                 </button>
@@ -416,31 +428,37 @@
         @endif
     </div>
 
-    @if ($isGuardian && $this->currentGuardianLink)
+    @if ($isGuardian)
         <x-confirm-modal
-            title="End your access?"
-            :subtitle="'You will no longer be able to view or manage '.($guardedName ?? 'this profile').'\'s account.'"
-            alpine-show="removeGuardianModalOpen"
-            lock-when="removeGuardianSubmitting"
-            dialog-id="remove-guardian-modal"
+            title="Transfer portal login?"
+            alpine-show="phoneTransferModalOpen"
+            lock-when="phoneTransferSubmitting"
+            dialog-id="phone-transfer-modal"
         >
+            <p class="tm-confirm-text">
+                Are you sure you want to add this phone number? This will move portal login to
+                <strong class="tm-confirm-name">@phoneDisplay($this->phoneTransferNewNumber)</strong>
+                and you will no longer be able to log in with
+                <strong class="tm-confirm-name">@phoneDisplay($this->phoneTransferOldNumber)</strong>.
+            </p>
+
             <x-slot name="footer">
                 <button
                     type="button"
                     class="tm-btn tm-btn--cancel"
-                    x-bind:disabled="removeGuardianSubmitting"
-                    x-on:click="closeRemoveGuardianModal()"
+                    x-bind:disabled="phoneTransferSubmitting"
+                    x-on:click="closePhoneTransferModal()"
                 >
                     Cancel
                 </button>
                 <button
                     type="button"
                     class="tm-btn tm-btn--danger"
-                    x-bind:disabled="removeGuardianSubmitting"
-                    x-on:click="confirmRemoveGuardian()"
+                    x-bind:disabled="phoneTransferSubmitting"
+                    x-on:click="confirmPhoneTransfer()"
                 >
-                    <span x-show="! removeGuardianSubmitting">End access</span>
-                    <span x-show="removeGuardianSubmitting" x-cloak>Ending…</span>
+                    <span x-show="! phoneTransferSubmitting">Confirm transfer</span>
+                    <span x-show="phoneTransferSubmitting" x-cloak>Transferring…</span>
                 </button>
             </x-slot>
         </x-confirm-modal>

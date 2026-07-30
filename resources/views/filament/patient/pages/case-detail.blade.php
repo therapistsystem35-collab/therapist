@@ -17,10 +17,32 @@
         $showCaseReport = ! $isActive && $injury->hasReport();
     @endphp
 
-    <div class="cd-page">
+    <div
+        class="cd-page"
+        x-data="{
+            exercisesModalOpen: false,
+            viewingSessionId: null,
+            openExercisesModal(sessionId) {
+                this.viewingSessionId = Number(sessionId);
+                this.exercisesModalOpen = true;
+            },
+            closeExercisesModal() {
+                this.exercisesModalOpen = false;
+                this.viewingSessionId = null;
+            },
+            openSignedDocument(documentId, download) {
+                $wire.exerciseDocumentUrl(Number(documentId), Boolean(download)).then((url) => {
+                    if (typeof url === 'string' && url !== '') {
+                        window.open(url, '_blank', 'noopener,noreferrer');
+                    }
+                });
+            },
+        }"
+        x-effect="document.body.style.overflow = exercisesModalOpen ? 'hidden' : ''"
+    >
 
         <div class="cd-back-row">
-            <a href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['patientId' => $patient->id], panel: 'patient') }}" class="cd-back-link">
+            <a href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['encryptedPatientId' => \App\Core\Support\EncryptedId::encode($patient->id)], panel: 'patient') }}" class="cd-back-link">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
                 </svg>
@@ -117,7 +139,7 @@
                                     <td class="cd-cell-action">
                                         <div class="cd-action-group">
                                             <a
-                                                href="{{ route('filament.patient.report.session.view', $session->id) }}"
+                                                href="{{ route('filament.patient.report.session.view', \App\Core\Support\EncryptedId::encode((int) $session->id)) }}"
                                                 target="_blank"
                                                 class="cd-download-icon-btn"
                                                 title="View session report"
@@ -136,6 +158,17 @@
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/>
                                                 </svg>
                                             </a>
+                                            <button
+                                                type="button"
+                                                class="cd-download-icon-btn"
+                                                title="View exercises"
+                                                aria-label="View exercises"
+                                                x-on:click="openExercisesModal({{ (int) $session->id }})"
+                                            >
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
+                                                </svg>
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -147,6 +180,189 @@
                 <p class="cd-sessions-empty">No sessions recorded yet.</p>
             @endif
         </section>
+
+        <x-form-modal
+            title="Session exercises"
+            subtitle="Sets, reps, and attachments for this session."
+            alpine-show="exercisesModalOpen"
+            alpine-close-method="closeExercisesModal"
+            dialog-id="patient-session-exercises"
+            modal-class="cd-exercises-modal"
+        >
+            <div class="cd-exercises-modal-body">
+                @forelse ($sessions as $session)
+                    <div
+                        wire:key="session-exercises-panel-{{ $session->id }}"
+                        x-show="viewingSessionId === {{ (int) $session->id }}"
+                        x-cloak
+                        class="cd-session-exercises-panel"
+                    >
+                        <p class="cd-session-exercises-date">
+                            {{ $session->session_date?->format('M d, Y') ?? 'Session' }}
+                        </p>
+
+                        @forelse ($session->sessionExercises as $sessionExercise)
+                            @php
+                                $exercise = $sessionExercise->exercise;
+                                $documents = $exercise?->documents ?? collect();
+                                $videoUrl = filled($exercise?->video_url) ? trim((string) $exercise->video_url) : null;
+                                $hasAttachments = $videoUrl !== null || $documents->isNotEmpty();
+                            @endphp
+                            <article
+                                wire:key="session-exercise-{{ $session->id }}-{{ $sessionExercise->id }}"
+                                class="cd-exercise-card"
+                            >
+                                <h3 class="cd-exercise-card__title">{{ $exercise?->name ?: 'Exercise' }}</h3>
+
+                                <dl class="cd-exercise-meta">
+                                    @if ($sessionExercise->sets !== null)
+                                        <div class="cd-stat-chip">
+                                            <dt class="cd-visually-hidden">Sets</dt>
+                                            <dd>
+                                                <span class="cd-stat-chip__icon" aria-hidden="true">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="m5 7 7-3 7 3-7 3-7-3Z"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="m5 12 7 3 7-3M5 17l7 3 7-3"/>
+                                                    </svg>
+                                                </span>
+                                                <span class="cd-stat-chip__value">{{ $sessionExercise->sets }}</span>
+                                                <span class="cd-stat-chip__unit">sets</span>
+                                            </dd>
+                                        </div>
+                                    @endif
+                                    @if ($sessionExercise->reps !== null)
+                                        <div class="cd-stat-chip">
+                                            <dt class="cd-visually-hidden">Repetitions</dt>
+                                            <dd>
+                                                <span class="cd-stat-chip__icon" aria-hidden="true">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 7H7a4 4 0 0 0-4 4"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="m14 4 3 3-3 3M7 17h10a4 4 0 0 0 4-4"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="m10 20-3-3 3-3"/>
+                                                    </svg>
+                                                </span>
+                                                <span class="cd-stat-chip__value">{{ $sessionExercise->reps }}</span>
+                                                <span class="cd-stat-chip__unit">reps</span>
+                                            </dd>
+                                        </div>
+                                    @endif
+                                    @if ($sessionExercise->duration_seconds !== null)
+                                        <div class="cd-stat-chip">
+                                            <dt class="cd-visually-hidden">Duration</dt>
+                                            <dd>
+                                                <span class="cd-stat-chip__icon" aria-hidden="true">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                        <circle cx="12" cy="13" r="7"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v3l2 2M9 3h6"/>
+                                                    </svg>
+                                                </span>
+                                                <span class="cd-stat-chip__value">{{ $sessionExercise->duration_seconds }}</span>
+                                                <span class="cd-stat-chip__unit">sec</span>
+                                            </dd>
+                                        </div>
+                                    @endif
+                                    @if ($sessionExercise->weight !== null)
+                                        <div class="cd-stat-chip">
+                                            <dt class="cd-visually-hidden">Weight</dt>
+                                            <dd>
+                                                <span class="cd-stat-chip__icon" aria-hidden="true">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9v6M3.5 10.5v3M18 9v6m2.5-4.5v3M6 12h12"/>
+                                                    </svg>
+                                                </span>
+                                                <span class="cd-stat-chip__value">{{ rtrim(rtrim(number_format((float) $sessionExercise->weight, 1, '.', ''), '0'), '.') }}</span>
+                                                <span class="cd-stat-chip__unit">kg</span>
+                                            </dd>
+                                        </div>
+                                    @endif
+                                </dl>
+
+                                @if (filled($sessionExercise->eequipment))
+                                    <p class="cd-exercise-equipment">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8h16M6 8v8m12-8v8M4 16h16"/>
+                                        </svg>
+                                        <span>{{ $sessionExercise->eequipment }}</span>
+                                    </p>
+                                @endif
+
+                                @if (filled($sessionExercise->notes))
+                                    <p class="cd-exercise-notes">{{ $sessionExercise->notes }}</p>
+                                @endif
+
+                                @if ($hasAttachments)
+                                    <div class="cd-exercise-attachments">
+                                        <p class="cd-exercise-attachments__label">Attachments</p>
+                                        <ul class="cd-exercise-attachments__list">
+                                            @if ($videoUrl !== null)
+                                                <li>
+                                                    <a
+                                                        href="{{ $videoUrl }}"
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        class="cd-attachment-link cd-attachment-link--video"
+                                                    >
+                                                        <svg class="cd-attachment-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                            <circle cx="12" cy="12" r="9"/>
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="m10 8 6 4-6 4V8Z"/>
+                                                        </svg>
+                                                        Watch video
+                                                    </a>
+                                                </li>
+                                            @endif
+
+                                            @foreach ($documents as $document)
+                                                @php
+                                                    $isImage = $document->isImage();
+                                                    $label = filled($document->file_name)
+                                                        ? (string) $document->file_name
+                                                        : ($isImage ? 'Image' : 'Document');
+                                                @endphp
+                                                <li wire:key="session-exercise-doc-{{ $session->id }}-{{ $document->id }}">
+                                                    <button
+                                                        type="button"
+                                                        class="cd-attachment-link {{ $isImage ? 'cd-attachment-link--image' : 'cd-attachment-link--file' }}"
+                                                        x-on:click="openSignedDocument({{ (int) $document->id }}, {{ $isImage ? 'false' : 'true' }})"
+                                                    >
+                                                        @if ($isImage)
+                                                            <svg class="cd-attachment-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                                                                <circle cx="9" cy="10" r="2"/>
+                                                                <path stroke-linecap="round" stroke-linejoin="round" d="m5 18 5-5 3 3 2-2 4 4"/>
+                                                            </svg>
+                                                        @else
+                                                            <svg class="cd-attachment-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 3h8l4 4v14H6V3Z"/>
+                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M14 3v5h5M9 13h6M9 17h6"/>
+                                                            </svg>
+                                                        @endif
+                                                        {{ $label }}
+                                                    </button>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endif
+                            </article>
+                        @empty
+                            <p class="cd-session-exercises-empty">No exercises recorded for this session.</p>
+                        @endforelse
+                    </div>
+                @empty
+                    <p class="cd-session-exercises-empty">No sessions recorded yet.</p>
+                @endforelse
+            </div>
+
+            <div class="tm-footer">
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-on:click="closeExercisesModal()"
+                >
+                    Close
+                </button>
+            </div>
+        </x-form-modal>
 
     </div>
 </x-filament::page>

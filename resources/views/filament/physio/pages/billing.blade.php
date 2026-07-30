@@ -334,7 +334,6 @@
             }
 
             buildCharts();
-            document.addEventListener('livewire:navigated', buildCharts);
         })();
     </script>
     @endscript

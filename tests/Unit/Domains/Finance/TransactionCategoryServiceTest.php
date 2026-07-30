@@ -34,6 +34,36 @@ it('system-default categories are visible to any therapist', function (): void {
     expect($incomeCategories->pluck('name')->contains('Session Fees'))->toBeTrue();
 });
 
+it('findSystemCategory returns seeded Session Fees income category', function (): void {
+    $service = app(ITransactionCategoryService::class);
+
+    $category = $service->findSystemCategory('Session Fees', TransactionType::Income);
+
+    expect($category)->toBeInstanceOf(TransactionCategory::class)
+        ->and($category->name)->toBe('Session Fees')
+        ->and($category->type)->toBe(TransactionType::Income)
+        ->and($category->therapist_id)->toBeNull();
+});
+
+it('findSystemCategory returns null for a nonexistent name', function (): void {
+    $service = app(ITransactionCategoryService::class);
+
+    expect($service->findSystemCategory('Not A Real Category', TransactionType::Income))->toBeNull();
+});
+
+it('findSystemCategory ignores therapist-owned custom categories with the same name', function (): void {
+    $profile = catTherapist('custom-session-fees@example.com');
+    $service = app(ITransactionCategoryService::class);
+
+    $custom = $service->createCustomCategory('Session Fees', TransactionType::Income, $profile->user_id);
+
+    $found = $service->findSystemCategory('Session Fees', TransactionType::Income);
+
+    expect($found)->toBeInstanceOf(TransactionCategory::class)
+        ->and($found->therapist_id)->toBeNull()
+        ->and((int) $found->id)->not->toBe((int) $custom->id);
+});
+
 it('custom category is only visible to the creating therapist', function (): void {
     $profileA = catTherapist('cat-owner-a@example.com');
     $profileB = catTherapist('cat-owner-b@example.com');

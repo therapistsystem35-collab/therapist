@@ -4,6 +4,17 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Services;
 
+use App\Core\Auth\Actions\RevokeUserSessionsAction;
+use App\Core\Auth\Actions\SendLoginReadyMessageAction;
+use App\Core\ExceptionHandling\UncaughtExceptionReporter;
+use App\Domains\Notifications\Events\System\AccountReactivated;
+use App\Domains\Notifications\Events\System\AccountSuspended;
+use App\Domains\Notifications\Events\System\TherapistCreationPostCommitFailed;
+use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\Storage\Services\R2ObjectCleanupService;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
@@ -13,23 +24,17 @@ use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
-use App\Domains\Notifications\Events\System\AccountReactivated;
-use App\Domains\Notifications\Events\System\AccountSuspended;
-use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
-use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
-use App\Domains\Therapists\Support\TherapistFieldGuard;
-use App\Domains\Therapists\Support\TherapistValidationRules;
-use App\Core\Auth\Actions\RevokeUserSessionsAction;
-use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
+use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
+use App\Domains\Therapists\Interface\Repositories\ITherapistDeletionGuardRepository;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Interface\Services\ITherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Support\TherapistFieldGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -54,6 +59,9 @@ class TherapistService implements ITherapistService
         private readonly PhoneE164Normalizer $phoneNormalizer,
         private readonly TherapistFieldGuard $fieldGuard,
         private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
+        private readonly UncaughtExceptionReporter $exceptionReporter,
+        private readonly ITherapistDeletionGuardRepository $deletionGuardRepository,
+        private readonly R2ObjectCleanupService $objectCleanupService,
     ) {}
 
     public function createTherapist(CreateTherapistDTO $dto): TherapistProfile
@@ -129,46 +137,115 @@ class TherapistService implements ITherapistService
             return $profile;
         });
 
-        $this->auditLogService->log(
-            'therapist.created',
-            $profile,
-            null,
-            [],
-            [
-                'type' => $dto->type->value,
-                'license_nb' => $dto->licenseNb,
-            ],
-        );
+        $postCommitStep = 'creation audit';
 
-        $this->logPlanChange($profile, null, $dto->planId);
-
-        $this->forgetStatsCache();
-
-        $adminPassword = trim((string) ($dto->password ?? ''));
-
-        if ($adminPassword !== '') {
-            $user = $profile->user;
-            $user->update([
-                'password' => Hash::make($adminPassword),
-                'portal_enabled_at' => now(),
-            ]);
-
+        try {
             $this->auditLogService->log(
-                'therapist.created_with_admin_password',
-                $user,
+                'therapist.created',
+                $profile,
                 null,
                 [],
-                ['user_id' => (int) $user->id],
+                [
+                    'type' => $dto->type->value,
+                    'license_nb' => $dto->licenseNb,
+                ],
             );
 
-            app(SendLoginReadyMessageAction::class)->execute($user);
-        } else {
-            TherapistAccountCreated::dispatch($profile->user);
+            $postCommitStep = 'plan-change audit';
+            $this->logPlanChange($profile, null, $dto->planId);
+
+            $postCommitStep = 'statistics cache invalidation';
+            $this->forgetStatsCache();
+
+            $adminPassword = trim((string) ($dto->password ?? ''));
+
+            if ($adminPassword !== '') {
+                $postCommitStep = 'admin password setup';
+                $user = $profile->user;
+                $user->update([
+                    'password' => Hash::make($adminPassword),
+                    'portal_enabled_at' => now(),
+                ]);
+
+                $postCommitStep = 'admin-password audit';
+                $this->auditLogService->log(
+                    'therapist.created_with_admin_password',
+                    $user,
+                    null,
+                    [],
+                    ['user_id' => (int) $user->id],
+                );
+
+                $postCommitStep = 'login-ready WhatsApp';
+                app(SendLoginReadyMessageAction::class)->execute($user);
+            } else {
+                $postCommitStep = 'activation WhatsApp dispatch';
+                TherapistAccountCreated::dispatch($profile->user);
+            }
+
+            $postCommitStep = 'profile refresh';
+            $profile->load('user');
+        } catch (\Throwable $exception) {
+            $this->handleCreatePostCommitFailure($profile, $dto, $postCommitStep, $exception);
         }
 
-        $profile->load('user');
-
         return $profile;
+    }
+
+    private function handleCreatePostCommitFailure(
+        TherapistProfile $profile,
+        CreateTherapistDTO $dto,
+        string $failedStep,
+        \Throwable $exception,
+    ): void {
+        $this->reportPostCommitException($exception);
+
+        try {
+            $this->auditLogService->log(
+                'therapist.creation_post_commit_failed',
+                $profile,
+                null,
+                [],
+                [
+                    'failed_step' => $failedStep,
+                    'exception_class' => $exception::class,
+                ],
+            );
+        } catch (\Throwable $auditException) {
+            $this->reportPostCommitException($auditException);
+        }
+
+        try {
+            $fromUserId = auth()->id();
+            if ($fromUserId === null) {
+                $fromUserId = $this->systemUserId();
+            }
+
+            if ($fromUserId === null) {
+                return;
+            }
+
+            $therapistName = trim($dto->firstName.' '.$dto->lastName);
+
+            $this->notificationService->notify(new TherapistCreationPostCommitFailed(
+                therapistUserId: (int) $profile->user_id,
+                fromUserId: (int) $fromUserId,
+                therapistName: $therapistName !== '' ? $therapistName : 'Therapist',
+                failedStep: $failedStep,
+            ));
+        } catch (\Throwable $notificationException) {
+            $this->reportPostCommitException($notificationException);
+        }
+    }
+
+    private function reportPostCommitException(\Throwable $exception): void
+    {
+        try {
+            // UncaughtExceptionReporter applies LogRedactor before writing to LogBull.
+            $this->exceptionReporter->report($exception);
+        } catch (\Throwable) {
+            // Observability must never turn a committed create into a failed request.
+        }
     }
 
     // kel shi mntrko fade bel dtos bthoto null d8re
@@ -329,21 +406,112 @@ class TherapistService implements ITherapistService
 
     public function deleteTherapist(int $therapistId): void
     {
-        $profile = $this->therapistRepository->findById($therapistId);
-        $userId = (int) $profile->user_id;
+        DB::transaction(function () use ($therapistId): void {
+            $profile = $this->therapistRepository->findById($therapistId);
+            $userId = (int) $profile->user_id;
 
-        $this->auditLogService->log(
-            'therapist.deleted',
-            $profile,
-            auth()->id() !== null ? (int) auth()->id() : null,
-            [],
-            ['therapist_user_id' => $userId],
-        );
+            User::query()
+                ->where('id', $userId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        // Hard-delete so DB-level cascadeOnDelete() constraints actually fire.
-        $profile->user->forceDelete();
+            $blockingReasons = $this->deletionGuardRepository->getBlockingReasons($userId);
+
+            if ($blockingReasons !== []) {
+                throw new \DomainException(implode(' ', $blockingReasons));
+            }
+
+            $actorId = auth()->id() !== null ? (int) auth()->id() : null;
+            $this->auditLogService->log(
+                'therapist.deleted',
+                $profile,
+                $actorId,
+                [],
+                ['therapist_user_id' => $userId],
+            );
+
+            $this->cleanupTherapistDocumentObjects($profile, $userId, $actorId);
+
+            // Hard-delete so DB-level cascadeOnDelete() constraints actually fire.
+            $profile->user->forceDelete();
+        });
 
         $this->forgetStatsCache();
+    }
+
+    private function cleanupTherapistDocumentObjects(
+        TherapistProfile $profile,
+        int $userId,
+        ?int $actorId,
+    ): void {
+        $injuryIds = DB::table('injuries')
+            ->where('user_id', $userId)
+            ->orWhere('therapist_id', $userId)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        $sessionIds = DB::table('workout_sessions')
+            ->where('therapist_id', $userId)
+            ->when(
+                $injuryIds !== [],
+                static fn ($query) => $query->orWhereIn('injury_id', $injuryIds),
+            )
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        $rowsByTable = [
+            'patient_document' => DB::table('patient_document')
+                ->where('user_id', $userId)
+                ->orWhere('uploaded_by', $userId)
+                ->get(['id', 'file_path']),
+            'injury_documents' => DB::table('injury_documents')
+                ->where('uploaded_by', $userId)
+                ->when(
+                    $injuryIds !== [],
+                    static fn ($query) => $query->orWhereIn('injury_id', $injuryIds),
+                )
+                ->get(['id', 'file_path']),
+            'session_documents' => DB::table('session_documents')
+                ->where('uploaded_by', $userId)
+                ->when(
+                    $sessionIds !== [],
+                    static fn ($query) => $query->orWhereIn('session_id', $sessionIds),
+                )
+                ->get(['id', 'file_url']),
+            'exercise_documents' => DB::table('exercise_documents')
+                ->where('uploaded_by', $userId)
+                ->get(['id', 'file_path']),
+        ];
+
+        $pendingDeleteIds = [];
+        $paths = [];
+
+        foreach ($rowsByTable as $table => $rows) {
+            $pathColumn = $table === 'session_documents' ? 'file_url' : 'file_path';
+            $pendingDeleteIds[$table] = [];
+
+            foreach ($rows as $row) {
+                $pendingDeleteIds[$table][] = (int) $row->id;
+                $storedPath = (string) $row->{$pathColumn};
+                $normalizedPath = PatientDocumentStorage::normalizePath($storedPath);
+
+                if ($normalizedPath !== '') {
+                    $paths[$normalizedPath] ??= $storedPath;
+                }
+            }
+        }
+
+        foreach ($paths as $storedPath) {
+            $this->objectCleanupService->deleteIfUnreferenced(
+                storedPath: $storedPath,
+                pendingDeleteIds: $pendingDeleteIds,
+                sourceType: $profile->getMorphClass(),
+                sourceId: (int) $profile->id,
+                actorId: $actorId,
+            );
+        }
     }
 
     public function getAll(): Collection
@@ -486,8 +654,12 @@ class TherapistService implements ITherapistService
     {
         $formatted = $this->phoneNormalizer->format($phone);
 
-        if ($formatted === null || ! preg_match(TherapistValidationRules::E164_PHONE_PATTERN, $formatted)) {
-            throw new InvalidTherapistDataException('Phone number must be in E.164 format.');
+        if ($formatted === null || ! PhoneNumberRules::isValid($formatted)) {
+            throw new InvalidTherapistDataException(
+                is_string($formatted) && PhoneNumberRules::isLebanonE164($formatted)
+                    ? PhoneNumberRules::lebanonMessage()
+                    : 'Phone number must be in E.164 format.',
+            );
         }
 
         return $formatted;

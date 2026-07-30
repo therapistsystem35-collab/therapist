@@ -55,6 +55,7 @@ it('builds CSP directives with nonce, Turnstile, Tabler, bunny fonts, and interi
         ->and($policy)->toContain("style-src 'self' https://cdn.jsdelivr.net 'unsafe-inline' https://fonts.bunny.net")
         ->and($policy)->toContain("font-src 'self' https://cdn.jsdelivr.net https://fonts.bunny.net")
         ->and($policy)->toContain('https://ui-avatars.com')
+        ->and($policy)->toContain('https://flagcdn.com')
         ->and($policy)->toContain("script-src-attr 'none'")
         ->and($policy)->toContain("'unsafe-eval'");
 });

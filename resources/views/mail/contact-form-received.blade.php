@@ -30,7 +30,7 @@
                 </tr>
                 <tr>
                     <td style="padding:8px 12px 8px 0;color:#6B7280;vertical-align:top;">Phone</td>
-                    <td style="padding:8px 0;color:#1F2A37;">{{ $submission->phone ?: 'Not provided' }}</td>
+                    <td style="padding:8px 0;color:#1F2A37;">@phoneDisplay($submission->phone, 'Not provided')</td>
                 </tr>
                 <tr>
                     <td style="padding:8px 12px 8px 0;color:#6B7280;vertical-align:top;">Enquiry type</td>

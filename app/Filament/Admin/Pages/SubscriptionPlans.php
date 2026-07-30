@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Domains\Subscriptions\Addons\Actions\UpdateAddonCatalogAction;
+use App\Domains\Subscriptions\Addons\DTO\UpdateAddonCatalogData;
+use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonCatalogRepository;
+use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 use App\Domains\Subscriptions\Actions\CreateSubscriptionPlanAction;
 use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\CreateSubscriptionPlanDTO;
@@ -11,6 +15,7 @@ use App\Domains\Subscriptions\DTO\ListSubscriptionPlansData;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFieldGuard;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -62,6 +67,19 @@ class SubscriptionPlans extends Page
         'has_6_month' => false,
         'has_12_month' => false,
         'duration_days' => null,
+        'features' => [
+            'automation_enabled' => false,
+            'analytics_exports_enabled' => false,
+            'analytics_metrics' => [],
+        ],
+    ];
+
+    public ?int $editingAddonId = null;
+
+    public array $editAddonData = [
+        'catalog_id' => '',
+        'price' => '',
+        'is_active' => true,
     ];
 
     public ?int $editingPlanId = null;
@@ -79,6 +97,11 @@ class SubscriptionPlans extends Page
         'has_6_month' => false,
         'has_12_month' => false,
         'duration_days' => null,
+        'features' => [
+            'automation_enabled' => false,
+            'analytics_exports_enabled' => false,
+            'analytics_metrics' => [],
+        ],
     ];
 
     protected CreateSubscriptionPlanAction $createPlanAction;
@@ -87,14 +110,22 @@ class SubscriptionPlans extends Page
 
     protected ISubscriptionPlanRepository $planRepository;
 
+    protected IAddonCatalogRepository $addonCatalogRepository;
+
+    protected UpdateAddonCatalogAction $updateAddonCatalogAction;
+
     public function boot(
         CreateSubscriptionPlanAction $createPlanAction,
         UpdateSubscriptionPlanAction $updatePlanAction,
         ISubscriptionPlanRepository $planRepository,
+        IAddonCatalogRepository $addonCatalogRepository,
+        UpdateAddonCatalogAction $updateAddonCatalogAction,
     ): void {
         $this->createPlanAction = $createPlanAction;
         $this->updatePlanAction = $updatePlanAction;
         $this->planRepository = $planRepository;
+        $this->addonCatalogRepository = $addonCatalogRepository;
+        $this->updateAddonCatalogAction = $updateAddonCatalogAction;
     }
 
     /**
@@ -119,6 +150,18 @@ class SubscriptionPlans extends Page
     }
 
     /**
+     * @return array{
+     *     automation_enabled: bool,
+     *     analytics_exports_enabled: bool,
+     *     analytics_metrics: list<string>,
+     * }
+     */
+    public static function featuresToEditFormData(?array $features): array
+    {
+        return SubscriptionPlanFeatureCatalog::normalizeForForm($features);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function planToEditFormData(SubscriptionPlan $plan): array
@@ -136,6 +179,7 @@ class SubscriptionPlans extends Page
             'has_6_month' => (bool) $plan->has_6_month,
             'has_12_month' => (bool) $plan->has_12_month,
             'duration_days' => $plan->duration_days !== null ? (int) $plan->duration_days : null,
+            'features' => self::featuresToEditFormData($plan->features),
         ];
     }
 
@@ -159,7 +203,108 @@ class SubscriptionPlans extends Page
             'has_6_month' => $data['has_6_month'],
             'has_12_month' => $data['has_12_month'],
             'duration_days' => $data['duration_days'],
+            'features' => $data['features'],
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function addonToRowPayload(AddonCatalog $addon): array
+    {
+        return [
+            'id' => (int) $addon->id,
+            'addon_key' => (string) $addon->addon_key,
+            'name' => (string) $addon->name,
+            'price' => (string) $addon->price,
+            'is_active' => (bool) $addon->is_active,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function addonToEditFormData(AddonCatalog $addon): array
+    {
+        return [
+            'catalog_id' => (int) $addon->id,
+            'price' => (string) $addon->price,
+            'is_active' => (bool) $addon->is_active,
+        ];
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Collection<int, AddonCatalog>
+     */
+    public function getAddonsProperty(): \Illuminate\Database\Eloquent\Collection
+    {
+        return $this->addonCatalogRepository->listAll();
+    }
+
+    public function resetEditAddonForm(): void
+    {
+        $this->resetValidation();
+        $this->editingAddonId = null;
+        $this->editAddonData = [
+            'catalog_id' => '',
+            'price' => '',
+            'is_active' => true,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $clientEditData
+     */
+    public function submitEditAddonFromClient(int $catalogId, array $clientEditData): void
+    {
+        if ($catalogId <= 0) {
+            return;
+        }
+
+        $this->editingAddonId = $catalogId;
+        $this->editAddonData = array_merge($this->editAddonData, $clientEditData, [
+            'catalog_id' => $catalogId,
+        ]);
+
+        $this->updateAddon();
+    }
+
+    public function updateAddon(): void
+    {
+        if ($this->editingAddonId === null || $this->editingAddonId <= 0) {
+            return;
+        }
+
+        $c = self::planFieldConstraints();
+
+        try {
+            $this->validate([
+                'editAddonData.price' => ['required', 'numeric', 'min:'.$c['price_min'], 'lt:'.$c['price_lt']],
+                'editAddonData.is_active' => ['boolean'],
+            ], [], [
+                'editAddonData.price' => 'price',
+                'editAddonData.is_active' => 'active status',
+            ]);
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailure($e);
+
+            throw $e;
+        }
+
+        $this->updateAddonCatalogAction->execute(new UpdateAddonCatalogData(
+            catalogId: (int) $this->editingAddonId,
+            price: (float) $this->editAddonData['price'],
+            isActive: (bool) ($this->editAddonData['is_active'] ?? true),
+        ));
+
+        $this->resetEditAddonForm();
+
+        Notification::make()
+            ->title('Add-on updated successfully')
+            ->success()
+            ->send();
+
+        $this->dispatch('close-edit-addon-catalog-modal');
     }
 
     /**
@@ -247,6 +392,23 @@ class SubscriptionPlans extends Page
         }
 
         unset($data['extra_days'], $data['extra_days_notes'], $data['therapist_profile_id'], $data['therapist_label']);
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalizeFeaturesFields(array $data): array
+    {
+        if (! array_key_exists('features', $data)) {
+            return $data;
+        }
+
+        $data['features'] = self::featuresToEditFormData(
+            is_array($data['features']) ? $data['features'] : null,
+        );
 
         return $data;
     }
@@ -348,6 +510,7 @@ class SubscriptionPlans extends Page
         $this->authorize('create', SubscriptionPlan::class);
 
         $this->createData = self::normalizeDurationDaysFields($this->createData);
+        $this->createData = self::normalizeFeaturesFields($this->createData);
 
         try {
             $this->validate($this->createOnlyRules());
@@ -394,6 +557,7 @@ class SubscriptionPlans extends Page
         $this->authorize('update', $plan);
 
         $this->editData = self::normalizeDurationDaysFields($this->editData);
+        $this->editData = self::normalizeFeaturesFields($this->editData);
 
         try {
             $this->validate($this->editOnlyRules());
@@ -522,7 +686,9 @@ class SubscriptionPlans extends Page
             'max_storage_mb' => 1024,
             'desc' => '',
             'is_active' => true,
-        ], self::billingPeriodDefaults(), self::durationDaysFieldDefaults());
+        ], self::billingPeriodDefaults(), self::durationDaysFieldDefaults(), [
+            'features' => self::featuresToEditFormData(null),
+        ]);
     }
 
     private function resetEditData(): void
@@ -535,6 +701,8 @@ class SubscriptionPlans extends Page
             'max_storage_mb' => 0,
             'desc' => '',
             'is_active' => true,
-        ], self::billingPeriodDefaults(), self::durationDaysFieldDefaults());
+        ], self::billingPeriodDefaults(), self::durationDaysFieldDefaults(), [
+            'features' => self::featuresToEditFormData(null),
+        ]);
     }
 }

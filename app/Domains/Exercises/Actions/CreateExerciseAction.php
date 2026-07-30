@@ -24,12 +24,14 @@ class CreateExerciseAction
             $data->name,
             $data->targetMuscle,
             $data->difficultyLevel,
+            $data->videoUrl,
         );
 
         $exercise = $this->exerciseRepository->create([
             'name' => trim($data->name),
             'desc' => $data->desc,
             'instructions' => $data->instructions,
+            'video_url' => filled($data->videoUrl) ? trim((string) $data->videoUrl) : null,
             'target_munscle' => $data->targetMuscle,
             'body_area' => $data->bodyArea,
             'difficulety_klevel' => $data->difficultyLevel,

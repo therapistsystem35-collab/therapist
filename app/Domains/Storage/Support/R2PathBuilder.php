@@ -51,4 +51,45 @@ final class R2PathBuilder
             ltrim($extension, '.'),
         );
     }
+
+    public static function exerciseDocumentPath(
+        int $therapistUserId,
+        int $exerciseId,
+        string $extension,
+    ): string {
+        return sprintf(
+            'exercises/%d/%d/%s.%s',
+            $therapistUserId,
+            $exerciseId,
+            (string) Str::uuid(),
+            ltrim($extension, '.'),
+        );
+    }
+
+    public static function exerciseLibraryDocumentPath(
+        int $exerciseId,
+        string $extension,
+    ): string {
+        return sprintf(
+            'exercises/library/%d/%s.%s',
+            $exerciseId,
+            (string) Str::uuid(),
+            ltrim($extension, '.'),
+        );
+    }
+
+    public static function therapistExportPath(int $therapistId, string $timestamp): string
+    {
+        return sprintf(
+            'therapist-exports/%d/%s_%s.zip',
+            $therapistId,
+            $timestamp,
+            (string) Str::uuid(),
+        );
+    }
+
+    public static function backupPath(string $filename): string
+    {
+        return 'backup/scheduled/'.ltrim($filename, '/');
+    }
 }

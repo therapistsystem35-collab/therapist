@@ -56,6 +56,9 @@
             submitApplyFilters() {
                 return window.tlRunFilterApply(this, () => $wire.applyFilters(
                     document.getElementById('therapist-search')?.value ?? '',
+                    document.getElementById('filter-status')?.value ?? '',
+                    document.getElementById('filter-subscription')?.value ?? '',
+                    document.getElementById('filter-ending')?.value ?? '',
                 ));
             },
             submitClearFilters() {
@@ -259,7 +262,7 @@
                                                 </div>
                                             </div>
                                         </td>
-                                        <td><span class="therapists-page__phone">{{ $profile->phone }}</span></td>
+                                        <td><span class="therapists-page__phone">@phoneDisplay($profile->phone)</span></td>
                                         <td>{{ $user->email }}</td>
                                         <td>
                                             @php $sub = $user->subscriptions->first(); @endphp

@@ -20,6 +20,10 @@
             pendingSectionLabel: '',
             passwordConfirmModalOpen: false,
             passwordSaveSubmitting: false,
+            revokeConfirmModalOpen: false,
+            revokeSubmitting: false,
+            pendingRevokeFingerprintId: null,
+            pendingRevokeLabel: '',
 
             stripLbpRateInput(val) {
                 return String(val || '').replace(/[^\d]/g, '');
@@ -105,9 +109,37 @@
                         this.passwordConfirmModalOpen = false;
                     });
             },
+            requestDeviceRevoke(fingerprintId, label) {
+                this.pendingRevokeFingerprintId = fingerprintId;
+                this.pendingRevokeLabel = label;
+                this.revokeConfirmModalOpen = true;
+            },
+            cancelDeviceRevoke() {
+                if (this.revokeSubmitting) {
+                    return;
+                }
+                this.revokeConfirmModalOpen = false;
+                this.pendingRevokeFingerprintId = null;
+                this.pendingRevokeLabel = '';
+            },
+            confirmDeviceRevoke() {
+                if (this.revokeSubmitting || ! this.pendingRevokeFingerprintId) {
+                    return;
+                }
+                this.revokeSubmitting = true;
+                $wire.revokeDevice(this.pendingRevokeFingerprintId)
+                    .catch(() => {})
+                    .finally(() => {
+                        this.revokeSubmitting = false;
+                        this.revokeConfirmModalOpen = false;
+                        this.pendingRevokeFingerprintId = null;
+                        this.pendingRevokeLabel = '';
+                    });
+            },
         }"
         x-on:close-physio-password-confirm-modal.window="passwordConfirmModalOpen = false"
-        x-effect="document.body.style.overflow = ( confirmModalOpen || passwordConfirmModalOpen) ? 'hidden' : ''"
+        x-on:close-physio-devices-revoke-confirm-modal.window="revokeConfirmModalOpen = false"
+        x-effect="document.body.style.overflow = ( confirmModalOpen || passwordConfirmModalOpen || revokeConfirmModalOpen) ? 'hidden' : ''"
     >
         <header class="tm-settings-page__header">
             <div>
@@ -216,18 +248,7 @@
                             <label for="profile-phone" class="tm-label">
                                 Phone <span class="tm-required">*</span>
                             </label>
-                            <input
-                                id="profile-phone"
-                                type="tel"
-                                class="tm-input @error('formProfile.phone') is-invalid @enderror"
-                                required
-                                maxlength="15"
-                                autocomplete="tel"
-                                placeholder="+961 81 234 567"
-                                data-lebanon-phone
-                                data-wire-model="formProfile.phone"
-                                data-wire-model-blur
-                            />
+                            <x-phone-country-input id="profile-phone" model="formProfile.phone" :value="$formProfile['phone'] ?? ''" class="tm-input @error('formProfile.phone') is-invalid @enderror" blur />
                             @error('formProfile.phone')
                                 <span class="tm-error">{{ $message }}</span>
                             @enderror
@@ -388,6 +409,48 @@
                         </div>
                     </article>
                 @endif
+
+                <article class="tm-settings-card tm-settings-card--compact">
+                    <header class="tm-settings-card__head">
+                        <h2 class="tm-settings-card__title">Devices</h2>
+                        @if(count($devices) > 0)
+                            <p class="tm-settings-card__subtitle">
+                                {{ count($devices) }} active {{ count($devices) === 1 ? 'device' : 'devices' }}
+                            </p>
+                        @endif
+                    </header>
+                    <div class="tm-settings-card__body">
+                        @if(empty($devices))
+                            <p class="dev-empty">No active devices.</p>
+                        @else
+                            <ul class="dev-device-list">
+                                @foreach($devices as $device)
+                                    <li class="dev-device-row">
+                                        <div class="dev-device-row__main">
+                                            <div class="dev-device-row__label">
+                                                {{ $device->label() }}
+                                                @if($device->isCurrent)
+                                                    <span class="dev-badge dev-badge--current">This device</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        @if($device->isRevocable)
+                                            <div class="dev-device-row__action">
+                                                <button
+                                                    type="button"
+                                                    class="pcd-btn pcd-btn--danger-outline pcd-btn--section-edit"
+                                                    x-on:click="requestDeviceRevoke({{ $device->id }}, @js($device->label()))"
+                                                >
+                                                    <span class="pcd-btn__label">Log out</span>
+                                                </button>
+                                            </div>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </div>
+                </article>
             </div>
         </div>
 
@@ -466,5 +529,7 @@
             dialog-id="physio-settings-password-confirm"
             body="Your new password will replace the current one for this therapist account."
         />
+
+        <x-devices-revoke-confirm-modal dialog-id="physio-devices-revoke-confirm" />
     </div>
 </x-filament::page>

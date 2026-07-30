@@ -9,12 +9,13 @@ use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
-use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
+use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
-use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -78,14 +79,27 @@ class PatientsList extends Page
     public string $draftSearch = '';
 
     /**
-     * Tri-state applied status filter, URL-tracked (updated on Apply).
-     *
-     *  - null       → show every patient (default)
-     *  - 'active'   → patients with at least one open case
-     *  - 'inactive' → patients with no open cases
+     * Applied case-status filter (updated on Apply).
      */
-    #[Url(as: 'status', history: false, keep: false)]
-    public ?string $statusFilter = null;
+    #[Url(as: 'case', history: false, keep: false)]
+    public string $caseStatusFilter = 'all';
+
+    /**
+     * Applied account-status filter (updated on Apply).
+     */
+    #[Url(as: 'account', history: false, keep: false)]
+    public string $accountStatusFilter = 'all';
+
+    public string $draftCaseStatusFilter = 'all';
+
+    public string $draftAccountStatusFilter = 'all';
+
+    protected IPhysioPatientListService $physioPatientListService;
+
+    public function boot(IPhysioPatientListService $physioPatientListService): void
+    {
+        $this->physioPatientListService = $physioPatientListService;
+    }
 
     /**
      * Encoded cursor for the patient list pagination, held as plain
@@ -214,11 +228,20 @@ class PatientsList extends Page
 
         $this->authorize('viewAny', Patient::class);
 
-        if ($this->statusFilter === '') {
-            $this->statusFilter = null;
+        $this->normalizeFilterDefaults();
+        $this->syncDraftsFromApplied();
+        $this->draftSearch = $this->search;
+    }
+
+    public function updated(string $property): void
+    {
+        if (in_array($property, ['caseStatusFilter', 'accountStatusFilter', 'search'], true)) {
+            $this->refreshFilteredList();
         }
 
-        $this->draftSearch = $this->search;
+        if ($property === 'addForm_phone') {
+            $this->clearContactDetailsRequiredErrorWhenPhoneValid();
+        }
     }
 
     /**
@@ -239,41 +262,77 @@ class PatientsList extends Page
      */
     public function getPatientsProperty(): CursorPaginator
     {
-        $therapistUserId = (int) (auth()->id() ?? 0);
+        return $this->withFilterApplyDebugCompletion(
+            'physio.patients',
+            function (): array {
+                $therapistUserId = (int) (auth()->id() ?? 0);
 
-        if ($therapistUserId === 0) {
-            return new CursorPaginator(collect(), self::PER_PAGE);
-        }
+                if ($therapistUserId === 0) {
+                    return [
+                        'patients' => new CursorPaginator(collect(), self::PER_PAGE),
+                        'search' => null,
+                        'filters' => null,
+                    ];
+                }
 
-        $cursorObject = $this->cursor !== null && $this->cursor !== ''
-            ? Cursor::fromEncoded($this->cursor)
-            : null;
+                $cursorObject = $this->cursor !== null && $this->cursor !== ''
+                    ? Cursor::fromEncoded($this->cursor)
+                    : null;
 
-        $search = $this->effectiveSearchTerm();
-        $status = $this->normalizedStatusFilter();
+                $search = $this->effectiveSearchTerm();
+                $filters = $this->appliedFilters();
 
-        $patients = app(IPatientRepository::class)->listForTherapist(
-            therapistUserId: $therapistUserId,
-            search: $search,
-            status: $status,
-            perPage: self::PER_PAGE,
-            cursor: $cursorObject,
-        );
+                $patients = $this->physioPatientListService->listForTherapist(
+                    therapistUserId: $therapistUserId,
+                    filters: $filters,
+                    perPage: self::PER_PAGE,
+                    cursor: $cursorObject,
+                );
 
-        $this->flushFilterApplyDebug('physio.patients', [
-            'search' => $search ?? '*',
-            'status' => $status ?? '*',
-            'logic' => 'AND between dimensions',
-            'page' => $this->currentPage,
-            'cursor' => $this->cursor,
-        ], [
-            'count_on_page' => $patients->count(),
-            'has_more' => $patients->hasMorePages(),
-            'ids' => $this->filterDebugIds($patients->items()),
-            'totalCount' => $this->totalCount,
-        ]);
+                return [
+                    'patients' => $patients,
+                    'search' => $search,
+                    'filters' => $filters,
+                ];
+            },
+            function (mixed $result): array {
+                if (! is_array($result)) {
+                    $filters = $this->appliedFilters();
 
-        return $patients;
+                    return [
+                        'search' => $this->effectiveSearchTerm() ?? '*',
+                        'caseStatusFilter' => $filters->caseStatusFilter ?? '*',
+                        'accountStatusFilter' => $filters->accountStatusFilter ?? '*',
+                        'logic' => 'AND between dimensions',
+                        'page' => $this->currentPage,
+                        'cursor' => $this->cursor,
+                    ];
+                }
+
+                /** @var PhysioPatientListFilterData|null $filters */
+                $filters = $result['filters'];
+
+                return [
+                    'search' => $result['search'] ?? '*',
+                    'caseStatusFilter' => $filters?->caseStatusFilter ?? '*',
+                    'accountStatusFilter' => $filters?->accountStatusFilter ?? '*',
+                    'logic' => 'AND between dimensions',
+                    'page' => $this->currentPage,
+                    'cursor' => $this->cursor,
+                ];
+            },
+            function (mixed $result): array {
+                /** @var array{patients: CursorPaginator} $result */
+                $patients = $result['patients'];
+
+                return [
+                    'count_on_page' => $patients->count(),
+                    'has_more' => $patients->hasMorePages(),
+                    'ids' => $this->filterDebugIds($patients->items()),
+                    'totalCount' => $this->totalCount,
+                ];
+            },
+        )['patients'];
     }
 
     /**
@@ -293,16 +352,15 @@ class PatientsList extends Page
             return 0;
         }
 
-        return app(IPatientRepository::class)->countForTherapist(
-            therapistUserId: $therapistUserId,
-            search: $this->effectiveSearchTerm(),
-            status: $this->normalizedStatusFilter(),
+        return $this->physioPatientListService->countForTherapist(
+            $therapistUserId,
+            $this->appliedFilters(),
         );
     }
 
     /**
      * Unfiltered caseload size for this therapist (ignores table search
-     * and status pills). Drives the "Total Patients" stat card so the
+     * and status filters). Drives the "Total Patients" stat card so the
      * number stays stable while the therapist filters the table.
      */
     public function getCaseloadCountProperty(): int
@@ -313,30 +371,13 @@ class PatientsList extends Page
             return 0;
         }
 
-        return app(IPatientRepository::class)->countForTherapist(
-            therapistUserId: $therapistUserId,
-            search: null,
-            status: null,
-        );
+        return $this->physioPatientListService->countCaseloadForTherapist($therapistUserId);
     }
 
     /**
-     * Active patient count for this therapist, ignoring the table
-     * filters above. Drives the "Active Patients" stat card on the
-     * patients list page, so the number reflects the therapist's
-     * overall caseload — not the currently filtered subset (otherwise
-     * the card would flip to "0" when the therapist filtered to
-     * Inactive, which is a confusing UI signal).
-     *
-     * Memoised by Livewire for the render cycle AND by the
-     * repository's Redis cache (see PatientRepository::
-     * countActiveForTherapist). The cache key is busted by
-     * PatientService and UnlinkPatientFromTherapistAction on every
-     * mutation that can change the active count, alongside the
-     * inactive key — they must invalidate together so the two cards
-     * can never disagree mid-mutation.
+     * Open-case count for this therapist, ignoring table filters.
      */
-    public function getActiveCountProperty(): int
+    public function getOpenCaseCountProperty(): int
     {
         $therapistUserId = (int) (auth()->id() ?? 0);
 
@@ -344,10 +385,13 @@ class PatientsList extends Page
             return 0;
         }
 
-        return app(IPatientRepository::class)->countActiveForTherapist($therapistUserId);
+        return $this->physioPatientListService->countOpenCasesForTherapist($therapistUserId);
     }
 
-    public function getInactiveCountProperty(): int
+    /**
+     * Closed-case count for this therapist, ignoring table filters.
+     */
+    public function getClosedCaseCountProperty(): int
     {
         $therapistUserId = (int) (auth()->id() ?? 0);
 
@@ -355,7 +399,7 @@ class PatientsList extends Page
             return 0;
         }
 
-        return app(IPatientRepository::class)->countInactiveForTherapist($therapistUserId);
+        return $this->physioPatientListService->countClosedCasesForTherapist($therapistUserId);
     }
 
     /**
@@ -402,18 +446,42 @@ class PatientsList extends Page
         return strlen($raw) >= 2 ? $raw : null;
     }
 
-    /**
-     * Empty / "*" / unknown status → null (All = unrestricted *).
-     */
-    private function normalizedStatusFilter(): ?string
+    private function appliedFilters(): PhysioPatientListFilterData
     {
-        if ($this->statusFilter === null || $this->statusFilter === '' || $this->statusFilter === '*') {
-            return null;
+        return new PhysioPatientListFilterData(
+            search: $this->effectiveSearchTerm(),
+            caseStatusFilter: in_array($this->caseStatusFilter, ['open', 'closed'], true)
+                ? $this->caseStatusFilter
+                : null,
+            accountStatusFilter: in_array($this->accountStatusFilter, ['active', 'disabled'], true)
+                ? $this->accountStatusFilter
+                : null,
+        );
+    }
+
+    private function normalizeFilterDefaults(): void
+    {
+        if ($this->caseStatusFilter === '' || $this->caseStatusFilter === '*') {
+            $this->caseStatusFilter = 'all';
         }
 
-        return in_array($this->statusFilter, ['active', 'inactive'], true)
-            ? $this->statusFilter
-            : null;
+        if ($this->accountStatusFilter === '' || $this->accountStatusFilter === '*') {
+            $this->accountStatusFilter = 'all';
+        }
+
+        if (! in_array($this->caseStatusFilter, ['all', 'open', 'closed'], true)) {
+            $this->caseStatusFilter = 'all';
+        }
+
+        if (! in_array($this->accountStatusFilter, ['all', 'active', 'disabled'], true)) {
+            $this->accountStatusFilter = 'all';
+        }
+    }
+
+    private function syncDraftsFromApplied(): void
+    {
+        $this->draftCaseStatusFilter = $this->caseStatusFilter;
+        $this->draftAccountStatusFilter = $this->accountStatusFilter;
     }
 
     /**
@@ -460,18 +528,28 @@ class PatientsList extends Page
     }
 
     /**
-     * Submit the deferred filter bar (search + status). One request
+     * Submit the deferred filter bar (search + case/account status). One request
      * rewinds the cursor and re-queries with AND-combined filters.
-     * Defaults (empty / All / "*") are unrestricted (*) per dimension.
      *
-     * @param  string|null|'__keep'  $statusFilter  Pass from Alpine pills; omit to keep current.
-     * @param  string|null  $draftSearchOverride  Pass the input value on Apply/Enter so debounced
-     *                                            wire:model cannot leave a stale draft on the server.
+     * @param  string|null  $draftSearchOverride  Pass the input value on Apply/Enter.
+     * @param  string|null  $draftCaseStatusOverride  Pass select value on Apply.
+     * @param  string|null  $draftAccountStatusOverride  Pass select value on Apply.
      */
-    public function applyFilters(mixed $statusFilter = '__keep', ?string $draftSearchOverride = null): void
-    {
+    public function applyFilters(
+        ?string $draftSearchOverride = null,
+        ?string $draftCaseStatusOverride = null,
+        ?string $draftAccountStatusOverride = null,
+    ): void {
         if ($draftSearchOverride !== null) {
             $this->draftSearch = $draftSearchOverride;
+        }
+
+        if ($draftCaseStatusOverride !== null) {
+            $this->draftCaseStatusFilter = $draftCaseStatusOverride;
+        }
+
+        if ($draftAccountStatusOverride !== null) {
+            $this->draftAccountStatusFilter = $draftAccountStatusOverride;
         }
 
         $pendingSearch = trim($this->draftSearch);
@@ -479,33 +557,30 @@ class PatientsList extends Page
             $pendingSearch = '';
         }
 
-        $pendingStatus = $statusFilter;
-        if ($pendingStatus === '__keep') {
-            $pendingStatus = $this->statusFilter;
+        $pendingCaseStatus = $this->draftCaseStatusFilter;
+        if ($pendingCaseStatus === '' || $pendingCaseStatus === '*') {
+            $pendingCaseStatus = 'all';
         }
 
-        if ($pendingStatus === '' || $pendingStatus === '*') {
-            $pendingStatus = null;
-        }
-
-        if ($pendingStatus !== null && ! in_array($pendingStatus, ['active', 'inactive'], true)) {
-            $pendingStatus = null;
+        $pendingAccountStatus = $this->draftAccountStatusFilter;
+        if ($pendingAccountStatus === '' || $pendingAccountStatus === '*') {
+            $pendingAccountStatus = 'all';
         }
 
         if ($this->shouldSkipDuplicateFilterApply('apply', [
             'search' => $pendingSearch,
-            'statusFilter' => $pendingStatus,
+            'caseStatusFilter' => $pendingCaseStatus,
+            'accountStatusFilter' => $pendingAccountStatus,
         ])) {
             return;
         }
 
-        // Live draft search is always on the server; Alpine passes status.
         $this->search = $pendingSearch;
+        $this->caseStatusFilter = $pendingCaseStatus;
+        $this->accountStatusFilter = $pendingAccountStatus;
 
-        if ($statusFilter !== '__keep') {
-            $this->statusFilter = $pendingStatus;
-        }
-
+        $this->normalizeFilterDefaults();
+        $this->syncDraftsFromApplied();
         $this->draftSearch = $this->search;
         $this->beginFilterApplyDebug();
         $this->refreshFilteredList();
@@ -515,14 +590,18 @@ class PatientsList extends Page
     {
         if ($this->shouldSkipDuplicateFilterApply('clear', [
             'search' => '',
-            'statusFilter' => null,
+            'caseStatusFilter' => 'all',
+            'accountStatusFilter' => 'all',
         ])) {
             return;
         }
 
         $this->search = '';
         $this->draftSearch = '';
-        $this->statusFilter = null;
+        $this->caseStatusFilter = 'all';
+        $this->accountStatusFilter = 'all';
+        $this->draftCaseStatusFilter = 'all';
+        $this->draftAccountStatusFilter = 'all';
         $this->beginFilterApplyDebug();
         $this->refreshFilteredList();
     }
@@ -672,8 +751,11 @@ class PatientsList extends Page
      *                 truncated subset would be honest here — the
      *                 correct row might be the one we cut off)
      */
-    public function searchPatient(): void
+    public function searchPatient(?array $formPayload = null): void
     {
+        $this->hydrateAddPatientFormFromPayload($formPayload);
+        $this->normalizeAddFormPhonesForValidation();
+
         // Phone is optional — the therapist may register a patient
         // with only name (+ optional DOB) at the first encounter. The
         // validate() call only fences format/length on whatever WAS
@@ -825,7 +907,7 @@ class PatientsList extends Page
      * Phone is optional when a complete guardian set is provided.
      * Email, middle name remain optional.
      */
-    public function createNewPatient(): void
+    public function createNewPatient(?array $formPayload = null): void
     {
         if ($this->searchState !== 'notfound') {
             return;
@@ -833,6 +915,7 @@ class PatientsList extends Page
 
         $this->authorize('create', Patient::class);
 
+        $this->hydrateAddPatientFormFromPayload($formPayload);
         $this->syncGuardianFieldsWithCheckbox();
         $this->normalizeAddFormPhonesForValidation();
 
@@ -910,10 +993,11 @@ class PatientsList extends Page
         );
     }
 
-    public function createPatientDirectly(): void
+    public function createPatientDirectly(?array $formPayload = null): void
     {
         $this->authorize('create', Patient::class);
 
+        $this->hydrateAddPatientFormFromPayload($formPayload);
         $this->syncGuardianFieldsWithCheckbox();
         $this->normalizeAddFormPhonesForValidation();
 
@@ -1050,7 +1134,7 @@ class PatientsList extends Page
     private function addPatientCreationValidationRules(): array
     {
         $rules = [
-            'addForm_phone' => ['nullable', 'string', 'regex:'.UpdatePhysioPatientProfileRequest::E164_PHONE_REGEX],
+            'addForm_phone' => PhoneNumberRules::optional(),
             'addForm_firstName' => PersonNameRules::required(),
             'addForm_lastName' => PersonNameRules::required(),
             'addForm_middleName' => PersonNameRules::optional(),
@@ -1062,7 +1146,7 @@ class PatientsList extends Page
         if ($this->addForm_hasGuardian) {
             $rules['addForm_guardianFirstName'] = PersonNameRules::required();
             $rules['addForm_guardianLastName'] = PersonNameRules::required();
-            $rules['addForm_guardianPhone'] = ['required', 'string', 'regex:'.UpdatePhysioPatientProfileRequest::E164_PHONE_REGEX];
+            $rules['addForm_guardianPhone'] = PhoneNumberRules::required();
             $rules['addForm_guardianRelationship'] = ['required', 'string', Rule::in(self::GUARDIAN_RELATIONSHIPS)];
         }
 
@@ -1075,7 +1159,7 @@ class PatientsList extends Page
     private function addPatientCreationValidationMessages(): array
     {
         return [
-            'addForm_phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
+            'addForm_phone.regex' => PhoneNumberRules::invalidMessage(),
             'addForm_firstName.required' => 'First name is required.',
             'addForm_firstName.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'addForm_lastName.required' => 'Last name is required.',
@@ -1134,6 +1218,59 @@ class PatientsList extends Page
         );
     }
 
+    /**
+     * @param  array<string, mixed>|null  $formPayload
+     */
+    private function hydrateAddPatientFormFromPayload(?array $formPayload): void
+    {
+        if ($formPayload === null) {
+            return;
+        }
+
+        // Prefer a usable payload phone. When the payload phone is empty
+        // (common after Livewire morph wipes the hidden E.164 input) but
+        // Alpine already synced a complete number into Livewire via
+        // wire.set, keep the existing Livewire value instead of wiping it.
+        $payloadPhone = trim((string) ($formPayload['phone'] ?? ''));
+
+        if ($payloadPhone !== '') {
+            $this->addForm_phone = $payloadPhone;
+        } elseif (trim($this->addForm_phone) === '') {
+            $this->addForm_phone = '';
+        }
+
+        $this->addForm_firstName = (string) ($formPayload['firstName'] ?? '');
+        $this->addForm_lastName = (string) ($formPayload['lastName'] ?? '');
+        $this->addForm_middleName = (string) ($formPayload['middleName'] ?? '');
+        $this->addForm_dob = (string) ($formPayload['dob'] ?? '');
+        $this->addForm_gender = (string) ($formPayload['gender'] ?? '');
+        $this->addForm_email = (string) ($formPayload['email'] ?? '');
+        $this->addForm_hasGuardian = (bool) ($formPayload['hasGuardian'] ?? false);
+
+        $payloadGuardianPhone = trim((string) ($formPayload['guardianPhone'] ?? ''));
+
+        if ($payloadGuardianPhone !== '') {
+            $this->addForm_guardianPhone = $payloadGuardianPhone;
+        } elseif (trim($this->addForm_guardianPhone) === '') {
+            $this->addForm_guardianPhone = '';
+        }
+
+        $this->addForm_guardianFirstName = (string) ($formPayload['guardianFirstName'] ?? '');
+        $this->addForm_guardianLastName = (string) ($formPayload['guardianLastName'] ?? '');
+        $this->addForm_guardianRelationship = (string) ($formPayload['guardianRelationship'] ?? '');
+    }
+
+    private function clearContactDetailsRequiredErrorWhenPhoneValid(): void
+    {
+        $normalized = app(PhoneE164Normalizer::class)->formatOrBlank($this->addForm_phone) ?? '';
+
+        if ($normalized === '' || ! PhoneNumberRules::isValid($normalized)) {
+            return;
+        }
+
+        $this->addForm_phone = $normalized;
+        $this->resetValidation('addForm_phone');
+    }
     private function syncGuardianFieldsWithCheckbox(): void
     {
         if ($this->addForm_hasGuardian) {
@@ -1150,7 +1287,7 @@ class PatientsList extends Page
     {
         $normalizer = app(PhoneE164Normalizer::class);
 
-        $this->addForm_phone = $normalizer->format($this->addForm_phone) ?? '';
+        $this->addForm_phone = $normalizer->formatOrBlank($this->addForm_phone) ?? '';
 
         if ($this->addForm_hasGuardian) {
             $this->addForm_guardianPhone = $normalizer->format($this->addForm_guardianPhone) ?? '';

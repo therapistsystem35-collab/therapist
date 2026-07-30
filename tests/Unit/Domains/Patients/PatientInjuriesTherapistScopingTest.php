@@ -9,6 +9,40 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 
+it('eager-loads injuries scoped to the patient therapist without referencing patients table', function (): void {
+    $sharedUser = User::factory()->patient()->create();
+
+    $therapistA = TherapistProfile::factory()->create();
+    $therapistB = TherapistProfile::factory()->create();
+
+    $patientForA = Patient::factory()->create([
+        'user_id' => $sharedUser->id,
+        'therapist_id' => $therapistA->user_id,
+    ]);
+
+    Patient::factory()->create([
+        'user_id' => $sharedUser->id,
+        'therapist_id' => $therapistB->user_id,
+    ]);
+
+    Injury::factory()->create([
+        'user_id' => $sharedUser->id,
+        'therapist_id' => $therapistA->user_id,
+        'status' => 'active',
+    ]);
+
+    Injury::factory()->create([
+        'user_id' => $sharedUser->id,
+        'therapist_id' => $therapistB->user_id,
+        'status' => 'active',
+    ]);
+
+    $patientForA->load('injuries');
+
+    expect($patientForA->injuries)->toHaveCount(1)
+        ->and((int) $patientForA->injuries->first()->therapist_id)->toBe((int) $therapistA->user_id);
+});
+
 it('does not treat another therapist open case as active for this patient row', function (): void {
     $sharedUser = User::factory()->patient()->create();
 
@@ -42,7 +76,7 @@ it('does not treat another therapist open case as active for this patient row', 
         ->and($patientForB->injuries)->toHaveCount(0);
 });
 
-it('countActiveForTherapist ignores open cases owned by another therapist for the same user', function (): void {
+it('countOpenCasesForTherapist ignores open cases owned by another therapist for the same user', function (): void {
     Cache::flush();
 
     $sharedUser = User::factory()->patient()->create();
@@ -66,6 +100,6 @@ it('countActiveForTherapist ignores open cases owned by another therapist for th
         'status' => 'active',
     ]);
 
-    expect(app(IPatientRepository::class)->countActiveForTherapist($therapistA->user_id))->toBe(1)
-        ->and(app(IPatientRepository::class)->countActiveForTherapist($therapistB->user_id))->toBe(0);
+    expect(app(IPatientRepository::class)->countOpenCasesForTherapist($therapistA->user_id))->toBe(1)
+        ->and(app(IPatientRepository::class)->countOpenCasesForTherapist($therapistB->user_id))->toBe(0);
 });

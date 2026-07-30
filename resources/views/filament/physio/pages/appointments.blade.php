@@ -302,6 +302,13 @@
                 <option value="cancelled">Cancelled</option>
                 <option value="missed">Missed</option>
             </select>
+
+            {{-- Location filter — same Pattern D wiring as statusFilter --}}
+            <select class="status-select" wire:model.live="locationFilter" aria-label="Filter by location">
+                <option value="all">All Locations</option>
+                <option value="clinic">Clinic</option>
+                <option value="private">Private</option>
+            </select>
         </div>
     </div>
 
@@ -438,6 +445,19 @@
             <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-reassessment"></div> Re-assessment</div>
             <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-discharge"></div> Discharge</div>
         </div>
+
+        {{-- Location legend — icon-based (no colored dots; avoids STATUS/TYPE hue collision). --}}
+        <div class="legend-bar legend-bar--locations" aria-hidden="true">
+            <span class="legend-bar__label">LOCATION:</span>
+            <div class="leg">
+                <x-physio.icon name="building" class="appt-icon appt-icon--xs appt-icon--muted appt-loc-legend-icon" aria-hidden="true" />
+                Clinic
+            </div>
+            <div class="leg">
+                <x-physio.icon name="home" class="appt-icon appt-icon--xs appt-icon--muted appt-loc-legend-icon" aria-hidden="true" />
+                Private
+            </div>
+        </div>
         </div>{{-- /cal-toolbar-sticky --}}
 
         @php
@@ -450,7 +470,7 @@
         <script
             type="application/json"
             id="appt-calendar-config"
-            wire:key="appt-cal-{{ $calendarView }}-{{ $currentYear }}-{{ $currentMonth }}-{{ $currentDay }}-{{ $statusFilter }}-{{ $toolbarSelectedPatientId }}"
+            wire:key="appt-cal-{{ $calendarView }}-{{ $currentYear }}-{{ $currentMonth }}-{{ $currentDay }}-{{ $statusFilter }}-{{ $locationFilter }}-{{ $toolbarSelectedPatientId }}"
         >@json($calendarConfig)</script>
 
         <div id="appt-fullcalendar" class="appt-fc-root" wire:ignore></div>
@@ -500,7 +520,7 @@
                 var top = card.getBoundingClientRect().top;
                 var available = window.innerHeight - top - 24;
 
-                return Math.max(360, available - toolbarH);
+                return Math.max(520, available - toolbarH);
             }
 
             function applyScrollMode(view) {
@@ -614,6 +634,19 @@
                     height: fcHeight,
                     expandRows: !isTimeGrid,
                     slotEventOverlap: true,
+                    // Use "am"/"pm" (short) instead of FullCalendar's default "a"/"p" (narrow).
+                    eventTimeFormat: {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        omitZeroMinute: true,
+                        meridiem: 'short',
+                    },
+                    slotLabelFormat: {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        omitZeroMinute: true,
+                        meridiem: 'short',
+                    },
                     // Theme colors come from CSS classNames — disable FC default blue+white text.
                     eventBackgroundColor: 'transparent',
                     eventBorderColor: 'transparent',
@@ -889,6 +922,20 @@
                                 </div>
                             </div>
                             <div class="dc-row">
+                                <x-physio.icon name="map-pin" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
+                                <div class="dc-row__content">
+                                    <span class="dc-row__label">Location</span>
+                                    <span class="appt-loc-badge">
+                                        <x-physio.icon
+                                            :name="$detail->location_type === \App\Domains\Appointments\Enums\AppointmentLocationType::Private ? 'home' : 'building'"
+                                            class="appt-icon appt-icon--xs appt-icon--muted"
+                                            aria-hidden="true"
+                                        />
+                                        {{ $detail->location_type->label() }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="dc-row">
                                 <x-physio.icon name="status-dot" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
                                 <div class="dc-row__content">
                                     <span class="dc-row__label">Status</span>
@@ -914,7 +961,7 @@
                                             href="tel:{{ $detail->patient->user->phone }}"
                                             class="dc-row__link"
                                         >
-                                            {{ $detail->patient->user->phone }}
+                                            @phoneDisplay($detail->patient->user->phone)
                                         </a>
                                     </div>
                                 </div>

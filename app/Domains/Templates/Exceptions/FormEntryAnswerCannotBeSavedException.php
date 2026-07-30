@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Templates\Exceptions;
+
+use LogicException;
+
+final class FormEntryAnswerCannotBeSavedException extends LogicException
+{
+    public static function entryNotFound(): self
+    {
+        return new self('Form entry not found.');
+    }
+
+    public static function notOwned(): self
+    {
+        return new self('You cannot save answers for this form entry.');
+    }
+
+    public static function archivedField(): self
+    {
+        return new self('This field is no longer editable.');
+    }
+
+    public static function fieldNotOnTemplate(): self
+    {
+        return new self('This field does not belong to the assigned template.');
+    }
+
+    public static function invalidValue(string $message): self
+    {
+        return new self($message);
+    }
+}

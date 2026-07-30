@@ -61,7 +61,8 @@ class AdminPatientService implements IAdminPatientService
     {
         $isUnfiltered = blank($filters->search)
             && blank($filters->therapistSearch)
-            && blank($filters->statusFilter);
+            && blank($filters->caseStatusFilter)
+            && blank($filters->accountStatusFilter);
 
         if ($isUnfiltered) {
             return (int) cache()->remember(
@@ -74,6 +75,15 @@ class AdminPatientService implements IAdminPatientService
         return $this->repository->countAllWithFilters($filters);
     }
 
+    /**
+     * @return array{
+     *     total: int,
+     *     active: int,
+     *     disabled: int,
+     *     open: int,
+     *     closed: int
+     * }
+     */
     public function stats(): array
     {
         return cache()->remember(self::STATS_CACHE_KEY, 60, function (): array {

@@ -28,15 +28,15 @@ class TransactionService implements ITransactionService
 
     public function listTransactions(
         int $therapistId,
-        Carbon $from,
-        Carbon $to,
+        ?Carbon $from = null,
+        ?Carbon $to = null,
         int $perPage = 20,
         ?Cursor $cursor = null,
     ): CursorPaginator {
         return $this->transactionRepository->listForTherapist($therapistId, $from, $to, $perPage, $cursor);
     }
 
-    public function countTransactions(int $therapistId, Carbon $from, Carbon $to): int
+    public function countTransactions(int $therapistId, ?Carbon $from = null, ?Carbon $to = null): int
     {
         return $this->transactionRepository->countForTherapistInPeriod($therapistId, $from, $to);
     }
@@ -110,6 +110,31 @@ class TransactionService implements ITransactionService
             marginPercent:    $totals['marginPercent'],
             expenseBreakdown: $charts['expenseBreakdown'],
             series:           $charts['series'],
+        );
+    }
+
+    /**
+     * @return array{total: float, count: int}
+     */
+    public function sumSessionPayments(
+        int $therapistId,
+        string $patientFullName,
+        string $sessionDate,
+    ): array {
+        $category = $this->categoryRepository->findSystemCategory(
+            'Session Fees',
+            TransactionType::Income,
+        );
+
+        if ($category === null) {
+            return ['total' => 0.0, 'count' => 0];
+        }
+
+        return $this->transactionRepository->sumSessionPayments(
+            $therapistId,
+            (int) $category->id,
+            $patientFullName,
+            $sessionDate,
         );
     }
 

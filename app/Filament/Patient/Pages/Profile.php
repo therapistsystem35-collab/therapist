@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Filament\Patient\Pages;
 
-use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
+use App\Domains\Patients\Actions\TransferGuardianPortalAccessAction;
 use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
-use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
+use App\Domains\Patients\DTO\TransferGuardianPortalAccessData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
+use App\Domains\Patients\Interface\Services\IPatientIdentityService;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
 use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PersonNameRules;
@@ -71,7 +74,7 @@ class Profile extends Page
 
     public string $newPasswordConfirmation = '';
 
-    public bool $showRemoveGuardianModal = false;
+    public bool $showPhoneTransferConfirmModal = false;
 
     public function mount(): void
     {
@@ -191,37 +194,73 @@ class Profile extends Page
             ->first();
     }
 
-    public function openRemoveGuardianModal(): void
+    #[Computed]
+    public function canEndGuardianAccess(): bool
+    {
+        if (! $this->isEditingAsGuardian || $this->currentGuardianLink === null) {
+            return false;
+        }
+
+        $phone = app(PhoneE164Normalizer::class)->formatOrBlank($this->phone);
+
+        return $phone !== null && preg_match('/^\+961[0-9]{6,10}$/', $phone) === 1;
+    }
+
+    #[Computed]
+    public function phoneTransferOldNumber(): string
+    {
+        return trim((string) (auth()->user()?->phone ?? ''));
+    }
+
+    #[Computed]
+    public function phoneTransferNewNumber(): string
+    {
+        return trim($this->phone);
+    }
+
+    public function openPhoneTransferConfirmModal(): void
     {
         abort_unless($this->currentGuardianLink !== null, 403);
+        abort_unless($this->canEndGuardianAccess, 403);
 
-        $this->showRemoveGuardianModal = true;
+        $this->resetValidation();
+        $this->showPhoneTransferConfirmModal = true;
     }
 
-    public function cancelRemoveGuardianAccess(): void
+    public function cancelPhoneTransferAccess(): void
     {
-        $this->showRemoveGuardianModal = false;
+        $this->showPhoneTransferConfirmModal = false;
     }
 
-    public function confirmRemoveGuardianAccess(): void
+    public function confirmPhoneTransferAccess(): void
     {
         $link = $this->currentGuardianLink;
         abort_unless($link !== null, 403);
+        abort_unless($this->canEndGuardianAccess, 403);
 
-        app(RemoveGuardianRelationshipAction::class)->execute(new RemoveGuardianRelationshipData(
+        $patientPhone = app(PhoneE164Normalizer::class)->formatOrBlank($this->phone) ?? '';
+
+        app(TransferGuardianPortalAccessAction::class)->execute(new TransferGuardianPortalAccessData(
             guardianPatientId: (int) $link->id,
             actorUserId: (int) auth()->id(),
+            patientPhone: $patientPhone,
         ));
 
-        $this->showRemoveGuardianModal = false;
+        $this->showPhoneTransferConfirmModal = false;
+
+        unset($this->visiblePatients);
+        unset($this->selectedPatient);
+        unset($this->selectedTargetUser);
+        unset($this->identityTargets);
+        unset($this->currentGuardianLink);
 
         $remaining = $this->visiblePatients;
         $this->selectedPatientId = $remaining->first()?->id;
         $this->fillFormFromSelection();
 
         Notification::make()
-            ->title('Access ended')
-            ->body('You no longer have access to this profile.')
+            ->title('Access transferred')
+            ->body('Portal access has moved to the patient\'s phone number. They will receive a WhatsApp activation link.')
             ->success()
             ->send();
     }
@@ -248,9 +287,11 @@ class Profile extends Page
 
         $targetUserId = (int) $targetUser->id;
 
+        $this->phone = app(PhoneE164Normalizer::class)->formatOrBlank($this->phone) ?? '';
+
         $this->validate(
             array_merge(
-                $this->profileValidationRules($targetUserId),
+                $this->profileValidationRules($targetUserId, ! $this->isEditingAsGuardian),
                 UpdatePhysioPatientProfileRequest::patientPortalContactRules(),
             ),
             $this->profileValidationMessages(),
@@ -267,28 +308,66 @@ class Profile extends Page
             return;
         }
 
-        try {
-            app(UpdateSharedPatientIdentityAction::class)->execute(
-                $targetUserId,
-                $identityData,
-                (int) auth()->id(),
-                UserRole::Patient->value,
+        $actorUserId = (int) auth()->id();
+        $oldPhone = trim((string) ($targetUser->phone ?? ''));
+        $needsPhoneTransfer = $identityData->phone !== null
+            && app(IPatientIdentityService::class)->requiresGuardianPhoneTransferConfirmation(
+                $targetUser,
+                $actorUserId,
+                $oldPhone !== '' ? $oldPhone : null,
+                trim($this->phone) !== '' ? trim($this->phone) : null,
             );
-        } catch (ValidationException $exception) {
-            foreach ($exception->errors() as $field => $messages) {
-                $formField = match ($field) {
-                    'phone' => 'phone',
-                    'email' => 'email',
-                    default => $field,
-                };
 
-                $this->addError($formField, $messages[0] ?? 'Invalid value.');
+        $dataToSave = $needsPhoneTransfer
+            ? $this->identityDataWithoutPhone($identityData)
+            : $identityData;
+
+        if (! $this->identityDataIsEmpty($dataToSave)) {
+            try {
+                app(UpdateSharedPatientIdentityAction::class)->execute(
+                    $targetUserId,
+                    $dataToSave,
+                    $actorUserId,
+                    UserRole::Patient->value,
+                );
+            } catch (ValidationException $exception) {
+                foreach ($exception->errors() as $field => $messages) {
+                    $formField = match ($field) {
+                        'phone' => 'phone',
+                        'email' => 'email',
+                        default => $field,
+                    };
+
+                    $this->addError($formField, $messages[0] ?? 'Invalid value.');
+                }
+
+                return;
             }
+
+            $submittedPhone = trim($this->phone);
+
+            $this->refreshIdentityFormFromDb();
+
+            if ($needsPhoneTransfer) {
+                $this->phone = $submittedPhone;
+            }
+        }
+
+        if ($needsPhoneTransfer) {
+            $this->showPhoneTransferConfirmModal = true;
+
+            if ($this->identityDataIsEmpty($dataToSave)) {
+                return;
+            }
+
+            Notification::make()
+                ->title('Profile updated')
+                ->body('Confirm the phone transfer to finish moving portal login to the patient.')
+                ->info()
+                ->send();
 
             return;
         }
-
-        $this->refreshIdentityFormFromDb();
 
         Notification::make()
             ->title('Profile updated successfully.')
@@ -412,15 +491,19 @@ class Profile extends Page
     /**
      * @return array<string, array<int, mixed>>
      */
-    private function profileValidationRules(int $targetUserId): array
+    private function profileValidationRules(int $targetUserId, bool $phoneRequired = true): array
     {
+        $phoneRules = $phoneRequired
+            ? PhoneNumberRules::required()
+            : PhoneNumberRules::optional();
+
         return [
             'firstName' => PersonNameRules::required(),
             'lastName' => PersonNameRules::required(),
             'middleName' => PersonNameRules::optional(),
             'dateOfBirth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'gender' => ['required', 'string', 'in:male,female'],
-            'phone' => ['required', 'string', 'regex:/^\+961[0-9]{6,10}$/'],
+            'phone' => $phoneRules,
             'email' => [
                 'nullable',
                 'email:rfc',
@@ -436,7 +519,7 @@ class Profile extends Page
     private function profileValidationMessages(): array
     {
         return [
-            'phone.regex' => 'Phone must be a valid Lebanon number (e.g. +96170123456).',
+            'phone.regex' => PhoneNumberRules::invalidMessage(),
         ];
     }
 
@@ -475,6 +558,22 @@ class Profile extends Page
             address: $this->nullableFieldChanged($user->address, $this->address)
                 ? $this->address
                 : null,
+        );
+    }
+
+    private function identityDataWithoutPhone(UpdateSharedPatientIdentityData $data): UpdateSharedPatientIdentityData
+    {
+        return new UpdateSharedPatientIdentityData(
+            firstName: $data->firstName,
+            lastName: $data->lastName,
+            middleName: $data->middleName,
+            dateOfBirth: $data->dateOfBirth,
+            gender: $data->gender,
+            phone: null,
+            email: $data->email,
+            nationality: $data->nationality,
+            bloodType: $data->bloodType,
+            address: $data->address,
         );
     }
 

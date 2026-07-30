@@ -85,7 +85,7 @@ it('still creates therapist accounts with therapist role via CreateTherapistActi
         email: 'service-therapist-'.uniqid().'@example.test',
         type: TherapistType::PhysicalTherapist,
         licenseNb: 'LIC-'.random_int(1000, 9999),
-        phone: '+9617'.random_int(100000, 999999),
+        phone: '+9617'.random_int(1000000, 9999999),
         dateOfBirth: '1985-05-05',
         clinicAddress: 'Clinic Address',
         planId: (int) $plan->id,

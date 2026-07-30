@@ -30,21 +30,21 @@
                         class="{{ $period === 'weekly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
                         wire:click="setPeriod('weekly')"
                         wire:loading.attr="disabled"
-                        wire:target="setPeriod, applyFilters, clearDateRange, exportCsv"
+                        wire:target="setPeriod, applyFilters, clearDateRange"
                     >Weekly</button>
                     <button
                         type="button"
                         class="{{ $period === 'monthly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
                         wire:click="setPeriod('monthly')"
                         wire:loading.attr="disabled"
-                        wire:target="setPeriod, applyFilters, clearDateRange, exportCsv"
+                        wire:target="setPeriod, applyFilters, clearDateRange"
                     >Monthly</button>
                     <button
                         type="button"
                         class="{{ $period === 'yearly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
                         wire:click="setPeriod('yearly')"
                         wire:loading.attr="disabled"
-                        wire:target="setPeriod, applyFilters, clearDateRange, exportCsv"
+                        wire:target="setPeriod, applyFilters, clearDateRange"
                     >Yearly</button>
                 </div>
             </div>
@@ -112,14 +112,24 @@
             <article class="admin-analytics__stat" aria-label="New therapists in period: {{ $summary['new_therapists'] ?? 0 }}">
                 <span class="admin-analytics__stat-label">New therapists</span>
                 <span class="admin-analytics__stat-value">{{ number_format($summary['new_therapists'] ?? 0) }}</span>
-                <span class="admin-analytics__stat-trend {{ ($summary['new_therapists_trend_up'] ?? false) ? 'is-positive' : '' }}">
+                <span class="admin-analytics__stat-trend {{ ($summary['new_therapists_trend_up'] ?? false) ? 'is-positive' : (str_starts_with($summary['new_therapists_trend'] ?? '', '-') ? 'is-negative' : '') }}">
+                    @if ($summary['new_therapists_trend_up'] ?? false)
+                        <span aria-hidden="true">&uarr;</span>
+                    @elseif (str_starts_with($summary['new_therapists_trend'] ?? '', '-'))
+                        <span aria-hidden="true">&darr;</span>
+                    @endif
                     {{ $summary['new_therapists_trend'] ?? '' }}
                 </span>
             </article>
             <article class="admin-analytics__stat" aria-label="New patient accounts in period: {{ $summary['new_patients'] ?? 0 }}">
                 <span class="admin-analytics__stat-label">New patients</span>
                 <span class="admin-analytics__stat-value">{{ number_format($summary['new_patients'] ?? 0) }}</span>
-                <span class="admin-analytics__stat-trend {{ ($summary['new_patients_trend_up'] ?? false) ? 'is-positive' : '' }}">
+                <span class="admin-analytics__stat-trend {{ ($summary['new_patients_trend_up'] ?? false) ? 'is-positive' : (str_starts_with($summary['new_patients_trend'] ?? '', '-') ? 'is-negative' : '') }}">
+                    @if ($summary['new_patients_trend_up'] ?? false)
+                        <span aria-hidden="true">&uarr;</span>
+                    @elseif (str_starts_with($summary['new_patients_trend'] ?? '', '-'))
+                        <span aria-hidden="true">&darr;</span>
+                    @endif
                     {{ $summary['new_patients_trend'] ?? '' }}
                 </span>
             </article>
@@ -264,8 +274,37 @@
         var chartInstances = window.__adminAnalyticsChartInstances || {};
         window.__adminAnalyticsChartInstances = chartInstances;
 
-        var primaryColor = '#3E6AB3';
-        var successColor = '#4CAF93';
+        function themeToken(name, fallback) {
+            var root = document.querySelector('.admin-analytics');
+
+            if (!root) {
+                return fallback;
+            }
+
+            var value = getComputedStyle(root).getPropertyValue(name).trim();
+
+            return value !== '' ? value : fallback;
+        }
+
+        function themeColors() {
+            return {
+                primary: themeToken('--admin-dash-primary', '#3e6ab3'),
+                muted: themeToken('--admin-dash-muted', '#6b7280'),
+                border: themeToken('--admin-dash-border', '#e5e7eb'),
+            };
+        }
+
+        function withAlpha(color, alpha) {
+            var match = /^#([0-9a-f]{6})$/i.exec(color);
+
+            if (!match) {
+                return color;
+            }
+
+            var value = parseInt(match[1], 16);
+
+            return 'rgba(' + ((value >> 16) & 255) + ', ' + ((value >> 8) & 255) + ', ' + (value & 255) + ', ' + alpha + ')';
+        }
 
         function destroyCharts() {
             Object.keys(chartInstances).forEach(function (key) {
@@ -290,7 +329,7 @@
             }
         }
 
-        function createLineChart(canvasId, labels, counts, label) {
+        function createLineChart(canvasId, labels, counts, label, theme) {
             var canvas = document.getElementById(canvasId);
 
             if (!canvas || typeof Chart === 'undefined') {
@@ -306,8 +345,8 @@
                     datasets: [{
                         label: label,
                         data: counts,
-                        borderColor: primaryColor,
-                        backgroundColor: 'rgba(62, 106, 179, 0.12)',
+                        borderColor: theme.primary,
+                        backgroundColor: withAlpha(theme.primary, 0.12),
                         fill: true,
                         tension: 0.3,
                         pointRadius: 3,
@@ -322,7 +361,7 @@
                     },
                     scales: {
                         x: { grid: { display: false } },
-                        y: { beginAtZero: true, ticks: { precision: 0 } },
+                        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: theme.border } },
                     },
                 },
             });
@@ -390,6 +429,11 @@
             destroyCharts();
 
             var payload = readPayload();
+            var theme = themeColors();
+
+            if (typeof Chart !== 'undefined') {
+                Chart.defaults.color = theme.muted;
+            }
 
             if (payload.therapistGrowth && payload.therapistGrowth.has_data) {
                 chartInstances.therapistGrowth = createLineChart(
@@ -397,6 +441,7 @@
                     payload.therapistGrowth.labels,
                     payload.therapistGrowth.counts,
                     'Therapist sign-ups',
+                    theme,
                 );
             }
 
@@ -406,6 +451,7 @@
                     payload.patientGrowth.labels,
                     payload.patientGrowth.counts,
                     'New patient accounts',
+                    theme,
                 );
             }
 
@@ -421,7 +467,6 @@
             if (typeof Chart !== 'undefined') {
                 Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
                 Chart.defaults.font.size = 12;
-                Chart.defaults.color = '#6B7280';
             }
 
             bootstrapCharts();
@@ -430,6 +475,27 @@
         $wire.on('admin-analytics-updated', function () {
             ensureChartJs(bootstrapCharts);
         });
+
+        if (!window.__adminAnalyticsDarkObserver) {
+            var wasDark = document.documentElement.classList.contains('dark');
+
+            var darkObserver = new MutationObserver(function () {
+                var isDark = document.documentElement.classList.contains('dark');
+
+                if (isDark === wasDark) {
+                    return;
+                }
+
+                wasDark = isDark;
+
+                if (document.querySelector('.admin-analytics')) {
+                    ensureChartJs(bootstrapCharts);
+                }
+            });
+
+            darkObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+            window.__adminAnalyticsDarkObserver = darkObserver;
+        }
     })();
 </script>
 @endscript

@@ -31,6 +31,7 @@ hard-deleted; admin sees a specific blocking reason otherwise.
 
 - assign / change subscription plan
 - add validity days
+- send referral gift (1 free month; admin-confirmed)
 - add max patients (quota)
 - view storage usage
 - adjust storage quota (gated / later phase in UI)

@@ -11,15 +11,25 @@ use App\Filament\Physio\Pages\PatientsList;
 use Illuminate\Support\Facades\Log;
 use Livewire\Livewire;
 
+beforeEach(function (): void {
+    putenv('SLOW_QUERY_MS=0');
+    $_ENV['SLOW_QUERY_MS'] = '0';
+    $_SERVER['SLOW_QUERY_MS'] = '0';
+});
+
 /**
  * @param  callable(): void  $callback
  */
-function countFilterApplyDebugLogsForScreen(callable $callback, string $screen): int
+function countFilterApplySlowLogsForScreen(callable $callback, string $screen): int
 {
     $count = 0;
 
     Log::listen(static function ($event) use (&$count, $screen): void {
-        if ($event->message !== 'filter.apply.debug') {
+        if ($event->message !== 'Slow query detected') {
+            return;
+        }
+
+        if (($event->context['source'] ?? '') !== 'filter_apply') {
             return;
         }
 
@@ -44,10 +54,10 @@ describe('deferred filter apply dedupe — physio patients', function (): void {
 
         $this->actingAs($user);
 
-        $logs = countFilterApplyDebugLogsForScreen(function (): void {
+        $logs = countFilterApplySlowLogsForScreen(function (): void {
             Livewire::test(PatientsList::class)
-                ->call('applyFilters', '__keep', 'DedupePhysio')
-                ->call('applyFilters', '__keep', 'DedupePhysio');
+                ->call('applyFilters', 'DedupePhysio')
+                ->call('applyFilters', 'DedupePhysio');
         }, 'physio.patients');
 
         expect($logs)->toBe(1);
@@ -59,10 +69,10 @@ describe('deferred filter apply dedupe — physio patients', function (): void {
 
         $this->actingAs($user);
 
-        $logs = countFilterApplyDebugLogsForScreen(function (): void {
+        $logs = countFilterApplySlowLogsForScreen(function (): void {
             Livewire::test(PatientsList::class)
-                ->call('applyFilters', '__keep', 'Alpha')
-                ->call('applyFilters', '__keep', 'Beta');
+                ->call('applyFilters', 'Alpha')
+                ->call('applyFilters', 'Beta');
         }, 'physio.patients');
 
         expect($logs)->toBe(2);
@@ -75,10 +85,10 @@ describe('deferred filter apply dedupe — physio patients', function (): void {
         $this->actingAs($user);
 
         $component = Livewire::test(PatientsList::class)
-            ->call('applyFilters', '__keep', 'Something')
+            ->call('applyFilters', 'Something')
             ->assertSet('search', 'Something');
 
-        $logs = countFilterApplyDebugLogsForScreen(function () use ($component): void {
+        $logs = countFilterApplySlowLogsForScreen(function () use ($component): void {
             $component
                 ->call('clearFilters')
                 ->call('clearFilters');
@@ -86,7 +96,8 @@ describe('deferred filter apply dedupe — physio patients', function (): void {
 
         expect($logs)->toBe(1)
             ->and($component->get('search'))->toBe('')
-            ->and($component->get('statusFilter'))->toBeNull();
+            ->and($component->get('caseStatusFilter'))->toBe('all')
+            ->and($component->get('accountStatusFilter'))->toBe('all');
     });
 });
 
@@ -95,7 +106,7 @@ describe('deferred filter apply dedupe — admin patients', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
-        $logs = countFilterApplyDebugLogsForScreen(function (): void {
+        $logs = countFilterApplySlowLogsForScreen(function (): void {
             Livewire::test(Patients::class)
                 ->set('draftSearch', 'DupAdmin')
                 ->call('applyFilters')
@@ -109,7 +120,7 @@ describe('deferred filter apply dedupe — admin patients', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
-        $logs = countFilterApplyDebugLogsForScreen(function (): void {
+        $logs = countFilterApplySlowLogsForScreen(function (): void {
             Livewire::test(Patients::class)
                 ->call('applyFilters', 'Alpha', '')
                 ->call('applyFilters', 'Beta', '');
@@ -126,7 +137,7 @@ describe('deferred filter apply dedupe — admin patients', function (): void {
             ->call('applyFilters', 'KeepMe', '')
             ->assertSet('search', 'KeepMe');
 
-        $logs = countFilterApplyDebugLogsForScreen(function () use ($component): void {
+        $logs = countFilterApplySlowLogsForScreen(function () use ($component): void {
             $component
                 ->call('clearFilters')
                 ->call('clearFilters');
@@ -134,7 +145,8 @@ describe('deferred filter apply dedupe — admin patients', function (): void {
 
         expect($logs)->toBe(1)
             ->and($component->get('search'))->toBe('')
-            ->and($component->get('statusFilter'))->toBe('all');
+            ->and($component->get('caseStatusFilter'))->toBe('all')
+            ->and($component->get('accountStatusFilter'))->toBe('all');
     });
 });
 
@@ -143,7 +155,7 @@ describe('deferred filter apply dedupe — admin therapists', function (): void 
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
-        $logs = countFilterApplyDebugLogsForScreen(function (): void {
+        $logs = countFilterApplySlowLogsForScreen(function (): void {
             Livewire::test(Therapists::class)
                 ->set('draftSearch', 'DupTherapist')
                 ->call('applyFilters')
@@ -157,7 +169,7 @@ describe('deferred filter apply dedupe — admin therapists', function (): void 
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
-        $logs = countFilterApplyDebugLogsForScreen(function (): void {
+        $logs = countFilterApplySlowLogsForScreen(function (): void {
             Livewire::test(Therapists::class)
                 ->call('applyFilters', 'Alpha')
                 ->call('applyFilters', 'Beta');
@@ -174,7 +186,7 @@ describe('deferred filter apply dedupe — admin therapists', function (): void 
             ->call('applyFilters', 'KeepTherapist')
             ->assertSet('search', 'KeepTherapist');
 
-        $logs = countFilterApplyDebugLogsForScreen(function () use ($component): void {
+        $logs = countFilterApplySlowLogsForScreen(function () use ($component): void {
             $component
                 ->call('clearFilters')
                 ->call('clearFilters');

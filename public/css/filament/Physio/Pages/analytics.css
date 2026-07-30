@@ -230,6 +230,11 @@
     color: #854f0b;
 }
 
+.analytics-stat-icon--sessions-week {
+    background: #e6f1fb;
+    color: #185fa5;
+}
+
 .analytics-stat-icon--noshow {
     background: #fcebeb;
     color: #a32d2d;
@@ -447,60 +452,103 @@
     flex-direction: column;
 }
 
-.analytics-case-completion-value {
-    margin: 8px 0 0;
-    font-size: 36px;
-    font-weight: 500;
-    line-height: 1.1;
-    color: #111827;
+.analytics-peak-chart-wrap {
+    position: relative;
+    height: 220px;
 }
 
-.analytics-case-completion-sub {
-    margin: 4px 0 0;
-    font-size: 13px;
-    color: #9ca3af;
-}
-
-.analytics-case-completion-divider {
-    border-top: 1px solid #f3f4f6;
-    margin: 12px 0;
-}
-
-.analytics-case-completion-context {
+.analytics-peak-label {
+    position: absolute;
+    z-index: 1;
     margin: 0;
-    font-size: 13px;
-    color: #6b7280;
+    padding: 0;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    color: #f59e0b;
+    pointer-events: none;
+    white-space: nowrap;
+    direction: ltr;
+    writing-mode: horizontal-tb;
+    text-orientation: mixed;
+    /* Never flip/rotate — Peak used to be canvas fillText and could inherit a flipped ctx matrix */
+    transform: none !important;
+    rotate: none;
+    scale: none;
 }
 
-.analytics-case-completion-context-meta {
-    display: block;
-    margin-top: 2px;
+.analytics-peak-label[hidden] {
+    display: none !important;
+}
+
+.analytics-case-completion-period {
+    margin: 4px 0 0;
     font-size: 12px;
     color: #9ca3af;
 }
 
-.analytics-case-completion-rate {
-    margin: 8px 0 0;
-    font-size: 18px;
-    font-weight: 500;
+.analytics-case-completion-rate-value {
+    margin: 10px 0 0;
+    font-size: 36px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
     color: #1a7abf;
 }
 
-.analytics-case-completion-trend {
-    margin: 6px 0 0;
+.analytics-case-completion-rate-caption {
+    margin: 4px 0 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: #6b7280;
+}
+
+.analytics-case-completion-counts {
+    margin: 14px 0 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: #111827;
+}
+
+.analytics-case-completion-active {
+    margin: 4px 0 0;
     font-size: 12px;
-}
-
-.analytics-case-completion-trend--up {
-    color: #3b6d11;
-}
-
-.analytics-case-completion-trend--down {
-    color: #a32d2d;
-}
-
-.analytics-case-completion-trend--neutral {
     color: #9ca3af;
+}
+
+.analytics-case-completion-trend-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: fit-content;
+    margin-top: 14px;
+    padding: 4px 8px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.analytics-case-completion-trend-chip__icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.analytics-case-completion-trend-chip--up {
+    color: #3b6d11;
+    background: #eaf3de;
+}
+
+.analytics-case-completion-trend-chip--down {
+    color: #a32d2d;
+    background: #fcebeb;
+}
+
+.analytics-case-completion-trend-chip--neutral {
+    color: #6b7280;
+    background: #f3f4f6;
 }
 
 .analytics-table-wrap {
@@ -729,4 +777,75 @@
 
 .analytics-inactive-header-actions .pcd-btn {
     flex-shrink: 0;
+}
+
+.analytics-feature-lock {
+    --color-primary: #207FBF;
+    --color-surface: #ffffff;
+    --color-border: #e5e7eb;
+    --color-muted: #6b7280;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px 16px;
+    border: 1px dashed var(--color-border);
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(249, 250, 251, 0.95) 0%, rgba(255, 255, 255, 0.98) 100%);
+    text-align: center;
+}
+
+.analytics-feature-lock__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 9999px;
+    background: rgba(32, 127, 191, 0.08);
+    color: var(--color-primary);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.analytics-feature-lock__icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.analytics-feature-lock__hint {
+    margin: 0;
+    max-width: 18rem;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-muted);
+}
+
+.analytics-stat-grid-wrapper {
+    position: relative;
+}
+
+.analytics-stat-grid-wrapper .analytics-stat-grid.is-locked-preview {
+    pointer-events: none;
+    user-select: none;
+    filter: blur(3px);
+    opacity: 0.45;
+}
+
+.analytics-stat-grid-wrapper .analytics-feature-lock {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    min-height: 0;
+    border: none;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(2px);
+}
+
+.analytics-export-btn--locked {
+    cursor: not-allowed;
+    opacity: 0.55;
+    pointer-events: none;
 }

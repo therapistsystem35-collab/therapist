@@ -53,15 +53,7 @@
                     <label for="activation-send-phone" class="portal-activation__field-label">
                         {{ $portalActivation->recipientLabel }} phone
                     </label>
-                    <input
-                        id="activation-send-phone"
-                        type="tel"
-                        data-lebanon-phone
-                        data-wire-model="activationSendPhone"
-                        placeholder="+961 81 234 567"
-                        maxlength="15"
-                        class="portal-activation__input @error('activationSendPhone') is-invalid @enderror"
-                    />
+                    <x-phone-country-input id="activation-send-phone" model="activationSendPhone" :value="$activationSendPhone ?? ''" class="portal-activation__input @error('activationSendPhone') is-invalid @enderror" />
                     @error('activationSendPhone')
                         <p class="portal-activation__field-error">{{ $message }}</p>
                     @enderror

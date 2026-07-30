@@ -38,8 +38,8 @@
                         Launching first with physiotherapy, with additional therapy disciplines to follow as dedicated modules become available.
                     </p>
                     <div class="tl-about-actions">
-                        <a href="{{ url('/home') }}#features" class="tl-btn tl-btn--primary">Explore the platform</a>
-                        <a href="{{ url('/contact') }}" class="tl-btn tl-btn--secondary">Contact us</a>
+                        <a href="{{ url('/home') }}#how-it-works" class="tl-btn tl-btn--primary">Explore the platform</a>
+                        <a href="{{ url('/contact') }}" class="tl-btn tl-btn--secondary">Contact Us</a>
                     </div>
                 </div>
 
@@ -109,7 +109,7 @@
                     </p>
                 </div>
 
-                <div class="tl-workflow-shift" aria-label="A comparison of disconnected practice work and connected work with TheraLink">
+                <div class="tl-workflow-shift" role="group" aria-label="A comparison of disconnected practice work and connected work with TheraLink">
                     <article class="tl-workflow-shift__panel tl-workflow-shift__panel--before">
                         <div class="tl-workflow-shift__heading">
                             <span class="tl-workflow-shift__status" aria-hidden="true"></span>
@@ -235,7 +235,7 @@
                     <span class="tl-about-link__ring tl-about-link__ring--green"></span>
                 </div>
 
-                <div class="tl-about-link__principles" aria-label="Three principles represented by the TheraLink name">
+                <div class="tl-about-link__principles" role="group" aria-label="Three principles represented by the TheraLink name">
                     <div class="tl-about-link__principle">
                         <span>01</span>
                         <strong>Clear information</strong>
@@ -324,7 +324,7 @@
                 </div>
 
                 <p class="tl-about-audience__note">
-                    <span aria-hidden="true">Current availability</span>
+                    <span>Current availability</span>
                     The first available clinical module is physiotherapy. Additional therapy disciplines will be introduced through dedicated modules as the platform develops.
                 </p>
             </div>
@@ -380,8 +380,8 @@
                         </p>
                     </div>
                     <div class="tl-about-actions tl-about-final__actions">
-                        <a href="{{ url('/contact') }}" class="tl-btn tl-btn--primary">Contact us</a>
-                        <a href="{{ url('/home') }}" class="tl-btn tl-btn--secondary">Back to home</a>
+                        <a href="{{ url('/contact') }}" class="tl-btn tl-btn--primary">Contact Us</a>
+                        <a href="{{ url('/home') }}" class="tl-btn tl-btn--secondary">Back to Home</a>
                     </div>
                 </div>
             </div>

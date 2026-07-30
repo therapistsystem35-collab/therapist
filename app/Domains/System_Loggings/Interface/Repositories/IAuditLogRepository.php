@@ -39,6 +39,16 @@ interface IAuditLogRepository
     public function listDistinctActions(): array;
 
     /**
+     * @return array<string, int>
+     */
+    public function countByAction(): array;
+
+    /**
+     * @return array<string, int>
+     */
+    public function countByEntityType(): array;
+
+    /**
      * Paginated audit rows for the admin logs UI (newest first).
      * Total rows are capped at `$maxPages * $perPage` so navigation never exceeds `$maxPages` pages.
      */

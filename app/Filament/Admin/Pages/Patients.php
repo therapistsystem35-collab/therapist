@@ -18,9 +18,9 @@ use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
-use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
 use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Support\PersonNameRules;
@@ -77,14 +77,18 @@ class Patients extends Page
 
     public string $therapistSearch = '';
 
-    public string $statusFilter = 'all';
+    public string $caseStatusFilter = 'all';
+
+    public string $accountStatusFilter = 'all';
 
     /** Draft filters — bound to the toolbar; copied into applied on Apply. */
     public string $draftSearch = '';
 
     public string $draftTherapistSearch = '';
 
-    public string $draftStatusFilter = 'all';
+    public string $draftCaseStatusFilter = 'all';
+
+    public string $draftAccountStatusFilter = 'all';
 
     private const int PER_PAGE = 25;
 
@@ -170,13 +174,15 @@ class Patients extends Page
     public function applyFilters(
         ?string $draftSearchOverride = null,
         ?string $draftTherapistSearchOverride = null,
+        ?string $draftCaseStatusOverride = null,
+        ?string $draftAccountStatusOverride = null,
     ): void {
         if (! $this->guardPatientSearchRateLimit()) {
             return;
         }
 
-        // Optional overrides flush text inputs immediately so Enter/Apply cannot
-        // race past wire:model.live.debounce and apply a stale draft.
+        // Optional overrides flush toolbar inputs immediately so Enter/Apply cannot
+        // race past wire:model.live (debounced text) or in-flight select sync.
         if ($draftSearchOverride !== null) {
             $this->draftSearch = $draftSearchOverride;
         }
@@ -185,22 +191,37 @@ class Patients extends Page
             $this->draftTherapistSearch = $draftTherapistSearchOverride;
         }
 
-        $nextStatus = $this->draftStatusFilter;
-        if ($nextStatus === '' || $nextStatus === '*') {
-            $nextStatus = 'all';
+        if ($draftCaseStatusOverride !== null) {
+            $this->draftCaseStatusFilter = $draftCaseStatusOverride;
+        }
+
+        if ($draftAccountStatusOverride !== null) {
+            $this->draftAccountStatusFilter = $draftAccountStatusOverride;
+        }
+
+        $nextCaseStatus = $this->draftCaseStatusFilter;
+        if ($nextCaseStatus === '' || $nextCaseStatus === '*') {
+            $nextCaseStatus = 'all';
+        }
+
+        $nextAccountStatus = $this->draftAccountStatusFilter;
+        if ($nextAccountStatus === '' || $nextAccountStatus === '*') {
+            $nextAccountStatus = 'all';
         }
 
         if ($this->shouldSkipDuplicateFilterApply('apply', [
             'search' => $this->wildcardText($this->draftSearch) ?? '',
             'therapistSearch' => $this->wildcardText($this->draftTherapistSearch) ?? '',
-            'statusFilter' => $nextStatus,
+            'caseStatusFilter' => $nextCaseStatus,
+            'accountStatusFilter' => $nextAccountStatus,
         ])) {
             return;
         }
 
         $this->search = $this->draftSearch;
         $this->therapistSearch = $this->draftTherapistSearch;
-        $this->statusFilter = $this->draftStatusFilter;
+        $this->caseStatusFilter = $this->draftCaseStatusFilter;
+        $this->accountStatusFilter = $this->draftAccountStatusFilter;
 
         $this->normalizeFilterDefaults();
         $this->syncDraftsFromApplied();
@@ -214,14 +235,16 @@ class Patients extends Page
         if ($this->shouldSkipDuplicateFilterApply('clear', [
             'search' => '',
             'therapistSearch' => '',
-            'statusFilter' => 'all',
+            'caseStatusFilter' => 'all',
+            'accountStatusFilter' => 'all',
         ])) {
             return;
         }
 
         $this->search = '';
         $this->therapistSearch = '';
-        $this->statusFilter = 'all';
+        $this->caseStatusFilter = 'all';
+        $this->accountStatusFilter = 'all';
         $this->therapistSuggestions = [];
         $this->syncDraftsFromApplied();
         $this->beginFilterApplyDebug();
@@ -232,7 +255,8 @@ class Patients extends Page
     {
         $this->draftSearch = $this->search;
         $this->draftTherapistSearch = $this->therapistSearch;
-        $this->draftStatusFilter = $this->statusFilter;
+        $this->draftCaseStatusFilter = $this->caseStatusFilter;
+        $this->draftAccountStatusFilter = $this->accountStatusFilter;
     }
 
     /**
@@ -244,8 +268,12 @@ class Patients extends Page
         $this->search = $this->wildcardText($this->search) ?? '';
         $this->therapistSearch = $this->wildcardText($this->therapistSearch) ?? '';
 
-        if ($this->statusFilter === '' || $this->statusFilter === '*') {
-            $this->statusFilter = 'all';
+        if ($this->caseStatusFilter === '' || $this->caseStatusFilter === '*') {
+            $this->caseStatusFilter = 'all';
+        }
+
+        if ($this->accountStatusFilter === '' || $this->accountStatusFilter === '*') {
+            $this->accountStatusFilter = 'all';
         }
     }
 
@@ -626,7 +654,7 @@ class Patients extends Page
         }
 
         $rules = [
-            'addForm_phone' => ['nullable', 'string', 'regex:'.UpdatePhysioPatientProfileRequest::E164_PHONE_REGEX],
+            'addForm_phone' => PhoneNumberRules::optional(),
             'addForm_firstName' => PersonNameRules::required(),
             'addForm_lastName' => PersonNameRules::required(),
             'addForm_middleName' => PersonNameRules::optional(),
@@ -639,7 +667,7 @@ class Patients extends Page
         if ($this->addForm_hasGuardian) {
             $rules['addForm_guardianFirstName'] = PersonNameRules::required();
             $rules['addForm_guardianLastName'] = PersonNameRules::required();
-            $rules['addForm_guardianPhone'] = ['required', 'string', 'regex:'.UpdatePhysioPatientProfileRequest::E164_PHONE_REGEX];
+            $rules['addForm_guardianPhone'] = PhoneNumberRules::required();
             $rules['addForm_guardianRelationship'] = ['required', 'string', Rule::in(self::GUARDIAN_RELATIONSHIPS)];
         }
 
@@ -682,7 +710,7 @@ class Patients extends Page
     private function adminPatientCreationValidationMessages(): array
     {
         return [
-            'addForm_phone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
+            'addForm_phone.regex' => PhoneNumberRules::invalidMessage(),
             'addForm_firstName.required' => 'First name is required.',
             'addForm_firstName.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'addForm_lastName.required' => 'Last name is required.',
@@ -803,41 +831,73 @@ class Patients extends Page
 
     protected function getViewData(): array
     {
-        // Defaults (empty / all / *) → null (= unrestricted). Non-null
-        // dimensions are AND-combined in AdminPatientRepository.
-        $filters = new AdminPatientFilterData(
-            search: $this->wildcardText($this->search),
-            therapistSearch: $this->wildcardText($this->therapistSearch),
-            statusFilter: in_array($this->statusFilter, ['active', 'disabled'], true) ? $this->statusFilter : null,
-        );
+        return $this->withFilterApplyDebugCompletion(
+            'admin.patients',
+            function (): array {
+                // Defaults (empty / all / *) → null (= unrestricted). Non-null
+                // dimensions are AND-combined in AdminPatientRepository.
+                $filters = new AdminPatientFilterData(
+                    search: $this->wildcardText($this->search),
+                    therapistSearch: $this->wildcardText($this->therapistSearch),
+                    caseStatusFilter: in_array($this->caseStatusFilter, ['open', 'closed'], true) ? $this->caseStatusFilter : null,
+                    accountStatusFilter: in_array($this->accountStatusFilter, ['active', 'disabled'], true) ? $this->accountStatusFilter : null,
+                );
 
-        $patients = $this->service->list($filters, self::PER_PAGE, $this->getPage());
+                $patients = $this->service->list($filters, self::PER_PAGE, $this->getPage());
 
-        // After clearing a tight filter, page can still be past the last page → blank table.
-        if ($patients->isEmpty() && $patients->total() > 0 && $this->getPage() > 1) {
-            $this->resetPage();
-            $patients = $this->service->list($filters, self::PER_PAGE, $this->getPage());
-        }
+                // After clearing a tight filter, page can still be past the last page → blank table.
+                if ($patients->isEmpty() && $patients->total() > 0 && $this->getPage() > 1) {
+                    $this->resetPage();
+                    $patients = $this->service->list($filters, self::PER_PAGE, $this->getPage());
+                }
 
-        $this->flushFilterApplyDebug('admin.patients', [
-            'search' => $filters->search ?? '*',
-            'therapistSearch' => $filters->therapistSearch ?? '*',
-            'statusFilter' => $filters->statusFilter ?? '*',
-            'logic' => 'AND between dimensions',
-            'page' => $this->getPage(),
-        ], [
-            'total' => $patients->total(),
-            'page' => $patients->currentPage(),
-            'per_page' => $patients->perPage(),
-            'ids' => $this->filterDebugIds($patients->items()),
-        ]);
+                return [
+                    'filters' => $filters,
+                    'patients' => $patients,
+                    'viewData' => [
+                        'patients' => $patients,
+                        'totalCount' => $patients->total(),
+                        'stats' => $this->service->stats(),
+                        'therapistOptions' => $this->therapistUserSelectRepository->activeTherapistsForPatientAssignCombobox(),
+                    ],
+                ];
+            },
+            function (mixed $result): array {
+                if (! is_array($result)) {
+                    return [
+                        'search' => $this->wildcardText($this->search) ?? '*',
+                        'therapistSearch' => $this->wildcardText($this->therapistSearch) ?? '*',
+                        'caseStatusFilter' => in_array($this->caseStatusFilter, ['open', 'closed'], true) ? $this->caseStatusFilter : '*',
+                        'accountStatusFilter' => in_array($this->accountStatusFilter, ['active', 'disabled'], true) ? $this->accountStatusFilter : '*',
+                        'logic' => 'AND between dimensions',
+                        'page' => $this->getPage(),
+                    ];
+                }
 
-        return [
-            'patients' => $patients,
-            'totalCount' => $patients->total(),
-            'stats' => $this->service->stats(),
-            'therapistOptions' => $this->therapistUserSelectRepository->activeTherapistsForPatientAssignCombobox(),
-        ];
+                /** @var AdminPatientFilterData $filters */
+                $filters = $result['filters'];
+
+                return [
+                    'search' => $filters->search ?? '*',
+                    'therapistSearch' => $filters->therapistSearch ?? '*',
+                    'caseStatusFilter' => $filters->caseStatusFilter ?? '*',
+                    'accountStatusFilter' => $filters->accountStatusFilter ?? '*',
+                    'logic' => 'AND between dimensions',
+                    'page' => $this->getPage(),
+                ];
+            },
+            function (mixed $result): array {
+                /** @var array{patients: \Illuminate\Contracts\Pagination\LengthAwarePaginator} $result */
+                $patients = $result['patients'];
+
+                return [
+                    'total' => $patients->total(),
+                    'page' => $patients->currentPage(),
+                    'per_page' => $patients->perPage(),
+                    'ids' => $this->filterDebugIds($patients->items()),
+                ];
+            },
+        )['viewData'];
     }
 
     private function setAccountActive(string $encryptedId, bool $active): void
@@ -933,7 +993,7 @@ class Patients extends Page
     {
         $normalizer = app(PhoneE164Normalizer::class);
 
-        $this->addForm_phone = $normalizer->format($this->addForm_phone) ?? '';
+        $this->addForm_phone = $normalizer->formatOrBlank($this->addForm_phone) ?? '';
 
         if ($this->addForm_hasGuardian) {
             $this->addForm_guardianPhone = $normalizer->format($this->addForm_guardianPhone) ?? '';

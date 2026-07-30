@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Services;
 
+use App\Core\Auth\Actions\ClearStaleDeviceFingerprintSessionsAction;
 use App\Core\Auth\Models\DeviceFingerprint;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class DeviceDetectionService
 {
@@ -16,13 +17,17 @@ class DeviceDetectionService
 
     /**
      * Build a fingerprint hash from request device signals.
+     *
+     * Uses full User-Agent + timezone only. Screen resolution is intentionally
+     * excluded — docking / display scaling mint duplicate rows with identical
+     * UI labels. UA version bumps still create a new row (accepted tradeoff so
+     * distinct concurrent machines are not collapsed into one fingerprint).
      */
     public static function getFingerprint(Request $request): string
     {
         return hash('sha256',
-            $request->userAgent() . '|' .
-            $request->input('timezone', 'unknown') . '|' .
-            $request->input('screen_resolution', 'unknown')
+            $request->userAgent().'|'.
+            $request->input('timezone', 'unknown')
         );
     }
 
@@ -49,7 +54,6 @@ class DeviceDetectionService
         return 'Unknown';
     }
 
- 
     public static function parseOS(string $userAgent): string
     {
         $agent = strtolower($userAgent);
@@ -101,7 +105,19 @@ class DeviceDetectionService
             return null;
         }
 
-        $activeSessionCount = \App\Core\Auth\Models\Session::where('user_id', $user->id)->count();
+        // Drop idle-expired session_ids before counting so ghost slots after
+        // Redis TTL / session GC do not block a legitimate new device.
+        app(ClearStaleDeviceFingerprintSessionsAction::class)
+            ->execute((int) $user->id, $sessionId);
+
+        // Count live slots from device_fingerprints.session_id — same source of
+        // truth as Devices list isRevocable and RevokeUserSessionsAction::
+        // executeForSession(). Under SESSION_DRIVER=redis the SQL sessions
+        // table is a best-effort shadow index and under-counts live devices.
+        $activeSessionCount = DeviceFingerprint::query()
+            ->forUser((int) $user->id)
+            ->whereNotNull('session_id')
+            ->count();
         if ($activeSessionCount >= self::MAX_DEVICES) {
             return 'max_devices';
         }
@@ -124,11 +140,23 @@ class DeviceDetectionService
             'from_user_id' => $user->id,
             'to_user_id' => $user->id,
             'title' => 'New Device Login Detected',
-            'message' => 'A new device logged into your account: ' . $browser . ' on ' . $os . ' (IP: ' . $request->ip() . '). If this was not you, please change your password immediately or contact your administrator.',
+            'message' => 'A new device logged into your account: '.$browser.' on '.$os.' (IP: '.$request->ip().'). If this was not you, please change your password immediately or contact your administrator.',
             'type' => 'security',
             'severity' => 'danger',
             'status' => 'unread',
         ]);
+
+        app(IAuditLogService::class)->log(
+            'device.new_login',
+            $user,
+            (int) $user->id,
+            [],
+            [
+                'browser_name' => $browser,
+                'os_name' => $os,
+                'ip_address' => $request->ip(),
+            ],
+        );
 
         return null;
     }

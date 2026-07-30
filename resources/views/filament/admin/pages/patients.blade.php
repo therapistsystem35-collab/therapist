@@ -62,6 +62,8 @@
                 return window.tlRunFilterApply(this, () => $wire.applyFilters(
                     document.getElementById('patient-search')?.value ?? '',
                     document.getElementById('therapist-search')?.value ?? '',
+                    document.getElementById('patient-case-status-filter')?.value ?? '',
+                    document.getElementById('patient-account-status-filter')?.value ?? '',
                 ));
             },
             submitClearFilters() {
@@ -82,14 +84,20 @@
                                 href="{{ route('filament.admin.exports.patients', array_filter([
                                     'search' => $search !== '' ? $search : null,
                                     'therapist_search' => $therapistSearch !== '' ? $therapistSearch : null,
-                                    'status' => in_array($statusFilter, ['active', 'disabled'], true) ? $statusFilter : null,
+                                    'case_status' => in_array($caseStatusFilter, ['open', 'closed'], true) ? $caseStatusFilter : null,
+                                    'account_status' => in_array($accountStatusFilter, ['active', 'disabled'], true) ? $accountStatusFilter : null,
                                 ])) }}"
                                 class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
                             >
                                 <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                                 <span class="pcd-btn__label">Export Excel</span>
                             </a>
-                            @if ($search || $therapistSearch || (isset($statusFilter) && $statusFilter !== 'all' && $statusFilter !== ''))
+                            @if (
+                                $search
+                                || $therapistSearch
+                                || (isset($caseStatusFilter) && $caseStatusFilter !== 'all' && $caseStatusFilter !== '')
+                                || (isset($accountStatusFilter) && $accountStatusFilter !== 'all' && $accountStatusFilter !== '')
+                            )
                                 <span class="patients-page__export-note">Exporting filtered results</span>
                             @endif
                         </div>
@@ -125,7 +133,7 @@
 
                 <article class="patients-page__stat">
                     <div class="patients-page__stat-head">
-                        <p class="patients-page__stat-label">Active</p>
+                        <p class="patients-page__stat-label">Active accounts</p>
                         <span class="patients-page__stat-icon patients-page__stat-icon--success" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M20 6 9 17l-5-5"/>
@@ -133,93 +141,122 @@
                         </span>
                     </div>
                     <p class="patients-page__stat-value">{{ number_format($stats['active']) }}</p>
-                    <p class="patients-page__stat-meta">Accounts currently enabled</p>
+                    <p class="patients-page__stat-meta">Can log in to the portal</p>
                 </article>
 
                 <article class="patients-page__stat">
                     <div class="patients-page__stat-head">
-                        <p class="patients-page__stat-label">Disabled</p>
-                        <span class="patients-page__stat-icon patients-page__stat-icon--muted" aria-hidden="true">
+                        <p class="patients-page__stat-label">Open cases</p>
+                        <span class="patients-page__stat-icon patients-page__stat-icon--info" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="12" r="10"/>
-                                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                                <rect x="9" y="3" width="6" height="4" rx="1"/>
                             </svg>
                         </span>
                     </div>
-                    <p class="patients-page__stat-value">{{ number_format($stats['disabled']) }}</p>
-                    <p class="patients-page__stat-meta">Accounts the admin has disabled</p>
+                    <p class="patients-page__stat-value">{{ number_format($stats['open']) }}</p>
+                    <p class="patients-page__stat-meta">At least one active injury</p>
+                </article>
+
+                <article class="patients-page__stat">
+                    <div class="patients-page__stat-head">
+                        <p class="patients-page__stat-label">Closed cases</p>
+                        <span class="patients-page__stat-icon patients-page__stat-icon--muted" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                                <rect x="9" y="3" width="6" height="4" rx="1"/>
+                                <path d="m9 14 2 2 4-4"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <p class="patients-page__stat-value">{{ number_format($stats['closed']) }}</p>
+                    <p class="patients-page__stat-meta">No active injuries</p>
                 </article>
             </section>
 
             {{-- ─── Toolbar (draft inputs live-sync; Apply copies → query) ─ --}}
             <section class="patients-page__toolbar admin-patients-toolbar" aria-label="Patient filters and search">
-                <div class="patients-page__filter">
-                    <label class="patients-page__label" for="patient-search">Search</label>
-                    <input
-                        id="patient-search"
-                        type="search"
-                        class="patients-page__input"
-                        placeholder="Search by name, email or phone..."
-                        wire:model.live.debounce.300ms="draftSearch"
-                        x-on:keydown.enter.prevent="submitApplyFilters()"
-                    />
-                </div>
+                <div class="patients-page__filterbar">
+                    <div class="patients-page__filterbar-left" role="group" aria-label="Filter controls">
+                        <div class="patients-page__filter patients-page__filterbar-search">
+                            <label class="patients-page__label" for="patient-search">Search patients</label>
+                            <input
+                                id="patient-search"
+                                type="search"
+                                class="patients-page__input"
+                                placeholder="Name, email, or phone..."
+                                wire:model.live.debounce.300ms="draftSearch"
+                                x-on:keydown.enter.prevent="submitApplyFilters()"
+                            />
+                        </div>
 
-                {{-- Free-text therapist search; never a <select>. Dropdown does not
-                     scale once there are 100+ therapists (PRD requirement). --}}
-                <div class="patients-page__filter">
-                    <label class="patients-page__label" for="therapist-search">Therapist</label>
-                    <input
-                        id="therapist-search"
-                        type="search"
-                        class="patients-page__input"
-                        placeholder="Search therapist by name, phone or email..."
-                        wire:model.live.debounce.300ms="draftTherapistSearch"
-                        x-on:keydown.enter.prevent="submitApplyFilters()"
-                        aria-describedby="therapist-search-hint"
-                        title="Free-text filter — type to match; picking a suggestion is optional."
-                    />
-                    <p id="therapist-search-hint" class="patients-page__filter-hint patients-page__filter-hint--sr-only">
-                        Free-text filter — type to match; picking a suggestion is optional.
-                    </p>
-                </div>
+                        <div class="patients-page__filter patients-page__filterbar-search">
+                            <label class="patients-page__label" for="therapist-search">Therapist</label>
+                            <input
+                                id="therapist-search"
+                                type="search"
+                                class="patients-page__input"
+                                placeholder="Name, phone, or email..."
+                                wire:model.live.debounce.300ms="draftTherapistSearch"
+                                x-on:keydown.enter.prevent="submitApplyFilters()"
+                                aria-describedby="therapist-search-hint"
+                            />
+                            <p id="therapist-search-hint" class="patients-page__filter-hint patients-page__filter-hint--sr-only">
+                                Free-text filter — type to match; picking a suggestion is optional.
+                            </p>
+                        </div>
 
-                <div class="patients-page__filter">
-                    <label class="patients-page__label" for="patient-status-filter">Account status</label>
-                    <select
-                        id="patient-status-filter"
-                        class="patients-page__select"
-                        wire:model.live="draftStatusFilter"
-                    >
-                        <option value="all">All accounts</option>
-                        <option value="active">Active</option>
-                        <option value="disabled">Disabled</option>
-                    </select>
-                </div>
+                        <div class="patients-page__filter patients-page__filterbar-select">
+                            <label class="patients-page__label" for="patient-case-status-filter">Case status</label>
+                            <select
+                                id="patient-case-status-filter"
+                                class="patients-page__select"
+                                wire:model.live="draftCaseStatusFilter"
+                            >
+                                <option value="all">All cases</option>
+                                <option value="open">Open</option>
+                                <option value="closed">Closed</option>
+                            </select>
+                        </div>
 
-                <div class="patients-page__filter patients-page__filter--actions">
-                    <span class="patients-page__label patients-page__label--spacer" aria-hidden="true">&nbsp;</span>
-                    <div class="patients-page__filter-actions">
-                        <button
-                            type="button"
-                            class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-                            x-on:click="submitApplyFilters()"
-                            x-bind:disabled="filterApplySubmitting"
-                            wire:loading.attr="disabled"
-                            wire:target="applyFilters,clearFilters"
-                        >
-                            <span class="pcd-btn__label">Apply filters</span>
-                        </button>
-                        <button
-                            type="button"
-                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
-                            x-on:click="submitClearFilters()"
-                            x-bind:disabled="filterClearSubmitting"
-                            wire:loading.attr="disabled"
-                            wire:target="applyFilters,clearFilters"
-                        >
-                            <span class="pcd-btn__label">Clear</span>
-                        </button>
+                        <div class="patients-page__filter patients-page__filterbar-select">
+                            <label class="patients-page__label" for="patient-account-status-filter">Account status</label>
+                            <select
+                                id="patient-account-status-filter"
+                                class="patients-page__select"
+                                wire:model.live="draftAccountStatusFilter"
+                            >
+                                <option value="all">All accounts</option>
+                                <option value="active">Active</option>
+                                <option value="disabled">Disabled</option>
+                            </select>
+                        </div>
+
+                        <div class="patients-page__filter patients-page__filterbar-actions">
+                            <span class="patients-page__label patients-page__label--spacer" aria-hidden="true">&nbsp;</span>
+                            <div class="patients-page__filter-actions">
+                                <button
+                                    type="button"
+                                    class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                                    x-on:click="submitApplyFilters()"
+                                    x-bind:disabled="filterApplySubmitting"
+                                    wire:loading.attr="disabled"
+                                    wire:target="applyFilters,clearFilters"
+                                >
+                                    <span class="pcd-btn__label">Apply filters</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                                    x-on:click="submitClearFilters()"
+                                    x-bind:disabled="filterClearSubmitting"
+                                    wire:loading.attr="disabled"
+                                    wire:target="applyFilters,clearFilters"
+                                >
+                                    <span class="pcd-btn__label">Clear</span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -253,8 +290,10 @@
                                     $firstTherapistUser = $firstPatient?->therapist;
                                     $firstTherapistProfile = $firstTherapistUser?->therapistProfile;
                                     $therapistName = trim(($firstTherapistUser?->first_name ?? '').' '.($firstTherapistUser?->last_name ?? ''));
+                                    $hasOpenCase = (bool) ($user->has_open_case ?? false);
+                                    $caseStatusVariant = $hasOpenCase ? 'warning' : 'neutral';
                                     $isActive = (bool) $user->is_active;
-                                    $statusVariant = $isActive ? 'success' : 'neutral';
+                                    $accountStatusVariant = $isActive ? 'success' : 'neutral';
                                     $patientName = trim(($user->first_name ?? '').' '.($user->last_name ?? ''));
                                     $patientName = $patientName !== '' ? $patientName : '—';
                                     $initials = $user->initials() !== '' ? strtoupper($user->initials()) : '—';
@@ -329,13 +368,18 @@
                                             {{ $user->email ?? '—' }}
                                         </p>
                                         <p class="patients-page__contact-phone">
-                                            {{ $user->phone ?? '—' }}
+                                            @phoneDisplay($user->phone ?? null, '—')
                                         </p>
                                     </td>
                                     <td class="patients-page__col-status">
-                                        <span class="admin-dashboard__badge admin-dashboard__badge--{{ $statusVariant }}">
-                                            {{ $isActive ? 'Active' : 'Disabled' }}
-                                        </span>
+                                        <div class="patients-page__status-badges">
+                                            <span class="admin-dashboard__badge admin-dashboard__badge--{{ $caseStatusVariant }}" title="Case status">
+                                                {{ $hasOpenCase ? 'Open' : 'Closed' }}
+                                            </span>
+                                            <span class="admin-dashboard__badge admin-dashboard__badge--{{ $accountStatusVariant }}" title="Account status">
+                                                {{ $isActive ? 'Active' : 'Disabled' }}
+                                            </span>
+                                        </div>
                                     </td>
                                     <td class="patients-page__col-actions">
                                         <div class="patients-page__row-actions" role="group">
@@ -379,8 +423,10 @@
                             $detailPatientId = $firstPatient !== null
                                 ? \App\Core\Support\EncryptedId::encode((int) $firstPatient->id)
                                 : null;
+                            $hasOpenCase = (bool) ($user->has_open_case ?? false);
+                            $caseStatusVariant = $hasOpenCase ? 'warning' : 'neutral';
                             $isActive = (bool) $user->is_active;
-                            $statusVariant = $isActive ? 'success' : 'neutral';
+                            $accountStatusVariant = $isActive ? 'success' : 'neutral';
                             $patientName = trim(($user->first_name ?? '').' '.($user->last_name ?? ''));
                             $patientName = $patientName !== '' ? $patientName : '—';
                             $initials = $user->initials() !== '' ? strtoupper($user->initials()) : '—';
@@ -399,9 +445,14 @@
                                         <p class="patients-page__name-sub" style="margin:2px 0 0">{{ $fileNo }}</p>
                                     </div>
                                 </div>
-                                <span class="admin-dashboard__badge admin-dashboard__badge--{{ $statusVariant }}">
-                                    {{ $isActive ? 'Active' : 'Disabled' }}
-                                </span>
+                                <div class="patients-page__status-badges">
+                                    <span class="admin-dashboard__badge admin-dashboard__badge--{{ $caseStatusVariant }}" title="Case status">
+                                        {{ $hasOpenCase ? 'Open' : 'Closed' }}
+                                    </span>
+                                    <span class="admin-dashboard__badge admin-dashboard__badge--{{ $accountStatusVariant }}" title="Account status">
+                                        {{ $isActive ? 'Active' : 'Disabled' }}
+                                    </span>
+                                </div>
                             </div>
                             <div class="patient-card-body">
                                 @if ($therapistName !== '')
@@ -416,7 +467,7 @@
                                     <span class="patient-card-null">—</span>
                                 @endif
                                 <span class="{{ $user->email ? '' : 'patient-card-null' }}">{{ $user->email ?? '—' }}</span>
-                                <span class="{{ $user->phone ? '' : 'patient-card-null' }}">{{ $user->phone ?? '—' }}</span>
+                                <span class="{{ $user->phone ? '' : 'patient-card-null' }}">@phoneDisplay($user->phone ?? null, '—')</span>
                             </div>
                             <div class="patient-card-actions">
                                 @if ($detailPatientId !== null)

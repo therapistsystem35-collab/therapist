@@ -3,13 +3,40 @@ TheraLink — Project Flows Reference
 > building any new feature you can read one section and know the data model, architecture,
 > business rules, and open issues for that area.
 >
-> **Verification status:** this version incorporates a full verification pass against live code
-> (migrations, models, repositories, services, Filament pages, config). Full-suite baseline:
-> **1689 passed, 0 failed** (9941 assertions; Jul 11, 2026).
+> **Verification status:** Jul 29, 2026 doc pass against live code for Jul 28–29 shipped flows
+> (§6, §10, §12b, §14, §16, LogBull tap). Prior full-suite baseline: **2185 passed, 27 failed
+> (pre-existing), 3 skipped** (12798 assertions; Jul 22, 2026). New flows verified via scoped
+> feature tests per area — full suite not re-run for this doc update.
 >
-> Last full review: **Jul 14, 2026** — Observability split: `system_errors` table and admin Errors
-> page removed; uncaught exceptions and operational failures ship to LogBull (`logbull` channel);
-> business audit trail via `audit_logs` / `AuditLogService` only (no `Log::info` in `app/`). Prior
+> Last full review: **Jul 29, 2026** — Jul 28–29 batch: **System Activity** admin page (§12b) —
+> read-only `audit_logs` browser with filters, details modal, entity links; LogBull channel tap
+> fixed (`TapLogBullChannel` accepts `Illuminate\Log\Logger`, applies `LogBullRedactionProcessor`
+> + level filter); four new audit writes (subscription expiry mark, password-recovery initiation,
+> OTP sent); **Admin broadcast notifications** + sidebar **unread badge** (`NotificationBadge`,
+> guardian-aware counts, 15s poll); **session payment quick-entry** on Log Session / session detail
+> (§10); **therapist data export** (queued ZIP to R2, live progress, 48h retention — §12);
+> **database backup** (scheduled GPG dump to R2 + manual download on Settings — §2/§12);
+> **appointment location type** Clinic/Private with calendar/detail badges (§6); **post-expiry grace
+> popups** — 3-day grace window, `PhysioExpiryNoticeModal` defers behind referral gift popup
+> (§12/§14); **contact submissions** persisted + Admin inbox with filters/export (§16); exercise
+> `exercise_documents` + `video_url` confirmed (§7). Prior pass (Jul 22): Therapist add/delete
+> batch closed (§12): delete guard + audit + `forceDelete()` wrapped in one `DB::transaction()`
+> with `lockForUpdate()` on the therapist `users` row (TOCTOU fix); welcome activation WhatsApp
+> listener queued (`ShouldQueue`) with admin in-app alert on failure; case-insensitive
+> `users.email` uniqueness via functional index `users_email_lower_unique` on `LOWER(email)`;
+> post-commit failure boundary on therapist create (`therapist.creation_post_commit_failed` audit +
+> admin notification, create success = DB transaction only); R2 orphan cleanup via
+> `R2ObjectCleanupService` (global reference checks across five metadata tables including legacy
+> `exercises_image`; therapist hard-delete runs cleanup inside the existing transaction/lock). Prior
+> pass: Appointments flow refresh (§6): (2026-07-05), drag/resize reschedule, `Missed` status,
+> schedule-change auto-status resolver, profile inline booking modal, patient-picker preload;
+> WhatsApp 24h reminders unchanged. Prior
+> pass: admin dashboard revenue/attention; admin Billing + Analytics; exercise R2 attachments;
+> split physio patient chart pages; guardian lifecycle; public site + contact form; subscription
+> `status`/`duration_days`; admin LogBull access via `Navigation/LogsAccess`. Prior review (Jul 14, 2026):
+> Observability split: `system_errors` table and admin Errors page removed; uncaught exceptions and
+> operational failures ship to LogBull (`logbull` channel); business audit trail via `audit_logs` /
+> `AuditLogService` only (no `Log::info` in `app/`). Prior
 > review (Jul 11, 2026): Cloudflare Turnstile bot protection on public auth forms
 > (`POST /login`, `POST /forgot-password`, `POST /activate/{token}`). Prior review (Jul 1, 2026):
 > Password recovery hardening (Flow 1 audit): anti-enumeration on forgot-password paths, submit
@@ -39,12 +66,15 @@ Therapist Panel
 10. Finance — Income Statement
 Admin Panel
 11. Admin Dashboard
+11b. Admin Analytics
 12. Admin — Therapists, Billing, Settings & Logs
+12b. Admin — System Activity, Contact Submissions & Data Operations
 Automation
 13. Background Jobs & Automation
 Roadmap
 14. Roadmap / Not Yet Started
 15. Patient Portal — Phase 1
+16. Public Site & Contact
 Appendices
 Appendix A — Known DB Column Typos & Stale Index Names
 Appendix B — Cumulative Test Results
@@ -162,11 +192,19 @@ Audit trail vs observability — business events are append-only in `audit_logs`
 `AuditLogService` (no `Log::info` in `app/`). Operational failures and uncaught exceptions
 ship to LogBull when `LOGBULL_PROJECT_ID` is set (`UncaughtExceptionReporter` →
 `exception.uncaught`; six production failure sites plus CSP violations, slow queries, and
-failed queue jobs — all `Log::channel('logbull')` only). Admin dashboard quick link opens
-LogBull UI at `http://localhost:4005` (see §2, §12). Confirmed `audit_logs` events include
-`patient.deleted`, `patient.identity_updated`, `therapist.deleted`, `patient.document_uploaded`,
+failed queue jobs — all `Log::channel('logbull')` only). Channel tap
+`App\Core\Logging\TapLogBullChannel` (Jul 29 fix) unwraps Laravel's `Illuminate\Log\Logger`,
+pushes `LogBullRedactionProcessor`, and wraps handlers in `FilterHandler` (debug/warning/error
+only — info/notice no longer reach LogBull). Admin **Logs** sidebar and dashboard
+**Check logs** quick link open LogBull UI externally via native `target="_blank"` anchors
+(`Navigation/LogsAccess`; `LOGBULL_UI_URL` when set, else `http://127.0.0.1:4005/` for Compose /
+`fly proxy` — see §2, §12). Confirmed `audit_logs` events include
+`patient.deleted`, `patient.identity_updated`, `therapist.deleted`,
+`therapist.creation_post_commit_failed`, `storage.r2_delete_failed`, `patient.document_uploaded`,
 `injury.document_uploaded`, `exercise.created`/`updated`/`deleted`, `injury.opened`/`closed`,
-`user.password_reset_completed`, and `patient.portal_activated` (canonical at first login in
+`user.password_reset_completed`, `password_recovery.initiated_phone`,
+`password_recovery.initiated_email`, `password_recovery.otp_sent`,
+`subscription.marked_expired`, and `patient.portal_activated` (canonical at first login in
 `LoginResponse` only).
 `AdminSetting` singleton — always `id = 1`, set explicitly (`$setting->id = 1; $setting->save();`), never `firstOrCreate(['id' => 1])`.
 Implemented Features Checklist
@@ -234,7 +272,9 @@ Do not look for LogBull's data in `myproject-postgres-1` or app Redis. When
 `LOGBULL_PROJECT_ID` is set, `LOG_STACK=single,logbull` ships app logs; `AppServiceProvider`
 registers slow-query (> `SLOW_QUERY_MS`, default 1000) and failed-queue-job listeners to the
 `logbull` channel. Inside Docker, app/queue containers use `LOGBULL_URL=http://logbull:4005`;
-browser UI at `http://localhost:4005`.
+browser UI uses `LOGBULL_UI_URL` when set (Compose default `http://localhost:4005`), else
+falls back to `http://127.0.0.1:4005/` (Fly: run `fly proxy 4005:4005` locally — see
+`docs/logbull-fly-access.md`). Ingestion URL and browser UI URL are separate config keys.
 Uncaught exceptions: `bootstrap/app.php` → `UncaughtExceptionReporter::report()` →
 `Log::channel('logbull')->error('exception.uncaught', ...)`. Skips 404, auth, validation,
 authorization, and HTTP &lt; 500.
@@ -246,12 +286,14 @@ Operational `logbull` channel sites (production `app/` only — no `Log::info`):
 | `notification.delivery_failed` | error | `NotificationDispatcher` |
 | `whatsapp.send_failed` | error | `WhatsAppChannel` |
 | `therapist.activation_message_failed` | error | `SendTherapistActivationMessageListener` |
+| `storage.r2_delete_failed` | error | `R2ObjectCleanupService` |
 | `patient.login_ready_message_failed` | error | `SendLoginReadyMessageAction` |
 | `account.lockout_notification_failed` | error | `DispatchAccountLockoutNotificationJob` |
 | `csp.violation` | warning | `CspViolationReportController` |
 | `Slow query detected` | warning | `AppServiceProvider` DB listener |
 | `Queue job failed` | error | `AppServiceProvider` queue failing listener |
-Business audit events are **not** routed to LogBull — `audit_logs` only.
+Business audit events are **not** routed to LogBull — `audit_logs` only. Admin **System Activity**
+page (§12b) is the in-app read-only browser for `audit_logs`; LogBull remains ops/technical only.
 Redis: `REDIS_CLIENT=predis`, `CACHE_STORE=redis`, `SESSION_DRIVER=redis`,
 `QUEUE_CONNECTION=redis`. DB separation: Redis DB 0 = sessions, DB 1 = cache.
 Cache key inventory — full table as of this pass:
@@ -263,6 +305,8 @@ Key pattern	TTL	What it caches	Invalidated when
 `admin:patients:total_count`	60s	Unfiltered admin patient total	same
 `admin:therapists:stats`	60s	Therapist list stats	therapist create/update/delete
 `admin:storage:stats`	60s	System-wide storage overview	quota update; `ReconcileStorageUsage` when `$fixed > 0`
+`admin:dashboard:attention_stats`	60s	Expired subs, payment alerts, high storage, pending activations	`AdminDashboardService` TTL
+`admin:analytics:*`	120s	Admin Analytics page metrics (growth, revenue availability, limits)	`AdminAnalyticsService::CACHE_PREFIX`
 `therapist:{id}:storage_used_bytes`	60s	Therapist's used storage	`ReconcileStorageUsage`, upload/delete
 `therapist:{id}:inactive_patients`	300s	Analytics inactive-patient list	`AppointmentScheduleAnalyticsObserver`
 `therapist:{id}:appt_today_count`	30s	Today's appointment count (all statuses on date)	`Appointments::invalidateCache()` on writes + 30s TTL
@@ -270,7 +314,15 @@ Key pattern	TTL	What it caches	Invalidated when
 `therapist:{id}:appt_missed_week`	30s	Missed appts this week	`Appointments::invalidateCache()` on writes + 30s TTL
 `login_idempotency:{sha256(email|password|ip|csrf_token)}`	10s	Duplicate login-submission guard	TTL
 `upload:therapist:{id}`	20/min	Upload rate limit	decay
-Queue jobs (`ShouldQueue`): `CloseAppointmentAtEndTimeJob` (per-appointment dispatch, §6).
+Queue jobs (`ShouldQueue`): `CloseAppointmentAtEndTimeJob`, `SendAppointmentReminderJob`
+(per-appointment dispatch, §6); `GenerateTherapistExportJob` (dedicated `exports` queue, §12b);
+`BroadcastNotificationsJob` (admin broadcast, §14); `AutoDeclineStalePendingReportsAccessJob`,
+`ResendDuePatientActivationLinksJob` (scheduled, §13/§15).
+Scheduled console commands (§13): `theralink:backup-database` (01:00), `theralink:reconcile-storage`
+(02:00), `theralink:clean-therapist-exports` (04:00),
+`theralink:reconcile-stuck-therapist-exports` (every 15 min),
+`theralink:grant-subscription-expiry-grace` (06:00), `theralink:check-subscription-expiry` (08:00),
+`theralink:send-subscription-expiry-whatsapp` (hourly).
 `ReconcileStorageUsage` is a scheduled console command (not confirmed as a queued job
 itself), recalculates storage bytes and clears `therapist:{id}:storage_used_bytes` and
 `admin:storage:stats` (when any row was reconciled) (§8).
@@ -299,7 +351,10 @@ Implemented Features Checklist
 [x] Docker Compose (6 services incl. LogBull), queue worker auto-starts with no profile flag
 [x] Redis wiring — sessions/cache DB separation
 [x] LogBull optional observability (uncaught exceptions, slow queries, failed jobs, CSP, messaging failures) when `LOGBULL_PROJECT_ID` set
-[x] Full cache-key inventory (14 keys, table above)
+[x] LogBull channel tap + redaction processor (`TapLogBullChannel`, `LogBullRedactionProcessor`) — Jul 29
+[x] Scheduled database backup to R2 + manual admin download (§12b)
+[x] Dedicated `exports` queue connection for therapist data export jobs (§12b)
+[x] Full cache-key inventory (16+ keys, table above)
 [x] `ShouldQueue` on `CloseAppointmentAtEndTimeJob`
 [x] CI — `.env.testing` `DB_HOST` aligned to `127.0.0.1`
 [x] Full test suite — current baseline: **1689 passed, 0 failed**
@@ -325,7 +380,7 @@ Architecture / UI / Entry Points
 `app/Filament/Physio/Pages/Dashboard.php`, route `/physio-dashboard/`.
 Key Business Rules & Patterns / PRD §4.1 Coverage
 PRD §4.1 item	Status
-Today's appointment count + upcoming appointments	✅ wired — `getTodayAppointmentCountProperty()` / `getRemainingWeekCountProperty()` → cached `appt_today_count` / `appt_remaining_week` (30s TTL, shared with Appointments page). Count uses `countForDate()` — **all statuses** on today's date (aligned with day-view header when calendar shows today + All Statuses).
+Today's appointment count + upcoming appointments	✅ wired — `getTodayAppointmentCountProperty()` / `getRemainingWeekCountProperty()` → cached `appt_today_count` / `appt_remaining_week` (30s TTL, shared with Appointments page). Count uses `countForDate()` — **all statuses** on today's date (aligned with FullCalendar when viewing today + All Statuses — §6).
 Total active patients count	✅ wired — `getActivePatientCountProperty()` → `PatientRepository::countActiveForTherapist()`
 Pending tasks / follow-ups	⏳ not implemented
 Quick-access buttons (New Patient, New Appointment)	✅ wired — links to `PatientsList`, `Appointments`, and also a Notifications link (cross-ref §14)
@@ -339,9 +394,9 @@ Implemented Features Checklist
 [x] Recent patients + today's schedule preview (real, capped at 5)
 [ ] Responsive (`.dash-` scoped styles) — not checked
 Known Issues / Tech Debt
-Stat card uses calendar **today** (`Carbon::now()`); day-view badge follows the **currently
-displayed** calendar date — numbers differ if the therapist navigates away from today. Toolbar
-status/patient filters affect the day badge only, not the stat card. 30s cache on stat counts.
+Stat card uses calendar **today** (`Carbon::now()`); FullCalendar title follows the **currently
+displayed** anchor date — numbers differ if the therapist navigates away from today. Toolbar
+status/patient filters affect calendar events only, not stat tiles. 30s cache on stat counts.
 Tests
 `tests/Feature/DashboardTest.php` — page access smoke test.
 Related Flows
@@ -388,19 +443,38 @@ Architecture
 Interfaces bound in `PatientServiceProvider`
 Key actions: `CreatePatientAction`, `DeactivatePatientAction`, `ReactivatePatientAction`,
 `ExportPatientRecordAction`, `AdminCreatePatientAction`
-`AdminPatientFilterData` — confirmed fields include `search`, `therapistSearch`, and
-`statusFilter` (a `statusFilter` field is present in the live filter data; this is a minor
-update from earlier session notes which described it as removed — not a problem, just a
-correction)
+`AdminPatientFilterData` — fields: `search`, `therapistSearch`, `caseStatusFilter`
+(`open`/`closed`), `accountStatusFilter` (`active`/`disabled`). Physio list uses the same
+split filters via `PhysioPatientListFilterData`. Both panels use deferred Apply/Clear
+(`DeduplicatesDeferredFilterApply`) — filters do not hit the repository until Apply.
+Name search — `INameSearchService` / `NameSearchService` with pg_trgm + `users.name_metaphone`
+(`2026_07_15_000001`); backfill via `theralink:backfill-name-metaphone`.
+Guardian lifecycle — `GuardianService`, `guardian_patients` pivot. Link at patient create;
+physio phone save may trigger `confirmGuardianHandoffSave()` when removing guardian fallback;
+admin `RemoveGuardianRelationshipAction` on `PatientDetail`; patient self-service
+`TransferGuardianPortalAccessAction` on portal `Profile` (distinct from claim-time activation).
 `App/Domains/Patients/Exceptions/PatientHasClinicalDataException`
 `App/Domains/Patients/Exports/AdminPatientsExport`
 `App/Console/Commands/BackfillFirstVisitDate`
 UI / Entry Points
-Therapist: Patients list (cursor-paginated), patient profile page (per-section
-Edit/Save/Cancel), Add Patient modal (4 states + direct-create), Schedule button (→
-Appointments)
-Admin: `/admin-dashboard/patients` (cursor-paginated via User pivot),
-`/admin-dashboard/patient-detail?patient={encryptedPatientId}` (no ownership check)
+Therapist: `PatientsList` (`/physio-dashboard/patients`) — cursor-paginated list with split
+case/account filters. Patient chart is a **multi-page hub** under `/physio-dashboard/patients/*`:
+| Page | Slug | Purpose |
+|---|---|---|
+| Profile hub | `patients/profile` | Identity, contact, guardian, portal activation |
+| Cases list | `patients/cases` | Case list + new case slide-over |
+| Case detail | `patients/case` | Case info, sessions, documents, timeline |
+| Session detail | `patients/session` | Session exercises, pain, notes |
+| Assessments | `patients/assessments` | Physical / lifestyle / psychological |
+| Medical history | `patients/medical-history` | PMH section |
+| Surgical history | `patients/surgical-history` | Surgical history section |
+| Rehabilitation | `patients/rehabilitation` | Previous rehab section |
+| Documents | `patients/documents` | Patient document uploads |
+Schedule button on profile → inline booking modal (`PatientProfile::saveBooking()`, §6); "Book
+now" CTA in stat strip when no upcoming appointment.
+Admin: `/admin-dashboard/patients` (cursor-paginated via User pivot, same split filters),
+`/admin-dashboard/patient-detail?patient={encryptedPatientId}` (identity edit, guardian remove,
+portal activation — no ownership check)
 Key Business Rules & Patterns
 File number generation — `generateFileNo()`: highest existing `P-XXXX` + 1 via
 `ORDER BY CAST(SUBSTRING(file_no FROM 3) AS INTEGER) DESC`, inside `DB::transaction()`.
@@ -418,11 +492,10 @@ Cursor pagination (therapist list) — `->with('user')` before `->join('users', 
 `select('patients.*')`, `orderBy('patients.id')`, `cursorPaginate(20)`.
 Admin list — User-pivot pattern — `User::whereHas('patients', fn($q) => $q->withoutGlobalScopes())`, one row per real person, `select('patients.*')` on joins, cursor
 pagination ordered by `users.id`, separate `countAllWithFilters()`.
-Admin pagination "Showing X–Y of Z" — resolved, working correctly. `Z` = the filtered
-count via `AdminPatientService::count()` whenever `search`, `therapistSearch`, or
-`statusFilter` is set; only when all three are blank does it fall back to the cached
-unfiltered `admin:patients:total_count` (60s TTL). Rendered via
-`<x-ui.pagination-footer :total="$totalCount" label="patients">`. No bug here.
+Admin pagination "Showing X–Y of Z" — `Z` = filtered count via `AdminPatientService::count()`
+whenever `search`, `therapistSearch`, `caseStatusFilter`, or `accountStatusFilter` is set;
+only when all four are blank does it fall back to cached unfiltered `admin:patients:total_count`
+(60s TTL).
 `is_active` vs `isEffectivelyActive` — `is_active` (DB boolean) is a manual override:
 `false` always wins. Otherwise, `isEffectivelyActive` = has at least one open `injury` owned by
 this patient row's therapist. The former `Patient::injuries()` scoping gap is resolved: shared
@@ -465,9 +538,12 @@ Implemented Features Checklist
 [x] Excel export, `first_visit_date` auto-populate + backfill
 [x] Export patient record PDF, modal centering, responsive sweep
 [x] Email edit rules (resolved table above)
+[x] Split case/account list filters (admin + physio) with deferred Apply
+[x] Enhanced name search (trigram + metaphone on `users`)
+[x] Guardian lifecycle — link, handoff, admin remove, patient portal transfer
+[x] Multi-page patient chart navigation (profile hub + section pages)
 Known Issues / Tech Debt
-`AdminPatientFilterData.statusFilter` exists in code (minor correction to earlier notes — not
-an issue)
+None currently flagged beyond Phase 2 identity-model items in §14.
 Tests
 Patient-related scoping coverage now includes
 `tests/Unit/Domains/Patients/PatientInjuriesTherapistScopingTest.php`, which verifies a shared
@@ -477,7 +553,7 @@ Related Flows
 Security & Access Control — phone, ownership checks
 Cases & Sessions — `first_visit_date`, therapist-scoped active status
 Storage & Documents — Documents folder, upload actions
-Appointments — patient picker, Schedule button
+Appointments — patient picker, profile inline booking (Schedule / Book now)
 ---
 5. Cases & Sessions
 Status: ✅ Complete functionally; former `Patient::injuries()` therapist-scoping issue is
@@ -549,10 +625,16 @@ DDD layers under `app/Domains/Injuries/` and `app/Domains/Sessions/`. `InjuryRep
 the preferred query surface for case lists, and `Patient::injuries()` is now safe for model
 relationships, eager loading, and active/inactive filters.
 UI / Entry Points
-Case detail page — two-column (60/40): sessions table + editable case info + documents;
-assessment panels (Physical/Lifestyle/Psychological).
-New case — right-side slide-over.
-Case timeline view — Alpine toggle alongside the sessions table.
+Patient chart navigation (see §4 for route map). Case work is split across dedicated pages
+instead of one monolithic profile tab:
+- **`PatientCases`** — case list, new-case slide-over, case status filters
+- **`PatientCaseDetail`** — two-column case view: sessions table + editable case info +
+documents; assessment summary; case timeline toggle
+- **`PatientSessionDetail`** — session exercises (`session_exercise`), pain pre/post, notes
+- **`PatientAssessments`** — Physical / Lifestyle / Psychological panels
+- **`PatientFiles`** — case/patient document uploads (→ §8)
+New case — right-side slide-over from Cases list.
+Case timeline view — Alpine toggle on case detail alongside the sessions table.
 Key Business Rules & Patterns
 UI never shows "Injury" — always "Case".
 Delete pattern — type `DELETE` (case-sensitive); Session delete verifies the full
@@ -566,6 +648,7 @@ Exports — `ExportCaseReportAction` via `streamDownload()` with ownership guard
 PDF, `DejaVu Sans`, logo via `public_path()`.
 Assessments stay at the case level.
 Implemented Features Checklist
+[x] Split patient chart pages (cases, case detail, session detail, assessments, documents)
 [x] Cases table + case detail page (two-column)
 [x] Session creation + detail
 [x] All three assessment panels
@@ -594,146 +677,238 @@ Exercises — `session_exercise`
 6. Appointments
 Status: ✅ Complete functionally; full-suite baseline green (1689/0).
 Roles: Therapist
-Domain path(s): `app/Domains/Appointments/`
+Domain path(s): `app/Domains/Appointments/`, `app/Filament/Physio/Pages/Appointments.php`,
+`app/Filament/Physio/Patients/Pages/PatientProfile.php` (inline booking)
 Purpose
-Full calendar-based scheduling — month/week/day views, booking, editing, status management, and
-PDF exports, built without an external JS calendar library.
+Full calendar-based scheduling — month/week/day views via **FullCalendar**, booking, editing,
+drag-and-drop / resize reschedule, status management, and PDF exports.
 Data Model
 `appointment_schedules`: `therapist_id`, `patient_id` (**nullable** — walk-in bookings),
 `guest_patient_name` (nullable, max 150 — used when `patient_id` is null), `injury_id`
 (nullable, `nullOnDelete()`), `date`, `time` (separate columns), `duration`, `type`, `status`
-(default `scheduled`), `notes` (not encrypted), `workout_session_id` (nullable), `close_job_id`.
+(default `scheduled`; stored values: `scheduled`/`completed`/`cancelled`/`missed`), `notes`
+(not encrypted), `workout_session_id` (nullable), `close_job_id`, `reminder_job_id` (nullable
+UUID token — correlation for the currently valid delayed reminder job, mirrors `close_job_id`),
+`reminder_sent_at` (nullable timestamp — sticky delivery marker),
+`location_type` (default `clinic`; enum `clinic` | `private` — Jul 2026).
 Migration `2026_06_16_000002_add_guest_patient_name_to_appointment_schedules_table.php` also
-relaxes `patient_id` to nullable with `nullOnDelete()` FK.
+relaxes `patient_id` to nullable with `nullOnDelete()` FK. Reminder columns added via
+`2026_07_22_000001_add_reminder_state_to_appointment_schedules_table.php`. Location type via
+`2026_07_27_000003_add_location_type_to_appointment_schedules_table.php`. Legacy `noshow`
+rows rewritten to `missed` via `2026_05_28_000001_rename_appointment_statuses`.
 Indexes: `idx_appt_therapist_date`, `idx_appt_therapist_status`, `idx_appt_date_time_status`,
 `idx_appt_patient_id`.
 No unique constraint on `(therapist_id, date, time)` — multi-patient-same-slot is intentional.
 Architecture
-Enums: `AppointmentStatus` (`Scheduled`/`Completed`/`Cancelled`/`NoShow`; `isTerminal()`
-always `false`; no color methods), `AppointmentType`
-(`Initial`/`FollowUp`/`ReAssessment`/`Discharge`).
+Enums: `AppointmentStatus` (`Scheduled`/`Completed`/`Cancelled`/`Missed`; `isTerminal()`
+always `false`; bidirectional transitions via `canTransitionTo()`), `AppointmentType`
+(`Initial`/`FollowUp`/`ReAssessment`/`Discharge`), `AppointmentLocationType` (`Clinic`/`Private`).
 DTOs: `CreateAppointmentData` (`guestPatientName` optional; `patientId` optional — at least one
-required at service layer), `UpdateAppointmentData` (no `patientId`).
-Repository: `getForMonth` (lightweight dot data), `getForRange`/`getForDate` (eager-load
-`patient.user`/`injury`, `select('appointment_schedules.*')`), `countForDate` (all statuses on
-date — used by stat card + dashboard; aligns with day-view header when calendar shows today and
-All Statuses filter), `create` (always forces `status=Scheduled`, `workout_session_id=null`).
-Service guards: patient-ownership 403 when `patient_id` set; walk-in requires non-blank
-`guestPatientName` (422 otherwise); injury-ownership 403 if `injury_id` provided; job
-cancel+redispatch on reschedule; job cancel + clear `close_job_id` on cancel/no-show.
-Exceptions: `InvalidStatusTransitionException`, `AppointmentNotEditableException` —
-`\RuntimeException` subclasses, caught for error toasts.
-Background Job — `CloseAppointmentAtEndTimeJob` (resolved)
-Per-appointment dispatch (not polling). `handle()`: find by id → exit silently if not found or
+required at service layer; `locationType` defaults to Clinic), `UpdateAppointmentData` (no
+`patientId` — immutable after create; `locationType` editable).
+Support: `AppointmentFieldGuard` (duration 1–480 min, guest name max 150, notes max 5000,
+create date not in past), `AppointmentScheduleStatusResolver` (after date/time/duration edit:
+preserve therapist-set `Cancelled`/`Missed`; auto-manage `Scheduled`/`Completed` from end-time
+clock — past → `Completed`, future → `Scheduled`).
+Repository: `getForMonth` (legacy dot data — tests/rollback only), `getForRange`/`getForDate`
+(eager-load `patient.user`/`injury`, `select('appointment_schedules.*')`), `countForDate` (all
+statuses on date — stat card + dashboard), `countForRange` / `countByStatusForWeek` (remaining /
+missed week tiles), `create` (always forces `status=Scheduled`, `workout_session_id=null`).
+Service (`AppointmentService`): patient-ownership 403 when `patient_id` set; walk-in requires
+non-blank `guestPatientName`; injury-ownership 403 if `injury_id` provided; **edit allowed on
+any status** (date/time/duration/type/notes — record correction); `patient_id` never in update
+payload; close-job cancel+redispatch on reschedule; close-job cancel + clear `close_job_id` on
+cancel/missed; `linkSession()` for completed rows only. Location changes audit
+`appointment.location_type.set` (create) / `appointment.location_type.changed` (update) via
+injected `IAuditLogService` — no other appointment field changes are audited today.
+Reminder lifecycle (`IAppointmentReminderService` / `AppointmentReminderService`, wired in
+`AppointmentService`): arm on create; invalidate on cancel/missed/complete/delete; reset +
+re-arm on date/time change; reconcile after restore-to-scheduled. Walk-ins (`patient_id` null)
+never armed. Linked appointments starting less than 24 hours away skip with audit
+`reminder.skipped_less_than_24h`. Already-sent rows (`reminder_sent_at` set) are not re-armed
+unless start changes (reschedule clears sent marker).
+Exceptions: `InvalidStatusTransitionException`, `InvalidAppointmentDataException` —
+`\RuntimeException` subclasses, caught for error toasts. `AppointmentNotEditableException` still
+exists but the service no longer throws it (dead catch in Livewire — terminal edit guard removed).
+Background Jobs (per-appointment dispatch, not polling)
+`CloseAppointmentAtEndTimeJob` — `handle()`: find by id → exit silently if not found or
 status ≠ `Scheduled` → direct model update to `Completed`, clear `close_job_id` (no logging).
 Retry/failure handling — resolved, not a gap. `$tries = 1` is set explicitly and
 intentionally (documented as "no retry by design"); no `$backoff`, no `failed()`. If the job
 fails (e.g. transient DB error), the appointment simply stays `Scheduled` for manual completion —
-this is the intended fallback behavior, not a bug. (Minor, non-urgent observation: there's no
-`failed()` hook to alert anyone if this happens — could be added later if silent failures
-become a practical problem, but this is not currently flagged as needed.)
+this is the intended fallback behavior, not a bug.
+`SendAppointmentReminderJob` — dispatched delayed to `startAt − 24h` when armed. `$tries = 3`,
+`backoff()` `[60, 300]` seconds. Thin job → `SendAppointmentReminderAction` →
+`AppointmentReminderService::send()`. Send-time guards: row exists, status `Scheduled`,
+`patient_id` set, `reminder_job_id` matches payload, `reminder_sent_at` null. Recipient resolved
+at send time via `IAppointmentReminderRecipientResolver` (direct patient phone first; else
+guardian linked to this exact `patients.id`). WhatsApp only via `IMessageChannel` +
+`services.twilio.whatsapp_appointment_reminder_template` (Twilio content template variables:
+recipient name, appointment time `g:i A`, therapist full name). Success → conditional
+`markSentIfCurrent()` + audit `reminder.sent`. No contact → clear token + audit
+`reminder.skipped_no_contact` (no retry). Provider failure on attempt 3 →
+`RecordAppointmentReminderFinalFailureAction` + audit `reminder.failed_final` + `$this->fail()`.
+Persistence via `IAppointmentReminderRepository` / `AppointmentReminderRepository` only.
 UI / Entry Points
-Three booking entry points: Calendar page, Patient profile (Schedule button), Month cell "+".
-Month/Week/Day views — CSS grid + Blade + Alpine; default Day view, today. Calendar cells,
-tooltips, detail modal, and Day/Week PDF exports resolve display name from `guest_patient_name`
-when present, else linked patient user name.
-Booking modal (`appointment-form-modal.blade.php`) — unified patient field: type-ahead search
-over existing patients **or** "Use as walk-in (no profile)"; patient locked on edit. Time
-entry via hour + minute + **AM/PM** toggle (composed to 24h `newTime` before save). Duration
-is a numeric input **1–480 minutes** (not a fixed dropdown). Pattern A `x-form-modal`.
-Detail modal — primary (Complete/Missed/Cancel) vs. secondary (Mark scheduled, Edit, Delete,
-Close, View Patient) actions; case-link/last-session rows absent-if-null; View Patient hidden
-for walk-ins (`patient_id` null).
-Day/Week PDF exports via shared `buildPdfHeader()`.
+**Calendar page** — `Appointments.php` → `/physio-dashboard/appointments`.
+**FullCalendar** (since 2026-07-05) — `@fullcalendar/core` + dayGrid/timeGrid/interaction via
+`resources/js/filament/appointments-calendar.js`; scoped CSS
+`public/css/filament/Physio/Pages/appointments-fullcalendar.css`. Calendar island is
+`wire:ignore`; Livewire feeds events through `getCalendarEvents(rangeStart, rangeEnd)` (Pattern
+D — status/patient filter changes dispatch `appointments-updated`). Month/week/day tabs default
+to **day view pinned to today** on first load. Legacy CSS-grid helpers in `Appointments.php`
+(`getMonthGrid`, `getDayAppointmentsWithColumns`, `getHourSlots`, etc.) are **inactive at runtime**
+— retained for rollback and test coverage only.
+**Three booking entry points:**
+1. Calendar page — `openSlideover()` / `openSlideoverForDate(date)` → slide-over form modal.
+2. Patient profile — **Schedule** header button or **Book now** stat CTA → inline
+`booking-appointment-form-modal.blade.php` (`PatientProfile::saveBooking()`); patient locked;
+native `type="time"` + duration **dropdown** (not AM/PM / free numeric).
+3. FullCalendar date click / month “+” affordance → same slide-over with date pre-filled.
+**Calendar interactions** — drag-and-drop (`rescheduleFromCalendar`) and resize
+(`resizeFromCalendar`) update date/time/duration through `RescheduleAppointmentAction`; **Scheduled
+rows only**; non-scheduled drags rejected client-side (`eventAllow`).
+**Booking modal** (`pages/partials/appointment-form-modal.blade.php`) — unified patient field:
+preload-on-focus picker (`openPatientPicker` → up to 150 owned patients, Alpine client-side
+filter) **or** typed walk-in (`useWalkInPatientName()`); patient locked on edit. Time via hour +
+minute + **AM/PM** toggle (composed to 24h `newTime`). Duration numeric **1–480 minutes**.
+**Clinic / Private** segmented toggle (`newLocationType` / `bookingLocationType`). Pattern A
+`x-form-modal`.
+**Detail modal** — primary (Complete / Missed / Cancel) vs. secondary (Mark scheduled, Edit,
+Delete, Close, View Patient). Location badge (`d-location-badge`) beside type/status pills.
+Mark scheduled (`rescheduleToActive`) only when end time is still
+in the future. Clinical context: last session + visit number (`getDetailContext()`). Display name
+from `guest_patient_name` when present, else linked patient user name; View Patient hidden for
+walk-ins. Delete uses Alpine confirm modal.
+**Toolbar** — status filter (`all`/`scheduled`/etc.) + **location filter** (All / Clinic /
+Private) + patient typeahead (`updatedToolbarPatientSearch`, min 2 chars, phone match). PDF
+exports (day/week/month) via export actions + shared `buildPdfHeader()`; exports ignore toolbar
+filters (full schedule for handoff). FullCalendar events carry `appt-loc-fc-event--{clinic|private}`
+class alongside status-based coloring.
 Key Business Rules & Patterns
-Status transitions fully bidirectional, no terminal statuses.
-Multi-patient same slot — greedy column-assignment algorithm in day view.
-Walk-in / guest patients — `patient_id = null`, `guest_patient_name` stored; no patient
-profile link; injury_id typically null on create.
-Phone search — resolved. Lives in `PatientRepository`, and since `phone` is plain text on
-`users` (§1), this is straightforward string normalization + `str_contains` matching — no
-decryption involved.
-Stat cards — `getTodayCount()` uses `countForDate()` (all statuses on calendar today,
-cached `therapist:{id}:appt_today_count`, 30s TTL + `invalidateCache()` on writes). Day-view
-header badge counts the **currently displayed** date and respects toolbar status/patient filters;
-numbers match when viewing today with All Statuses.
-`therapistId()` private; component reads via `IAppointmentRepository`, writes via
-`app(Action::class)`; `#[Locked]` on `$isEditing`/`$editingApptId`.
-"Complete & Log Session" and "Follow-up Reminder" features fully removed.
+Status transitions fully bidirectional — no terminal statuses; UI action `markNoShow` sets
+`Missed`.
+Multi-patient same slot — FullCalendar overlap layout (legacy greedy column algorithm kept in
+PHP for tests only).
+Walk-in / guest patients — `patient_id = null`, `guest_patient_name` stored; no profile link;
+`injury_id` null on walk-in create.
+Schedule edit side-effect — `AppointmentScheduleStatusResolver` may flip `Scheduled` ↔
+`Completed` when date/time/duration moves the end across “now”; `Cancelled`/`Missed` preserved.
+Phone search — toolbar + create picker via `PatientRepository`; plain text on `users.phone` (§1).
+Stat cards — today (all statuses, `countForDate`), remaining this week (scheduled only,
+today→Sat), missed this week (`Missed` status, Sun–Sat); cached 30s +
+`invalidateCache()` on writes. Stat tiles use calendar **today**; FullCalendar title follows the
+**displayed** anchor date; toolbar filters affect calendar events only.
+`therapistId()` private (`auth()->id()`); reads via `IAppointmentRepository`, writes via
+`app(Action::class)`; `#[Locked]` on `$isEditing`/`$editingApptId` (encrypted id token).
+"Complete & Log Session" and manual "Follow-up Reminder" UI fully removed.
+24h WhatsApp appointment reminder (Jul 2026) — mandatory, no toggle; walk-ins excluded; not
+in-app.
 Implemented Features Checklist
-[x] Enums, migration, model, DTOs, interfaces, repository, service, actions, provider, job
-[x] Three calendar views, dynamic time grid, default Day view
-[x] Stat cards, overdue visual, detail modal hierarchy
-[x] Day/Week PDF exports, case-link/View Patient, responsive sweep
-[x] Book-from-patient-profile
-[x] Guest / walk-in patient booking (`guest_patient_name`, nullable `patient_id`)
-[x] AM/PM time picker + flexible duration (1–480 min) on booking modal
+[x] Enums, migration, model, DTOs, interfaces, repository, service, actions, provider, jobs
+[x] FullCalendar month/week/day views (default day + today on mount)
+[x] Drag-and-drop + resize reschedule (scheduled only)
+[x] Stat cards (today / remaining week / missed week), overdue event styling, detail modal
+[x] Day/Week/Month PDF exports, case-link/View Patient, responsive sweep
+[x] Book-from-patient-profile (inline modal, patient locked)
+[x] Guest / walk-in booking on calendar page (`guest_patient_name`, nullable `patient_id`)
+[x] AM/PM time picker + flexible duration (1–480 min) on calendar booking modal
+[x] Schedule-change status resolver + edit-on-any-status record correction
 [x] `CloseAppointmentAtEndTimeJob` retry behavior confirmed intentional (not a gap)
+[x] WhatsApp 24h appointment reminder — `SendAppointmentReminderJob`, reminder state columns,
+recipient resolver, audit events (`reminder.armed`, `reminder.sent`, `reminder.skipped_*`,
+`reminder.failed_final`)
+[x] Appointment location type — Clinic/Private enum, booking toggles (calendar + profile),
+toolbar filter, calendar/detail badges, audit on location change only
 Known Issues / Tech Debt
-Stat card is pinned to calendar **today**; day badge follows the **displayed** calendar date.
-Toolbar filters affect the day badge only. Previously-flagged job retry "gap" is resolved as
-intentional design.
+Stat cards pinned to **today**; calendar navigation follows therapist-selected date. Toolbar
+filters scope FullCalendar events only, not stat tiles. `AppointmentNotEditableException` catch
+in `Appointments.php` is dead code (service allows terminal-row edits). Legacy CSS-grid helpers
+unused at runtime since FullCalendar migration.
 Tests
-Appointments suite green — 46 feature (`AppointmentsPageTest`) + unit coverage including walk-in
-create, AM/PM compose, duration bounds, guest name on calendar/PDF. Full-suite baseline: 1689
-passed, 0 failed (see Appendix B).
+Appointments suite green — **131** feature cases (`AppointmentsPageTest`, incl. FullCalendar
+feed, drag/resize, filters, walk-in, AM/PM, edit-on-completed) + **14** feature cases in
+`AppointmentReminderTest`; unit coverage in `AppointmentServiceTest`, `AppointmentRepositoryTest`,
+`AppointmentScheduleStatusResolverTest`, `CloseAppointmentAtEndTimeJobTest`, enums/DTOs;
+`PatientProfileBookingTest` for profile inline booking. Full-suite baseline: 1689 passed, 0
+failed (see Appendix B).
 Related Flows
-Patient Management — patient picker, phone search
-Cases & Sessions — `injury_id` link
+Patient Management — patient picker, phone search, profile inline booking, guardian phone for reminders
+Cases & Sessions — `injury_id` link, last-session context in detail modal
 Security & Access Control — phone (plain text, confirmed)
+Background Jobs & Automation (§13) — `SendAppointmentReminderJob`, `CloseAppointmentAtEndTimeJob`
+Patient Portal — Phase 1 (§15) — WhatsApp transport shared with activation/login-ready
 ---
 7. Exercises
-Status: ✅ Complete; AdminExercise historical test failures are confirmed resolved.
+Status: ✅ Complete — library CRUD, therapist-private exercises, R2 attachments, detail pages,
+and JSON library API wired.
 Roles: Admin (library), Therapist (private exercises + usage)
 Domain path(s): `app/Domains/Exercises/`
 Purpose
 Per PRD §3.3/§4.3: an admin-maintained exercise library (read-only to therapists) plus
-therapist-private "My Exercises," both usable when assigning exercises to a session.
+therapist-private "My Exercises," both usable when assigning exercises to a session. Attachments
+(images/PDFs) and optional demo video URLs are stored for library and detail views; patient
+portal reads signed attachment URLs on approved case detail (§15).
 Data Model
 `exercise` table (migration `2026_04_29_000022`) — confirmed `target_munscle` and
-`difficulety_klevel` typo columns (Appendix A).
-`exercises_image` — `image_url` string column. Not R2-backed; documents (§8) use R2
-separately, exercise images do not.
+`difficulety_klevel` typo columns (Appendix A). Optional `video_url` (Jul 2026).
+`exercise_documents` — R2-backed attachments (`file_path`, `file_name`, `file_type`,
+`file_size`, `file_hash`, `category` = `image`|`pdf`|`document`, `uploaded_by`). Max **5**
+files per exercise (`ExerciseDocumentService`). Migration `2026_07_21_000002`; legacy
+`exercises_image` migrated via `2026_07_21_000004`.
 `session_exercise` — `sets`, `reps`, `duration_seconds`, `weight`, `eequipment` (typo),
 `notes` (see §5).
 Architecture
-Models: `Exercise`, `ExerciseImage`
-Actions: `CreateExerciseAction`, `UpdateExerciseAction`, `DeleteExerciseAction`
-`ExerciseRepository` / `IExerciseRepository`
-DTOs, Events, `ExercisePolicy`, Presenters, Support enums — all bound in `AppServiceProvider`
+Models: `Exercise`, `ExerciseDocument` (`ExerciseImage` legacy — superseded by documents)
+Actions: `CreateExerciseAction`, `UpdateExerciseAction`, `DeleteExerciseAction`,
+`UploadExerciseDocumentAction`, `UploadExerciseDocumentFileAction`
+`ExerciseRepository` / `IExerciseRepository`, `ExerciseDocumentService` /
+`IExerciseDocumentService`
+DTOs, Events, `ExercisePolicy`, Presenters, Support enums — bound in `AppServiceProvider`
+JSON API (Pattern B1): `ExerciseLibraryJsonController` → `physio-api/exercises`,
+`admin-api/exercises`; session usage JSON for detail grids. Card libraries fetch via Alpine
+`fetch(jsonUrl?…)` with filter island `wire:ignore` — not Livewire remorph on filter change.
 UI / Entry Points
-Admin Exercise Library: `app/Filament/Admin/Pages/Exercises.php` → `/admin-dashboard/exercises`
-Therapist "My Exercises": private CRUD via `ExercisePolicy::isOwnedByTherapist()` +
-`listForPhysioTherapistOrderedByName()`, scoped to library defaults + `user_id = therapist`
+Admin Exercise Library: `Exercises.php` → `/admin-dashboard/exercises`; detail gallery
+`ExerciseDetails.php` → `/admin-dashboard/exercises/{id}`.
+Therapist "My Exercises": `Exercises.php` → `/physio-dashboard/exercises` (create modal supports
+attachments + video URL); detail `ExerciseDetails.php`. Private CRUD via
+`ExercisePolicy::isOwnedByTherapist()`, scoped to library defaults + `user_id = therapist`.
 Key Business Rules & Patterns
 Admin library exercises are shared defaults; therapist-created exercises are private
 (`user_id`-scoped) and not visible to other therapists.
 `ExercisePolicy` governs edit/delete authorization for therapist-owned exercises.
+Attachment uploads use shared storage stack (§8): `UploadGuard`, `DocumentUploadValidator`,
+`R2PathBuilder::exerciseDocumentPath()` / `exerciseLibraryDocumentPath()`, quota accounting.
 Implemented Features Checklist
 [x] Admin Exercise Library (CRUD, typo columns confirmed)
 [x] Therapist "My Exercises" (private, policy-scoped)
 [x] `session_exercise` linkage with sets/reps/duration_seconds/weight
-[x] `AdminExercisesPageTest`/`AdminExerciseDetailsPageTest` — 29/29 passing; the 2
-pre-existing Session 5 AdminExercise failures are no longer present
+[x] R2 exercise attachments (max 5) + optional `video_url`
+[x] Admin + Physio exercise detail pages with attachment gallery
+[x] JSON library API (Pattern B1) for card grids and session-usage tables
+[x] Patient portal read-only exercise attachment URLs on Case Detail (§15)
+[x] `AdminExercisesPageTest`/`AdminExerciseDetailsPageTest` — targeted suites green
 Known Issues / Tech Debt
 None currently identified for AdminExercise from the latest targeted run.
 Tests
-AdminExercise targeted status: `AdminExercisesPageTest` 12/12 passing,
-`AdminExerciseDetailsPageTest` 17/17 passing.
+AdminExercise targeted status: `AdminExercisesPageTest`, `AdminExerciseDetailsPageTest`,
+`CaseDetailExerciseAttachmentsTest` (patient portal reads).
 Related Flows
 Cases & Sessions — `session_exercise` pivot
-Admin — Therapists, Billing, Settings & Logs —
-admin exercise library management
+Storage & Documents — R2 paths + quota for exercise attachments
+Patient Portal — Phase 1 (§15) — case detail exercise media
+Admin — Therapists, Billing, Settings & Logs — admin exercise library management
 ---
 8. Storage & Documents
 Status: ✅ Complete
 Roles: Admin (overview), Therapist (settings widget, document uploads)
 Domain path(s): `app/Domains/Storage/` (Support: `UploadGuard`, `DocumentUploadValidator`,
 `R2PathBuilder`; Services: `StorageService`; Repositories, Interfaces, DTOs, Exceptions,
-Commands: `ReconcileStorageUsage`). Document models/actions live in the `Patients/` and
-`Injuries/` domains.
+Commands: `ReconcileStorageUsage`). Document models/actions live in the `Patients/`,
+`Injuries/`, and `Exercises/` domains.
 Purpose
-Cloudflare R2-backed file storage for patient/case documents, with per-therapist quota
+Cloudflare R2-backed file storage for patient/case/exercise documents, with per-therapist quota
 enforcement, deduplication, and admin/therapist visibility into usage.
 Data Model
 `patient_document`: `file_path` (renamed from `file_url`), `file_name`, `file_type`,
@@ -741,18 +916,22 @@ Data Model
 `injury_documents` — confirmed to match the same pattern: `id`, `injury_id`, `file_path`,
 `file_name`, `file_type`, `file_size`, `formatted_file_size`, `file_hash`, `category`,
 `uploaded_by`, timestamps.
+`exercise_documents` — same R2 metadata pattern; linked to `exercise.id` (§7).
 `SessionDocument` — confirmed unused (Phase 1).
 Architecture
-`UploadPatientDocumentFileAction` and `UploadInjuryDocumentFileAction` — parallel actions
-(not one unified action) sharing `DocumentUploadValidator`, `UploadGuard`, `R2PathBuilder`, and
-`IStorageService`.
+`UploadPatientDocumentFileAction`, `UploadInjuryDocumentFileAction`, and
+`UploadExerciseDocumentFileAction` — parallel actions sharing `DocumentUploadValidator`,
+`UploadGuard`, `R2PathBuilder`, and `IStorageService`.
 `UploadGuard` — quota enforcement before upload.
 SHA-256 dedup: `hash('sha256', $contents)` in the upload file actions.
 `R2PathBuilder` — path patterns:
 `patients/{therapistId}/{patientId}/{uuid}.ext`
 `cases/{therapistId}/{patientId}/{caseId}/{uuid}.ext`
+`exercises/{therapistId}/{exerciseId}/{uuid}.ext` (therapist-owned)
+`exercise-library/{exerciseId}/{uuid}.ext` (admin library)
 Signed download URLs: `PatientDocumentService::getSignedDownloadUrl()`, default
-`now()->addMinutes(5)`.
+`now()->addMinutes(5)`. Exercise attachments: `IExerciseDocumentService::temporaryUrlForPatient()`
+for portal reads.
 `ReconcileStorageUsage` — scheduled command, recalculates bytes and clears
 `therapist:{id}:storage_used_bytes` and `admin:storage:stats` when `$fixed > 0` (§2).
 UI / Entry Points
@@ -770,6 +949,30 @@ All four layers agree — this was previously flagged as a possible inconsistenc
 not one.
 `StorageService::resolveStatus()` computes 80%/95%/100% threshold status for UI display (warning/full
 badges) **and** fires in-app notifications on threshold crossing via `checkThresholds()`.
+**R2 object cleanup (`R2ObjectCleanupService`)** — shared service invoked by explicit document
+delete actions and therapist hard-delete. `deleteIfUnreferenced()` normalizes the stored path,
+checks **global** reference counts across all five metadata tables before deleting the R2 object:
+| Table | Path column |
+|---|---|
+| `patient_document` | `file_path` |
+| `injury_documents` | `file_path` |
+| `session_documents` | `file_url` |
+| `exercise_documents` | `file_path` |
+| `exercises_image` (legacy) | `image_url` |
+Callers pass `$pendingDeleteIds` (rows about to be removed) so the service excludes them from
+the reference check. A shared object is never deleted while **any** table still references it —
+including cross-table duplicates after the `exercises_image` → `exercise_documents` migration.
+Storage failures are **non-blocking**: LogBull `storage.r2_delete_failed` + `AuditLogService`
+audit; DB/metadata deletion proceeds. Legacy `exercises_image` rows are not deleted by therapist
+hard-delete (`exercise.user_id` `SET NULL` survivor); their deletion behavior is otherwise
+unchanged — no dedicated delete action, but reference checks protect shared paths when unified
+`exercise_documents` rows are removed.
+> **Recon note:** `docs/najdi/audits/r2-orphan-cleanup-recon.md` is a Phase 1 pre-fix snapshot;
+> it describes gaps that this service closes and does not reflect final implemented behavior.
+**Explicit delete callers:** `DeletePatientDocumentAction`, `DeleteInjuryDocumentAction`,
+`DeleteExerciseDocumentFileAction`, `SessionService::deleteSession()`, `DeleteCaseAction` (injury +
+session documents), and `TherapistService::cleanupTherapistDocumentObjects()` on therapist
+hard-delete (§12).
 Implemented Features Checklist
 [x] R2 config, `R2PathBuilder` path conventions
 [x] SHA-256 dedup
@@ -780,16 +983,12 @@ Implemented Features Checklist
 [x] Admin storage overview page + therapist settings widget
 [x] 25 MB limit consistent across all 4 layers — confirmed, no fix needed
 [x] `injury_documents` matches `patient_document` schema
-Known Issues / Tech Debt
-None open.
-Tests
-Not isolated in this pass; pending full-suite run.
+[x] Exercise document R2 paths + quota accounting (§7)
+[x] R2 orphan cleanup — `R2ObjectCleanupService` with global five-table reference checks
 Related Flows
 Patient Management — Documents folder, upload actions
 Cases & Sessions — `InjuryDocument`
-Security & Access Control — rate limiting
-Background Jobs & Automation — `ReconcileStorageUsage`,
-Storage Alert (not wired to notifications)
+Exercises (§7) — attachment uploads + patient portal signed URLs
 ---
 9. Analytics
 Status: ✅ Mostly Complete — Patient/Session/Case analytics implemented; Financial Analytics
@@ -805,7 +1004,7 @@ No new tables — `AnalyticsRepository` queries `AppointmentSchedule`, `Patient`
 `WorkoutSession`.
 Architecture
 `AnalyticsRepository` — e.g. `getStatCards()` counts completed appointments, patients, new
-patients, no-show rate; `getInactivePatients()` / `getInactivePatientsForExport()` — patients
+patients, missed-appointment rate; `getInactivePatients()` / `getInactivePatientsForExport()` — patients
 with open cases and no completed session in 30+ days (cached `therapist:{id}:inactive_patients`,
 300s TTL; busted by `AppointmentScheduleAnalyticsObserver` on appointment writes).
 `resolveDateRange()` — handles weekly (Mon–Sun), monthly (1st–last), yearly (Jan–Dec), and
@@ -867,14 +1066,24 @@ and `(therapist_id, type)`.
 Architecture
 DDD under `App/Domains/Finance/`: Actions (`CreateTransactionAction`, `UpdateTransactionAction`,
 `DeleteTransactionAction`, `CreateCustomCategoryAction`, `UpdateCustomCategoryAction`,
-`DeleteCustomCategoryAction`, `ExportIncomeStatementAction`), Services
+`DeleteCustomCategoryAction`, `ExportIncomeStatementAction`, `RecordSessionPaymentAction`),
+Services
 (`TransactionService`, `TransactionCategoryService`), Repositories, DTOs,
-`CategoryHasTransactionsException`, `FinanceServiceProvider`.
+`CategoryHasTransactionsException`, `RecordSessionPaymentData`, `FinanceServiceProvider`.
+`RecordSessionPaymentAction` — resolves system category **Session Fees** (`findSystemCategory`),
+builds description prefix `Session fee — {patient} — {sessionDate}`, creates income transaction
+via `CreateTransactionAction` (no separate audit — parity with Quick Entry).
 `IncomeStatement` Livewire page — thin presentation; all mutations go through Actions.
 Stat cards only — `TransactionRepository::cachedStatCardTotals()` (Redis, 60s TTL, version-key
 bust on create/update/delete). Charts and PDF use live queries (`getChartDataForPeriod()`,
 uncached `statCardTotals()`). Expense donut uses `TransactionService::rollupExpenseBreakdown()`
 — top 4 categories by spend plus an **Other** slice when more than four categories have data.
+**Session payment quick-entry (Jul 2026)** — `RecordsSessionPayment` concern on case/session
+detail pages: optional payment toggle on **Log Session** (Pattern B); **Add Payment** modal on
+session detail (Pattern A, hidden when case closed). Paid/Not paid badge uses
+`TransactionService::sumSessionPayments()` (description-prefix match with SQL `LIKE` escape).
+LBP→storage amount normalization lives in `CurrencyHelper::resolveStorageAmount()` (shared
+with Income Statement Quick Entry).
 Transaction table — period-scoped (same range as toolbar), cursor pagination (20/page, component
 `$cursor` state, not URL-tracked — same pattern as Patients list).
 UI / Entry Points
@@ -914,6 +1123,8 @@ Implemented Features Checklist
 [x] Transaction CRUD (Alpine draft edit modal)
 [x] Period-scoped transaction table with cursor pagination + responsive card layout
 [x] PDF export (`resources/views/exports/income-statement-report.blade.php`)
+[x] Session payment quick-entry — Log Session optional payment + session detail Add Payment modal
+[x] Session paid badge — `sumSessionPayments()` by description prefix
 [x] Currency setting on Physio Settings
 [x] Responsive layout — desktop / tablet / phone (toolbar, form grid, charts, table, modal)
 [x] Data cleanup migrations — orphaned mis-typed categories (Jun 16)
@@ -925,41 +1136,83 @@ if needed.
 Tests
 69 Finance tests — 29 feature (`IncomeStatementPageTest`) + 40 unit
 (`CustomCategoryManagementTest`, `TransactionServiceTest`, `TransactionCategoryServiceTest`,
-`TransactionListPaginationTest`) — all passing.
+`TransactionListPaginationTest`) — all passing. Session payment addendum:
+`SessionPaymentQuickEntryTest`, `SumSessionPaymentsTest` (12 cases).
 Related Flows
+Cases & Sessions (§5) — Log Session + session detail payment entry points
 Analytics (§9) — appointment-based financial analytics still separate
 Admin Billing (§12) — therapist subscription billing, not clinic ledger
 Settings (§14) — currency preference overlap
 ---
 11. Admin Dashboard
-Status: 🔶 Partial — therapist, patient, and storage metrics are wired; revenue,
-subscriptions, insights, and activity feed remain placeholders.
+Status: ✅ Mostly Complete — therapist, patient, storage, subscription, revenue, attention queue,
+and recent activity are wired; deep analytics live on the separate Analytics page (§11b).
 Roles: Admin
-Domain path(s): `app/Filament/Admin/Pages/Dashboard.php` → `/admin-dashboard/`
+Domain path(s): `app/Filament/Admin/Pages/Dashboard.php` → `/admin-dashboard/`,
+`app/Domains/AdminAnalytics/Services/AdminDashboardService.php`,
+`app/Domains/Subscriptions/Interface/Services/IAdminBillingService.php`
 Purpose
-System-wide admin overview, analogous to the Therapist Dashboard.
+System-wide admin overview: operational stats, billing snapshot, items needing attention, and
+recent audit activity.
 Architecture / UI / Entry Points
-`app/Filament/Admin/Pages/Dashboard.php`, route `/admin-dashboard/`. Wired via `getViewData()`:
-therapist totals (`admin:therapists:stats`), patient totals (`admin:patients:stats`), system
-storage (`admin:storage:stats` via `StorageService::getSystemStats()`). Revenue, subscription
-MRR, insights, and activity feed are still static placeholders.
+`Dashboard.php` → `/admin-dashboard/`. Wired via `getViewData()`:
+- Therapist totals (`admin:therapists:stats`) — total, active, expiring soon
+- Patient totals (`admin:patients:stats`) — total, active, disabled
+- System storage (`admin:storage:stats` via `StorageService::getSystemStats()`)
+- Subscription counts (`TherapistService::subscriptionDashboardStats()`) — active, expiring 7d
+- Monthly revenue (`IAdminBillingService::monthlyRevenueDashboardStats()`) — current vs prior month
+- Attention queue (`IAdminDashboardService::attentionStats()`, cached 60s) — expired subs,
+payment alerts, high storage, pending activations
+- Recent activity feed (`IAdminDashboardService::recentActivity()`) — latest audit rows
 Implemented Features Checklist
 [x] Page exists, route registered
 [x] Therapist stats (cached)
 [x] Patient stats (cached)
 [x] System storage overview (cached)
-[ ] Revenue / subscriptions / insights / activity feed — placeholders
+[x] Subscription stats (cached)
+[x] Monthly revenue comparison
+[x] Attention queue + recent audit activity
+[x] LogBull quick link (**Check logs**) when `LOGBULL_PROJECT_ID` set — external new tab (§12)
+[ ] Deep period analytics — see §11b (`/admin-dashboard/analytics`)
 Known Issues / Tech Debt
-Revenue aggregate cache (`admin:revenue:*`) not implemented — deferred. Physio patient
-create/unlink does not bust `admin:patients:stats` (60s TTL safety net).
+Physio patient create/unlink does not bust `admin:patients:stats` (60s TTL safety net).
 Related Flows
+§11b Admin Analytics — period charts and CSV export
 Therapist Dashboard — same pattern for stat cards + preview lists
 Infrastructure & DevOps — cache keys in §2
 Storage & Documents — `admin:storage:stats`, `ReconcileStorageUsage` invalidation
 ---
+11b. Admin Analytics
+Status: ✅ Complete for current scope — growth, subscription breakdown, revenue availability,
+therapist limits, storage overview, CSV export.
+Roles: Admin
+Domain path(s): `app/Domains/AdminAnalytics/`, `app/Filament/Admin/Pages/Analytics.php` →
+`/admin-dashboard/analytics`
+Purpose
+PRD admin analytics — system-wide metrics with period filtering (weekly/monthly/custom Apply),
+cached aggregates, and export.
+Architecture
+`AdminAnalyticsService` — cache prefix `admin:analytics`, TTL 120s. Metrics: therapist growth,
+patient growth, subscription breakdown, revenue availability (gated until minimum paid payments),
+therapist limit usage, storage overview.
+`ExportAdminAnalyticsAction` — CSV export from Analytics page.
+UI uses Pattern C date toolbar — custom range requires Apply when both dates set
+(`ValidatesCustomDateRangeApply`).
+Implemented Features Checklist
+[x] Analytics page + period filters
+[x] Cached metric bundles (120s)
+[x] Revenue availability gating
+[x] CSV export
+Tests
+`AnalyticsPageTest`, `AdminAnalyticsServiceTest` (within Appendix B totals).
+Related Flows
+Admin Dashboard (§11) — high-level stats vs deep dive
+Finance — Income Statement (§10) — therapist ledger; admin revenue here is subscription payments
+---
 12. Admin — Therapists, Billing, Settings & Logs
-Status: 🔶 Mostly Complete — Therapist management, subscription plans, quota limits, and Settings/Logs are functional;
-Billing page remains a placeholder; payment-management UI not built.
+Status: 🔶 Mostly Complete — Therapist management, subscription plans, quota limits, admin
+Billing (stats + payments table), Settings, and Logs nav are functional; some Settings fields
+remain schema-only.
 Roles: Admin
 Domain path(s): `app/Domains/Therapists/Models/TherapistProfile.php`,
 `app/Domains/Subscriptions/Models/{SubscriptionPlan,Subscription,Payment}.php`,
@@ -969,12 +1222,21 @@ Purpose
 The remaining PRD §3 admin areas: therapist account lifecycle, subscription/billing, global
 settings, and system/audit logs.
 Data Model
-`therapist_profiles` — license, type/discipline, `subscription_ends_at`, `max_patients`, `max_storage` (MB; replaces legacy `storage_quota_mb`), `storage_used_bytes`, `currency`, `lbp_rate`.
+`therapist_profiles` — license, type/discipline, `subscription_ends_at`, `max_patients`, `max_storage` (MB; replaces legacy `storage_quota_mb`), `storage_used_bytes`, `currency`, `lbp_rate`, `plan_expiry_popup_acknowledged_at`, `referral_gift_granted_at`, `referral_gift_popup_acknowledged_at` (Jul 2026 popup tracking).
 `quota_limits` — per-therapist supplemental limits (`therapist_id` → `users.id`, `number`, `type`, `note`); managed on Therapist Details via `TherapistQuotaLimitsTable`.
-`add_validity_days` — admin-granted subscription extension days (`therapist_id`, `days`, `notes`).
-`subscription_plans`/`subscriptions`/`payments` — plans include billing-period flags (`has_1_month` … `has_12_month`) and `max_patients`/`max_storage_mb`; `discount_subscription_plans` for promotional pricing. `Subscription` stores `duration`, `plan_json`, `discount_json`, `total_price` (status/end-date columns removed Jun 21). Active window lives on `therapist_profiles.subscription_ends_at`. `Payment` fillable unchanged — see DB Reference.
+`add_validity_days` — admin-granted subscription extension days (`therapist_id`, `days`, `notes`,
+`from_date`, `to_date` — Jul 2026 window columns). Sources: manual **Add days** (custom 1–1000),
+**Send gift** (fixed 1 month; notes prefixed `Referral gift: `), pre-expiry auto-grace (`Auto grace: …`),
+therapist cancel grace (7 days).
+`subscription_plans`/`subscriptions`/`payments` — plans include billing-period flags (`has_1_month` …
+`has_12_month`), optional `duration_days` (Jul 2026), and `max_patients`/`max_storage_mb`;
+`discount_subscription_plans` for promotional pricing. `Subscription` stores `duration`, `plan_json`,
+`discount_json`, `total_price`, and **`status`** (`SubscriptionStatus`: active/cancelled/expired,
+restored Jul 2026 via `2026_07_04_000001`) plus `cancelled_at`. Active window also on
+`therapist_profiles.subscription_ends_at`. `Payment` fillable unchanged — see DB Reference.
 `admin_settings` — singleton, `id=1`.
 `audit_logs` — append-only business audit trail (`system_errors` table dropped Jul 14, 2026).
+`notifications.metadata` — optional JSON context column (Jul 2026) for structured in-app alerts.
 Architecture / UI / Entry Points
 Therapist Management — ✅ exists.
 `app/Filament/Admin/Pages/Therapist/Therapists.php` → `/admin-dashboard/therapist/therapists`.
@@ -986,11 +1248,11 @@ action. Storage/patient caps derive from the assigned subscription plan (`max_st
 `TherapistAccountCreated` → activation template with `/activate/{token}`; password set →
 `SendLoginReadyMessageAction` → login-ready template with `/login`. Password changes after create:
 optional fields in the **Edit therapist** modal (`EditTherapist.blade.php`) — no WhatsApp.
-Subscriptions & Billing — 🔶 partial.
-`SubscriptionPlans` and `PlanDetails` are functional CRUD pages. The `Billing` page
-(`/admin-dashboard/billing`) is a static placeholder UI. `Subscription`/`Payment` models
-are used during therapist creation (assigning a plan) but there's no live payment-management
-admin UI.
+Subscriptions & Billing — ✅ functional (admin).
+`SubscriptionPlans` and `PlanDetails` are functional CRUD pages (`duration_days` supported).
+`Billing` page (`/admin-dashboard/billing`) — live global stats via `IAdminBillingService::statsGlobal()`
++ `AdminPaymentsTable` (paid/failed/outstanding counts, payment rows). Therapist self-service
+subscribe/cancel lives on Physio `Subscription` + `Billing` pages (§14).
 System Settings — ✅ exists.
 `SystemSettings` page exposes editable fields: `system_name`, `time_zone`,
 `session_timeout`, `maintenance_mode`, `primary_color`, `email_signature`,
@@ -1000,18 +1262,33 @@ System Settings — ✅ exists.
 Audit trail & observability — ✅ split.
 Business events: `AuditLogService` → `audit_logs` (append-only). Operational failures and
 uncaught exceptions: `Log::channel('logbull')` when `LOGBULL_PROJECT_ID` is set (see §2).
-Admin dashboard quick link opens LogBull UI (`http://localhost:4005`). No in-app Filament
-pages for `audit_logs` or system errors in the current tree.
+Admin **Logs** access — `app/Filament/Admin/Navigation/LogsAccess.php` registers a Filament
+sidebar `NavigationItem` (via `AdminPanelProvider`) and supplies the dashboard **Check logs**
+quick link. Both use native `<a href="…" target="_blank" rel="noopener noreferrer">` to the
+LogBull UI — no internal `/admin-dashboard/logs` launcher page. Browser URL: `LOGBULL_UI_URL`
+when set; else fallback `http://127.0.0.1:4005/` (local Compose port or Fly `fly proxy`). Visible
+when `LOGBULL_PROJECT_ID` is set. **System Activity** page (§12b) is the in-app read-only browser
+for `audit_logs`; Dashboard activity feed (§11) shows recent rows only.
 Key Business Rules & Patterns
 `AdminSetting` — `id=1` singleton, explicit assignment.
 `audit_logs` — append-only business audit trail via `AuditLogService`; ops observability in LogBull only.
+**Subscription lockout (Jul 2026)** — `TherapistSubscriptionGuard`: active while
+`subscription_ends_at` is future; **post-expiry 3-day grace** (`POST_EXPIRY_GRACE_DAYS`) keeps
+full panel access after expiry until grace ends; **hard lockout** after grace allows only
+Subscription + Settings + Logout (`RejectExpiredTherapistSubscription`). Login redirect still
+sends expired therapists to subscription page. One-time popups: referral gift first, then
+`PhysioExpiryNoticeModal` (grace countdown / AI add-on expiry). Distinct from pre-expiry
+`theralink:grant-subscription-expiry-grace` command (+3 days before end date).
 **Therapist delete (mistake-account only, Jul 2026)** — Admin list/detail →
 `Therapists::confirmDeleteTherapist()` → `DeleteTherapistAction` →
-`CheckTherapistDeletableAction` → `TherapistDeletionGuardRepository`, then
-`TherapistService::deleteTherapist()` **hard-deletes** the therapist `users` row via
-`forceDelete()` so PostgreSQL `cascadeOnDelete()` constraints fire. `SoftDeletes` on `User`
-remains for patient orphan cleanup and auth; therapist delete is the only admin path that
-force-deletes a user.
+`TherapistService::deleteTherapist()`. Inside one `DB::transaction()`, the service
+`lockForUpdate()`s the therapist's `users` row, runs `TherapistDeletionGuardRepository`
+blocker checks, writes `therapist.deleted` via `AuditLogService`, then **hard-deletes** the
+therapist `users` row via `forceDelete()` so PostgreSQL `cascadeOnDelete()` constraints fire.
+The row lock closes the prior TOCTOU gap between guard check and delete. Concurrent second
+delete attempts map `ModelNotFoundException` to a clean admin error toast (not an uncaught
+exception). `SoftDeletes` on `User` remains for patient orphan cleanup and auth; therapist
+delete is the only admin path that force-deletes a user.
 **Deletion guard** (stricter than active-patients-only; same repository mechanism) — blocks
 when **any** row exists for the therapist's `users.id` in:
 | Table / column | Admin message |
@@ -1027,40 +1304,167 @@ Blocked → danger toast `Cannot delete therapist` with reason from
 (`therapist_profiles`, `subscriptions` → `payments`, `quota_limits`, `add_validity_days`,
 `transaction_categories`, `device_fingerprints`, `account_activation_tokens`, `file_usage`,
 `notifications`, etc.). No clinical PHI tables are touched because the guard blocks any
-patients / injuries / appointments / transactions rows first. R2 object storage is not
-cleaned by FK cascade; this path does not upload clinical documents, so no R2 cleanup is
-expected (see `Storage & Documents` §8 for explicit delete actions that remove blobs).
-**Audit / cache:** `therapist.deleted` logged via `AuditLogService` before delete;
-`admin:therapists:stats` busted in `forgetStatsCache()`.
-**Tests:** `CheckTherapistDeletableActionTest`, `AdminTherapistDeleteGuardTest`.
+patients / injuries / appointments / transactions rows first.
+**R2 cleanup on hard-delete (Jul 2026)** — still inside the same transaction/lock, after the
+guard passes and `therapist.deleted` audit, and **before** `forceDelete()`: `cleanupTherapistDocumentObjects()`
+enumerates metadata rows in `patient_document`, `injury_documents`, `session_documents`, and
+`exercise_documents` linked to the therapist (via `user_id`, `uploaded_by`, or parent
+injury/session IDs), then calls `R2ObjectCleanupService::deleteIfUnreferenced()` for each
+unique path. Reference checks are global across all five metadata tables (including legacy
+`exercises_image`) so a shared object is never removed while any table still references it.
+Storage failures are non-blocking (LogBull + `storage.r2_delete_failed` audit); they do not
+prevent DB deletion. Legacy `exercises_image` deletion behavior is otherwise unchanged — those
+rows are not swept on therapist delete because parent exercises survive via `exercise.user_id`
+`SET NULL`, but shared-path protection applies when unified document rows are deleted elsewhere
+(see §8).
+**Audit / cache:** `therapist.deleted` logged via `AuditLogService` before delete (same
+transaction); `admin:therapists:stats` busted in `forgetStatsCache()` after commit.
+**Tests:** `CheckTherapistDeletableActionTest`, `AdminTherapistDeleteGuardTest`,
+`TherapistDeleteConcurrencyTest`, R2 cleanup unit tests on document delete actions.
+**Therapist create — credentials** — App-level duplicate checks (`TherapistFieldGuard`,
+Livewire validator) are case-insensitive for email; DB guarantee is the functional unique index
+`users_email_lower_unique` on `LOWER(email)` (`2026_07_22_000002_add_users_email_lower_unique_index`).
+**Therapist create — welcome activation WhatsApp** — After the creation transaction commits,
+`TherapistAccountCreated` dispatches when admin leaves password blank.
+`SendTherapistActivationMessageListener` implements `ShouldQueue` (default queue connection):
+token issue + WhatsApp send run outside the Admin request. On any failure, LogBull logs
+`therapist.activation_message_failed` and an admin in-app notification is written via
+`NotificationService` (`TherapistActivationMessageFailed`); creation success is determined solely
+by the DB transaction outcome. Resend remains on Therapist Details.
+**Therapist create — post-commit failure boundary (Jul 2026)** — Core transactional writes
+(user, profile, subscription, payment charge) commit inside `DB::transaction()` first. Post-commit
+steps run in a separate `try/catch`: `therapist.created` audit, plan-change audit, statistics
+cache invalidation, optional admin password hash + `portal_enabled_at` + login-ready WhatsApp
+(`SendLoginReadyMessageAction`), or blank-password activation dispatch (`TherapistAccountCreated`),
+and profile reload. Failures are reported via `UncaughtExceptionReporter` (LogBull +
+`LogRedactor`), audited as `therapist.creation_post_commit_failed` (includes `failed_step`), and
+surfaced to admins via in-app notification (`TherapistCreationPostCommitFailed` /
+`therapist_creation_post_commit_failed`). Admin UI still reports successful creation — the
+committed therapist row is unaffected by post-commit outcome.
 Implemented Features Checklist
 [x] Therapist account creation/management UI
 [x] Therapist hard-delete with tightened deletion guard (`TherapistDeletionGuardRepository`)
-[x] Welcome activation WhatsApp on therapist creation (`SendTherapistActivationMessageListener`)
-[x] Subscription plan CRUD (`SubscriptionPlans`, `PlanDetails`) with billing-period flags + discounts
+[x] Welcome activation WhatsApp on therapist creation — queued listener (`SendTherapistActivationMessageListener`, `ShouldQueue`)
+[x] Post-commit failure boundary on therapist create — audit + admin notification; create success = DB transaction only
+[x] R2 orphan cleanup on document delete + therapist hard-delete (`R2ObjectCleanupService`)
+[x] Subscription plan CRUD (`SubscriptionPlans`, `PlanDetails`) with billing-period flags, `duration_days`, discounts
 [x] Therapist quota limits UI (`TherapistQuotaLimitsTable` on Therapist Details)
 [x] Subscription assignment + `subscription_ends_at` on profile (`TherapistSubscriptionAssignmentService`)
-[ ] Billing page — currently static placeholder
+[x] Admin manual days + referral gift on Therapist Details (`AssignManualDaysToTherapistAction`, `GrantReferralGiftToTherapistAction`) — **Send gift** button in quick actions
+[x] Physio login popups — referral gift (celebration) then expiry/grace warning (`PhysioReferralGiftModal`, `PhysioExpiryNoticeModal`); 3-day post-expiry grace + hard lockout after
+[x] Admin Billing page — global stats + payments table (`BillingPageTest`)
+[x] `subscriptions.status` enum + cancel/expiry flows
 [x] System Settings UI (10 editable fields)
+[x] Logs sidebar + dashboard quick link (`Navigation/LogsAccess`) — external LogBull UI, native new-tab anchors
 [ ] `brand_logo_url` — schema-only, not in Settings UI
-[x] Business audit trail (`audit_logs`) + LogBull ops observability (admin dashboard quick link)
+[x] Business audit trail (`audit_logs`) + LogBull ops observability
 Known Issues / Tech Debt
-Welcome activation WhatsApp on therapist creation is implemented (PRD §3.8)
-`Billing` admin page is a placeholder — real payment management UI not built
+Welcome activation WhatsApp delivery failures surface asynchronously via admin in-app
+notification (not a synchronous create toast); resend from Therapist Details remains the
+recovery path (PRD §3.8). Post-commit failures (audit/cache/password/WhatsApp dispatch) likewise
+surface asynchronously; the therapist row is already committed.
 `brand_logo_url` schema-only
+`AdminSetting.payment_reminder` unused (orphaned config)
 Tests
-Not isolated in this pass.
+`BillingPageTest`, `LogsAccessTest`, therapist delete guard tests, therapist activation/concurrency
+tests (`TherapistActivationMessageTest`, `TherapistDeleteConcurrencyTest`,
+`UserEmailCaseInsensitiveUniqueTest`, `TherapistCreatePostCommitFailureTest`), R2 cleanup tests
+on document delete actions (`DeletePatientDocumentActionTest`, `DeleteInjuryDocumentActionTest`,
+`DeleteExerciseDocumentFileActionTest`, `DeleteSessionActionTest`), subscription plan tests (within Appendix B).
 Related Flows
 Analytics / Roadmap — Income Statement (§10) and
 Financial Analytics depend on Subscriptions/Payments being more fully wired
 Security & Access Control — audit trail + LogBull observability
 Patient Management — `therapist_id` scoping anchor created here
 ---
+12b. Admin — System Activity, Contact Submissions & Data Operations
+Status: ✅ Complete for current scope — read-only audit browser, contact enquiry inbox,
+scheduled/manual database backup, and therapist data export pipeline.
+Roles: Admin
+Domain path(s): `app/Domains/System_Loggings/`, `app/Domains/Contact/`,
+`app/Domains/Backups/`, `app/Domains/Exports/`,
+`app/Filament/Admin/Pages/{SystemActivity,ContactSubmissions}.php`
+Purpose
+Operational admin surfaces beyond §12 core settings: browse business audit history, triage public
+contact form submissions, run encrypted database backups, and export a therapist's full clinical
+record pack on request.
+System Activity (audit browser)
+`SystemActivity.php` → `/admin-dashboard/system-activity` (nav sort 33, System group).
+Read-only — no create/edit/delete on audit rows. Pattern C date toolbar (presets + custom Apply).
+Filters: free-text search, panel category, action, actor, entity type — dropdowns show grouped
+counts from `IAuditLogRepository::countByAction()` / `countByEntityType()`.
+Presentation via `ISystemActivityAdminService` + `ActivityDescriptionResolver` (human-readable
+sentences for known actions including `appointment.location_type.*`, backup/export events).
+**View details** opens bounded `<x-form-modal>` (Contact Submissions precedent) — previous/new
+JSON, raw action/entity, optional entity link to Patient Detail or Therapist Details when
+confidently resolvable. Row `#` column for scanability.
+LogBull vs audit split — this page is **`audit_logs` only**; technical/ops logs remain in
+LogBull external UI (§2/§12). Jul 29 audit coverage additions: subscription expiry scheduler
+mark, password-recovery phone/email initiation, OTP dispatch success.
+Contact Submissions
+Public `POST /contact` persists via `ContactSubmissionService::submit()` →
+`contact_submissions` table + `ContactFormReceived` mailable (mail failure is LogBull-only,
+non-blocking). Admin `ContactSubmissions.php` → `/admin-dashboard/contact-submissions` — Pattern A
+filters (search, enquiry type, date presets/custom Apply), **View details** modal, CSV export via
+`ExportContactSubmissionsAction` (respects active filters, `SpreadsheetFormulaGuard`). Audit:
+`admin.contact_submissions_exported`. Delete via `DeleteContactSubmissionAction` (no audit today).
+Database Backup
+Domain: `app/Domains/Backups/` — `DatabaseDumpService` (pg_dump | gzip | gpg AES256),
+`CreateScheduledDatabaseBackupAction`, `GenerateManualDatabaseBackupAction`.
+**Scheduled:** `theralink:backup-database` daily 01:00 → R2 `backup/scheduled/theralink-backup-YYYY-MM-DD.sql.gz.gpg`;
+audit `system.backup_completed` / `system.backup_failed`; failure → admin in-app
+`SystemNotificationType::BACKUP_FAILED`. Passphrase: `BACKUP_ENCRYPTION_PASSPHRASE`
+(`config/backup.php`). Retention: external R2 lifecycle (not app-managed).
+**Manual:** System Settings **Data export** card → confirm modal → streamed download
+`theralink-backup-manual-YYYY-MM-DD_His.sql.gz.gpg` (never uploaded to R2; temp file deleted
+after stream). Audit `system.backup_manual_downloaded`.
+Requires `postgresql-client-16` + `gpg` in app image (Dockerfile / Fly image).
+Therapist Data Export
+Trigger: Therapist Details **Export data** quick action → confirm modal →
+`RequestTherapistExportAction` → `therapist_export_requests` row + `GenerateTherapistExportJob`
+on dedicated `exports` queue (`afterCommit()`).
+Pipeline: `GenerateTherapistExportAction` chunks patients (50), writes per-patient folder in ZIP
+(`Clinical_Data/clinical_intake.pdf`, `patient_data.json`, case PDFs, original documents) plus
+shared `_data/*.csv`. Upload to R2 `therapist-exports/{therapistId}/{timestamp}_{uuid}.zip`;
+48h retention; `CleanTherapistExports` daily 04:00 expires Ready rows + deletes R2 object;
+`theralink:reconcile-stuck-therapist-exports` every 15 min recovers stuck Generating rows.
+Livewire progress on Therapist Details — unconditional `wire:poll.3s` refreshes status;
+pending/generating/ready/failed/expired UI with ETA from `export_started_at`. Download via panel
+authenticated route + 5-minute signed URL (`GenerateTherapistExportDownloadUrlAction`).
+Audits: `therapist.export_requested`, `therapist.export_generated`, `therapist.export_downloaded`,
+`therapist.export_expired`, `therapist.export_failed`. **No post-cancellation grace gate or
+patient-count fee band in code** — export available whenever admin triggers it.
+Implemented Features Checklist
+[x] System Activity page — filters, pagination, details modal, entity links
+[x] Contact submissions — DB persistence + admin inbox + CSV export + details modal
+[x] Scheduled encrypted DB backup to R2 + admin failure notification
+[x] Manual encrypted DB backup download from System Settings
+[x] Therapist data export — queued generation, R2 staging, live progress, signed download, cleanup jobs
+Known Issues / Tech Debt
+System Activity coverage gaps remain for many business mutations (appointment CRUD except
+location, finance transactions, etc.) — see audit recon Jul 29. Export polling on Therapist
+Details runs every 3s whenever the page is open (not gated to in-flight exports). Manual backup
+files are GPG-encrypted — operator needs passphrase to open.
+Tests
+`SystemActivityPageTest`, `ContactSubmissionsEnhancementsTest`, `ContactFormTest`,
+`DatabaseBackupTest`, therapist export feature tests (within Appendix B).
+Related Flows
+Security & Access Control (§1) — audit vs LogBull split
+Admin — Therapists, Billing, Settings & Logs (§12) — Therapist Details export/gift triggers
+Public Site & Contact (§16) — public form submission path
+Storage & Documents (§8) — R2 paths for backups and exports
+Background Jobs & Automation (§13) — backup + export cleanup schedules
+---
 13. Background Jobs & Automation
-Status: 🔶 Partial — core scheduled jobs and in-app system notifications are wired; email/SMS
-delivery for most PRD §6 alerts is not implemented.
+Status: 🔶 Partial — core scheduled/queued jobs and in-app system notifications are wired;
+WhatsApp appointment reminders implemented; email/SMS delivery for most other PRD §6 alerts is
+not implemented.
 Roles: N/A (system-level)
 Domain path(s): `app/Domains/Appointments/Jobs/CloseAppointmentAtEndTimeJob.php`,
+`app/Domains/Appointments/Jobs/SendAppointmentReminderJob.php`,
+`app/Domains/Appointments/Services/AppointmentReminderService.php`,
+`app/Domains/PatientPortal/Jobs/ResendDuePatientActivationLinksJob.php`,
+`app/Console/Commands/GrantSubscriptionExpiryGraceCommand.php`,
 `app/Domains/Storage/Commands/ReconcileStorageUsage.php`,
 `app/Console/Commands/CheckSubscriptionExpiryCommand.php`,
 `app/Domains/Notifications/` (in-app delivery),
@@ -1069,45 +1473,63 @@ Purpose
 One place to see every scheduled/queued automation in the system and its status.
 Automation Table
 Automation	Implemented	Scheduled	Notes
-Appointment Reminder (24h before)	❌	—	PRD §6, Phase 2 (requires patient accounts)
-No-show Detection	N/A by design	—	Manual only; `CloseAppointmentAtEndTimeJob` sets `Completed` at end time
+Appointment Reminder (24h before)	✅ WhatsApp	Per-appointment delayed dispatch	`SendAppointmentReminderJob` at `start − 24h`; walk-ins excluded; patient phone then guardian; mandatory (no setting); audit `reminder.*` — see §6
+Missed / no-show marking	N/A by design (manual)	—	Therapist sets `Missed` via detail modal; `CloseAppointmentAtEndTimeJob` auto-sets `Completed` at end time — not missed detection
 Subscription Expiry Warning (7d/1d/past-due)	✅ in-app	`theralink:check-subscription-expiry` daily 08:00	Respects `AdminSetting.expiry_reminders`; routes to therapist + admin via `NotificationService` — no email
 Storage Alert (80%/95%/100%)	✅ in-app	On upload + reconcile	`StorageService::checkThresholds()` → `StorageThresholdReached` events; 80% therapist-only, 95%/full therapist + admin
 Patient Inactivity Alert	❌	—	No evidence found
 Session Report Generation (weekly)	❌	—	No evidence found
 `CloseAppointmentAtEndTimeJob`	✅	Per-appointment dispatch	`$tries=1` intentional, no retry — by design (§6)
+`SendAppointmentReminderJob`	✅	Per-appointment delayed dispatch	`$tries=3`, backoff 60s/300s; final failure → audit + `failed_jobs` (§6)
 `ReconcileStorageUsage`	✅	`theralink:reconcile-storage` daily 02:00	Recalculates storage usage, clears cache; triggers threshold notifications
 `AutoDeclineStalePendingReportsAccessJob`	✅	Every 30 min (`routes/console.php`)	Flips `pending` reports-access rows older than 24 h to `declined` (§15)
+`ResendDuePatientActivationLinksJob`	✅	Hourly (`routes/console.php`)	Re-sends due unclaimed portal activation links (`ResendDuePatientActivationLinksAction`; rate-limit aware)
+`theralink:grant-subscription-expiry-grace`	✅	Daily 06:00	Pre-expiry extension (+3 days when expiry today/tomorrow) + in-app renewal notice (`SubscriptionExpiryGraceService`) — distinct from post-expiry 3-day lockout grace (§12)
+`theralink:backup-database`	✅	Daily 01:00	GPG-encrypted pg_dump → R2 `backup/scheduled/`; failure → admin notification + audit (§12b)
+`theralink:clean-therapist-exports`	✅	Daily 04:00	Expires Ready export rows past 48h, deletes R2 object, audit `therapist.export_expired` (§12b)
+`theralink:reconcile-stuck-therapist-exports`	✅	Every 15 min	Recovers stuck `Generating` export rows (§12b)
+`GenerateTherapistExportJob`	✅	On demand (`exports` queue)	Background therapist ZIP generation (§12b)
+`BroadcastNotificationsJob`	✅	On admin send (`$tries=1`, 120s timeout)	Admin broadcast to resolved audience; audit before dispatch (§14)
+`theralink:send-subscription-expiry-whatsapp`	✅	Hourly	WhatsApp when subscription ends within 24h; gated by plan `hasAutomation` feature
+`clean-livewire-tmp`	✅	Daily 03:00	Deletes `livewire-tmp` files older than 24 h (inline schedule closure)
 Key Business Rules & Patterns
-Per-job dispatch over polling — established pattern (`CloseAppointmentAtEndTimeJob`): one
-job per entity at the exact time needed. Future automations should follow this.
-`AdminSetting.payment_reminder` and `AdminSetting.expiry_reminders` (§12) exist as settings
-but currently have no job/notification implementation behind them — they're configuration for
-a feature that isn't built yet.
+Per-job dispatch over polling — established pattern (`CloseAppointmentAtEndTimeJob`,
+`SendAppointmentReminderJob`): one job per entity at the exact time needed.
+`AdminSetting.expiry_reminders` (§12) gates subscription expiry in-app alerts (wired).
+`AdminSetting.payment_reminder` is unused (orphaned config).
 Implemented Features Checklist
 [x] `CloseAppointmentAtEndTimeJob` (per-appointment, intentional no-retry)
+[x] `SendAppointmentReminderJob` (per-appointment WhatsApp reminder, 3 tries)
 [x] `ReconcileStorageUsage` (scheduled, recalculates usage + threshold notifications)
 [x] `CheckSubscriptionExpiryCommand` (daily, in-app expiry alerts)
 [x] `AutoDeclineStalePendingReportsAccessJob` (every 30 min, patient portal reports-access)
+[x] `ResendDuePatientActivationLinksJob` (hourly portal activation resend)
+[x] `theralink:grant-subscription-expiry-grace` (daily subscription grace)
+[x] `clean-livewire-tmp` (daily Livewire temp cleanup)
 [x] In-app notification inbox — Admin, Physio, Patient panels (`BaseNotificationsPage`)
 [x] Storage 80%/95%/100% in-app alerts (`StorageService::checkThresholds()`)
 [x] Subscription expiry 7d/1d/past-due in-app alerts
-[ ] Email/SMS delivery for system alerts
+[x] WhatsApp 24h appointment reminder (linked patients/guardians only)
+[x] Scheduled database backup + therapist export cleanup jobs (§12b)
+[x] Admin broadcast notifications (`BroadcastNotificationAction` + job)
+[x] Sidebar unread notification badge — `NotificationBadge` Livewire, 15s poll, guardian-aware counts (§14)
+[ ] Email/SMS delivery for system alerts (appointment reminder email/SMS not wired)
 [ ] Patient inactivity alert
 [ ] Weekly session report generation
 Known Issues / Tech Debt
-Email/SMS for system alerts not wired — in-app only (feature gap, not a bug).
+Email/SMS for system alerts not wired — in-app only for subscription/storage; appointment
+reminder is WhatsApp-only (not in-app, not email).
 `AdminSetting.payment_reminder` is unused (orphaned config).
-Queued exports — `ExportPatientRecordAction`/`ExportCaseReportAction` confirmed still
-synchronous (`streamDownload()`).
+On-demand case/patient PDF exports (`ExportPatientRecordAction`/`ExportCaseReportAction`) remain
+synchronous (`streamDownload()`). Therapist bulk export is async via §12b.
 Tests
-None specific beyond Appointments job tests (within Appendix B totals).
+`AppointmentReminderTest` (14 cases) + `CloseAppointmentAtEndTimeJobTest` + other Appointments
+job tests (within Appendix B totals).
 Related Flows
-Appointments, Storage & Documents — the two
-implemented jobs
-Patient Portal — Phase 1 (§15) — `AutoDeclineStalePendingReportsAccessJob`
-Admin — Therapists, Billing, Settings & Logs —
-the orphaned reminder settings
+Appointments (§6) — both appointment jobs
+Storage & Documents — reconcile job
+Patient Portal — Phase 1 (§15) — `AutoDeclineStalePendingReportsAccessJob`, shared WhatsApp channel
+Admin — Therapists, Billing, Settings & Logs — `expiry_reminders` toggle, orphaned `payment_reminder`
 Roadmap / Not Yet Started — overlapping unimplemented features
 ---
 14. Roadmap / Not Yet Started
@@ -1115,21 +1537,33 @@ Status: mixed — several items previously listed as "not started" turned out to
 implementations (pages exist but are placeholders, or backend exists but isn't UI-exposed).
 Roles: varies
 Checklist
-Templates (Clinical Forms) — PRD §4.4. 🔶 Partial. `Template`/`TemplateField`/
-`FormEntry`/`FormAnswer` models all exist. The admin `Templates` page does metadata-only
-CRUD (name, description, type, level, owner) — it does not manage `TemplateField` rows. A
-full field-based builder exists at the domain level
-(`TemplateService::createCustomTemplate()`, which accepts a fields array) for therapist custom
-templates — but whether this is exposed in a therapist-facing UI is unconfirmed (Appendix
-C #7).
+Templates (Clinical Forms) — PRD §4.4. 🔶 Partial. Admin `Templates` page is metadata-only
+CRUD (no `TemplateField` rows). Therapist **patient-scoped custom templates** with full field
+builder are live at `/physio-dashboard/patient-templates` (`PatientTemplates.php` →
+`CreateCustomTemplateAction`). Global Templates nav (`TemplatesList` + dummy catalog) remains a
+prototype — not the real builder.
 Income Statement — moved to §10 (✅ Complete). Do not track here.
-Therapist Billing (own subscription view) — PRD §4.10. ❌ Not started. The admin-side
-`Billing` page is also a placeholder (§12); nothing confirmed for the therapist's own
-subscription view.
-Notifications (in-app) — PRD §4.11/§3.8. ✅ Implemented (Jun 25). Shared
+Therapist Subscription & Billing — PRD §4.10. ✅ Implemented (Jul 2026). Physio
+`/physio-dashboard/subscription` (subscribe/cancel via demo gateway) and
+`/physio-dashboard/billing` ("Billing & Usage", payment history via `TherapistPaymentsTable`).
+Admin `/admin-dashboard/billing` — global stats + payments table (§12).
+Notifications (in-app) — PRD §4.11/§3.8. ✅ Implemented (Jun 25, expanded Jul 28–29). Shared
 `BaseNotificationsPage` at `/admin-dashboard/notifications`, `/physio-dashboard/notifications`,
-`/patient-dashboard/notifications`. System alerts (storage, subscription expiry, account status)
-delivered in-app via `NotificationService`. 12 tests in `NotificationsPageTest`. Email/SMS not wired.
+`/patient-dashboard/notifications`. System alerts (storage, subscription expiry, account status,
+referral gift granted, backup failed) delivered in-app via `NotificationService` / direct
+repository create.
+**Admin broadcast (Jul 28):** Admin Notifications page — audience radios (All Users / All Therapists /
+All Patients / Specific User multi-select), preview count matches send path, confirm modal for
+bulk audiences, `BroadcastNotificationAction` → `BroadcastNotificationsJob` (audit
+`admin.broadcast_notification_sent` before dispatch).
+**Sidebar unread badge (Jul 28):** shared `NotificationBadge` Livewire component — polls every
+15s, listens for `refresh-sidebar`, uses `INotificationService::unreadCount()` with
+`NotificationVisibleUserResolver` (patient guardians see ward notifications). Wired in LaralCN +
+Filament sidebars; static `getNavigationBadge()` disabled to avoid stale duplicate.
+Physio panel also mounts one-time login modals: celebratory referral gift (`PhysioReferralGiftModal`,
+shown first when pending), then expiry/grace warning (`PhysioExpiryNoticeModal` — 3-day post-expiry
+grace countdown, optional AI add-on expiry). Tests: `NotificationsPageTest`,
+`SidebarUnreadNotificationBadgeTest`, `AdminBroadcastNotificationTest`. Email/SMS not wired.
 Settings — PRD §4.12. 🔶 Partial. `app/Filament/Physio/Pages/Settings.php` covers Account
 (profile + password), Finance prefs (currency + `lbp_rate`), and storage widget (§8). Scheduling
 Preferences and Notification Preferences (PRD §4.12.4–4.12.5) not built.
@@ -1141,11 +1575,14 @@ on-demand case + session PDF reports, password change — no booking, no payment
 payment, messaging, and complete Option B isolation remain deferred. `guardian_patients` and
 Phase 1 portal UI are implemented — see §15 and `TheraLink-Patient-Account-and-Portal-Architecture.md`.
 Implemented Features Checklist
-[🔶] Templates — metadata CRUD only (admin); field builder exists in domain, UI exposure unknown
-[ ] Therapist Billing view (placeholder page exists)
-[x] Notifications — in-app inbox + system alerts (see §13)
+[🔶] Templates — admin metadata CRUD; patient-scoped field builder ✅; global Templates nav dummy
+[x] Therapist Subscription + Billing & Usage pages (physio)
+[x] Admin Billing page (stats + payments table)
+[x] Notifications — in-app inbox + system alerts + admin broadcast + sidebar badge (see §13)
 [🔶] Settings — account + currency/lbp_rate + storage; scheduling/notification prefs not built
 [x] Patient Portal — Phase 1 limited account + on-demand PDF reports (see §15)
+[x] WhatsApp 24h appointment reminder — Phase 1 scope (§6, §13); email/SMS/in-app patient
+reminder not wired
 [ ] Patient Portal — Phase 2 full account (not started, as expected)
 Related Flows
 Therapist Dashboard — Notifications link
@@ -1200,6 +1637,7 @@ user resolution, `activateAccountWithPassword()` (business logic home as of Jun 
 - `ActivateAccountAction` — thin orchestrator (password validation → service)
 - `PatientPortalAccountCreated` event → `SendActivationMessageListener`
 - `AutoDeclineStalePendingReportsAccessJob` — scheduled every 30 min in `routes/console.php`
+- `ResendDuePatientActivationLinksJob` — scheduled hourly; re-sends due unclaimed activation links
 WhatsApp / activation (`app/Domains/Automation/` + portal):
 - `AccountActivationService::issueActivationUrl()` — 48 h token on activation **target user**
 - `NotificationDispatcher::sendActivationMessage()` (patient phone → guardian fallback),
@@ -1213,6 +1651,12 @@ Creation + manual resend paths call `PatientPortalService::sendActivationLink()`
 - `ManagesPatientPortalActivation::sendActivationLink()` — admin + physio B2 section
 - `ManagesPatientPortalActivation::resendActivationLinkFromMenu()` — physio 3-dot menu only
 Guardian model: `GuardianService`, `GuardianPatient` pivot (`guardian_patients` table).
+**Portal access transfer:** when a patient who previously relied on a guardian phone adds their
+own phone on portal `Profile`, `TransferGuardianPortalAccessAction` moves portal credentials to
+the patient user (distinct from claim-time activation or physio handoff on profile save — §4).
+**Case detail exercise media:** when reports-access is approved, `CaseDetail` shows session
+exercise attachments via `IExerciseDocumentService::temporaryUrlForPatient()` and optional
+`video_url` on the exercise row (`CaseDetailExerciseAttachmentsTest`).
 Login: shared `/login` via `FortifyServiceProvider` + `LoginResponse` (phone or email).
 First login flips `account_claimed_at` and `not_applicable → pending` for non-first relationships.
 UI / Entry Points
@@ -1300,6 +1744,9 @@ Implemented Features Checklist
 [x] Report security pass — encrypted-field render, audit payload, ownership on view routes (Jun 22)
 [x] Password recovery hardening — enumeration-safe responses, submit rate limit, session revocation (Jul 1)
 [x] Turnstile bot protection on login, forgot-password, and activate forms (Jul 11)
+[x] Guardian portal access transfer when patient adds own phone (`TransferGuardianPortalAccessAction`)
+[x] Case detail exercise attachments + video URL when reports-access approved (Jul 2026)
+[x] Hourly activation link resend job for unclaimed accounts (`ResendDuePatientActivationLinksJob`)
 [ ] Guardian-only password recovery if WhatsApp lost
 Known Issues / Tech Debt
 `Profile` password-change logic in Filament page (not a dedicated Action) — minor DDD drift.
@@ -1308,7 +1755,7 @@ Tests
 `PatientPortalSecurityPassTest`, `PatientActivationRateLimitTest`, `PatientActivationResendTest`,
 `PatientActivationLinkTest`, `PatientActivationConfirmTest`, `ActivationScaffoldingTest`,
 `PatientDashboardTest`, `PatientCaseReportDownloadTest`, `PatientReportViewTest`,
-`PatientSessionReportDownloadTest`, `AutoDeclineReportsAccessTest`, `PhoneLoginTest`, `PatientCreationActivationMessageTest`, `TurnstileLoginTest`.
+`PatientSessionReportDownloadTest`, `AutoDeclineReportsAccessTest`, `PhoneLoginTest`, `PatientCreationActivationMessageTest`, `TurnstileLoginTest`, `CaseDetailExerciseAttachmentsTest`, `PhaseEGuardianLifecycleTest`.
 Full-suite baseline (Jun 22): **1331 passed** (superseded). Current baseline (Jul 11): **1689 passed, 0 failed** (9941 assertions).
 Related Flows
 Patient Management (§4) — creation paths, guardian linking, case close → report flag
@@ -1318,6 +1765,47 @@ Admin — Therapists, Billing, Settings & Logs (§12) — `PatientDetail` portal
 Roadmap (§14) — Phase 2 full portal deferred
 Detailed reference: `TheraLink-Patient-Account-and-Portal-Architecture.md` (Part II §19.1 report generation, §20 file flows, Part III security audit).
 > **Follow-up:** `TheraLink-DB-Reference.md` documents `injuries.report_generated_at` (Jun 22).
+---
+16. Public Site & Contact
+Status: ✅ Complete for current scope — marketing homepage, static about/policies pages, contact
+form with persistence + admin inbox, and bot/rate protections.
+Roles: Guest (unauthenticated); Admin (contact inbox)
+Domain path(s): `app/Http/Controllers/PublicSite/`, `app/Domains/Contact/`,
+`app/Filament/Public/Pages/Home.php`, `app/Filament/Admin/Pages/ContactSubmissions.php`,
+`resources/views/public/`
+Purpose
+Pre-login marketing surface: plan preview homepage, static content pages, and a contact enquiry
+form that persists submissions and emails operators.
+Architecture
+Routes (`routes/web.php`, public middleware group):
+| Route | Handler | Notes |
+|---|---|---|
+| `/` | `HomeController` | Plan preview via `SubscriptionPlanPreviewService` |
+| `/about` | Blade `public.about` | Static |
+| `/policies` | Blade `public.policies` | Static |
+| `/contact` GET | `ContactController::show` | Form with protection token |
+| `/contact` POST | `ContactController::store` | `ProtectContactForm` + `throttle:contact` |
+Contact submission — `SubmitContactFormAction` → `ContactSubmissionService::submit()` →
+`IContactSubmissionRepository::create()` (persists `contact_submissions`) + `ContactFormReceived`
+mailable to `config('contact.to_email')`. Mail delivery failure is LogBull-only
+(`contact.mail_delivery_failed`) — row remains stored. Fields include `enquiry_type`
+(`ContactEnquiryType` enum), `submitted_at`, IP, user agent.
+Admin inbox — `ContactSubmissions.php` → `/admin-dashboard/contact-submissions` (§12b): search,
+enquiry-type filter, date presets/custom Apply, View details modal, filtered CSV export.
+Security — `ProtectContactForm` middleware: honeypot field (`website`), minimum form age,
+session-bound token (`ContactFormProtection`). Public auth forms also use Cloudflare Turnstile (§1).
+Implemented Features Checklist
+[x] Homepage with subscription plan preview
+[x] About + policies static pages
+[x] Contact form — validation, honeypot, rate limit, email delivery
+[x] Persist contact submissions to DB + admin inbox (filters, details modal, CSV export)
+Tests
+`HomepageTest`, `ContactFormTest`, `ContactSubmissionsEnhancementsTest` (within Appendix B totals).
+Related Flows
+Security & Access Control (§1) — Turnstile on auth; contact honeypot/rate limit here
+Admin — System Activity, Contact Submissions & Data Operations (§12b) — admin inbox + export
+Admin — Therapists, Billing, Settings & Logs (§12) — subscription plans shown on homepage
+Patient Portal — Phase 1 (§15) — `/activate/{token}` linked from WhatsApp, not homepage
 ---
 Appendix A — Known DB Column Typos & Stale Index Names
 > ⚠️ These typos exist in the live schema. **Do NOT correct via migration.** Use these exact
@@ -1359,27 +1847,39 @@ Jul 1 follow-up	Flow 1 password-recovery audit — anti-enumeration on forgot-pa
 Jul 11 follow-up	Cloudflare Turnstile bot protection — `VerifyTurnstile` middleware on `POST /login` (before lockout throttle); `VerifyTurnstileTokenAction` on `POST /forgot-password` and `POST /activate/{token}`; Blade components `turnstile-scripts` / `turnstile-widget`; config `services.turnstile`. Full suite: **1689 passed, 0 failed** (9941 assertions). See §1 / §15 and Architecture doc Part II §15 / Part III §25.
 Jul 14 follow-up	Observability split — `system_errors` table + `SystemError` model + admin Errors page removed (`2026_07_14_000001_drop_system_errors_table`); `UncaughtExceptionReporter` → LogBull `exception.uncaught`; six production failure sites + CSP/slow-query/failed-job on `logbull` channel only; business audit via `audit_logs` / `AuditLogService` (no `Log::info` in `app/`). New audit events: `therapist.deleted`, `patient.document_uploaded`, `injury.document_uploaded`, `exercise.created`/`updated`/`deleted`, `injury.opened`/`closed`, `user.password_reset_completed`; `patient.portal_activated` canonical at first login (`LoginResponse`). See §1 / §2 / §12.
 Jul 19 follow-up	Therapist hard-delete — `TherapistService::deleteTherapist()` uses `User::forceDelete()` (DB cascades). `TherapistDeletionGuardRepository` blocks when any `patients` row (incl. soft-deleted), `injuries`, `appointment_schedules`, or `transactions` exists for the therapist; only zero-footprint mistake accounts may delete. Tests: `CheckTherapistDeletableActionTest`, `AdminTherapistDeleteGuardTest`. See §12.
+Jul 22 follow-up (therapist add/delete — closed)	Full therapist add/delete batch: (1) delete TOCTOU fix — guard + audit + `forceDelete()` in one transaction with `users` row `lockForUpdate()`; (2) async welcome activation WhatsApp — `SendTherapistActivationMessageListener` `ShouldQueue`, failures → LogBull + admin in-app notification; (3) case-insensitive email — `users_email_lower_unique` on `LOWER(email)`; (4) post-commit failure boundary — post-commit audit/cache/password/WhatsApp steps in separate `try/catch`, `therapist.creation_post_commit_failed` audit + admin notification, create success = DB transaction only; (5) R2 orphan cleanup — `R2ObjectCleanupService` with global five-table reference checks (incl. legacy `exercises_image`), wired into document delete actions + therapist hard-delete inside existing transaction/lock. Tests: `TherapistDeleteConcurrencyTest`, `TherapistActivationMessageTest`, `UserEmailCaseInsensitiveUniqueTest`, `TherapistCreatePostCommitFailureTest`, R2 cleanup tests on document delete actions. Full suite: **2185 passed, 27 failed (pre-existing), 3 skipped** (12798 assertions). Pre-existing failures unchanged — see `docs/najdi/audits/known-issue-pre-existing-full-suite-failures-2026-07-22.md`. Recon snapshots (pre-fix): `docs/najdi/audits/r2-orphan-cleanup-recon.md`, `docs/najdi/audits/therapist-create-postcommit-recon.md`. See §8 / §12.
+Jul 22 follow-up	Appointments flow doc refresh — FullCalendar (§6), drag/resize, `Missed` status, profile inline booking, 131-case `AppointmentsPageTest`. Prior same-day pass: WhatsApp appointment reminders (§6/§13); admin dashboard revenue/attention; admin Billing + Analytics (§11/§11b); exercise R2 attachments + `video_url` (§7/§8); split physio patient chart pages (§4/§5); guardian lifecycle + portal transfer; public site + contact form (§16); subscription `status`/`duration_days`; scheduled jobs (grace, activation resend, livewire tmp cleanup); admin LogBull access — `Navigation/LogsAccess` native external links (sidebar + dashboard). Tests: `LogsAccessTest`. Re-run full suite for updated baseline.
+Jul 23 follow-up	**Referral gift (admin manual):** Therapist Details **Send gift** grants 1 month (30 days) via `GrantReferralGiftToTherapistAction` → `assignManualDays()` with notes prefix `Referral gift: `; in-app `referral_gift_granted` to therapist; one-time celebratory physio login popup (`PhysioReferralGiftModal`, before pending expiry popup). Profile cols `referral_gift_granted_at`, `referral_gift_popup_acknowledged_at`. Tests: `ReferralGiftFlowTest`.
+Jul 28–29 follow-up	**Notifications:** admin broadcast (`BroadcastNotificationAction`, `BroadcastNotificationsJob`); sidebar unread badge (`NotificationBadge`, guardian-aware, 15s poll). **System Activity** admin page — read-only `audit_logs` browser with filters + details modal. **LogBull tap fix** — `TapLogBullChannel` + `LogBullRedactionProcessor`; new audits for password-recovery initiation/OTP and subscription expiry mark. **Session payment quick-entry** — Log Session + Add Payment modal (§10). **Therapist data export** — queued ZIP, R2 staging, live progress (§12b). **Database backup** — scheduled R2 + manual Settings download (§12b). **Appointment location type** Clinic/Private (§6). **Post-expiry grace popups** — 3-day window, `PhysioExpiryNoticeModal` defers behind gift popup; hard lockout after grace (Subscription + Settings only). **Contact submissions** — DB persistence + admin inbox/export (§16). Tests: scoped feature suites for each area; full-suite baseline not re-run in this doc pass.
 > Current command used: `docker compose exec -T app php artisan test --env=testing`.
 > AdminExercise targeted status is clean: `AdminExercisesPageTest` 12/12 passing and
 > `AdminExerciseDetailsPageTest` 17/17 passing.
 ---
 Appendix C — Remaining Open Items
-Down from 8 to 2 after Jun 29 follow-up.
-⚪ Confirm Templates field-builder UI exposure (§14). `TemplateService::createCustomTemplate()`
-supports field-based templates at the domain level — is this reachable from any
-therapist-facing UI, or only the admin metadata-only page?
+Down from 8 to 1 after Jul 22 follow-up.
 ⚪ `DecryptsRouteIds` trait usage (§1). Low priority — confirm whether it's actually used
 anywhere or is dead code.
 Resolved and removed from this checklist:
+Templates field-builder UI exposure — ✅ patient-scoped `PatientTemplates` page with full field builder; global Templates nav remains dummy prototype (§14).
 Therapist Settings page scope — Account + currency/`lbp_rate` + storage confirmed (§4.12); scheduling/notification prefs remain open in §14.
-Notifications page functional status — ✅ in-app inbox + system alerts confirmed (`NotificationsPageTest` 12/12).
+Notifications page functional status — ✅ in-app inbox + system alerts + broadcast + sidebar badge confirmed (`NotificationsPageTest`, `SidebarUnreadNotificationBadgeTest`, `AdminBroadcastNotificationTest`).
+System Activity page — ✅ read-only audit browser (§12b); LogBull remains ops-only.
+Contact submissions persistence — ✅ wired (`ContactSubmissionService::submit()` persists + admin inbox §12b).
+Therapist data export — ✅ queued pipeline (§12b); no post-cancellation grace gate in code.
+Database backup — ✅ scheduled + manual paths (§12b).
+Appointment location type — ✅ Clinic/Private (§6).
+Session payment quick-entry — ✅ on case/session detail (§10).
+LogBull channel tap — ✅ fixed Jul 29 (`TapLogBullChannel` signature + redaction processor).
 `Patient::injuries()` therapist-scoping gap — fixed with therapist-scoped relationship and
 regression test coverage.
 CI `.env.testing` `DB_HOST` mismatch — `.env.testing` now uses `127.0.0.1`; Docker-local
 override in `tests/Pest.php` intentionally keeps `postgres`.
-Full-suite baseline — current baseline is **1689 passed, 0 failed** (Jul 11, 2026).
-AppointmentsPageTest drift — resolved (removed stale `$newCaseId` / case-picker tests; modal
-assertions updated).
+Full-suite baseline — current baseline is **2185 passed, 27 failed (pre-existing), 3 skipped**
+(Jul 22, 2026; see `docs/najdi/audits/known-issue-pre-existing-full-suite-failures-2026-07-22.md`).
+R2 orphan cleanup gap — closed via `R2ObjectCleanupService` (§8 / §12); pre-fix recon at
+`docs/najdi/audits/r2-orphan-cleanup-recon.md` (snapshot only, not current behavior).
+AppointmentsPageTest drift — resolved (FullCalendar feed + drag/resize tests added; stale case-picker
+tests removed; modal assertions updated).
 Physio/Admin dashboard wiring — therapist/patient/storage stat cards wired; Physio schedule
 preview (5 rows + View all) live via `getForDate`.
 `countForDate` — counts all statuses (stat card aligned with day header when viewing today +

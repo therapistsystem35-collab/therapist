@@ -114,6 +114,19 @@
     border-color: #FECACA;
 }
 
+/* Notifications page — hide duplicate Filament header; fi-page-content owns inset */
+.fi-panel-patient .fi-page:has(.notif-page) .fi-page-header-main-ctn > header.fi-header {
+    display: none !important;
+}
+
+.fi-panel-patient .notif-page {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+    box-sizing: border-box;
+    padding: 0 !important;
+}
+
 /* ── Shared page layout ──────────────────────────────────────── */
 .pt-page {
     display: flex;

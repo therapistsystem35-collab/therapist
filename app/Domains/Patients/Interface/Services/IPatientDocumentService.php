@@ -13,6 +13,8 @@ interface IPatientDocumentService
 {
     public function listForPatient(int $patientUserId): Collection;
 
+    public function listForPatientAndTherapist(int $patientUserId, int $therapistUserId): Collection;
+
     public function findById(int $id): ?PatientDocument;
 
     public function upload(UploadPatientDocumentData $data): PatientDocument;

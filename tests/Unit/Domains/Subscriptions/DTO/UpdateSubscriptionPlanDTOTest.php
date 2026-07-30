@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 
 function updatePlanPayload(array $overrides = []): array
 {
@@ -58,5 +59,23 @@ it('produces a persistable flat array', function () {
         'has_3_month' => true,
         'has_6_month' => true,
         'has_12_month' => false,
+        'duration_days' => null,
     ]);
+});
+
+it('omits features from toArray when not provided so updates do not wipe catalog flags', function () {
+    $dto = UpdateSubscriptionPlanDTO::fromArray(updatePlanPayload());
+
+    expect($dto->features)->toBeNull()
+        ->and($dto->featuresProvided)->toBeFalse()
+        ->and($dto->toArray())->not->toHaveKey('features');
+});
+
+it('includes features in toArray when explicitly provided', function () {
+    $features = SubscriptionPlanFeatureCatalog::basicFeatures();
+    $dto = UpdateSubscriptionPlanDTO::fromArray(updatePlanPayload(['features' => $features]));
+
+    expect($dto->features)->toEqual($features)
+        ->and($dto->featuresProvided)->toBeTrue()
+        ->and($dto->toArray()['features'])->toEqual($features);
 });

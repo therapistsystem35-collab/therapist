@@ -13,11 +13,21 @@
             return '';
         }
 
-        if (window.TheraLinkLebanonPhoneInput) {
-            return window.TheraLinkLebanonPhoneInput.getE164(input);
+        if (typeof window.theralinkReadPhoneE164 === 'function') {
+            return window.theralinkReadPhoneE164(input);
         }
 
-        return String(input.value || '').replace(/\s/g, '');
+        // Fallback: hidden E.164 from <x-phone-country-input>.
+        const clean = String(
+            input.dataset?.lebanonPhoneE164 || input.value || '',
+        ).replace(/[\s\-()]/g, '');
+        const digits = clean.replace(/\D/g, '');
+
+        if (digits.length < 7) {
+            return '';
+        }
+
+        return clean.charAt(0) === '+' ? clean : `+${digits}`;
     }
 
     window.therapistCreateFormValidator = function (plansPayload) {

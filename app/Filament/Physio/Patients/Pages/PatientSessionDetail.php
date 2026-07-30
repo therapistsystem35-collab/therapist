@@ -24,8 +24,13 @@ use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Requests\SessionFormRules;
+use App\Domains\Templates\Enums\TemplateLevel;
+use App\Domains\Templates\Interface\Services\IFormEntryService;
+use App\Domains\Finance\Interface\Services\ITransactionService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
+use App\Filament\Physio\Patients\Concerns\ManagesAssignedTemplates;
+use App\Filament\Physio\Patients\Concerns\RecordsSessionPayment;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
@@ -38,7 +43,9 @@ class PatientSessionDetail extends Page
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
     use GuardsClosedPhysioCase;
+    use ManagesAssignedTemplates;
     use NotifiesWithFilament;
+    use RecordsSessionPayment;
 
     public string $encryptedPatientId = '';
 
@@ -93,6 +100,12 @@ class PatientSessionDetail extends Page
     public bool $showDeleteSessionModal = false;
 
     public string $deleteSessionConfirmText = '';
+
+    /** @var array{amount: string, transactionDate: string} */
+    public array $paymentForm = [
+        'amount' => '',
+        'transactionDate' => '',
+    ];
 
     public ?int $exerciseForm_exercise_id = null;
 
@@ -196,6 +209,27 @@ class PatientSessionDetail extends Page
         $this->sessionId = (int) $session->id;
 
         $this->initSessionEditFields($session);
+        $this->resetPaymentForm();
+        $this->initializeAssignedTemplateSupport();
+    }
+
+    protected function templateAssignmentLevel(): TemplateLevel
+    {
+        return TemplateLevel::Session;
+    }
+
+    protected function templateAssignmentTargetId(): int
+    {
+        return $this->sessionId;
+    }
+
+    protected function assignedTemplatesList(): Collection
+    {
+        if ($this->sessionId <= 0) {
+            return new Collection;
+        }
+
+        return app(IFormEntryService::class)->listForSession($this->sessionId);
     }
 
     /**
@@ -247,6 +281,27 @@ class PatientSessionDetail extends Page
         $session->load(['sessionExercises.exercise', 'therapist']);
 
         return $session;
+    }
+
+    /**
+     * Derived Session Fees payment total for this session (description-linked).
+     *
+     * @return array{total: float, count: int}
+     */
+    public function getSessionPaymentSummaryProperty(): array
+    {
+        $patient = $this->patient;
+        $session = $this->session;
+
+        if ($patient === null || $session === null) {
+            return ['total' => 0.0, 'count' => 0];
+        }
+
+        return app(ITransactionService::class)->sumSessionPayments(
+            $this->therapistUserId(),
+            $patient->fullName(),
+            $session->session_date->format('Y-m-d'),
+        );
     }
 
     /**
@@ -440,6 +495,71 @@ class PatientSessionDetail extends Page
     {
         $this->deleteSessionConfirmText = '';
         $this->showDeleteSessionModal = false;
+    }
+
+    public function resetPaymentForm(): void
+    {
+        $this->resetValidation();
+        $session = $this->session;
+        $this->paymentForm = [
+            'amount' => '',
+            'transactionDate' => $session?->session_date?->format('Y-m-d') ?? '',
+        ];
+    }
+
+    public function saveSessionPayment(): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
+        $session = $this->ensureSession();
+        $patient = $this->patient;
+
+        if ($patient === null) {
+            abort(404);
+        }
+
+        try {
+            $this->validate([
+                'paymentForm.amount' => ['required', 'numeric', 'min:0.01'],
+                'paymentForm.transactionDate' => ['required', 'date'],
+            ], [
+                'paymentForm.amount.required' => 'Amount is required.',
+                'paymentForm.amount.min' => 'Amount must be greater than zero.',
+                'paymentForm.transactionDate.required' => 'Payment date is required.',
+            ]);
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailure($e);
+            throw $e;
+        }
+
+        try {
+            $storageAmount = $this->resolvePaymentStorageAmount($this->paymentForm['amount']);
+        } catch (ValidationException $e) {
+            $mapped = ValidationException::withMessages([
+                'paymentForm.amount' => $e->errors()['amount'] ?? ['Amount must be greater than zero.'],
+            ]);
+            $this->notifyValidationFailure($mapped);
+            throw $mapped;
+        }
+
+        $sessionDate = $session->session_date->format('Y-m-d');
+        $recorded = $this->recordSessionPayment(
+            patientName: $patient->fullName(),
+            sessionDate: $sessionDate,
+            storageAmount: $storageAmount,
+            transactionDate: $this->paymentForm['transactionDate'],
+            failureTitle: 'Payment could not be recorded',
+        );
+
+        if (! $recorded) {
+            return;
+        }
+
+        $this->resetPaymentForm();
+        $this->notifySuccess('Payment recorded successfully.');
+        $this->dispatch('close-session-payment-modal');
     }
 
     public function deleteSession(): void
@@ -686,9 +806,6 @@ class PatientSessionDetail extends Page
         return [
             'exerciseForm_exercise_id.required' => 'Please select an exercise.',
             'exerciseForm_exercise_id.exists' => 'The selected exercise is invalid.',
-            'exerciseForm_sets.required_without_all' => 'Enter at least one of sets, reps, or duration.',
-            'exerciseForm_reps.required_without_all' => 'Enter at least one of sets, reps, or duration.',
-            'exerciseForm_duration_seconds.required_without_all' => 'Enter at least one of sets, reps, or duration.',
             'exerciseForm_sets.min' => 'Sets must be at least 1.',
             'exerciseForm_sets.max' => 'Sets cannot exceed 20.',
             'exerciseForm_reps.min' => 'Reps must be at least 1.',

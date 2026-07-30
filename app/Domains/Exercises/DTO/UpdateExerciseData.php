@@ -18,5 +18,6 @@ readonly class UpdateExerciseData
         public ?int $userId,
         public bool $isActive,
         public bool $isDefault,
+        public ?string $videoUrl = null,
     ) {}
 }

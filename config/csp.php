@@ -23,6 +23,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Extra img-src hosts
+    |--------------------------------------------------------------------------
+    |
+    | Beyond 'self', data:, blob:, and R2 hosts. https://flagcdn.com is a
+    | deliberate, documented exception for cosmetic phone/nationality flag
+    | images only (inputs remain usable if the CDN is unreachable).
+    |
+    */
+    'img_src' => [
+        'https://ui-avatars.com',
+        'https://flagcdn.com',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | R2 / document storage host(s) for img-src
     |--------------------------------------------------------------------------
     |

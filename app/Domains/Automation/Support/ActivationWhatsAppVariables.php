@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Automation\Support;
 
 /**
- * Twilio activation templates use a call-to-action button URL like
- * https://example.com/activate/{{1}} — variable 1 must be the plain token only.
+ * Twilio activation templates use variable {{1}} as the full activation URL
+ * (same pattern as login-ready WhatsApp). The message body or CTA button
+ * should reference {{1}} directly — e.g. "Tap the link: {{1}}".
  */
 final class ActivationWhatsAppVariables
 {
@@ -15,11 +16,7 @@ final class ActivationWhatsAppVariables
      */
     public static function fromActivationUrl(string $activationUrl): array
     {
-        $token = str_contains($activationUrl, '/activate/')
-            ? (string) last(explode('/activate/', $activationUrl))
-            : $activationUrl;
-
-        return ['1' => $token];
+        return ['1' => $activationUrl];
     }
 
     public static function activationTemplateSid(): string

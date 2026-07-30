@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Interface\Repositories\IStorageRepository;
 use App\Domains\Storage\Support\UploadGuard;
+use App\Domains\System_Loggings\Models\AuditLog;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -25,6 +26,18 @@ it('rejects upload when atomic reserve would exceed quota', function (): void {
 
     expect((int) DB::table('therapist_profiles')->where('id', $profile->id)->value('storage_used_bytes'))
         ->toBe(900 * 1024);
+
+    $auditLog = AuditLog::query()
+        ->where('action', 'storage.upload_blocked_quota')
+        ->where('entity_type', 'therapist_profile')
+        ->where('entity_id', $profile->id)
+        ->first();
+
+    expect($auditLog)->not->toBeNull()
+        ->and($auditLog->new_values)->toMatchArray([
+            'quota_mb' => 1,
+            'file_size' => 200 * 1024,
+        ]);
 });
 
 it('reserves bytes when used plus incoming equals quota', function (): void {

@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
-use App\Domains\Exercises\Actions\UploadExerciseImageFileAction;
-use App\Domains\Exercises\DTO\UploadExerciseImageFileData;
+use App\Domains\Exercises\Actions\DeleteExerciseDocumentFileAction;
+use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
+use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
+use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
+use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Exercises\Models\ExerciseImage;
+use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
-use App\Domains\Exercises\Support\ExerciseImageStorage;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
@@ -52,14 +54,19 @@ class ExerciseDetails extends Page
     public array $exercise = [];
 
     /** @var TemporaryUploadedFile|null */
+    public $uploadDocument = null;
+
+    /** @deprecated Compatibility bridge for pre-unification Livewire clients. */
     public $uploadImage = null;
+
+    public string $uploadCategory = 'image';
 
     /**
      * Gallery slides with temporary signed URLs.
      *
      * @var list<array{id: int, url: string, order_idx: int}>
      */
-    public array $images = [];
+    public array $documents = [];
 
     /**
      * @var array{
@@ -77,6 +84,7 @@ class ExerciseDetails extends Page
         'name' => '',
         'desc' => '',
         'instructions' => '',
+        'video_url' => '',
         'target_munscle' => 'Not specified',
         'body_area' => 'Not specified',
         'difficulety_klevel' => 'Not specified',
@@ -120,7 +128,7 @@ class ExerciseDetails extends Page
 
         $exercise = Exercise::query()
             ->with([
-                'images' => static fn ($query) => $query->orderBy('order_idx'),
+                'documents' => static fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
             ])
             ->withCount('sessionExercises')
             ->find($exerciseId);
@@ -133,18 +141,34 @@ class ExerciseDetails extends Page
 
         $this->exerciseId = $exerciseId;
         $this->exercise = ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, $therapistUserId);
-        $this->images = $this->mapImagesForGallery($exercise->images);
+        $this->documents = $this->mapDocuments($exercise->documents);
 
         $this->resetEditForm();
     }
 
-    public function resetUploadImageForm(): void
+    public function resetUploadDocumentForm(): void
     {
-        $this->resetValidation(['uploadImage']);
+        $this->resetValidation(['uploadDocument', 'uploadImage', 'uploadCategory']);
+        $this->uploadDocument = null;
         $this->uploadImage = null;
+        $this->uploadCategory = 'image';
     }
 
+    /** @deprecated Use resetUploadDocumentForm(). */
+    public function resetUploadImageForm(): void
+    {
+        $this->resetUploadDocumentForm();
+    }
+
+    /** @deprecated Compatibility entry point; now uses unified exercise_documents. */
     public function uploadExerciseImage(): void
+    {
+        $this->uploadDocument = $this->uploadImage;
+        $this->uploadCategory = 'image';
+        $this->uploadExerciseDocument();
+    }
+
+    public function uploadExerciseDocument(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
@@ -159,19 +183,20 @@ class ExerciseDetails extends Page
 
         $this->validate(
             [
-                'uploadImage' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:25600'],
+                'uploadDocument' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
+                'uploadCategory' => ['required', 'in:image,pdf,document'],
             ],
             [
-                'uploadImage.required' => 'Please choose an image to upload.',
-                'uploadImage.mimes' => 'Only JPEG, PNG, and WebP images are allowed.',
-                'uploadImage.max' => 'Image size may not exceed 25MB.',
+                'uploadDocument.required' => 'Please choose a file to upload.',
+                'uploadDocument.mimes' => 'Only PDF, JPEG, PNG, and WebP files are allowed.',
+                'uploadDocument.max' => 'File size may not exceed 25MB.',
             ],
         );
 
-        if (! $this->uploadImage instanceof TemporaryUploadedFile) {
-            $message = 'Please wait for the image to finish processing, then try again.';
+        if (! $this->uploadDocument instanceof TemporaryUploadedFile) {
+            $message = 'Please wait for the file to finish processing, then try again.';
             $this->notifyError($message);
-            $this->addError('uploadImage', $message);
+            $this->addError('uploadDocument', $message);
 
             return;
         }
@@ -182,64 +207,82 @@ class ExerciseDetails extends Page
         }
 
         try {
-            app(UploadExerciseImageFileAction::class)->execute(
-                new UploadExerciseImageFileData(
+            app(UploadExerciseDocumentFileAction::class)->execute(
+                new UploadExerciseDocumentFileData(
                     exerciseId: $this->exerciseId,
-                    therapistUserId: (int) auth()->id(),
+                    uploadedBy: (int) auth()->id(),
                     therapistProfileId: (int) $therapistProfile->id,
-                    file: $this->uploadImage,
+                    file: $this->uploadDocument,
+                    category: $this->uploadCategory,
+                    uploaderIsAdmin: false,
                 ),
             );
 
-            $this->resetUploadImageForm();
-            $this->refreshGalleryImages();
+            $this->resetUploadDocumentForm();
+            $this->refreshDocuments();
+            $this->dispatch('close-upload-exercise-document-modal');
             $this->dispatch('close-upload-exercise-image-modal');
-            $this->dispatch('exercise-images-updated');
-            $this->notifySuccess('Image uploaded successfully.');
+            $this->dispatch('exercise-documents-updated');
+            $this->notifySuccess('Attachment uploaded successfully.');
         } catch (StorageQuotaExceededException|UploadRateLimitException|InvalidArgumentException $exception) {
             $this->notifyError($exception->getMessage());
-            $this->addError('uploadImage', $exception->getMessage());
+            $this->addError('uploadDocument', $exception->getMessage());
         }
     }
 
-    private function refreshGalleryImages(): void
+    public function deleteExerciseDocument(int $documentId): void
+    {
+        abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+
+        $exercise = Exercise::query()->findOrFail((int) $this->exerciseId);
+        $this->authorize('update', $exercise);
+
+        $document = app(IExerciseDocumentService::class)->findById($documentId);
+        abort_unless($document !== null && (int) $document->exercise_id === (int) $this->exerciseId, 404);
+
+        app(DeleteExerciseDocumentFileAction::class)->execute(new DeleteExerciseDocumentData(
+            documentId: $documentId,
+            deletedBy: (int) auth()->id(),
+        ));
+
+        $this->refreshDocuments();
+        $this->notifySuccess('Attachment deleted.');
+    }
+
+    private function refreshDocuments(): void
     {
         if ($this->exerciseId === null || $this->exerciseId <= 0) {
-            $this->images = [];
+            $this->documents = [];
 
             return;
         }
 
-        $images = ExerciseImage::query()
-            ->where('exercise_id', $this->exerciseId)
-            ->orderBy('order_idx')
-            ->get();
-
-        $this->images = $this->mapImagesForGallery($images);
+        $this->documents = $this->mapDocuments(
+            app(IExerciseDocumentService::class)->listForExercise($this->exerciseId),
+        );
     }
 
     /**
-     * @param  iterable<int, ExerciseImage>  $images
-     * @return list<array{id: int, url: string, order_idx: int}>
+     * @param  iterable<int, ExerciseDocument>  $documents
+     * @return list<array<string, mixed>>
      */
-    private function mapImagesForGallery(iterable $images): array
+    private function mapDocuments(iterable $documents): array
     {
-        $slides = [];
+        $rows = [];
 
-        foreach ($images as $image) {
-            $key = trim((string) $image->image_url);
-            if ($key === '') {
-                continue;
-            }
-
-            $slides[] = [
-                'id' => (int) $image->id,
-                'url' => ExerciseImageStorage::temporaryUrl($key),
-                'order_idx' => (int) $image->order_idx,
+        foreach ($documents as $document) {
+            $rows[] = [
+                'id' => (int) $document->id,
+                'url' => app(IExerciseDocumentService::class)->temporaryUrl($document, ! $document->isImage()),
+                'file_name' => (string) ($document->file_name ?? 'Attachment'),
+                'file_type' => (string) $document->file_type,
+                'file_size' => (string) ($document->formatted_file_size ?? ''),
+                'category' => (string) $document->category,
+                'is_image' => $document->isImage(),
             ];
         }
 
-        return $slides;
+        return $rows;
     }
 
     public function getTitle(): string
@@ -359,6 +402,7 @@ class ExerciseDetails extends Page
             'name' => (string) ($this->exercise['name'] ?? ''),
             'desc' => (string) ($this->exercise['desc'] ?? ''),
             'instructions' => (string) ($this->exercise['instructions'] ?? ''),
+            'video_url' => (string) ($this->exercise['video_url'] ?? ''),
             'target_munscle' => (string) ($this->exercise['target_munscle'] ?? 'Not specified'),
             'body_area' => (string) ($this->exercise['body_area'] ?? 'Not specified'),
             'difficulety_klevel' => (string) ($this->exercise['difficulety_klevel'] ?? 'Not specified'),
@@ -373,7 +417,8 @@ class ExerciseDetails extends Page
     protected function rules(): array
     {
         $rules = [
-            'uploadImage' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:25600'],
+            'uploadDocument' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
+            'uploadCategory' => ['required', 'in:image,pdf,document'],
         ];
         foreach ($this->exercisePayloadRules() as $key => $ruleSet) {
             $rules['editData.'.$key] = $ruleSet;
@@ -392,16 +437,16 @@ class ExerciseDetails extends Page
             'editData.name.max' => 'Exercise name must be at most 255 characters.',
             'editData.desc.max' => 'Description must be at most 5000 characters.',
             'editData.instructions.max' => 'Instructions are too long.',
-            'editData.target_munscle.required' => 'Please choose a target muscle.',
+            'editData.video_url.url' => 'Video URL must be a valid URL.',
+            'editData.video_url.max' => 'Video URL must be at most 2048 characters.',
             'editData.target_munscle.in' => 'Invalid target muscle.',
-            'editData.body_area.required' => 'Please choose a body area.',
             'editData.body_area.in' => 'Invalid body area.',
             'editData.difficulety_klevel.required' => 'Please choose a difficulty level.',
             'editData.difficulety_klevel.in' => 'Invalid difficulty level.',
             'editData.equipment_needed.max' => 'Equipment field must be at most 255 characters.',
             'editData.is_active.required' => 'Please choose exercise status.',
-            'uploadImage.mimes' => 'Only JPEG, PNG, and WebP images are allowed.',
-            'uploadImage.max' => 'Image size may not exceed 25MB.',
+            'uploadDocument.mimes' => 'Only PDF, JPEG, PNG, and WebP files are allowed.',
+            'uploadDocument.max' => 'File size may not exceed 25MB.',
         ];
     }
 

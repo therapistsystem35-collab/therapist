@@ -387,7 +387,7 @@ describe('admin confirmDelete — per-relationship unlink', function (): void {
 });
 
 describe('admin patients list filters — Apply button', function (): void {
-    it('applies search, therapistSearch, and statusFilter together on submit', function (): void {
+    it('applies search, therapistSearch, and accountStatusFilter together on submit', function (): void {
         $admin = User::factory()->admin()->create();
 
         $therapistA = User::factory()->therapist()->create([
@@ -437,7 +437,7 @@ describe('admin patients list filters — Apply button', function (): void {
         $component = Livewire::test(Patients::class)
             ->set('draftSearch', 'MatchPatient')
             ->set('draftTherapistSearch', 'AlphaFilter')
-            ->set('draftStatusFilter', 'active')
+            ->set('draftAccountStatusFilter', 'active')
             ->call('applyFilters');
 
         $ids = collect($component->viewData('patients')->items())->pluck('id')->all();
@@ -470,13 +470,15 @@ describe('admin patients list filters — Apply button', function (): void {
             ->assertSet('paginators.page', 2)
             ->set('draftSearch', 'ClearablePatient')
             ->set('draftTherapistSearch', 'nope')
-            ->set('draftStatusFilter', 'disabled')
+            ->set('draftAccountStatusFilter', 'disabled')
+            ->set('draftCaseStatusFilter', 'open')
             ->call('applyFilters')
             ->assertSet('paginators.page', 1)
             ->call('clearFilters')
             ->assertSet('search', '')
             ->assertSet('therapistSearch', '')
-            ->assertSet('statusFilter', 'all')
+            ->assertSet('caseStatusFilter', 'all')
+            ->assertSet('accountStatusFilter', 'all')
             ->assertSet('paginators.page', 1);
     });
 
@@ -618,7 +620,8 @@ describe('admin patients list filters — Apply button', function (): void {
         $defaults = Livewire::test(Patients::class)
             ->set('draftSearch', '*')
             ->set('draftTherapistSearch', '')
-            ->set('draftStatusFilter', 'all')
+            ->set('draftCaseStatusFilter', 'all')
+            ->set('draftAccountStatusFilter', 'all')
             ->call('applyFilters');
 
         $defaultIds = collect($defaults->viewData('patients')->items())->pluck('id')->all();
@@ -628,11 +631,11 @@ describe('admin patients list filters — Apply button', function (): void {
             ->toContain($activeB->id)
             ->toContain($disabledA->id);
 
-        // status=active alone (therapist empty = *) → both active patients.
+        // account=active alone (therapist empty = *) → both active patients.
         $activeOnly = Livewire::test(Patients::class)
             ->set('draftSearch', '')
             ->set('draftTherapistSearch', '')
-            ->set('draftStatusFilter', 'active')
+            ->set('draftAccountStatusFilter', 'active')
             ->call('applyFilters');
 
         $activeIds = collect($activeOnly->viewData('patients')->items())->pluck('id')->all();
@@ -642,11 +645,11 @@ describe('admin patients list filters — Apply button', function (): void {
             ->toContain($activeB->id)
             ->not->toContain($disabledA->id);
 
-        // status=active AND therapist=AndTherA → only activeA (AND).
+        // account=active AND therapist=AndTherA → only activeA (AND).
         $anded = Livewire::test(Patients::class)
             ->set('draftSearch', '')
             ->set('draftTherapistSearch', 'AndTherA')
-            ->set('draftStatusFilter', 'active')
+            ->set('draftAccountStatusFilter', 'active')
             ->call('applyFilters');
 
         expect(collect($anded->viewData('patients')->items())->pluck('id')->all())

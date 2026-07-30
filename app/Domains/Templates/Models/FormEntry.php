@@ -22,12 +22,14 @@ class FormEntry extends Model
         'injury_id',
         'session_id',
         'therapist_id',
+        'assigned_at',
         'filled_at',
     ];
 
     protected function casts(): array
     {
         return [
+            'assigned_at' => 'datetime',
             'filled_at' => 'datetime',
         ];
     }

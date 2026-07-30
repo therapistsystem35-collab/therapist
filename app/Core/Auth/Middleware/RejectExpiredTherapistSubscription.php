@@ -16,11 +16,11 @@ final class RejectExpiredTherapistSubscription
     {
         $user = $request->user();
 
-        if (! $user instanceof User || ! TherapistSubscriptionGuard::isExpired($user)) {
+        if (! $user instanceof User || ! TherapistSubscriptionGuard::isLockedOut($user)) {
             return $next($request);
         }
 
-        if (TherapistSubscriptionGuard::isAllowlistedWhenExpired($request)) {
+        if (TherapistSubscriptionGuard::isAllowlistedWhenLockedOut($request)) {
             return $next($request);
         }
 

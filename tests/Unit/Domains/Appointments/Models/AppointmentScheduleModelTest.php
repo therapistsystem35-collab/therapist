@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -23,7 +24,7 @@ it('has all required columns', function () {
     $cols = Schema::getColumnListing('appointment_schedules');
     $required = [
         'id', 'therapist_id', 'patient_id', 'injury_id',
-        'date', 'time', 'duration', 'type', 'status',
+        'date', 'time', 'duration', 'type', 'location_type', 'status',
         'notes', 'workout_session_id',
         'created_at', 'updated_at',
     ];
@@ -102,6 +103,52 @@ it('casts type to AppointmentType enum', function () {
 
     expect($appt->fresh()->type)->toBeInstanceOf(AppointmentType::class);
     expect($appt->fresh()->type)->toBe(AppointmentType::FollowUp);
+});
+
+it('casts location_type to AppointmentLocationType enum', function () {
+    $user = User::factory()->create();
+    $therapist = TherapistProfile::factory()->create(['user_id' => $user->id]);
+    $patientUser = User::factory()->create();
+    $patient = Patient::factory()->create([
+        'user_id'      => $patientUser->id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+
+    $appt = AppointmentSchedule::create([
+        'therapist_id'  => $therapist->user_id,
+        'patient_id'    => $patient->id,
+        'date'          => '2026-05-26',
+        'time'          => '10:00:00',
+        'duration'      => 45,
+        'type'          => 'followup',
+        'status'        => 'scheduled',
+        'location_type' => 'private',
+    ]);
+
+    expect($appt->fresh()->location_type)->toBeInstanceOf(AppointmentLocationType::class);
+    expect($appt->fresh()->location_type)->toBe(AppointmentLocationType::Private);
+});
+
+it('defaults location_type to clinic when not supplied', function () {
+    $user = User::factory()->create();
+    $therapist = TherapistProfile::factory()->create(['user_id' => $user->id]);
+    $patientUser = User::factory()->create();
+    $patient = Patient::factory()->create([
+        'user_id'      => $patientUser->id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+
+    $appt = AppointmentSchedule::create([
+        'therapist_id' => $therapist->user_id,
+        'patient_id'   => $patient->id,
+        'date'         => '2026-05-26',
+        'time'         => '10:00:00',
+        'duration'     => 45,
+        'type'         => 'followup',
+        'status'       => 'scheduled',
+    ]);
+
+    expect($appt->fresh()->location_type)->toBe(AppointmentLocationType::Clinic);
 });
 
 it('casts date to Carbon instance', function () {

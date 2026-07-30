@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\PatientPortal\Interface\Services;
 
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
+use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 
 interface IPatientPortalService
 {
@@ -31,6 +32,11 @@ interface IPatientPortalService
      * Whether portal activation is complete for this patient (claimed account or consumed token).
      */
     public function hasCompletedActivation(int $patientId): bool;
+
+    /**
+     * Portal access badge for admin/physio UI — based on the patient user, not guardian proxy login.
+     */
+    public function resolvePortalAccessBadge(int $patientId): PortalAccessBadge;
 
     /**
      * Whether the WhatsApp activation target user (patient or guardian, per routing) has logged in.

@@ -26,7 +26,7 @@ it('allows a physio therapist to mount the patients list page', function (): voi
 it('opens the add patient modal in a clean idle state', function (): void {
     // Modal visibility is now owned by Alpine; the Livewire methods
     // only reset state. Open must reset every modal field, idle the
-    // search state, and wipe any previous error bag — otherwise
+    // search state, and wipe any previous error bag - otherwise
     // stale values bleed across consecutive opens and the next user
     // sees the prior search's name/phone/result list.
     $user = User::factory()->therapist()->create();
@@ -126,7 +126,7 @@ it('allows searchPatient with phone number alone', function (): void {
 
 it('does not count middle name or gender toward the at-least-2-fields guard', function (): void {
     // Middle name and gender are NOT identifying enough on their own
-    // to be eligible — a clinic can have many "Mohamed" middle names
+    // to be eligible - a clinic can have many "Mohamed" middle names
     // and only two gender values. Letting them count would let the
     // therapist clear the guard by filling fields that give the
     // search engine nothing to match on.
@@ -167,7 +167,7 @@ it('treats a phone with fewer than 4 digits as not counted toward the field tota
 });
 
 it('passes the at-least-2-fields guard with two non-name fields', function (): void {
-    // The rule is "any 2 of phone/first/last/dob/email" — it is NOT
+    // The rule is "any 2 of phone/first/last/dob/email" - it is NOT
     // limited to phone-or-name. Two non-name fields must let the
     // search RUN; the search itself may still return notfound
     // (neither pass has match material from DOB+email alone), but
@@ -240,7 +240,7 @@ it('disambiguates two same-name patients via DOB when phone is blank', function 
     // scores the matching row higher (+2 from name + +2 from DOB)
     // than the non-matching row (+2 from name only), so the right
     // patient surfaces FIRST in the scored results list. Both rows
-    // still appear — the therapist sees the full ambiguity and the
+    // still appear - the therapist sees the full ambiguity and the
     // top card is the one they intended to link.
     $therapistAUser = User::factory()->therapist()->create();
     $therapistAProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistAUser->id]);
@@ -295,9 +295,9 @@ it('transitions searchState to notfound when no user matches the phone', functio
     Livewire::test(PatientsList::class)
         ->call('openAddModal')
         ->set('addForm_phone', '+96170000000')
-        // Field-count bumper: the guard needs ≥ 2 identifying fields.
+        // Field-count bumper: the guard needs >= 2 identifying fields.
         // The bumper email is intentionally longer than any factory
-        // default (faker uses example.com, example.net, example.org —
+        // default (faker uses example.com, example.net, example.org -
         // never the literal "tiebreaker@example.com" string), so the
         // unidirectional substring match in searchPatient() cannot
         // produce a false positive against a real patient row.
@@ -341,18 +341,16 @@ it('matches the stored phone when the therapist types a different formatting', f
         '+961 30 521 489',  // spaced
         '0096130521489',    // leading 00 country code
         '961-30-521-489',   // dashed, no leading +
-        '30521',            // partial middle digits
-        '21489',            // partial trailing digits
     ];
 
     foreach ($variants as $input) {
         $component = Livewire::test(PatientsList::class)
             ->call('openAddModal')
             ->set('addForm_phone', $input)
-            // Field-count bumper for the ≥ 2 fields guard. The
+            // Field-count bumper for the >= 2 fields guard. The
             // bumper email is longer than any factory-generated email
             // and the email match is unidirectional substring (stored
-            // ⊇ search), so it cannot resolve to any patient row and
+            // >= search), so it cannot resolve to any patient row and
             // therefore cannot mask a phone-formatting regression.
             ->set('addForm_email', 'tiebreaker@example.com')
             ->call('searchPatient');
@@ -371,7 +369,7 @@ it('matches the stored phone when the therapist types a different formatting', f
 it('exposes the matched user date of birth on the result card payload', function (): void {
     // The result card shows DOB so the therapist can disambiguate
     // two patients who share a name. The payload must therefore carry
-    // a pre-formatted "M d, Y" string (not a Carbon instance — the
+    // a pre-formatted "M d, Y" string (not a Carbon instance - the
     // blade does not call ->format on it).
     $therapistUser = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
@@ -395,7 +393,7 @@ it('exposes the matched user date of birth on the result card payload', function
     Livewire::test(PatientsList::class)
         ->call('openAddModal')
         ->set('addForm_phone', '+96181000777')
-        // Field-count bumper for the ≥ 2 fields guard. Email is
+        // Field-count bumper for the >= 2 fields guard. Email is
         // queried, but the unidirectional substring rule and
         // factory-generated emails together guarantee no false hit.
         ->set('addForm_email', 'tiebreaker@example.com')
@@ -408,7 +406,7 @@ it('returns a result card with already_mine=false when the matched user belongs 
     // The matched user is a patient in the system but belongs to a
     // different therapist. The result card must carry already_mine
     // = false so the blade renders the "Add" button rather than the
-    // "✓ Your patient" badge.
+    // "OK Your patient" badge.
     $therapistAUser = User::factory()->therapist()->create();
     $therapistAProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistAUser->id]);
 
@@ -444,7 +442,7 @@ it('returns a result card with already_mine=false when the matched user belongs 
 
 it('returns a result card with already_mine=true when the matched user is already this therapist patient', function (): void {
     // The old 'mine' state collapsed into a per-card flag. The blade
-    // shows the "✓ Your patient" badge instead of an Add button and
+    // shows the "OK Your patient" badge instead of an Add button and
     // the action route is closed at the markup level (the wire:click
     // is simply not rendered for that branch).
     $therapistUser = User::factory()->therapist()->create();
@@ -512,11 +510,11 @@ it('still matches by name + DOB even when the supplied phone matches nothing', f
 });
 
 it('links an existing system user to this therapist via addExistingPatient', function (): void {
-    // End-to-end coverage of the "results → Add to my patients"
+    // End-to-end coverage of the "results -> Add to my patients"
     // branch. The encrypted user id now travels as a method argument
     // rather than through component state, which is what the per-row
     // wire:click in the blade sends. No uniqueness logic runs on the
-    // linking path — that is the service layer's job and is covered
+    // linking path - that is the service layer's job and is covered
     // by PatientLinkExistingUserTest.
     $therapistAUser = User::factory()->therapist()->create();
     $therapistAProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistAUser->id]);
@@ -567,7 +565,7 @@ it('rejects a tampered encrypted user id passed to addExistingPatient', function
     // The previous flow relied on a server-side state guard
     // (searchState === 'found') to block stray clicks. The
     // multi-result flow drops that guard because the wire:click
-    // carries its own target — but the target is signed via
+    // carries its own target - but the target is signed via
     // EncryptedId so a forged or garbage value must abort cleanly
     // and create nothing.
     $user = User::factory()->therapist()->create();
@@ -582,7 +580,7 @@ it('rejects a tampered encrypted user id passed to addExistingPatient', function
     } catch (\Throwable) {
         // EncryptedId::decode aborts on decrypt failure; either an
         // HttpException bubbles or Livewire intercepts as a render
-        // error. Both outcomes are acceptable — what matters is that
+        // error. Both outcomes are acceptable - what matters is that
         // NO patients row is written.
     }
 
@@ -647,7 +645,7 @@ it('sorts results so the exact phone match scores higher and appears first', fun
     // Score table: exact phone = +3, partial phone = +2. A user with
     // the exact stored number must therefore precede a user whose
     // stored number merely shares a digit substring. This locks the
-    // contract that the scored sort drives surface order — a
+    // contract that the scored sort drives surface order - a
     // regression that swaps the comparison or drops the score would
     // silently bury the row the therapist is looking for.
     $therapistAUser = User::factory()->therapist()->create();
@@ -698,7 +696,7 @@ it('sorts results so the exact phone match scores higher and appears first', fun
 it('switches to the toomany state when more than 20 candidates match', function (): void {
     // The cap exists because truncating silently would risk hiding
     // the correct row (it might be #23 in the iteration order, which
-    // depends on insert order — not therapist intent). The UI asks
+    // depends on insert order - not therapist intent). The UI asks
     // for a narrower query instead. 21 patients sharing a name is
     // the minimum shape that triggers the branch.
     $therapistAUser = User::factory()->therapist()->create();
@@ -974,7 +972,7 @@ it('redirects to patient profile after direct-create from the idle modal', funct
 it('keeps the table filter search completely separate from the modal', function (): void {
     // Regression guard for the bug this refactor was created to fix:
     // typing into the table filter must never affect the Add Patient
-    // modal, and vice versa. The two flows share no state — $search
+    // modal, and vice versa. The two flows share no state - $search
     // drives the cursor query only, addForm_* drives the modal only.
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
@@ -1033,7 +1031,7 @@ it('paginates by advancing $cursor in component state instead of navigating to a
     //   1. First render exposes a non-null nextCursor; currentPage = 1;
     //      offset = 0; totalCount equals the seeded row count.
     //   2. Calling nextPage() advances $cursor AND increments
-    //      currentPage so the NB column and "Showing N–M" footer stay
+    //      currentPage so the NB column and "Showing N-M" footer stay
     //      in sync. The next page returns the second batch of patients.
     //   3. The first page's patients do NOT appear on the second page.
     //   4. previousPage() returns the original first-page rows and
@@ -1111,14 +1109,14 @@ it('applies an immediate search override even when draftSearch is still stale', 
 
     Livewire::test(PatientsList::class)
         ->assertSet('draftSearch', '')
-        ->call('applyFilters', '__keep', 'OverrideMatch')
+        ->call('applyFilters', 'OverrideMatch')
         ->assertSet('search', 'OverrideMatch')
         ->assertSet('draftSearch', 'OverrideMatch')
         ->assertSet('cursor', null)
         ->assertSet('currentPage', 1);
 
     expect(Livewire::test(PatientsList::class)
-        ->call('applyFilters', '__keep', 'OverrideMatch')
+        ->call('applyFilters', 'OverrideMatch')
         ->get('totalCount'))->toBe(1);
 });
 
@@ -1137,7 +1135,7 @@ it('keeps filtered results when advancing to the next cursor page', function ():
     $this->actingAs($user);
 
     $component = Livewire::test(PatientsList::class)
-        ->call('applyFilters', '__keep', 'PagedFilter');
+        ->call('applyFilters', 'PagedFilter');
 
     expect($component->get('totalCount'))->toBe(25);
 
@@ -1155,7 +1153,7 @@ it('keeps filtered results when advancing to the next cursor page', function ():
 it('clears the cursor and resets currentPage when filters are applied', function (): void {
     // Cursors are keysets; the previous keyset is meaningless against a
     // new WHERE clause. applyFilters must rewind $cursor to null AND
-    // $currentPage to 1 — otherwise the user stays mid-list.
+    // $currentPage to 1 - otherwise the user stays mid-list.
     $user = User::factory()->therapist()->create();
     $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -1181,10 +1179,10 @@ it('clears the cursor and resets currentPage when filters are applied', function
         ->assertSet('cursor', $encodedNext2)
         ->assertSet('currentPage', 2);
 
-    $component->call('applyFilters', 'inactive')
+    $component->call('applyFilters', null, 'closed')
         ->assertSet('cursor', null)
         ->assertSet('currentPage', 1)
-        ->assertSet('statusFilter', 'inactive');
+        ->assertSet('caseStatusFilter', 'closed');
 });
 
 it('exposes a totalCount that respects the same filters as the row query', function (): void {
@@ -1216,13 +1214,13 @@ it('exposes a totalCount that respects the same filters as the row query', funct
 
     expect($component->get('totalCount'))->toBe(10);
 
-    $component->set('statusFilter', 'active');
+    $component->set('caseStatusFilter', 'open');
     expect($component->get('totalCount'))->toBe(7);
 
-    $component->set('statusFilter', 'inactive');
+    $component->set('caseStatusFilter', 'closed');
     expect($component->get('totalCount'))->toBe(3);
 
-    $component->set('statusFilter', null);
+    $component->set('caseStatusFilter', 'all');
     expect($component->get('totalCount'))->toBe(10);
 });
 
@@ -1248,25 +1246,25 @@ it('keeps caseloadCount stable while totalCount follows table filters', function
     expect($component->get('caseloadCount'))->toBe(6)
         ->and($component->get('totalCount'))->toBe(6);
 
-    $component->call('applyFilters', 'active');
+    $component->call('applyFilters', null, 'open');
 
     expect($component->get('caseloadCount'))->toBe(6)
         ->and($component->get('totalCount'))->toBe(4);
 });
 
-it('normalizes an empty statusFilter string to null on apply', function (): void {
+it('normalizes empty filter sentinels to all on apply', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
     $this->actingAs($user);
 
     Livewire::test(PatientsList::class)
-        ->set('statusFilter', '')
+        ->set('draftCaseStatusFilter', '')
         ->call('applyFilters')
-        ->assertSet('statusFilter', null);
+        ->assertSet('caseStatusFilter', 'all');
 });
 
-it('round-trips URL query params q and status into filter props', function (): void {
+it('round-trips URL query params q and case into filter props', function (): void {
     $user = User::factory()->therapist()->create();
     $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -1287,11 +1285,11 @@ it('round-trips URL query params q and status into filter props', function (): v
 
     $component = Livewire::withQueryParams([
         'q' => 'UrlRound',
-        'status' => 'active',
+        'case' => 'open',
     ])->test(PatientsList::class);
 
     expect($component->get('search'))->toBe('UrlRound')
-        ->and($component->get('statusFilter'))->toBe('active')
+        ->and($component->get('caseStatusFilter'))->toBe('open')
         ->and($component->get('totalCount'))->toBe(1)
         ->and($component->get('caseloadCount'))->toBe(2);
 });
@@ -1351,7 +1349,7 @@ it('re-queries the full list when search is cleared and applied', function (): v
         ->and($component->get('currentPage'))->toBe(1);
 });
 
-it('treats empty and all status as unrestricted and ANDs search with status', function (): void {
+it('treats all case/account defaults as unrestricted and ANDs search with case status', function (): void {
     $user = User::factory()->therapist()->create();
     $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -1383,25 +1381,23 @@ it('treats empty and all status as unrestricted and ANDs search with status', fu
 
     $this->actingAs($user);
 
-    // Defaults / * → all three.
+    // Defaults / * -> all three.
     $defaults = Livewire::test(PatientsList::class)
         ->set('draftSearch', '*')
-        ->call('applyFilters', null);
+        ->call('applyFilters');
 
     expect($defaults->get('totalCount'))->toBe(3)
-        ->and($defaults->get('statusFilter'))->toBeNull();
+        ->and($defaults->get('caseStatusFilter'))->toBe('all');
 
-    // status=active alone → two active patients.
-    $activeOnly = Livewire::test(PatientsList::class)
+    $openOnly = Livewire::test(PatientsList::class)
         ->set('draftSearch', '')
-        ->call('applyFilters', 'active');
+        ->call('applyFilters', null, 'open');
 
-    expect($activeOnly->get('totalCount'))->toBe(2);
+    expect($openOnly->get('totalCount'))->toBe(2);
 
-    // search=PhysioAnd AND status=active → only activeMatch (AND).
     $anded = Livewire::test(PatientsList::class)
         ->set('draftSearch', 'PhysioAnd')
-        ->call('applyFilters', 'active');
+        ->call('applyFilters', null, 'open');
 
     expect($anded->get('totalCount'))->toBe(1);
     expect(collect($anded->get('patients')->items())->pluck('id')->all())
@@ -1410,9 +1406,9 @@ it('treats empty and all status as unrestricted and ANDs search with status', fu
 
 it('computes totalPages as ceil(totalCount / PER_PAGE) and stays in sync with currentPage', function (): void {
     // The "Page X of Y" footer indicator relies on totalPages rounding
-    // up so a partial last page (e.g. 25 patients → 2 pages, not 1.25)
+    // up so a partial last page (e.g. 25 patients -> 2 pages, not 1.25)
     // is still counted. This test pins that arithmetic against a
-    // realistic spread: 25 rows across PER_PAGE=20 → 2 pages, with the
+    // realistic spread: 25 rows across PER_PAGE=20 -> 2 pages, with the
     // currentPage tracker stepping from 1 to 2 on nextPage. An empty
     // result set must yield totalPages = 0 so the footer (gated on
     // totalCount > 0) never renders "Page 1 of 0".
@@ -1443,7 +1439,39 @@ it('computes totalPages as ceil(totalCount / PER_PAGE) and stays in sync with cu
         ->and($component->get('currentPage'))->toBe(1);
 });
 
-describe('add patient modal — guardian capture', function (): void {
+describe('add patient modal - guardian capture', function (): void {
+    it('hydrates add form fields from a browser payload before direct create', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', [
+                'phone' => '',
+                'firstName' => 'ali',
+                'lastName' => 'el ali',
+                'middleName' => '',
+                'dob' => '2009-02-01',
+                'gender' => 'male',
+                'email' => '',
+                'hasGuardian' => true,
+                'guardianFirstName' => 'father',
+                'guardianLastName' => 'ali',
+                'guardianPhone' => '+96181992222',
+                'guardianRelationship' => 'father',
+            ])
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        expect(Patient::query()->whereHas('user', fn ($query) => $query
+            ->where('first_name', 'ali')
+            ->where('last_name', 'el ali')
+            ->where('date_of_birth', '2009-02-01')
+            ->where('gender', 'male'))->exists())->toBeTrue();
+    });
+
     it('requires all four guardian fields when the guardian checkbox is checked', function (): void {
         $user = User::factory()->therapist()->create();
         TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
@@ -1502,6 +1530,32 @@ describe('add patient modal — guardian capture', function (): void {
 
         expect($link->relationship)->toBe('mother')
             ->and(User::query()->find($link->guardian_user_id)?->phone)->toBe('+96170111555');
+    });
+
+    it('treats a Lebanon mask prefix-only patient phone as blank when guardian details are provided', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', [
+                'phone' => '+961',
+                'firstName' => 'ali',
+                'lastName' => 'ali',
+                'middleName' => '',
+                'dob' => '2000-01-01',
+                'gender' => 'male',
+                'email' => '',
+                'hasGuardian' => true,
+                'guardianFirstName' => 'ali',
+                'guardianLastName' => 'dad',
+                'guardianPhone' => '+96181992222',
+                'guardianRelationship' => 'father',
+            ])
+            ->assertHasNoErrors()
+            ->assertRedirect();
     });
 
     it('surfaces a friendly error when neither patient phone nor guardian details are provided', function (): void {
@@ -1595,5 +1649,176 @@ describe('add patient modal — guardian capture', function (): void {
             ->assertSet('addForm_guardianLastName', '')
             ->assertSet('addForm_guardianPhone', '')
             ->assertSet('addForm_guardianRelationship', '');
+    });
+});
+
+describe('Add patient phone contact validation (+961 / 81999923)', function (): void {
+    /**
+     * @return array<string, mixed>
+     */
+    function addPatientPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'phone' => '',
+            'firstName' => 'Hsen',
+            'lastName' => 'Najdi',
+            'middleName' => '',
+            'dob' => '2000-01-01',
+            'gender' => 'male',
+            'email' => '',
+            'hasGuardian' => false,
+            'guardianFirstName' => '',
+            'guardianLastName' => '',
+            'guardianPhone' => '',
+            'guardianRelationship' => '',
+        ], $overrides);
+    }
+
+    it('accepts +961 with 8-digit local 81999923 on create patient directly', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', addPatientPayload([
+                'phone' => '+96181999923',
+            ]))
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        expect(
+            Patient::query()
+                ->whereHas('user', fn ($query) => $query
+                    ->where('first_name', 'Hsen')
+                    ->where('last_name', 'Najdi')
+                    ->where('phone', '+96181999923'))
+                ->exists()
+        )->toBeTrue();
+    });
+
+    it('fails when patient phone is empty and guardian is not provided', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', addPatientPayload([
+                'phone' => '',
+            ]))
+            ->assertHasErrors(['addForm_phone'])
+            ->assertNotDispatched('close-add-patient-modal');
+    });
+
+    it('passes when patient phone is empty but guardian contact set is complete', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', addPatientPayload([
+                'phone' => '',
+                'hasGuardian' => true,
+                'guardianFirstName' => 'Rana',
+                'guardianLastName' => 'Haddad',
+                'guardianPhone' => '+96170111555',
+                'guardianRelationship' => 'mother',
+            ]))
+            ->assertHasNoErrors()
+            ->assertRedirect();
+    });
+
+    it('rejects an invalid lebanon patient phone length', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', addPatientPayload([
+                'phone' => '+9618199992', // 7 local digits
+            ]))
+            ->assertHasErrors(['addForm_phone']);
+    });
+
+    it('clears the contact-details error after a valid phone is set', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', addPatientPayload(['phone' => '']))
+            ->assertHasErrors(['addForm_phone'])
+            ->set('addForm_phone', '+96181999923')
+            ->assertHasNoErrors(['addForm_phone']);
+    });
+
+    it('keeps a Livewire-synced phone when the form payload phone is empty after morph', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        // Simulates: Alpine wire.set already wrote E.164, but collectAddPatientFormPayload
+        // read an empty hidden input after Livewire morph.
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_phone', '+96181999923')
+            ->call('createPatientDirectly', addPatientPayload([
+                'phone' => '',
+                'firstName' => 'Morph',
+                'lastName' => 'Survivor',
+            ]))
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        expect(
+            Patient::query()
+                ->whereHas('user', fn ($query) => $query
+                    ->where('first_name', 'Morph')
+                    ->where('last_name', 'Survivor')
+                    ->where('phone', '+96181999923'))
+                ->exists()
+        )->toBeTrue();
+    });
+
+    it('uses the same phone normalization for search and create', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        $payload = addPatientPayload([
+            'phone' => '+961 81 999 923',
+            'firstName' => 'Search',
+            'lastName' => 'Create',
+        ]);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('searchPatient', $payload)
+            ->assertHasNoErrors()
+            ->assertSet('addForm_phone', '+96181999923')
+            ->assertSet('searchState', 'notfound')
+            ->call('createNewPatient', $payload)
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        expect(
+            Patient::query()
+                ->whereHas('user', fn ($query) => $query
+                    ->where('first_name', 'Search')
+                    ->where('last_name', 'Create')
+                    ->where('phone', '+96181999923'))
+                ->exists()
+        )->toBeTrue();
     });
 });

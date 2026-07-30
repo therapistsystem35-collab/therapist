@@ -77,15 +77,20 @@ it('sends exactly one synchronous mailable with correct recipients and headers',
     config()->set('mail.from.address', 'verified-sender@theralink.test');
     config()->set('mail.from.name', 'TheraLink');
 
-    $response = $this->post(route('contact.store'), validContactPayload([
-        'name' => '  Jane   Therapist  ',
-        'email' => ' JANE@Example.com ',
-    ]));
+    $response = $this
+        ->withServerVariables([
+            'REMOTE_ADDR' => '198.51.100.42',
+            'HTTP_USER_AGENT' => 'TheraLink Contact Test Browser',
+        ])
+        ->post(route('contact.store'), validContactPayload([
+            'name' => '  Jane   Therapist  ',
+            'email' => ' JANE@Example.com ',
+        ]));
 
     $response
         ->assertStatus(303)
         ->assertRedirect(route('contact.show'))
-        ->assertSessionHas('contact_success', 'Thank you. Your message has been sent to the TheraLink team.');
+        ->assertSessionHas('contact_success', 'Thank you. Your message has been received by the TheraLink team.');
 
     Mail::assertSentCount(1);
     Mail::assertSent(ContactFormReceived::class, function (ContactFormReceived $mail): bool {
@@ -100,7 +105,18 @@ it('sends exactly one synchronous mailable with correct recipients and headers',
         return $mail->hasTo(config('contact.to_email'));
     });
     Mail::assertNothingQueued();
-    expect(ContactSubmission::query()->count())->toBe(0);
+
+    $submission = ContactSubmission::query()->sole();
+
+    expect($submission->name)->toBe('Jane Therapist')
+        ->and($submission->email)->toBe('jane@example.com')
+        ->and($submission->phone)->toBe('+961 70 123 456')
+        ->and($submission->enquiry_type->value)->toBe('plans_and_pricing')
+        ->and($submission->subject)->toBe('Question about clinic onboarding')
+        ->and($submission->message)->toBe('I run a therapy practice and would like to learn more about TheraLink plans.')
+        ->and($submission->ip_address)->toBe('198.51.100.42')
+        ->and($submission->user_agent)->toBe('TheraLink Contact Test Browser')
+        ->and($submission->submitted_at)->not->toBeNull();
 });
 
 it('renders all submitted fields in both safe HTML and plain-text mail bodies', function (): void {
@@ -285,10 +301,41 @@ it('does not apply submission rate limits to the GET contact page', function ():
     $this->get(route('contact.show'))->assertOk();
 });
 
-it('shows no false success, preserves safe input, and logs no enquiry data on mail failure', function (): void {
+it('keeps the saved submission and reports success when mail delivery fails', function (): void {
     $events = [];
     Event::listen(MessageLogged::class, function (MessageLogged $event) use (&$events): void {
         if ($event->message === 'contact.mail_delivery_failed') {
+            $events[] = $event;
+        }
+    });
+
+    Mail::shouldReceive('to')
+        ->once()
+        ->with(config('contact.to_email'))
+        ->andThrow(new \RuntimeException('Transport rejected jane@example.com and the full private message.'));
+
+    $response = $this->post(route('contact.store'), validContactPayload());
+
+    $response
+        ->assertStatus(303)
+        ->assertRedirect(route('contact.show'))
+        ->assertSessionHas('contact_success', 'Thank you. Your message has been received by the TheraLink team.')
+        ->assertSessionMissing('contact_error');
+
+    $submission = ContactSubmission::query()->sole();
+
+    expect($submission->email)->toBe('jane@example.com')
+        ->and($events)->toHaveCount(1)
+        ->and($events[0]->context)->toHaveKeys(['submission_id', 'exception_type', 'mailer'])
+        ->and($events[0]->context['submission_id'])->toBe($submission->getKey())
+        ->and(json_encode($events[0]->context))->not->toContain('jane@example.com')
+        ->and(json_encode($events[0]->context))->not->toContain('private message');
+});
+
+it('shows no false success, preserves safe input, and logs no enquiry data on persistence failure', function (): void {
+    $events = [];
+    Event::listen(MessageLogged::class, function (MessageLogged $event) use (&$events): void {
+        if ($event->message === 'contact.submission_persistence_failed') {
             $events[] = $event;
         }
     });
@@ -312,7 +359,7 @@ it('shows no false success, preserves safe input, and logs no enquiry data on ma
         ->assertSessionHasInput('message', 'I run a therapy practice and would like to learn more about TheraLink plans.');
 
     expect($events)->toHaveCount(1)
-        ->and($events[0]->context)->toHaveKeys(['exception_type', 'mailer'])
+        ->and($events[0]->context)->toHaveKey('exception_type')
         ->and(json_encode($events[0]->context))->not->toContain('jane@example.com')
         ->and(json_encode($events[0]->context))->not->toContain('private message');
 });

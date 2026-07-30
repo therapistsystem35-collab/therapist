@@ -43,6 +43,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Filter Apply Debug Logging
+    |--------------------------------------------------------------------------
+    |
+    | When true, Filament list screens that use LogsFilterApplyDebug emit
+    | filter.apply.debug events (LogBull / stack) with query SQL and returned
+    | totals — without requiring APP_DEBUG=true. Use for short Fly capture
+    | windows during filter audits.
+    |
+    */
+
+    'filter_debug_logging' => (bool) env('FILTER_DEBUG_LOGGING', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application URL
     |--------------------------------------------------------------------------
     |

@@ -1,4 +1,5 @@
 @php
+    use App\Domains\Templates\Enums\TemplateFieldType;
     use App\Domains\Templates\Enums\TemplateLevel;
     use App\Domains\Templates\Enums\TemplateType;
 
@@ -173,6 +174,114 @@
                         @enderror
                     </div>
                 </div>
+            </section>
+
+            <section class="tm-section">
+                <h3 class="tm-section__title">Fields</h3>
+                <p class="tm-hint tm-hint--section">Optional — leave empty to create a metadata-only template.</p>
+
+                @foreach ($createData['fields'] as $index => $field)
+                    <div class="tm-field-row" wire:key="admin-create-field-row-{{ $index }}">
+                        <div class="tm-field-row__grid">
+                            <div class="tm-field tm-field--full">
+                                <label class="tm-label">Label</label>
+                                <input
+                                    type="text"
+                                    class="tm-input @error('newTemplate_fields.'.$index.'.label') is-invalid @enderror"
+                                    wire:model="createData.fields.{{ $index }}.label"
+                                />
+                                @error('newTemplate_fields.'.$index.'.label')
+                                    <span class="tm-error">{{ $message }}</span>
+                                @enderror
+                            </div>
+
+                            <div class="tm-field">
+                                <label class="tm-label">Type</label>
+                                <select
+                                    class="tm-input"
+                                    wire:model.live="createData.fields.{{ $index }}.type"
+                                >
+                                    @foreach (TemplateFieldType::cases() as $fieldType)
+                                        <option value="{{ $fieldType->value }}">{{ $fieldType->label() }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="tm-field-row__required">
+                                @if (($field['type'] ?? '') !== TemplateFieldType::Section->value)
+                                    <label class="tm-checkbox-label">
+                                        <input type="checkbox" wire:model="createData.fields.{{ $index }}.required" />
+                                        Required
+                                    </label>
+                                @endif
+                            </div>
+
+                            <button
+                                type="button"
+                                class="tm-field-row__remove"
+                                wire:click="removeField({{ $index }})"
+                                @if (count($createData['fields']) <= 1) disabled @endif
+                                title="Remove field"
+                            >✕</button>
+                        </div>
+
+                        @if (in_array($field['type'] ?? '', TemplateFieldType::optionBearingValues(), true))
+                            <div class="tm-options">
+                                <p class="tm-hint tm-hint--flush">Options</p>
+                                @foreach ($field['options'] ?? [] as $optionIndex => $option)
+                                    <div class="tm-options__row">
+                                        <input
+                                            type="text"
+                                            class="tm-input"
+                                            placeholder="Option value"
+                                            wire:model="createData.fields.{{ $index }}.options.{{ $optionIndex }}"
+                                        />
+                                        <button
+                                            type="button"
+                                            class="tm-btn tm-btn--cancel tm-btn--compact"
+                                            wire:click="removeFieldOption({{ $index }}, {{ $optionIndex }})"
+                                        >Remove</button>
+                                    </div>
+                                @endforeach
+                                <button
+                                    type="button"
+                                    class="tm-btn tm-btn--secondary"
+                                    wire:click="addFieldOption({{ $index }})"
+                                >+ Add option</button>
+                                @error('newTemplate_fields.'.$index.'.options')
+                                    <span class="tm-error">{{ $message }}</span>
+                                @enderror
+                            </div>
+                        @endif
+
+                        @if (TemplateFieldType::tryFrom($field['type'] ?? '')?->bearsScaleConfig())
+                            <div class="tm-scale-grid">
+                                <div class="tm-field">
+                                    <label class="tm-label">Min</label>
+                                    <input type="number" class="tm-input" wire:model="createData.fields.{{ $index }}.scale_min" />
+                                </div>
+                                <div class="tm-field">
+                                    <label class="tm-label">Max</label>
+                                    <input type="number" class="tm-input" wire:model="createData.fields.{{ $index }}.scale_max" />
+                                </div>
+                                <div class="tm-field">
+                                    <label class="tm-label">Step</label>
+                                    <input type="number" min="1" class="tm-input" wire:model="createData.fields.{{ $index }}.scale_step" />
+                                </div>
+                                @error('newTemplate_fields.'.$index.'.scale_max')
+                                    <span class="tm-error">{{ $message }}</span>
+                                @enderror
+                                @error('newTemplate_fields.'.$index.'.scale_step')
+                                    <span class="tm-error">{{ $message }}</span>
+                                @enderror
+                            </div>
+                        @endif
+                    </div>
+                @endforeach
+
+                <button type="button" class="tm-add-field-btn" wire:click="addField">
+                    + Add field
+                </button>
             </section>
         </fieldset>
 

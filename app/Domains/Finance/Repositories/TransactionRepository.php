@@ -40,26 +40,35 @@ class TransactionRepository implements ITransactionRepository
     }
     public function listForTherapist(
         int $therapistId,
-        Carbon $from,
-        Carbon $to,
+        ?Carbon $from = null,
+        ?Carbon $to = null,
         int $perPage = 20,
         ?Cursor $cursor = null,
     ): CursorPaginator {
-        return Transaction::query()
+        $query = Transaction::query()
             ->with('category')
-            ->where('therapist_id', $therapistId)
-            ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()])
+            ->where('therapist_id', $therapistId);
+
+        if ($from !== null && $to !== null) {
+            $query->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()]);
+        }
+
+        return $query
             ->orderBy('transaction_date', 'desc')
             ->orderBy('id', 'desc')
             ->cursorPaginate($perPage, ['*'], 'cursor', $cursor);
     }
 
-    public function countForTherapistInPeriod(int $therapistId, Carbon $from, Carbon $to): int
+    public function countForTherapistInPeriod(int $therapistId, ?Carbon $from = null, ?Carbon $to = null): int
     {
-        return Transaction::query()
-            ->where('therapist_id', $therapistId)
-            ->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()])
-            ->count();
+        $query = Transaction::query()
+            ->where('therapist_id', $therapistId);
+
+        if ($from !== null && $to !== null) {
+            $query->whereBetween('transaction_date', [$from->toDateString(), $to->toDateString()]);
+        }
+
+        return $query->count();
     }
 
     /**
@@ -139,6 +148,35 @@ class TransactionRepository implements ITransactionRepository
         }
 
         return collect($this->fillSeries($from, $to, $bucket, $indexed));
+    }
+
+    /**
+     * @return array{total: float, count: int}
+     */
+    public function sumSessionPayments(
+        int $therapistId,
+        int $sessionFeesCategoryId,
+        string $patientFullName,
+        string $sessionDate,
+    ): array {
+        $escapedName = str_replace(
+            ['\\', '%', '_'],
+            ['\\\\', '\\%', '\\_'],
+            $patientFullName,
+        );
+        $pattern = 'Session fee — '.$escapedName.' — '.$sessionDate.'%';
+
+        $row = Transaction::query()
+            ->where('therapist_id', $therapistId)
+            ->where('transaction_category_id', $sessionFeesCategoryId)
+            ->whereRaw("description LIKE ? ESCAPE '\\'", [$pattern])
+            ->selectRaw('COALESCE(SUM(amount), 0) AS total, COUNT(*) AS aggregate_count')
+            ->first();
+
+        return [
+            'total' => (float) ($row?->total ?? 0),
+            'count' => (int) ($row?->aggregate_count ?? 0),
+        ];
     }
 
     public function create(array $data): Transaction

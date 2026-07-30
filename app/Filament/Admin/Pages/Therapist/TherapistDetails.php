@@ -11,17 +11,35 @@ use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Storage\Services\StorageService;
+use App\Domains\Subscriptions\Addons\Actions\CancelTherapistAddonAction;
+use App\Domains\Subscriptions\Addons\Actions\MarkAddonPaymentPaidAction;
+use App\Domains\Subscriptions\Addons\Actions\PurchaseTherapistAddonAction;
+use App\Domains\Subscriptions\Addons\DTO\CancelTherapistAddonData;
+use App\Domains\Subscriptions\Addons\DTO\PurchaseTherapistAddonData;
+use App\Domains\Subscriptions\Addons\Enums\AddonStatus;
+use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
+use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonPaymentRepository;
+use App\Domains\Subscriptions\Addons\Interface\Repositories\ITherapistAddonRepository;
+use App\Domains\Subscriptions\Enums\PaymentStatus;
+use App\Domains\Subscriptions\Services\ExpiryNoticeService;
 use App\Domains\Subscriptions\Actions\AssignManualDaysToTherapistAction;
 use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
+use App\Domains\Subscriptions\Actions\GrantReferralGiftToTherapistAction;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
+use App\Domains\Subscriptions\DTO\GrantReferralGiftData;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
+use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Exports\Actions\RequestTherapistExportAction;
+use App\Domains\Exports\Enums\TherapistExportStatus;
+use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
+use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Therapists\Actions\AddQuotaLimitAction;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
 use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
@@ -145,7 +163,40 @@ class TherapistDetails extends Page
 
     public int $storageStatsVersion = 0;
 
+    /** Raw TherapistExportStatus value of the most recent export request, or null if none exists. */
+    public ?string $exportStatus = null;
+
+    public ?int $exportProgressPercent = null;
+
+    public ?string $exportCurrentStep = null;
+
+    public ?int $exportPatientsProcessed = null;
+
+    public ?int $exportTotalPatients = null;
+
+    /** Estimated seconds remaining, derived each tick from observed per-patient throughput so far this run. Null until at least one patient has completed. */
+    public ?int $exportEtaSeconds = null;
+
+    public int $exportStatusVersion = 0;
+
     public int $quotaLimitsTableVersion = 0;
+
+    public int $addonTableVersion = 0;
+
+    public string $aiAddonStatus = 'none';
+
+    public string $aiAddonStartedAt = '';
+
+    public string $aiAddonPeriodEndsAt = '';
+
+    public bool $aiAddonAutoRenew = false;
+
+    public bool $aiAddonCanActivate = false;
+
+    public bool $aiAddonCanCancel = false;
+
+    /** @var list<array{id: int, amount_label: string, status_label: string, paid_at_label: string, notes: string, is_pending: bool}> */
+    public array $aiAddonPayments = [];
 
     public array $planSubscriptionData = [
         'plan_id' => '',
@@ -158,6 +209,10 @@ class TherapistDetails extends Page
 
     public array $manualDaysData = [
         'days' => '',
+        'notes' => '',
+    ];
+
+    public array $referralGiftData = [
         'notes' => '',
     ];
 
@@ -206,9 +261,23 @@ class TherapistDetails extends Page
 
     protected AssignManualDaysToTherapistAction $assignManualDaysAction;
 
+    protected GrantReferralGiftToTherapistAction $grantReferralGiftAction;
+
     protected AddQuotaLimitAction $addQuotaLimitAction;
 
     protected ResendTherapistActivationAction $resendActivationAction;
+
+    protected PurchaseTherapistAddonAction $purchaseTherapistAddonAction;
+
+    protected CancelTherapistAddonAction $cancelTherapistAddonAction;
+
+    protected MarkAddonPaymentPaidAction $markAddonPaymentPaidAction;
+
+    protected ITherapistAddonRepository $therapistAddonRepository;
+
+    protected IAddonPaymentRepository $addonPaymentRepository;
+
+    protected RequestTherapistExportAction $requestExportAction;
 
     public function boot(
         UpdateTherapistAction $updateAction,
@@ -217,8 +286,15 @@ class TherapistDetails extends Page
         IDiscountSubscriptionPlanRepository $discountRepository,
         AssignPlanSubscriptionToTherapistAction $assignPlanSubscriptionAction,
         AssignManualDaysToTherapistAction $assignManualDaysAction,
+        GrantReferralGiftToTherapistAction $grantReferralGiftAction,
         AddQuotaLimitAction $addQuotaLimitAction,
         ResendTherapistActivationAction $resendActivationAction,
+        PurchaseTherapistAddonAction $purchaseTherapistAddonAction,
+        CancelTherapistAddonAction $cancelTherapistAddonAction,
+        MarkAddonPaymentPaidAction $markAddonPaymentPaidAction,
+        ITherapistAddonRepository $therapistAddonRepository,
+        IAddonPaymentRepository $addonPaymentRepository,
+        RequestTherapistExportAction $requestExportAction,
     ): void {
         $this->updateAction = $updateAction;
         $this->toggleAction = $toggleAction;
@@ -226,8 +302,15 @@ class TherapistDetails extends Page
         $this->discountRepository = $discountRepository;
         $this->assignPlanSubscriptionAction = $assignPlanSubscriptionAction;
         $this->assignManualDaysAction = $assignManualDaysAction;
+        $this->grantReferralGiftAction = $grantReferralGiftAction;
         $this->addQuotaLimitAction = $addQuotaLimitAction;
         $this->resendActivationAction = $resendActivationAction;
+        $this->purchaseTherapistAddonAction = $purchaseTherapistAddonAction;
+        $this->cancelTherapistAddonAction = $cancelTherapistAddonAction;
+        $this->markAddonPaymentPaidAction = $markAddonPaymentPaidAction;
+        $this->therapistAddonRepository = $therapistAddonRepository;
+        $this->addonPaymentRepository = $addonPaymentRepository;
+        $this->requestExportAction = $requestExportAction;
     }
 
     public function mount(): void
@@ -293,6 +376,10 @@ class TherapistDetails extends Page
             $this->validateOnly($propertyName, $this->manualDaysRules(), $this->manualDaysMessages());
         }
 
+        if (str_starts_with($propertyName, 'referralGiftData.')) {
+            $this->validateOnly($propertyName, $this->referralGiftRules(), $this->referralGiftMessages());
+        }
+
         if (str_starts_with($propertyName, 'quotaLimitData.')) {
             $this->validateOnly($propertyName, $this->quotaLimitRules(), $this->quotaLimitMessages());
         }
@@ -318,6 +405,12 @@ class TherapistDetails extends Page
     {
         $this->resetValidation();
         $this->reset('manualDaysData');
+    }
+
+    public function resetReferralGiftForm(): void
+    {
+        $this->resetValidation();
+        $this->reset('referralGiftData');
     }
 
     public function resetQuotaLimitForm(): void
@@ -545,6 +638,197 @@ class TherapistDetails extends Page
             ->send();
 
         $this->dispatch('close-manual-days-subscription-modal');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function submitReferralGift(array $data = []): void
+    {
+        if ($this->therapistId === null || $this->therapistUserId === null) {
+            $this->failReferralGiftSubmission('Therapist context is missing. Please reload the page and try again.');
+
+            return;
+        }
+
+        if ($data !== []) {
+            $this->referralGiftData = array_merge($this->referralGiftData, [
+                'notes' => $data['notes'] ?? ($this->referralGiftData['notes'] ?? ''),
+            ]);
+        }
+
+        try {
+            $this->validate($this->referralGiftRules(), $this->referralGiftMessages());
+        } catch (ValidationException $exception) {
+            $this->failReferralGiftSubmission(
+                collect($exception->errors())->flatten()->first()
+                    ?? 'Please correct the errors and try again.',
+            );
+
+            return;
+        }
+
+        $adminUserId = auth()->id();
+
+        if ($adminUserId === null) {
+            $this->failReferralGiftSubmission('Your admin session expired. Please sign in again.');
+
+            return;
+        }
+
+        try {
+            $this->grantReferralGiftAction->execute(new GrantReferralGiftData(
+                therapistProfileId: (int) $this->therapistId,
+                therapistUserId: (int) $this->therapistUserId,
+                adminUserId: (int) $adminUserId,
+                notes: trim((string) ($this->referralGiftData['notes'] ?? '')) !== ''
+                    ? trim((string) $this->referralGiftData['notes'])
+                    : null,
+            ));
+        } catch (Throwable $throwable) {
+            report($throwable);
+            $this->failReferralGiftSubmission(
+                $throwable instanceof \DomainException
+                    ? $throwable->getMessage()
+                    : 'Could not send the referral gift. Please try again.',
+            );
+
+            return;
+        }
+
+        $this->resetReferralGiftForm();
+        $this->subscriptionTableVersion++;
+        $this->loadTherapist((int) $this->therapistId);
+        $this->dispatch('therapist-subscriptions-changed');
+
+        Notification::make()
+            ->title('Referral gift sent successfully')
+            ->success()
+            ->send();
+
+        $this->dispatch('close-referral-gift-modal');
+    }
+
+    public function activateAiAssistantAddon(): void
+    {
+        if ($this->therapistId === null || $this->therapistUserId === null) {
+            return;
+        }
+
+        $adminId = (int) (auth()->id() ?? 0);
+
+        try {
+            $addon = $this->purchaseTherapistAddonAction->execute(new PurchaseTherapistAddonData(
+                therapistUserId: (int) $this->therapistUserId,
+                therapistProfileId: (int) $this->therapistId,
+                addonKey: ExpiryNoticeService::AI_ADDON_KEY,
+                activatedByUserId: $adminId > 0 ? $adminId : (int) $this->therapistUserId,
+                markInitialPaymentPaid: false,
+            ));
+        } catch (Throwable $throwable) {
+            report($throwable);
+            Notification::make()
+                ->title($throwable instanceof \DomainException
+                    ? $throwable->getMessage()
+                    : 'Could not activate AI Assistant.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->applyAiAddonSummaryFromAddon($addon);
+        $this->addonTableVersion++;
+
+        Notification::make()
+            ->title('AI Assistant activated')
+            ->body('Active until '.$addon->current_period_ends_at?->format('M j, Y').'.')
+            ->success()
+            ->send();
+    }
+
+    public function cancelAiAssistantAddon(): void
+    {
+        if ($this->therapistUserId === null) {
+            return;
+        }
+
+        try {
+            $addon = $this->cancelTherapistAddonAction->execute(new CancelTherapistAddonData(
+                therapistUserId: (int) $this->therapistUserId,
+                addonKey: ExpiryNoticeService::AI_ADDON_KEY,
+            ));
+        } catch (Throwable $throwable) {
+            report($throwable);
+            Notification::make()
+                ->title($throwable instanceof \DomainException
+                    ? $throwable->getMessage()
+                    : 'Could not cancel AI Assistant.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->refreshAiAddonSummary();
+        $this->addonTableVersion++;
+
+        Notification::make()
+            ->title('AI Assistant cancelled')
+            ->body('Access continues until '.$addon->current_period_ends_at?->format('M j, Y').'.')
+            ->success()
+            ->send();
+    }
+
+    public function markAiAddonPaymentPaid(int $paymentId): void
+    {
+        if ($this->therapistUserId === null) {
+            return;
+        }
+
+        $payment = $this->addonPaymentRepository->findById($paymentId);
+
+        if ($payment === null) {
+            Notification::make()
+                ->title('Payment not found')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $addon = $payment->therapistAddon;
+
+        if ($addon === null || (int) $addon->therapist_id !== (int) $this->therapistUserId) {
+            Notification::make()
+                ->title('Payment does not belong to this therapist')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        try {
+            $this->markAddonPaymentPaidAction->execute($payment);
+        } catch (Throwable $throwable) {
+            report($throwable);
+            Notification::make()
+                ->title($throwable instanceof \DomainException
+                    ? $throwable->getMessage()
+                    : 'Could not mark payment as paid.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->refreshAiAddonSummary();
+        $this->addonTableVersion++;
+
+        Notification::make()
+            ->title('Add-on payment marked paid')
+            ->success()
+            ->send();
     }
 
     /**
@@ -827,6 +1111,30 @@ class TherapistDetails extends Page
     /**
      * @return array<string, array<int, mixed>>
      */
+    protected function referralGiftRules(): array
+    {
+        return [
+            'referralGiftData.notes' => [
+                'nullable',
+                'string',
+                'max:500',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function referralGiftMessages(): array
+    {
+        return [
+            'referralGiftData.notes.max' => 'Notes must not exceed 500 characters.',
+        ];
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
     protected function quotaLimitRules(): array
     {
         $type = (string) ($this->quotaLimitData['type'] ?? 'patients');
@@ -905,6 +1213,12 @@ class TherapistDetails extends Page
     {
         $this->notifySubscriptionFailed($message);
         $this->dispatch('close-manual-days-subscription-modal');
+    }
+
+    private function failReferralGiftSubmission(?string $message = null): void
+    {
+        $this->notifySubscriptionFailed($message);
+        $this->dispatch('close-referral-gift-modal');
     }
 
     private function failQuotaLimitSubmission(?string $message = null): void
@@ -1088,6 +1402,30 @@ class TherapistDetails extends Page
         }
     }
 
+    public function confirmExportTherapist(): void
+    {
+        if ($this->therapistUserId === null || $this->therapistUserId <= 0) {
+            return;
+        }
+
+        try {
+            $this->requestExportAction->execute($this->therapistUserId, (int) auth()->id());
+
+            $this->refreshExportStatus();
+
+            $this->notifySuccess(
+                "Export started — you'll be notified when it's ready.",
+            );
+        } catch (TherapistExportAlreadyInProgressException $exception) {
+            $this->refreshExportStatus();
+            $this->notifyWarning($exception->getMessage());
+        } catch (Throwable) {
+            $this->notifyError(
+                'Could not start the export. Please try again.',
+            );
+        }
+    }
+
     public function getTitle(): string
     {
         return $this->therapistName !== '' ? $this->therapistName : 'Therapist Details';
@@ -1211,6 +1549,65 @@ class TherapistDetails extends Page
         $this->storageStatsVersion++;
     }
 
+    /**
+     * Recomputed on page load, immediately after the admin triggers an export,
+     * and via wire:poll (see the quick-actions export progress markup) while a
+     * request is pending/generating. Completion while the admin is elsewhere on
+     * the page is also surfaced via the in-app notification (Task 4).
+     */
+    public function refreshExportStatus(): void
+    {
+        if ($this->therapistUserId === null || $this->therapistUserId <= 0) {
+            $this->exportStatus = null;
+            $this->exportProgressPercent = null;
+            $this->exportCurrentStep = null;
+            $this->exportPatientsProcessed = null;
+            $this->exportTotalPatients = null;
+            $this->exportEtaSeconds = null;
+            $this->exportStatusVersion++;
+
+            return;
+        }
+
+        $latest = TherapistExportRequest::query()
+            ->where('therapist_id', $this->therapistUserId)
+            ->latest('id')
+            ->first();
+
+        $this->exportStatus = $latest?->status->value;
+        $this->exportProgressPercent = $latest?->progress_percent;
+        $this->exportCurrentStep = $latest?->current_step;
+        $this->exportPatientsProcessed = $latest?->patients_processed;
+        $this->exportTotalPatients = $latest?->total_patients;
+        $this->exportEtaSeconds = $this->estimateExportSecondsRemaining($latest);
+        $this->exportStatusVersion++;
+    }
+
+    /**
+     * Derives an ETA from throughput observed so far in this run — there is no
+     * historical baseline, so no estimate is possible before the first patient
+     * completes (avoids a divide-by-zero and a wild single-sample estimate).
+     */
+    private function estimateExportSecondsRemaining(?TherapistExportRequest $request): ?int
+    {
+        if ($request === null
+            || $request->status !== TherapistExportStatus::Generating
+            || $request->export_started_at === null
+            || $request->patients_processed === null
+            || $request->patients_processed <= 0
+            || $request->total_patients === null
+            || $request->total_patients <= $request->patients_processed
+        ) {
+            return null;
+        }
+
+        $elapsedSeconds = $request->export_started_at->diffInSeconds(now());
+        $perPatientSeconds = $elapsedSeconds / $request->patients_processed;
+        $remainingPatients = $request->total_patients - $request->patients_processed;
+
+        return (int) round($perPatientSeconds * $remainingPatients);
+    }
+
     private function loadTherapist(int $therapistId): void
     {
         $this->suppressEditRealtimeValidation = true;
@@ -1332,8 +1729,81 @@ class TherapistDetails extends Page
             ];
 
             $this->refreshStorageStats();
+            $this->refreshAiAddonSummary();
+            $this->refreshExportStatus();
         } finally {
             $this->suppressEditRealtimeValidation = false;
         }
+    }
+
+    private function refreshAiAddonSummary(): void
+    {
+        if ($this->therapistUserId === null) {
+            $this->resetAiAddonSummary();
+
+            return;
+        }
+
+        $addon = $this->therapistAddonRepository->findLatestForTherapistAndKey(
+            (int) $this->therapistUserId,
+            ExpiryNoticeService::AI_ADDON_KEY,
+        );
+
+        if ($addon === null) {
+            $this->resetAiAddonSummary(canActivate: config('ai-assistant.enabled'));
+
+            return;
+        }
+
+        $this->applyAiAddonSummaryFromAddon($addon);
+    }
+
+    private function applyAiAddonSummaryFromAddon(TherapistAddon $addon): void
+    {
+        $addon->loadMissing('payments');
+
+        $activeAddon = $this->therapistAddonRepository->findActiveForTherapistAndKey(
+            (int) $this->therapistUserId,
+            ExpiryNoticeService::AI_ADDON_KEY,
+        );
+
+        $this->aiAddonStatus = $activeAddon !== null
+            ? AddonStatus::Active->value
+            : ($addon->status instanceof AddonStatus ? $addon->status->value : (string) $addon->status);
+        $this->aiAddonStartedAt = $addon->started_at?->format('M j, Y') ?? '';
+        $this->aiAddonPeriodEndsAt = $addon->current_period_ends_at?->format('M j, Y') ?? '';
+        $this->aiAddonAutoRenew = (bool) $addon->auto_renew;
+        $this->aiAddonCanActivate = $activeAddon === null && config('ai-assistant.enabled');
+        $this->aiAddonCanCancel = $activeAddon !== null
+            && $addon->auto_renew
+            && $addon->cancelled_at === null;
+
+        $this->aiAddonPayments = $addon->payments
+            ->sortByDesc('id')
+            ->map(static function ($payment): array {
+                $status = $payment->status;
+
+                return [
+                    'id' => (int) $payment->id,
+                    'amount_label' => PaymentTableRowFormatter::formatMoney((float) $payment->amount),
+                    'status_label' => $status instanceof PaymentStatus ? ucfirst($status->value) : (string) $status,
+                    'paid_at_label' => $payment->paid_at?->format('M j, Y · H:i') ?? '—',
+                    'notes' => (string) ($payment->notes ?? ''),
+                    'is_pending' => $status === PaymentStatus::Pending,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    private function resetAiAddonSummary(bool $canActivate = false): void
+    {
+        $this->aiAddonStatus = 'none';
+        $this->aiAddonStartedAt = '';
+        $this->aiAddonPeriodEndsAt = '';
+        $this->aiAddonAutoRenew = false;
+        $this->aiAddonCanActivate = $canActivate;
+        $this->aiAddonCanCancel = false;
+        $this->aiAddonPayments = [];
     }
 }

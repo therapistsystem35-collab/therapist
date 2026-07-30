@@ -245,20 +245,109 @@ describe('Phase E — guardian removal on child claim', function (): void {
 });
 
 describe('Phase E — standalone guardian removal', function (): void {
-    it('allows a guardian to remove their own relationship', function (): void {
+    it('allows a guardian to transfer portal access with a confirmed patient phone', function (): void {
+        $messageCapture = phaseECaptureMessage();
         ['patient' => $patient, 'guardianUser' => $guardianUser, 'guardianLink' => $guardianLink] = phaseECreateGuardianManagedChild();
 
         Livewire::actingAs($guardianUser)
             ->test(Profile::class)
             ->call('selectPatient', (int) $patient->id)
-            ->call('confirmRemoveGuardianAccess');
+            ->set('phone', '+96171234567')
+            ->call('openPhoneTransferConfirmModal')
+            ->call('confirmPhoneTransferAccess')
+            ->assertHasNoErrors();
+
+        $patient->user?->refresh();
 
         expect(GuardianPatient::query()->whereKey($guardianLink->id)->exists())->toBeFalse()
+            ->and($patient->user?->phone)->toBe('+96171234567')
+            ->and($messageCapture->url)->not->toBeNull()
+            ->and($messageCapture->url)->toContain('/activate/')
+            ->and(AccountActivationToken::query()->where('user_id', $patient->user_id)->exists())->toBeTrue()
             ->and(AuditLog::query()
-                ->where('action', 'patient.guardian_relationship_removed')
+                ->where('action', 'patient.guardian_portal_access_transferred')
                 ->where('entity_id', $patient->id)
                 ->exists()
             )->toBeTrue();
+    });
+
+    it('opens the transfer modal when save changes includes a new patient phone', function (): void {
+        ['patient' => $patient, 'guardianUser' => $guardianUser] = phaseECreateGuardianManagedChild();
+
+        Livewire::actingAs($guardianUser)
+            ->test(Profile::class)
+            ->call('selectPatient', (int) $patient->id)
+            ->set('phone', '+96171234567')
+            ->call('saveProfile')
+            ->assertSet('showPhoneTransferConfirmModal', true);
+
+        expect($patient->user?->fresh()->phone)->toBeNull()
+            ->and(GuardianPatient::query()->where('patient_id', $patient->id)->exists())->toBeTrue();
+    });
+
+    it('completes transfer when save changes modal is confirmed', function (): void {
+        phaseECaptureMessage();
+        ['patient' => $patient, 'guardianUser' => $guardianUser, 'guardianLink' => $guardianLink] = phaseECreateGuardianManagedChild();
+
+        Livewire::actingAs($guardianUser)
+            ->test(Profile::class)
+            ->call('selectPatient', (int) $patient->id)
+            ->set('phone', '+96171234567')
+            ->call('saveProfile')
+            ->assertSet('showPhoneTransferConfirmModal', true)
+            ->call('confirmPhoneTransferAccess')
+            ->assertHasNoErrors();
+
+        expect(GuardianPatient::query()->whereKey($guardianLink->id)->exists())->toBeFalse()
+            ->and($patient->user?->fresh()->phone)->toBe('+96171234567');
+    });
+
+    it('blocks guardian end access until a complete patient phone is entered', function (): void {
+        ['patient' => $patient, 'guardianUser' => $guardianUser] = phaseECreateGuardianManagedChild();
+
+        Livewire::actingAs($guardianUser)
+            ->test(Profile::class)
+            ->call('selectPatient', (int) $patient->id)
+            ->assertSet('canEndGuardianAccess', false)
+            ->set('phone', '+961')
+            ->assertSet('canEndGuardianAccess', false)
+            ->call('openPhoneTransferConfirmModal')
+            ->assertForbidden();
+    });
+
+    it('does nothing on cancel — no phone saved, guardian relationship intact', function (): void {
+        ['patient' => $patient, 'guardianUser' => $guardianUser, 'guardianLink' => $guardianLink] = phaseECreateGuardianManagedChild();
+
+        Livewire::actingAs($guardianUser)
+            ->test(Profile::class)
+            ->call('selectPatient', (int) $patient->id)
+            ->set('phone', '+96171234567')
+            ->call('saveProfile')
+            ->assertSet('showPhoneTransferConfirmModal', true)
+            ->call('cancelPhoneTransferAccess')
+            ->assertSet('showPhoneTransferConfirmModal', false);
+
+        expect(GuardianPatient::query()->whereKey($guardianLink->id)->exists())->toBeTrue()
+            ->and($patient->user?->fresh()->phone)->toBeNull();
+    });
+
+    it('drops the child from guardian visiblePatients after access transfer', function (): void {
+        phaseECaptureMessage();
+        ['patient' => $patient, 'guardianUser' => $guardianUser] = phaseECreateGuardianManagedChild();
+
+        Livewire::actingAs($guardianUser)
+            ->test(Profile::class)
+            ->call('selectPatient', (int) $patient->id)
+            ->set('phone', '+96171234567')
+            ->call('openPhoneTransferConfirmModal')
+            ->call('confirmPhoneTransferAccess');
+
+        $visibleIds = Livewire::test(Profile::class)
+            ->get('visiblePatients')
+            ->pluck('id')
+            ->all();
+
+        expect($visibleIds)->not->toContain($patient->id);
     });
 
     it('allows admin to remove any guardian relationship', function (): void {

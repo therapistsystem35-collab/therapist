@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use Illuminate\Database\Seeder;
 
 class SubscriptionPlanSeeder extends Seeder
@@ -32,6 +33,7 @@ class SubscriptionPlanSeeder extends Seeder
                 'has_3_month' => true,
                 'has_6_month' => true,
                 'has_12_month' => true,
+                'features' => SubscriptionPlanFeatureCatalog::starterFeatures(),
             ],
             [
                 'name' => 'Basic',
@@ -44,6 +46,7 @@ class SubscriptionPlanSeeder extends Seeder
                 'has_3_month' => true,
                 'has_6_month' => true,
                 'has_12_month' => true,
+                'features' => SubscriptionPlanFeatureCatalog::basicFeatures(),
             ],
         ];
 

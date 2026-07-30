@@ -6,6 +6,8 @@ return [
     App\Providers\PatientServiceProvider::class,
     App\Providers\PatientPortalServiceProvider::class,
     App\Providers\StorageServiceProvider::class,
+    App\Providers\BackupServiceProvider::class,
+    App\Providers\DevicesServiceProvider::class,
     App\Providers\InjuryServiceProvider::class,
     App\Providers\SessionServiceProvider::class,
     App\Providers\TemplateServiceProvider::class,

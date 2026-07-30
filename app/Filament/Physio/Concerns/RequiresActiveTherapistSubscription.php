@@ -8,8 +8,9 @@ use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 
 /**
- * Hide nav + deny Filament page access when the therapist subscription window has ended.
- * Do not use on the Subscription page (allowlisted renew surface).
+ * Hide nav + deny Filament page access when the therapist is hard-locked after post-expiry grace.
+ * During post-expiry grace, access behaves like an active subscription.
+ * Do not use on the Subscription page (always allowlisted renew surface).
  */
 trait RequiresActiveTherapistSubscription
 {
@@ -17,8 +18,8 @@ trait RequiresActiveTherapistSubscription
     {
         $user = auth()->user();
 
-        if ($user instanceof User && TherapistSubscriptionGuard::isExpired($user)) {
-            return false;
+        if ($user instanceof User && TherapistSubscriptionGuard::isLockedOut($user)) {
+            return static::accessibleWhenSubscriptionLocked();
         }
 
         return static::navigationVisibleByDefault();
@@ -32,7 +33,23 @@ trait RequiresActiveTherapistSubscription
             return false;
         }
 
-        return TherapistSubscriptionGuard::canUsePanelFeatures($user);
+        if (! (bool) $user->is_active) {
+            return false;
+        }
+
+        if (TherapistSubscriptionGuard::isLockedOut($user)) {
+            return static::accessibleWhenSubscriptionLocked();
+        }
+
+        return true;
+    }
+
+    /**
+     * Pages reachable while hard-locked (Subscription + Settings override to true).
+     */
+    protected static function accessibleWhenSubscriptionLocked(): bool
+    {
+        return false;
     }
 
     protected static function navigationVisibleByDefault(): bool

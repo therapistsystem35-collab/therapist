@@ -4,6 +4,7 @@ namespace App\Domains\Sessions\Models;
 
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -62,6 +63,11 @@ class WorkoutSession extends Model
     public function sessionExercises(): HasMany
     {
         return $this->hasMany(SessionExercise::class, 'session_id');
+    }
+
+    public function formEntries(): HasMany
+    {
+        return $this->hasMany(FormEntry::class, 'session_id');
     }
 
     public function exercises(): BelongsToMany

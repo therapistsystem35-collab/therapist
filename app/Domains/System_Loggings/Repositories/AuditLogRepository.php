@@ -46,6 +46,35 @@ final class AuditLogRepository implements IAuditLogRepository
             ->all();
     }
 
+    /**
+     * @return array<string, int>
+     */
+    public function countByAction(): array
+    {
+        return AuditLog::query()
+            ->select('action')
+            ->selectRaw('COUNT(*) as aggregate')
+            ->groupBy('action')
+            ->pluck('aggregate', 'action')
+            ->map(fn (mixed $count): int => (int) $count)
+            ->all();
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function countByEntityType(): array
+    {
+        return AuditLog::query()
+            ->whereNotNull('entity_type')
+            ->select('entity_type')
+            ->selectRaw('COUNT(*) as aggregate')
+            ->groupBy('entity_type')
+            ->pluck('aggregate', 'entity_type')
+            ->map(fn (mixed $count): int => (int) $count)
+            ->all();
+    }
+
     public function paginateForAdminTable(
         int $page,
         int $perPage,

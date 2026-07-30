@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Appointments\Models;
 
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Injuries\Models\Injury;
@@ -37,6 +38,7 @@ class AppointmentSchedule extends Model
         'time',
         'duration',
         'type',
+        'location_type',
         'status',
         'notes',
         'workout_session_id',
@@ -49,8 +51,10 @@ class AppointmentSchedule extends Model
         return [
             'status'         => AppointmentStatus::class,
             'type'           => AppointmentType::class,
+            'location_type'  => AppointmentLocationType::class,
             'date'           => 'date',
             'duration'       => 'integer',
+            'reminder_sent_at' => 'datetime',
         ];
     }
 

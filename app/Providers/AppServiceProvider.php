@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Core\Auth\Listeners\IndexAuthenticatedSessionForRevocationListener;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Listeners\SendActivationMessageListener;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
@@ -11,6 +12,7 @@ use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
 use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
+use App\Domains\Subscriptions\Listeners\BustPlanFeaturesCacheListener;
 use App\Domains\System_Loggings\Events\LoginAccountBlocked;
 use App\Domains\System_Loggings\Events\LoginAccountLocked;
 use App\Domains\System_Loggings\Listeners\RecordLoginAuditLogs;
@@ -153,6 +155,41 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Services\IFeatureAccessService::class,
+            \App\Domains\Subscriptions\Services\FeatureAccessService::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Services\IExpiryNoticeService::class,
+            \App\Domains\Subscriptions\Services\ExpiryNoticeService::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Subscriptions\Interface\Services\IReferralGiftPopupService::class,
+            \App\Domains\Subscriptions\Services\ReferralGiftPopupService::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonCatalogRepository::class,
+            \App\Domains\Subscriptions\Addons\Repositories\AddonCatalogRepository::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Subscriptions\Addons\Interface\Repositories\ITherapistAddonRepository::class,
+            \App\Domains\Subscriptions\Addons\Repositories\TherapistAddonRepository::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonPaymentRepository::class,
+            \App\Domains\Subscriptions\Addons\Repositories\AddonPaymentRepository::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Subscriptions\Addons\Interface\Services\IAddonAccessService::class,
+            \App\Domains\Subscriptions\Addons\Services\AddonAccessService::class,
+        );
+
+        $this->app->bind(
             \App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository::class,
             \App\Domains\System_Loggings\Repositories\AuditLogRepository::class,
         );
@@ -160,6 +197,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             \App\Domains\System_Loggings\Interface\Services\IAuditLogService::class,
             \App\Domains\System_Loggings\Services\AuditLogService::class,
+        );
+        $this->app->bind(
+            \App\Domains\System_Loggings\Interface\Services\ISystemActivityAdminService::class,
+            \App\Domains\System_Loggings\Services\SystemActivityAdminService::class,
         );
 
         $this->app->bind(
@@ -175,6 +216,16 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             \App\Domains\Exercises\Interface\Repositories\IExerciseRepository::class,
             \App\Domains\Exercises\Repositories\ExerciseRepository::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Exercises\Interface\Repositories\IExerciseDocumentRepository::class,
+            \App\Domains\Exercises\Repositories\ExerciseDocumentRepository::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Exercises\Interface\Services\IExerciseDocumentService::class,
+            \App\Domains\Exercises\Services\ExerciseDocumentService::class,
         );
 
         $this->app->bind(
@@ -231,6 +282,10 @@ class AppServiceProvider extends ServiceProvider
             return "<?php echo rawurlencode(\App\Core\Support\EncryptedId::encode($expression)); ?>";
         });
 
+        \Illuminate\Support\Facades\Blade::directive('phoneDisplay', function (string $expression) {
+            return "<?php echo e(app(\\App\\Domains\\Patients\\Support\\PhoneDisplayFormatter::class)->format($expression)); ?>";
+        });
+
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Subscriptions\Models\SubscriptionPlan::class,
             \App\Domains\Subscriptions\Policies\SubscriptionPlanPolicy::class,
@@ -249,6 +304,11 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\System_Loggings\Models\AuditLog::class,
             \App\Domains\System_Loggings\Policies\AuditLogPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Contact\Models\ContactSubmission::class,
+            \App\Domains\Contact\Policies\ContactSubmissionPolicy::class,
         );
 
         \Illuminate\Support\Facades\Gate::policy(
@@ -271,6 +331,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\Users\Policies\UserPolicy::class,
         );
 
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Notifications\Models\Notification::class,
+            \App\Domains\Notifications\Policies\NotificationPolicy::class,
+        );
+
         View::composer('*', function (\Illuminate\View\View $view): void {
             if (! $view->offsetExists('cspNonce')) {
                 $view->with('cspNonce', Vite::cspNonce() ?? Vite::useCspNonce());
@@ -279,6 +344,7 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(SubscriptionPlanCreated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleCreated']);
         Event::listen(SubscriptionPlanUpdated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleUpdated']);
+        Event::listen(SubscriptionPlanUpdated::class, BustPlanFeaturesCacheListener::class);
         Event::listen(SubscriptionPlanDeleted::class, [RecordSubscriptionPlanAuditLogs::class, 'handleDeleted']);
 
         Event::listen(PatientPortalAccountCreated::class, SendActivationMessageListener::class);
@@ -288,6 +354,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(DiagnosingHealth::class, CheckDependencyHealth::class);
 
         Event::listen(Login::class, UpdateLastLoginAt::class);
+        Event::listen(Login::class, IndexAuthenticatedSessionForRevocationListener::class);
         Event::listen(Failed::class, [RecordLoginAuditLogs::class, 'handleLoginFailed']);
         Event::listen(LoginAccountLocked::class, [RecordLoginAuditLogs::class, 'handleAccountLocked']);
         Event::listen(LoginAccountBlocked::class, [RecordLoginAuditLogs::class, 'handleAccountBlocked']);

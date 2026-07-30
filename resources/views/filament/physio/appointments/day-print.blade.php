@@ -63,7 +63,7 @@
                     <tr>
                         <td>{{ $start->format('H:i') }}–{{ $end->format('H:i') }}</td>
                         <td><strong>{{ $name !== '' ? $name : '—' }}</strong></td>
-                        <td>{{ blank($phone) ? '—' : $phone }}</td>
+                        <td>{{ blank($phone) ? '—' : app(\App\Domains\Patients\Support\PhoneDisplayFormatter::class)->format($phone) }}</td>
                         <td>{{ $appt->injury?->title ?? '—' }}</td>
                         <td>{{ $appt->type->label() }}</td>
                         <td>

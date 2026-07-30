@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Patient\Pages;
 
+use App\Core\Support\EncryptedId;
+use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use BackedEnum;
 use Filament\Pages\Page;
 use Livewire\Attributes\Computed;
@@ -17,7 +19,7 @@ class CaseDetail extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
 
-    protected static ?string $slug = 'case/{injuryId}';
+    protected static ?string $slug = 'case/{encryptedInjuryId}';
 
     protected static bool $shouldRegisterNavigation = false;
 
@@ -31,9 +33,11 @@ class CaseDetail extends Page
     #[Locked]
     public int $patientId = 0;
 
-    public function mount(int $injuryId): void
+    public function mount(string $encryptedInjuryId): void
     {
         abort_unless(auth()->user()?->isPatient(), 403);
+
+        $injuryId = EncryptedId::decode($encryptedInjuryId);
 
         $injury = Injury::query()->find($injuryId);
         abort_unless($injury instanceof Injury, 404);
@@ -73,6 +77,9 @@ class CaseDetail extends Page
                 'therapist',
                 'workoutSessions' => fn ($q) => $q->orderBy('session_date')->orderBy('id'),
                 'workoutSessions.sessionExercises.exercise',
+                'workoutSessions.sessionExercises.exercise.documents' => static fn ($q) => $q
+                    ->orderBy('created_at')
+                    ->orderBy('id'),
             ])
             ->findOrFail($this->injuryId);
     }
@@ -83,5 +90,18 @@ class CaseDetail extends Page
         return Patient::query()
             ->with(['therapist.therapistProfile'])
             ->findOrFail($this->patientId);
+    }
+
+    public function exerciseDocumentUrl(int $documentId, bool $download = true): string
+    {
+        abort_unless(auth()->user()?->isPatient(), 403);
+
+        return app(IExerciseDocumentService::class)->temporaryUrlForPatient(
+            documentId: $documentId,
+            authenticatedUserId: (int) auth()->id(),
+            patientId: $this->patientId,
+            injuryId: $this->injuryId,
+            download: $download,
+        );
     }
 }

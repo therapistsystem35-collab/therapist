@@ -23,84 +23,134 @@ final class SystemMessageBuilder
 
         $payload = $event->getPayload();
         $therapistName = (string) ($payload['therapist_name'] ?? 'Therapist');
+        $failedStep = (string) ($payload['failed_step'] ?? 'post-creation setup');
+        $maxPatients = (int) ($payload['max_patients'] ?? 0);
+        $expiresAt = (string) ($payload['expires_at'] ?? '');
+        $failureReason = (string) ($payload['reason'] ?? 'an unexpected error occurred');
 
         return match ($type) {
             SystemNotificationType::STORAGE_80 => $recipientRole === 'admin'
                 ? throw new InvalidArgumentException('STORAGE_80 is therapist-only.')
                 : [
-                    'title'   => 'Storage at 80%',
+                    'title' => 'Storage at 80%',
                     'message' => 'You are using 80% of your storage quota. Consider removing unused files.',
                 ],
             SystemNotificationType::STORAGE_95 => match ($recipientRole) {
                 'admin' => [
-                    'title'   => 'Therapist Storage at 95%',
+                    'title' => 'Therapist Storage at 95%',
                     'message' => "{$therapistName} is using 95% of their storage quota.",
                 ],
                 default => [
-                    'title'   => 'Storage at 95%',
+                    'title' => 'Storage at 95%',
                     'message' => 'You are using 95% of your storage quota. Uploads will be blocked when full.',
                 ],
             },
             SystemNotificationType::STORAGE_FULL => match ($recipientRole) {
                 'admin' => [
-                    'title'   => 'Therapist Storage Full',
+                    'title' => 'Therapist Storage Full',
                     'message' => "{$therapistName}'s storage is full. Uploads are now blocked.",
                 ],
                 default => [
-                    'title'   => 'Storage Full',
+                    'title' => 'Storage Full',
                     'message' => 'Your storage is full. New uploads are now blocked.',
                 ],
             },
+            SystemNotificationType::PATIENT_LIMIT_REACHED => $recipientRole === 'admin'
+                ? throw new InvalidArgumentException('PATIENT_LIMIT_REACHED is therapist-only.')
+                : [
+                    'title' => 'Patient Limit Reached',
+                    'message' => "You have reached your patient limit of {$maxPatients}. Upgrade your plan or contact support before adding more patients.",
+                ],
             SystemNotificationType::SUB_EXPIRY_7D => match ($recipientRole) {
                 'admin' => [
-                    'title'   => 'Therapist Subscription Expiring',
+                    'title' => 'Therapist Subscription Expiring',
                     'message' => "{$therapistName}'s subscription expires in 7 days.",
                 ],
                 default => [
-                    'title'   => 'Subscription Expiring Soon',
+                    'title' => 'Subscription Expiring Soon',
                     'message' => 'Your subscription expires in 7 days.',
                 ],
             },
             SystemNotificationType::SUB_EXPIRY_1D => match ($recipientRole) {
                 'admin' => [
-                    'title'   => 'Therapist Subscription Expiring Tomorrow',
+                    'title' => 'Therapist Subscription Expiring Tomorrow',
                     'message' => "{$therapistName}'s subscription expires tomorrow.",
                 ],
                 default => [
-                    'title'   => 'Subscription Expiring Tomorrow',
+                    'title' => 'Subscription Expiring Tomorrow',
                     'message' => 'Your subscription expires tomorrow. Renew now to avoid losing access.',
                 ],
             },
             SystemNotificationType::SUB_EXPIRED => match ($recipientRole) {
                 'admin' => [
-                    'title'   => 'Therapist Subscription Expired',
+                    'title' => 'Therapist Subscription Expired',
                     'message' => "{$therapistName}'s subscription has expired.",
                 ],
                 default => [
-                    'title'   => 'Subscription Expired',
+                    'title' => 'Subscription Expired',
                     'message' => 'Your subscription has expired. Contact your administrator.',
                 ],
             },
             SystemNotificationType::ACCOUNT_SUSPENDED => match ($recipientRole) {
                 'admin' => [
-                    'title'   => 'Therapist Account Suspended',
+                    'title' => 'Therapist Account Suspended',
                     'message' => "{$therapistName}'s account has been suspended.",
                 ],
                 default => [
-                    'title'   => 'Account Suspended',
+                    'title' => 'Account Suspended',
                     'message' => 'Your account has been suspended. Contact your administrator.',
                 ],
             },
             SystemNotificationType::ACCOUNT_REACTIVATED => match ($recipientRole) {
                 'admin' => [
-                    'title'   => 'Therapist Account Reactivated',
+                    'title' => 'Therapist Account Reactivated',
                     'message' => "{$therapistName}'s account has been reactivated.",
                 ],
                 default => [
-                    'title'   => 'Account Reactivated',
+                    'title' => 'Account Reactivated',
                     'message' => 'Your account has been reactivated. You can now log in.',
                 ],
             },
+            SystemNotificationType::THERAPIST_CREATION_POST_COMMIT_FAILED => match ($recipientRole) {
+                'admin' => [
+                    'title' => 'Therapist Created with Follow-up Failure',
+                    'message' => "The account for {$therapistName} was created, but {$failedStep} failed. Review the application logs and complete the follow-up step manually if needed.",
+                ],
+                default => throw new InvalidArgumentException('THERAPIST_CREATION_POST_COMMIT_FAILED is admin-only.'),
+            },
+            SystemNotificationType::THERAPIST_ACTIVATION_MESSAGE_FAILED => match ($recipientRole) {
+                'admin' => [
+                    'title' => 'Therapist Activation WhatsApp Failed',
+                    'message' => "The account for {$therapistName} was created, but the activation WhatsApp could not be sent. Resend the activation link from Therapist Details after checking Twilio configuration.",
+                ],
+                default => throw new InvalidArgumentException('THERAPIST_ACTIVATION_MESSAGE_FAILED is admin-only.'),
+            },
+            SystemNotificationType::EXPORT_READY => match ($recipientRole) {
+                'requesting_user' => [
+                    'title' => 'Export Ready',
+                    'message' => $expiresAt !== ''
+                        ? "Export ready for {$therapistName} — download before {$expiresAt}."
+                        : "Export ready for {$therapistName}.",
+                ],
+                default => throw new InvalidArgumentException('EXPORT_READY is requesting-user-only.'),
+            },
+            SystemNotificationType::EXPORT_FAILED => match ($recipientRole) {
+                'requesting_user' => [
+                    'title' => 'Export Failed',
+                    'message' => "Export failed for {$therapistName}: {$failureReason}",
+                ],
+                default => throw new InvalidArgumentException('EXPORT_FAILED is requesting-user-only.'),
+            },
+            SystemNotificationType::BACKUP_FAILED => match ($recipientRole) {
+                'admin' => [
+                    'title' => 'Database Backup Failed',
+                    'message' => "The scheduled database backup failed: {$failureReason}",
+                ],
+                default => throw new InvalidArgumentException('BACKUP_FAILED is admin-only.'),
+            },
+            SystemNotificationType::AdminBroadcast => throw new InvalidArgumentException(
+                'AdminBroadcast uses admin-authored title/message via CreateNotificationData, not SystemMessageBuilder.',
+            ),
         };
     }
 }

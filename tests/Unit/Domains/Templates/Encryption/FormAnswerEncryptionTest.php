@@ -92,3 +92,39 @@ it('encrypts existing plaintext form answer values without double-encrypting', f
     expect(FormAnswer::query()->findOrFail($answerId)->value)->toBe($plaintext)
         ->and(DB::table('form_answers')->where('id', $answerId)->value('value'))->toBe($alreadyEncryptedRaw);
 });
+
+it('stores multiselect json encrypted and decrypts back to the same payload', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $template = Template::query()->create([
+        'user_id' => $therapist->user_id,
+        'name' => 'Multiselect encryption',
+        'desc' => null,
+        'type' => 'custom',
+        'level' => 'patient',
+        'is_default' => false,
+    ]);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Symptoms',
+        'field_key' => 'symptoms',
+        'type' => 'multiselect',
+        'required' => false,
+        'order_indx' => 1,
+    ]);
+
+    $plaintext = '["Swelling","Stiffness"]';
+    $entry = app(CreateFormEntryAction::class)->execute(new CreateFormEntryData(
+        templateId: (int) $template->id,
+        therapistId: (int) $therapist->user_id,
+        patientUserId: (int) $patient->user_id,
+        injuryId: null,
+        sessionId: null,
+        answers: [(int) $field->id => $plaintext],
+    ));
+
+    $answer = FormAnswer::query()->where('form_entry_id', $entry->id)->firstOrFail();
+
+    expect($answer->fresh()->value)->toBe($plaintext);
+    assertRawColumnEncrypted('form_answers', (int) $answer->id, 'value', $plaintext);
+});

@@ -50,7 +50,7 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.023c-.37-.089-.77.036-1.004.29l-1.492 1.838a11.042 11.042 0 0 1-5.516-5.516l1.838-1.492a1.125 1.125 0 0 0 .29-1.004L8.091 4.852C7.966 4.351 7.516 4 7 4H5.75A2.25 2.25 0 0 0 3.5 6.25v.75Z"/>
                             </svg>
-                            <span>{{ $therapistUser->phone }}</span>
+                            <span>@phoneDisplay($therapistUser->phone)</span>
                         </li>
                     @endif
                     @if ($therapistUser?->email)
@@ -113,7 +113,7 @@
                                 </p>
                             </div>
                             <a
-                                href="{{ \App\Filament\Patient\Pages\CaseDetail::getUrl(['injuryId' => $injury->id], panel: 'patient') }}"
+                                href="{{ \App\Filament\Patient\Pages\CaseDetail::getUrl(['encryptedInjuryId' => \App\Core\Support\EncryptedId::encode($injury->id)], panel: 'patient') }}"
                                 class="td-case-btn"
                             >
                                 View case

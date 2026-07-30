@@ -38,6 +38,8 @@ trait HandlesAdminExercisePayload
 
     private const ADMIN_EXERCISE_EQUIPMENT_MAX = 255;
 
+    private const ADMIN_EXERCISE_VIDEO_URL_MAX = 2048;
+
     private const ADMIN_EXERCISE_NOT_SPECIFIED = 'Not specified';
 
     /**
@@ -49,6 +51,7 @@ trait HandlesAdminExercisePayload
             'name' => ['required', 'string', 'min:1', 'max:'.self::ADMIN_EXERCISE_NAME_MAX],
             'desc' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_DESC_MAX],
             'instructions' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_INSTRUCTIONS_MAX],
+            'video_url' => ['nullable', 'url', 'max:'.self::ADMIN_EXERCISE_VIDEO_URL_MAX],
             'target_munscle' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_TARGET_MUSCLE_MAX, Rule::in(ExerciseTargetMuscles::physioValidationValues())],
             'body_area' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_BODY_AREA_MAX],
             'difficulety_klevel' => ['nullable', 'string', 'max:'.self::ADMIN_EXERCISE_DIFFICULTY_MAX, Rule::in(ExerciseDifficultyLevels::physioValidationValues())],
@@ -171,7 +174,7 @@ trait HandlesAdminExercisePayload
             $payload['name'] = trim($payload['name']);
         }
 
-        foreach (['desc', 'instructions', 'target_munscle', 'body_area', 'difficulety_klevel', 'equipment_needed'] as $key) {
+        foreach (['desc', 'instructions', 'video_url', 'target_munscle', 'body_area', 'difficulety_klevel', 'equipment_needed'] as $key) {
             if (! array_key_exists($key, $payload)) {
                 continue;
             }
@@ -310,6 +313,7 @@ trait HandlesAdminExercisePayload
             'name' => (string) ($row['name'] ?? ''),
             'desc' => (string) ($row['desc'] ?? ''),
             'instructions' => (string) ($row['instructions'] ?? ''),
+            'video_url' => (string) ($row['video_url'] ?? ''),
             'target_munscle' => $selectOrNotSpecified(isset($row['target_munscle']) ? (string) $row['target_munscle'] : null),
             'body_area' => $selectOrNotSpecified(isset($row['body_area']) ? (string) $row['body_area'] : null),
             'difficulety_klevel' => $selectOrNotSpecified(isset($row['difficulety_klevel']) ? (string) $row['difficulety_klevel'] : null),
@@ -333,6 +337,7 @@ trait HandlesAdminExercisePayload
             'name' => '',
             'desc' => '',
             'instructions' => '',
+            'video_url' => '',
             'target_munscle' => $notSpecified,
             'body_area' => $notSpecified,
             'difficulety_klevel' => $notSpecified,
@@ -355,6 +360,7 @@ trait HandlesAdminExercisePayload
             'bodyAreaMax' => self::ADMIN_EXERCISE_BODY_AREA_MAX,
             'difficultyMax' => self::ADMIN_EXERCISE_DIFFICULTY_MAX,
             'equipmentMax' => self::ADMIN_EXERCISE_EQUIPMENT_MAX,
+            'videoUrlMax' => self::ADMIN_EXERCISE_VIDEO_URL_MAX,
             'notSpecified' => self::ADMIN_EXERCISE_NOT_SPECIFIED,
         ];
     }

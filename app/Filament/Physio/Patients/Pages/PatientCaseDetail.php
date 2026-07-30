@@ -26,9 +26,13 @@ use App\Domains\Sessions\Actions\CreateSessionAction;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Requests\SessionFormRules;
+use App\Domains\Templates\Enums\TemplateLevel;
+use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
+use App\Filament\Physio\Patients\Concerns\ManagesAssignedTemplates;
 use App\Filament\Physio\Patients\Concerns\ManagesPhysicalExamination;
+use App\Filament\Physio\Patients\Concerns\RecordsSessionPayment;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -43,8 +47,10 @@ class PatientCaseDetail extends Page
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
     use GuardsClosedPhysioCase;
+    use ManagesAssignedTemplates;
     use ManagesPhysicalExamination;
     use NotifiesWithFilament;
+    use RecordsSessionPayment;
     use WithFileUploads;
 
     public string $encryptedPatientId = '';
@@ -79,6 +85,12 @@ class PatientCaseDetail extends Page
     public ?string $sessionForm_progression = null;
 
     public ?string $sessionForm_notes = null;
+
+    public bool $sessionForm_paymentEnabled = false;
+
+    public ?float $sessionForm_paymentAmount = null;
+
+    public ?string $sessionForm_paymentDate = null;
 
     public bool $editingCaseInfo = false;
 
@@ -163,6 +175,26 @@ class PatientCaseDetail extends Page
 
         $this->initCaseEditFields($case);
         $this->initializePhysicalExamination();
+        $this->initializeAssignedTemplateSupport();
+    }
+
+    protected function templateAssignmentLevel(): TemplateLevel
+    {
+        return TemplateLevel::Case;
+    }
+
+    protected function templateAssignmentTargetId(): int
+    {
+        return $this->caseId;
+    }
+
+    protected function assignedTemplatesList(): \Illuminate\Database\Eloquent\Collection
+    {
+        if ($this->caseId <= 0) {
+            return new \Illuminate\Database\Eloquent\Collection;
+        }
+
+        return app(IFormEntryService::class)->listForCase($this->caseId);
     }
 
     /**
@@ -267,11 +299,21 @@ class PatientCaseDetail extends Page
         $this->sessionForm_pain_after = null;
         $this->sessionForm_progression = null;
         $this->sessionForm_notes = null;
+        $this->sessionForm_paymentEnabled = false;
+        $this->sessionForm_paymentAmount = null;
+        $this->sessionForm_paymentDate = null;
     }
 
     public function closeSessionModal(): void
     {
         $this->showSessionModal = false;
+    }
+
+    public function updatedSessionForm_paymentEnabled(mixed $value): void
+    {
+        if (filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
+            $this->sessionForm_paymentDate = $this->sessionForm_date;
+        }
     }
 
     public function createSession(): void
@@ -281,15 +323,38 @@ class PatientCaseDetail extends Page
         }
 
         $case = $this->ensureCase();
+        $patient = $this->ensurePatient();
 
         if ($this->sessionForm_duration === 0) {
             $this->sessionForm_duration = null;
         }
 
-        $this->validate(array_merge(
+        $rules = array_merge(
             ['sessionForm_date' => SessionFormRules::sessionDateRules($case)],
             SessionFormRules::sharedSessionFieldRules('sessionForm'),
-        ));
+        );
+
+        if ($this->sessionForm_paymentEnabled) {
+            $rules['sessionForm_paymentAmount'] = ['required', 'numeric', 'min:0.01'];
+            $rules['sessionForm_paymentDate'] = ['required', 'date'];
+        }
+
+        $this->validate($rules, [
+            'sessionForm_paymentAmount.required' => 'Amount is required when recording a payment.',
+            'sessionForm_paymentAmount.min' => 'Amount must be greater than zero.',
+            'sessionForm_paymentDate.required' => 'Payment date is required when recording a payment.',
+        ]);
+
+        $storageAmount = null;
+        if ($this->sessionForm_paymentEnabled) {
+            try {
+                $storageAmount = $this->resolvePaymentStorageAmount($this->sessionForm_paymentAmount);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'sessionForm_paymentAmount' => $e->errors()['amount'] ?? ['Amount must be greater than zero.'],
+                ]);
+            }
+        }
 
         $data = new CreateSessionData(
             injuryId: $case->id,
@@ -304,8 +369,25 @@ class PatientCaseDetail extends Page
 
         app(CreateSessionAction::class)->execute($data);
 
+        $paymentRecorded = false;
+        if ($this->sessionForm_paymentEnabled && $storageAmount !== null) {
+            $paymentRecorded = $this->recordSessionPayment(
+                patientName: $patient->fullName(),
+                sessionDate: $this->sessionForm_date,
+                storageAmount: $storageAmount,
+                transactionDate: (string) $this->sessionForm_paymentDate,
+                failureTitle: 'Session saved, but payment could not be recorded',
+            );
+        }
+
         $this->showSessionModal = false;
-        $this->notifySuccess('Session added successfully.');
+
+        if ($this->sessionForm_paymentEnabled && $paymentRecorded) {
+            $this->notifySuccess('Session and payment saved successfully.');
+        } elseif (! $this->sessionForm_paymentEnabled) {
+            $this->notifySuccess('Session added successfully.');
+        }
+        // Payment failure already toasted; session remains saved.
     }
 
     public function editCaseInfo(): void

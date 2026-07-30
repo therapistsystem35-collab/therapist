@@ -152,30 +152,18 @@
                                     </div>
                                     <div class="patient-detail__edit-field patient-detail__edit-field--full">
                                         <label for="edit-phone" class="patient-detail__kv-label">Phone</label>
-                                        <input id="edit-phone" type="tel" data-lebanon-phone data-wire-model="editPhone" placeholder="+961 81 234 567" class="patient-detail__input @error('editPhone') is-invalid @enderror" />
+                                        <x-phone-country-input id="edit-phone" model="editPhone" :value="$editPhone" class="patient-detail__input @error('editPhone') is-invalid @enderror" />
                                         @error('editPhone')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
                                     </div>
                                     <div class="patient-detail__edit-field patient-detail__edit-field--full">
                                         <label for="edit-nationality" class="patient-detail__kv-label">Nationality</label>
-                                        <select id="edit-nationality" wire:model.live="editNationality" class="patient-detail__input @error('editNationality') is-invalid @enderror">
-                                            <option value="">— Select —</option>
-                                            @foreach (\App\Domains\Patients\Enums\NationalityPreset::cases() as $nationalityPreset)
-                                                <option value="{{ $nationalityPreset->value }}">{{ $nationalityPreset->label() }}</option>
-                                            @endforeach
-                                            <option value="Other">Other</option>
-                                        </select>
+                                        <x-nationality-select
+                                            id="edit-nationality"
+                                            model="editNationality"
+                                            :value="$editNationality"
+                                            button-class="patient-detail__input"
+                                        />
                                         @error('editNationality')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
-                                        @if ($editNationality === 'Other')
-                                            <input
-                                                id="edit-nationality-other"
-                                                type="text"
-                                                wire:model="editNationalityOther"
-                                                placeholder="Specify nationality"
-                                                class="patient-detail__input @error('editNationalityOther') is-invalid @enderror"
-                                                style="margin-top: 0.5rem;"
-                                            />
-                                            @error('editNationalityOther')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
-                                        @endif
                                     </div>
                                     <div class="patient-detail__edit-field">
                                         <label for="edit-blood-type" class="patient-detail__kv-label">Blood type</label>

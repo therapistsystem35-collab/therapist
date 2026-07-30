@@ -172,3 +172,23 @@ it('countForTherapistInPeriod matches filtered rows', function (): void {
 
     expect(app(ITransactionRepository::class)->countForTherapistInPeriod((int) $therapist->user_id, $from, $to))->toBe(4);
 });
+
+it('listForTherapist with null range returns all therapist transactions', function (): void {
+    $therapist = TherapistProfile::factory()->create();
+    $category  = paginationIncomeCat();
+
+    createPaginatedTransaction($therapist->user_id, '2025-01-01', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-06-10', $category);
+    createPaginatedTransaction($therapist->user_id, '2026-12-31', $category);
+
+    $result = app(ITransactionRepository::class)->listForTherapist(
+        (int) $therapist->user_id,
+        null,
+        null,
+        perPage: 20,
+    );
+
+    expect($result)->toBeInstanceOf(CursorPaginator::class)
+        ->and($result->count())->toBe(3)
+        ->and(app(ITransactionRepository::class)->countForTherapistInPeriod((int) $therapist->user_id, null, null))->toBe(3);
+});

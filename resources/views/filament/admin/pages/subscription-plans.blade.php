@@ -14,6 +14,8 @@
             ])
             ->all();
 
+        $defaultPlanFeatures = \App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog::defaultFeatures();
+
         $formatPrice = static function (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): string {
             $amount = (float) $plan->price;
             $formatted = $amount === floor($amount)
@@ -55,9 +57,19 @@
         x-data="{
             createModalOpen: false,
             editModalOpen: false,
+            addonEditModalOpen: false,
             planCreateSubmitting: false,
             planEditSubmitting: false,
+            addonEditSubmitting: false,
             editingPlanIdLocal: null,
+            editingAddonIdLocal: null,
+            editAddonDraft: {
+                catalog_id: '',
+                name: '',
+                addon_key: '',
+                price: '',
+                is_active: true,
+            },
             editPlanDraft: {
                 plan_id: '',
                 name: '',
@@ -71,6 +83,7 @@
                 has_6_month: false,
                 has_12_month: false,
                 duration_days: '',
+                features: @js($defaultPlanFeatures),
             },
             plansById: @js($subscriptionPlanRowsById),
             syncPlansById() {
@@ -98,7 +111,42 @@
                     has_6_month: !!row.has_6_month,
                     has_12_month: !!row.has_12_month,
                     duration_days: row.duration_days != null && row.duration_days !== '' ? Number(row.duration_days) : '',
+                    features: this.normalizeFeatures(row.features),
                 };
+            },
+            defaultPlanFeatures() {
+                return @js($defaultPlanFeatures);
+            },
+            normalizeFeatures(raw) {
+                var defaults = this.defaultPlanFeatures();
+                var source = raw && typeof raw === 'object' ? raw : {};
+                var metrics = Array.isArray(source.analytics_metrics) ? source.analytics_metrics.slice() : [];
+
+                return {
+                    automation_enabled: !!source.automation_enabled,
+                    analytics_exports_enabled: !!source.analytics_exports_enabled,
+                    analytics_metrics: metrics.filter(function (key) {
+                        return typeof key === 'string' && key !== '';
+                    }),
+                };
+            },
+            isAnalyticsMetricSelected(key) {
+                var metrics = this.editPlanDraft.features?.analytics_metrics ?? [];
+                return metrics.includes(key);
+            },
+            toggleAnalyticsMetric(key) {
+                var metrics = Array.isArray(this.editPlanDraft.features.analytics_metrics)
+                    ? this.editPlanDraft.features.analytics_metrics.slice()
+                    : [];
+                var index = metrics.indexOf(key);
+
+                if (index >= 0) {
+                    metrics.splice(index, 1);
+                } else {
+                    metrics.push(key);
+                }
+
+                this.editPlanDraft.features.analytics_metrics = metrics;
             },
             resetEditPlanDraft() {
                 this.editingPlanIdLocal = null;
@@ -115,6 +163,7 @@
                     has_6_month: false,
                     has_12_month: false,
                     duration_days: '',
+                    features: this.defaultPlanFeatures(),
                 };
             },
             openEditPlanModal(plan) {
@@ -151,6 +200,56 @@
                     .submitEditPlanFromClient(Number(this.editingPlanIdLocal), this.editPlanDraft)
                     .finally(() => { this.planEditSubmitting = false; });
             },
+            mapAddonRowToEditDraft(row) {
+                return {
+                    catalog_id: Number(row.id),
+                    name: String(row.name ?? ''),
+                    addon_key: String(row.addon_key ?? ''),
+                    price: String(row.price ?? ''),
+                    is_active: !!row.is_active,
+                };
+            },
+            resetEditAddonDraft() {
+                this.editingAddonIdLocal = null;
+                this.editAddonDraft = {
+                    catalog_id: '',
+                    name: '',
+                    addon_key: '',
+                    price: '',
+                    is_active: true,
+                };
+            },
+            openEditAddonModal(addon) {
+                if (!addon || addon.id === null || addon.id === undefined || addon.id === '') {
+                    return;
+                }
+
+                this.editingAddonIdLocal = Number(addon.id);
+                this.editAddonDraft = this.mapAddonRowToEditDraft(addon);
+                this.addonEditModalOpen = true;
+            },
+            closeEditAddonModal() {
+                if (this.addonEditSubmitting) return;
+                this.addonEditModalOpen = false;
+                this.resetEditAddonDraft();
+                $wire.resetEditAddonForm();
+            },
+            closeEditAddonModalFromServer() {
+                this.addonEditModalOpen = false;
+                this.resetEditAddonDraft();
+            },
+            submitEditAddon(formEl) {
+                if (this.addonEditSubmitting) return;
+                if (!formEl || !formEl.reportValidity()) return;
+                if (!this.editingAddonIdLocal) return;
+                this.addonEditSubmitting = true;
+                $wire
+                    .submitEditAddonFromClient(Number(this.editingAddonIdLocal), {
+                        price: this.editAddonDraft.price,
+                        is_active: this.editAddonDraft.is_active,
+                    })
+                    .finally(() => { this.addonEditSubmitting = false; });
+            },
         }"
         x-init="
             syncPlansById();
@@ -160,7 +259,8 @@
         "
         x-on:close-add-subscription-plan-modal.window="createModalOpen = false"
         x-on:close-edit-subscription-plan-modal.window="closeEditPlanModalFromServer()"
-        x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
+        x-on:close-edit-addon-catalog-modal.window="closeEditAddonModalFromServer()"
+        x-effect="document.body.style.overflow = (createModalOpen || editModalOpen || addonEditModalOpen) ? 'hidden' : ''"
     >
             <x-ui.admin-page-header
                 title="Subscription Plans"
@@ -359,6 +459,8 @@
                 @endif
             </section>
 
+            @include('filament.admin.pages.partials.subscription-plans-addons-section')
+
             @if ($hasFilteredPlans)
                 @php
                     $comparisonTiers = $this->plans
@@ -455,5 +557,6 @@
 
     @include('filament.admin.pages.partials.add-subscription-plan-modal')
     @include('filament.admin.pages.partials.edit-subscription-plan-modal')
+    @include('filament.admin.pages.partials.edit-addon-catalog-modal')
     </div>
 </x-filament::page>

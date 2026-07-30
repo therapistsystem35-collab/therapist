@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
+use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
@@ -14,6 +16,8 @@ use App\Domains\Appointments\Services\AppointmentService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -77,6 +81,7 @@ function svcCreateData(
     TherapistProfile $therapist,
     Patient $patient,
     ?int $injuryId = null,
+    AppointmentLocationType $locationType = AppointmentLocationType::Clinic,
 ): CreateAppointmentData {
     return new CreateAppointmentData(
         therapistId: $therapist->user_id,
@@ -88,11 +93,15 @@ function svcCreateData(
         type:        AppointmentType::Initial,
         injuryId:    $injuryId,
         notes:       'Bring x-ray',
+        locationType: $locationType,
     );
 }
 
-function svcUpdateData(int $appointmentId, ?int $injuryId = null): UpdateAppointmentData
-{
+function svcUpdateData(
+    int $appointmentId,
+    ?int $injuryId = null,
+    AppointmentLocationType $locationType = AppointmentLocationType::Clinic,
+): UpdateAppointmentData {
     return new UpdateAppointmentData(
         appointmentId: $appointmentId,
         date:          '2026-07-01',
@@ -101,6 +110,7 @@ function svcUpdateData(int $appointmentId, ?int $injuryId = null): UpdateAppoint
         type:          AppointmentType::ReAssessment,
         injuryId:      $injuryId,
         notes:         'Updated notes',
+        locationType: $locationType,
     );
 }
 
@@ -111,7 +121,13 @@ function svcUpdateData(int $appointmentId, ?int $injuryId = null): UpdateAppoint
 // ─────────────────────────────────────────────────────────────────────────────
 
 beforeEach(function () {
-    $this->service = new AppointmentService(new AppointmentRepository());
+    $reminderService = Mockery::mock(IAppointmentReminderService::class);
+    $reminderService->shouldIgnoreMissing();
+
+    $auditLogService = Mockery::mock(IAuditLogService::class);
+    $auditLogService->shouldReceive('log')->andReturn(new AuditLog())->byDefault();
+
+    $this->service = new AppointmentService(new AppointmentRepository(), $reminderService, $auditLogService);
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -196,11 +212,32 @@ describe('create', function () {
             type:             AppointmentType::Initial,
             injuryId:         null,
             notes:            'First visit',
+            locationType: AppointmentLocationType::Clinic,
         ));
 
         expect($appt->patient_id)->toBeNull()
             ->and($appt->guest_patient_name)->toBe('Walk-In Patient')
             ->and($appt->duration)->toBe(35);
+    });
+
+    it('defaults to a clinic location_type', function () {
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+
+        $appt = $this->service->create(svcCreateData($therapist, $patient));
+
+        expect($appt->location_type)->toBe(AppointmentLocationType::Clinic);
+    });
+
+    it('persists an explicit private location_type', function () {
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+
+        $appt = $this->service->create(
+            svcCreateData($therapist, $patient, locationType: AppointmentLocationType::Private),
+        );
+
+        expect($appt->location_type)->toBe(AppointmentLocationType::Private);
     });
 });
 
@@ -303,6 +340,8 @@ describe('update', function () {
     });
 
     it('does not change status on update', function () {
+        Carbon::setTestNow(Carbon::create(2026, 6, 15, 10, 0, 0));
+
         [$therapist] = svcMakeTherapist();
         $patient     = svcMakePatient($therapist);
         $appt        = svcMakeAppt($therapist, $patient, [
@@ -312,6 +351,53 @@ describe('update', function () {
         $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
 
         expect($updated->status)->toBe(AppointmentStatus::Scheduled);
+
+        Carbon::setTestNow();
+    });
+
+    it('updates location_type from clinic to private', function () {
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+        $appt        = svcMakeAppt($therapist, $patient, [
+            'location_type' => AppointmentLocationType::Clinic->value,
+        ]);
+
+        $updated = $this->service->update(
+            svcUpdateData($appt->id, locationType: AppointmentLocationType::Private),
+            $therapist->user_id,
+        );
+
+        expect($updated->location_type)->toBe(AppointmentLocationType::Private);
+    });
+
+    it('updates location_type from private to clinic', function () {
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+        $appt        = svcMakeAppt($therapist, $patient, [
+            'location_type' => AppointmentLocationType::Private->value,
+        ]);
+
+        $updated = $this->service->update(
+            svcUpdateData($appt->id, locationType: AppointmentLocationType::Clinic),
+            $therapist->user_id,
+        );
+
+        expect($updated->location_type)->toBe(AppointmentLocationType::Clinic);
+    });
+
+    it('leaves location_type unchanged when the same value is submitted', function () {
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+        $appt        = svcMakeAppt($therapist, $patient, [
+            'location_type' => AppointmentLocationType::Private->value,
+        ]);
+
+        $updated = $this->service->update(
+            svcUpdateData($appt->id, locationType: AppointmentLocationType::Private),
+            $therapist->user_id,
+        );
+
+        expect($updated->location_type)->toBe(AppointmentLocationType::Private);
     });
 });
 
@@ -811,6 +897,7 @@ describe('job dispatch', function () {
                 type:          AppointmentType::FollowUp,
                 injuryId:      null,
                 notes:         null,
+            locationType: AppointmentLocationType::Clinic,
             ),
             $therapist->user_id,
         );
@@ -947,11 +1034,112 @@ describe('job dispatch', function () {
                 type:          AppointmentType::FollowUp,
                 injuryId:      null,
                 notes:         null,
+            locationType: AppointmentLocationType::Clinic,
             ),
             $therapist->user_id,
         );
 
         expect($updated->status)->toBe(AppointmentStatus::Completed);
         Queue::assertNotPushed(CloseAppointmentAtEndTimeJob::class);
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// location_type audit logging — routed exclusively through IAuditLogService,
+// never an inline AuditLog::create().
+// ═════════════════════════════════════════════════════════════════════════════
+
+describe('location_type audit logging', function () {
+
+    beforeEach(function (): void {
+        Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0));
+    });
+
+    afterEach(function (): void {
+        Carbon::setTestNow();
+    });
+
+    it('logs appointment.location_type.set once on create', function () {
+        $reminderService = Mockery::mock(IAppointmentReminderService::class);
+        $reminderService->shouldIgnoreMissing();
+
+        $auditLogService = Mockery::mock(IAuditLogService::class);
+        $auditLogService->shouldReceive('log')
+            ->once()
+            ->withArgs(function (
+                string $action,
+                $target,
+                $actorId,
+                array $oldValues,
+                array $newValues,
+            ): bool {
+                return $action === 'appointment.location_type.set'
+                    && $target instanceof AppointmentSchedule
+                    && $oldValues === []
+                    && $newValues === ['location_type' => 'private'];
+            })
+            ->andReturn(new AuditLog());
+
+        $service = new AppointmentService(new AppointmentRepository(), $reminderService, $auditLogService);
+
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+
+        $service->create(svcCreateData($therapist, $patient, locationType: AppointmentLocationType::Private));
+    });
+
+    it('logs appointment.location_type.changed when location_type actually changes', function () {
+        $reminderService = Mockery::mock(IAppointmentReminderService::class);
+        $reminderService->shouldIgnoreMissing();
+
+        $auditLogService = Mockery::mock(IAuditLogService::class);
+        $auditLogService->shouldReceive('log')
+            ->once()
+            ->withArgs(function (
+                string $action,
+                $target,
+                $actorId,
+                array $oldValues,
+                array $newValues,
+            ): bool {
+                return $action === 'appointment.location_type.changed'
+                    && $oldValues === ['location_type' => 'clinic']
+                    && $newValues === ['location_type' => 'private'];
+            })
+            ->andReturn(new AuditLog());
+
+        $service = new AppointmentService(new AppointmentRepository(), $reminderService, $auditLogService);
+
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+        $appt        = svcMakeAppt($therapist, $patient, [
+            'location_type' => AppointmentLocationType::Clinic->value,
+        ]);
+
+        $service->update(
+            svcUpdateData($appt->id, locationType: AppointmentLocationType::Private),
+            $therapist->user_id,
+        );
+    });
+
+    it('does not log when location_type is unchanged on update', function () {
+        $reminderService = Mockery::mock(IAppointmentReminderService::class);
+        $reminderService->shouldIgnoreMissing();
+
+        $auditLogService = Mockery::mock(IAuditLogService::class);
+        $auditLogService->shouldNotReceive('log');
+
+        $service = new AppointmentService(new AppointmentRepository(), $reminderService, $auditLogService);
+
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+        $appt        = svcMakeAppt($therapist, $patient, [
+            'location_type' => AppointmentLocationType::Private->value,
+        ]);
+
+        $service->update(
+            svcUpdateData($appt->id, locationType: AppointmentLocationType::Private),
+            $therapist->user_id,
+        );
     });
 });

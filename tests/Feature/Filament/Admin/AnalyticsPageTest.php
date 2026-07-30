@@ -8,6 +8,7 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Analytics;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 it('renders the admin analytics page for admins', function (): void {
@@ -60,6 +61,12 @@ it('forbids patient users from the admin analytics page over HTTP', function ():
 });
 
 it('updates analytics data when period filter changes', function (): void {
+    // Frozen to a Wednesday: `now()->subDays(2)` must land inside the same
+    // Mon-Sun window as `now()` for the "weekly" period assertion below to
+    // hold. Unfrozen, this test failed deterministically every Monday/Tuesday
+    // (the fixture's created_at fell into the prior week's window).
+    Carbon::setTestNow('2025-06-11 10:00:00');
+
     $admin = User::factory()->admin()->create();
     $therapist = User::factory()->therapist()->create();
 
@@ -73,6 +80,8 @@ it('updates analytics data when period filter changes', function (): void {
         ->call('setPeriod', 'weekly')
         ->assertSet('period', 'weekly')
         ->assertSet('summary.new_therapists', 1);
+
+    Carbon::setTestNow();
 });
 
 it('shows revenue insufficient-data empty state when paid payments are below threshold', function (): void {

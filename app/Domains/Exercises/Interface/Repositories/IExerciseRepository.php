@@ -18,6 +18,8 @@ interface IExerciseRepository
 
     public function findById(int $id): ?Exercise;
 
+    public function findByIdForUpdate(int $id): ?Exercise;
+
     public function update(Exercise $exercise, array $attributes): Exercise;
 
     public function delete(Exercise $exercise): void;

@@ -21,6 +21,17 @@ interface IAdminPatientRepository
 
     public function listAllWithFilters(AdminPatientFilterData $filters): Collection;
 
+    /**
+     * Unfiltered admin list totals for the Patients stat cards.
+     *
+     * @return array{
+     *     total: int,
+     *     active: int,
+     *     disabled: int,
+     *     open: int,
+     *     closed: int
+     * }
+     */
     public function countByStatus(): array;
 
     public function findWithIdentity(int $patientId): ?User;

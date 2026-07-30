@@ -58,10 +58,12 @@
     </div>
 
     <div class="tm-field">
-        <label for="{{ $idPrefix }}-injury-date" class="tm-label">Start date</label>
+        <label for="{{ $idPrefix }}-injury-date" class="tm-label">Start date <span class="tm-required">*</span></label>
         <input
             id="{{ $idPrefix }}-injury-date"
             type="date"
+            required
+            max="{{ now()->toDateString() }}"
             wire:model.blur="caseForm.injury_date"
             class="tm-input @error('caseForm.injury_date') is-invalid @enderror"
         />

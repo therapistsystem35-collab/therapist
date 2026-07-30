@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Core\Auth\Responses\LoginResponse;
 use App\Core\Auth\Responses\TwoFactorLoginResponse;
+use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\CreateNewUser;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Core\Auth\Services\ResetUserPassword;
@@ -131,10 +132,15 @@ class FortifyServiceProvider extends ServiceProvider
             // Check if account is locked or blocked BEFORE attempting login
             $email = (string) $request->input(Fortify::username(), '');
             if ($email !== '') {
-                $lockStatus = \App\Core\Auth\Services\LoginAttemptService::isLocked($email);
+                $lockStatus = LoginAttemptService::isLocked($email);
                 if ($lockStatus['locked']) {
+                    $request->session()->flash(
+                        'login_lockout',
+                        LoginAttemptService::flashDataForStatus($lockStatus)
+                    );
+
                     throw ValidationException::withMessages([
-                        Fortify::username() => [\App\Core\Auth\Services\LoginAttemptService::genericFailureMessage()],
+                        Fortify::username() => [$lockStatus['message'] ?? LoginAttemptService::genericFailureMessage()],
                     ]);
                 }
             }
@@ -152,7 +158,7 @@ class FortifyServiceProvider extends ServiceProvider
             function (\Illuminate\Auth\Events\Failed $event): void {
                 $email = $event->credentials['email'] ?? '';
                 if ($email) {
-                    \App\Core\Auth\Services\LoginAttemptService::recordFailedAttempt($email);
+                    LoginAttemptService::recordFailedAttempt($email);
                 }
             }
         );

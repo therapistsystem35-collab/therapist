@@ -43,9 +43,10 @@ class IncomeStatement extends Page
 
     private const PER_PAGE = 20;
 
-    private const CATEGORY_PER_PAGE = 10;
-
     private const CATEGORY_NAME_DISPLAY_LIMIT = 40;
+
+    /** How many locked/system categories to show before the "Show all" toggle. */
+    private const LOCKED_CATEGORY_PREVIEW_COUNT = 4;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-chart-bar';
 
@@ -65,6 +66,16 @@ class IncomeStatement extends Page
     public string $dateFrom = '';
 
     public string $dateTo = '';
+
+    /**
+     * Transactions-table-only filter (independent of page-level $period).
+     * Values: daily | weekly | monthly | all | custom
+     */
+    public string $transactionsFilter = 'monthly';
+
+    public ?string $transactionsFilterFrom = null;
+
+    public ?string $transactionsFilterTo = null;
 
     // ─── Statement summary ────────────────────────────────────────────────────
     /** @var array{totalRevenue: float, totalExpenses: float, netProfit: float, marginPercent: float, expenseBreakdown: list<array{category: string, total: float}>, series: list<array{label: string, income: float, expense: float}>} */
@@ -122,8 +133,6 @@ class IncomeStatement extends Page
 
     /** @var list<array{id: int, name: string, isSystem: bool, transactionCount: int}> */
     public array $categoryRows = [];
-
-    public int $categoryCurrentPage = 1;
 
     /** Encoded cursor for transaction table pagination (not URL-tracked). */
     public ?string $cursor = null;
@@ -220,6 +229,70 @@ class IncomeStatement extends Page
     {
         $this->cursor = null;
         $this->currentPage = 1;
+    }
+
+    // ─── Transactions table filter (independent of page-level period) ─────────
+
+    public function setTransactionsFilter(string $filter): void
+    {
+        if (! in_array($filter, ['daily', 'weekly', 'monthly', 'all'], true)) {
+            return;
+        }
+
+        $this->transactionsFilter = $filter;
+        $this->transactionsFilterFrom = null;
+        $this->transactionsFilterTo = null;
+        $this->resetCursor();
+    }
+
+    public function applyTransactionsCustomRange(): void
+    {
+        $fromBlank = blank($this->transactionsFilterFrom);
+        $toBlank = blank($this->transactionsFilterTo);
+
+        if ($fromBlank && $toBlank) {
+            return;
+        }
+
+        if ($fromBlank || $toBlank) {
+            $this->transactionsFilterFrom = null;
+            $this->transactionsFilterTo = null;
+            Notification::make()
+                ->title('Incomplete date range')
+                ->body('Set both From and To dates, then click Apply — or use a period pill.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        if ((string) $this->transactionsFilterFrom > (string) $this->transactionsFilterTo) {
+            $this->transactionsFilterFrom = null;
+            $this->transactionsFilterTo = null;
+            Notification::make()
+                ->title('Invalid date range')
+                ->body('From date must be on or before To date.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->transactionsFilter = 'custom';
+        $this->resetCursor();
+    }
+
+    public function clearTransactionsCustomRange(): void
+    {
+        $this->transactionsFilterFrom = null;
+        $this->transactionsFilterTo = null;
+        $this->transactionsFilter = 'monthly';
+        $this->resetCursor();
+    }
+
+    public function canApplyTransactionsCustomRange(): bool
+    {
+        return ! blank($this->transactionsFilterFrom) && ! blank($this->transactionsFilterTo);
     }
 
     // ─── Display currency toggle ──────────────────────────────────────────────
@@ -406,8 +479,7 @@ class IncomeStatement extends Page
 
     public function setCategoryFilterType(string $type): void
     {
-        $this->categoryFilterType  = $type;
-        $this->categoryCurrentPage = 1;
+        $this->categoryFilterType = $type;
         $this->loadCategoryTable();
     }
 
@@ -425,37 +497,6 @@ class IncomeStatement extends Page
             $therapistId,
             TransactionType::from($this->categoryFilterType),
         );
-
-        $this->syncCategoryPage();
-    }
-
-    public function nextCategoryPage(string $_cursor = ''): void
-    {
-        $maxPage = max(1, (int) ceil(count($this->categoryRows) / self::CATEGORY_PER_PAGE));
-
-        if ($this->categoryCurrentPage < $maxPage) {
-            $this->categoryCurrentPage++;
-        }
-    }
-
-    public function prevCategoryPage(string $_cursor = ''): void
-    {
-        if ($this->categoryCurrentPage > 1) {
-            $this->categoryCurrentPage--;
-        }
-    }
-
-    /** @return list<array{id: int, name: string, isSystem: bool, transactionCount: int}> */
-    public function getPaginatedCategoryRowsProperty(): array
-    {
-        $offset = ($this->categoryCurrentPage - 1) * self::CATEGORY_PER_PAGE;
-
-        return array_slice($this->categoryRows, $offset, self::CATEGORY_PER_PAGE);
-    }
-
-    public function getCategoryCountProperty(): int
-    {
-        return count($this->categoryRows);
     }
 
     public static function categoryNameDisplayLimit(): int
@@ -463,13 +504,9 @@ class IncomeStatement extends Page
         return self::CATEGORY_NAME_DISPLAY_LIMIT;
     }
 
-    private function syncCategoryPage(): void
+    public static function lockedCategoryPreviewCount(): int
     {
-        $maxPage = max(1, (int) ceil(count($this->categoryRows) / self::CATEGORY_PER_PAGE));
-
-        if ($this->categoryCurrentPage > $maxPage) {
-            $this->categoryCurrentPage = $maxPage;
-        }
+        return self::LOCKED_CATEGORY_PREVIEW_COUNT;
     }
 
     public function resetCategoryFormForAdd(): void
@@ -705,7 +742,9 @@ class IncomeStatement extends Page
             return new CursorPaginator(collect(), self::PER_PAGE);
         }
 
-        [$from, $to] = $this->resolveDateRange();
+        $range = $this->resolveTransactionsDateRange();
+        $from = $range[0] ?? null;
+        $to = $range[1] ?? null;
 
         $cursorObject = $this->cursor !== null && $this->cursor !== ''
             ? Cursor::fromEncoded($this->cursor)
@@ -728,9 +767,13 @@ class IncomeStatement extends Page
             return 0;
         }
 
-        [$from, $to] = $this->resolveDateRange();
+        $range = $this->resolveTransactionsDateRange();
 
-        return $this->transactionService->countTransactions($therapistId, $from, $to);
+        return $this->transactionService->countTransactions(
+            $therapistId,
+            $range[0] ?? null,
+            $range[1] ?? null,
+        );
     }
 
     /**
@@ -740,7 +783,6 @@ class IncomeStatement extends Page
     {
         $therapistId     = $this->resolveTherapistId();
         $lbpRate         = $this->resolveLbpRate();
-        [$from, $to]     = $this->resolveDateRange();
         $transactions    = $this->transactions;
         $displayCurrency = $this->displayCurrency;
 
@@ -758,15 +800,16 @@ class IncomeStatement extends Page
             ->all();
 
         return array_merge(parent::getViewData(), [
-            'transactions'        => $transactions,
-            'transactionsById'    => $transactionsById,
-            'createCategories'    => $createCategories,
-            'allCategoriesByType' => $allCategoriesByType,
-            'displayCurrency'     => $displayCurrency,
-            'lbpRate'             => $lbpRate,
-            'currencySymbol'      => $this->currencySymbol,
-            'formatter'           => CurrencyFormatter::class,
-            'periodRangeLabel'    => $this->formatPeriodRangeLabel($from, $to),
+            'transactions'               => $transactions,
+            'transactionsById'           => $transactionsById,
+            'createCategories'           => $createCategories,
+            'allCategoriesByType'        => $allCategoriesByType,
+            'displayCurrency'            => $displayCurrency,
+            'lbpRate'                    => $lbpRate,
+            'currencySymbol'             => $this->currencySymbol,
+            'formatter'                  => CurrencyFormatter::class,
+            'periodRangeLabel'           => $this->formatPeriodRangeLabel(...$this->resolveDateRange()),
+            'transactionsFilterRangeLabel' => $this->formatTransactionsFilterRangeLabel(),
         ]);
     }
 
@@ -880,6 +923,19 @@ class IncomeStatement extends Page
     /**
      * @return array{0: Carbon, 1: Carbon}
      */
+    private function currentWeekRange(): array
+    {
+        $now = Carbon::now();
+
+        return [
+            $now->copy()->startOfWeek(Carbon::MONDAY),
+            $now->copy()->endOfWeek(Carbon::SUNDAY),
+        ];
+    }
+
+    /**
+     * @return array{0: Carbon, 1: Carbon}
+     */
     private function resolveDateRange(): array
     {
         if (! blank($this->dateFrom) && ! blank($this->dateTo)) {
@@ -892,10 +948,7 @@ class IncomeStatement extends Page
         $now = Carbon::now();
 
         return match ($this->period) {
-            'weekly' => [
-                $now->copy()->startOfWeek(Carbon::MONDAY),
-                $now->copy()->endOfWeek(Carbon::SUNDAY),
-            ],
+            'weekly' => $this->currentWeekRange(),
             'yearly' => [
                 $now->copy()->startOfYear(),
                 $now->copy()->endOfYear(),
@@ -905,6 +958,55 @@ class IncomeStatement extends Page
                 $now->copy()->endOfMonth(),
             ],
         };
+    }
+
+    /**
+     * Table-only date range. Null means unbounded ("all").
+     *
+     * @return array{0: Carbon, 1: Carbon}|null
+     */
+    private function resolveTransactionsDateRange(): ?array
+    {
+        if (
+            $this->transactionsFilter === 'custom'
+            && ! blank($this->transactionsFilterFrom)
+            && ! blank($this->transactionsFilterTo)
+        ) {
+            return [
+                Carbon::parse((string) $this->transactionsFilterFrom)->startOfDay(),
+                Carbon::parse((string) $this->transactionsFilterTo)->endOfDay(),
+            ];
+        }
+
+        $now = Carbon::now();
+
+        return match ($this->transactionsFilter) {
+            'daily' => [
+                $now->copy()->startOfDay(),
+                $now->copy()->endOfDay(),
+            ],
+            'weekly' => $this->currentWeekRange(),
+            'all' => null,
+            default => [
+                $now->copy()->startOfMonth(),
+                $now->copy()->endOfMonth(),
+            ],
+        };
+    }
+
+    private function formatTransactionsFilterRangeLabel(): string
+    {
+        if ($this->transactionsFilter === 'all') {
+            return 'All time';
+        }
+
+        $range = $this->resolveTransactionsDateRange();
+
+        if ($range === null) {
+            return 'All time';
+        }
+
+        return $this->formatPeriodRangeLabel($range[0], $range[1]);
     }
 
     private function resolveBucket(Carbon $from, Carbon $to): string
@@ -922,7 +1024,7 @@ class IncomeStatement extends Page
 
     private function normalizeAmountInput(string $amount): string
     {
-        return str_replace(',', '', trim($amount));
+        return CurrencyHelper::normalizeAmountInput($amount);
     }
 
     /**
@@ -973,11 +1075,7 @@ class IncomeStatement extends Page
 
     private function resolveStorageAmount(float $displayAmount, string $currency, float $lbpRate): float
     {
-        if ($currency === 'LBP' && $lbpRate > 0) {
-            return round($displayAmount / $lbpRate, 2);
-        }
-
-        return round($displayAmount, 2);
+        return CurrencyHelper::resolveStorageAmount($displayAmount, $currency, $lbpRate);
     }
 
     private function formatAmountForEntry(float $storageAmount, string $currency, float $lbpRate): string

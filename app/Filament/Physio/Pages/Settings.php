@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Domains\Therapists\Devices\Actions\RevokeDeviceSessionAction;
+use App\Domains\Therapists\Devices\Exceptions\DeviceSessionNotRevocableException;
+use App\Domains\Therapists\Devices\Interface\Services\IDeviceSessionService;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
 use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
@@ -13,6 +16,8 @@ use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserProfileDTO;
 use App\Domains\Users\Exceptions\PasswordChangeRateLimitException;
 use App\Domains\Users\Models\User;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Users\Support\PasswordChangeGuard;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
@@ -28,7 +33,6 @@ use Throwable;
 use UnitEnum;
 
 /** @property string $formCurrency */
-
 class Settings extends Page
 {
     use RequiresActiveTherapistSubscription;
@@ -66,18 +70,21 @@ class Settings extends Page
 
     protected IStorageService $storageService;
 
-    public function boot(IStorageService $storageService): void
+    protected IDeviceSessionService $deviceSessionService;
+
+    public function boot(IStorageService $storageService, IDeviceSessionService $deviceSessionService): void
     {
         $this->storageService = $storageService;
+        $this->deviceSessionService = $deviceSessionService;
     }
 
     public function mount(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $this->formProfile  = $this->profileFormFromUser(Auth::user());
+        $this->formProfile = $this->profileFormFromUser(Auth::user());
         $this->formCurrency = Auth::user()?->therapistProfile?->currency ?? 'USD';
-        $this->formLbpRate  = $this->formatLbpRateForDisplay(
+        $this->formLbpRate = $this->formatLbpRateForDisplay(
             Auth::user()?->therapistProfile?->lbp_rate ?? 90000.0
         );
     }
@@ -102,7 +109,7 @@ class Settings extends Page
         $this->validate(
             [
                 'formCurrency' => ['required', 'string', Rule::in(['USD', 'LBP'])],
-                'formLbpRate'  => ['required', 'string'],
+                'formLbpRate' => ['required', 'string'],
             ],
             [
                 'formCurrency.in' => 'Please select a valid currency.',
@@ -202,7 +209,7 @@ class Settings extends Page
         return [
             'formProfile.email.unique' => 'This email is already registered.',
             'formProfile.phone.unique' => 'This phone number is already registered.',
-            'formProfile.phone.regex' => 'Phone number must start with + followed by digits (e.g. +9613000001).',
+            'formProfile.phone.regex' => PhoneNumberRules::invalidMessage(),
         ];
     }
 
@@ -230,6 +237,7 @@ class Settings extends Page
         $user = Auth::user();
 
         $this->authorize('updateProfile', $user);
+        $this->formProfile['phone'] = app(PhoneE164Normalizer::class)->format($this->formProfile['phone'] ?? '') ?? (string) ($this->formProfile['phone'] ?? '');
 
         try {
             $this->validate($this->profileRules(), $this->messages(), $this->validationAttributes());
@@ -290,6 +298,38 @@ class Settings extends Page
         }
     }
 
+    public function revokeDevice(int $fingerprintId, RevokeDeviceSessionAction $action): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        try {
+            $action->execute($user, $fingerprintId, session()->getId());
+
+            Notification::make()
+                ->title('Device logged out')
+                ->body('That device has been signed out and its slot is now free.')
+                ->success()
+                ->send();
+        } catch (DeviceSessionNotRevocableException $e) {
+            Notification::make()
+                ->title('Unable to log out that device')
+                ->body($e->getMessage())
+                ->danger()
+                ->send();
+        } catch (Throwable $e) {
+            Log::error('Physio settings device revoke failed', ['exception' => $e]);
+
+            Notification::make()
+                ->title('Something went wrong')
+                ->body('Please try again.')
+                ->danger()
+                ->send();
+        }
+
+        $this->dispatch('close-physio-devices-revoke-confirm-modal');
+    }
+
     public function resetFormSecurity(): void
     {
         $this->resetValidation();
@@ -318,13 +358,13 @@ class Settings extends Page
                 'max:255',
                 Rule::unique('users', 'email')->ignore($user->id),
             ],
-            'formProfile.phone' => [
-                'required',
-                'string',
-                'max:20',
-                'regex:/^\+[1-9]\d{6,14}$/',
-                Rule::unique('users', 'phone')->ignore($user->id),
-            ],
+            'formProfile.phone' => array_merge(
+                PhoneNumberRules::required(),
+                [
+                    'max:20',
+                    Rule::unique('users', 'phone')->ignore($user->id),
+                ],
+            ),
             'formProfile.gender' => ['required', 'string', Rule::in(['male', 'female'])],
         ];
     }
@@ -465,8 +505,19 @@ class Settings extends Page
             ? $this->storageService->getStats($therapistProfileId)
             : null;
 
+        $devices = $this->deviceSessionService->listForUser(
+            (int) auth()->id(),
+            session()->getId(),
+        );
+
         return array_merge(parent::getViewData(), [
             'storageStats' => $storageStats,
+            'devices' => $devices,
         ]);
+    }
+
+    protected static function accessibleWhenSubscriptionLocked(): bool
+    {
+        return true;
     }
 }

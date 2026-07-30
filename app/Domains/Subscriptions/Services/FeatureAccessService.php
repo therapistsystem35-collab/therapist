@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Subscriptions\Services;
+
+use App\Domains\Analytics\Repositories\AnalyticsRepository;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
+use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use Illuminate\Support\Facades\Cache;
+
+final class FeatureAccessService implements IFeatureAccessService
+{
+    public const PLAN_FEATURES_TTL_SECONDS = AnalyticsRepository::ANALYTICS_TTL_SECONDS;
+
+    public function __construct(
+        private readonly ISubscriptionRepository $subscriptionRepository,
+    ) {}
+
+    public static function planFeaturesCacheKey(int $planId): string
+    {
+        return "plan_features:{$planId}";
+    }
+
+    public static function bustPlanFeaturesCache(int $planId): void
+    {
+        Cache::forget(self::planFeaturesCacheKey($planId));
+    }
+
+    public function hasAutomation(int $therapistUserId): bool
+    {
+        return $this->resolveCatalogPlan($therapistUserId)?->hasAutomation() ?? false;
+    }
+
+    public function analyticsExportsEnabled(int $therapistUserId): bool
+    {
+        return $this->resolveCatalogPlan($therapistUserId)?->analyticsExportsEnabled() ?? false;
+    }
+
+    public function hasAnalyticsMetric(int $therapistUserId, string $key): bool
+    {
+        return $this->resolveCatalogPlan($therapistUserId)?->hasAnalyticsMetric($key) ?? false;
+    }
+
+    private function resolveCatalogPlan(int $therapistUserId): ?SubscriptionPlan
+    {
+        $subscription = $this->subscriptionRepository->findLatestPlanSubscriptionForTherapist($therapistUserId);
+
+        // Default-deny when no resolvable catalog plan (manual plan_json-only extension,
+        // missing plan row, or no subscription history) is intentional — not a bug.
+        if ($subscription === null || $subscription->plan_id === null) {
+            return null;
+        }
+
+        $plan = $subscription->plan;
+
+        if ($plan === null) {
+            return null;
+        }
+
+        $planId = (int) $plan->id;
+
+        $features = Cache::remember(
+            self::planFeaturesCacheKey($planId),
+            self::PLAN_FEATURES_TTL_SECONDS,
+            static fn (): ?array => SubscriptionPlan::query()->find($planId)?->features,
+        );
+
+        $resolved = $plan->replicate();
+        $resolved->features = $features;
+
+        return $resolved;
+    }
+}

@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Actions\DeletePatientDocumentAction;
 use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Psr\Log\LoggerInterface;
 
 it('deletes the R2 file when no other document shares the file_path', function (): void {
     Storage::fake('r2');
@@ -42,18 +46,18 @@ it('deletes the R2 file when no other document shares the file_path', function (
     expect(PatientDocument::query()->find($document->id))->toBeNull();
 });
 
-it('does not delete the R2 file when another document shares the file_path', function (): void {
+it('does not delete the R2 file when another therapists document shares the file_path', function (): void {
     Storage::fake('r2');
 
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
+    $otherTherapist = makeTherapistProfile();
+    $otherPatient = makePatient((int) $otherTherapist->user_id);
 
     $path = 'patients/'.$therapist->id.'/'.$patient->id.'/shared.pdf';
     Storage::disk('r2')->put($path, 'shared-content', 'private');
 
     $sharedAttributes = [
-        'user_id' => $patient->user_id,
-        'uploaded_by' => $therapist->user_id,
         'file_path' => $path,
         'file_type' => 'pdf',
         'file_size' => 512,
@@ -64,11 +68,15 @@ it('does not delete the R2 file when another document shares the file_path', fun
 
     $first = PatientDocument::query()->create([
         ...$sharedAttributes,
+        'user_id' => $patient->user_id,
+        'uploaded_by' => $therapist->user_id,
         'file_name' => 'first.pdf',
     ]);
 
     $second = PatientDocument::query()->create([
         ...$sharedAttributes,
+        'user_id' => $otherPatient->user_id,
+        'uploaded_by' => $otherTherapist->user_id,
         'file_name' => 'second.pdf',
     ]);
 
@@ -79,6 +87,49 @@ it('does not delete the R2 file when another document shares the file_path', fun
 
     Storage::disk('r2')->assertExists($path);
     expect(PatientDocument::query()->find($second->id))->not->toBeNull();
+});
+
+it('continues deleting the row and records an R2 deletion failure', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $path = 'patients/failure/delete-me.pdf';
+
+    $document = PatientDocument::query()->create([
+        'user_id' => $patient->user_id,
+        'uploaded_by' => $therapist->user_id,
+        'file_path' => $path,
+        'file_name' => 'delete-me.pdf',
+        'file_type' => 'pdf',
+        'file_size' => 128,
+        'category' => null,
+    ]);
+
+    $disk = Mockery::mock(Filesystem::class);
+    $disk->shouldReceive('exists')->once()->with($path)->andReturnTrue();
+    $disk->shouldReceive('delete')->once()->with($path)->andThrow(new RuntimeException(
+        'Simulated R2 failure for patient@example.test',
+    ));
+    Storage::shouldReceive('disk')->once()->with('r2')->andReturn($disk);
+
+    $logger = Mockery::mock(LoggerInterface::class);
+    $logger->shouldReceive('error')
+        ->once()
+        ->with('storage.r2_delete_failed', Mockery::on(
+            static fn (array $context): bool => ($context['path_hash'] ?? null) === hash('sha256', $path)
+                && ($context['error'] ?? null) === 'Simulated R2 failure for p***@example.test',
+        ));
+    Log::shouldReceive('channel')->once()->with('logbull')->andReturn($logger);
+
+    app(DeletePatientDocumentAction::class)->execute(
+        documentId: (int) $document->id,
+        therapistProfileId: (int) $therapist->id,
+    );
+
+    expect(PatientDocument::query()->find($document->id))->toBeNull()
+        ->and(AuditLog::query()
+            ->where('action', 'storage.r2_delete_failed')
+            ->where('entity_id', $document->id)
+            ->exists())->toBeTrue();
 });
 
 it('decrements storage_used_bytes after deleting the R2 file', function (): void {

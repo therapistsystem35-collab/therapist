@@ -320,37 +320,30 @@
 }
 
 /*
- * Column masonry (not CSS Grid rows): cards pack top-to-bottom per column,
- * so one tall/expanded card does not stretch siblings that only look like
- * they share a row.
+ * CSS Grid rows: equal-height cards per row, 4 columns max on large screens.
  */
 .exercise-grid {
-    column-count: 1;
-    column-gap: 12px;
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 12px;
     width: 100%;
 }
 
 @media (min-width: 480px) {
     .exercise-grid {
-        column-count: 2;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @media (min-width: 768px) {
     .exercise-grid {
-        column-count: 3;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
 @media (min-width: 1024px) {
     .exercise-grid {
-        column-count: 4;
-    }
-}
-
-@media (min-width: 1280px) {
-    .exercise-grid {
-        column-count: 5;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 
@@ -388,16 +381,13 @@
 .exercise-card {
     display: flex;
     flex-direction: column;
+    height: 100%;
     background: #fff;
     border: 1px solid #eee;
     border-radius: 10px;
     padding: 12px;
     transition: 0.2s;
     width: 100%;
-    margin: 0 0 12px;
-    break-inside: avoid;
-    -webkit-column-break-inside: avoid;
-    page-break-inside: avoid;
 }
 
 .exercise-card:hover {
@@ -483,7 +473,7 @@
 }
 
 .exercise-card-top {
-    flex: 1;
+    flex: 0 0 auto;
 }
 
 .exercise-name {
@@ -493,13 +483,20 @@
     color: #0f172a;
     line-height: 1.25;
     word-break: break-word;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    min-height: 2.5em;
 }
 
 .exercise-tags {
     display: flex;
     flex-wrap: wrap;
+    align-content: flex-start;
     gap: 6px;
     margin-top: 10px;
+    min-height: 4.75rem;
 }
 
 .exercise-tag {
@@ -547,7 +544,8 @@
 .exercise-card-actions {
     display: flex;
     gap: 8px;
-    margin-top: 12px;
+    margin-top: auto;
+    padding-top: 12px;
 }
 
 .assign-btn,
@@ -927,6 +925,13 @@ a.exercise-card-btn {
 
 .exercises-page__header-row .pcd-btn {
     flex-shrink: 0;
+    width: 100%;
+}
+
+@media (min-width: 768px) {
+    .exercises-page__header-row .pcd-btn {
+        width: auto;
+    }
 }
 
 .exercises-filters__foot .pcd-btn {

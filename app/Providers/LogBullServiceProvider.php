@@ -11,7 +11,7 @@ class LogBullServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        if (empty(env('LOGBULL_PROJECT_ID'))) {
+        if (config('app.env') === 'testing' || empty(env('LOGBULL_PROJECT_ID'))) {
             $channels = Config::get('logging.channels.stack.channels', []);
             Config::set(
                 'logging.channels.stack.channels',

@@ -26,6 +26,14 @@ final class FileUsageRepository implements IFileUsageRepository
         ]);
     }
 
+    public function deleteForSource(string $sourceType, int $sourceId): void
+    {
+        FileUsage::query()
+            ->where('source_type', $sourceType)
+            ->where('source_id', $sourceId)
+            ->delete();
+    }
+
     public function listForUser(int $userId): Collection
     {
         return FileUsage::query()

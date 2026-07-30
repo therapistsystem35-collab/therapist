@@ -91,6 +91,17 @@ test('reset password link can be requested', function () {
         ->assertRedirect(route('password.otp.show'));
 
     Notification::assertSentTo($user, ResetPasswordNotification::class);
+
+    expect(AuditLog::query()
+        ->where('action', 'password_recovery.initiated_email')
+        ->where('entity_id', $user->id)
+        ->where('new_values->user_id', $user->id)
+        ->exists())->toBeTrue()
+        ->and(AuditLog::query()
+            ->where('action', 'password_recovery.otp_sent')
+            ->where('entity_id', $user->id)
+            ->where('new_values->channel', 'email')
+            ->exists())->toBeTrue();
 });
 
 test('reset password screen can be rendered', function () {
@@ -355,6 +366,17 @@ test('activated therapist can request password recovery by phone', function () {
         ->post(route('password'.'.'.'email'), withTurnstile(['input' => $therapist->phone]))
         ->assertRedirect(route('password.otp.show'))
         ->assertSessionHas('status', 'If an account exists, a code has been sent.');
+
+    expect(AuditLog::query()
+        ->where('action', 'password_recovery.initiated_phone')
+        ->where('entity_id', $therapist->id)
+        ->where('new_values->user_id', $therapist->id)
+        ->exists())->toBeTrue()
+        ->and(AuditLog::query()
+            ->where('action', 'password_recovery.otp_sent')
+            ->where('entity_id', $therapist->id)
+            ->where('new_values->channel', 'whatsapp')
+            ->exists())->toBeTrue();
 });
 
 test('unactivated patient receives generic response without revealing activation status', function () {

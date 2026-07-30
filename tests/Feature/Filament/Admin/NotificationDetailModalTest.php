@@ -61,6 +61,61 @@ describe('Admin notification detail modal', function (): void {
         expect(Notifications::getNavigationBadge())->toBeNull();
     });
 
+    it('updates unread count live when opening a notification', function (): void {
+        $admin = User::factory()->admin()->create();
+        $sender = User::factory()->admin()->create();
+
+        $unread = adminNotifCreate((int) $admin->id, (int) $sender->id, ['title' => 'Unread notice']);
+        adminNotifCreate((int) $admin->id, (int) $sender->id, [
+            'title' => 'Already read',
+            'status' => 'read',
+            'read_at' => now(),
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Notifications::class)
+            ->assertSet('unreadCount', 1)
+            ->call('openNotificationDetail', $unread->id)
+            ->assertSet('unreadCount', 0);
+    });
+
+    it('shows Cancel instead of Clear in the bulk selection bar', function (): void {
+        $admin = User::factory()->admin()->create();
+        $sender = User::factory()->admin()->create();
+
+        $notification = adminNotifCreate((int) $admin->id, (int) $sender->id);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Notifications::class)
+            ->set('selectedIds', [(string) $notification->id])
+            ->assertSee('Cancel')
+            ->assertDontSee('>Clear<');
+    });
+
+    it('mark all as read marks every unread notification regardless of date filter', function (): void {
+        $admin = User::factory()->admin()->create();
+        $sender = User::factory()->admin()->create();
+
+        $recent = adminNotifCreate((int) $admin->id, (int) $sender->id, ['title' => 'Recent unread']);
+        $older = adminNotifCreate((int) $admin->id, (int) $sender->id, [
+            'title' => 'Older unread',
+            'created_at' => now()->subMonths(2),
+            'updated_at' => now()->subMonths(2),
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Notifications::class)
+            ->call('setDateRange', 'today')
+            ->call('markAllAsRead')
+            ->assertOk();
+
+        expect($recent->fresh()->read_at)->not->toBeNull();
+        expect($older->fresh()->read_at)->not->toBeNull();
+    });
+
     it('renders gmail-style inbox row markup', function (): void {
         $admin = User::factory()->admin()->create();
         $sender = User::factory()->admin()->create();
@@ -76,10 +131,53 @@ describe('Admin notification detail modal', function (): void {
             ->assertSeeHtml('notif-item__subject')
             ->assertSeeHtml('notif-item__preview')
             ->assertSeeHtml('openNotificationDetail(')
-            ->assertSeeHtml('notif-filters-dropdowns')
-            ->assertSeeHtml('notif-filter-select')
+            ->assertSeeHtml('notif-toolbar')
+            ->assertSeeHtml('notif-period-pills')
+            ->assertSeeHtml('Notification filters')
             ->assertDontSeeHtml('wire:click="bulkMarkAsRead"')
             ->assertDontSeeHtml('notif-filter-tabs');
+    });
+
+    it('shows a Download action for a still-downloadable export_ready notification', function (): void {
+        $admin = User::factory()->admin()->create();
+        $sender = User::factory()->admin()->create();
+
+        $notification = adminNotifCreate((int) $admin->id, (int) $sender->id, [
+            'title' => 'Export Ready',
+            'type' => 'export_ready',
+            'metadata' => [
+                'action_url' => 'https://example.test/admin-dashboard/therapist-exports/1/download',
+                'action_expires_at' => now()->addHours(48)->toIso8601String(),
+            ],
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Notifications::class)
+            ->call('openNotificationDetail', $notification->id)
+            ->assertSeeHtml('https://example.test/admin-dashboard/therapist-exports/1/download')
+            ->assertSee('Download');
+    });
+
+    it('hides the Download action once the export has expired', function (): void {
+        $admin = User::factory()->admin()->create();
+        $sender = User::factory()->admin()->create();
+
+        $notification = adminNotifCreate((int) $admin->id, (int) $sender->id, [
+            'title' => 'Export Ready',
+            'type' => 'export_ready',
+            'metadata' => [
+                'action_url' => 'https://example.test/admin-dashboard/therapist-exports/1/download',
+                'action_expires_at' => now()->subHour()->toIso8601String(),
+            ],
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Notifications::class)
+            ->call('openNotificationDetail', $notification->id)
+            ->assertDontSeeHtml('https://example.test/admin-dashboard/therapist-exports/1/download')
+            ->assertDontSee('Download');
     });
 
     it('paginates admin notifications at 50 per page', function (): void {

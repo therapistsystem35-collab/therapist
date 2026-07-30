@@ -15,7 +15,6 @@
     $userEmail = $user?->email ?? '';
     $userAvatarUrl = $user ? filament()->getUserAvatarUrl($user) : null;
     $logoutUrl = filament()->getLogoutUrl();
-    $brandLogo = filament()->getBrandLogo();
     $dashboardUrl = filament()->getUrl();
     $navGroups = Filament::getNavigation();
     $panelId = filament()->getId() ?? 'physio';
@@ -23,7 +22,12 @@
 
     $settingsUrl = Settings::getUrl(['section' => 'account'], panel: 'physio');
     $canOpenSettings = $user instanceof User
-        && TherapistSubscriptionGuard::canUsePanelFeatures($user);
+        && $user->isPhysioTherapist()
+        && (bool) $user->is_active
+        && (
+            TherapistSubscriptionGuard::canUsePanelFeatures($user)
+            || TherapistSubscriptionGuard::isLockedOut($user)
+        );
 
     $livewire = \Livewire\Livewire::current();
     $filamentCrumbs = [];
@@ -77,26 +81,10 @@
         <x-laralcn.sidebar side="left" collapsible="icon">
             <x-laralcn.sidebar.header>
                 <x-laralcn.sidebar.menu>
-                    <x-laralcn.sidebar.menu-item>
-                        <x-laralcn.sidebar.menu-button
-                            size="lg"
-                            href="{{ $dashboardUrl }}"
-                            tooltip="TheraLink"
-                            class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                        >
-                            <div class="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                                @if (filled($brandLogo))
-                                    <img src="{{ $brandLogo }}" alt="TheraLink" class="size-8 object-contain" />
-                                @else
-                                    <span class="text-xs font-bold">TL</span>
-                                @endif
-                            </div>
-                            <div class="grid flex-1 text-left text-sm leading-tight">
-                                <span class="truncate font-medium">TheraLink</span>
-                                <span class="truncate text-xs text-muted-foreground">Physio</span>
-                            </div>
-                        </x-laralcn.sidebar.menu-button>
-                    </x-laralcn.sidebar.menu-item>
+                    @include('filament.shared.laralcn.sidebar-brand-button', [
+                        'dashboardUrl' => $dashboardUrl,
+                        'panelLabel' => 'Physio',
+                    ])
                 </x-laralcn.sidebar.menu>
             </x-laralcn.sidebar.header>
 
@@ -107,53 +95,19 @@
                 ])
             </x-laralcn.sidebar.content>
 
-            <x-laralcn.sidebar.footer>
-                <x-laralcn.sidebar.menu>
-                    <x-laralcn.sidebar.menu-item>
-                        <x-laralcn.dropdown-menu align="end">
-                            <x-slot:trigger>
-                                <x-laralcn.sidebar.menu-button
-                                    size="lg"
-                                    tooltip="Account"
-                                    class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                                >
-                                    <x-laralcn.avatar
-                                        class="size-8 rounded-lg"
-                                        fallback="{{ strtoupper(mb_substr($userName, 0, 1)) }}"
-                                    />
-                                    <div class="grid flex-1 text-left text-sm leading-tight">
-                                        <span class="truncate font-medium">{{ $userName }}</span>
-                                        <span class="truncate text-xs text-muted-foreground">{{ $userEmail }}</span>
-                                    </div>
-                                </x-laralcn.sidebar.menu-button>
-                            </x-slot:trigger>
-                            @if ($canOpenSettings)
-                                <a
-                                    href="{{ $settingsUrl }}"
-                                    class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground"
-                                >
-                                    Account Settings
-                                </a>
-                            @endif
-                            <form method="POST" action="{{ $logoutUrl }}">
-                                @csrf
-                                <button
-                                    type="submit"
-                                    class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground"
-                                >
-                                    Sign out
-                                </button>
-                            </form>
-                        </x-laralcn.dropdown-menu>
-                    </x-laralcn.sidebar.menu-item>
-                </x-laralcn.sidebar.menu>
-            </x-laralcn.sidebar.footer>
+            @include('filament.shared.laralcn.sidebar-account-footer', [
+                'userName' => $userName,
+                'userEmail' => $userEmail,
+                'userAvatarUrl' => $userAvatarUrl,
+                'logoutUrl' => $logoutUrl,
+                'settingsUrl' => $canOpenSettings ? $settingsUrl : null,
+            ])
 
             <x-laralcn.sidebar.rail />
         </x-laralcn.sidebar>
 
         <div class="physio-laralcn-shell__inset relative flex min-h-svh flex-1 flex-col bg-background min-w-0">
-            <header class="physio-laralcn-shell__header relative flex shrink-0 items-center gap-2 border-b border-border px-6 py-3 md:px-8">
+            <header class="physio-laralcn-shell__header relative flex shrink-0 items-center gap-2 border-b border-border">
                 <div class="flex min-w-0 flex-1 items-center gap-2 pr-2">
                     <x-laralcn.sidebar.trigger class="-ml-1" />
                     <x-laralcn.separator orientation="vertical" class="mr-1 h-4" />
@@ -162,9 +116,9 @@
                         <x-laralcn.breadcrumb.list>
                             @foreach ($breadcrumbItems as $index => $crumb)
                                 @if ($index > 0)
-                                    <x-laralcn.breadcrumb.separator class="hidden md:block" />
+                                    <x-laralcn.breadcrumb.separator class="physio-laralcn-shell__breadcrumb-collapsible" />
                                 @endif
-                                <x-laralcn.breadcrumb.item @class(['hidden md:block' => $index < count($breadcrumbItems) - 1])>
+                                <x-laralcn.breadcrumb.item @class(['physio-laralcn-shell__breadcrumb-collapsible' => $index < count($breadcrumbItems) - 1])>
                                     @if (! empty($crumb['url']))
                                         <x-laralcn.breadcrumb.link href="{{ $crumb['url'] }}">
                                             {{ $crumb['label'] }}

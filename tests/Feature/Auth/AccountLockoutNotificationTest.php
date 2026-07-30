@@ -65,7 +65,7 @@ it('does not send additional lockout notifications while the account remains loc
     $response->assertSessionHasErrors('email');
 
     expect($response->getSession()->get('errors')->get('email'))
-        ->toBe([LoginAttemptService::genericFailureMessage()]);
+        ->toBe([LoginAttemptService::temporaryLockMessage($user->locked_until)]);
 
     Notification::assertNothingSent();
 
@@ -126,7 +126,7 @@ it('uses WhatsApp when the account has no email on file', function (): void {
     });
 });
 
-it('does not change the locked-out login response body', function (): void {
+it('returns retry-time messaging while the account remains temporarily locked', function (): void {
     Notification::fake();
 
     $user = User::factory()->create([
@@ -140,7 +140,7 @@ it('does not change the locked-out login response body', function (): void {
     $response->assertSessionHasErrors('email');
 
     expect($response->getSession()->get('errors')->get('email'))
-        ->toBe([LoginAttemptService::genericFailureMessage()]);
+        ->toBe([LoginAttemptService::temporaryLockMessage($user->locked_until)]);
 
     Notification::assertNothingSent();
 });

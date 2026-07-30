@@ -63,7 +63,7 @@ function validTherapistCreatePayload(int $planId, array $overrides = []): array
     ], $overrides);
 }
 
-describe('Batch 3 — therapist edit phone uniqueness', function (): void {
+describe('Batch 3 - therapist edit phone uniqueness', function (): void {
     it('rejects duplicate phone on therapist details edit', function (): void {
         $admin = User::factory()->admin()->create();
 
@@ -91,7 +91,7 @@ describe('Batch 3 — therapist edit phone uniqueness', function (): void {
     });
 });
 
-describe('Batch 3 — therapist phone normalization', function (): void {
+describe('Batch 3 - therapist phone normalization', function (): void {
     it('treats spaced and digit-only phones consistently on therapist create', function (): void {
         $admin = User::factory()->admin()->create();
         $plan = SubscriptionPlan::factory()->create([
@@ -136,7 +136,7 @@ describe('Batch 3 — therapist phone normalization', function (): void {
     });
 });
 
-describe('Batch 3 — therapist domain guards', function (): void {
+describe('Batch 3 - therapist domain guards', function (): void {
     it('rejects invalid email via TherapistService create guard', function (): void {
         $plan = SubscriptionPlan::factory()->create(['has_1_month' => true]);
 
@@ -208,7 +208,7 @@ function batch3SeedStorageUsage(TherapistProfile $profile, int $bytes): void
     ]);
 }
 
-describe('Batch 3 — storage quota', function (): void {
+describe('Batch 3 - storage quota', function (): void {
     it('rejects quota below current usage in StorageService', function (): void {
         $profile = TherapistProfile::factory()->create([
             'max_storage' => 10240,
@@ -258,7 +258,7 @@ describe('Batch 3 — storage quota', function (): void {
     });
 });
 
-describe('Batch 3 — therapist create plan guard', function (): void {
+describe('Batch 3 - therapist create plan guard', function (): void {
     it('rejects inactive plan on therapist create', function (): void {
         $admin = User::factory()->admin()->create();
         $plan = SubscriptionPlan::factory()->inactive()->create(['has_1_month' => true]);
@@ -274,7 +274,7 @@ describe('Batch 3 — therapist create plan guard', function (): void {
     });
 });
 
-describe('Batch 3 — subscription plan billing periods', function (): void {
+describe('Batch 3 - subscription plan billing periods', function (): void {
     it('rejects create when all billing period flags are false via Livewire', function (): void {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
@@ -309,26 +309,26 @@ describe('Batch 3 — subscription plan billing periods', function (): void {
     });
 
     it('allows create via domain guard when extra days are set without billing months', function (): void {
-        $plan = app(CreateSubscriptionPlanAction::class)->execute(new CreateSubscriptionPlanDTO(
-            name: 'Days Guard Plan',
-            price: 10.0,
-            maxPatients: 50,
-            maxStorageMb: 1024,
-            desc: null,
-            isActive: true,
-            has1Month: false,
-            has3Month: false,
-            has6Month: false,
-            has12Month: false,
-            extraDays: 30,
-        ));
+        $plan = app(CreateSubscriptionPlanAction::class)->execute(CreateSubscriptionPlanDTO::fromArray([
+            'name' => 'Days Guard Plan',
+            'price' => 10.0,
+            'max_patients' => 50,
+            'max_storage_mb' => 1024,
+            'desc' => null,
+            'is_active' => true,
+            'has_1_month' => false,
+            'has_3_month' => false,
+            'has_6_month' => false,
+            'has_12_month' => false,
+            'extra_days' => 30,
+        ]));
 
         expect($plan->name)->toBe('Days Guard Plan')
             ->and($plan->has_1_month)->toBeFalse();
     });
 });
 
-describe('Batch 3 — Therapists list updateTherapist validation', function (): void {
+describe('Batch 3 - Therapists list updateTherapist validation', function (): void {
     it('rejects invalid phone the same way therapist details edit does', function (): void {
         $admin = User::factory()->admin()->create();
         $user = User::factory()->therapist()->create([
@@ -359,7 +359,7 @@ describe('Batch 3 — Therapists list updateTherapist validation', function (): 
     });
 });
 
-describe('Batch 3 — license and name server-side patterns', function (): void {
+describe('Batch 3 - license and name server-side patterns', function (): void {
     it('rejects invalid license_nb characters on therapist create even if client JS is bypassed', function (): void {
         $admin = User::factory()->admin()->create();
         $plan = SubscriptionPlan::factory()->create(['is_active' => true, 'has_1_month' => true]);
@@ -398,7 +398,7 @@ describe('Batch 3 — license and name server-side patterns', function (): void 
     });
 });
 
-describe('Batch 3 — phone normalizer parity', function (): void {
+describe('Batch 3 - phone normalizer parity', function (): void {
     it('formats therapist phone inputs consistently via PhoneE164Normalizer', function (): void {
         $normalizer = app(PhoneE164Normalizer::class);
 

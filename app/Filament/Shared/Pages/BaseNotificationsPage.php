@@ -117,12 +117,19 @@ abstract class BaseNotificationsPage extends Page
     }
 
     /**
-     * Backward-compatible: delegates to tabCounts so the blade can still
-     * use $unreadCount and getNavigationBadge still works globally.
+     * Unread count scoped to the active date range (matches the visible inbox).
      */
     public function getUnreadCountProperty(): int
     {
         return $this->tabCounts['unread'] ?? 0;
+    }
+
+    /**
+     * Global unread count — used for "Mark all as read" regardless of filters.
+     */
+    public function getGlobalUnreadCountProperty(): int
+    {
+        return app(INotificationService::class)->unreadCount((int) auth()->id());
     }
 
     public function getPanelTitleProperty(): string
@@ -136,6 +143,14 @@ abstract class BaseNotificationsPage extends Page
             'physio' => 'Alerts, updates, and activity for your practice.',
             'admin' => 'Platform alerts and system activity across TheraLink.',
             default => 'Your notifications and activity updates.',
+        };
+    }
+
+    public function getActivityStatMetaProperty(): string
+    {
+        return match (filament()->getId()) {
+            'patient' => 'Account updates',
+            default => 'Practice updates',
         };
     }
 
@@ -195,6 +210,7 @@ abstract class BaseNotificationsPage extends Page
     public function markAsRead(int $id): void
     {
         app(INotificationService::class)->markAsRead($id, (int) auth()->id());
+        $this->refreshNotificationState();
         $this->refreshSidebarBadge();
     }
 
@@ -209,7 +225,9 @@ abstract class BaseNotificationsPage extends Page
         $this->viewingNotificationId = $id;
 
         if ($notification->isUnread()) {
-            $this->markAsRead($id);
+            app(INotificationService::class)->markAsRead($id, (int) auth()->id());
+            $this->refreshNotificationState();
+            $this->refreshSidebarBadge();
         }
 
         $this->dispatch('open-notification-detail');
@@ -222,6 +240,28 @@ abstract class BaseNotificationsPage extends Page
     private function refreshSidebarBadge(): void
     {
         $this->dispatch('refresh-sidebar');
+    }
+
+    /**
+     * Bust computed-property caches so inbox rows and counts refresh without a full reload.
+     */
+    private function refreshNotificationState(): void
+    {
+        unset(
+            $this->notifications,
+            $this->tabCounts,
+            $this->unreadCount,
+            $this->globalUnreadCount,
+            $this->totalFilteredCount,
+            $this->lastPage,
+            $this->viewingNotification,
+        );
+    }
+
+    public function cancelSelection(): void
+    {
+        $this->selectedIds = [];
+        $this->selectAll = false;
     }
 
     public function closeNotificationDetail(): void
@@ -243,17 +283,10 @@ abstract class BaseNotificationsPage extends Page
 
     public function markAllAsRead(): void
     {
-        app(INotificationService::class)->markAllAsReadFiltered(
-            (int) auth()->id(),
-            new NotificationFilterData(
-                tab: $this->activeTab,
-                dateRange: $this->activeDateRange,
-                customFrom: $this->customFrom,
-                customTo: $this->customTo,
-            ),
-        );
+        app(INotificationService::class)->markAllAsRead((int) auth()->id());
         $this->selectedIds = [];
         $this->selectAll = false;
+        $this->refreshNotificationState();
         $this->refreshSidebarBadge();
     }
 
@@ -279,6 +312,7 @@ abstract class BaseNotificationsPage extends Page
         $this->selectedIds = [];
         $this->selectAll = false;
         $this->currentPage = 1;
+        $this->refreshNotificationState();
         $this->refreshSidebarBadge();
     }
 
@@ -302,6 +336,7 @@ abstract class BaseNotificationsPage extends Page
 
         $this->selectedIds = [];
         $this->selectAll = false;
+        $this->refreshNotificationState();
         $this->refreshSidebarBadge();
     }
 
@@ -356,16 +391,7 @@ abstract class BaseNotificationsPage extends Page
 
     public static function getNavigationBadge(): ?string
     {
-        $user = auth()->user();
-
-        if ($user === null) {
-            return null;
-        }
-
-        // Always global — nav badge must show total unread regardless of date filter
-        $count = app(INotificationService::class)->unreadCount((int) $user->id);
-
-        return $count > 0 ? (string) $count : null;
+        return null;
     }
 
     public static function getNavigationBadgeColor(): ?string

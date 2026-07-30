@@ -9,13 +9,14 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\RemoveGuardianRelationshipAction;
 use App\Domains\Patients\DTO\RemoveGuardianRelationshipData;
 use App\Domains\Patients\Enums\BloodType;
-use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
+use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
@@ -214,9 +215,8 @@ class PatientDetail extends Page
             'editDob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'editGender' => ['required', 'in:male,female'],
             'editEmail' => ['nullable', 'email', 'max:255'],
-            'editPhone' => ['nullable', 'string', 'regex:'.UpdatePhysioPatientProfileRequest::E164_PHONE_REGEX],
-            'editNationality' => ['nullable', 'string', Rule::in(['', ...NationalityPreset::formSelectValues()])],
-            'editNationalityOther' => ['nullable', 'string', 'max:255', 'required_if:editNationality,Other'],
+            'editPhone' => PhoneNumberRules::optional(),
+            'editNationality' => ['nullable', 'string', NationalityHelper::validationRule()],
             'editBloodType' => ['nullable', 'string', Rule::in(BloodType::values())],
             'editAddress' => ['nullable', 'string', 'max:500'],
             'editPassword' => ['nullable', 'string', 'min:8'],
@@ -225,7 +225,7 @@ class PatientDetail extends Page
             'editFirstName.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'editLastName.regex' => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'editMiddleName.regex' => 'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'editPhone.regex' => 'Phone must start with + followed by digits (e.g. +9613000001).',
+            'editPhone.regex' => PhoneNumberRules::invalidMessage(),
             'editPassword.min' => 'Password must be at least 8 characters.',
             'editPasswordConfirmation.same' => 'Password confirmation does not match.',
             'editPasswordConfirmation.required_with' => 'Please confirm the new password.',
@@ -353,15 +353,12 @@ class PatientDetail extends Page
             default => $user?->gender,
         };
 
-        $portalActivated = $patientId > 0 && $this->patientPortalService->hasCompletedActivation($patientId);
+        $portalBadge = $patientId > 0
+            ? $this->patientPortalService->resolvePortalAccessBadge($patientId)
+            : PortalAccessBadge::NotActivated;
         $activationContext = $patientId > 0
             ? $this->patientPortalService->activationContext($patientId)
             : null;
-        $awaitingFirstLogin = $user !== null && $user->wasProvisionedWithAdminPassword();
-        $portalPending = ! $portalActivated && ! $awaitingFirstLogin && (
-            $user?->hasPendingActivationToken() === true
-            || $activationContext?->lastSentAtIso !== null
-        );
 
         $guardianLinks = $contextPatient !== null
             ? GuardianPatient::query()
@@ -397,9 +394,9 @@ class PatientDetail extends Page
                 'portal_access' => 'Not yet activated',
                 'created_by' => $createdByName !== '' ? $createdByName : null,
                 'created_on' => $createdAt !== null ? $createdAt->format('M d, Y') : null,
-                'has_claimed_account' => $portalActivated,
-                'awaiting_first_login' => $awaitingFirstLogin,
-                'portal_pending' => $portalPending,
+                'has_claimed_account' => $portalBadge === PortalAccessBadge::Active,
+                'awaiting_first_login' => $portalBadge === PortalAccessBadge::AwaitingFirstLogin,
+                'portal_pending' => $portalBadge === PortalAccessBadge::ActivationPending,
                 'portal_enabled_at' => $user?->portal_enabled_at,
             ],
             'guardianLinks' => $guardianLinks,
@@ -462,8 +459,6 @@ class PatientDetail extends Page
 
     private function applyNationalityToEditForm(string $nationality): void
     {
-        $presets = NationalityPreset::storedValues();
-
         if ($nationality === '') {
             $this->editNationality = '';
             $this->editNationalityOther = '';
@@ -471,24 +466,13 @@ class PatientDetail extends Page
             return;
         }
 
-        if (in_array($nationality, $presets, true)) {
-            $this->editNationality = $nationality;
-            $this->editNationalityOther = '';
-
-            return;
-        }
-
-        $this->editNationality = 'Other';
-        $this->editNationalityOther = $nationality;
+        $this->editNationality = NationalityHelper::normalizeForStorage($nationality) ?? '';
+        $this->editNationalityOther = '';
     }
 
     private function resolveNationalityFromEditForm(): string
     {
-        if ($this->editNationality === 'Other') {
-            return trim($this->editNationalityOther);
-        }
-
-        return trim($this->editNationality);
+        return trim((string) (NationalityHelper::normalizeForStorage($this->editNationality) ?? ''));
     }
 
     private function formatGenderForEdit(?string $gender): string

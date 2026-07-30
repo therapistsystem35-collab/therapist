@@ -5,7 +5,7 @@ This email originated from the public TheraLink contact form. Treat links and co
 Submitted: {{ $submission->submittedAt->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s T') }}
 Name: {{ $submission->name }}
 Email: {{ $submission->email }}
-Phone: {{ $submission->phone ?: 'Not provided' }}
+Phone: @phoneDisplay($submission->phone, 'Not provided')
 Enquiry type: {{ $submission->enquiryType->label() }}
 Subject: {{ $submission->subject }}
 

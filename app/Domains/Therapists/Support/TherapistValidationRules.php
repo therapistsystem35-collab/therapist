@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Support;
 
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -14,8 +15,6 @@ final class TherapistValidationRules
     public const string NAME_PATTERN = PersonNameRules::PATTERN;
 
     public const string LICENSE_PATTERN = '/^[A-Za-z0-9\-]+$/';
-
-    public const string E164_PHONE_PATTERN = '/^\+[1-9]\d{6,14}$/';
 
     /**
      * @return array<string, array<int, mixed>>
@@ -83,7 +82,7 @@ final class TherapistValidationRules
             "{$prefix}.phone" => [
                 'required',
                 'string',
-                'regex:'.self::E164_PHONE_PATTERN,
+                PhoneNumberRules::validationRule(),
                 UserCredentialGuard::uniquePhoneRule($ignoreUserId),
             ],
             "{$prefix}.date_of_birth" => [
@@ -181,7 +180,7 @@ final class TherapistValidationRules
             "{$prefix}.last_name.max" => 'Last name must not exceed 100 characters.',
             "{$prefix}.last_name.regex" => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             "{$prefix}.phone.required" => 'Phone number is required.',
-            "{$prefix}.phone.regex" => 'Phone number must start with + followed by digits (e.g. +9613000001).',
+            "{$prefix}.phone.regex" => PhoneNumberRules::invalidMessage(),
             "{$prefix}.phone.unique" => 'This phone number is already registered.',
             "{$prefix}.date_of_birth.required" => 'Date of birth is required.',
             "{$prefix}.date_of_birth.date" => 'Please enter a valid date.',

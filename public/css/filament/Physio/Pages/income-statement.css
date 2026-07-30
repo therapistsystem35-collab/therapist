@@ -405,6 +405,23 @@
     margin-bottom: 16px;
     gap: 12px;
 }
+.is-table-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 16px;
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #f9fafb;
+}
+.is-table-filters .is-filter-group__label {
+    color: #6b7280;
+}
+.is-table-period-pills {
+    flex-wrap: wrap;
+}
 .is-table-scroll {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -736,6 +753,13 @@
         flex-direction: column;
         align-items: flex-start;
     }
+    .is-table-filters {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .is-table-date-range {
+        flex-wrap: wrap;
+    }
     .is-pagination-wrap .tl-pagination {
         gap: 0.65rem;
     }
@@ -935,8 +959,34 @@
 .is-categories-table__action-btns {
     justify-content: flex-end;
 }
-.is-categories-pagination {
-    margin-top: 4px;
+.is-categories-table__toggle-row td {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    border-bottom: none;
+}
+.is-categories-table__show-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #1a7abf;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+}
+.is-categories-table__show-all:hover {
+    color: #155a8a;
+    text-decoration: underline;
+}
+.dark .is-categories-table__show-all {
+    color: #5ba4e0;
+}
+.dark .is-categories-table__show-all:hover {
+    color: #93c5fd;
 }
 .is-category-type-pill {
     display: inline-flex;

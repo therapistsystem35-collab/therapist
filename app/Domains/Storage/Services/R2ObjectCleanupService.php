@@ -1,0 +1,160 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Storage\Services;
+
+use App\Core\Logging\LogRedactor;
+use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
+use Throwable;
+
+final class R2ObjectCleanupService
+{
+    /**
+     * @var array<string, string>
+     */
+    private const array REFERENCE_COLUMNS = [
+        'patient_document' => 'file_path',
+        'injury_documents' => 'file_path',
+        'session_documents' => 'file_url',
+        'exercise_documents' => 'file_path',
+        'exercises_image' => 'image_url',
+    ];
+
+    public function __construct(
+        private readonly IAuditLogService $auditLogService,
+    ) {}
+
+    /**
+     * Deletes an object only when no metadata row outside the pending-delete set
+     * still references its path.
+     *
+     * @param  array<string, list<int>>  $pendingDeleteIds
+     */
+    public function deleteIfUnreferenced(
+        string $storedPath,
+        array $pendingDeleteIds,
+        string $sourceType,
+        ?int $sourceId,
+        ?int $actorId,
+    ): bool {
+        $path = PatientDocumentStorage::normalizePath($storedPath);
+
+        if ($path === '' || $this->hasRemainingReference($storedPath, $path, $pendingDeleteIds)) {
+            return false;
+        }
+
+        try {
+            $disk = PatientDocumentStorage::disk();
+
+            if (! $disk->exists($path)) {
+                $this->recordFailure(
+                    path: $path,
+                    reason: 'object_missing',
+                    sourceType: $sourceType,
+                    sourceId: $sourceId,
+                    actorId: $actorId,
+                );
+
+                return false;
+            }
+
+            if (! $disk->delete($path)) {
+                throw new RuntimeException('The R2 adapter returned false while deleting an object.');
+            }
+
+            return true;
+        } catch (Throwable $exception) {
+            $this->recordFailure(
+                path: $path,
+                reason: 'delete_failed',
+                sourceType: $sourceType,
+                sourceId: $sourceId,
+                actorId: $actorId,
+                exception: $exception,
+            );
+
+            return false;
+        }
+    }
+
+    /**
+     * @param  array<string, list<int>>  $pendingDeleteIds
+     */
+    private function hasRemainingReference(string $storedPath, string $normalizedPath, array $pendingDeleteIds): bool
+    {
+        $pathCandidates = array_values(array_unique([$storedPath, $normalizedPath]));
+
+        foreach (self::REFERENCE_COLUMNS as $table => $column) {
+            $query = DB::table($table)->whereIn($column, $pathCandidates);
+            $excludedIds = array_values(array_unique(array_map(
+                static fn (mixed $id): int => (int) $id,
+                $pendingDeleteIds[$table] ?? [],
+            )));
+
+            if ($excludedIds !== []) {
+                $query->whereNotIn('id', $excludedIds);
+            }
+
+            if ($query->exists()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function recordFailure(
+        string $path,
+        string $reason,
+        string $sourceType,
+        ?int $sourceId,
+        ?int $actorId,
+        ?Throwable $exception = null,
+    ): void {
+        $context = [
+            'source_type' => $sourceType,
+            'source_id' => $sourceId,
+            'path_hash' => hash('sha256', $path),
+            'reason' => $reason,
+            'exception_class' => $exception !== null ? $exception::class : null,
+            'error' => $exception !== null
+                ? LogRedactor::maskSensitiveSubstrings($exception->getMessage())
+                : null,
+        ];
+
+        try {
+            Log::channel('logbull')->error('storage.r2_delete_failed', $context);
+        } catch (Throwable) {
+            // Operational logging must never block the database deletion.
+        }
+
+        try {
+            $this->auditLogService->log(
+                'storage.r2_delete_failed',
+                null,
+                $actorId,
+                [],
+                $context,
+                $sourceType,
+                $sourceId,
+            );
+        } catch (Throwable $auditException) {
+            try {
+                Log::channel('logbull')->error('storage.r2_delete_failure_audit_failed', [
+                    'source_type' => $sourceType,
+                    'source_id' => $sourceId,
+                    'path_hash' => hash('sha256', $path),
+                    'exception_class' => $auditException::class,
+                    'error' => LogRedactor::maskSensitiveSubstrings($auditException->getMessage()),
+                ]);
+            } catch (Throwable) {
+                // Reporting remains best-effort so cleanup cannot block deletion.
+            }
+        }
+    }
+}

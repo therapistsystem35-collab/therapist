@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Responses;
 
+use App\Core\Auth\Actions\RevokeUserSessionsAction;
 use App\Core\Auth\Services\DeviceDetectionService;
+use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Domains\Notifications\Events\Clinical\PatientPortalActivated;
 use App\Domains\Notifications\Interface\Services\INotificationService;
@@ -12,6 +14,7 @@ use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -41,7 +44,7 @@ class LoginResponse implements LoginResponseContract
         }
 
         if ($user->role === UserRole::Therapist && $user->isPhysioTherapist()) {
-            if (TherapistSubscriptionGuard::isExpired($user)) {
+            if (TherapistSubscriptionGuard::isLockedOut($user)) {
                 return TherapistSubscriptionGuard::subscriptionPath();
             }
 
@@ -61,20 +64,24 @@ class LoginResponse implements LoginResponseContract
         // reset logic (request "email" field may contain a phone number).
         $loginUser = $request->user();
         if ($loginUser instanceof User) {
-            $loginKey = \App\Core\Auth\Services\LoginAttemptService::loginKeyForUser($loginUser);
+            $loginKey = LoginAttemptService::loginKeyForUser($loginUser);
             if ($loginKey !== '') {
-                $lockStatus = \App\Core\Auth\Services\LoginAttemptService::isLocked($loginKey);
+                $lockStatus = LoginAttemptService::isLocked($loginKey);
                 if ($lockStatus['locked']) {
                     \Illuminate\Support\Facades\Auth::guard('web')->logout();
                     $request->session()->invalidate();
                     $request->session()->regenerateToken();
+                    $request->session()->flash(
+                        'login_lockout',
+                        LoginAttemptService::flashDataForStatus($lockStatus)
+                    );
 
                     return redirect('/login')
                         ->withInput($request->only('email'))
-                        ->with('error', \App\Core\Auth\Services\LoginAttemptService::genericFailureMessage());
+                        ->with('error', $lockStatus['message'] ?? LoginAttemptService::genericFailureMessage());
                 }
                 // Reset attempts on successful login
-                \App\Core\Auth\Services\LoginAttemptService::resetAttempts($loginKey);
+                LoginAttemptService::resetAttempts($loginKey);
             }
         }
 
@@ -185,6 +192,8 @@ class LoginResponse implements LoginResponseContract
 
             $this->notifyTherapistsPortalActivated($user);
 
+            $this->revokeGuardianSessionsOnPatientClaim($user);
+
             $this->endGuardianAccessOnChildClaim($user, $claimedAt, $auditLogService);
 
             app(IPatientPortalService::class)
@@ -229,6 +238,53 @@ class LoginResponse implements LoginResponseContract
             GuardianPatient::query()
                 ->whereIn('patient_id', $patientIds)
                 ->delete();
+        }
+    }
+
+    private function revokeGuardianSessionsOnPatientClaim(User $patientUser): void
+    {
+        $patientIds = Patient::query()
+            ->where('user_id', $patientUser->id)
+            ->pluck('id');
+
+        if ($patientIds->isEmpty()) {
+            return;
+        }
+
+        $guardianUserIds = GuardianPatient::query()
+            ->whereIn('patient_id', $patientIds)
+            ->pluck('guardian_user_id');
+
+        $transferredGuardianIds = AuditLog::query()
+            ->where('action', 'patient.guardian_portal_access_transferred')
+            ->where('entity_type', (new Patient)->getMorphClass())
+            ->whereIn('entity_id', $patientIds)
+            ->get()
+            ->map(static fn (AuditLog $log): ?int => isset($log->old_values['guardian_user_id'])
+                ? (int) $log->old_values['guardian_user_id']
+                : null)
+            ->filter();
+
+        $guardianUserIds = $guardianUserIds
+            ->merge($transferredGuardianIds)
+            ->unique()
+            ->filter(static fn (mixed $id): bool => $id !== null && (int) $id > 0)
+            ->map(static fn (mixed $id): int => (int) $id);
+
+        if ($guardianUserIds->isEmpty()) {
+            return;
+        }
+
+        $revokeAction = app(RevokeUserSessionsAction::class);
+
+        foreach ($guardianUserIds as $guardianUserId) {
+            $guardian = User::query()->find($guardianUserId);
+
+            if ($guardian === null) {
+                continue;
+            }
+
+            $revokeAction->execute($guardian, rotateRememberToken: true);
         }
     }
 

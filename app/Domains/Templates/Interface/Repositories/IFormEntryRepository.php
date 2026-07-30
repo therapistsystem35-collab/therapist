@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Interface\Repositories;
 
+use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -31,4 +32,13 @@ interface IFormEntryRepository
      * @param  array<int, string>  $answers  template_field_id => value
      */
     public function createWithAnswers(array $entryAttributes, array $answers): FormEntry;
+
+    /**
+     * @param  array<string, mixed>  $entryAttributes
+     */
+    public function createAssignment(array $entryAttributes): FormEntry;
+
+    public function upsertAnswer(int $formEntryId, int $templateFieldId, string $value): FormAnswer;
+
+    public function touchFilledAt(int $formEntryId): void;
 }

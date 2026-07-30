@@ -143,6 +143,15 @@ function withTurnstile(array $payload = []): array
     ]);
 }
 
+/**
+ * Seed the configured session handler so a fingerprint.session_id is treated
+ * as still alive by ClearStaleDeviceFingerprintSessionsAction.
+ */
+function seedLiveSessionStore(string $sessionId): void
+{
+    app('session')->getHandler()->write($sessionId, 'test-live-session');
+}
+
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
 

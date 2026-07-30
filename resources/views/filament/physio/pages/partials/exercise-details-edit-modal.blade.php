@@ -38,10 +38,9 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="physio-edit-exercise-target" class="tm-label">Target muscle <span class="tm-required">*</span></label>
+                        <label for="physio-edit-exercise-target" class="tm-label">Target muscle</label>
                         <select
                             id="physio-edit-exercise-target"
-                            required
                             class="tm-input @error('editData.target_munscle') is-invalid @enderror"
                             wire:model.blur="editData.target_munscle"
                         >
@@ -66,10 +65,9 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="physio-edit-exercise-body" class="tm-label">Body area <span class="tm-required">*</span></label>
+                        <label for="physio-edit-exercise-body" class="tm-label">Body area</label>
                         <select
                             id="physio-edit-exercise-body"
-                            required
                             class="tm-input @error('editData.body_area') is-invalid @enderror"
                             wire:model.blur="editData.body_area"
                         >
@@ -107,6 +105,19 @@
                             wire:model.blur="editData.instructions"
                         ></textarea>
                         @error('editData.instructions') <span class="tm-error">{{ $message }}</span> @enderror
+                    </div>
+
+                    <div class="tm-field tm-field--full">
+                        <label for="physio-edit-exercise-video-url" class="tm-label">Video URL</label>
+                        <input
+                            id="physio-edit-exercise-video-url"
+                            type="url"
+                            maxlength="2048"
+                            class="tm-input @error('editData.video_url') is-invalid @enderror"
+                            wire:model.blur="editData.video_url"
+                            placeholder="https://…"
+                        />
+                        @error('editData.video_url') <span class="tm-error">{{ $message }}</span> @enderror
                     </div>
 
                     <div class="tm-field tm-field--full">

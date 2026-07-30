@@ -9,6 +9,7 @@ use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
 use App\Domains\Appointments\Interface\Services\IAppointmentService;
 use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -17,12 +18,16 @@ use App\Domains\Appointments\Support\AppointmentScheduleStatusResolver;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 final class AppointmentService implements IAppointmentService
 {
     public function __construct(
         private readonly IAppointmentRepository $repository,
+        private readonly IAppointmentReminderService $reminderService,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     // ─── Create ───────────────────────────────────────────────────────────────
@@ -54,23 +59,35 @@ final class AppointmentService implements IAppointmentService
             abort_if($data->injuryId !== null, 403);
         }
 
-        $appointment = $this->repository->create([
-            'therapist_id'        => $data->therapistId,
-            'patient_id'          => $data->patientId,
-            'guest_patient_name'  => $data->guestPatientName !== null
-                ? trim($data->guestPatientName)
-                : null,
-            'injury_id'           => $data->injuryId,
-            'date'                => $data->date,
-            'time'                => $data->time,
-            'duration'            => $data->duration,
-            'type'                => $data->type->value,
-            'notes'               => $data->notes,
-        ]);
+        return DB::transaction(function () use ($data): AppointmentSchedule {
+            $appointment = $this->repository->create([
+                'therapist_id'        => $data->therapistId,
+                'patient_id'          => $data->patientId,
+                'guest_patient_name'  => $data->guestPatientName !== null
+                    ? trim($data->guestPatientName)
+                    : null,
+                'injury_id'           => $data->injuryId,
+                'date'                => $data->date,
+                'time'                => $data->time,
+                'duration'            => $data->duration,
+                'type'                => $data->type->value,
+                'location_type'       => $data->locationType->value,
+                'notes'               => $data->notes,
+            ]);
 
-        $this->scheduleAutoClose($appointment);
+            $this->auditLogService->log(
+                'appointment.location_type.set',
+                $appointment,
+                $data->therapistId,
+                [],
+                ['location_type' => $appointment->location_type->value],
+            );
 
-        return $appointment->refresh();
+            $this->scheduleAutoClose($appointment);
+            $this->reminderService->arm($appointment, 'create', $data->therapistId);
+
+            return $appointment->refresh();
+        });
     }
 
     // ─── Update ───────────────────────────────────────────────────────────────
@@ -87,9 +104,8 @@ final class AppointmentService implements IAppointmentService
 
         abort_if($appointment === null, 403);
 
-        if ($appointment->close_job_id !== null) {
-            $this->repository->updateCloseJobId($appointment->id, null);
-        }
+        $originalStart = $this->scheduleStartKey($appointment);
+        $originalLocationType = $appointment->location_type;
 
         if ($data->injuryId !== null && $data->injuryId !== $appointment->injury_id) {
             $patientUserId = Patient::query()
@@ -104,14 +120,29 @@ final class AppointmentService implements IAppointmentService
             abort_if(! $injuryBelongsToPatient, 403);
         }
 
+        if ($appointment->close_job_id !== null) {
+            $this->repository->updateCloseJobId($appointment->id, null);
+        }
+
         $updated = $this->repository->update($data->appointmentId, [
             'injury_id'      => $data->injuryId,
             'date'           => $data->date,
             'time'           => $data->time,
             'duration'       => $data->duration,
             'type'           => $data->type->value,
+            'location_type'  => $data->locationType->value,
             'notes'          => $data->notes,
         ]);
+
+        if ($originalLocationType !== $updated->location_type) {
+            $this->auditLogService->log(
+                'appointment.location_type.changed',
+                $updated,
+                $therapistId,
+                ['location_type' => $originalLocationType->value],
+                ['location_type' => $updated->location_type->value],
+            );
+        }
 
         // After date/time/duration change: derive status from the new window
         // (past → Completed, future → Scheduled) unless Cancelled/Missed —
@@ -131,6 +162,13 @@ final class AppointmentService implements IAppointmentService
             $this->scheduleAutoClose($updated);
         }
 
+        if ($originalStart !== $this->scheduleStartKey($updated)) {
+            $this->reminderService->resetAndReconcileAfterStartChange(
+                $updated->id,
+                $therapistId,
+            );
+        }
+
         return $updated->refresh();
     }
 
@@ -145,6 +183,8 @@ final class AppointmentService implements IAppointmentService
         $this->guardTransition($appointment->status, AppointmentStatus::Scheduled);
 
         $this->repository->updateStatus($id, AppointmentStatus::Scheduled);
+
+        $this->reminderService->reconcileAfterRestore($id, $therapistId);
     }
 
     public function complete(int $id, int $therapistId): void
@@ -154,6 +194,8 @@ final class AppointmentService implements IAppointmentService
         $this->guardTransition($appointment->status, AppointmentStatus::Completed);
 
         $this->repository->updateStatus($id, AppointmentStatus::Completed);
+
+        $this->reminderService->invalidate($id);
     }
 
     public function cancel(int $id, int $therapistId): void
@@ -167,6 +209,8 @@ final class AppointmentService implements IAppointmentService
         $this->guardTransition($appointment->status, AppointmentStatus::Cancelled);
 
         $this->repository->updateStatus($id, AppointmentStatus::Cancelled);
+
+        $this->reminderService->invalidate($id);
     }
 
     public function markNoShow(int $id, int $therapistId): void
@@ -180,6 +224,8 @@ final class AppointmentService implements IAppointmentService
         $this->guardTransition($appointment->status, AppointmentStatus::Missed);
 
         $this->repository->updateStatus($id, AppointmentStatus::Missed);
+
+        $this->reminderService->invalidate($id);
     }
 
     // ─── Revert any status back to Scheduled ─────────────────────────────────
@@ -202,6 +248,7 @@ final class AppointmentService implements IAppointmentService
         $refreshed = $this->repository->findForTherapist($id, $therapistId);
         if ($refreshed !== null) {
             $this->scheduleAutoClose($refreshed);
+            $this->reminderService->reconcileAfterRestore($id, $therapistId);
         }
     }
 
@@ -215,6 +262,7 @@ final class AppointmentService implements IAppointmentService
     {
         $this->guardOwnership($id, $therapistId);
 
+        $this->reminderService->invalidate($id);
         $this->repository->delete($id);
     }
 
@@ -274,6 +322,11 @@ final class AppointmentService implements IAppointmentService
                 $next->value,
             ));
         }
+    }
+
+    private function scheduleStartKey(AppointmentSchedule $appointment): string
+    {
+        return $appointment->date->format('Y-m-d').' '.substr((string) $appointment->time, 0, 8);
     }
 
     /**

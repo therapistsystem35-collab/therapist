@@ -6,6 +6,9 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -79,6 +82,23 @@ it('filters admin patients export by search query parameter', function (): void 
 
 // ─── Physio panel ──────────────────────────────────────────────────────────────
 
+function directExportTherapistWithBasicPlan(): User
+{
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
+
+    $plan = SubscriptionPlan::factory()->create([
+        'features' => SubscriptionPlanFeatureCatalog::basicFeatures(),
+    ]);
+
+    Subscription::factory()->create([
+        'therapist_id' => $therapist->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    return $therapist;
+}
+
 it('redirects guests from physio export routes', function (): void {
     $this->get('/physio-dashboard/exports/analytics/pdf')->assertRedirect();
 });
@@ -92,8 +112,7 @@ it('redirects admin users from physio export routes', function (): void {
 });
 
 it('streams physio analytics pdf for the authenticated therapist', function (): void {
-    $therapist = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
+    $therapist = directExportTherapistWithBasicPlan();
 
     $response = $this->actingAs($therapist)
         ->get('/physio-dashboard/exports/analytics/pdf?period=monthly');
@@ -117,11 +136,71 @@ it('forbids physio patient record export for another therapists patient', functi
         ->assertForbidden();
 });
 
+it('patient record PDF includes only requested sections (cases-only vs full)', function (): void {
+    $therapist = directExportTherapistWithBasicPlan();
+    $patient = Patient::factory()->create(['therapist_id' => $therapist->id]);
+    $encryptedId = EncryptedId::encode((int) $patient->id);
+
+    $this->actingAs($therapist);
+
+    $casesOnly = $this->get('/physio-dashboard/exports/patient-record?patient_id='.$encryptedId.'&sections[]=cases&sections[]=notes');
+    $casesOnly->assertOk()->assertHeader('content-type', 'application/pdf');
+
+    $full = $this->get(
+        '/physio-dashboard/exports/patient-record?patient_id='.$encryptedId
+        .'&sections[]=personal_info&sections[]=referral&sections[]=medications'
+        .'&sections[]=medical_history&sections[]=surgical_history&sections[]=rehabilitation'
+        .'&sections[]=cases&sections[]=notes'
+    );
+    $full->assertOk()->assertHeader('content-type', 'application/pdf');
+
+    // View-level assertion: unchecked / omitted sections must not render.
+    $patient->load('user');
+    $casesHtml = view('exports.patient-record', [
+        'patient' => $patient,
+        'sections' => ['cases', 'notes'],
+        'medications' => collect(),
+        'medicalHistory' => collect(),
+        'surgicalHistory' => collect(),
+        'rehabilitation' => collect(),
+        'cases' => collect(),
+        'formEntries' => collect(),
+        'logoDataUri' => null,
+    ])->render();
+
+    expect($casesHtml)
+        ->toContain('Cases, sessions, examinations')
+        ->toContain('Clinical notes')
+        ->not->toContain('<div class="section-title">Medications</div>')
+        ->not->toContain('<div class="section-title">Personal information</div>')
+        ->not->toContain('<div class="section-title">Medical history</div>');
+
+    $fullHtml = view('exports.patient-record', [
+        'patient' => $patient,
+        'sections' => [
+            'personal_info', 'referral', 'medications', 'medical_history',
+            'surgical_history', 'rehabilitation', 'cases', 'notes',
+        ],
+        'medications' => collect(),
+        'medicalHistory' => collect(),
+        'surgicalHistory' => collect(),
+        'rehabilitation' => collect(),
+        'cases' => collect(),
+        'formEntries' => collect(),
+        'logoDataUri' => null,
+    ])->render();
+
+    expect($fullHtml)
+        ->toContain('<div class="section-title">Personal information</div>')
+        ->toContain('<div class="section-title">Medications</div>')
+        ->toContain('<div class="section-title">Medical history</div>')
+        ->toContain('Cases, sessions, examinations');
+});
+
 it('streams physio inactive patients export without applying date filters', function (): void {
     Carbon\Carbon::setTestNow('2026-06-16');
 
-    $therapist = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
+    $therapist = directExportTherapistWithBasicPlan();
 
     $patientUser = User::factory()->create([
         'first_name' => 'Inactive',
@@ -179,7 +258,7 @@ it('streams a patient case report and writes a download audit log', function ():
     ]);
 
     $response = $this->actingAs($patientUser)
-        ->get('/patient-dashboard/exports/case/'.$case->id);
+        ->get(route('filament.patient.exports.case', EncryptedId::encode($case->id)));
 
     $response->assertOk()
         ->assertHeader('content-type', 'application/pdf');

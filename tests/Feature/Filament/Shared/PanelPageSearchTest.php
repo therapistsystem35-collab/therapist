@@ -12,7 +12,7 @@ it('renders the panel page search on the admin dashboard', function (): void {
         ->get('/admin-dashboard')
         ->assertOk()
         ->assertSee('panel-page-search', false)
-        ->assertSee('Search pages…', false)
+        ->assertSee('Search pages', false)
         ->assertSee('panel-page-search__clear', false)
         ->assertSee('Clear search', false)
         ->assertSee('Dashboard', false)
@@ -27,7 +27,7 @@ it('renders the panel page search on the physio dashboard', function (): void {
         ->get('/physio-dashboard')
         ->assertOk()
         ->assertSee('panel-page-search', false)
-        ->assertSee('Search pages…', false)
+        ->assertSee('Search pages', false)
         ->assertSee('panel-page-search__clear', false)
         ->assertSee('Appointments', false)
         ->assertSee('/physio-dashboard/appointments', false);
@@ -41,10 +41,11 @@ it('does not render the brand logo in the topbar chrome', function (): void {
         ->assertOk()
         ->getContent();
 
-    expect($html)->toContain('fi-sidebar-header-logo-ctn');
-    expect($html)->toContain('fi-logo');
+    expect($html)->toContain('laralcn-sidebar-brand-logo');
 
-    preg_match('/class="fi-topbar-start"(.*?)class="fi-topbar-end"/s', $html, $matches);
+    preg_match('/<header class="admin-laralcn-shell__header\b[^"]*"(.*?)<\/header>/s', $html, $matches);
 
-    expect($matches[1] ?? '')->not->toContain('fi-logo');
+    expect($matches[1] ?? '')
+        ->not->toContain('laralcn-sidebar-brand-logo')
+        ->not->toContain('fi-logo');
 });

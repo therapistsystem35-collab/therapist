@@ -9,10 +9,12 @@ use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class AppointmentRepository implements IAppointmentRepository
 {
+    public const THIS_WEEK_COUNT_TTL_SECONDS = 30;
     /**
      * Lightweight payload for the month-view calendar dots.
      * Returns one row per (date, status) pair with an aggregate count —
@@ -24,8 +26,9 @@ class AppointmentRepository implements IAppointmentRepository
         int     $therapistId,
         int     $year,
         int     $month,
-        ?string $status    = null,
-        ?int    $patientId = null,
+        ?string $status       = null,
+        ?int    $patientId    = null,
+        ?string $locationType = null,
     ): Collection {
         $start = sprintf('%04d-%02d-01', $year, $month);
         $end   = Carbon::parse($start)->endOfMonth()->toDateString();
@@ -36,6 +39,7 @@ class AppointmentRepository implements IAppointmentRepository
             ->whereBetween('date', [$start, $end])
             ->when($status !== null, fn ($q) => $q->where('status', $status))
             ->when($patientId !== null, fn ($q) => $q->where('patient_id', $patientId))
+            ->when($locationType !== null, fn ($q) => $q->where('location_type', $locationType))
             ->groupBy('date', 'status')
             ->get();
     }
@@ -50,8 +54,9 @@ class AppointmentRepository implements IAppointmentRepository
         int     $therapistId,
         string  $start,
         string  $end,
-        ?string $status    = null,
-        ?int    $patientId = null,
+        ?string $status       = null,
+        ?int    $patientId    = null,
+        ?string $locationType = null,
     ): Collection {
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
@@ -63,6 +68,7 @@ class AppointmentRepository implements IAppointmentRepository
             ->whereBetween('appointment_schedules.date', [$start, $end])
             ->when($status !== null, fn ($q) => $q->where('appointment_schedules.status', $status))
             ->when($patientId !== null, fn ($q) => $q->where('appointment_schedules.patient_id', $patientId))
+            ->when($locationType !== null, fn ($q) => $q->where('appointment_schedules.location_type', $locationType))
             ->orderBy('appointment_schedules.date')
             ->orderBy('appointment_schedules.time')
             ->get();
@@ -77,19 +83,21 @@ class AppointmentRepository implements IAppointmentRepository
     public function getForDate(
         int     $therapistId,
         string  $date,
-        ?string $status    = null,
-        ?int    $patientId = null,
+        ?string $status       = null,
+        ?int    $patientId    = null,
+        ?string $locationType = null,
     ): Collection {
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
             ->with([
-                'patient.user:id,first_name,last_name',
+                'patient.user:id,first_name,last_name,phone',
                 'injury:id,title',
             ])
             ->where('appointment_schedules.therapist_id', $therapistId)
             ->whereDate('appointment_schedules.date', $date)
             ->when($status !== null, fn ($q) => $q->where('appointment_schedules.status', $status))
             ->when($patientId !== null, fn ($q) => $q->where('appointment_schedules.patient_id', $patientId))
+            ->when($locationType !== null, fn ($q) => $q->where('appointment_schedules.location_type', $locationType))
             ->orderBy('appointment_schedules.time')
             ->get();
     }
@@ -257,5 +265,30 @@ class AppointmentRepository implements IAppointmentRepository
             ->whereBetween('date', [$start, $end])
             ->when($status !== null, fn ($q) => $q->where('status', $status))
             ->count();
+    }
+
+    /**
+     * Cache key for the Analytics / dashboard "Sessions this week" card.
+     * Distinct from `appt_remaining_week` (today→Saturday, Scheduled only).
+     */
+    public static function thisWeekCountKey(int $therapistUserId): string
+    {
+        return "therapist:{$therapistUserId}:appt_this_week_count";
+    }
+
+    /**
+     * Non-cancelled, non-missed appointments in the current Sun–Sat week.
+     * Cached 30s; busted via Appointments::invalidateCache() on writes.
+     */
+    public function countThisWeekCached(int $therapistUserId): int
+    {
+        $weekStart = Carbon::now()->startOfWeek(Carbon::SUNDAY)->format('Y-m-d');
+        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
+
+        return (int) Cache::remember(
+            self::thisWeekCountKey($therapistUserId),
+            self::THIS_WEEK_COUNT_TTL_SECONDS,
+            fn (): int => $this->countForWeek($therapistUserId, $weekStart, $weekEnd),
+        );
     }
 }

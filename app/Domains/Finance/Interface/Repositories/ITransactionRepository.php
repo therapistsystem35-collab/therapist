@@ -18,13 +18,13 @@ interface ITransactionRepository
      */
     public function listForTherapist(
         int $therapistId,
-        Carbon $from,
-        Carbon $to,
+        ?Carbon $from = null,
+        ?Carbon $to = null,
         int $perPage = 20,
         ?Cursor $cursor = null,
     ): CursorPaginator;
 
-    public function countForTherapistInPeriod(int $therapistId, Carbon $from, Carbon $to): int;
+    public function countForTherapistInPeriod(int $therapistId, ?Carbon $from = null, ?Carbon $to = null): int;
 
     /**
      * Uncached totals for stat cards (PDF export and cache callback).
@@ -47,6 +47,18 @@ interface ITransactionRepository
     public function expenseBreakdown(int $therapistId, Carbon $from, Carbon $to): Collection;
 
     public function seriesForRange(int $therapistId, Carbon $from, Carbon $to, string $bucket): Collection;
+
+    /**
+     * Sum Session Fees transactions linked by auto-generated description prefix.
+     *
+     * @return array{total: float, count: int}
+     */
+    public function sumSessionPayments(
+        int $therapistId,
+        int $sessionFeesCategoryId,
+        string $patientFullName,
+        string $sessionDate,
+    ): array;
 
     public function create(array $data): Transaction;
 

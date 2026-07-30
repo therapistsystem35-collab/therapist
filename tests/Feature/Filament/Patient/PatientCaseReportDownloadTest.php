@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
@@ -41,7 +42,7 @@ it('downloads a case report for an approved closed case via the direct export ro
 
     $this->actingAs($patientUser);
 
-    $component = Livewire::test(CaseDetail::class, ['injuryId' => $case->id]);
+    $component = Livewire::test(CaseDetail::class, ['encryptedInjuryId' => EncryptedId::encode($case->id)]);
 
     $component
         ->assertSee('Verify Case Report Download')
@@ -49,7 +50,7 @@ it('downloads a case report for an approved closed case via the direct export ro
         ->assertSee('View')
         ->assertSee('Download');
 
-    $this->get('/patient-dashboard/exports/case/'.$case->id)
+    $this->get(route('filament.patient.exports.case', EncryptedId::encode($case->id)))
         ->assertOk()
         ->assertHeader('content-type', 'application/pdf');
 });
@@ -65,7 +66,7 @@ it('does not show the case report banner for an active case', function (): void 
 
     $this->actingAs($patientUser);
 
-    Livewire::test(CaseDetail::class, ['injuryId' => $case->id])
+    Livewire::test(CaseDetail::class, ['encryptedInjuryId' => EncryptedId::encode($case->id)])
         ->assertDontSee('Case report available');
 });
 
@@ -80,7 +81,7 @@ it('rejects download for an injury outside the viewer approved relationships', f
 
     $this->actingAs($otherUser);
 
-    $this->get('/patient-dashboard/case/' . $case->id)
+    $this->get(CaseDetail::getUrl(['encryptedInjuryId' => EncryptedId::encode($case->id)], panel: 'patient'))
         ->assertForbidden();
 });
 
@@ -109,12 +110,12 @@ it('rejects download for pending or declined relationships', function (): void {
 
     $this->actingAs($pendingUser);
 
-    $this->get('/patient-dashboard/case/' . $pendingCase->id)
+    $this->get(CaseDetail::getUrl(['encryptedInjuryId' => EncryptedId::encode($pendingCase->id)], panel: 'patient'))
         ->assertForbidden();
 
     $this->actingAs($declinedUser);
 
-    $this->get('/patient-dashboard/case/' . $declinedCase->id)
+    $this->get(CaseDetail::getUrl(['encryptedInjuryId' => EncryptedId::encode($declinedCase->id)], panel: 'patient'))
         ->assertForbidden();
 });
 
@@ -137,7 +138,7 @@ it('scopes case detail access to the therapist on the patient relationship', fun
 
     $this->actingAs($patientUser);
 
-    Livewire::test(CaseDetail::class, ['injuryId' => $caseA->id])
+    Livewire::test(CaseDetail::class, ['encryptedInjuryId' => EncryptedId::encode($caseA->id)])
         ->assertSee('Therapist A Case')
         ->assertSee('Case report available');
 });

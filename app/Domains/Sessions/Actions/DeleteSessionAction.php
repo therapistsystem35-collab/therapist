@@ -17,8 +17,6 @@ class DeleteSessionAction
     {
         $session = WorkoutSession::query()->findOrFail($sessionId);
 
-        $session->exercises()->detach();
-
         $this->sessionService->deleteSession($session);
     }
 }

@@ -1,18 +1,22 @@
 <x-filament-panels::page>
-    @push('styles')
-        <link rel="stylesheet" href="{{ asset('css/filament/shared/notifications.css') }}?v={{ @filemtime(public_path('css/filament/shared/notifications.css')) }}">
-    @endpush
-
     @php
         $isPhysioPanel = filament()->getId() === 'physio';
         $isAdminPanel = filament()->getId() === 'admin';
-        $usePcdActions = $isPhysioPanel || $isAdminPanel;
+        $isPatientPanel = filament()->getId() === 'patient';
+        $usePcdActions = $isAdminPanel || $isPhysioPanel || $isPatientPanel;
     @endphp
+
+    @push('styles')
+        <link rel="stylesheet" href="{{ asset('css/filament/shared/notifications.css') }}?v={{ @filemtime(public_path('css/filament/shared/notifications.css')) }}">
+        @if ($isPatientPanel)
+            <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
+        @endif
+    @endpush
 
     @php
         $notifications = $this->notifications;
         $tabCounts = $this->tabCounts;
-        $unreadCount = $tabCounts['unread'] ?? 0;
+        $globalUnreadCount = $this->globalUnreadCount;
         $totalFilteredCount = $this->totalFilteredCount;
         $pinnedSecurityAlerts = $notifications
             ->filter(static fn ($notification): bool => $notification->type === 'security' && $notification->isUnread())
@@ -22,20 +26,6 @@
             $notifications->reject(static fn ($notification): bool => in_array($notification->id, $pinnedSecurityIds, true)),
         );
 
-        $tabs = [
-            'all'      => 'All',
-            'unread'   => 'Unread',
-            'system'   => 'System',
-            'activity' => 'Activity',
-        ];
-
-        $dateRanges = [
-            'today'      => 'Today',
-            'this_week'  => 'This Week',
-            'this_month' => 'This Month',
-            'all_time'   => 'All Time',
-            'custom'     => 'Custom',
-        ];
     @endphp
 
     {{-- Modal Alpine flags live in Alpine.store so Livewire filter remorphs do not close open modals. --}}
@@ -54,6 +44,9 @@
                     markAllConfirmOpen: false,
                     markAllConfirming: false,
                     detailModalOpen: false,
+                    broadcastModalOpen: false,
+                    broadcastConfirmOpen: false,
+                    broadcastSubmitting: false,
                 });
             };
 
@@ -67,15 +60,31 @@
     @endscript
 
     <div
-        class="notif-page"
+        class="notif-page fi-not-prose"
         x-data="{
             closeNotificationDetailModal() {
                 $store.notifModals.detailModalOpen = false;
                 $wire.closeNotificationDetail();
             },
+            @if ($isAdminPanel)
+            closeBroadcastModal() {
+                if ($store.notifModals.broadcastSubmitting) return;
+                $store.notifModals.broadcastConfirmOpen = false;
+                $store.notifModals.broadcastModalOpen = false;
+                $wire.resetBroadcastForm();
+            },
+            @endif
         }"
         x-on:open-notification-detail.window="$store.notifModals.detailModalOpen = true"
-        x-effect="document.body.style.overflow = ($store.notifModals.deleteConfirmOpen || $store.notifModals.markAllConfirmOpen || $store.notifModals.detailModalOpen) ? 'hidden' : ''"
+        @if ($isAdminPanel)
+        x-on:open-broadcast-confirm.window="$store.notifModals.broadcastConfirmOpen = true"
+        x-on:close-broadcast-modal.window="
+            $store.notifModals.broadcastConfirmOpen = false;
+            $store.notifModals.broadcastModalOpen = false;
+            $store.notifModals.broadcastSubmitting = false;
+        "
+        @endif
+        x-effect="document.body.style.overflow = ($store.notifModals.deleteConfirmOpen || $store.notifModals.markAllConfirmOpen || $store.notifModals.detailModalOpen || ($store.notifModals.broadcastModalOpen || false) || ($store.notifModals.broadcastConfirmOpen || false)) ? 'hidden' : ''"
     >
         <div class="notif-page__inner">
         @if (filament()->getId() === 'admin')
@@ -83,8 +92,44 @@
                 :title="$this->panelTitle"
                 :subtitle="$this->panelSubtitle"
             >
-                @if ($unreadCount > 0)
-                    <x-slot:actions>
+                {{-- Broadcast is anchored to this Admin Notifications header slot only — never inserted by DOM position relative to other nav/actions. --}}
+                <x-slot:actions>
+                    <div
+                        class="notif-broadcast-header-actions"
+                        data-admin-notifications-header-actions
+                    >
+                        <button
+                            type="button"
+                            data-admin-notifications-broadcast
+                            x-on:click="$store.notifModals.broadcastModalOpen = true"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
+                        >
+                            <x-ui.icon name="megaphone" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Broadcast</span>
+                        </button>
+                        @if ($globalUnreadCount > 0)
+                            <button
+                                type="button"
+                                data-admin-notifications-mark-all-read
+                                x-on:click="$store.notifModals.markAllConfirmOpen = true"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
+                            >
+                                <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Mark all as read</span>
+                            </button>
+                        @endif
+                    </div>
+                </x-slot:actions>
+            </x-ui.admin-page-header>
+        @elseif ($isPhysioPanel || $isPatientPanel)
+            <header class="notif-page__header">
+                <div @class(['notif-page__header-text' => $isPatientPanel])>
+                    <h1 class="notif-page__title">{{ $this->panelTitle }}</h1>
+                    <p class="notif-page__subtitle">{{ $this->panelSubtitle }}</p>
+                </div>
+
+                @if ($globalUnreadCount > 0)
+                    <div class="notif-page__header-actions">
                         <button
                             type="button"
                             x-on:click="$store.notifModals.markAllConfirmOpen = true"
@@ -93,224 +138,14 @@
                             <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                             <span class="pcd-btn__label">Mark all as read</span>
                         </button>
-                    </x-slot:actions>
-                @endif
-            </x-ui.admin-page-header>
-        @elseif (filament()->getId() === 'physio')
-            <header class="notif-page__header">
-                <div>
-                    <h1 class="notif-page__title">{{ $this->panelTitle }}</h1>
-                    <p class="notif-page__subtitle">{{ $this->panelSubtitle }}</p>
-                </div>
-
-                @if ($unreadCount > 0)
-                    <div class="notif-page__header-actions">
-                        <button
-                            type="button"
-                            x-on:click="$store.notifModals.markAllConfirmOpen = true"
-                            @class([
-                                'pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!' => $isPhysioPanel,
-                                'notif-page__mark-all' => ! $isPhysioPanel,
-                            ])
-                        >
-                            @if ($isPhysioPanel)
-                                <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                <span class="pcd-btn__label">Mark all as read</span>
-                            @else
-                                Mark all as read
-                            @endif
-                        </button>
-                    </div>
-                @endif
-            </header>
-        @else
-            <header class="notif-page__header">
-                <div class="notif-page__header-text">
-                    <h1 class="notif-page__title">{{ $this->panelTitle }}</h1>
-                    <p class="notif-page__subtitle">{{ $this->panelSubtitle }}</p>
-                </div>
-
-                @if ($unreadCount > 0)
-                    <div class="notif-page__header-actions">
-                        <button
-                            type="button"
-                            x-on:click="$store.notifModals.markAllConfirmOpen = true"
-                            @class([
-                                'pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!' => $isPhysioPanel,
-                                'notif-page__mark-all' => ! $isPhysioPanel,
-                            ])
-                        >
-                            @if ($isPhysioPanel)
-                                <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                <span class="pcd-btn__label">Mark all as read</span>
-                            @else
-                                Mark all as read
-                            @endif
-                        </button>
                     </div>
                 @endif
             </header>
         @endif
 
-            @if ($isPhysioPanel || $isAdminPanel)
-                @php
-                    $typeFilterOptions = [
-                        'all' => 'All'.(($tabCounts['total'] ?? 0) > 0 ? ' ('.$tabCounts['total'].')' : ''),
-                        'unread' => 'Unread'.(($tabCounts['unread'] ?? 0) > 0 ? ' ('.$tabCounts['unread'].')' : ''),
-                        'system' => 'System'.(($tabCounts['system'] ?? 0) > 0 ? ' ('.$tabCounts['system'].')' : ''),
-                        'activity' => 'Activity'.(($tabCounts['activity'] ?? 0) > 0 ? ' ('.$tabCounts['activity'].')' : ''),
-                    ];
-                @endphp
-                <div class="notif-filters-dropdowns" aria-label="Notification filters">
-                    <label class="notif-filters-dropdowns__field">
-                        <span class="notif-filters-dropdowns__label">Type</span>
-                        <select
-                            class="notif-filter-select"
-                            wire:change="setTab($event.target.value)"
-                            aria-label="Filter by notification type"
-                        >
-                            @foreach ($typeFilterOptions as $tabKey => $tabLabel)
-                                <option value="{{ $tabKey }}" @selected($activeTab === $tabKey)>
-                                    {{ $tabLabel }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </label>
+            @include('filament.shared.pages.partials.notifications-stats')
 
-                    <label class="notif-filters-dropdowns__field">
-                        <span class="notif-filters-dropdowns__label">Period</span>
-                        <select
-                            class="notif-filter-select"
-                            wire:change="setDateRange($event.target.value)"
-                            aria-label="Filter by date period"
-                        >
-                            @foreach ($dateRanges as $rangeKey => $rangeLabel)
-                                <option value="{{ $rangeKey }}" @selected($activeDateRange === $rangeKey)>
-                                    {{ $rangeLabel }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </label>
-
-                    @if ($activeDateRange === 'custom')
-                        <button
-                            type="button"
-                            wire:click="clearDateRange"
-                            class="notif-date-clear"
-                        >
-                            <x-ui.icon name="x-mark" class="notif-date-clear__icon" />
-                            Clear
-                        </button>
-                    @endif
-                </div>
-            @else
-                <div class="notif-filter-tabs">
-                    <button
-                        type="button"
-                        wire:click="setTab('all')"
-                        wire:key="notif-tab-all"
-                        class="notif-filter-tab {{ $activeTab === 'all' ? 'active' : '' }}"
-                    >
-                        All
-                        @if (($tabCounts['total'] ?? 0) > 0)
-                            <span class="notif-filter-tab__badge notif-filter-tab__badge--neutral">
-                                {{ $tabCounts['total'] }}
-                            </span>
-                        @endif
-                    </button>
-
-                    <button
-                        type="button"
-                        wire:click="setTab('unread')"
-                        wire:key="notif-tab-unread"
-                        class="notif-filter-tab {{ $activeTab === 'unread' ? 'active' : '' }}"
-                    >
-                        Unread
-                        @if (($tabCounts['unread'] ?? 0) > 0)
-                            <span class="notif-filter-tab__badge notif-filter-tab__badge--unread">
-                                {{ $tabCounts['unread'] }}
-                            </span>
-                        @endif
-                    </button>
-
-                    <button
-                        type="button"
-                        wire:click="setTab('system')"
-                        wire:key="notif-tab-system"
-                        class="notif-filter-tab {{ $activeTab === 'system' ? 'active' : '' }}"
-                    >
-                        System
-                        @if (($tabCounts['system'] ?? 0) > 0)
-                            <span class="notif-filter-tab__badge notif-filter-tab__badge--neutral">
-                                {{ $tabCounts['system'] }}
-                            </span>
-                        @endif
-                    </button>
-
-                    <button
-                        type="button"
-                        wire:click="setTab('activity')"
-                        wire:key="notif-tab-activity"
-                        class="notif-filter-tab {{ $activeTab === 'activity' ? 'active' : '' }}"
-                    >
-                        Activity
-                        @if (($tabCounts['activity'] ?? 0) > 0)
-                            <span class="notif-filter-tab__badge notif-filter-tab__badge--neutral">
-                                {{ $tabCounts['activity'] }}
-                            </span>
-                        @endif
-                    </button>
-                </div>
-
-                <div class="notif-date-row">
-                    @foreach ($dateRanges as $rangeKey => $rangeLabel)
-                        <button
-                            type="button"
-                            class="notif-date-btn {{ $activeDateRange === $rangeKey ? 'active' : '' }}"
-                            wire:click="setDateRange('{{ $rangeKey }}')"
-                            wire:key="notif-date-{{ $rangeKey }}"
-                        >
-                            {{ $rangeLabel }}
-                        </button>
-                    @endforeach
-
-                    @if ($activeDateRange === 'custom')
-                        <button
-                            type="button"
-                            wire:click="clearDateRange"
-                            class="notif-date-clear"
-                        >
-                            <x-ui.icon name="x-mark" class="notif-date-clear__icon" />
-                            Clear
-                        </button>
-                    @endif
-                </div>
-            @endif
-
-            @if ($activeDateRange !== 'all_time' && ($tabCounts['total'] ?? 0) === 0)
-                <p class="notif-date-empty-hint">No notifications in this period.</p>
-            @endif
-
-            @if ($showCustomDateInputs)
-                <div class="notif-custom-dates">
-                    <div class="notif-custom-dates__field">
-                        <label class="notif-custom-dates__label">From</label>
-                        <input
-                            type="date"
-                            wire:model.live="customFrom"
-                            aria-label="From date"
-                        >
-                    </div>
-                    <div class="notif-custom-dates__field">
-                        <label class="notif-custom-dates__label">To</label>
-                        <input
-                            type="date"
-                            wire:model.live="customTo"
-                            aria-label="To date"
-                        >
-                    </div>
-                </div>
-            @endif
+            @include('filament.shared.pages.partials.notifications-toolbar')
 
             @if (count($selectedIds) > 0)
                 <div class="notif-bulk-bar">
@@ -321,6 +156,22 @@
                             {{ count($selectedIds) }} selected
                         @endif
                     </span>
+                    <button
+                        type="button"
+                        wire:click="bulkMarkAsRead"
+                        @class([
+                            'pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact' => $usePcdActions,
+                            'notif-bulk-bar__btn notif-bulk-bar__btn--read' => ! $usePcdActions,
+                        ])
+                    >
+                        @if ($usePcdActions)
+                            <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">Mark read</span>
+                        @else
+                            <x-ui.icon name="check" class="notif-bulk-bar__btn-icon" />
+                            Mark read
+                        @endif
+                    </button>
                     <button
                         type="button"
                         x-on:click="$store.notifModals.deleteConfirmOpen = true"
@@ -339,25 +190,26 @@
                     </button>
                     <button
                         type="button"
-                        wire:click="$set('selectedIds', [])"
+                        wire:click="cancelSelection"
                         @class([
                             'pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact' => $usePcdActions,
                             'notif-bulk-bar__btn notif-bulk-bar__btn--deselect' => ! $usePcdActions,
                         ])
                     >
                         @if ($usePcdActions)
-                            <span class="pcd-btn__label">Clear</span>
+                            <span class="pcd-btn__label">Cancel</span>
                         @else
-                            Clear
+                            Cancel
                         @endif
                     </button>
                 </div>
             @endif
 
+            <section class="notif-inbox" aria-label="Notification inbox">
             @if ($pinnedSecurityAlerts->isNotEmpty())
                 <div wire:key="notif-pinned-security">
                     <div class="notif-section-label">Security alerts</div>
-                    <div class="notif-list">
+                    <div class="notif-list notif-card">
                         @foreach ($pinnedSecurityAlerts as $notification)
                             @include('filament.shared.pages.partials.notification-item', [
                                 'notification' => $notification,
@@ -372,7 +224,7 @@
                 <div wire:key="notif-group-{{ $dateLabel }}">
                     <div class="notif-section-label">{{ $dateLabel }}</div>
 
-                    <div class="notif-list">
+                    <div class="notif-list notif-card">
                         @if ($loop->first && $notifications->isNotEmpty())
                             <div class="notif-select-all-row" wire:click="$toggle('selectAll')">
                                 <input
@@ -381,7 +233,7 @@
                                     wire:click.stop
                                     id="notif-select-all"
                                 >
-                                <label for="notif-select-all" style="cursor:pointer;margin:0;">
+                                <label for="notif-select-all" class="notif-select-all-row__label">
                                     @if ($selectAll)
                                         All {{ $totalFilteredCount }} selected
                                     @else
@@ -401,13 +253,16 @@
                 </div>
             @empty
                 @if ($pinnedSecurityAlerts->isEmpty())
-                <div class="notif-empty">
-                    <x-ui.icon name="bell" class="notif-empty__icon" />
-                    <p class="notif-empty__title">No notifications yet.</p>
-                    <p class="notif-empty__subtitle">Notifications will appear here when there is activity.</p>
+                <div class="notif-empty notif-card">
+                    <div class="notif-empty__icon-wrap" aria-hidden="true">
+                        <x-ui.icon name="bell" class="notif-empty__icon" />
+                    </div>
+                    <p class="notif-empty__title">No notifications yet</p>
+                    <p class="notif-empty__subtitle">Notifications will appear here when there is activity on your account.</p>
                 </div>
                 @endif
             @endforelse
+            </section>
 
             @if ($totalFilteredCount > 0)
                 <div class="notif-pagination-wrap">
@@ -430,13 +285,13 @@
 
         <x-confirm-modal
             title="Mark all as read?"
-            subtitle="All {{ $unreadCount }} unread notifications will be marked as read."
+            subtitle="All {{ $globalUnreadCount }} unread notifications will be marked as read."
             alpine-show="$store.notifModals.markAllConfirmOpen"
             lock-when="$store.notifModals.markAllConfirming"
             dialog-id="notif-mark-all-read"
         >
             <p class="tm-confirm-text">
-                This will mark all <strong class="tm-confirm-name">{{ $unreadCount }}</strong>
+                This will mark all <strong class="tm-confirm-name">{{ $globalUnreadCount }}</strong>
                 unread notification(s) as read. This cannot be undone.
             </p>
 
@@ -522,5 +377,9 @@
         </x-confirm-modal>
 
         @include('filament.shared.pages.partials.notification-detail-modal')
+
+        @if ($isAdminPanel && $this instanceof \App\Filament\Admin\Pages\Notifications)
+            @include('filament.admin.pages.partials.broadcast-notification-modal')
+        @endif
     </div>
 </x-filament-panels::page>

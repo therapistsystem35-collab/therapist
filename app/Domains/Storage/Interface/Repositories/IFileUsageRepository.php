@@ -13,6 +13,8 @@ interface IFileUsageRepository
 {
     public function record(RecordFileUsageData $data): FileUsage;
 
+    public function deleteForSource(string $sourceType, int $sourceId): void;
+
     public function listForUser(int $userId): Collection;
 
     public function sumBytesForTherapist(int $therapistUserId): int;

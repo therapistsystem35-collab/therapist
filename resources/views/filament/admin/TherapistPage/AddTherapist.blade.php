@@ -111,21 +111,7 @@
                     <label for="at-phone" class="tm-label">
                         Phone number <span class="tm-required">*</span>
                     </label>
-                    <input
-                        id="at-phone"
-                        name="phone"
-                        type="tel"
-                        data-lebanon-phone
-                        data-wire-model="createData.phone"
-                        placeholder="+961 81 234 567"
-                        required
-                        maxlength="15"
-                        autocomplete="off"
-                        x-on:blur="onFieldBlur('phone', $event)"
-                        x-on:input="onFieldInput('phone', $event)"
-                        class="tm-input @error('createData.phone') is-invalid @enderror"
-                        x-bind:class="{ 'is-invalid': fieldInvalid('phone') }"
-                    />
+                    <x-phone-country-input id="at-phone" model="createData.phone" :value="$createData['phone'] ?? ''" class="tm-input @error('createData.phone') is-invalid @enderror" />
                     <x-form-field-error field="phone" wire-key="createData.phone" />
                 </div>
 

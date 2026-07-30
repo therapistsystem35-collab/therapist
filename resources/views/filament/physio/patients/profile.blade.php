@@ -62,7 +62,11 @@
             },
             openExportModal() {
                 this.exportModalOpen = true;
-                $wire.resetExportForm();
+                this.$dispatch('reset-export-modal');
+            },
+            closeExportModal() {
+                this.exportModalOpen = false;
+                this.$dispatch('close-export-modal');
             },
             openDeletePatientModal() {
                 if (this.deletePatientSubmitting) return;
@@ -332,7 +336,7 @@
                                 <dl class="pp-info-dl">
                                     <div class="pp-info-dl__row">
                                         <dt>Phone</dt>
-                                        <dd class="{{ $patient->phone ? '' : 'is-empty' }}">{{ $patient->phone ?: '—' }}</dd>
+                                        <dd class="{{ $patient->phone ? '' : 'is-empty' }}">@phoneDisplay($patient->phone, '—')</dd>
                                     </div>
                                     <div class="pp-info-dl__row">
                                         <dt>Email</dt>
@@ -510,14 +514,8 @@
             {{-- ═══ A. Identity & Contact ═══ --}}
             <div id="section-patient-info" class="pp-card">
                 @php
-                    $portalUser = $patient->user;
                     $portalActivation = $this->portalActivationContext;
-                    $portalActivated = $this->portalActivationComplete;
-                    $awaitingFirstLogin = $portalUser?->wasProvisionedWithAdminPassword() ?? false;
-                    $portalEnabled = ! $portalActivated && ! $awaitingFirstLogin && (
-                        $portalUser?->hasPendingActivationToken() === true
-                        || ($portalActivation?->lastSentAtIso !== null)
-                    );
+                    $portalBadge = $this->portalAccessBadge;
                 @endphp
 
                 <div class="pp-card-head">
@@ -526,17 +524,17 @@
                         <p class="pp-section-sub">Portal profile and emergency contact</p>
                     </div>
                     <div class="pp-portal-head-badges">
-                        @if ($portalActivated)
+                        @if ($portalBadge === \App\Domains\PatientPortal\Enums\PortalAccessBadge::Active)
                             <span class="pp-portal-badge pp-portal-badge--active" title="Patient has logged into the portal">
                                 <span class="pp-portal-badge__dot"></span>
                                 Portal active
                             </span>
-                        @elseif ($awaitingFirstLogin)
-                            <span class="pp-portal-badge pp-portal-badge--pending" title="Admin set password — awaiting first login">
+                        @elseif ($portalBadge === \App\Domains\PatientPortal\Enums\PortalAccessBadge::AwaitingFirstLogin)
+                            <span class="pp-portal-badge pp-portal-badge--pending" title="Password set — awaiting first login">
                                 <span class="pp-portal-badge__dot"></span>
                                 Awaiting first login
                             </span>
-                        @elseif ($portalEnabled)
+                        @elseif ($portalBadge === \App\Domains\PatientPortal\Enums\PortalAccessBadge::ActivationPending)
                             <span class="pp-portal-badge pp-portal-badge--pending" title="Activation message sent, awaiting first login">
                                 <span class="pp-portal-badge__dot"></span>
                                 Activation pending
@@ -628,7 +626,7 @@
                             </div>
                             <div>
                                 <p class="pp-field-label">Family tel.</p>
-                                <p class="{{ $patient->family_tel ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->family_tel ?: '—' }}</p>
+                                <p class="{{ $patient->family_tel ? 'pp-field-value' : 'pp-field-empty' }}">@phoneDisplay($patient->family_tel, '—')</p>
                             </div>
                         </div>
                         @endif
@@ -649,7 +647,7 @@
                             </div>
                             <div>
                                 <label class="pp-inp-label" for="pi-fam-tel">Family tel.</label>
-                                <input id="pi-fam-tel" type="tel" class="pp-inp" data-lebanon-phone data-wire-model="profileForm_family_tel" placeholder="+961 81 234 567">
+                                <x-phone-country-input id="pi-fam-tel" model="profileForm_family_tel" :value="$profileForm_family_tel ?? ''" class="pp-inp" />
                                 @error('profileForm.family_tel')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                             </div>
                         </div>
@@ -721,7 +719,7 @@
                         </div>
                         <div>
                             <p class="pp-field-label">Work phone</p>
-                            <p class="{{ $patient->work_phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->work_phone ?: '—' }}</p>
+                            <p class="{{ $patient->work_phone ? 'pp-field-value' : 'pp-field-empty' }}">@phoneDisplay($patient->work_phone, '—')</p>
                         </div>
                         <div>
                             <p class="pp-field-label">Patient email</p>
@@ -784,7 +782,7 @@
                         </div>
                         <div>
                             <label class="pp-inp-label" for="so-work-phone">Work phone</label>
-                            <input id="so-work-phone" type="tel" class="pp-inp" data-lebanon-phone data-wire-model="profileForm_work_phone" placeholder="+961 81 234 567">
+                            <x-phone-country-input id="so-work-phone" model="profileForm_work_phone" :value="$profileForm_work_phone ?? ''" class="pp-inp" />
                             @error('profileForm.work_phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                         @if ($patient->user?->email)
@@ -848,7 +846,7 @@
                         </div>
                         <div>
                             <p class="pp-field-label">Insurance tel.</p>
-                            <p class="{{ $patient->insurance_phone ? 'pp-field-value' : 'pp-field-empty' }}">{{ $patient->insurance_phone ?: '—' }}</p>
+                            <p class="{{ $patient->insurance_phone ? 'pp-field-value' : 'pp-field-empty' }}">@phoneDisplay($patient->insurance_phone, '—')</p>
                         </div>
                     </div>
                     @endif
@@ -869,7 +867,7 @@
                         </div>
                         <div>
                             <label class="pp-inp-label" for="ins-phone">Insurance tel.</label>
-                            <input id="ins-phone" type="tel" class="pp-inp" data-lebanon-phone data-wire-model="profileForm_insurance_phone" placeholder="+961 81 234 567">
+                            <x-phone-country-input id="ins-phone" model="profileForm_insurance_phone" :value="$profileForm_insurance_phone ?? ''" class="pp-inp" />
                             @error('profileForm.insurance_phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
                         </div>
                     </div>

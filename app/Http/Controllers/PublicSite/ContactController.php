@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\PublicSite;
 
+use App\Core\Logging\LogRedactor;
 use App\Domains\Contact\Actions\SubmitContactFormAction;
 use App\Domains\Contact\DTOs\ContactSubmissionData;
 use App\Domains\Contact\Enums\ContactEnquiryType;
@@ -37,6 +38,7 @@ final class ContactController extends Controller
         SubmitContactFormAction $submitContactForm,
     ): RedirectResponse {
         $validated = $request->validated();
+        $userAgent = $request->userAgent();
 
         try {
             $submitContactForm->execute(new ContactSubmissionData(
@@ -47,11 +49,13 @@ final class ContactController extends Controller
                 subject: $validated['subject'],
                 message: $validated['message'],
                 submittedAt: CarbonImmutable::now(),
+                ipAddress: $request->ip(),
+                userAgent: $userAgent !== null ? mb_substr($userAgent, 0, 255) : null,
             ));
         } catch (Throwable $exception) {
-            Log::error('contact.mail_delivery_failed', [
+            Log::error('contact.submission_persistence_failed', [
                 'exception_type' => $exception::class,
-                'mailer' => (string) config('mail.default'),
+                'message' => LogRedactor::maskSensitiveSubstrings($exception::class),
             ]);
 
             return redirect()
@@ -69,6 +73,6 @@ final class ContactController extends Controller
 
         return redirect()
             ->route('contact.show', status: 303)
-            ->with('contact_success', 'Thank you. Your message has been sent to the TheraLink team.');
+            ->with('contact_success', 'Thank you. Your message has been received by the TheraLink team.');
     }
 }

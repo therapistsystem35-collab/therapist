@@ -26,7 +26,6 @@ class InjuryFactory extends Factory
         return [
             'user_id' => User::factory()->patient(),
             'therapist_id' => User::factory()->therapist(),
-            'template_id' => null,
             'title' => fake()->sentence(3),
             'diagnose' => fake()->sentence(),
             'injury_type' => fake()->randomElement(['Acute', 'Chronic']),

@@ -1,6 +1,7 @@
 @php
     use App\Filament\Admin\Pages\Billing;
-    use App\Filament\Admin\Pages\LogsAccess;
+    use App\Filament\Admin\Navigation\LogsAccess;
+    use App\Filament\Admin\Pages\SystemActivity;
     use App\Filament\Admin\Pages\SystemSettings;
     use App\Filament\Admin\Pages\Therapist\Therapists;
 @endphp
@@ -231,6 +232,19 @@
                         </span>
                     </a>
                     @endif
+                    <a href="{{ SystemActivity::getUrl(panel: 'admin') }}" class="admin-dashboard__quick-link">
+                        <span class="admin-dashboard__quick-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M9 12h6m-6 4h6M8.25 4.5h7.5A2.25 2.25 0 0 1 18 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-7.5A2.25 2.25 0 0 1 6 17.25V6.75A2.25 2.25 0 0 1 8.25 4.5Z" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                        System activity
+                        <span class="admin-dashboard__quick-chevron" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="m8.25 4.5 7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                    </a>
                     <a href="{{ SystemSettings::getUrl(panel: 'admin') }}" class="admin-dashboard__quick-link">
                         <span class="admin-dashboard__quick-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">

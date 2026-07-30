@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
@@ -420,7 +421,7 @@ describe('My Files page — approved relationship', function (): void {
 
         $this->actingAs($patientUser);
 
-        Livewire::test(TherapistDetail::class, ['patientId' => $patient->id])
+        Livewire::test(TherapistDetail::class, ['encryptedPatientId' => EncryptedId::encode($patient->id)])
             ->assertSee('Cases')
             ->assertSee('Knee rehab')
             ->assertSee('View case')

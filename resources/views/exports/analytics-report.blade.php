@@ -56,9 +56,7 @@
         <table class="header-table">
             <tr>
                 <td style="width: 100px;">
-                    @if ($logoDataUri !== '')
-                        <img src="{{ $logoDataUri }}" class="logo" alt="TheraLink">
-                    @endif
+                    @include('exports.partials.logo')
                 </td>
                 <td class="header-right">
                     <div class="title">Analytics Report</div>
@@ -82,16 +80,16 @@
                     <div class="summary-label">Sessions completed</div>
                 </td>
                 <td>
-                    <div class="summary-value">{{ $statCards['total_patients'] ?? 0 }}</div>
-                    <div class="summary-label">Total patients</div>
+                    <div class="summary-value">{{ $statCards['active_patients'] ?? 0 }}</div>
+                    <div class="summary-label">Active patients</div>
                 </td>
                 <td>
                     <div class="summary-value">{{ $statCards['new_patients'] ?? 0 }}</div>
                     <div class="summary-label">New patients</div>
                 </td>
                 <td>
-                    <div class="summary-value">{{ $statCards['noshow_rate_display'] ?? '0%' }}</div>
-                    <div class="summary-label">No-show rate</div>
+                    <div class="summary-value">{{ $statCards['sessions_in_period'] ?? $statCards['sessions_this_week'] ?? 0 }}</div>
+                    <div class="summary-label">Sessions in period</div>
                 </td>
             </tr>
         </table>

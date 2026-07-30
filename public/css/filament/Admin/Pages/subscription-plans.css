@@ -1129,3 +1129,74 @@
 .dark .tm-therapist-combobox__option:hover {
     background: rgba(148, 163, 184, 0.12);
 }
+
+/* Add-on catalog cards — compact layout (not full plan height) */
+.subscription-plans-page__addons-grid {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 24rem;
+}
+
+@media (min-width: 768px) {
+    .subscription-plans-page__addons-grid {
+        grid-template-columns: repeat(auto-fill, minmax(18rem, 24rem));
+        max-width: none;
+    }
+}
+
+.subscription-plans-page__plan--addon {
+    min-height: unset;
+    gap: 0.85rem;
+    padding: 1.15rem 1.2rem;
+}
+
+.subscription-plans-page__addon-identity {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.subscription-plans-page__addon-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.75rem;
+    background: rgba(62, 106, 179, 0.12);
+    color: #3e6ab3;
+}
+
+.dark .subscription-plans-page__addon-icon {
+    background: rgba(62, 106, 179, 0.2);
+    color: #93b4e8;
+}
+
+.subscription-plans-page__pricing--addon {
+    align-items: baseline;
+    gap: 0.35rem;
+    padding-top: 0.15rem;
+}
+
+.subscription-plans-page__addon-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 0.75rem;
+    background: #f8fafc;
+    border: 1px solid #eef2f7;
+}
+
+.dark .subscription-plans-page__addon-meta {
+    background: rgba(148, 163, 184, 0.08);
+    border-color: rgba(148, 163, 184, 0.15);
+}
+
+.subscription-plans-page__plan-actions--addon {
+    margin-top: 0.15rem;
+    padding-top: 0;
+}

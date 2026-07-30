@@ -2,6 +2,7 @@
 
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -23,6 +24,7 @@ describe('CreateAppointmentData', function () {
             type:        AppointmentType::FollowUp,
             injuryId:    null,
             notes:       null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect($dto->therapistId)->toBe(1);
@@ -46,6 +48,7 @@ describe('CreateAppointmentData', function () {
             type:        AppointmentType::Initial,
             injuryId:    5,
             notes:       'Patient arrives at 9:50',
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect($dto->injuryId)->toBe(5);
@@ -64,6 +67,7 @@ describe('CreateAppointmentData', function () {
                 type:        $type,
                 injuryId:    null,
                 notes:       null,
+                locationType: AppointmentLocationType::Clinic,
             );
 
             expect($dto->type)->toBe($type);
@@ -83,6 +87,7 @@ describe('CreateAppointmentData', function () {
             type:        AppointmentType::FollowUp,
             injuryId:    null,
             notes:       null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(fn() => $dto->therapistId = 99)->toThrow(\Error::class);
@@ -99,6 +104,7 @@ describe('CreateAppointmentData', function () {
             type:        AppointmentType::FollowUp,
             injuryId:    null,
             notes:       null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(fn() => $dto->patientId = 99)->toThrow(\Error::class);
@@ -117,6 +123,7 @@ describe('CreateAppointmentData', function () {
             type:        AppointmentType::FollowUp,
             injuryId:    null,
             notes:       null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(property_exists($dto, 'status'))->toBeFalse();
@@ -133,6 +140,7 @@ describe('CreateAppointmentData', function () {
             type:        AppointmentType::FollowUp,
             injuryId:    null,
             notes:       null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(property_exists($dto, 'workoutSessionId'))->toBeFalse();
@@ -159,6 +167,7 @@ describe('CreateAppointmentData', function () {
             type:        AppointmentType::FollowUp,
             injuryId:    null,
             notes:       null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect($dto->therapistId)->toBeInt();
@@ -175,6 +184,7 @@ describe('CreateAppointmentData', function () {
             type:        AppointmentType::FollowUp,
             injuryId:    null,
             notes:       null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect($dto->duration)->toBeInt();
@@ -191,6 +201,7 @@ describe('CreateAppointmentData', function () {
             type:        AppointmentType::Initial,
             injuryId:    null,
             notes:       null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect($dto->type)->toBeInstanceOf(AppointmentType::class);
@@ -207,6 +218,7 @@ describe('CreateAppointmentData', function () {
             type:        AppointmentType::FollowUp,
             injuryId:    null,
             notes:       null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect($dto->injuryId)->toBeNull();
@@ -223,6 +235,7 @@ describe('CreateAppointmentData', function () {
             type:        AppointmentType::FollowUp,
             injuryId:    7,
             notes:       null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect($dto->injuryId)->toBe(7);
@@ -239,6 +252,7 @@ describe('CreateAppointmentData', function () {
             type:        AppointmentType::FollowUp,
             injuryId:    null,
             notes:       null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect($dto->notes)->toBeNull();
@@ -255,6 +269,7 @@ describe('CreateAppointmentData', function () {
             type:        AppointmentType::FollowUp,
             injuryId:    null,
             notes:       'Bring x-ray',
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect($dto->notes)->toBe('Bring x-ray');
@@ -278,6 +293,7 @@ describe('UpdateAppointmentData', function () {
             type:          AppointmentType::ReAssessment,
             injuryId:      null,
             notes:         null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect($dto->appointmentId)->toBe(10);
@@ -299,6 +315,7 @@ describe('UpdateAppointmentData', function () {
             type:          AppointmentType::FollowUp,
             injuryId:      null,
             notes:         null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect($dto->injuryId)->toBeNull();
@@ -313,6 +330,7 @@ describe('UpdateAppointmentData', function () {
             type:          AppointmentType::FollowUp,
             injuryId:      null,
             notes:         null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect($dto->notes)->toBeNull();
@@ -329,6 +347,7 @@ describe('UpdateAppointmentData', function () {
             type:          AppointmentType::FollowUp,
             injuryId:      null,
             notes:         null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(fn() => $dto->appointmentId = 99)->toThrow(\Error::class);
@@ -345,6 +364,7 @@ describe('UpdateAppointmentData', function () {
             type:          AppointmentType::FollowUp,
             injuryId:      null,
             notes:         null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(property_exists($dto, 'patientId'))->toBeFalse();
@@ -359,6 +379,7 @@ describe('UpdateAppointmentData', function () {
             type:          AppointmentType::FollowUp,
             injuryId:      null,
             notes:         null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(property_exists($dto, 'therapistId'))->toBeFalse();
@@ -373,6 +394,7 @@ describe('UpdateAppointmentData', function () {
             type:          AppointmentType::FollowUp,
             injuryId:      null,
             notes:         null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(property_exists($dto, 'status'))->toBeFalse();
@@ -387,6 +409,7 @@ describe('UpdateAppointmentData', function () {
             type:          AppointmentType::FollowUp,
             injuryId:      null,
             notes:         null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect(property_exists($dto, 'workoutSessionId'))->toBeFalse();
@@ -411,6 +434,7 @@ describe('UpdateAppointmentData', function () {
             type:          AppointmentType::FollowUp,
             injuryId:      null,
             notes:         null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect($dto->appointmentId)->toBeInt();
@@ -425,6 +449,7 @@ describe('UpdateAppointmentData', function () {
             type:          AppointmentType::Discharge,
             injuryId:      null,
             notes:         null,
+            locationType: AppointmentLocationType::Clinic,
         );
 
         expect($dto->type)->toBeInstanceOf(AppointmentType::class);
@@ -441,6 +466,7 @@ describe('UpdateAppointmentData', function () {
                 type:          $type,
                 injuryId:      null,
                 notes:         null,
+            locationType: AppointmentLocationType::Clinic,
             );
 
             expect($dto->type)->toBe($type);

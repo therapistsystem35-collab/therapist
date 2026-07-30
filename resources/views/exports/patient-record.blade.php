@@ -1,12 +1,16 @@
 {{-- Patient record PDF export. Rendered by dompdf — pure HTML + inline CSS only.
      dompdf does not support external CSS, modern flexbox, or grid (use table layout).
-     The Logo MUST be referenced via public_path(), not asset()/url(). --}}
+     Logo is embedded via ExportLogoHelper base64 data URI (see exports.partials.logo). --}}
 @php
     use Carbon\Carbon;
 
     $user = $patient->user;
     $auth = auth()->user();
-    $generatedBy = trim(($auth?->first_name ?? '').' '.($auth?->last_name ?? '')) ?: ($auth?->email ?? '—');
+    // Queued callers (no request/session context) pass $generatedBy explicitly;
+    // request-scoped callers fall back to the authenticated user, as before.
+    $generatedBy = (isset($generatedBy) && trim((string) $generatedBy) !== '')
+        ? $generatedBy
+        : (trim(($auth?->first_name ?? '').' '.($auth?->last_name ?? '')) ?: ($auth?->email ?? '—'));
 
     $fullName = trim(implode(' ', array_filter([
         $user?->first_name,
@@ -124,9 +128,7 @@
         <table class="header-table">
             <tr>
                 <td>
-                    @if (file_exists(public_path('Images/Logo.png')))
-                        <img src="{{ public_path('Images/Logo.png') }}" class="logo" alt="TheraLink">
-                    @endif
+                    @include('exports.partials.logo')
                 </td>
                 <td class="clinic-info">
                     <div class="clinic-name">TheraLink Clinic</div>
@@ -145,7 +147,7 @@
         File No: {{ $patient->file_no ?? '—' }}
         @if ($age !== null) &middot; Age {{ $age }} @endif
         &middot; {{ $genderDisplay }}
-        @if ($user?->phone) &middot; {{ $user->phone }} @endif
+        @if ($user?->phone) &middot; @phoneDisplay($user->phone) @endif
         @if ($patient->user?->blood_type) &middot; Blood type: {{ $patient->user->blood_type }} @endif
     </div>
 
@@ -187,7 +189,7 @@
                     </td>
                     <td>
                         <div class="lbl">Family tel.</div>
-                        <div class="val">{{ $patient->family_tel ?: '—' }}</div>
+                        <div class="val">@phoneDisplay($patient->family_tel, '—')</div>
                     </td>
                 </tr>
                 <tr>
@@ -223,7 +225,7 @@
                     </td>
                     <td>
                         <div class="lbl">Work phone</div>
-                        <div class="val">{{ $patient->work_phone ?: '—' }}</div>
+                        <div class="val">@phoneDisplay($patient->work_phone, '—')</div>
                     </td>
                 </tr>
                 <tr>
@@ -237,7 +239,7 @@
                     </td>
                     <td>
                         <div class="lbl">Insurance phone</div>
-                        <div class="val">{{ $patient->insurance_phone ?: '—' }}</div>
+                        <div class="val">@phoneDisplay($patient->insurance_phone, '—')</div>
                     </td>
                     <td>
                         <div class="lbl">Blood type</div>

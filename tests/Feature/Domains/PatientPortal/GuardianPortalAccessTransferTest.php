@@ -1,0 +1,219 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Auth\Actions\RevokeUserSessionsAction;
+use App\Core\Auth\Models\Session as AuthSession;
+use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use App\Filament\Patient\Pages\Profile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Livewire\Livewire;
+
+function guardianTransferCaptureMessage(): \stdClass
+{
+    $state = new \stdClass;
+    $state->url = null;
+    $state->count = 0;
+
+    test()->instance(IMessageChannel::class, new class ($state) implements IMessageChannel {
+        public function __construct(private \stdClass $state) {}
+
+        public function send(MessageData $data): void
+        {
+            $this->state->count++;
+            if (preg_match('#(https?://[^\s]+/activate/[A-Za-z0-9]+)#', $data->body, $matches) === 1) {
+                $this->state->url = $matches[1];
+            }
+        }
+    });
+
+    return $state;
+}
+
+function guardianTransferManagedChild(): array
+{
+    $therapistUser = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
+
+    $patient = app(IPatientService::class)->createForTherapist(
+        therapistCreatePatientData((int) $therapistUser->id, guardianPatientData((int) $therapistUser->id, [
+            'phone' => null,
+            'guardianFirstName' => 'Rana',
+            'guardianLastName' => 'Haddad',
+            'guardianPhone' => '+96178111111',
+        ])),
+        (int) $therapistUser->id,
+    );
+
+    $guardianLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
+    $guardianUser = User::query()->findOrFail($guardianLink->guardian_user_id);
+
+    return [
+        'patient' => $patient->fresh(['user']),
+        'guardianUser' => $guardianUser,
+        'guardianLink' => $guardianLink,
+    ];
+}
+
+describe('Guardian portal access transfer — session revocation', function (): void {
+    it('revokes guardian sessions immediately when transfer is confirmed', function (): void {
+        config(['session.driver' => 'database']);
+
+        guardianTransferCaptureMessage();
+        ['patient' => $patient, 'guardianUser' => $guardianUser] = guardianTransferManagedChild();
+
+        $sessionId = Str::random(40);
+        $sessionCookieName = config('session.cookie');
+
+        DB::table('sessions')->insert([
+            'id' => $sessionId,
+            'user_id' => $guardianUser->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'TestBrowser/1.0',
+            'payload' => base64_encode(serialize([])),
+            'last_activity' => now()->timestamp,
+        ]);
+
+        Livewire::actingAs($guardianUser)
+            ->test(Profile::class)
+            ->call('selectPatient', (int) $patient->id)
+            ->set('phone', '+96171234567')
+            ->call('openPhoneTransferConfirmModal')
+            ->call('confirmPhoneTransferAccess');
+
+        expect(AuthSession::query()->where('user_id', $guardianUser->id)->count())->toBe(0);
+
+        auth()->logout();
+
+        test()->withUnencryptedCookie($sessionCookieName, $sessionId)
+            ->get('/patient-dashboard')
+            ->assertRedirect('/login');
+    });
+
+    it('revokes a guardian session created after transfer when the child claims the account', function (): void {
+        config(['session.driver' => 'database']);
+
+        $messageCapture = guardianTransferCaptureMessage();
+        ['patient' => $patient, 'guardianUser' => $guardianUser] = guardianTransferManagedChild();
+
+        Livewire::actingAs($guardianUser)
+            ->test(Profile::class)
+            ->call('selectPatient', (int) $patient->id)
+            ->set('phone', '+96171234567')
+            ->call('openPhoneTransferConfirmModal')
+            ->call('confirmPhoneTransferAccess');
+
+        auth()->logout();
+
+        $postTransferSessionId = Str::random(40);
+        $sessionCookieName = config('session.cookie');
+
+        DB::table('sessions')->insert([
+            'id' => $postTransferSessionId,
+            'user_id' => $guardianUser->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'TestBrowser/1.0',
+            'payload' => base64_encode(serialize([])),
+            'last_activity' => now()->timestamp,
+        ]);
+
+        expect(AuthSession::query()->where('user_id', $guardianUser->id)->count())->toBe(1);
+
+        $token = (string) str($messageCapture->url)->afterLast('/activate/');
+
+        test()->post('/activate/'.$token, withTurnstile([
+            'password' => 'SecurePass1!',
+            'password_confirmation' => 'SecurePass1!',
+        ]));
+
+        test()->post('/login', withTurnstile([
+            'email' => '+96171234567',
+            'password' => 'SecurePass1!',
+        ]))->assertRedirect('/patient-dashboard');
+
+        expect(AuthSession::query()->where('user_id', $guardianUser->id)->count())->toBe(0);
+
+        auth()->logout();
+
+        test()->withUnencryptedCookie($sessionCookieName, $postTransferSessionId)
+            ->get('/patient-dashboard')
+            ->assertRedirect('/login');
+    });
+
+    it('records a single transfer audit event with masked phone values', function (): void {
+        guardianTransferCaptureMessage();
+        ['patient' => $patient, 'guardianUser' => $guardianUser] = guardianTransferManagedChild();
+
+        Livewire::actingAs($guardianUser)
+            ->test(Profile::class)
+            ->call('selectPatient', (int) $patient->id)
+            ->set('phone', '+96171234567')
+            ->call('openPhoneTransferConfirmModal')
+            ->call('confirmPhoneTransferAccess');
+
+        $audit = AuditLog::query()
+            ->where('action', 'patient.guardian_portal_access_transferred')
+            ->where('entity_id', $patient->id)
+            ->first();
+
+        expect($audit)->not->toBeNull()
+            ->and($audit->new_values['patient_phone'] ?? null)->toBe('***67')
+            ->and($audit->new_values['guardian_phone'] ?? null)->toBe('***11')
+            ->and($audit->new_values)->toHaveKey('revoked_session_count');
+    });
+});
+
+describe('Guardian portal access transfer — redis session store', function (): void {
+    it('destroys live redis-backed sessions indexed for revocation', function (): void {
+        if (! extension_loaded('redis') && ! class_exists(\Predis\Client::class)) {
+            test()->markTestSkipped('Redis client not available in this environment.');
+        }
+
+        config([
+            'session.driver' => 'redis',
+            'session.store' => 'redis',
+            'cache.default' => 'redis',
+        ]);
+
+        Cache::store('redis')->flush();
+
+        $guardianUser = User::factory()->patient()->create([
+            'phone' => '+96178112233',
+            'password' => Hash::make('password'),
+            'is_active' => true,
+        ]);
+
+        $loginResponse = test()->post('/login', withTurnstile([
+            'email' => '+96178112233',
+            'password' => 'password',
+        ]));
+
+        $loginResponse->assertRedirect('/patient-dashboard');
+
+        $sessionCookieName = config('session.cookie');
+        $sessionId = $loginResponse->getCookie($sessionCookieName)?->getValue();
+
+        expect($sessionId)->not->toBeNull()
+            ->and(DB::table('sessions')->where('user_id', $guardianUser->id)->exists())->toBeTrue();
+
+        app(RevokeUserSessionsAction::class)->execute($guardianUser->fresh(), rotateRememberToken: true);
+
+        expect(DB::table('sessions')->where('user_id', $guardianUser->id)->count())->toBe(0);
+
+        auth()->logout();
+
+        test()->withUnencryptedCookie($sessionCookieName, (string) $sessionId)
+            ->get('/patient-dashboard')
+            ->assertRedirect('/login');
+    });
+});

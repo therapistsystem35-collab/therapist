@@ -9,6 +9,10 @@
 @push('styles')
 <link rel="stylesheet"
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/Physio/Patient/assigned-templates.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/assigned-templates.css')) }}">
 @endpush
 
 <div
@@ -17,14 +21,22 @@
         exportModalOpen: false,
         closeCaseModalOpen: false,
         closeCaseSubmitting: false,
+        assignTemplateModalOpen: false,
+        fillTemplateModalOpen: false,
+        assignTemplateSubmitting: false,
         openExportModal() {
             this.exportModalOpen = true;
-            $wire.resetExportForm();
+            this.$dispatch('reset-export-modal');
+        },
+        closeExportModal() {
+            this.exportModalOpen = false;
+            this.$dispatch('close-export-modal');
         },
     }"
     x-on:close-export-modal.window="exportModalOpen = false"
     x-on:close-close-case-modal.window="closeCaseModalOpen = false; closeCaseSubmitting = false"
-    x-effect="document.body.style.overflow = (exportModalOpen || closeCaseModalOpen) ? 'hidden' : ''"
+    x-on:close-assign-template-modal.window="assignTemplateModalOpen = false"
+    x-effect="document.body.style.overflow = (exportModalOpen || closeCaseModalOpen || assignTemplateModalOpen || fillTemplateModalOpen) ? 'hidden' : ''"
     @scroll-to-case-info.window="$nextTick(() => document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
 >
 
@@ -377,6 +389,8 @@
     {{-- ═══ PHYSICAL EXAMINATION ═══ --}}
     @include('filament.physio.patients.partials.physical-examination-card')
 
+    @include('filament.physio.patients.partials.assigned-templates-section')
+
     <div class="pcd-card pcd-card--table pcd-documents-card">
       <div class="pcd-card__toolbar pcd-documents-card__toolbar">
         <p class="pcd-section-label">Documents</p>
@@ -406,7 +420,7 @@
 
               <input type="file"
                      wire:model="caseUploadFile"
-                     accept=".pdf,.jpg,.jpeg,.png"
+                     accept=".pdf,.jpg,.jpeg,.png,.webp"
                      class="pcd-input pcd-input--file">
 
               @error('caseUploadFile')
@@ -659,6 +673,59 @@
                 <div class="pcd-modal-field">
                     <label class="pcd-label" for="pcd-session-notes">Notes</label>
                     <textarea id="pcd-session-notes" class="pcd-textarea pcd-textarea--tall" wire:model="sessionForm_notes" rows="4" placeholder="Session notes, observations..."></textarea>
+                </div>
+
+                <div class="pcd-modal-field pcd-session-payment">
+                    <label class="pcd-session-payment__toggle">
+                        <input
+                            type="checkbox"
+                            wire:model.live="sessionForm_paymentEnabled"
+                            class="pcd-session-payment__checkbox"
+                        >
+                        <span>Patient paid for this session</span>
+                    </label>
+
+                    @if ($sessionForm_paymentEnabled)
+                        <div class="pcd-session-payment__fields">
+                            <div class="pcd-modal-row2">
+                                <div>
+                                    <label class="pcd-label" for="pcd-session-payment-amount">
+                                        Amount ({{ $this->therapistCurrencySymbol() }}) <span class="pcd-req">*</span>
+                                    </label>
+                                    <input
+                                        id="pcd-session-payment-amount"
+                                        class="pcd-input"
+                                        type="number"
+                                        step="0.01"
+                                        min="0.01"
+                                        wire:model="sessionForm_paymentAmount"
+                                        placeholder="0.00"
+                                    >
+                                    @error('sessionForm_paymentAmount')
+                                        <p class="pcd-field-error">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                                <div>
+                                    <label class="pcd-label" for="pcd-session-payment-date">
+                                        Date <span class="pcd-req">*</span>
+                                    </label>
+                                    <input
+                                        id="pcd-session-payment-date"
+                                        class="pcd-input"
+                                        type="date"
+                                        wire:model="sessionForm_paymentDate"
+                                    >
+                                    @error('sessionForm_paymentDate')
+                                        <p class="pcd-field-error">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="pcd-session-payment__category">
+                                <span class="pcd-label">Category</span>
+                                <span class="pcd-session-payment__badge" aria-label="Category: Session Fees">Session Fees</span>
+                            </div>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="pcd-modal-footer flex-col-reverse! md:flex-row!">

@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
+use App\Filament\Admin\Navigation\LogsAccess;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
@@ -23,6 +24,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use App\Http\Controllers\Exports\AdminExportController;
+use App\Http\Controllers\Exports\TherapistExportDownloadController;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -60,6 +62,7 @@ class AdminPanelProvider extends PanelProvider
                     ->label('System')
                     ->collapsed(),
             ])
+            ->navigationItems(LogsAccess::getNavigationItems())
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')
             ->middleware([
@@ -85,6 +88,10 @@ class AdminPanelProvider extends PanelProvider
                     ->name('exports.analytics');
                 Route::get('/exports/patients', [AdminExportController::class, 'patients'])
                     ->name('exports.patients');
+                Route::get('/exports/contact-submissions', [AdminExportController::class, 'contactSubmissions'])
+                    ->name('exports.contact-submissions');
+                Route::get('/therapist-exports/{exportRequest}/download', TherapistExportDownloadController::class)
+                    ->name('therapist-exports.download');
             })
             ->spa()
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())
@@ -94,9 +101,12 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.admin.css-gate-body')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): string => view('filament.admin.laralcn.shell-open')->render())
             ->renderHook(PanelsRenderHook::LAYOUT_END, fn (): string => view('filament.admin.laralcn.shell-close')->render())
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.laralcn.collapsed-groups-script', [
+                'navGroups' => \Filament\Facades\Filament::getNavigation(),
+            ])->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.panel-page-search-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.loading-scripts')->render())
-            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.lebanon-phone-scripts')->render())
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.flag-searchable-select-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.form-modal-scripts')->render());
     }
 }

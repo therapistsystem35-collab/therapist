@@ -182,6 +182,89 @@ describe('Profile save', function (): void {
 
         expect($childUser->fresh()->first_name)->toBe('Miah');
     });
+
+    it('allows a guardian to save a child profile without a phone number', function (): void {
+        $childUser = User::factory()->patient()->create([
+            'is_active' => true,
+            'first_name' => 'Mia',
+            'last_name' => 'Child',
+            'phone' => null,
+            'date_of_birth' => '2014-06-01',
+            'gender' => 'female',
+        ]);
+        $guardianUser = User::factory()->patient()->create([
+            'is_active' => true,
+            'phone' => '+96170111222',
+        ]);
+
+        $therapistUser = User::factory()->therapist()->create();
+        $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
+
+        $patient = Patient::factory()->create([
+            'user_id' => $childUser->id,
+            'therapist_id' => $profile->user_id,
+        ]);
+
+        GuardianPatient::factory()->create([
+            'guardian_user_id' => $guardianUser->id,
+            'patient_id' => $patient->id,
+        ]);
+
+        $this->actingAs($guardianUser);
+
+        Livewire::test(Profile::class)
+            ->set('phone', '+961')
+            ->set('firstName', 'Miah')
+            ->call('saveProfile')
+            ->assertHasNoErrors();
+
+        expect($childUser->fresh())
+            ->first_name->toBe('Miah')
+            ->phone->toBeNull();
+    });
+});
+
+describe('Profile guardian phone transfer', function (): void {
+    it('saves non-phone identity fields while deferring a phone transfer to confirmation', function (): void {
+        $childUser = User::factory()->patient()->create([
+            'is_active' => true,
+            'first_name' => 'Mia',
+            'last_name' => 'Child',
+            'phone' => null,
+            'date_of_birth' => '2014-06-01',
+            'gender' => 'female',
+        ]);
+        $guardianUser = User::factory()->patient()->create([
+            'is_active' => true,
+            'phone' => '+96170111222',
+        ]);
+
+        $therapistUser = User::factory()->therapist()->create();
+        $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
+
+        $patient = Patient::factory()->create([
+            'user_id' => $childUser->id,
+            'therapist_id' => $profile->user_id,
+        ]);
+
+        GuardianPatient::factory()->create([
+            'guardian_user_id' => $guardianUser->id,
+            'patient_id' => $patient->id,
+        ]);
+
+        $this->actingAs($guardianUser);
+
+        Livewire::test(Profile::class)
+            ->set('firstName', 'Miah')
+            ->set('phone', '+96171234567')
+            ->call('saveProfile')
+            ->assertSet('showPhoneTransferConfirmModal', true);
+
+        $childUser->refresh();
+
+        expect($childUser->first_name)->toBe('Miah')
+            ->and($childUser->phone)->toBeNull();
+    });
 });
 
 describe('Profile password section', function (): void {

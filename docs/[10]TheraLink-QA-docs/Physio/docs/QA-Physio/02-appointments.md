@@ -34,3 +34,14 @@
 - Booking an appointment linked to a specific Case (`injury_id`) — confirm that if the linked case is later closed or deleted, the appointment doesn't break or lose its case reference silently; confirm the UI shows something sensible (e.g. "Case: Closed — Left Knee Rehab") rather than a blank/error.
 - Appointment linked to a patient who is later deactivated — confirm existing future-dated appointments for a deactivated patient are either flagged, auto-cancelled, or left intentionally intact with a clear indicator, rather than silently orphaned with no visual signal that the patient is inactive.
 - Rescheduling an appointment across the day boundary (e.g. moving an appointment from 11:50 PM to 12:10 AM the next day) — confirm date/time recalculation is correct and the appointment shows up on the correct new day in all three calendar views.
+
+## 📱 WhatsApp 24h reminder (backend — no UI)
+
+- Linked appointment more than 24h away — confirm `reminder_job_id` is set after create and a delayed `SendAppointmentReminderJob` is queued for `start − 24h` (audit `reminder.armed`).
+- Walk-in / guest booking — confirm no `reminder_job_id`, no queued reminder job, no failure audit.
+- Create or reschedule to less than 24h before start — confirm skip audit `reminder.skipped_less_than_24h`, no job armed.
+- Reschedule date/time on an eligible appointment — confirm old token invalidated, `reminder_sent_at` cleared, new job armed; duration-only edit preserves existing reminder state.
+- Cancel / complete / no-show / delete — confirm pending `reminder_job_id` cleared; already-sent `reminder_sent_at` preserved as history.
+- Restore to Scheduled — confirm re-arm when start is still ≥ 24h away; no re-arm when reminder was already sent for unchanged slot.
+- Recipient resolution — patient with valid phone gets direct WhatsApp; patient without phone but guardian linked to this exact `patients.id` gets guardian message; no contact → `reminder.skipped_no_contact`, no retry loop.
+- Twilio failure — confirm retries at ~60s and ~300s; third failure → audit `reminder.failed_final` and row in `failed_jobs`; successful retry after transient failure must not duplicate send (`reminder_sent_at` set once only).

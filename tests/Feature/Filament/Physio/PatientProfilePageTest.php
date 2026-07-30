@@ -80,6 +80,7 @@ it('returns not found when the encrypted patient id is invalid', function (): vo
 it('updates patient info from the profile page', function (): void {
     $user = physioTherapistWithProfile();
     $patient = makePatient((int) $user->id);
+    $patient->user->forceFill(['phone' => '+96171110088'])->save();
     $originalFirstName = $patient->user->first_name;
 
     $this->actingAs($user);
@@ -187,7 +188,7 @@ it('saves referral and diagnosis from the profile page', function (): void {
         ->and($patient->diagnosis)->toBe('Chronic low back pain');
 });
 
-describe('Physio PatientProfile — portal identity field locks', function (): void {
+describe('Physio PatientProfile - portal identity field locks', function (): void {
     it('renders an editable input for a blank field on an unclaimed account', function (): void {
         $user = physioTherapistWithProfile();
         $patient = makePatient((int) $user->id);
@@ -249,7 +250,7 @@ describe('Physio PatientProfile — portal identity field locks', function (): v
             ->assertSee('Edit portal identity')
             ->assertSee('Save portal identity')
             ->assertSeeHtml('wire:model="form_blood_type"')
-            ->assertDontSee('This patient has claimed their account — only they or an admin can update these fields.');
+            ->assertDontSee('This patient has claimed their account');
     });
 
     it('renders read-only with already-set notice when field has a value on a claimed account', function (): void {
@@ -274,7 +275,7 @@ describe('Physio PatientProfile — portal identity field locks', function (): v
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientProfile::class)
             ->assertSet('hasEditablePortalIdentityFields', false)
-            ->assertSee('Already set — only the patient or an admin can change this.')
+            ->assertSee('Already set')
             ->assertDontSee('Edit portal identity')
             ->assertDontSeeHtml('wire:model="profileForm_first_name"');
     });
@@ -300,6 +301,7 @@ describe('Physio PatientProfile — portal identity field locks', function (): v
 
         $user = physioTherapistWithProfile();
         $patient = makePatient((int) $user->id);
+        $patient->user->forceFill(['phone' => '+96171110088'])->save();
         $patientUser = $patient->user;
         $patientUser->forceFill([
             'phone' => null,
@@ -386,6 +388,7 @@ describe('Physio PatientProfile — portal identity field locks', function (): v
     it('still allows social field updates without changing shared identity', function (): void {
         $user = physioTherapistWithProfile();
         $patient = makePatient((int) $user->id);
+        $patient->user->forceFill(['phone' => '+96171110088'])->save();
         $patientUser = $patient->user;
 
         $this->actingAs($user);
@@ -401,7 +404,7 @@ describe('Physio PatientProfile — portal identity field locks', function (): v
     });
 });
 
-describe('Physio PatientProfile — reports file access status', function (): void {
+describe('Physio PatientProfile - reports file access status', function (): void {
     it('shows declined files access status and a resend button when the patient has claimed their account', function (): void {
         $user = physioTherapistWithProfile();
         $patient = makePatient((int) $user->id);

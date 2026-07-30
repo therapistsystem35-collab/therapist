@@ -17,5 +17,7 @@ readonly class ContactSubmissionData
         public string $subject,
         public string $message,
         public CarbonImmutable $submittedAt,
+        public ?string $ipAddress = null,
+        public ?string $userAgent = null,
     ) {}
 }

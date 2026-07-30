@@ -73,6 +73,21 @@ return [
             'after_commit' => false,
         ],
 
+        // Dedicated connection for long-running jobs (e.g. GenerateTherapistExportJob).
+        // retry_after must stay comfortably above the job's own $timeout, or the
+        // Redis queue driver will consider the reservation expired and re-dispatch
+        // the job while the original attempt is still running. Kept separate from
+        // the 'redis' connection's retry_after (90s) so this does not affect the
+        // reservation window of every other job on the default queue.
+        'exports' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'exports',
+            'retry_after' => (int) env('EXPORTS_QUEUE_RETRY_AFTER', 2400),
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
         'deferred' => [
             'driver' => 'deferred',
         ],

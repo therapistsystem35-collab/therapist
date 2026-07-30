@@ -123,7 +123,7 @@ describe('Batch 2 — Case validation', function (): void {
         )))->toThrow(InvalidCaseStateException::class);
     });
 
-    it('clears report_generated_at when reopening a closed case', function (): void {
+    it('preserves report_generated_at when reopening a closed case', function (): void {
         $therapist = makeTherapistProfile();
         $patient = makePatient((int) $therapist->user_id);
         $this->actingAs($therapist->user);
@@ -132,6 +132,8 @@ describe('Batch 2 — Case validation', function (): void {
             'injury_date' => now()->subMonth(),
             'report_generated_at' => now()->subDay(),
         ]);
+
+        $generatedAt = $case->report_generated_at?->toISOString();
 
         app(UpdateCaseAction::class)->execute($case, new UpdateCaseData(
             title: $case->title,
@@ -146,9 +148,9 @@ describe('Batch 2 — Case validation', function (): void {
             endDate: null,
         ));
 
-        expect($case->fresh()->report_generated_at)->toBeNull()
+        expect($case->fresh()->report_generated_at?->toISOString())->toBe($generatedAt)
             ->and($case->fresh()->status)->toBe('active')
-            ->and($case->fresh()->hasReport())->toBeFalse();
+            ->and($case->fresh()->hasReport())->toBeTrue();
     });
 });
 
@@ -209,7 +211,7 @@ describe('Batch 2 — Session validation', function (): void {
 });
 
 describe('Batch 2 — Session exercise validation', function (): void {
-    it('rejects session exercises with no sets, reps, or duration', function (): void {
+    it('allows session exercises with no sets, reps, or duration', function (): void {
         $session = WorkoutSession::factory()->create();
         $exercise = \App\Domains\Exercises\Models\Exercise::query()->create([
             'name' => 'Squat',
@@ -223,7 +225,7 @@ describe('Batch 2 — Session exercise validation', function (): void {
             'is_default' => true,
         ]);
 
-        expect(fn () => app(AddExerciseToSessionAction::class)->execute(new AddExerciseToSessionData(
+        $row = app(AddExerciseToSessionAction::class)->execute(new AddExerciseToSessionData(
             sessionId: (int) $session->id,
             exerciseId: (int) $exercise->id,
             sets: null,
@@ -232,7 +234,12 @@ describe('Batch 2 — Session exercise validation', function (): void {
             durationSeconds: null,
             equipment: null,
             notes: null,
-        )))->toThrow(InvalidSessionExerciseException::class);
+        ));
+
+        expect($row)->toBeInstanceOf(SessionExercise::class)
+            ->and($row->sets)->toBeNull()
+            ->and($row->reps)->toBeNull()
+            ->and($row->duration_seconds)->toBeNull();
     });
 
     it('rejects duplicate exercises on the same session via service guard', function (): void {

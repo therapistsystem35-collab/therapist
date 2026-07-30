@@ -46,10 +46,9 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="physio-exercise-target" class="tm-label">Target muscle <span class="tm-required">*</span></label>
+                        <label for="physio-exercise-target" class="tm-label">Target muscle</label>
                         <select
                             id="physio-exercise-target"
-                            required
                             wire:model.blur="createData.target_munscle"
                             class="tm-input @error('createData.target_munscle') is-invalid @enderror"
                         >
@@ -75,10 +74,9 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="physio-exercise-body" class="tm-label">Body area <span class="tm-required">*</span></label>
+                        <label for="physio-exercise-body" class="tm-label">Body area</label>
                         <select
                             id="physio-exercise-body"
-                            required
                             wire:model.blur="createData.body_area"
                             class="tm-input @error('createData.body_area') is-invalid @enderror"
                         >
@@ -117,6 +115,36 @@
                             placeholder="Therapist instructions"
                         ></textarea>
                         @error('createData.instructions') <span class="tm-error">{{ $message }}</span> @enderror
+                    </div>
+
+                    <div class="tm-field tm-field--full">
+                        <label for="physio-exercise-video-url" class="tm-label">Video URL</label>
+                        <input
+                            id="physio-exercise-video-url"
+                            type="url"
+                            maxlength="2048"
+                            wire:model.blur="createData.video_url"
+                            class="tm-input @error('createData.video_url') is-invalid @enderror"
+                            placeholder="https://…"
+                        />
+                        @error('createData.video_url') <span class="tm-error">{{ $message }}</span> @enderror
+                    </div>
+
+                    <div class="tm-field tm-field--full">
+                        <x-loading.upload-progress>
+                            <label for="physio-exercise-attachments" class="tm-label">Attachments</label>
+                            <input
+                                id="physio-exercise-attachments"
+                                type="file"
+                                multiple
+                                accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                                class="tm-input tm-input--file @error('createDocuments') is-invalid @enderror @error('createDocuments.*') is-invalid @enderror"
+                                wire:model="createDocuments"
+                            />
+                            @error('createDocuments') <span class="tm-error">{{ $message }}</span> @enderror
+                            @error('createDocuments.*') <span class="tm-error">{{ $message }}</span> @enderror
+                            <p class="tm-hint">Optional · PDF, JPEG, PNG, or WebP — max 5 files, 25 MB each</p>
+                        </x-loading.upload-progress>
                     </div>
 
                     <div class="tm-field tm-field--full">

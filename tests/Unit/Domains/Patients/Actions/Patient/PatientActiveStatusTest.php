@@ -122,7 +122,7 @@ it('reactivate action aborts 403 if patient belongs to another therapist', funct
     expect((bool) $raw)->toBeFalse();
 });
 
-it('countActiveForTherapist returns only patients with open cases for that therapist', function (): void {
+it('countOpenCasesForTherapist returns only patients with open cases for that therapist', function (): void {
     Cache::flush();
 
     $therapist = TherapistProfile::factory()->create();
@@ -150,7 +150,7 @@ it('countActiveForTherapist returns only patients with open cases for that thera
         ]);
     }
 
-    $count = app(IPatientRepository::class)->countActiveForTherapist($therapist->user_id);
+    $count = app(IPatientRepository::class)->countOpenCasesForTherapist($therapist->user_id);
 
     expect($count)->toBe(3);
 });

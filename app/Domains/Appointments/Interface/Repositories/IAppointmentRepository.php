@@ -21,8 +21,9 @@ interface IAppointmentRepository
         int     $therapistId,
         int     $year,
         int     $month,
-        ?string $status    = null,
-        ?int    $patientId = null,
+        ?string $status       = null,
+        ?int    $patientId    = null,
+        ?string $locationType = null,
     ): Collection;
 
     /**
@@ -32,8 +33,9 @@ interface IAppointmentRepository
         int     $therapistId,
         string  $start,
         string  $end,
-        ?string $status    = null,
-        ?int    $patientId = null,
+        ?string $status       = null,
+        ?int    $patientId    = null,
+        ?string $locationType = null,
     ): Collection;
 
     /**
@@ -45,8 +47,9 @@ interface IAppointmentRepository
     public function getForDate(
         int     $therapistId,
         string  $date,
-        ?string $status    = null,
-        ?int    $patientId = null,
+        ?string $status       = null,
+        ?int    $patientId    = null,
+        ?string $locationType = null,
     ): Collection;
 
     public function findForTherapist(int $id, int $therapistId): ?AppointmentSchedule;
@@ -91,4 +94,11 @@ interface IAppointmentRepository
         string  $end,
         ?string $status = null,
     ): int;
+
+    /**
+     * Non-cancelled, non-missed appointments in the current Sun–Sat week
+     * (30s cached under `therapist:{id}:appt_this_week_count`). Bust via
+     * Appointments page invalidateCache on writes.
+     */
+    public function countThisWeekCached(int $therapistUserId): int;
 }

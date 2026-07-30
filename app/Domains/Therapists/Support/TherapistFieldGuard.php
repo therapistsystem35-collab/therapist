@@ -8,6 +8,7 @@ use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Carbon\CarbonImmutable;
 
@@ -98,8 +99,12 @@ final class TherapistFieldGuard
 
     private function assertPhone(string $phone): void
     {
-        if (! preg_match(TherapistValidationRules::E164_PHONE_PATTERN, $phone)) {
-            throw new InvalidTherapistDataException('Phone number must be in E.164 format.');
+        if (! PhoneNumberRules::isValid($phone)) {
+            throw new InvalidTherapistDataException(
+                PhoneNumberRules::isLebanonE164($phone)
+                    ? PhoneNumberRules::lebanonMessage()
+                    : 'Phone number must be in E.164 format.',
+            );
         }
     }
 

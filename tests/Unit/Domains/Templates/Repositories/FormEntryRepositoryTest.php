@@ -26,6 +26,7 @@ it('does not return patient form entries belonging to another patient', function
         'injury_id' => null,
         'session_id' => null,
         'therapist_id' => $therapist->user_id,
+        'assigned_at' => now(),
         'filled_at' => now(),
     ]);
 
@@ -52,6 +53,7 @@ it('returns patient-level entries without injury or session', function () {
         'injury_id' => null,
         'session_id' => null,
         'therapist_id' => $therapist->user_id,
+        'assigned_at' => now(),
         'filled_at' => now(),
     ]);
 
@@ -86,6 +88,7 @@ it('does not list case entries when listing for a different case', function () {
         'injury_id' => $case1->id,
         'session_id' => null,
         'therapist_id' => $therapist->user_id,
+        'assigned_at' => now(),
         'filled_at' => now(),
     ]);
 

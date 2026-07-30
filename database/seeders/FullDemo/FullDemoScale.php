@@ -18,7 +18,7 @@ final class FullDemoScale
 
     public const string DATE_START = '2026-01-01';
 
-    public const string DATE_END = '2026-07-18';
+    public const string DATE_END = '2026-07-25';
 
     public function __construct(
         public readonly int $therapistCount,

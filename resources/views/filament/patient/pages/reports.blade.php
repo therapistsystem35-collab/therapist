@@ -148,7 +148,7 @@
                                                                  a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7
                                                                  A2 2 0 0 1 22 16.92z"/>
                                                     </svg>
-                                                    {{ $therapistUser->phone }}
+                                                    @phoneDisplay($therapistUser->phone)
                                                 </a>
                                             </li>
                                         @endif
@@ -212,7 +212,7 @@
                                             </div>
                                         @elseif ($isCaseActive)
                                             <a
-                                                href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['patientId' => $relationship->id], panel: 'patient') }}"
+                                                href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['encryptedPatientId' => \App\Core\Support\EncryptedId::encode($relationship->id)], panel: 'patient') }}"
                                                 class="pt-therapist-card-btn pt-therapist-card-btn--primary"
                                                 aria-label="View files and details for {{ $therapistName }}"
                                             >
@@ -220,7 +220,7 @@
                                             </a>
                                         @else
                                             <a
-                                                href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['patientId' => $relationship->id], panel: 'patient') }}"
+                                                href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['encryptedPatientId' => \App\Core\Support\EncryptedId::encode($relationship->id)], panel: 'patient') }}"
                                                 class="pt-therapist-card-btn btn-outline-muted"
                                                 aria-label="View past record for {{ $therapistName }}"
                                             >

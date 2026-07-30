@@ -26,7 +26,6 @@ final class ExportAppointmentsDayPdfAction
                 therapistId: $therapistId,
                 date: $date->format('Y-m-d'),
             )
-            ->loadMissing('patient.user:id,first_name,last_name,phone')
             ->sortBy('time')
             ->values();
 

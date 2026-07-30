@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -52,7 +53,11 @@ it('openBookingPanel sets booking form defaults', function (): void {
     bookingMakeComponent($user, $patient->id)
         ->call('openBookingPanel')
         ->assertSet('bookingType', AppointmentType::FollowUp->value)
+        ->assertSet('bookingLocationType', AppointmentLocationType::Clinic->value)
         ->assertSet('bookingTime', '09:00')
+        ->assertSet('bookingTimeHour', '9')
+        ->assertSet('bookingTimeMinute', '00')
+        ->assertSet('bookingTimePeriod', 'AM')
         ->assertSet('bookingDuration', '45')
         ->assertSet('bookingNotes', '');
 });
@@ -223,7 +228,7 @@ it('requires bookingDate to save', function (): void {
         ->assertHasErrors(['bookingDate']);
 });
 
-it('requires bookingTime to save', function (): void {
+it('requires a valid bookingTimePeriod to save', function (): void {
     $user    = bookingMakeTherapist();
     $patient = makePatient((int) $user->id);
     actingAs($user);
@@ -231,9 +236,23 @@ it('requires bookingTime to save', function (): void {
     bookingMakeComponent($user, $patient->id)
         ->call('openBookingPanel')
         ->set('bookingDate', '2026-06-10')
-        ->set('bookingTime', '')
+        ->set('bookingTimePeriod', 'XX')
         ->call('saveBooking')
-        ->assertHasErrors(['bookingTime']);
+        ->assertHasErrors(['bookingTimePeriod']);
+});
+
+it('setBookingTimePeriod updates the 24-hour bookingTime', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingTimeHour', '2')
+        ->set('bookingTimeMinute', '30')
+        ->call('setBookingTimePeriod', 'PM')
+        ->assertSet('bookingTimePeriod', 'PM')
+        ->assertSet('bookingTime', '14:30');
 });
 
 it('requires bookingType to be a valid enum value', function (): void {
@@ -262,6 +281,73 @@ it('does not dispatch close-booking-modal when validation fails', function (): v
         ->call('saveBooking')
         ->assertHasErrors(['bookingDate'])
         ->assertNotDispatched('close-booking-modal');
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// saveBooking — location_type
+// ═════════════════════════════════════════════════════════════════════════════
+
+it('persists location_type clinic by default', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '2026-06-10')
+        ->set('bookingTime', '10:00')
+        ->set('bookingDuration', '45')
+        ->set('bookingType', AppointmentType::FollowUp->value)
+        ->call('saveBooking');
+
+    expect(AppointmentSchedule::where('patient_id', $patient->id)->first()->location_type)
+        ->toBe(AppointmentLocationType::Clinic);
+});
+
+it('persists an explicit private location selection', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '2026-06-10')
+        ->set('bookingTime', '10:00')
+        ->set('bookingDuration', '45')
+        ->set('bookingType', AppointmentType::FollowUp->value)
+        ->set('bookingLocationType', AppointmentLocationType::Private->value)
+        ->call('saveBooking');
+
+    expect(AppointmentSchedule::where('patient_id', $patient->id)->first()->location_type)
+        ->toBe(AppointmentLocationType::Private);
+});
+
+it('requires bookingLocationType to be a valid enum value', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '2026-06-10')
+        ->set('bookingTime', '10:00')
+        ->set('bookingDuration', '45')
+        ->set('bookingType', AppointmentType::FollowUp->value)
+        ->set('bookingLocationType', 'not-a-real-option')
+        ->call('saveBooking')
+        ->assertHasErrors(['bookingLocationType']);
+});
+
+it('resetBookingForm restores bookingLocationType to clinic', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingLocationType', AppointmentLocationType::Private->value)
+        ->call('resetBookingForm')
+        ->assertSet('bookingLocationType', AppointmentLocationType::Clinic->value);
 });
 
 // ═════════════════════════════════════════════════════════════════════════════

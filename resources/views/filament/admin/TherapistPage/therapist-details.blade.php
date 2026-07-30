@@ -4,43 +4,47 @@
         'Trial', 'None' => 'neutral',
         default => 'danger',
     };
+
+    $therapistDetailsCssVer = @filemtime(public_path('css/filament/Admin/Pages/therapist-details.css')) ?: time();
+    $therapistsCssVer = @filemtime(public_path('css/filament/Admin/Pages/therapists.css')) ?: time();
+    $planDetailsCssVer = @filemtime(public_path('css/filament/Admin/Pages/plan-details.css')) ?: time();
 @endphp
 
-<style>
-    .tsd-bar-track {
-        width: 100%; height: 8px; background: #e5e7eb;
-        border-radius: 99px; overflow: hidden; margin-top: 8px;
-    }
-    .tsd-bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
-    .tsd-bar-fill.normal  { background: #1a7abf; }
-    .tsd-bar-fill.warning { background: #d97706; }
-    .tsd-bar-fill.full    { background: #dc2626; }
-
-    .tsd-badge {
-        display: inline-block; padding: 2px 10px; border-radius: 99px;
-        font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
-    }
-    .tsd-badge.normal  { background: #f0fdf4; color: #16a34a; }
-    .tsd-badge.warning { background: #fffbeb; color: #d97706; }
-    .tsd-badge.full    { background: #fef2f2; color: #dc2626; }
-
-    .tsd-stat-label {
-        font-size: 11px; font-weight: 600; text-transform: uppercase;
-        letter-spacing: 0.06em; color: #9ca3af; margin: 0 0 4px;
-    }
-    .tsd-stat-value { font-size: 14px; font-weight: 600; color: #111827; margin: 0; }
-
-    @media (max-width: 640px) {
-        .tsd-stats-row    { flex-direction: column; gap: 12px; }
-        .tsd-section-header { flex-direction: column; align-items: flex-start; gap: 10px; }
-    }
-</style>
-
 <x-filament::page>
+    <style>
+        .tsd-bar-track {
+            width: 100%; height: 8px; background: #e5e7eb;
+            border-radius: 99px; overflow: hidden; margin-top: 8px;
+        }
+        .tsd-bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+        .tsd-bar-fill.normal  { background: #1a7abf; }
+        .tsd-bar-fill.warning { background: #d97706; }
+        .tsd-bar-fill.full    { background: #dc2626; }
+
+        .tsd-badge {
+            display: inline-block; padding: 2px 10px; border-radius: 99px;
+            font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+        }
+        .tsd-badge.normal  { background: #f0fdf4; color: #16a34a; }
+        .tsd-badge.warning { background: #fffbeb; color: #d97706; }
+        .tsd-badge.full    { background: #fef2f2; color: #dc2626; }
+
+        .tsd-stat-label {
+            font-size: 11px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.06em; color: #9ca3af; margin: 0 0 4px;
+        }
+        .tsd-stat-value { font-size: 14px; font-weight: 600; color: #111827; margin: 0; }
+
+        @media (max-width: 640px) {
+            .tsd-stats-row    { flex-direction: column; gap: 12px; }
+            .tsd-section-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+        }
+    </style>
+
     @push('styles')
-        <link href="{{ asset('css/filament/Admin/Pages/therapist-details.css') }}" rel="stylesheet">
-        <link href="{{ asset('css/filament/Admin/Pages/therapists.css') }}" rel="stylesheet">
-        <link href="{{ asset('css/filament/Admin/Pages/plan-details.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Admin/Pages/therapist-details.css') }}?v={{ $therapistDetailsCssVer }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Admin/Pages/therapists.css') }}?v={{ $therapistsCssVer }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Admin/Pages/plan-details.css') }}?v={{ $planDetailsCssVer }}" rel="stylesheet">
     @endpush
     <div
         class="therapist-details"
@@ -93,10 +97,14 @@
             editSubmitting: false,
             planSubscriptionModalOpen: false,
             manualDaysModalOpen: false,
+            referralGiftModalOpen: false,
             quotaLimitModalOpen: false,
+            exportModalOpen: false,
             planSubscriptionSubmitting: false,
             manualDaysSubmitting: false,
+            referralGiftSubmitting: false,
             quotaLimitSubmitting: false,
+            exportSubmitting: false,
             init() {
                 if (!Alpine.store('therapistQuotaModal')) {
                     Alpine.store('therapistQuotaModal', {
@@ -126,6 +134,20 @@
             closeEditTherapistModalFromServer() {
                 this.editModalOpen = false;
             },
+            async confirmExportTherapist() {
+                if (this.exportSubmitting) return;
+                this.exportSubmitting = true;
+                try {
+                    await this.livewire().confirmExportTherapist();
+                } finally {
+                    this.exportSubmitting = false;
+                    this.exportModalOpen = false;
+                }
+            },
+            closeExportModal() {
+                if (this.exportSubmitting) return;
+                this.exportModalOpen = false;
+            },
             closePlanSubscriptionModal() {
                 this.planSubscriptionModalOpen = false;
                 this.planSubscriptionSubmitting = false;
@@ -135,6 +157,11 @@
                 this.manualDaysModalOpen = false;
                 this.manualDaysSubmitting = false;
                 this.livewire().resetManualDaysForm();
+            },
+            closeReferralGiftModal() {
+                this.referralGiftModalOpen = false;
+                this.referralGiftSubmitting = false;
+                this.livewire().resetReferralGiftForm();
             },
             closeQuotaLimitModal() {
                 this.quotaLimitModalOpen = false;
@@ -189,6 +216,30 @@
                 }).then(() => this.syncSubscriptionSummaryFromWire())
                     .finally(() => {
                         this.manualDaysSubmitting = false;
+                    });
+            },
+            submitReferralGiftForm(formEl) {
+                if (this.referralGiftSubmitting) {
+                    return;
+                }
+
+                if (!formEl || !formEl.reportValidity()) {
+                    return;
+                }
+
+                const wire = this.livewire();
+
+                if (!wire) {
+                    return;
+                }
+
+                this.referralGiftSubmitting = true;
+
+                wire.submitReferralGift({
+                    notes: formEl.querySelector('#td-rg-notes')?.value ?? '',
+                }).then(() => this.syncSubscriptionSummaryFromWire())
+                    .finally(() => {
+                        this.referralGiftSubmitting = false;
                     });
             },
             openAdjustStorageQuotaModal() {
@@ -265,9 +316,10 @@
         x-on:close-edit-therapist-modal.window="closeEditTherapistModalFromServer()"
         x-on:close-plan-subscription-modal.window="closePlanSubscriptionModal(); syncSubscriptionSummaryFromWire()"
         x-on:close-manual-days-subscription-modal.window="closeManualDaysModal(); syncSubscriptionSummaryFromWire()"
+        x-on:close-referral-gift-modal.window="closeReferralGiftModal(); syncSubscriptionSummaryFromWire()"
         x-on:therapist-subscriptions-changed.window="syncSubscriptionSummaryFromWire()"
         x-on:close-quota-limit-modal.window="closeQuotaLimitModal()"
-        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen || quotaLimitModalOpen) ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen || referralGiftModalOpen || quotaLimitModalOpen || exportModalOpen) ? 'hidden' : ''"
     >
             <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -323,6 +375,68 @@
                                 </span>
                             </button>
                         @endif
+
+                        @php
+                            $exportInProgress = in_array($exportStatus, ['pending', 'generating'], true);
+                            $exportGenerating = $exportStatus === 'generating';
+                            $exportPending = $exportStatus === 'pending';
+                            $exportEtaMinutes = $exportEtaSeconds !== null ? max(1, (int) ceil($exportEtaSeconds / 60)) : null;
+                        @endphp
+                        <div
+                            class="therapist-details__export-action"
+                            wire:key="therapist-export-action"
+                            wire:poll.3s.keep-alive="refreshExportStatus"
+                        >
+                            <button
+                                type="button"
+                                class="pcd-btn pcd-btn--secondary"
+                                x-on:click="exportModalOpen = true"
+                                @disabled($exportInProgress)
+                            >
+                                <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">
+                                    @if ($exportInProgress)
+                                        Export in progress…
+                                    @else
+                                        Export data
+                                    @endif
+                                </span>
+                            </button>
+
+                            @if ($exportPending)
+                                <div class="therapist-details__export-progress" aria-label="Export progress">
+                                    <span class="therapist-details__export-progress-label">
+                                        Queued — waiting to start…
+                                    </span>
+                                    <div class="therapist-details__export-progress-track">
+                                        <div class="therapist-details__export-progress-fill therapist-details__export-progress-fill--indeterminate"></div>
+                                    </div>
+                                </div>
+                            @elseif ($exportGenerating)
+                                <div class="therapist-details__export-progress" aria-label="Export progress">
+                                    <span class="therapist-details__export-progress-label">
+                                        <strong class="therapist-details__export-progress-percent">{{ $exportProgressPercent ?? 0 }}%</strong>
+                                        @if ($exportCurrentStep)
+                                            — {{ $exportCurrentStep }}
+                                        @endif
+                                        @if ($exportPatientsProcessed !== null && $exportTotalPatients)
+                                            ({{ $exportPatientsProcessed }} of {{ $exportTotalPatients }} patients done)
+                                        @endif
+                                        @if ($exportEtaMinutes !== null)
+                                            — ~{{ $exportEtaMinutes }} min remaining
+                                        @else
+                                            — Estimating…
+                                        @endif
+                                    </span>
+                                    <div class="therapist-details__export-progress-track">
+                                        <div
+                                            class="therapist-details__export-progress-fill therapist-details__export-progress-fill--active"
+                                            style="width: {{ $exportProgressPercent ?? 0 }}%;"
+                                        ></div>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
 
                         <div class="therapist-details__account-toggle">
                             <span class="therapist-details__account-toggle-label">Active</span>
@@ -524,6 +638,7 @@
             @include('filament.admin.TherapistPage.partials.therapist-quota-limits-section')
 
             @include('filament.admin.TherapistPage.partials.therapist-subscription-actions-section')
+            @include('filament.admin.TherapistPage.partials.therapist-ai-addon-section')
             @include('filament.admin.TherapistPage.partials.therapist-subscriptions-section')
 
     {{-- Edit Therapist Modal --}}
@@ -544,7 +659,9 @@
 
     @include('filament.admin.TherapistPage.partials.add-plan-subscription-modal')
     @include('filament.admin.TherapistPage.partials.add-manual-days-subscription-modal')
+    @include('filament.admin.TherapistPage.partials.send-referral-gift-modal')
     @include('filament.admin.TherapistPage.partials.add-quota-limit-modal')
+    @include('filament.admin.TherapistPage.partials.export-therapist-confirm')
 
     @php
         $planSubscriptionJsPath = public_path('js/filament/Therapist/therapist-plan-subscription-form.js');
