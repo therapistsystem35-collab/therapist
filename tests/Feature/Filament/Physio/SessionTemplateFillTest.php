@@ -145,3 +145,31 @@ it('accepts duplicate not-yet-filled entries from repeated assign clicks', funct
     expect($entries)->toHaveCount(2)
         ->and($entries->every(fn (FormEntry $entry): bool => $entry->filled_at === null))->toBeTrue();
 });
+
+it('unassigns a session template entry without deleting the template definition', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $session = WorkoutSession::factory()->create([
+        'injury_id' => $case->id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = sessionFillTemplate((int) $therapist->user_id);
+
+    $user = User::query()->findOrFail($therapist->user_id);
+    $component = sessionFillLivewire($case, $patient, $session, $user);
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('session_id', $session->id)->sole();
+
+    $component->call('confirmRemoveAssignedTemplate', (int) $entry->id)
+        ->assertSet('removeAssignedTemplateEntryId', (int) $entry->id)
+        ->call('removeAssignedTemplate')
+        ->assertSet('removeAssignedTemplateEntryId', null);
+
+    expect($entry->fresh()->isActive())->toBeFalse()
+        ->and(Template::query()->whereKey($template->id)->exists())->toBeTrue()
+        ->and(FormEntry::query()->where('session_id', $session->id)->where('is_active', true)->count())->toBe(0);
+});

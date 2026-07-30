@@ -166,6 +166,8 @@ it('only offers case-level templates in the assign picker', function (): void {
 
     expect($pickerIds)->toContain((int) $caseTemplate->id)
         ->not->toContain((int) $sessionTemplate->id);
+
+    $component->assertSee('Search templates by name');
 });
 
 it('does not render archived fields in the fill modal', function (): void {
@@ -348,4 +350,61 @@ it('renders section headers without creating form answers', function (): void {
     expect(array_keys($component->get('fillAnswers')))->toBe([(int) $textField->id])
         ->and(FormAnswer::query()->where('form_entry_id', $entry->id)->count())->toBe(1)
         ->and(FormAnswer::query()->where('template_field_id', $section->id)->exists())->toBeFalse();
+});
+
+it('opens filled entries in preview mode without persisting edits and shows labeled preview text', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Pain level',
+        'field_key' => 'pain_level',
+        'type' => 'scale',
+        'required' => true,
+        'option_json' => ['min' => 0, 'max' => 10, 'step' => 1],
+        'order_indx' => 1,
+    ]);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+
+    $component->call('openFillTemplateModal', (int) $entry->id)
+        ->call('persistFillAnswer', (int) $field->id, '8')
+        ->call('openViewTemplateModal', (int) $entry->id)
+        ->assertSet('fillModalMode', 'preview')
+        ->assertSee('Read-only view')
+        ->assertSee('Pain level: 8');
+
+    $component->set('fillAnswers.'.$field->id, '3');
+
+    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('8');
+});
+
+it('unassigns a case template entry without deleting the template definition', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = caseFillTemplate((int) $therapist->user_id);
+
+    $component = caseFillLivewire($case, $patient, User::query()->findOrFail($therapist->user_id));
+    $component->set('assignPickerTemplateId', $template->id)->call('assignSelectedTemplate');
+    $entry = FormEntry::query()->where('injury_id', $case->id)->sole();
+
+    $component->call('confirmRemoveAssignedTemplate', (int) $entry->id)
+        ->assertSet('removeAssignedTemplateEntryId', (int) $entry->id)
+        ->call('removeAssignedTemplate')
+        ->assertSet('removeAssignedTemplateEntryId', null);
+
+    expect($entry->fresh()->isActive())->toBeFalse()
+        ->and(Template::query()->whereKey($template->id)->exists())->toBeTrue()
+        ->and(FormEntry::query()->where('injury_id', $case->id)->where('is_active', true)->count())->toBe(0);
 });

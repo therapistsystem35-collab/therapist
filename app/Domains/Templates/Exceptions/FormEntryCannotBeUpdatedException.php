@@ -10,6 +10,6 @@ final class FormEntryCannotBeUpdatedException extends LogicException
 {
     public static function notOwned(): self
     {
-        return new self('You cannot update a case usage you do not own.');
+        return new self('You cannot update a template assignment you do not own.');
     }
 }

@@ -427,7 +427,7 @@
             </div>
             <div class="is-stat-card">
                 <div class="is-stat-icon" style="background:#e6f1fb;">
-                    <x-ui.icon name="cash" class="is-stat-icon__svg" style="color:#1a7abf;" aria-hidden="true" />
+                    <x-heroicon-o-banknotes class="is-stat-icon__svg" style="color:#1a7abf;" aria-hidden="true" />
                 </div>
                 <div>
                     <p class="is-stat-label">Net Profit</p>

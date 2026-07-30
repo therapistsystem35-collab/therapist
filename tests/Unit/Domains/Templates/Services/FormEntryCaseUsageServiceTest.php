@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Exceptions\FormEntryCannotBeUpdatedException;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Templates\Models\FormEntry;
@@ -78,7 +79,44 @@ it('throws when toggling a case usage owned by a different therapist and leaves 
         (int) $template->id,
         (int) $intruder->user_id,
         false,
-    ))->toThrow(FormEntryCannotBeUpdatedException::class, 'You cannot update a case usage you do not own.');
+    ))->toThrow(FormEntryCannotBeUpdatedException::class, 'You cannot update a template assignment you do not own.');
 
     expect($entry->fresh()->isActive())->toBeTrue();
+});
+
+it('deactivates a session assignment owned by the acting therapist through the generic assignment toggle', function () {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->forPatient($patient)->create();
+    $session = WorkoutSession::factory()->create([
+        'injury_id' => $case->id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $template = Template::query()->create([
+        'user_id' => $therapist->user_id,
+        'name' => 'Session toggle template',
+        'desc' => null,
+        'type' => 'custom',
+        'level' => 'session',
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $entry = FormEntry::query()->create([
+        'template_id' => $template->id,
+        'patient_user_id' => $patient->user_id,
+        'injury_id' => null,
+        'session_id' => $session->id,
+        'therapist_id' => $therapist->user_id,
+        'assigned_at' => now(),
+        'filled_at' => null,
+    ]);
+
+    $updated = app(IFormEntryService::class)->setAssignmentActive(
+        (int) $entry->id,
+        (int) $therapist->user_id,
+        false,
+    );
+
+    expect($updated->isActive())->toBeFalse();
 });

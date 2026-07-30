@@ -8,6 +8,7 @@
     @push('styles')
         <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Physio/Pages/template-details.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Patient/template-fillout.css') }}" rel="stylesheet">
     @endpush
 
     <div class="templates-page template-preview-page">
@@ -33,94 +34,21 @@
                         <p class="template-details-empty-copy">Add at least one question in the builder to preview this template.</p>
                     </div>
                 @else
-                    @foreach ($fields as $field)
+                    @foreach ($fields as $index => $field)
                         @php
-                            $fieldType = TemplateFieldType::tryFrom((string) $field->type);
+                            $fieldType = TemplateFieldType::tryFrom((string) ($field->type ?? ''));
                             $options = $fieldType?->bearsOptions() ? $this->previewOptionsForField($field) : [];
-                            $scale = $fieldType?->bearsScaleConfig() ? $this->previewScaleForField($field) : null;
+                            $scaleConfig = $fieldType?->bearsScaleConfig() ? ($this->previewScaleForField($field) ?? ['min' => 0, 'max' => 10, 'step' => 1]) : null;
                         @endphp
 
-                        @if ($fieldType === TemplateFieldType::Section)
-                            <div class="field-group">
-                                <p class="template-preview-section-label">{{ $field->label }}</p>
-                            </div>
-                            @continue
-                        @endif
-
-                        <div class="field-group">
-                            <label>
-                                {{ $field->label }}
-                                @if ($field->required)
-                                    <span class="required-indicator">*</span>
-                                @endif
-                            </label>
-
-                            @switch($fieldType)
-                                @case(TemplateFieldType::Text)
-                                    <input type="text" placeholder="Enter a response" disabled>
-                                    @break
-
-                                @case(TemplateFieldType::Number)
-                                    <input type="number" placeholder="Enter a number" disabled>
-                                    @break
-
-                                @case(TemplateFieldType::Textarea)
-                                    <textarea rows="4" placeholder="Enter a response" disabled></textarea>
-                                    @break
-
-                                @case(TemplateFieldType::Date)
-                                    <input type="date" disabled>
-                                    @break
-
-                                @case(TemplateFieldType::Boolean)
-                                    <div class="choice-group">
-                                        <label class="choice-item">
-                                            <input type="radio" disabled>
-                                            <span>Yes</span>
-                                        </label>
-                                        <label class="choice-item">
-                                            <input type="radio" disabled>
-                                            <span>No</span>
-                                        </label>
-                                    </div>
-                                    @break
-
-                                @case(TemplateFieldType::Select)
-                                    <select disabled>
-                                        <option value="">Select an option</option>
-                                        @foreach ($options as $option)
-                                            <option>{{ $option }}</option>
-                                        @endforeach
-                                    </select>
-                                    @break
-
-                                @case(TemplateFieldType::Multiselect)
-                                    <div class="choice-group checkbox-group">
-                                        @foreach ($options as $option)
-                                            <label class="choice-item">
-                                                <input type="checkbox" disabled>
-                                                <span>{{ $option }}</span>
-                                            </label>
-                                        @endforeach
-                                    </div>
-                                    @break
-
-                                @case(TemplateFieldType::Scale)
-                                    <div class="scale-labels">
-                                        <span>{{ $scale['min'] ?? 0 }}</span>
-                                        <span>{{ $scale['max'] ?? 10 }}</span>
-                                    </div>
-                                    <div class="scale-options">
-                                        @foreach (range($scale['min'] ?? 0, $scale['max'] ?? 10, $scale['step'] ?? 1) as $level)
-                                            <button type="button" disabled>{{ $level }}</button>
-                                        @endforeach
-                                    </div>
-                                    @break
-
-                                @default
-                                    <input type="text" placeholder="Unsupported field type" disabled>
-                            @endswitch
-                        </div>
+                        @include('filament.physio.templates.partials.template-field-render', [
+                            'field' => $field,
+                            'mode' => 'preview',
+                            'fieldKey' => 'preview-'.$index,
+                            'wireKey' => 'preview-field-'.$index,
+                            'options' => $options,
+                            'scaleConfig' => $scaleConfig,
+                        ])
                     @endforeach
                 @endif
 

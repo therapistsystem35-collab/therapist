@@ -10,6 +10,7 @@ use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
 use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -41,6 +42,7 @@ class PatientRepository implements IPatientRepository
 
     public function __construct(
         private readonly INameSearchService $nameSearchService,
+        private readonly TherapistPortalStatusResolver $therapistPortalStatusResolver,
     ) {}
 
     /**
@@ -198,11 +200,11 @@ class PatientRepository implements IPatientRepository
             $this->constrainHasNoOpenCase($query);
         }
 
-        if ($filters->accountStatusFilter === 'active') {
-            $query->where('users.is_active', true);
-        } elseif ($filters->accountStatusFilter === 'disabled') {
-            $query->where('users.is_active', false);
-        }
+        $this->therapistPortalStatusResolver->applyFilter(
+            $query,
+            $filters->accountStatusFilter,
+            'users.account_claimed_at',
+        );
 
         if (! blank($filters->search)) {
             $term = $filters->search;

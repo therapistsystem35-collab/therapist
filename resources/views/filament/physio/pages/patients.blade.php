@@ -238,7 +238,7 @@
                     >
                         <option value="all">All portals</option>
                         <option value="active">Active</option>
-                        <option value="disabled">Disabled</option>
+                        <option value="not_activated">Not activated</option>
                     </select>
                 </div>
 
@@ -314,7 +314,8 @@
                                 $hasEmail = $patientEmail !== null && trim((string) $patientEmail) !== '';
                                 $profileUrl = \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => \App\Core\Support\EncryptedId::encode((int) $patient->id)], panel: 'physio');
                                 $hasOpenCase = (bool) ($patient->has_open_case ?? false);
-                                $accountActive = (bool) ($patientUser?->is_active ?? true);
+                                $portalStatus = $this->portalStatusBadges[(int) $patient->id]
+                                    ?? \App\Domains\PatientPortal\Enums\TherapistPortalStatus::NotActivated;
                             @endphp
                             <tr
                                 class="physio-patients-row patient-row"
@@ -357,8 +358,8 @@
                                     @endif
                                 </td>
                                 <td class="physio-patients-col physio-patients-col--portal">
-                                    <span class="physio-patients-status-badge physio-patients-status-badge--account-{{ $accountActive ? 'active' : 'disabled' }}" title="Portal status">
-                                        {{ $accountActive ? 'Active' : 'Disabled' }}
+                                    <span class="physio-patients-status-badge physio-patients-status-badge--account-{{ $portalStatus->badgeVariant() }}" title="Portal status">
+                                        {{ $portalStatus->label() }}
                                     </span>
                                 </td>
                                 <td class="physio-patients-col physio-patients-col--case">
@@ -423,7 +424,8 @@
                         $initialsM = $fiM.$liM === '' ? '?' : $fiM.$liM;
                         $profileUrlM = \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => \App\Core\Support\EncryptedId::encode((int) $patient->id)], panel: 'physio');
                         $hasOpenCaseM = (bool) ($patient->has_open_case ?? false);
-                        $accountActiveM = (bool) ($patientUserM?->is_active ?? true);
+                        $portalStatusM = $this->portalStatusBadges[(int) $patient->id]
+                            ?? \App\Domains\PatientPortal\Enums\TherapistPortalStatus::NotActivated;
                     @endphp
                     <div wire:key="patient-card-{{ $patient->id }}" class="p-4 flex flex-col gap-3">
                         <div class="flex items-start gap-3">
@@ -435,8 +437,8 @@
                             <div class="physio-patients-status-badges flex-shrink-0">
                                 <div class="physio-patients-status-item">
                                     <span class="physio-patients-status-micro-label">Portal</span>
-                                    <span class="physio-patients-status-badge physio-patients-status-badge--account-{{ $accountActiveM ? 'active' : 'disabled' }}" title="Portal status">
-                                        {{ $accountActiveM ? 'Active' : 'Disabled' }}
+                                    <span class="physio-patients-status-badge physio-patients-status-badge--account-{{ $portalStatusM->badgeVariant() }}" title="Portal status">
+                                        {{ $portalStatusM->label() }}
                                     </span>
                                 </div>
                                 <div class="physio-patients-status-item">

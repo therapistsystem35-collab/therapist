@@ -1,0 +1,210 @@
+@php
+    use App\Domains\Templates\Enums\TemplateFieldType;
+
+    /** @var object $field */
+    $fieldType = TemplateFieldType::tryFrom((string) ($field->type ?? ''));
+    $inputId = 'tpl-field-'.($fieldId ?? $fieldKey ?? 'preview');
+    $isFillMode = $mode === 'fill';
+    $isPreviewMode = ! $isFillMode;
+    $scaleConfig = $scaleConfig ?? ['min' => 0, 'max' => 10, 'step' => 1];
+    $options = $options ?? [];
+    $fieldValue = $fieldValue ?? null;
+    $stringValue = is_string($fieldValue) ? $fieldValue : '';
+    $arrayValue = is_array($fieldValue) ? array_values(array_map(static fn ($item): string => (string) $item, $fieldValue)) : [];
+    $previewText = $stringValue !== '' ? $stringValue : 'No answer yet';
+@endphp
+
+@if ($fieldType === TemplateFieldType::Section)
+    <div @class(['tpl-fillout-section', $wrapperClass ?? null]) wire:key="{{ $wireKey ?? 'tpl-section-'.($fieldId ?? $fieldKey ?? $field->label) }}">
+        <p class="tpl-fillout-section__eyebrow">Section</p>
+        <h3 class="tpl-fillout-section__title">{{ $field->label }}</h3>
+        <hr class="tpl-fillout-section__rule">
+    </div>
+@else
+    <div @class(['tpl-fillout-field', $wrapperClass ?? null]) wire:key="{{ $wireKey ?? 'tpl-field-'.($fieldId ?? $fieldKey ?? $field->label) }}">
+        <label for="{{ $inputId }}" class="tpl-fillout-label">
+            {{ $field->label }}
+            @if ($field->required ?? false)
+                <span class="tpl-fillout-required">*</span>
+            @endif
+        </label>
+
+        @switch($fieldType)
+            @case(TemplateFieldType::Textarea)
+                @if ($isFillMode)
+                    <textarea
+                        id="{{ $inputId }}"
+                        rows="4"
+                        class="tpl-fillout-input tpl-fillout-input--textarea @if($hasError ?? false) is-invalid @endif"
+                        wire:model.live.debounce.600ms="fillAnswers.{{ $fieldId }}"
+                        @disabled($disabled ?? false)
+                    ></textarea>
+                @else
+                    <div class="tpl-fillout-preview tpl-fillout-preview--text">{{ $stringValue !== '' ? $stringValue : 'No answer yet' }}</div>
+                @endif
+                @break
+
+            @case(TemplateFieldType::Number)
+                @if ($isFillMode)
+                    <input
+                        id="{{ $inputId }}"
+                        type="number"
+                        step="any"
+                        class="tpl-fillout-input @if($hasError ?? false) is-invalid @endif"
+                        wire:model.live.debounce.600ms="fillAnswers.{{ $fieldId }}"
+                        @disabled($disabled ?? false)
+                    />
+                @else
+                    <div class="tpl-fillout-preview">{{ $previewText }}</div>
+                @endif
+                @break
+
+            @case(TemplateFieldType::Date)
+                @if ($isFillMode)
+                    <input
+                        id="{{ $inputId }}"
+                        type="date"
+                        class="tpl-fillout-input @if($hasError ?? false) is-invalid @endif"
+                        wire:model.live.debounce.600ms="fillAnswers.{{ $fieldId }}"
+                        @disabled($disabled ?? false)
+                    />
+                @else
+                    <div class="tpl-fillout-preview">{{ $previewText }}</div>
+                @endif
+                @break
+
+            @case(TemplateFieldType::Select)
+                @if ($isFillMode)
+                    <select
+                        id="{{ $inputId }}"
+                        class="tpl-fillout-input @if($hasError ?? false) is-invalid @endif"
+                        wire:model.live="fillAnswers.{{ $fieldId }}"
+                        @disabled($disabled ?? false)
+                    >
+                        @unless ($field->required ?? false)
+                            <option value="">— Select —</option>
+                        @endunless
+                        @foreach ($options as $option)
+                            <option value="{{ $option }}">{{ $option }}</option>
+                        @endforeach
+                    </select>
+                @else
+                    <div class="tpl-fillout-preview">{{ $previewText }}</div>
+                @endif
+                @break
+
+            @case(TemplateFieldType::Boolean)
+                @php
+                    $previewBoolean = $stringValue === '1' ? 'Yes' : ($stringValue === '0' ? 'No' : 'No answer yet');
+                @endphp
+                @if ($isFillMode)
+                    <div @class(['tpl-fillout-choice-group', 'is-invalid' => ($hasError ?? false) && $isFillMode])>
+                        @if (! ($field->required ?? false))
+                            <label @class(['tpl-fillout-choice', 'is-disabled' => $disabled ?? false])>
+                                <input
+                                    type="radio"
+                                    name="fill-boolean-{{ $fieldId }}"
+                                    value=""
+                                    wire:model.live="fillAnswers.{{ $fieldId }}"
+                                    @disabled($disabled ?? false)
+                                >
+                                <span class="tpl-fillout-choice__label">Not answered</span>
+                            </label>
+                        @endif
+                        <label @class(['tpl-fillout-choice', 'is-disabled' => $disabled ?? false])>
+                            <input
+                                type="radio"
+                                name="fill-boolean-{{ $fieldId }}"
+                                value="1"
+                                wire:model.live="fillAnswers.{{ $fieldId }}"
+                                @disabled($disabled ?? false)
+                            >
+                            <span class="tpl-fillout-choice__label">Yes</span>
+                        </label>
+                        <label @class(['tpl-fillout-choice', 'is-disabled' => $disabled ?? false])>
+                            <input
+                                type="radio"
+                                name="fill-boolean-{{ $fieldId }}"
+                                value="0"
+                                wire:model.live="fillAnswers.{{ $fieldId }}"
+                                @disabled($disabled ?? false)
+                            >
+                            <span class="tpl-fillout-choice__label">No</span>
+                        </label>
+                    </div>
+                @else
+                    <div class="tpl-fillout-preview">{{ $previewBoolean }}</div>
+                @endif
+                @break
+
+            @case(TemplateFieldType::Multiselect)
+                @if ($isFillMode)
+                    <div @class(['tpl-fillout-choice-group', 'is-invalid' => ($hasError ?? false) && $isFillMode])>
+                        @foreach ($options as $option)
+                            <label @class(['tpl-fillout-choice', 'is-disabled' => $disabled ?? false])>
+                                <input
+                                    type="checkbox"
+                                    value="{{ $option }}"
+                                    wire:model.live="fillAnswers.{{ $fieldId }}"
+                                    @disabled($disabled ?? false)
+                                >
+                                <span class="tpl-fillout-choice__label">{{ $option }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                @else
+                    @if ($arrayValue !== [])
+                        <div class="tpl-fillout-pill-list">
+                            @foreach ($arrayValue as $item)
+                                <span class="tpl-fillout-pill">{{ $item }}</span>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="tpl-fillout-preview">No answer yet</div>
+                    @endif
+                @endif
+                @break
+
+            @case(TemplateFieldType::Scale)
+                <div class="tpl-fillout-scale-labels">
+                    <span>{{ $scaleConfig['min'] ?? 0 }}</span>
+                    <span>{{ $scaleConfig['max'] ?? 10 }}</span>
+                </div>
+                <div class="tpl-fillout-scale-grid">
+                    @for ($level = ($scaleConfig['min'] ?? 0); $level <= ($scaleConfig['max'] ?? 10); $level += ($scaleConfig['step'] ?? 1))
+                        @if ($isFillMode)
+                            <button
+                                type="button"
+                                class="tpl-fillout-scale-btn @if((string) ($selectedScale ?? '') === (string) $level) is-selected @endif"
+                                wire:click="setFillAnswer({{ $fieldId }}, '{{ $level }}')"
+                                @disabled($disabled ?? false)
+                            >{{ $level }}</button>
+                        @else
+                            <button type="button" class="tpl-fillout-scale-btn @if((string) ($selectedScale ?? '') === (string) $level) is-selected @endif" disabled>{{ $level }}</button>
+                        @endif
+                    @endfor
+                </div>
+                @if ($isPreviewMode && $stringValue === '')
+                    <div class="tpl-fillout-preview tpl-fillout-preview--subtle">No answer yet</div>
+                @endif
+                @break
+
+            @default
+                @if ($isFillMode)
+                    <input
+                        id="{{ $inputId }}"
+                        type="text"
+                        class="tpl-fillout-input @if($hasError ?? false) is-invalid @endif"
+                        wire:model.live.debounce.600ms="fillAnswers.{{ $fieldId }}"
+                        @disabled($disabled ?? false)
+                    />
+                @else
+                    <div class="tpl-fillout-preview">{{ $previewText }}</div>
+                @endif
+        @endswitch
+
+        @if ($isFillMode && ($hasError ?? false) && filled($errorMessage ?? null))
+            <span class="tpl-fillout-error">{{ $errorMessage }}</span>
+        @endif
+    </div>
+@endif

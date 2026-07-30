@@ -53,6 +53,9 @@ class PhysioPanelProvider extends PanelProvider
             ->navigation(false)
             ->collapsibleNavigationGroups(true)
             ->navigationGroups([
+                NavigationGroup::make('Libraries')
+                    ->label('Libraries')
+                    ->collapsed(),
                 NavigationGroup::make('Finance')
                     ->label('Finance')
                     ->collapsed(),

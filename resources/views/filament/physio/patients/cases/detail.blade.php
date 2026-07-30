@@ -13,7 +13,11 @@
   href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}">
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/assigned-templates.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/assigned-templates.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/Physio/Patient/template-fillout.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/template-fillout.css')) }}">
 @endpush
+
+@include('filament.physio.patients.partials.fill-template-modal-store')
 
 <div
     class="case-detail-page p-4! md:px-8! md:py-4!"
@@ -22,8 +26,9 @@
         closeCaseModalOpen: false,
         closeCaseSubmitting: false,
         assignTemplateModalOpen: false,
-        fillTemplateModalOpen: false,
         assignTemplateSubmitting: false,
+        removeAssignedTemplateModalOpen: false,
+        removeAssignedTemplateSubmitting: false,
         openExportModal() {
             this.exportModalOpen = true;
             this.$dispatch('reset-export-modal');
@@ -36,7 +41,11 @@
     x-on:close-export-modal.window="exportModalOpen = false"
     x-on:close-close-case-modal.window="closeCaseModalOpen = false; closeCaseSubmitting = false"
     x-on:close-assign-template-modal.window="assignTemplateModalOpen = false"
-    x-effect="document.body.style.overflow = (exportModalOpen || closeCaseModalOpen || assignTemplateModalOpen || fillTemplateModalOpen) ? 'hidden' : ''"
+    x-on:open-remove-assigned-template-modal.window="removeAssignedTemplateModalOpen = true"
+    x-on:close-remove-assigned-template-modal.window="removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false"
+    x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
+    x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
+    x-effect="document.body.style.overflow = (exportModalOpen || closeCaseModalOpen || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''"
     @scroll-to-case-info.window="$nextTick(() => document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
 >
 
@@ -293,7 +302,7 @@
             <tbody>
                 @forelse ($sessions as $index => $session)
                     <tr class="pcd-table__row">
-                        <td class="pcd-table__td pcd-table__td--muted-num">{{ $index + 1 }}</td>
+                        <td class="pcd-table__td pcd-table__td--muted-num">{{ $session->case_ordinal }}</td>
                         <td class="pcd-table__td pcd-table__td--strong">{{ $session->session_date?->format('M d, Y') ?? '—' }}</td>
                         <td class="pcd-table__td hidden xl:table-cell">{{ $session->duration_minutes ? $session->duration_minutes . ' min' : '—' }}</td>
                         <td class="pcd-table__td">
@@ -820,5 +829,9 @@
     ])
 
     @include('filament.physio.patients.partials.close-case-modal')
+
+    @if ($fillingEntryId)
+        @include('filament.physio.patients.partials.fill-template-modal', ['case' => $case])
+    @endif
 </div>
 </x-filament::page>

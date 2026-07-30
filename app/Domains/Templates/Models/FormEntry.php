@@ -16,6 +16,10 @@ class FormEntry extends Model
 {
     use HasFactory;
 
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
     protected $fillable = [
         'template_id',
         'patient_user_id',

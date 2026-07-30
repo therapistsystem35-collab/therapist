@@ -20,6 +20,7 @@ class FormEntryRepository implements IFormEntryRepository
             ->where('patient_user_id', $patientUserId)
             ->whereNull('injury_id')
             ->whereNull('session_id')
+            ->where('is_active', true)
             ->with('template')
             ->orderByDesc('filled_at')
             ->get();
@@ -30,6 +31,7 @@ class FormEntryRepository implements IFormEntryRepository
         return FormEntry::query()
             ->where('injury_id', $injuryId)
             ->whereNull('session_id')
+            ->where('is_active', true)
             ->with('template')
             ->orderByDesc('assigned_at')
             ->get();
@@ -39,9 +41,19 @@ class FormEntryRepository implements IFormEntryRepository
     {
         return FormEntry::query()
             ->where('session_id', $sessionId)
+            ->where('is_active', true)
             ->with('template')
             ->orderByDesc('assigned_at')
             ->get();
+    }
+
+    public function findOwnedAssignment(int $entryId, int $therapistId): ?FormEntry
+    {
+        return FormEntry::query()
+            ->with(['answers.templateField', 'template.fields', 'therapist'])
+            ->whereKey($entryId)
+            ->where('therapist_id', $therapistId)
+            ->first();
     }
 
     public function findWithAnswers(int $entryId): ?FormEntry

@@ -20,7 +20,11 @@
   href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}">
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/assigned-templates.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/assigned-templates.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/Physio/Patient/template-fillout.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/template-fillout.css')) }}">
 @endpush
+
+@include('filament.physio.patients.partials.fill-template-modal-store')
 
 <div class="case-detail-page p-4! md:px-8! md:py-4!"
      x-data="{
@@ -32,8 +36,9 @@
          updateExerciseSubmitting: false,
          removeExerciseSubmitting: false,
          assignTemplateModalOpen: false,
-         fillTemplateModalOpen: false,
          assignTemplateSubmitting: false,
+         removeAssignedTemplateModalOpen: false,
+         removeAssignedTemplateSubmitting: false,
          runWire(flag, callback) {
              return window.tlRunWire(this, flag, callback);
          },
@@ -41,7 +46,11 @@
      x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false"
      x-on:close-session-payment-modal.window="paymentModalOpen = false"
      x-on:close-assign-template-modal.window="assignTemplateModalOpen = false"
-     x-effect="document.body.style.overflow = (createExerciseModalOpen || paymentModalOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || fillTemplateModalOpen) ? 'hidden' : ''">
+     x-on:open-remove-assigned-template-modal.window="removeAssignedTemplateModalOpen = true"
+     x-on:close-remove-assigned-template-modal.window="removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false"
+     x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
+     x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
+     x-effect="document.body.style.overflow = (createExerciseModalOpen || paymentModalOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''">
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -657,6 +666,10 @@
       </div>
     </div>
   </template>
+
+  @if ($fillingEntryId)
+    @include('filament.physio.patients.partials.fill-template-modal', ['case' => $case])
+  @endif
 
 </div>
 </x-filament::page>

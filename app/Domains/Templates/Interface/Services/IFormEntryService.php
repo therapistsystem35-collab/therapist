@@ -29,6 +29,8 @@ interface IFormEntryService
      */
     public function listForSession(int $sessionId): Collection;
 
+    public function findOwnedAssignment(int $entryId, int $therapistId): ?FormEntry;
+
     public function findWithAnswers(int $entryId): ?FormEntry;
 
     public function createEntry(CreateFormEntryData $data): FormEntry;
@@ -43,6 +45,8 @@ interface IFormEntryService
      * @return Collection<int, FormEntry>
      */
     public function listCaseUsagesForTemplate(int $templateId, int $therapistId): Collection;
+
+    public function setAssignmentActive(int $entryId, int $therapistId, bool $active): FormEntry;
 
     public function setCaseUsageActive(int $entryId, int $templateId, int $therapistId, bool $active): FormEntry;
 }

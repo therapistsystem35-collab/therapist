@@ -31,6 +31,7 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
+use UnitEnum;
 
 class Exercises extends Page
 {
@@ -44,6 +45,8 @@ class Exercises extends Page
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-play-circle';
 
     protected static ?string $navigationLabel = 'Exercises';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Libraries';
 
     protected static ?int $navigationSort = 4;
 

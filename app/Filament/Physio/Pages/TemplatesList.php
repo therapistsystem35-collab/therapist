@@ -18,6 +18,7 @@ use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Locked;
+use UnitEnum;
 
 class TemplatesList extends Page
 {
@@ -27,6 +28,8 @@ class TemplatesList extends Page
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $navigationLabel = 'Templates';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Libraries';
 
     protected static ?int $navigationSort = 5;
 

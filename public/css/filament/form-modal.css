@@ -244,6 +244,12 @@
 
 select.tm-input {
     cursor: pointer;
+    padding-right: 2rem;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem;
 }
 
 textarea.tm-input,
@@ -271,15 +277,20 @@ textarea.tm-input,
     margin: 1.1rem 1.5rem 0;
 }
 
-.tm-footer {
+.tm-footer,
+.tm-form-footer {
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 0.75rem;
     padding: 1.25rem 1.5rem;
-    margin-top: 1.25rem;
+    margin-top: 0;
     border-top: 1px solid #f1f5f9;
     background: #f8fafc;
+}
+
+form:has(.tm-form-footer) .tm-section {
+    padding-bottom: 1.25rem;
 }
 
 .tm-btn {
@@ -303,6 +314,17 @@ textarea.tm-input,
 
 .tm-btn--cancel:hover {
     background: #f9fafb;
+}
+
+.tm-btn--ghost {
+    background: transparent;
+    color: #374151;
+    border: 1px solid #d1d5db;
+}
+
+.tm-btn--ghost:hover:not(:disabled) {
+    background: #f9fafb;
+    border-color: #cbd5e1;
 }
 
 .tm-btn--primary {
