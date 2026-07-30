@@ -191,6 +191,8 @@ trait ManagesAssignedTemplates
 
             if ($field->type === TemplateFieldType::Multiselect->value) {
                 $this->fillAnswers[$fieldId] = app(FormEntryService::class)->decodeMultiselectValue((string) $rawValue);
+            } elseif ($field->type === TemplateFieldType::Grid->value) {
+                $this->fillAnswers[$fieldId] = app(FormEntryService::class)->decodeGridValue((string) $rawValue);
             } else {
                 $this->fillAnswers[$fieldId] = (string) $rawValue;
             }
@@ -299,8 +301,16 @@ trait ManagesAssignedTemplates
             return;
         }
 
-        $fieldId = (int) $key;
-        $this->persistFillAnswer($fieldId, $this->serializeFillAnswerValue($fieldId, $value));
+        // $key is the dot-path below "fillAnswers" — just the field id for
+        // scalar/multiselect fields ("5"), but "5.neck.left" for a grid cell.
+        // Livewire has already applied the leaf update to $this->fillAnswers
+        // by this point, so re-read the field's current (possibly nested)
+        // value from there rather than trusting $value, which for a grid
+        // cell is only the single cell that changed, not the whole grid.
+        $fieldId = (int) explode('.', $key)[0];
+        $currentValue = $this->fillAnswers[$fieldId] ?? $value;
+
+        $this->persistFillAnswer($fieldId, $this->serializeFillAnswerValue($fieldId, $currentValue));
     }
 
     public function setFillAnswer(int $fieldId, string $value): void
@@ -337,6 +347,14 @@ trait ManagesAssignedTemplates
             ));
 
             return json_encode($selected, JSON_THROW_ON_ERROR);
+        }
+
+        if ($field !== null && $field->type === TemplateFieldType::Grid->value) {
+            if (! is_array($value)) {
+                return (string) ($value ?? '');
+            }
+
+            return json_encode($value, JSON_THROW_ON_ERROR);
         }
 
         return (string) ($value ?? '');
@@ -395,6 +413,14 @@ trait ManagesAssignedTemplates
         return app(FormEntryService::class)->normalizeScaleConfig($field);
     }
 
+    /**
+     * @return array{rows: list<array{key: string, label: string}>, columns: list<array{key: string, label: string}>, input: array{type: string, min: int, max: int, suffix: string|null}}
+     */
+    public function gridConfigForField(TemplateField $field): array
+    {
+        return app(FormEntryService::class)->normalizeGridConfig($field);
+    }
+
     public function entryPreviewText(FormEntry $entry): string
     {
         if ($entry->filled_at === null) {
@@ -442,6 +468,10 @@ trait ManagesAssignedTemplates
 
         if ($field->type === TemplateFieldType::Multiselect->value) {
             return app(FormEntryService::class)->decodeMultiselectValue($rawValue);
+        }
+
+        if ($field->type === TemplateFieldType::Grid->value) {
+            return app(FormEntryService::class)->decodeGridValue($rawValue);
         }
 
         return $rawValue;

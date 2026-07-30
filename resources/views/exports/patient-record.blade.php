@@ -457,7 +457,7 @@
                         default => 'badge-gray',
                     };
                     $statusLabel = ucfirst(str_replace('_', ' ', (string) $case->status));
-                    $physical = $case->physicalAssessments;
+                    $physical = \App\Domains\Templates\Support\PhysicalExamSystemTemplates::summarize($case->formEntries);
                     $lifestyle = $case->lifestyles;
                     $psychological = $case->psychologicalRecords;
                 @endphp
@@ -559,42 +559,44 @@
                         <div class="case-card__empty">No sessions recorded.</div>
                     @endif
 
-                    @if ($physical->count() > 0)
+                    @if ($physical['has_any_data'])
                         <div class="sub-title">Physical examination</div>
-                        @foreach ($physical as $row)
-                            <table style="margin-bottom:8px;">
-                                <tbody>
-                                    <tr>
-                                        <td style="width:28%;font-size:11px;color:#9ca3af;">Pain (0–10)</td>
-                                        <td>{{ $row->pain_level !== null ? $row->pain_level : '—' }}</td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size:11px;color:#9ca3af;">Inspection</td>
-                                        <td>{{ $row->inspection ?: '—' }}</td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size:11px;color:#9ca3af;">Palpation</td>
-                                        <td>{{ $row->palpation ?: '—' }}</td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size:11px;color:#9ca3af;">Medications (problem)</td>
-                                        <td>{{ $row->medications_for_problem ?: '—' }}</td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size:11px;color:#9ca3af;">Functional limits</td>
-                                        <td>{{ $row->functional_limitations ?: '—' }}</td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size:11px;color:#9ca3af;">Sensory / motor / reflexes</td>
-                                        <td>{{ $row->sensory_motor_reflexes ?: '—' }}</td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size:11px;color:#9ca3af;">Ergo &amp; gait</td>
-                                        <td>{{ $row->ergo_gait ?: '—' }}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        @endforeach
+                        <table style="margin-bottom:8px;">
+                            <tbody>
+                                <tr>
+                                    <td style="width:28%;font-size:11px;color:#9ca3af;">Pain (0–10)</td>
+                                    <td>{{ $physical['pain_level'] ?? '—' }}</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-size:11px;color:#9ca3af;">Inspection</td>
+                                    <td>{{ $physical['inspection'] ?? '—' }}</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-size:11px;color:#9ca3af;">Palpation</td>
+                                    <td>{{ $physical['palpation'] ?? '—' }}</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-size:11px;color:#9ca3af;">ROM / strength</td>
+                                    <td>{{ $physical['rom_strength_recorded'] ? 'ROM & strength recorded' : '—' }}</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-size:11px;color:#9ca3af;">Medications (problem)</td>
+                                    <td>{{ $physical['medications_for_problem'] ?? '—' }}</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-size:11px;color:#9ca3af;">Functional limits</td>
+                                    <td>{{ $physical['functional_limitations'] ?? '—' }}</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-size:11px;color:#9ca3af;">Sensory / motor / reflexes</td>
+                                    <td>{{ $physical['sensory_motor_reflexes'] ?? '—' }}</td>
+                                </tr>
+                                <tr>
+                                    <td style="font-size:11px;color:#9ca3af;">Ergo &amp; gait</td>
+                                    <td>{{ $physical['ergo_gait'] ?? '—' }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     @endif
 
                     @if ($lifestyle->count() > 0)
@@ -713,7 +715,7 @@
                                             <td style="width:35%;font-size:11px;color:#9ca3af;padding:4px 8px 4px 0;vertical-align:top;">
                                                 {{ $answer->templateField?->label ?? 'Field' }}
                                             </td>
-                                            <td style="font-size:12px;padding:4px 0;">{{ $answer->value ?: '—' }}</td>
+                                            <td style="font-size:12px;padding:4px 0;">{{ $answer->templateField !== null ? app(\App\Domains\Templates\Services\FormEntryService::class)->displayValue($answer->templateField, (string) $answer->value) : ($answer->value ?: '—') }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>

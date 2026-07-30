@@ -1,4 +1,6 @@
 @php
+    use App\Domains\Templates\Enums\TemplateFieldType;
+
     $fillingEntry = $this->fillingEntry;
     $isCaseClosed = ($case->status ?? null) === 'closed';
     $saveStatusKey = $this->fillSaveStatusKey();
@@ -50,6 +52,7 @@
                     @foreach ($this->displayFieldsForEntry($fillingEntry) as $index => $field)
                         @php
                             $fieldId = (int) $field->id;
+                            $fieldType = TemplateFieldType::tryFrom((string) $field->type);
                             $fieldValue = $isPreviewMode
                                 ? $this->fieldAnswerValue($fillingEntry, $field)
                                 : ($fillAnswers[$fieldId] ?? '');
@@ -62,8 +65,9 @@
                             'fieldId' => $fieldId,
                             'fieldKey' => ($isPreviewMode ? 'preview-' : 'fill-').$fieldId,
                             'wireKey' => ($isPreviewMode ? 'preview-field-' : 'fill-field-').$fieldId,
-                            'options' => $this->selectOptionsForField($field),
-                            'scaleConfig' => $this->scaleConfigForField($field),
+                            'options' => $fieldType?->bearsOptions() ? $this->selectOptionsForField($field) : [],
+                            'scaleConfig' => $fieldType?->bearsScaleConfig() ? $this->scaleConfigForField($field) : ['min' => 0, 'max' => 10, 'step' => 1],
+                            'gridConfig' => $fieldType?->bearsGridConfig() ? $this->gridConfigForField($field) : null,
                             'hasError' => isset($fillFieldErrors[$fieldId]),
                             'errorMessage' => $fillFieldErrors[$fieldId] ?? null,
                             'disabled' => $isCaseClosed || $isPreviewMode,

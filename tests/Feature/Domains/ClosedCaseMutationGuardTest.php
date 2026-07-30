@@ -3,11 +3,9 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Models\Exercise;
-use App\Domains\Injuries\DTO\UpdatePhysicalAssessmentData;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
-use App\Domains\Injuries\Interface\Services\IPhysicalAssessmentService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
@@ -17,6 +15,13 @@ use App\Domains\Sessions\Interface\Services\ISessionExerciseService;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Templates\Actions\SaveFormEntryAnswerAction;
+use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
+use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
+use App\Domains\Templates\Models\FormEntry;
+use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Models\TemplateField;
+use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 
 describe('Closed case domain mutation guard', function (): void {
     it('blocks session update on a closed case', function (): void {
@@ -144,30 +149,46 @@ describe('Closed case domain mutation guard', function (): void {
             ->toThrow(InvalidCaseStateException::class, 'Cannot modify documents on a closed case.');
     });
 
-    it('blocks physical assessment save on a closed case', function (): void {
+    it('blocks a physical exam system template answer save on a closed case', function (): void {
         $therapist = makeTherapistProfile();
         $patient = makePatient((int) $therapist->user_id);
         $case = Injury::factory()->forPatient($patient)->closed()->create([
             'injury_date' => now()->subMonth(),
         ]);
 
+        $template = Template::query()->create([
+            'user_id' => null,
+            'name' => PhysicalExamSystemTemplates::INSPECTION_PALPATION_NAME,
+            'desc' => null,
+            'type' => 'system',
+            'level' => 'case',
+            'is_default' => true,
+            'is_active' => true,
+        ]);
+        $field = TemplateField::query()->create([
+            'template_id' => $template->id,
+            'label' => 'Inspection',
+            'field_key' => 'inspection',
+            'type' => 'textarea',
+            'required' => false,
+            'order_indx' => 1,
+        ]);
+        $entry = FormEntry::query()->create([
+            'template_id' => $template->id,
+            'injury_id' => $case->id,
+            'patient_user_id' => $patient->user_id,
+            'therapist_id' => $therapist->user_id,
+            'assigned_at' => now(),
+            'filled_at' => null,
+        ]);
+
         $this->actingAs($therapist->user);
 
-        expect(fn () => app(IPhysicalAssessmentService::class)->save(
-            new UpdatePhysicalAssessmentData(
-                injuryId: (int) $case->id,
-                inspection: 'Swelling noted',
-                palpation: null,
-                romData: null,
-                strengthData: null,
-                painLevel: null,
-                medicationsForProblem: null,
-                functionalLimitations: null,
-                sensoryMotorReflexes: null,
-                ergoGait: null,
-            ),
+        expect(fn () => app(SaveFormEntryAnswerAction::class)->execute(new SaveFormEntryAnswerData(
+            formEntryId: (int) $entry->id,
+            templateFieldId: (int) $field->id,
+            value: 'Swelling noted',
             therapistUserId: (int) $therapist->user_id,
-            patientUserId: (int) $patient->user_id,
-        ))->toThrow(InvalidCaseStateException::class, 'Cannot modify physical examination on a closed case.');
+        )))->toThrow(FormEntryAnswerCannotBeSavedException::class, 'Cannot modify physical examination on a closed case.');
     });
 });

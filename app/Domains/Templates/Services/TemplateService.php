@@ -279,7 +279,7 @@ class TemplateService implements ITemplateService
         foreach ($fields as $index => $field) {
             $type = TemplateFieldType::tryFrom((string) ($field['type'] ?? ''));
 
-            if ($type === null) {
+            if ($type === null || $type === TemplateFieldType::Grid) {
                 throw ValidationException::withMessages([
                     "newTemplate_fields.{$index}.type" => 'The selected field type is invalid.',
                 ]);

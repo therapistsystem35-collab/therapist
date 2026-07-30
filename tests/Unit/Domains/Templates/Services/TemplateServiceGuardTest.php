@@ -14,6 +14,7 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 function makeAnsweredCustomTemplate(int $therapistUserId, int $patientUserId): Template
 {
@@ -335,4 +336,19 @@ it('detects answered data at repository level for templates and fields', functio
     ]);
 
     expect($repository->templateHasAnsweredData($bare))->toBeFalse();
+});
+
+it('rejects grid as a field type through domain normalization since it is seed-defined only', function () {
+    $fields = [[
+        'label' => 'Should not be creatable',
+        'type' => 'grid',
+        'required' => false,
+        'options' => [],
+        'scale_min' => 0,
+        'scale_max' => 10,
+        'scale_step' => 1,
+    ]];
+
+    expect(fn () => app(ITemplateService::class)->normalizeCustomTemplateFields($fields))
+        ->toThrow(ValidationException::class);
 });

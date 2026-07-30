@@ -31,7 +31,8 @@ class ExportCaseReportAction
 
         $case->load([
             'workoutSessions',
-            'physicalAssessments',
+            'formEntries.template',
+            'formEntries.answers.templateField',
             'lifestyles',
             'psychologicalRecords',
         ]);

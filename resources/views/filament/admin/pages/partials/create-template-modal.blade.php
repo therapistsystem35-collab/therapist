@@ -201,7 +201,7 @@
                                     class="tm-input"
                                     wire:model.live="createData.fields.{{ $index }}.type"
                                 >
-                                    @foreach (TemplateFieldType::cases() as $fieldType)
+                                    @foreach (TemplateFieldType::creatable() as $fieldType)
                                         <option value="{{ $fieldType->value }}">{{ $fieldType->label() }}</option>
                                     @endforeach
                                 </select>

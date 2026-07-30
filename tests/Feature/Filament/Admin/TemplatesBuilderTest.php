@@ -192,6 +192,34 @@ it('rejects missing field labels through domain normalization', function (): voi
     expect(Template::query()->where('name', 'Missing label template')->exists())->toBeFalse();
 });
 
+it('rejects a grid field type through domain normalization since it is seed-defined only', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(Templates::class)
+        ->set('createData.owner_type', 'admin')
+        ->set('createData.name', 'Grid rejection template')
+        ->set('createData.desc', 'Should fail normalization.')
+        ->set('createData.type', 'system')
+        ->set('createData.level', 'case')
+        ->set('createData.fields', [
+            adminFieldRow(['label' => 'Should not be creatable', 'type' => 'grid']),
+        ])
+        ->call('createTemplate')
+        ->assertHasErrors(['newTemplate_fields.0.type']);
+
+    expect(Template::query()->where('name', 'Grid rejection template')->exists())->toBeFalse();
+});
+
+it('never renders grid as a selectable field type option in the admin create modal', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(Templates::class)
+        ->call('addField')
+        ->assertDontSeeHtml('value="grid"');
+});
+
 it('round trips fields from an admin-created system template through case assignment and fill', function (): void {
     $admin = User::factory()->admin()->create();
     $therapist = makeTherapistProfile();

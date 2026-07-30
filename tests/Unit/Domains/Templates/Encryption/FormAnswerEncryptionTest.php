@@ -128,3 +128,44 @@ it('stores multiselect json encrypted and decrypts back to the same payload', fu
     expect($answer->fresh()->value)->toBe($plaintext);
     assertRawColumnEncrypted('form_answers', (int) $answer->id, 'value', $plaintext);
 });
+
+it('stores grid json encrypted and decrypts back to the same payload', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $template = Template::query()->create([
+        'user_id' => $therapist->user_id,
+        'name' => 'Grid encryption',
+        'desc' => null,
+        'type' => 'custom',
+        'level' => 'patient',
+        'is_default' => false,
+    ]);
+    $field = TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'Range of Motion',
+        'field_key' => 'rom',
+        'type' => 'grid',
+        'required' => false,
+        'option_json' => [
+            'rows' => [['key' => 'neck', 'label' => 'Neck']],
+            'columns' => [['key' => 'left', 'label' => 'Left'], ['key' => 'right', 'label' => 'Right']],
+            'input' => ['type' => 'number', 'min' => 0, 'max' => 360, 'suffix' => '°'],
+        ],
+        'order_indx' => 1,
+    ]);
+
+    $plaintext = '{"neck":{"left":"90","right":"85"}}';
+    $entry = app(CreateFormEntryAction::class)->execute(new CreateFormEntryData(
+        templateId: (int) $template->id,
+        therapistId: (int) $therapist->user_id,
+        patientUserId: (int) $patient->user_id,
+        injuryId: null,
+        sessionId: null,
+        answers: [(int) $field->id => $plaintext],
+    ));
+
+    $answer = FormAnswer::query()->where('form_entry_id', $entry->id)->firstOrFail();
+
+    expect($answer->fresh()->value)->toBe($plaintext);
+    assertRawColumnEncrypted('form_answers', (int) $answer->id, 'value', $plaintext);
+});

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Templates\Services;
 
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
@@ -21,6 +22,7 @@ use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
+use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Database\Eloquent\Collection;
 use LogicException;
@@ -170,6 +172,16 @@ class FormEntryService implements IFormEntryService
             if ($injury === null || (int) $injury->therapist_id !== $data->therapistUserId) {
                 throw FormEntryAnswerCannotBeSavedException::notOwned();
             }
+
+            $templateName = $entry->template?->name;
+
+            if (
+                $templateName !== null
+                && in_array($templateName, PhysicalExamSystemTemplates::names(), true)
+                && CaseMutationGuard::isClosed($injury)
+            ) {
+                throw FormEntryAnswerCannotBeSavedException::closedCase();
+            }
         }
 
         if ($entry->session_id !== null) {
@@ -242,6 +254,12 @@ class FormEntryService implements IFormEntryService
     {
         if ($fieldType === TemplateFieldType::Multiselect) {
             $this->validateMultiselectValue($field, $value);
+
+            return;
+        }
+
+        if ($fieldType === TemplateFieldType::Grid) {
+            $this->validateGridValue($field, $value);
 
             return;
         }
@@ -331,6 +349,73 @@ class FormEntryService implements IFormEntryService
         }
     }
 
+    private function validateGridValue(TemplateField $field, string $value): void
+    {
+        if ($value === '' || $value === '{}') {
+            if ($field->required) {
+                throw FormEntryAnswerCannotBeSavedException::invalidValue(
+                    sprintf('"%s" is required.', $field->label),
+                );
+            }
+
+            return;
+        }
+
+        $decoded = json_decode($value, true);
+
+        if (! is_array($decoded)) {
+            throw FormEntryAnswerCannotBeSavedException::invalidValue(
+                sprintf('"%s" must be a valid grid of values.', $field->label),
+            );
+        }
+
+        $config = $this->normalizeGridConfig($field);
+        $rowKeys = array_column($config['rows'], 'key');
+        $columnKeys = array_column($config['columns'], 'key');
+        $min = $config['input']['min'];
+        $max = $config['input']['max'];
+
+        foreach ($decoded as $rowKey => $cells) {
+            if (! in_array($rowKey, $rowKeys, true)) {
+                throw FormEntryAnswerCannotBeSavedException::invalidValue(
+                    sprintf('"%s" contains an unknown row.', $field->label),
+                );
+            }
+
+            if (! is_array($cells)) {
+                throw FormEntryAnswerCannotBeSavedException::invalidValue(
+                    sprintf('"%s" contains an unknown column.', $field->label),
+                );
+            }
+
+            foreach ($cells as $columnKey => $cellValue) {
+                if (! in_array($columnKey, $columnKeys, true)) {
+                    throw FormEntryAnswerCannotBeSavedException::invalidValue(
+                        sprintf('"%s" contains an unknown column.', $field->label),
+                    );
+                }
+
+                if ($cellValue === null || $cellValue === '') {
+                    continue;
+                }
+
+                if (! is_numeric($cellValue)) {
+                    throw FormEntryAnswerCannotBeSavedException::invalidValue(
+                        sprintf('"%s" must be numeric.', $field->label),
+                    );
+                }
+
+                $numericValue = (float) $cellValue;
+
+                if ($numericValue < $min || $numericValue > $max) {
+                    throw FormEntryAnswerCannotBeSavedException::invalidValue(
+                        sprintf('"%s" must be between %d and %d.', $field->label, $min, $max),
+                    );
+                }
+            }
+        }
+    }
+
     private function validateScaleValue(TemplateField $field, string $value): void
     {
         if (! is_numeric($value)) {
@@ -379,6 +464,80 @@ class FormEntryService implements IFormEntryService
             array_map(static fn ($item): string => (string) $item, $decoded),
             static fn (string $item): bool => $item !== '',
         ));
+    }
+
+    /**
+     * @return array<string, array<string, string>>
+     */
+    public function decodeGridValue(string $value): array
+    {
+        if ($value === '' || $value === '{}') {
+            return [];
+        }
+
+        $decoded = json_decode($value, true);
+
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        $result = [];
+
+        foreach ($decoded as $rowKey => $cells) {
+            if (! is_array($cells)) {
+                continue;
+            }
+
+            $result[(string) $rowKey] = array_map(
+                static fn ($cellValue): string => (string) $cellValue,
+                $cells,
+            );
+        }
+
+        return $result;
+    }
+
+    /**
+     * @return array{rows: list<array{key: string, label: string}>, columns: list<array{key: string, label: string}>, input: array{type: string, min: int, max: int, suffix: string|null}}
+     */
+    public function normalizeGridConfig(TemplateField $field): array
+    {
+        $optionJson = $field->option_json;
+
+        if (! is_array($optionJson)) {
+            return [
+                'rows' => [],
+                'columns' => [],
+                'input' => ['type' => 'number', 'min' => 0, 'max' => 100, 'suffix' => null],
+            ];
+        }
+
+        $normalizeEntries = static function (mixed $entries): array {
+            if (! is_array($entries)) {
+                return [];
+            }
+
+            return array_values(array_map(
+                static fn ($entry): array => [
+                    'key' => (string) ($entry['key'] ?? ''),
+                    'label' => (string) ($entry['label'] ?? ''),
+                ],
+                $entries,
+            ));
+        };
+
+        $input = is_array($optionJson['input'] ?? null) ? $optionJson['input'] : [];
+
+        return [
+            'rows' => $normalizeEntries($optionJson['rows'] ?? []),
+            'columns' => $normalizeEntries($optionJson['columns'] ?? []),
+            'input' => [
+                'type' => (string) ($input['type'] ?? 'number'),
+                'min' => (int) ($input['min'] ?? 0),
+                'max' => (int) ($input['max'] ?? 100),
+                'suffix' => isset($input['suffix']) ? (string) $input['suffix'] : null,
+            ],
+        ];
     }
 
     /**
@@ -433,6 +592,64 @@ class FormEntryService implements IFormEntryService
             array_map(static fn ($option): string => (string) $option, $optionJson),
             static fn (string $option): bool => $option !== '',
         ));
+    }
+
+    /**
+     * Human-readable rendering of a stored answer value, for read-only
+     * surfaces (PDF exports, previews) that must not display raw JSON.
+     */
+    public function displayValue(TemplateField $field, string $rawValue): string
+    {
+        $fieldType = TemplateFieldType::tryFrom($field->type);
+
+        return match ($fieldType) {
+            TemplateFieldType::Boolean => match ($rawValue) {
+                '1' => 'Yes',
+                '0' => 'No',
+                default => '—',
+            },
+            TemplateFieldType::Multiselect => $rawValue !== ''
+                ? implode(', ', $this->decodeMultiselectValue($rawValue))
+                : '—',
+            TemplateFieldType::Grid => $this->displayGridValue($field, $rawValue),
+            default => $rawValue !== '' ? $rawValue : '—',
+        };
+    }
+
+    private function displayGridValue(TemplateField $field, string $rawValue): string
+    {
+        $decoded = $this->decodeGridValue($rawValue);
+
+        if ($decoded === []) {
+            return '—';
+        }
+
+        $config = $this->normalizeGridConfig($field);
+        $rowLabels = array_column($config['rows'], 'label', 'key');
+        $columnLabels = array_column($config['columns'], 'label', 'key');
+        $suffix = $config['input']['suffix'] ?? '';
+
+        $rowSummaries = [];
+
+        foreach ($decoded as $rowKey => $cells) {
+            $cellSummaries = [];
+
+            foreach ($cells as $columnKey => $cellValue) {
+                if ($cellValue === '') {
+                    continue;
+                }
+
+                $columnLabel = $columnLabels[$columnKey] ?? (string) $columnKey;
+                $cellSummaries[] = sprintf('%s %s%s', $columnLabel, $cellValue, $suffix);
+            }
+
+            if ($cellSummaries !== []) {
+                $rowLabel = $rowLabels[$rowKey] ?? (string) $rowKey;
+                $rowSummaries[] = sprintf('%s: %s', $rowLabel, implode(' / ', $cellSummaries));
+            }
+        }
+
+        return $rowSummaries !== [] ? implode('; ', $rowSummaries) : '—';
     }
 
     private function persistAssignmentActiveState(FormEntry $entry, int $therapistId, bool $active): FormEntry

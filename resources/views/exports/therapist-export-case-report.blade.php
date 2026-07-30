@@ -27,7 +27,7 @@
     };
     $statusLabel = ucfirst(str_replace('_', ' ', (string) $case->status));
 
-    $physical = $case->physicalAssessments;
+    $physical = \App\Domains\Templates\Support\PhysicalExamSystemTemplates::summarize($case->formEntries);
     $lifestyle = $case->lifestyles;
     $psychological = $case->psychologicalRecords;
     $sessions = $case->workoutSessions;
@@ -235,7 +235,7 @@
     </div>
 
     {{-- Physical assessment --}}
-    @if ($physical->count() > 0)
+    @if ($physical['has_any_data'])
         <div class="section">
             <div class="section-title">Physical assessment</div>
             <table>
@@ -249,15 +249,13 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($physical as $row)
-                        <tr>
-                            <td>{{ $row->pain_level !== null ? $row->pain_level : '—' }}</td>
-                            <td>{{ $row->inspection ?: '—' }}</td>
-                            <td>{{ $row->palpation ?: '—' }}</td>
-                            <td>{{ $row->medications_for_problem ?: '—' }}</td>
-                            <td>{{ $row->functional_limitations ?: '—' }}</td>
-                        </tr>
-                    @endforeach
+                    <tr>
+                        <td>{{ $physical['pain_level'] ?? '—' }}</td>
+                        <td>{{ $physical['inspection'] ?? '—' }}</td>
+                        <td>{{ $physical['palpation'] ?? '—' }}</td>
+                        <td>{{ $physical['medications_for_problem'] ?? '—' }}</td>
+                        <td>{{ $physical['functional_limitations'] ?? '—' }}</td>
+                    </tr>
                 </tbody>
             </table>
         </div>

@@ -23,6 +23,11 @@ final class FormEntryAnswerCannotBeSavedException extends LogicException
         return new self('This field is no longer editable.');
     }
 
+    public static function closedCase(): self
+    {
+        return new self('Cannot modify physical examination on a closed case.');
+    }
+
     public static function fieldNotOnTemplate(): self
     {
         return new self('This field does not belong to the assigned template.');

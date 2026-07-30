@@ -28,6 +28,7 @@ class DatabaseSeeder extends Seeder
         $this->call(\App\Domains\Finance\Database\Seeders\TransactionCategorySeeder::class);
         $this->call(SubscriptionPlanSeeder::class);
         $this->call(AddonCatalogSeeder::class);
+        $this->call(PhysicalExamTemplateSeeder::class);
 
         $this->call(AdminAccountSeeder::class);
 
