@@ -7,21 +7,13 @@ namespace App\Filament\Physio\Patients\Concerns;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
 use App\Domains\PatientPortal\DTO\SendPatientActivationData;
-use App\Domains\Patients\Actions\Medication\CreateMedicationAction;
-use App\Domains\Patients\Actions\Medication\DeleteMedicationAction;
-use App\Domains\Patients\Actions\Medication\UpdateMedicationAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
-use App\Domains\Patients\DTO\Medication\CreateMedicationData;
-use App\Domains\Patients\DTO\Medication\UpdateMedicationData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
-use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
-use App\Domains\Patients\Interface\Services\IMedicationService;
 use App\Domains\Patients\Interface\Services\IPatientIdentityService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\GuardianPatient;
-use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
 use App\Domains\Patients\Services\PatientIdentityService;
@@ -33,10 +25,7 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Filament\Notifications\Notification;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Livewire\Attributes\Locked;
 
 trait ManagesPatientSubjectiveSections
 {
@@ -141,34 +130,6 @@ trait ManagesPatientSubjectiveSections
     public bool $editingReferral = false;
 
     public bool $editingNote = false;
-
-    public bool $showAddMedication = false;
-
-    public string $medForm_name = '';
-
-    public ?string $medForm_dosage = null;
-
-    public ?string $medForm_frequency = null;
-
-    public ?string $medForm_start_date = null;
-
-    public ?string $medForm_end_date = null;
-
-    #[Locked]
-    public ?int $editingMedicationId = null;
-
-    public string $medEditForm_name = '';
-
-    public ?string $medEditForm_dosage = null;
-
-    public ?string $medEditForm_frequency = null;
-
-    public ?string $medEditForm_start_date = null;
-
-    public ?string $medEditForm_end_date = null;
-
-    #[Locked]
-    public ?int $deletingMedicationId = null;
 
     private function fillProfileFormFromPatient(Patient $patient): void
     {
@@ -292,11 +253,7 @@ trait ManagesPatientSubjectiveSections
 
         $patient = app(IPatientService::class)->findForTherapist($patientId, $this->therapistUserId());
         if ($patient !== null) {
-            $patient->loadMissing([
-                'medicationHistory' => static function ($query): void {
-                    $query->orderByDesc('start_date')->orderByDesc('id');
-                },
-            ]);
+            $patient->loadMissing('user');
         }
 
         return $patient;
@@ -444,17 +401,6 @@ trait ManagesPatientSubjectiveSections
         return 'Filled fields are locked. Blank fields below can still be edited.';
     }
 
-    public function getMedicationsProperty(): Collection
-    {
-        $patient = $this->patient;
-
-        if ($patient === null) {
-            return new Collection;
-        }
-
-        return app(IMedicationService::class)->listForPatient((int) $patient->user_id);
-    }
-
     public function openPatientInfoSection(): void
     {
         $this->editingPatientInfo = true;
@@ -530,7 +476,7 @@ trait ManagesPatientSubjectiveSections
 
     public function confirmGuardianHandoffSave(): void
     {
-        $this->executePortalIdentitySave(skipHandoffConfirm: true);
+        $this->executeOverviewSave(skipHandoffConfirm: true);
         $this->showGuardianHandoffConfirmModal = false;
     }
 
@@ -547,6 +493,96 @@ trait ManagesPatientSubjectiveSections
     public function savePortalIdentity(): void
     {
         $this->executePortalIdentitySave(skipHandoffConfirm: false);
+    }
+
+    /**
+     * Persist portal identity + emergency contact as one overview save.
+     */
+    public function saveOverviewDetails(): void
+    {
+        $this->executeOverviewSave(skipHandoffConfirm: false);
+    }
+
+    private function executeOverviewSave(bool $skipHandoffConfirm): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+        $this->normalizeOptionalInternationalPhone('phone');
+        $this->normalizeOptionalInternationalPhone('family_tel');
+        $this->normalizeNationalityPresetForForm();
+
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::patientContactRules(),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
+
+        $user = $patient->user;
+        $identityData = null;
+
+        if ($user !== null && $this->hasEditablePortalIdentityFields) {
+            $this->assertNoLockedPortalIdentitySubmission($user);
+            $identityData = $this->buildPortalIdentitySaveData($user);
+
+            if (! $this->portalIdentityDataIsEmpty($identityData)) {
+                $this->validate(
+                    $this->portalIdentityValidationRules($user, ! $this->patientHasLinkedGuardian()),
+                    UpdatePhysioPatientProfileRequest::messages(),
+                );
+
+                $submittedPhone = trim((string) ($this->profileForm_phone ?? ''));
+
+                if (
+                    ! $skipHandoffConfirm
+                    && app(IPatientIdentityService::class)->requiresGuardianHandoffConfirmation($user, $submittedPhone)
+                ) {
+                    $this->showGuardianHandoffConfirmModal = true;
+
+                    return;
+                }
+            } else {
+                $identityData = null;
+            }
+        }
+
+        $this->persistProfileSection($patient, [
+            'emergency_contact_name' => $this->emptyToNullString($this->profileForm_emergency_contact_name),
+            'emergency_contact_relation' => $this->emptyToNullString($this->profileForm_emergency_contact_relation),
+            'family_tel' => $this->emptyToNullString($this->profileForm_family_tel),
+        ], refreshDisplay: false);
+
+        if ($user !== null && $identityData !== null) {
+            try {
+                $actorRole = auth()->user()?->isAdmin()
+                    ? UserRole::Admin->value
+                    : UserRole::Therapist->value;
+
+                app(UpdateSharedPatientIdentityAction::class)->execute(
+                    (int) $user->id,
+                    $identityData,
+                    (int) auth()->id(),
+                    $actorRole,
+                );
+            } catch (ValidationException $exception) {
+                $this->mapSharedIdentityValidationErrors($exception);
+
+                return;
+            }
+
+            $this->maybeDispatchHandoffActivation($patient, $user->fresh() ?? $user, $identityData);
+        }
+
+        $this->refreshPatientDisplayState();
+
+        $this->notifySuccess('Identity & contact saved successfully.');
+        $this->dispatch('overview-form-saved');
+        $this->dispatch('portal-identity-edit-close');
+        $this->dispatch('contact-details-edit-close');
     }
 
     private function executePortalIdentitySave(bool $skipHandoffConfirm): void
@@ -616,6 +652,7 @@ trait ManagesPatientSubjectiveSections
 
         $this->notifySuccess('Portal identity saved successfully.');
         $this->dispatch('portal-identity-edit-close');
+        $this->dispatch('overview-form-saved');
     }
 
     private function maybeDispatchHandoffActivation(
@@ -716,6 +753,92 @@ trait ManagesPatientSubjectiveSections
 
         $this->notifySuccess('Patient info saved successfully.');
         $this->dispatch('patient-info-edit-close');
+    }
+
+    /**
+     * Persist Social & Background + Activities + Clinical note as one clinical intake save.
+     */
+    public function saveClinicalIntakeDetails(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+        $this->normalizeNbChildrenForForm();
+        $this->normalizeOptionalInternationalPhone('work_phone');
+
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::clinicalIntakeRules(),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
+
+        $this->persistProfileSection($patient, [
+            'profession' => $this->emptyToNullString($this->profileForm_profession),
+            'educational_level' => $this->emptyToNullString($this->profileForm_educational_level),
+            'marital_status' => $this->emptyToNullString($this->profileForm_marital_status),
+            'nb_children' => $this->normalizedNbChildrenFromFlat(),
+            'mother_name' => $this->emptyToNullString($this->profileForm_mother_name),
+            'father_name' => $this->emptyToNullString($this->profileForm_father_name),
+            'first_visit_date' => $this->emptyToNullString($this->profileForm_first_visit_date),
+            'workplace' => $this->emptyToNullString($this->profileForm_workplace),
+            'work_phone' => $this->emptyToNullString($this->profileForm_work_phone),
+            'activities_personal' => $this->emptyToNullString($this->profileForm_activities_personal),
+            'activities_work' => $this->emptyToNullString($this->profileForm_activities_work),
+            'activities_devices' => $this->emptyToNullString($this->profileForm_activities_devices),
+            'clinical_note' => $this->emptyToNullString($this->profileForm_clinical_note),
+        ]);
+
+        $this->editingPatientInfo = false;
+        $this->editingNote = false;
+
+        $this->notifySuccess('Clinical intake saved successfully.');
+        $this->dispatch('clinical-intake-form-saved');
+        $this->dispatch('patient-info-edit-close');
+        $this->dispatch('activities-edit-close');
+    }
+
+    /**
+     * Persist Insurance + Referral as one tab save.
+     */
+    public function saveInsuranceReferralDetails(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $patient);
+
+        $this->syncArrayProfileFormFromPatientInfoProperties($patient);
+        $this->normalizeOptionalInternationalPhone('insurance_phone');
+
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::insuranceReferralRules(),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
+
+        $this->persistProfileSection($patient, [
+            'insurance_provider' => $this->emptyToNullString($this->profileForm_insurance_provider),
+            'insurance_holder_name' => $this->emptyToNullString($this->profileForm_insurance_holder_name),
+            'insurance_phone' => $this->emptyToNullString($this->profileForm_insurance_phone),
+            'reffered_by' => $this->emptyToNullString($this->profileForm_reffered_by),
+            'referred_date' => $this->emptyToNullString($this->profileForm_referred_date),
+            'diagnosis' => $this->emptyToNullString($this->profileForm_diagnosis),
+            'note' => $this->emptyToNullString($this->profileForm_note),
+            'pmh' => $this->emptyToNullString($this->profileForm_pmh),
+            'family_history' => $this->emptyToNullString($this->profileForm_family_history),
+            'general_health_status' => $this->emptyToNullString($this->profileForm_general_health_status),
+        ]);
+
+        $this->editingReferral = false;
+
+        $this->notifySuccess('Insurance & referral saved successfully.');
+        $this->dispatch('insurance-referral-form-saved');
+        $this->dispatch('insurance-edit-close');
     }
 
     public function editReferral(): void
@@ -865,251 +988,19 @@ trait ManagesPatientSubjectiveSections
         $this->notifySuccess('Clinical note saved.');
     }
 
-    public function refreshMedications(): void
-    {
-        // Medications are loaded via the computed medications property on each render.
-    }
-
-    public function showAddMedicationForm(): void
-    {
-        $patient = $this->patient;
-        if ($patient === null) {
-            return;
-        }
-
-        $this->authorize('update', $patient);
-
-        $this->showAddMedication = true;
-        $this->editingMedicationId = null;
-        $this->deletingMedicationId = null;
-        $this->medForm_name = '';
-        $this->medForm_dosage = null;
-        $this->medForm_frequency = null;
-        $this->medForm_start_date = null;
-        $this->medForm_end_date = null;
-        $this->resetErrorBag([
-            'medForm_name',
-            'medForm_dosage',
-            'medForm_frequency',
-            'medForm_start_date',
-            'medForm_end_date',
-        ]);
-    }
-
-    public function cancelAddMedication(): void
-    {
-        $this->showAddMedication = false;
-        $this->resetErrorBag([
-            'medForm_name',
-            'medForm_dosage',
-            'medForm_frequency',
-            'medForm_start_date',
-            'medForm_end_date',
-        ]);
-    }
-
-    public function saveMedication(): void
-    {
-        $patient = $this->patient;
-        if ($patient === null) {
-            abort(404);
-        }
-
-        $this->authorize('update', $patient);
-
-        $this->validate([
-            'medForm_name' => ['required', 'string', 'max:255'],
-            'medForm_dosage' => ['nullable', 'string', 'max:255'],
-            'medForm_frequency' => ['nullable', 'string', 'max:255'],
-            'medForm_start_date' => ['nullable', 'date'],
-            'medForm_end_date' => [
-                'nullable',
-                'date',
-                Rule::when(
-                    filled($this->medForm_start_date),
-                    'after_or_equal:medForm_start_date',
-                ),
-            ],
-        ], [
-            'medForm_end_date.after_or_equal' => 'End date must be on or after the start date.',
-        ]);
-
-        $data = new CreateMedicationData(
-            patientUserId: (int) $patient->user_id,
-            medicationName: trim($this->medForm_name),
-            dosage: $this->emptyToNullString($this->medForm_dosage),
-            frequency: $this->emptyToNullString($this->medForm_frequency),
-            startDate: $this->emptyToNullString($this->medForm_start_date),
-            endDate: $this->emptyToNullString($this->medForm_end_date),
-        );
-
-        try {
-            app(CreateMedicationAction::class)->execute($data);
-        } catch (MedicationEndDateBeforeStartDateException $exception) {
-            $this->addError('medForm_end_date', $exception->getMessage());
-
-            return;
-        }
-
-        $this->showAddMedication = false;
-        $this->refreshMedications();
-        $this->notifySuccess('Medication added.');
-    }
-
-    public function editMedication(int $id): void
-    {
-        $patient = $this->patient;
-        if ($patient === null) {
-            return;
-        }
-
-        $this->authorize('update', $patient);
-
-        $medication = app(IMedicationService::class)->findById($id);
-        if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
-            return;
-        }
-
-        $this->editingMedicationId = $id;
-        $this->showAddMedication = false;
-        $this->deletingMedicationId = null;
-        $this->medEditForm_name = (string) $medication->medicationm_name;
-        $this->medEditForm_dosage = $medication->dosage;
-        $this->medEditForm_frequency = $medication->frequency;
-        $this->medEditForm_start_date = $medication->start_date?->format('Y-m-d');
-        $this->medEditForm_end_date = $medication->end_date?->format('Y-m-d');
-        $this->resetErrorBag([
-            'medEditForm_name',
-            'medEditForm_dosage',
-            'medEditForm_frequency',
-            'medEditForm_start_date',
-            'medEditForm_end_date',
-        ]);
-    }
-
-    public function cancelEditMedication(): void
-    {
-        $this->editingMedicationId = null;
-        $this->resetErrorBag([
-            'medEditForm_name',
-            'medEditForm_dosage',
-            'medEditForm_frequency',
-            'medEditForm_start_date',
-            'medEditForm_end_date',
-        ]);
-    }
-
-    public function updateMedication(): void
-    {
-        $patient = $this->patient;
-        if ($patient === null || $this->editingMedicationId === null) {
-            return;
-        }
-
-        $this->authorize('update', $patient);
-
-        $this->validate([
-            'medEditForm_name' => ['required', 'string', 'max:255'],
-            'medEditForm_dosage' => ['nullable', 'string', 'max:255'],
-            'medEditForm_frequency' => ['nullable', 'string', 'max:255'],
-            'medEditForm_start_date' => ['nullable', 'date'],
-            'medEditForm_end_date' => [
-                'nullable',
-                'date',
-                Rule::when(
-                    filled($this->medEditForm_start_date),
-                    'after_or_equal:medEditForm_start_date',
-                ),
-            ],
-        ], [
-            'medEditForm_end_date.after_or_equal' => 'End date must be on or after the start date.',
-        ]);
-
-        $medication = app(IMedicationService::class)->findById($this->editingMedicationId);
-        if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
-            return;
-        }
-
-        $data = new UpdateMedicationData(
-            medicationName: trim($this->medEditForm_name),
-            dosage: $this->emptyToNullString($this->medEditForm_dosage),
-            frequency: $this->emptyToNullString($this->medEditForm_frequency),
-            startDate: $this->emptyToNullString($this->medEditForm_start_date),
-            endDate: $this->emptyToNullString($this->medEditForm_end_date),
-        );
-
-        try {
-            app(UpdateMedicationAction::class)->execute($medication, $data);
-        } catch (MedicationEndDateBeforeStartDateException $exception) {
-            $this->addError('medEditForm_end_date', $exception->getMessage());
-
-            return;
-        }
-
-        $this->editingMedicationId = null;
-        $this->refreshMedications();
-        $this->notifySuccess('Medication updated.');
-    }
-
-    public function confirmDeleteMedication(int $id): void
-    {
-        $patient = $this->patient;
-        if ($patient === null) {
-            return;
-        }
-
-        $this->authorize('update', $patient);
-
-        $medication = app(IMedicationService::class)->findById($id);
-        if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
-            return;
-        }
-
-        $this->deletingMedicationId = $id;
-        $this->showAddMedication = false;
-        $this->editingMedicationId = null;
-    }
-
-    public function cancelDeleteMedication(): void
-    {
-        $this->deletingMedicationId = null;
-    }
-
-    public function deleteMedication(): void
-    {
-        $patient = $this->patient;
-        if ($patient === null || $this->deletingMedicationId === null) {
-            return;
-        }
-
-        $this->authorize('update', $patient);
-
-        $medication = app(IMedicationService::class)->findById($this->deletingMedicationId);
-        if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {
-            $this->deletingMedicationId = null;
-
-            return;
-        }
-
-        app(DeleteMedicationAction::class)->execute($medication);
-
-        $this->deletingMedicationId = null;
-        $this->refreshMedications();
-        $this->notifySuccess('Medication deleted.');
-    }
-
-    private function medicationBelongsToPatient(MedicationHistory $medication, Patient $patient): bool
-    {
-        return (int) $medication->user_id === (int) $patient->user_id;
-    }
-
-    private function persistProfileSection(Patient $patient, array $attributes): void
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function persistProfileSection(Patient $patient, array $attributes, bool $refreshDisplay = true): void
     {
         $updated = app(UpdatePatientProfileDetailsAction::class)->executeAttributes(
             $patient,
             PatientProfileSectionAttributes::onlyAllowed($attributes),
         );
-        $this->refreshPatientDisplayState($updated);
+
+        if ($refreshDisplay) {
+            $this->refreshPatientDisplayState($updated);
+        }
     }
 
     /**

@@ -42,6 +42,7 @@ use App\Domains\Patients\Requests\UpdateMedicalHistoryRecordRequest;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
+use App\Filament\Physio\Patients\Concerns\ManagesPatientMedications;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
@@ -58,6 +59,7 @@ class PatientMedicalHistory extends Page
     use AuthorizesPhysioPatientAccess;
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
+    use ManagesPatientMedications;
     use WithFileUploads;
 
     public const REHAB_CONDITION_MAX_LENGTH = 255;
@@ -284,6 +286,7 @@ class PatientMedicalHistory extends Page
         $this->surgicalEditingId = null;
         $this->surgicalDeletingId = null;
         $this->clearDocumentUiState();
+        $this->clearMedicationUiState();
         $this->resetAddForm();
 
         if ($section === 'chronic') {
@@ -389,6 +392,7 @@ class PatientMedicalHistory extends Page
         $this->surgicalEditingId = null;
         $this->surgicalDeletingId = null;
         $this->clearDocumentUiState();
+        $this->clearMedicationUiState();
         $this->activeSection = filled($record->chronic_disease) ? 'chronic' : 'allergy';
         $this->editForm_chronic_disease = $record->chronic_disease;
         $this->editForm_allergies = $record->allergies;
@@ -458,6 +462,7 @@ class PatientMedicalHistory extends Page
         $this->surgicalEditingId = null;
         $this->surgicalDeletingId = null;
         $this->clearDocumentUiState();
+        $this->clearMedicationUiState();
 
         $record = $this->findOwnedRecord($id);
         if ($record instanceof MedicalHistory) {
@@ -649,6 +654,7 @@ class PatientMedicalHistory extends Page
         $this->surgicalEditingId = null;
         $this->surgicalDeletingId = null;
         $this->clearDocumentUiState();
+        $this->clearMedicationUiState();
         $this->editForm_condition = $record->condition;
         $this->editForm_treatment_type = $record->treatment_type;
         $this->editForm_duration = $record->duration;
@@ -705,6 +711,7 @@ class PatientMedicalHistory extends Page
         $this->surgicalEditingId = null;
         $this->surgicalDeletingId = null;
         $this->clearDocumentUiState();
+        $this->clearMedicationUiState();
         $this->showAddForm = false;
     }
 
@@ -799,6 +806,7 @@ class PatientMedicalHistory extends Page
         $this->rehabDeletingId = null;
         $this->surgicalDeletingId = null;
         $this->clearDocumentUiState();
+        $this->clearMedicationUiState();
         $this->editForm_surgery_name = $record->surgery_name;
         $this->editForm_surgery_date = $record->surgery_date?->format('Y-m-d');
         $this->editForm_hospital = $record->hospital;
@@ -855,6 +863,7 @@ class PatientMedicalHistory extends Page
         $this->rehabEditingId = null;
         $this->rehabDeletingId = null;
         $this->clearDocumentUiState();
+        $this->clearMedicationUiState();
         $this->showAddForm = false;
     }
 
@@ -1321,6 +1330,13 @@ class PatientMedicalHistory extends Page
         $this->editCategory = null;
     }
 
+    private function clearMedicationUiState(): void
+    {
+        $this->showAddMedication = false;
+        $this->editingMedicationId = null;
+        $this->deletingMedicationId = null;
+    }
+
     private function clearClinicalEditState(): void
     {
         $this->showAddForm = false;
@@ -1330,6 +1346,7 @@ class PatientMedicalHistory extends Page
         $this->rehabDeletingId = null;
         $this->surgicalEditingId = null;
         $this->surgicalDeletingId = null;
+        $this->clearMedicationUiState();
         $this->resetAddForm();
     }
 

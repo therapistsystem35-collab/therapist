@@ -16,6 +16,7 @@ use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\PatientsList;
+use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
@@ -169,7 +170,7 @@ describe('Batch 1 — medication date ordering', function (): void {
         $this->actingAs($therapist);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientSubjectiveInfo::class)
+            ->test(PatientMedicalHistory::class)
             ->set('medForm_name', 'Ibuprofen')
             ->set('medForm_start_date', '2024-06-01')
             ->set('medForm_end_date', '2024-05-01')

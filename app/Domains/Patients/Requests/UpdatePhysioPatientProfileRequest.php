@@ -153,6 +153,40 @@ final class UpdatePhysioPatientProfileRequest
     }
 
     /**
+     * Clinical Intake tab — social/background fields (no portal identity).
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function clinicalSocialRules(): array
+    {
+        return [
+            'profileForm.profession' => ['nullable', 'string', 'max:255'],
+            'profileForm.educational_level' => ['nullable', 'string', Rule::in(self::EDUCATIONAL_LEVELS)],
+            'profileForm.marital_status' => ['nullable', 'string', Rule::in(['single', 'married', 'divorced', 'widowed'])],
+            'profileForm.nb_children' => ['nullable', 'integer', 'min:0', 'max:50'],
+            'profileForm.mother_name' => ['nullable', 'string', 'max:255'],
+            'profileForm.father_name' => ['nullable', 'string', 'max:255'],
+            'profileForm.first_visit_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'profileForm.workplace' => ['nullable', 'string', 'max:255'],
+            'profileForm.work_phone' => PhoneNumberRules::optional(),
+        ];
+    }
+
+    /**
+     * Combined Clinical Intake form (social + activities + note).
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function clinicalIntakeRules(): array
+    {
+        return array_merge(
+            self::clinicalSocialRules(),
+            self::activitiesRules(),
+            self::clinicalNoteRules(),
+        );
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     public static function referralRules(): array
@@ -178,6 +212,19 @@ final class UpdatePhysioPatientProfileRequest
             'profileForm.insurance_holder_name' => ['nullable', 'string', 'max:255'],
             'profileForm.insurance_phone' => PhoneNumberRules::optional(),
         ];
+    }
+
+    /**
+     * Combined Insurance & Referral tab form.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function insuranceReferralRules(): array
+    {
+        return array_merge(
+            self::insuranceRules(),
+            self::referralRules(),
+        );
     }
 
     /**

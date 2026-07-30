@@ -1,73 +1,60 @@
 .mh-page { background: #f9fafb; min-height: 100vh; padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom); }
-.mh-title { font-size: 22px; font-weight: 500; color: #111827; margin-bottom: 20px; }
-.mh-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px; }
-.mh-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0; gap: 12px; flex-wrap: wrap; }
-.mh-section-toggle {
+.mh-title { font-size: 22px; font-weight: 500; color: #111827; margin-bottom: 16px; }
+
+/* Tabs */
+.mh-tabs {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex: 1;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    padding: 4px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+}
+.mh-tab {
+    flex: 1 1 auto;
     min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    text-align: left;
-    color: inherit;
-}
-.mh-section-toggle:hover .mh-section-chevron {
-    background: #eef2f7;
-    color: #111827;
-}
-.mh-section-label { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: #111827; margin: 0; }
-.mh-section-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border: 1.5px solid #111827;
-    border-radius: 50%;
-    font-size: 12px;
-    font-weight: 600;
-    color: #111827;
-    flex-shrink: 0;
-    line-height: 1;
-}
-.mh-section-chevron {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
     color: #6b7280;
-    background: #f3f4f6;
-    flex-shrink: 0;
-    transition: transform 0.25s ease, background 0.15s ease, color 0.15s ease;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
 }
-.mh-section-chevron--open {
-    transform: rotate(180deg);
+.mh-tab:hover {
+    color: #374151;
+    background: #f9fafb;
 }
-.mh-section-chevron__icon {
-    width: 1rem;
-    height: 1rem;
+.mh-tab--active {
+    color: #1e78be;
+    background: #eff8ff;
+    font-weight: 600;
 }
-.mh-collapse {
-    display: grid;
-    grid-template-rows: 0fr;
-    transition: grid-template-rows 0.28s ease;
+.mh-tab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
 }
-.mh-collapse--open {
-    grid-template-rows: 1fr;
-    margin-top: 16px;
+.mh-tab-anim {
+    transition: opacity 0.22s ease, transform 0.22s ease;
 }
-.mh-collapse__inner {
-    overflow: hidden;
-    min-height: 0;
+.mh-tab-anim--from {
+    opacity: 0;
+    transform: translateY(6px);
 }
+.mh-tab-anim--to {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.mh-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px; }
+.mh-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
+.mh-section-label { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: #111827; margin: 0; }
 .mh-btn-primary { font-size: 13px; font-weight: 500; background: var(--physio-primary, #207fbf); color: #ffffff; border: none; border-radius: 8px; padding: 7px 16px; cursor: pointer; transition: background-color 0.15s ease; flex-shrink: 0; }
 .mh-btn-primary:hover { background: #1a6fa8; }
 .mh-btn-primary--sm { font-size: 11px; padding: 4px 10px; }
@@ -95,6 +82,8 @@
 .mh-notes-preview { display: inline-block; max-width: 100%; }
 @media (max-width: 768px) {
   .mh-page { padding: 0.125rem 0 0.5rem; }
+  .mh-tabs { gap: 2px; padding: 3px; }
+  .mh-tab { font-size: 12px; padding: 8px 10px; }
   .mh-table-wrap { overflow-x: auto; }
   .mh-table { min-width: 640px; }
   .mh-table--rehab { min-width: 900px; }

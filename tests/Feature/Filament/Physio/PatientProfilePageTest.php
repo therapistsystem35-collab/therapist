@@ -98,14 +98,14 @@ it('updates patient info from the subjective info page', function (): void {
         ->and($patient->user->first_name)->toBe($originalFirstName);
 });
 
-it('adds a medication from the subjective info page', function (): void {
+it('adds a medication from the medical history page', function (): void {
     $user = physioTherapistWithProfile();
     $patient = makePatient((int) $user->id);
 
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientSubjectiveInfo::class)
+        ->test(\App\Filament\Physio\Patients\Pages\PatientMedicalHistory::class)
         ->call('showAddMedicationForm')
         ->set('medForm_name', 'Ibuprofen')
         ->set('medForm_dosage', '400mg')
@@ -202,8 +202,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientSubjectiveInfo::class)
-            ->assertSee('Edit portal identity')
-            ->assertSee('Save portal identity')
+            ->assertSee('Save changes')
             ->assertSet('hasEditablePortalIdentityFields', true)
             ->assertSeeHtml('wire:model="form_blood_type"');
     });
@@ -224,9 +223,10 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
 
         $component
             ->assertSee('LockedName')
-            ->assertSee('Edit portal identity')
+            ->assertSee('Save changes')
             ->assertSee('Filled fields are locked. Blank fields below can still be edited.')
-            ->assertDontSeeHtml('wire:model="profileForm_first_name"');
+            ->assertDontSeeHtml('wire:model="profileForm_first_name"')
+            ->assertSeeHtml('pp-inp--readonly');
 
         expect(substr_count(
             $component->html(),
@@ -248,8 +248,7 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientSubjectiveInfo::class)
             ->assertSet('hasEditablePortalIdentityFields', true)
-            ->assertSee('Edit portal identity')
-            ->assertSee('Save portal identity')
+            ->assertSee('Save changes')
             ->assertSeeHtml('wire:model="form_blood_type"')
             ->assertDontSee('This patient has claimed their account');
     });
@@ -277,8 +276,9 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
             ->test(PatientSubjectiveInfo::class)
             ->assertSet('hasEditablePortalIdentityFields', false)
             ->assertSee('Already set')
-            ->assertDontSee('Edit portal identity')
-            ->assertDontSeeHtml('wire:model="profileForm_first_name"');
+            ->assertSee('Save changes')
+            ->assertDontSeeHtml('wire:model="profileForm_first_name"')
+            ->assertSeeHtml('pp-inp--readonly');
     });
 
     it('shows saved middle name in view mode immediately after portal identity save', function (): void {

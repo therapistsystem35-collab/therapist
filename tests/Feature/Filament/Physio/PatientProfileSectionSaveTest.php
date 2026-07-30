@@ -46,9 +46,9 @@ it('saveActivities persists to DB and renders without wiping other sections', fu
         ->set('profileForm_activities_devices', 'Knee brace')
         ->call('saveActivities')
         ->assertHasNoErrors()
-        ->assertSee('Personal daily walks', false)
-        ->assertSee('Standing desk work', false)
-        ->assertSee('Knee brace', false);
+        ->assertSet('profileForm_activities_personal', 'Personal daily walks')
+        ->assertSet('profileForm_activities_work', 'Standing desk work')
+        ->assertSet('profileForm_activities_devices', 'Knee brace');
 
     $fresh = $patient->fresh();
     expect($fresh->activities_personal)->toBe('Personal daily walks')
@@ -67,19 +67,61 @@ it('saveNote persists clinical note to DB and renders it', function (): void {
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
         ->test(PatientSubjectiveInfo::class)
-        ->call('editNote')
         ->set('profileForm_clinical_note', 'Post-op precautions noted')
         ->call('saveNote')
         ->assertHasNoErrors()
         ->assertSet('editingNote', false)
-        ->assertSee('Post-op precautions noted', false)
-        ->assertDontSee('No clinical note yet.');
+        ->assertSet('profileForm_clinical_note', 'Post-op precautions noted');
 
     expect($patient->fresh()->clinical_note)->toBe('Post-op precautions noted')
         ->and($patient->fresh()->activities_personal)->toBe('KeepActivities');
 
     $raw = DB::table('patients')->where('id', $patient->id)->value('clinical_note');
     expect(str_starts_with((string) $raw, 'eyJ'))->toBeTrue();
+});
+
+it('saveClinicalIntakeDetails persists social, activities, and note without wiping insurance', function (): void {
+    $user = profileSaveBugPhysio();
+    $patient = makePatient((int) $user->id);
+    $patient->forceFill([
+        'insurance_provider' => 'KeepIns',
+        'insurance_holder_name' => 'KeepHolder',
+    ])->save();
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientSubjectiveInfo::class)
+        ->set('profileForm_profession', 'Engineer')
+        ->set('profileForm_educational_level', 'University')
+        ->set('profileForm_marital_status', 'single')
+        ->set('profileForm_nb_children', 0)
+        ->set('profileForm_mother_name', 'Mom')
+        ->set('profileForm_father_name', 'Dad')
+        ->set('profileForm_workplace', 'Acme Clinic')
+        ->set('profileForm_work_phone', '+96171112233')
+        ->set('profileForm_activities_personal', 'Swimming')
+        ->set('profileForm_activities_work', 'Desk work')
+        ->set('profileForm_activities_devices', 'None')
+        ->set('profileForm_clinical_note', 'Combined clinical note')
+        ->call('saveClinicalIntakeDetails')
+        ->assertHasNoErrors()
+        ->assertSet('profileForm_profession', 'Engineer')
+        ->assertSet('profileForm_activities_personal', 'Swimming')
+        ->assertSet('profileForm_clinical_note', 'Combined clinical note');
+
+    $fresh = $patient->fresh();
+    expect($fresh->profession)->toBe('Engineer')
+        ->and($fresh->educational_level)->toBe('University')
+        ->and($fresh->marital_status)->toBe('single')
+        ->and($fresh->workplace)->toBe('Acme Clinic')
+        ->and($fresh->work_phone)->toBe('+96171112233')
+        ->and($fresh->activities_personal)->toBe('Swimming')
+        ->and($fresh->activities_work)->toBe('Desk work')
+        ->and($fresh->activities_devices)->toBe('None')
+        ->and($fresh->clinical_note)->toBe('Combined clinical note')
+        ->and($fresh->insurance_provider)->toBe('KeepIns')
+        ->and($fresh->insurance_holder_name)->toBe('KeepHolder');
 });
 
 it('saveInsurance persists provider/holder/phone without wiping activities', function (): void {
@@ -99,8 +141,8 @@ it('saveInsurance persists provider/holder/phone without wiping activities', fun
         ->set('profileForm_insurance_phone', '+96181999111')
         ->call('saveInsurance')
         ->assertHasNoErrors()
-        ->assertSee('NSSF', false)
-        ->assertSee('Ada Holder', false);
+        ->assertSet('profileForm_insurance_provider', 'NSSF')
+        ->assertSet('profileForm_insurance_holder_name', 'Ada Holder');
 
     $fresh = $patient->fresh();
     expect($fresh->insurance_provider)->toBe('NSSF')
@@ -108,6 +150,49 @@ it('saveInsurance persists provider/holder/phone without wiping activities', fun
         ->and($fresh->insurance_phone)->toBe('+96181999111')
         ->and($fresh->activities_personal)->toBe('KeepActivities')
         ->and($fresh->clinical_note)->toBe('KeepClinical');
+});
+
+it('saveInsuranceReferralDetails persists insurance and referral without wiping clinical note', function (): void {
+    $user = profileSaveBugPhysio();
+    $patient = makePatient((int) $user->id);
+    $patient->forceFill([
+        'clinical_note' => 'KeepClinical',
+        'activities_personal' => 'KeepActivities',
+    ])->save();
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientSubjectiveInfo::class)
+        ->set('profileForm_insurance_provider', 'Allianz')
+        ->set('profileForm_insurance_holder_name', 'Sam Holder')
+        ->set('profileForm_insurance_phone', '+96181999000')
+        ->set('profileForm_reffered_by', 'Dr. Lee')
+        ->set('profileForm_referred_date', '2026-02-01')
+        ->set('profileForm_note', 'Knee pain after fall')
+        ->set('profileForm_pmh', 'Hypertension')
+        ->set('profileForm_family_history', 'Diabetes')
+        ->set('profileForm_general_health_status', 'Non-smoker')
+        ->set('profileForm_diagnosis', 'ACL sprain')
+        ->call('saveInsuranceReferralDetails')
+        ->assertHasNoErrors()
+        ->assertSet('profileForm_insurance_provider', 'Allianz')
+        ->assertSet('profileForm_reffered_by', 'Dr. Lee')
+        ->assertSet('profileForm_diagnosis', 'ACL sprain');
+
+    $fresh = $patient->fresh();
+    expect($fresh->insurance_provider)->toBe('Allianz')
+        ->and($fresh->insurance_holder_name)->toBe('Sam Holder')
+        ->and($fresh->insurance_phone)->toBe('+96181999000')
+        ->and($fresh->reffered_by)->toBe('Dr. Lee')
+        ->and($fresh->referred_date?->format('Y-m-d'))->toBe('2026-02-01')
+        ->and($fresh->note)->toBe('Knee pain after fall')
+        ->and($fresh->pmh)->toBe('Hypertension')
+        ->and($fresh->family_history)->toBe('Diabetes')
+        ->and($fresh->general_health_status)->toBe('Non-smoker')
+        ->and($fresh->diagnosis)->toBe('ACL sprain')
+        ->and($fresh->clinical_note)->toBe('KeepClinical')
+        ->and($fresh->activities_personal)->toBe('KeepActivities');
 });
 
 it('savePatientContact persists emergency fields without wiping clinical note', function (): void {
@@ -124,7 +209,7 @@ it('savePatientContact persists emergency fields without wiping clinical note', 
         ->set('profileForm_family_tel', '+96171110001')
         ->call('savePatientContact')
         ->assertHasNoErrors()
-        ->assertSee('Sara Contact', false);
+        ->assertSet('profileForm_emergency_contact_name', 'Sara Contact');
 
     $fresh = $patient->fresh();
     expect($fresh->emergency_contact_name)->toBe('Sara Contact')

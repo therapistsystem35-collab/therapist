@@ -1,7 +1,5 @@
 @php
     $portalUser = $patient->user;
-    $sectionLockNotice = $this->portalIdentitySectionLockNotice;
-    $hasEditableFields = $this->hasEditablePortalIdentityFields;
     $hasLinkedGuardian = $this->guardianLinks->isNotEmpty();
 
     $fieldCellClass = static function (bool $editable, bool $hasValue): string {
@@ -13,293 +11,229 @@
     };
 @endphp
 
-<div id="section-user-identity"
-     class="pp-subsection"
-     x-data="{ editing: false }"
-     x-on:portal-identity-edit-close.window="editing = false">
-
-    <div class="pp-subsection-head">
-        <div>
-            <p class="pp-subsection-title">Portal identity</p>
-            @if ($hasEditableFields && ! $sectionLockNotice)
-                <p class="pp-subsection-desc">Blank fields can be filled in. Once a field is set, only the patient or an admin can change it.</p>
+<div id="section-user-identity" class="si-overview-section">
+    <div class="si-overview-grid">
+        {{-- First name --}}
+        @php $editable = $this->canTherapistEditIdentityField('first_name'); @endphp
+        <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->first_name) }}">
+            <label class="pp-inp-label" for="pi-first-name">
+                First name
+                @unless ($editable)
+                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
+                @endunless
+            </label>
+            @if ($editable)
+                <input id="pi-first-name" type="text" class="pp-inp" wire:model="profileForm_first_name" placeholder="First name" autocomplete="given-name">
+                @error('profileForm.first_name')<p class="si-field-error">{{ $message }}</p>@enderror
+            @else
+                <input id="pi-first-name" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->first_name ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
             @endif
         </div>
-        @if ($hasEditableFields)
-            <button type="button" class="pp-btn-edit" aria-label="Edit portal identity" x-show="!editing" x-on:click="editing = true">
-                <x-physio.icon name="pencil" class="pp-icon pp-icon--sm" aria-hidden="true" /> Edit
-            </button>
-        @endif
+
+        {{-- Last name --}}
+        @php $editable = $this->canTherapistEditIdentityField('last_name'); @endphp
+        <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->last_name) }}">
+            <label class="pp-inp-label" for="pi-last-name">
+                Last name
+                @unless ($editable)
+                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
+                @endunless
+            </label>
+            @if ($editable)
+                <input id="pi-last-name" type="text" class="pp-inp" wire:model="profileForm_last_name" placeholder="Last name" autocomplete="family-name">
+                @error('profileForm.last_name')<p class="si-field-error">{{ $message }}</p>@enderror
+            @else
+                <input id="pi-last-name" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->last_name ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+            @endif
+        </div>
+
+        {{-- Middle name --}}
+        @php $editable = $this->canTherapistEditIdentityField('middle_name'); @endphp
+        <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->middle_name) }}">
+            <label class="pp-inp-label" for="pi-middle-name">
+                Middle name
+                @unless ($editable)
+                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
+                @endunless
+            </label>
+            @if ($editable)
+                <input id="pi-middle-name" type="text" class="pp-inp" wire:model="profileForm_middle_name" placeholder="Middle name" autocomplete="additional-name">
+                @error('profileForm.middle_name')<p class="si-field-error">{{ $message }}</p>@enderror
+            @else
+                <input id="pi-middle-name" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->middle_name ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+            @endif
+        </div>
+
+        {{-- Nationality --}}
+        @php $editable = $this->canTherapistEditIdentityField('nationality'); @endphp
+        <div class="{{ $fieldCellClass($editable, ($natDisplay ?? '') !== '') }}">
+            <label class="pp-inp-label" for="pi-nationality">
+                Nationality
+                @unless ($editable)
+                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
+                @endunless
+            </label>
+            @if ($editable)
+                <x-nationality-select
+                    id="pi-nationality"
+                    model="profileForm_nationality"
+                    :value="$profileForm_nationality ?? ''"
+                    button-class="pp-inp"
+                />
+                @error('profileForm.nationality')<p class="si-field-error">{{ $message }}</p>@enderror
+                @error('profileForm.nationality_other')<p class="si-field-error">{{ $message }}</p>@enderror
+            @else
+                <input id="pi-nationality" type="text" class="pp-inp pp-inp--readonly" value="{{ ($natDisplay ?? '') !== '' ? $natDisplay : '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+            @endif
+        </div>
+
+        {{-- Gender --}}
+        @php $editable = $this->canTherapistEditIdentityField('gender'); @endphp
+        <div class="{{ $fieldCellClass($editable, (bool) $genderFull) }}">
+            <label class="pp-inp-label" for="pi-gender">
+                Gender
+                @unless ($editable)
+                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
+                @endunless
+            </label>
+            @if ($editable)
+                <select id="pi-gender" class="pp-inp" wire:model="profileForm_gender">
+                    <option value="">Select…</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                </select>
+                @error('profileForm.gender')<p class="si-field-error">{{ $message }}</p>@enderror
+            @else
+                <input id="pi-gender" type="text" class="pp-inp pp-inp--readonly" value="{{ $genderFull ?? '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+            @endif
+        </div>
+
+        {{-- Blood type --}}
+        @php $editable = $this->canTherapistEditIdentityField('blood_type'); @endphp
+        <div class="{{ $fieldCellClass($editable, ($portalContact['blood_type'] ?? '') !== '') }}">
+            <label class="pp-inp-label" for="pi-blood-type">
+                Blood type
+                @unless ($editable)
+                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
+                @endunless
+            </label>
+            @if ($editable)
+                <select id="pi-blood-type" class="pp-inp" wire:model="form_blood_type">
+                    <option value="">Select…</option>
+                    @foreach (\App\Domains\Patients\Enums\BloodType::cases() as $bloodType)
+                        <option value="{{ $bloodType->value }}">{{ $bloodType->value }}</option>
+                    @endforeach
+                </select>
+                @error('form_blood_type')<p class="si-field-error">{{ $message }}</p>@enderror
+            @else
+                <input id="pi-blood-type" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalContact['blood_type'] ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+            @endif
+        </div>
+
+        {{-- Date of birth --}}
+        @php $editable = $this->canTherapistEditIdentityField('date_of_birth'); @endphp
+        <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->date_of_birth) }}">
+            <label class="pp-inp-label" for="pi-dob">
+                Date of birth
+                @unless ($editable)
+                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
+                @endunless
+            </label>
+            @if ($editable)
+                <input id="pi-dob" type="date" class="pp-inp" wire:model="profileForm_date_of_birth" max="{{ now()->toDateString() }}">
+                @error('profileForm.date_of_birth')<p class="si-field-error">{{ $message }}</p>@enderror
+            @else
+                <input
+                    id="pi-dob"
+                    type="text"
+                    class="pp-inp pp-inp--readonly"
+                    value="@if ($portalUser?->date_of_birth){{ $portalUser->date_of_birth->format('M d, Y') }}@if($ageYrs) · {{ $ageYrs }}@endif @endif"
+                    placeholder="—"
+                    readonly
+                    tabindex="-1"
+                    aria-readonly="true"
+                >
+            @endif
+        </div>
+
+        {{-- Email --}}
+        @php $editable = $this->canTherapistEditIdentityField('email'); @endphp
+        <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->email) }}">
+            <label class="pp-inp-label" for="pi-email">
+                Email
+                @unless ($editable)
+                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
+                @endunless
+            </label>
+            @if ($editable)
+                <input id="pi-email" type="email" class="pp-inp" wire:model="profileForm_email" placeholder="email@example.com" autocomplete="email">
+                @error('profileForm.email')<p class="si-field-error">{{ $message }}</p>@enderror
+            @else
+                <input id="pi-email" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->email ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+            @endif
+        </div>
+
+        {{-- Phone --}}
+        @php $editable = $this->canTherapistEditIdentityField('phone'); @endphp
+        <div class="{{ $fieldCellClass($editable, (bool) $patient->phone) }}">
+            <label class="pp-inp-label" for="pi-phone">
+                Tel.
+                @unless ($editable)
+                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
+                @endunless
+            </label>
+            @if ($editable)
+                <x-phone-country-input id="pi-phone" model="profileForm_phone" :value="$profileForm_phone ?? ''" class="pp-inp" />
+                @if ($hasLinkedGuardian)
+                    <p class="pp-field-hint">Optional while guardian-managed. Add when the patient should sign in on their own number.</p>
+                @endif
+                @error('profileForm.phone')<p class="si-field-error">{{ $message }}</p>@enderror
+            @else
+                <input id="pi-phone" type="text" class="pp-inp pp-inp--readonly" value="@phoneDisplay($patient->phone, '')" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+            @endif
+        </div>
+
+        {{-- Address --}}
+        @php $editable = $this->canTherapistEditIdentityField('address'); @endphp
+        <div class="{{ $fieldCellClass($editable, ($portalContact['address'] ?? '') !== '') }} si-overview-grid__full">
+            <label class="pp-inp-label" for="pi-address">
+                Address
+                <span class="si-field-hint-inline">(Town · District / Caza · Street · Building · Floor)</span>
+                @unless ($editable)
+                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
+                @endunless
+            </label>
+            @if ($editable)
+                <textarea id="pi-address" class="pp-inp" rows="3" wire:model="profileForm_address" placeholder="Town · District · Street · Building · Floor"></textarea>
+                @error('profileForm.address')<p class="si-field-error">{{ $message }}</p>@enderror
+            @else
+                <textarea id="pi-address" class="pp-inp pp-inp--readonly" rows="3" readonly tabindex="-1" aria-readonly="true" placeholder="—">{{ $portalContact['address'] ?: '' }}</textarea>
+            @endif
+        </div>
     </div>
 
-    @if ($sectionLockNotice)
-        <div class="pp-callout pp-callout--info" role="status">
-            <x-physio.icon name="info-circle" class="pp-callout__icon" aria-hidden="true" />
-            <p style="margin:0;">{{ $sectionLockNotice }}</p>
+    <div id="section-patient-contact" class="si-overview-emergency">
+        <div class="si-overview-emergency__head">
+            <p class="pp-subsection-title">Emergency contact</p>
+            <p class="pp-subsection-desc">Name, relationship, and family telephone for emergencies</p>
         </div>
-    @endif
 
-    {{-- ── VIEW ── --}}
-    <div x-show="!editing">
-        <div class="pp-grid-2">
-            <div class="{{ $fieldCellClass(false, (bool) $portalUser?->first_name) }}">
-                <p class="pp-field-label">First name</p>
-                <p class="{{ $portalUser?->first_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalUser?->first_name ?: '—' }}</p>
+        <div class="si-overview-grid">
+            <div>
+                <label class="pp-inp-label" for="pi-emer-name">Contact name</label>
+                <input id="pi-emer-name" type="text" class="pp-inp" wire:model="profileForm_emergency_contact_name" placeholder="Full name" autocomplete="name">
+                @error('profileForm.emergency_contact_name')<p class="si-field-error">{{ $message }}</p>@enderror
             </div>
-            <div class="{{ $fieldCellClass(false, (bool) $portalUser?->last_name) }}">
-                <p class="pp-field-label">Last name</p>
-                <p class="{{ $portalUser?->last_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalUser?->last_name ?: '—' }}</p>
+            <div>
+                <label class="pp-inp-label" for="pi-emer-relation">Relationship</label>
+                <input id="pi-emer-relation" type="text" class="pp-inp" wire:model="profileForm_emergency_contact_relation" placeholder="e.g. Father, Sibling">
+                @error('profileForm.emergency_contact_relation')<p class="si-field-error">{{ $message }}</p>@enderror
             </div>
-            <div class="{{ $fieldCellClass(false, (bool) $portalUser?->middle_name) }}">
-                <p class="pp-field-label">Middle name</p>
-                <p class="{{ $portalUser?->middle_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalUser?->middle_name ?: '—' }}</p>
-            </div>
-            <div class="{{ $fieldCellClass(false, ($natDisplay ?? '') !== '') }}">
-                <p class="pp-field-label">Nationality</p>
-                <p class="{{ ($natDisplay ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}">{{ ($natDisplay ?? '') !== '' ? $natDisplay : '—' }}</p>
-            </div>
-            <div class="{{ $fieldCellClass(false, (bool) $genderFull) }}">
-                <p class="pp-field-label">Gender</p>
-                <p class="{{ $genderFull ? 'pp-field-value' : 'pp-field-empty' }}">{{ $genderFull ?? '—' }}</p>
-            </div>
-            <div class="{{ $fieldCellClass(false, ($portalContact['blood_type'] ?? '') !== '') }}">
-                <p class="pp-field-label">Blood type</p>
-                <p class="{{ ($portalContact['blood_type'] ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalContact['blood_type'] ?: '—' }}</p>
-            </div>
-            <div class="{{ $fieldCellClass(false, (bool) $portalUser?->date_of_birth) }}">
-                <p class="pp-field-label">Date of birth</p>
-                <p class="{{ $portalUser?->date_of_birth ? 'pp-field-value' : 'pp-field-empty' }}">
-                    @if ($portalUser?->date_of_birth)
-                        {{ $portalUser->date_of_birth->format('M d, Y') }}@if($ageYrs) &middot; {{ $ageYrs }}@endif
-                    @else
-                        —
-                    @endif
-                </p>
-            </div>
-            <div class="{{ $fieldCellClass(false, (bool) $portalUser?->email) }}">
-                <p class="pp-field-label">Email</p>
-                <p class="{{ $portalUser?->email ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalUser?->email ?: '—' }}</p>
-            </div>
-            <div class="{{ $fieldCellClass(false, (bool) $patient->phone) }}">
-                <p class="pp-field-label">Tel.</p>
-                <p class="{{ $patient->phone ? 'pp-field-value' : 'pp-field-empty' }}">@phoneDisplay($patient->phone, '—')</p>
-            </div>
-            <div class="{{ $fieldCellClass(false, ($portalContact['address'] ?? '') !== '') }}" style="grid-column:1/-1;">
-                <p class="pp-field-label">
-                    Address
-                    <span style="font-size:10px;font-weight:400;color:#94a3b8;">(Town · District / Caza · Street · Building · Floor)</span>
-                </p>
-                <p class="{{ ($portalContact['address'] ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.55;">{{ $portalContact['address'] ?: '—' }}</p>
+            <div>
+                <label class="pp-inp-label" for="pi-fam-tel">Family tel.</label>
+                <x-phone-country-input id="pi-fam-tel" model="profileForm_family_tel" :value="$profileForm_family_tel ?? ''" class="pp-inp" />
+                @error('profileForm.family_tel')<p class="si-field-error">{{ $message }}</p>@enderror
             </div>
         </div>
     </div>
-
-    {{-- ── EDIT ── --}}
-    @if ($hasEditableFields)
-        <div x-show="editing" x-cloak>
-            <div class="pp-grid-2">
-                {{-- First name --}}
-                @php $editable = $this->canTherapistEditIdentityField('first_name'); @endphp
-                <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->first_name) }}">
-                    <p class="pp-field-label">
-                        First name
-                        @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                        @endunless
-                    </p>
-                    @if ($editable)
-                        <input id="pi-first-name" type="text" class="pp-inp" wire:model="profileForm_first_name" placeholder="First name">
-                        @error('profileForm.first_name')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                    @else
-                        <p class="{{ $portalUser?->first_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalUser?->first_name ?: '—' }}</p>
-                    @endif
-                </div>
-
-                {{-- Last name --}}
-                @php $editable = $this->canTherapistEditIdentityField('last_name'); @endphp
-                <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->last_name) }}">
-                    <p class="pp-field-label">
-                        Last name
-                        @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                        @endunless
-                    </p>
-                    @if ($editable)
-                        <input id="pi-last-name" type="text" class="pp-inp" wire:model="profileForm_last_name" placeholder="Last name">
-                        @error('profileForm.last_name')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                    @else
-                        <p class="{{ $portalUser?->last_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalUser?->last_name ?: '—' }}</p>
-                    @endif
-                </div>
-
-                {{-- Middle name --}}
-                @php $editable = $this->canTherapistEditIdentityField('middle_name'); @endphp
-                <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->middle_name) }}">
-                    <p class="pp-field-label">
-                        Middle name
-                        @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                        @endunless
-                    </p>
-                    @if ($editable)
-                        <input id="pi-middle-name" type="text" class="pp-inp" wire:model="profileForm_middle_name" placeholder="Middle name">
-                        @error('profileForm.middle_name')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                    @else
-                        <p class="{{ $portalUser?->middle_name ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalUser?->middle_name ?: '—' }}</p>
-                    @endif
-                </div>
-
-                {{-- Nationality --}}
-                @php $editable = $this->canTherapistEditIdentityField('nationality'); @endphp
-                <div class="{{ $fieldCellClass($editable, ($natDisplay ?? '') !== '') }}">
-                    <p class="pp-field-label">
-                        Nationality
-                        @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                        @endunless
-                    </p>
-                    @if ($editable)
-                        <x-nationality-select
-                            id="pi-nationality"
-                            model="profileForm_nationality"
-                            :value="$profileForm_nationality ?? ''"
-                            button-class="pp-inp"
-                        />
-                        @error('profileForm.nationality')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                        @error('profileForm.nationality_other')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                    @else
-                        <p class="{{ ($natDisplay ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}">{{ ($natDisplay ?? '') !== '' ? $natDisplay : '—' }}</p>
-                    @endif
-                </div>
-
-                {{-- Gender --}}
-                @php $editable = $this->canTherapistEditIdentityField('gender'); @endphp
-                <div class="{{ $fieldCellClass($editable, (bool) $genderFull) }}">
-                    <p class="pp-field-label">
-                        Gender
-                        @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                        @endunless
-                    </p>
-                    @if ($editable)
-                        <select id="pi-gender" class="pp-inp" wire:model="profileForm_gender">
-                            <option value="">Select…</option>
-                            <option value="male">Male</option>
-                            <option value="female">Female</option>
-                        </select>
-                        @error('profileForm.gender')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                    @else
-                        <p class="{{ $genderFull ? 'pp-field-value' : 'pp-field-empty' }}">{{ $genderFull ?? '—' }}</p>
-                    @endif
-                </div>
-
-                {{-- Blood type --}}
-                @php $editable = $this->canTherapistEditIdentityField('blood_type'); @endphp
-                <div class="{{ $fieldCellClass($editable, ($portalContact['blood_type'] ?? '') !== '') }}">
-                    <p class="pp-field-label">
-                        Blood type
-                        @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                        @endunless
-                    </p>
-                    @if ($editable)
-                        <select id="pi-blood-type" class="pp-inp" wire:model="form_blood_type">
-                            <option value="">Select…</option>
-                            @foreach (\App\Domains\Patients\Enums\BloodType::cases() as $bloodType)
-                                <option value="{{ $bloodType->value }}">{{ $bloodType->value }}</option>
-                            @endforeach
-                        </select>
-                        @error('form_blood_type')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                    @else
-                        <p class="{{ ($portalContact['blood_type'] ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalContact['blood_type'] ?: '—' }}</p>
-                    @endif
-                </div>
-
-                {{-- Date of birth --}}
-                @php $editable = $this->canTherapistEditIdentityField('date_of_birth'); @endphp
-                <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->date_of_birth) }}">
-                    <p class="pp-field-label">
-                        Date of birth
-                        @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                        @endunless
-                    </p>
-                    @if ($editable)
-                        <input id="pi-dob" type="date" class="pp-inp" wire:model="profileForm_date_of_birth">
-                        @error('profileForm.date_of_birth')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                    @else
-                        <p class="{{ $portalUser?->date_of_birth ? 'pp-field-value' : 'pp-field-empty' }}">
-                            @if ($portalUser?->date_of_birth)
-                                {{ $portalUser->date_of_birth->format('M d, Y') }}@if($ageYrs) &middot; {{ $ageYrs }}@endif
-                            @else
-                                —
-                            @endif
-                        </p>
-                    @endif
-                </div>
-
-                {{-- Email --}}
-                @php $editable = $this->canTherapistEditIdentityField('email'); @endphp
-                <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->email) }}">
-                    <p class="pp-field-label">
-                        Email
-                        @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                        @endunless
-                    </p>
-                    @if ($editable)
-                        <input id="pi-email" type="email" class="pp-inp" wire:model="profileForm_email" placeholder="email@example.com">
-                        @error('profileForm.email')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                    @else
-                        <p class="{{ $portalUser?->email ? 'pp-field-value' : 'pp-field-empty' }}">{{ $portalUser?->email ?: '—' }}</p>
-                    @endif
-                </div>
-
-                {{-- Phone --}}
-                @php $editable = $this->canTherapistEditIdentityField('phone'); @endphp
-                <div class="{{ $fieldCellClass($editable, (bool) $patient->phone) }}">
-                    <p class="pp-field-label">
-                        Tel.
-                        @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                        @endunless
-                    </p>
-                    @if ($editable)
-                        <x-phone-country-input id="pi-phone" model="profileForm_phone" :value="$profileForm_phone ?? ''" class="pp-inp" />
-                        @if ($hasLinkedGuardian)
-                            <p class="pp-field-hint">Optional while guardian-managed. Add when the patient should sign in on their own number.</p>
-                        @endif
-                        @error('profileForm.phone')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                    @else
-                        <p class="{{ $patient->phone ? 'pp-field-value' : 'pp-field-empty' }}">@phoneDisplay($patient->phone, '—')</p>
-                    @endif
-                </div>
-
-                {{-- Address --}}
-                @php $editable = $this->canTherapistEditIdentityField('address'); @endphp
-                <div class="{{ $fieldCellClass($editable, ($portalContact['address'] ?? '') !== '') }}" style="grid-column:1/-1;">
-                    <p class="pp-field-label">
-                        Address
-                        <span style="font-size:10px;font-weight:400;color:#94a3b8;">(Town · District / Caza · Street · Building · Floor)</span>
-                        @unless ($editable)
-                            <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                        @endunless
-                    </p>
-                    @if ($editable)
-                        <textarea id="pi-address" class="pp-inp" rows="3" wire:model="profileForm_address" placeholder="Town · District · Street · Building · Floor"></textarea>
-                        @error('profileForm.address')<p style="font-size:11px;color:#dc2626;margin-top:3px;">{{ $message }}</p>@enderror
-                    @else
-                        <p class="{{ ($portalContact['address'] ?? '') !== '' ? 'pp-field-value' : 'pp-field-empty' }}" style="white-space:pre-wrap;line-height:1.55;">{{ $portalContact['address'] ?: '—' }}</p>
-                    @endif
-                </div>
-            </div>
-
-            <div class="pp-form-actions">
-                <button type="button" class="pp-btn-cancel" x-on:click="editing = false; $wire.cancelPatientInfo()">Cancel</button>
-                <button type="button" class="pp-btn-primary" wire:click="savePortalIdentity" wire:loading.attr="disabled" wire:target="savePortalIdentity">
-                    <x-loading.busy-button wire-target="savePortalIdentity" idle-label="Save portal identity" busy-label="Saving…" />
-                </button>
-            </div>
-        </div>
-    @endif
 </div>

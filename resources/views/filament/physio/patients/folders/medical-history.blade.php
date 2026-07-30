@@ -7,17 +7,17 @@
 
 <div class="mh-page"
      x-data="{
+         activeTab: 'chronic',
          saveSubmitting: false,
          updateSubmitting: false,
          deleteSubmitting: false,
          uploadSubmitting: false,
          filePreparing: false,
-         chronicOpen: true,
-         allergyOpen: true,
-         rehabOpen: true,
-         surgicalOpen: true,
-         documentsOpen: true,
          showUpload: @entangle('showUploadForm').live,
+         goToTab(tab) {
+             if (this.activeTab === tab) return;
+             this.activeTab = tab;
+         },
          runWire(flag, callback) { return window.tlRunWire(this, flag, callback); },
      }"
      x-on:livewire-upload-start="filePreparing = true"
@@ -28,36 +28,68 @@
 
   <p class="mh-title">Medical History</p>
 
-  {{-- Section 1: Chronic Conditions --}}
+  <nav class="mh-tabs" role="tablist" aria-label="Medical history sections">
+    <button type="button" role="tab" class="mh-tab"
+            :class="{ 'mh-tab--active': activeTab === 'chronic' }"
+            :aria-selected="(activeTab === 'chronic').toString()"
+            aria-controls="mh-panel-chronic"
+            id="mh-tab-chronic"
+            x-on:click="goToTab('chronic')">Chronic Conditions</button>
+    <button type="button" role="tab" class="mh-tab"
+            :class="{ 'mh-tab--active': activeTab === 'allergy' }"
+            :aria-selected="(activeTab === 'allergy').toString()"
+            aria-controls="mh-panel-allergy"
+            id="mh-tab-allergy"
+            x-on:click="goToTab('allergy')">Allergies</button>
+    <button type="button" role="tab" class="mh-tab"
+            :class="{ 'mh-tab--active': activeTab === 'rehab' }"
+            :aria-selected="(activeTab === 'rehab').toString()"
+            aria-controls="mh-panel-rehab"
+            id="mh-tab-rehab"
+            x-on:click="goToTab('rehab')">Rehabilitation</button>
+    <button type="button" role="tab" class="mh-tab"
+            :class="{ 'mh-tab--active': activeTab === 'surgical' }"
+            :aria-selected="(activeTab === 'surgical').toString()"
+            aria-controls="mh-panel-surgical"
+            id="mh-tab-surgical"
+            x-on:click="goToTab('surgical')">Surgical History</button>
+    <button type="button" role="tab" class="mh-tab"
+            :class="{ 'mh-tab--active': activeTab === 'medications' }"
+            :aria-selected="(activeTab === 'medications').toString()"
+            aria-controls="mh-panel-medications"
+            id="mh-tab-medications"
+            x-on:click="goToTab('medications')">Medications</button>
+    <button type="button" role="tab" class="mh-tab"
+            :class="{ 'mh-tab--active': activeTab === 'documents' }"
+            :aria-selected="(activeTab === 'documents').toString()"
+            aria-controls="mh-panel-documents"
+            id="mh-tab-documents"
+            x-on:click="goToTab('documents')">Documents</button>
+  </nav>
+
+
+  {{-- Tab: Chronic Conditions --}}
+  <div
+    id="mh-panel-chronic"
+    class="mh-tab-panel"
+    role="tabpanel"
+    aria-labelledby="mh-tab-chronic"
+    x-show="activeTab === 'chronic'"
+    x-cloak
+    x-transition:enter="mh-tab-anim"
+    x-transition:enter-start="mh-tab-anim--from"
+    x-transition:enter-end="mh-tab-anim--to"
+  >
   <div class="mh-card">
     <div class="mh-card-head">
-      <button
-        type="button"
-        class="mh-section-toggle"
-        x-on:click="chronicOpen = !chronicOpen"
-        :aria-expanded="chronicOpen.toString()"
-        aria-controls="mh-chronic-body"
-      >
-        <p class="mh-section-label" id="mh-chronic-heading">
-          <span class="mh-section-badge" aria-hidden="true">1</span>
-          Chronic Conditions
-        </p>
-        <span class="mh-section-chevron mh-section-chevron--open" :class="{ 'mh-section-chevron--open': chronicOpen }" aria-hidden="true">
-          <x-physio.icon name="chevron-down" class="mh-section-chevron__icon" />
-        </span>
-      </button>
-      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm)
-        <button type="button" class="mh-btn-primary" x-on:click="chronicOpen = true" wire:click="showAdd('chronic')">+ Add condition</button>
+      <p class="mh-section-label" id="mh-chronic-heading">
+        Chronic Conditions
+      </p>
+      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm && ! $showAddMedication && ! $editingMedicationId && ! $deletingMedicationId)
+        <button type="button" class="mh-btn-primary" wire:click="showAdd('chronic')">+ Add condition</button>
       @endif
     </div>
 
-    <div
-      id="mh-chronic-body"
-      class="mh-collapse mh-collapse--open"
-      :class="{ 'mh-collapse--open': chronicOpen }"
-      x-bind:inert="!chronicOpen"
-    >
-      <div class="mh-collapse__inner">
     <div class="mh-table-wrap">
       <table class="mh-table">
         <thead>
@@ -207,40 +239,31 @@
         />
       </div>
     @endif
-      </div>
-    </div>
+  </div>
   </div>
 
-  {{-- Section 2: Allergies --}}
+  {{-- Tab: Allergies --}}
+  <div
+    id="mh-panel-allergy"
+    class="mh-tab-panel"
+    role="tabpanel"
+    aria-labelledby="mh-tab-allergy"
+    x-show="activeTab === 'allergy'"
+    x-cloak
+    x-transition:enter="mh-tab-anim"
+    x-transition:enter-start="mh-tab-anim--from"
+    x-transition:enter-end="mh-tab-anim--to"
+  >
   <div class="mh-card">
     <div class="mh-card-head">
-      <button
-        type="button"
-        class="mh-section-toggle"
-        x-on:click="allergyOpen = !allergyOpen"
-        :aria-expanded="allergyOpen.toString()"
-        aria-controls="mh-allergy-body"
-      >
-        <p class="mh-section-label" id="mh-allergy-heading">
-          <span class="mh-section-badge" aria-hidden="true">2</span>
-          Allergies
-        </p>
-        <span class="mh-section-chevron mh-section-chevron--open" :class="{ 'mh-section-chevron--open': allergyOpen }" aria-hidden="true">
-          <x-physio.icon name="chevron-down" class="mh-section-chevron__icon" />
-        </span>
-      </button>
-      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm)
-        <button type="button" class="mh-btn-primary" x-on:click="allergyOpen = true" wire:click="showAdd('allergy')">+ Add allergy</button>
+      <p class="mh-section-label" id="mh-allergy-heading">
+        Allergies
+      </p>
+      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm && ! $showAddMedication && ! $editingMedicationId && ! $deletingMedicationId)
+        <button type="button" class="mh-btn-primary" wire:click="showAdd('allergy')">+ Add allergy</button>
       @endif
     </div>
 
-    <div
-      id="mh-allergy-body"
-      class="mh-collapse mh-collapse--open"
-      :class="{ 'mh-collapse--open': allergyOpen }"
-      x-bind:inert="!allergyOpen"
-    >
-      <div class="mh-collapse__inner">
     <div class="mh-table-wrap">
       <table class="mh-table">
         <thead>
@@ -390,40 +413,31 @@
         />
       </div>
     @endif
-      </div>
-    </div>
+  </div>
   </div>
 
-  {{-- Section 3: Previous Rehabilitation --}}
+  {{-- Tab: Previous Rehabilitation --}}
+  <div
+    id="mh-panel-rehab"
+    class="mh-tab-panel"
+    role="tabpanel"
+    aria-labelledby="mh-tab-rehab"
+    x-show="activeTab === 'rehab'"
+    x-cloak
+    x-transition:enter="mh-tab-anim"
+    x-transition:enter-start="mh-tab-anim--from"
+    x-transition:enter-end="mh-tab-anim--to"
+  >
   <div class="mh-card">
     <div class="mh-card-head">
-      <button
-        type="button"
-        class="mh-section-toggle"
-        x-on:click="rehabOpen = !rehabOpen"
-        :aria-expanded="rehabOpen.toString()"
-        aria-controls="mh-rehab-body"
-      >
-        <p class="mh-section-label" id="mh-rehab-heading">
-          <span class="mh-section-badge" aria-hidden="true">3</span>
-          Previous Rehabilitation
-        </p>
-        <span class="mh-section-chevron mh-section-chevron--open" :class="{ 'mh-section-chevron--open': rehabOpen }" aria-hidden="true">
-          <x-physio.icon name="chevron-down" class="mh-section-chevron__icon" />
-        </span>
-      </button>
-      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm)
-        <button type="button" class="mh-btn-primary" x-on:click="rehabOpen = true" wire:click="showAdd('rehab')">+ Add record</button>
+      <p class="mh-section-label" id="mh-rehab-heading">
+        Previous Rehabilitation
+      </p>
+      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm && ! $showAddMedication && ! $editingMedicationId && ! $deletingMedicationId)
+        <button type="button" class="mh-btn-primary" wire:click="showAdd('rehab')">+ Add record</button>
       @endif
     </div>
 
-    <div
-      id="mh-rehab-body"
-      class="mh-collapse mh-collapse--open"
-      :class="{ 'mh-collapse--open': rehabOpen }"
-      x-bind:inert="!rehabOpen"
-    >
-      <div class="mh-collapse__inner">
     <div class="mh-table-wrap">
       <table class="mh-table mh-table--rehab">
         <thead>
@@ -590,40 +604,31 @@
         </tbody>
       </table>
     </div>
-      </div>
-    </div>
+  </div>
   </div>
 
-  {{-- Section 4: Surgical History --}}
+  {{-- Tab: Surgical History --}}
+  <div
+    id="mh-panel-surgical"
+    class="mh-tab-panel"
+    role="tabpanel"
+    aria-labelledby="mh-tab-surgical"
+    x-show="activeTab === 'surgical'"
+    x-cloak
+    x-transition:enter="mh-tab-anim"
+    x-transition:enter-start="mh-tab-anim--from"
+    x-transition:enter-end="mh-tab-anim--to"
+  >
   <div class="mh-card">
     <div class="mh-card-head">
-      <button
-        type="button"
-        class="mh-section-toggle"
-        x-on:click="surgicalOpen = !surgicalOpen"
-        :aria-expanded="surgicalOpen.toString()"
-        aria-controls="mh-surgical-body"
-      >
-        <p class="mh-section-label" id="mh-surgical-heading">
-          <span class="mh-section-badge" aria-hidden="true">4</span>
-          Surgical History
-        </p>
-        <span class="mh-section-chevron mh-section-chevron--open" :class="{ 'mh-section-chevron--open': surgicalOpen }" aria-hidden="true">
-          <x-physio.icon name="chevron-down" class="mh-section-chevron__icon" />
-        </span>
-      </button>
-      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm)
-        <button type="button" class="mh-btn-primary" x-on:click="surgicalOpen = true" wire:click="showAdd('surgical')">+ Add record</button>
+      <p class="mh-section-label" id="mh-surgical-heading">
+        Surgical History
+      </p>
+      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm && ! $showAddMedication && ! $editingMedicationId && ! $deletingMedicationId)
+        <button type="button" class="mh-btn-primary" wire:click="showAdd('surgical')">+ Add record</button>
       @endif
     </div>
 
-    <div
-      id="mh-surgical-body"
-      class="mh-collapse mh-collapse--open"
-      :class="{ 'mh-collapse--open': surgicalOpen }"
-      x-bind:inert="!surgicalOpen"
-    >
-      <div class="mh-collapse__inner">
     <div class="mh-table-wrap">
       <table class="mh-table mh-table--surgical">
         <thead>
@@ -786,11 +791,24 @@
         </tbody>
       </table>
     </div>
-      </div>
-    </div>
+  </div>
   </div>
 
-  {{-- Section 5: Documents --}}
+  <div
+    id="mh-panel-medications"
+    class="mh-tab-panel"
+    role="tabpanel"
+    aria-labelledby="mh-tab-medications"
+    x-show="activeTab === 'medications'"
+    x-cloak
+    x-transition:enter="mh-tab-anim"
+    x-transition:enter-start="mh-tab-anim--from"
+    x-transition:enter-end="mh-tab-anim--to"
+  >
+  @include('filament.physio.patients.partials.medications-section')
+  </div>
+
+  {{-- Tab: Documents --}}
   @php
       $docFileIcon = static function (?string $type, ?string $name = null): array {
           $ext = strtolower((string) ($type ?: pathinfo((string) $name, PATHINFO_EXTENSION)));
@@ -804,27 +822,25 @@
           return ['ti-file', '#9ca3af'];
       };
   @endphp
+  <div
+    id="mh-panel-documents"
+    class="mh-tab-panel"
+    role="tabpanel"
+    aria-labelledby="mh-tab-documents"
+    x-show="activeTab === 'documents'"
+    x-cloak
+    x-transition:enter="mh-tab-anim"
+    x-transition:enter-start="mh-tab-anim--from"
+    x-transition:enter-end="mh-tab-anim--to"
+  >
   <div class="mh-card mh-card--documents">
     <div class="mh-card-head">
-      <button
-        type="button"
-        class="mh-section-toggle"
-        x-on:click="documentsOpen = !documentsOpen"
-        :aria-expanded="documentsOpen.toString()"
-        aria-controls="mh-documents-body"
-      >
-        <p class="mh-section-label" id="mh-documents-heading">
-          <span class="mh-section-badge" aria-hidden="true">5</span>
-          Documents
-        </p>
-        <span class="mh-section-chevron mh-section-chevron--open" :class="{ 'mh-section-chevron--open': documentsOpen }" aria-hidden="true">
-          <x-physio.icon name="chevron-down" class="mh-section-chevron__icon" />
-        </span>
-      </button>
-      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId)
+      <p class="mh-section-label" id="mh-documents-heading">
+        Documents
+      </p>
+      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showAddMedication && ! $editingMedicationId && ! $deletingMedicationId)
         <button type="button"
                 class="mh-btn-primary"
-                x-on:click="documentsOpen = true"
                 wire:click="openUploadForm"
                 x-show="!showUpload"
                 x-cloak>
@@ -833,13 +849,6 @@
       @endif
     </div>
 
-    <div
-      id="mh-documents-body"
-      class="mh-collapse mh-collapse--open"
-      :class="{ 'mh-collapse--open': documentsOpen }"
-      x-bind:inert="!documentsOpen"
-    >
-      <div class="mh-collapse__inner">
         <div x-show="showUpload" x-cloak class="doc-upload-panel">
           <p class="doc-upload-title">Upload New Document</p>
           <div class="doc-upload-grid">
@@ -1100,8 +1109,7 @@
             </div>
           @endif
         @endif
-      </div>
-    </div>
+  </div>
   </div>
 
 </div>

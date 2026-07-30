@@ -82,8 +82,59 @@
 .nationality-select .flag-select__trigger {
     width: 100%;
     min-width: 0;
+    height: auto;
     justify-content: flex-start;
     padding: 0 0.75rem;
+}
+
+/* Match shared form control look when used with `.pp-inp` / `.tm-input` */
+.nationality-select .flag-select__trigger.pp-inp,
+.nationality-select .flag-select__trigger.tm-input {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 2.5rem;
+    box-sizing: border-box;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 9px 12px;
+    background: #fff;
+    color: #111827;
+    font-size: 13px;
+    line-height: 1.25;
+    text-align: left;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.nationality-select .flag-select__trigger.pp-inp:hover,
+.nationality-select .flag-select__trigger.tm-input:hover {
+    border-color: #d1d5db;
+}
+
+.nationality-select .flag-select__trigger.pp-inp:focus,
+.nationality-select .flag-select__trigger.pp-inp:focus-visible,
+.nationality-select .flag-select__trigger.tm-input:focus,
+.nationality-select .flag-select__trigger.tm-input:focus-visible {
+    border-color: #207fbf;
+    box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.1);
+    outline: none;
+}
+
+.nationality-select .flag-select__trigger.pp-inp .flag-select__name,
+.nationality-select .flag-select__trigger.pp-inp .flag-select__placeholder,
+.nationality-select .flag-select__trigger.tm-input .flag-select__name,
+.nationality-select .flag-select__trigger.tm-input .flag-select__placeholder {
+    font-size: 13px;
+    line-height: 1.25;
+}
+
+.nationality-select .flag-select__trigger.pp-inp .flag-select__placeholder,
+.nationality-select .flag-select__trigger.tm-input .flag-select__placeholder {
+    color: #9ca3af;
 }
 
 .flag-select__dial,

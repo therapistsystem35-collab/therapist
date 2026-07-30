@@ -1,0 +1,154 @@
+{{-- Medication / Antecedents table (Medical History page) --}}
+<div class="mh-card">
+  <div class="mh-card-head">
+    <p class="mh-section-label" id="mh-medications-heading">
+      Medication / Antecedents
+    </p>
+    @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm && ! $showAddMedication && ! $editingMedicationId && ! $deletingMedicationId)
+      <button type="button" class="mh-btn-primary" wire:click="showAddMedicationForm">+ Add medication</button>
+    @endif
+  </div>
+
+  <div class="mh-table-wrap">
+    <table class="mh-table">
+      <thead>
+        <tr>
+          <th style="width:40px;">#</th>
+          <th>Medicine</th>
+          <th style="width:130px;">Start date</th>
+          <th style="width:130px;">End date</th>
+          <th>Dose / freq.</th>
+          <th class="hidden md:table-cell">Comments</th>
+          <th style="width:160px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @forelse ($this->medications as $index => $medication)
+          @if ($this->editingMedicationId === $medication->id)
+            <tr style="background:#f9fafb;">
+              <td style="color:#9ca3af;">{{ $index + 1 }}</td>
+              <td>
+                <input type="text" class="mh-inp" wire:model="medEditForm_name" placeholder="Medicine name">
+                @error('medEditForm_name')<p class="mh-field-error">{{ $message }}</p>@enderror
+              </td>
+              <td>
+                <input type="date" class="mh-inp" wire:model="medEditForm_start_date">
+                @error('medEditForm_start_date')<p class="mh-field-error">{{ $message }}</p>@enderror
+              </td>
+              <td>
+                <input type="date" class="mh-inp" wire:model="medEditForm_end_date">
+                @error('medEditForm_end_date')<p class="mh-field-error">{{ $message }}</p>@enderror
+              </td>
+              <td>
+                <input type="text" class="mh-inp" wire:model="medEditForm_dosage" placeholder="e.g. 500mg twice daily">
+                @error('medEditForm_dosage')<p class="mh-field-error">{{ $message }}</p>@enderror
+              </td>
+              <td class="hidden md:table-cell">
+                <input type="text" class="mh-inp" wire:model="medEditForm_frequency" placeholder="Notes / allergies…">
+                @error('medEditForm_frequency')<p class="mh-field-error">{{ $message }}</p>@enderror
+              </td>
+              <td>
+                <div class="pcd-row-actions">
+                  <button type="button"
+                          class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
+                          wire:click="updateMedication"
+                          wire:loading.attr="disabled"
+                          wire:target="updateMedication">
+                    <x-loading.busy-button wire-target="updateMedication" idle-label="Save" busy-label="Saving…" />
+                  </button>
+                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelEditMedication" wire:loading.attr="disabled" wire:target="updateMedication">Cancel</button>
+                </div>
+              </td>
+            </tr>
+          @elseif ($this->deletingMedicationId === $medication->id)
+            <tr style="background:#fef2f2;">
+              <td colspan="6">
+                <p class="mh-field-error" style="margin:0;">
+                  Delete <strong>{{ $medication->medicationm_name }}</strong>? This cannot be undone.
+                </p>
+              </td>
+              <td>
+                <div class="pcd-row-actions">
+                  <button type="button"
+                          class="pcd-btn pcd-btn--danger-solid pcd-btn--compact"
+                          wire:click="deleteMedication"
+                          wire:loading.attr="disabled"
+                          wire:target="deleteMedication">
+                    <x-loading.busy-button wire-target="deleteMedication" idle-label="Delete" busy-label="Deleting…" />
+                  </button>
+                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelDeleteMedication" wire:loading.attr="disabled" wire:target="deleteMedication">Cancel</button>
+                </div>
+              </td>
+            </tr>
+          @else
+            <tr>
+              <td style="color:#9ca3af;">{{ $index + 1 }}</td>
+              <td style="font-weight:500;">{{ $medication->medicationm_name }}</td>
+              <td>{{ $medication->start_date?->format('M d, Y') ?? '—' }}</td>
+              <td style="color:{{ $medication->end_date ? '#374151' : '#9ca3af' }};">
+                {{ $medication->end_date?->format('M d, Y') ?? '—' }}
+              </td>
+              <td>
+                {{ $medication->dosage ?? '—' }}
+                @if ($medication->frequency)
+                  · {{ $medication->frequency }}
+                @endif
+              </td>
+              <td class="hidden md:table-cell" style="color:#9ca3af;">—</td>
+              <td>
+                <div class="pcd-row-actions">
+                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="editMedication({{ (int) $medication->id }})">Edit</button>
+                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" style="color:#dc2626;" wire:click="confirmDeleteMedication({{ (int) $medication->id }})">Delete</button>
+                </div>
+              </td>
+            </tr>
+          @endif
+        @empty
+          @if (! $this->showAddMedication)
+            <tr>
+              <td colspan="7" style="padding:20px 0; text-align:center; font-size:12px; color:#9ca3af;">No medication records yet.</td>
+            </tr>
+          @endif
+        @endforelse
+
+        @if ($this->showAddMedication)
+          <tr style="background:#f0f9ff;">
+            <td style="color:#9ca3af;">{{ $this->medications->count() + 1 }}</td>
+            <td>
+              <input type="text" class="mh-inp" wire:model="medForm_name" placeholder="Medicine name *">
+              @error('medForm_name')<p class="mh-field-error">{{ $message }}</p>@enderror
+            </td>
+            <td>
+              <input type="date" class="mh-inp" wire:model="medForm_start_date">
+              @error('medForm_start_date')<p class="mh-field-error">{{ $message }}</p>@enderror
+            </td>
+            <td>
+              <input type="date" class="mh-inp" wire:model="medForm_end_date">
+              @error('medForm_end_date')<p class="mh-field-error">{{ $message }}</p>@enderror
+            </td>
+            <td>
+              <input type="text" class="mh-inp" wire:model="medForm_dosage" placeholder="e.g. 500mg twice daily">
+              @error('medForm_dosage')<p class="mh-field-error">{{ $message }}</p>@enderror
+            </td>
+            <td class="hidden md:table-cell">
+              <input type="text" class="mh-inp" wire:model="medForm_frequency" placeholder="Notes / allergies…">
+              @error('medForm_frequency')<p class="mh-field-error">{{ $message }}</p>@enderror
+            </td>
+            <td>
+              <div class="pcd-row-actions">
+                <button type="button"
+                        class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
+                        wire:click="saveMedication"
+                        wire:loading.attr="disabled"
+                        wire:target="saveMedication">
+                  <x-loading.busy-button wire-target="saveMedication" idle-label="Save" busy-label="Saving…" />
+                </button>
+                <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelAddMedication" wire:loading.attr="disabled" wire:target="saveMedication">Cancel</button>
+              </div>
+            </td>
+          </tr>
+        @endif
+      </tbody>
+    </table>
+  </div>
+</div>

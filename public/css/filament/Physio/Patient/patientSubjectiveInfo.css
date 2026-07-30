@@ -1,6 +1,17 @@
 .si-page {
+    --si-primary: #207FBF;
+    --si-surface: #ffffff;
+    --si-border: #e5e7eb;
+    --si-muted: #6b7280;
+    --si-radius: 0.875rem;
     background: #f9fafb;
     min-height: 100vh;
+}
+
+.dark .si-page {
+    --si-surface: #0f172a;
+    --si-border: rgba(148, 163, 184, 0.15);
+    --si-muted: #94a3b8;
 }
 
 .si-title {
@@ -25,9 +36,9 @@
     justify-content: center;
     text-align: center;
     padding: 3.5rem 1.5rem;
-    border: 1px dashed #e5e7eb;
-    border-radius: 0.875rem;
-    background: #ffffff;
+    border: 1px dashed var(--si-border);
+    border-radius: var(--si-radius);
+    background: var(--si-surface);
 }
 
 .si-tab-empty__icon {
@@ -36,7 +47,7 @@
     justify-content: center;
     width: 3.25rem;
     height: 3.25rem;
-    border-radius: 0.875rem;
+    border-radius: var(--si-radius);
     background: #f3f4f6;
     color: #9ca3af;
     margin-bottom: 1rem;
@@ -53,6 +64,222 @@
     margin: 0.35rem 0 0;
     max-width: 22rem;
     font-size: 0.8125rem;
-    color: #6b7280;
+    color: var(--si-muted);
     line-height: 1.45;
+}
+
+/* Overview — single always-editable form */
+.si-overview-card .si-overview-form {
+    margin-top: 0.25rem;
+}
+
+.si-overview-form__body {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+}
+
+.si-overview-form__body:disabled {
+    opacity: 0.72;
+}
+
+.si-overview-section {
+    margin-top: 0;
+}
+
+.si-overview-section + .pp-guardian-details,
+.pp-guardian-details + .si-overview-section {
+    margin-top: 1.125rem;
+}
+
+.si-overview-emergency {
+    margin-top: 1.25rem;
+    padding-top: 1.125rem;
+    border-top: 1px solid #e5e7eb;
+}
+
+.si-overview-emergency__head {
+    margin-bottom: 0.875rem;
+}
+
+.si-overview-emergency__head .pp-subsection-title {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #374151;
+}
+
+.si-overview-emergency__head .pp-subsection-desc {
+    margin: 0.25rem 0 0;
+}
+
+/* Overview form field grid — 3 columns on desktop */
+.si-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+    align-items: start;
+}
+
+.si-overview-grid__full {
+    grid-column: 1 / -1;
+}
+
+.si-overview-grid > * {
+    min-width: 0;
+}
+
+.si-overview-grid .phone-country-input,
+.si-overview-grid .nationality-select,
+.si-overview-grid .pp-inp {
+    width: 100%;
+    max-width: 100%;
+}
+
+@media (max-width: 1024px) {
+    .si-overview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .si-overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.875rem;
+    }
+
+    .si-overview-form__actions {
+        position: static;
+        flex-wrap: wrap;
+        gap: 0.625rem;
+    }
+
+    .si-overview-form__hint {
+        flex: 1 1 100%;
+        margin: 0;
+    }
+}
+
+/* Nationality trigger height parity with sibling `.pp-inp` controls */
+.si-page .nationality-select .flag-select__trigger.pp-inp {
+    min-height: calc(9px + 9px + 1.25em);
+}
+
+.si-field-error {
+    font-size: 11px;
+    color: #dc2626;
+    margin-top: 3px;
+}
+
+.si-field-hint-inline {
+    font-size: 10px;
+    font-weight: 400;
+    color: #94a3b8;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.si-page .pp-inp--readonly {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: #e2e8f0;
+    cursor: default;
+    box-shadow: none;
+}
+
+.si-page .pp-inp--readonly:focus {
+    border-color: #e2e8f0;
+    box-shadow: none;
+}
+
+.si-page .pp-field-cell--locked {
+    background: transparent;
+    border: 0;
+    padding: 0;
+}
+
+.si-overview-form__actions {
+    position: sticky;
+    bottom: 0.75rem;
+    z-index: 5;
+    margin-top: 1.25rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--si-border);
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.si-overview-form__actions.is-active {
+    border-color: rgba(32, 127, 191, 0.35);
+    box-shadow: 0 4px 14px rgba(32, 127, 191, 0.12);
+}
+
+.si-overview-form__hint {
+    margin: 0 auto 0 0;
+    font-size: 0.75rem;
+    color: var(--si-muted);
+}
+
+.si-overview-form__hint--dirty {
+    color: #1a6fa8;
+    font-weight: 600;
+}
+
+.si-overview-form__actions .pp-btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.dark .si-overview-form__actions {
+    background: rgba(15, 23, 42, 0.92);
+}
+
+/* Clinical Intake — section dividers inside one card */
+.si-clinical-card .si-clinical-form {
+    margin-top: 0.25rem;
+}
+
+.si-clinical-block + .si-clinical-block {
+    margin-top: 1.25rem;
+    padding-top: 1.125rem;
+    border-top: 1px solid #e5e7eb;
+}
+
+.si-clinical-block__head {
+    margin-bottom: 0.875rem;
+}
+
+.si-clinical-block__title {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #374151;
+}
+
+.si-clinical-block__desc {
+    margin: 0.25rem 0 0;
+    font-size: 0.75rem;
+    color: var(--si-muted);
+    line-height: 1.4;
+}
+
+.si-clinical-card .si-overview-form__actions {
+    margin-top: 1.25rem;
+}
+
+.si-clinical-block__head--nested {
+    margin-top: 1rem;
+}
+
+.si-insurance-card .si-insurance-form {
+    margin-top: 0.25rem;
+}
+
+.si-insurance-card .si-overview-form__actions {
+    margin-top: 1.25rem;
 }
