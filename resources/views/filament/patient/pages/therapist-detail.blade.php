@@ -114,7 +114,7 @@
                             </div>
                             <a
                                 href="{{ \App\Filament\Patient\Pages\CaseDetail::getUrl(['encryptedInjuryId' => \App\Core\Support\EncryptedId::encode($injury->id)], panel: 'patient') }}"
-                                class="td-case-btn"
+                                class="tm-btn tm-btn--primary"
                             >
                                 View case
                             </a>

@@ -1,16 +1,16 @@
 /* ═══════════════════════════════════════════════════════════════
    TheraLink — Patient Portal · Shared panel primitives
-   Design: Premium healthcare SaaS · Sky-500 primary system
+   Design: Premium healthcare SaaS · Physio primary system (#207FBF)
    ═══════════════════════════════════════════════════════════════ */
 
 /* ── Design tokens ───────────────────────────────────────────── */
 :root {
-    --pt-primary:        #0EA5E9;
-    --pt-primary-dark:   #0284C7;
-    --pt-primary-deeper: #0369A1;
-    --pt-primary-soft:   #F0F9FF;
-    --pt-primary-ring:   rgba(14,165,233,0.18);
-    --pt-primary-border: #BAE6FD;
+    --pt-primary:        #207FBF;
+    --pt-primary-dark:   #1A6FA8;
+    --pt-primary-deeper: #155A8C;
+    --pt-primary-soft:   #E8F3FA;
+    --pt-primary-ring:   rgba(32,127,191,0.18);
+    --pt-primary-border: #B3D9EF;
 
     --pt-surface:        #FFFFFF;
     --pt-surface-muted:  #F8FAFC;
@@ -23,8 +23,8 @@
     --pt-text-secondary: #475569;
     --pt-text-muted:     #94A3B8;
 
-    --pt-success:        #10B981;
-    --pt-success-soft:   #ECFDF5;
+    --pt-success:        #4CAF93;
+    --pt-success-soft:   rgba(76,175,147,0.12);
     --pt-success-border: #A7F3D0;
 
     --pt-radius-sm:  0.625rem;   /* 10px */
@@ -36,7 +36,7 @@
     --pt-shadow-sm:  0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
     --pt-shadow-md:  0 4px 12px rgba(15,23,42,0.08), 0 2px 4px rgba(15,23,42,0.04);
     --pt-shadow-lg:  0 10px 28px rgba(15,23,42,0.1), 0 4px 8px rgba(15,23,42,0.06);
-    --pt-shadow-primary: 0 4px 14px rgba(14,165,233,0.28);
+    --pt-shadow-primary: 0 4px 14px rgba(32,127,191,0.28);
 }
 
 /* ── Sidebar footer ──────────────────────────────────────────── */
@@ -45,8 +45,8 @@
     align-items: center;
     gap: 10px;
     padding: 14px 16px;
-    border-top: 1px solid rgba(14, 165, 233, 0.12);
-    background: rgba(14, 165, 233, 0.03);
+    border-top: 1px solid rgba(32, 127, 191, 0.12);
+    background: rgba(32, 127, 191, 0.03);
     flex-shrink: 0;
 }
 
@@ -63,7 +63,7 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 2px 6px rgba(14, 165, 233, 0.3);
+    box-shadow: 0 2px 6px rgba(32, 127, 191, 0.3);
 }
 
 .pt-sidebar-info {
@@ -127,14 +127,39 @@
     padding: 0 !important;
 }
 
+/* Project shared controls (tm-*) — patient primary blue */
+.fi-panel-patient .tm-btn--primary,
+.patient-laralcn-shell .tm-btn--primary {
+    background: #207fbf;
+    border-color: #207fbf;
+}
+
+.fi-panel-patient .tm-btn--primary:hover,
+.patient-laralcn-shell .tm-btn--primary:hover {
+    background: #1a6fa8;
+    border-color: #1a6fa8;
+}
+
+.fi-panel-patient .tm-input:focus,
+.patient-laralcn-shell .tm-input:focus {
+    border-color: #207fbf;
+    box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.12);
+}
+
+.fi-panel-patient a.tm-btn {
+    text-decoration: none;
+}
+
 /* ── Shared page layout ──────────────────────────────────────── */
 .pt-page {
     display: flex;
     flex-direction: column;
     gap: 1.75rem;
-    max-width: 52rem;     /* 832px — comfortable reading width */
-    margin: 0 auto;
+    width: 100%;
+    max-width: none;
+    margin: 0;
     padding: 0.25rem 0 3rem;
+    box-sizing: border-box;
 }
 
 /* ── Section wrapper ─────────────────────────────────────────── */
@@ -186,7 +211,7 @@
     border-left: 3px solid var(--pt-primary);
     border-radius: var(--pt-radius-md);
     font-size: 0.8125rem;
-    color: #0369A1;
+    color: #155A8C;
     line-height: 1.55;
 }
 

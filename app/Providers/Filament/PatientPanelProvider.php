@@ -6,6 +6,7 @@ namespace App\Providers\Filament;
 
 use App\Core\Auth\Middleware\EnsureUserIsPatient;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
+use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use App\Core\Support\EncryptedId;
 use App\Domains\PatientPortal\Interface\Services\IPatientReportViewService;
 use App\Http\Controllers\Exports\PatientExportController;
@@ -15,7 +16,6 @@ use App\Http\Middleware\PreventSensitiveResponseCaching;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\View\PanelsRenderHook;
@@ -34,18 +34,19 @@ class PatientPanelProvider extends PanelProvider
         return $panel
             ->id('patient')
             ->path('patient-dashboard')
+            ->login(null)
             ->brandName('TheraLink · Patient Portal')
             ->brandLogo(asset('Images/Logo-dashboards.png') . '?v=' . filemtime(public_path('Images/Logo-dashboards.png')))
             ->favicon('/Images/icon.png')
             ->brandLogoHeight('50px')
             ->colors([
-                'primary' => '#0EA5E9',
+                'primary' => '#207FBF',
+                'success' => '#4CAF93',
             ])
+            ->defaultAvatarProvider(TheraLinkUiAvatarsProvider::class)
             ->darkMode(false)
-            ->collapsibleNavigationGroups(false)
-            ->navigationGroups([
-                NavigationGroup::make('Account')->collapsible(false),
-            ])
+            ->topbar(false)
+            ->navigation(false)
             ->discoverPages(
                 in: app_path('Filament/Patient/Pages'),
                 for: 'App\Filament\Patient\Pages',
@@ -98,6 +99,7 @@ class PatientPanelProvider extends PanelProvider
                 Route::get('/exports/session/{sessionId}', [PatientExportController::class, 'sessionReport'])
                     ->name('exports.session');
             })
+            ->spa()
             // Hooks must use null/global scope (not panel id). Filament matches
             // scoped hooks against page class names from getRenderHookScopes(), so
             // scoping to 'patient' silently skipped chrome CSS/scripts (Task 14).
@@ -110,8 +112,26 @@ class PatientPanelProvider extends PanelProvider
                 fn (): string => view('filament.patient.styles')->render(),
             )
             ->renderHook(
-                PanelsRenderHook::SIDEBAR_FOOTER,
-                fn (): string => view('filament.patient.sidebar-footer')->render(),
+                PanelsRenderHook::LAYOUT_START,
+                fn (): string => view('filament.patient.laralcn.shell-open')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::LAYOUT_END,
+                fn (): string => view('filament.patient.laralcn.shell-close')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::SCRIPTS_AFTER,
+                fn (): string => view('filament.shared.laralcn.collapsed-groups-script', [
+                    'navGroups' => \Filament\Facades\Filament::getNavigation(),
+                ])->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::SCRIPTS_AFTER,
+                fn (): string => view('filament.shared.panel-page-search-scripts')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::SCRIPTS_AFTER,
+                fn (): string => view('filament.shared.loading-scripts')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::SCRIPTS_AFTER,

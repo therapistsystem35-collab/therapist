@@ -213,7 +213,7 @@
                                         @elseif ($isCaseActive)
                                             <a
                                                 href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['encryptedPatientId' => \App\Core\Support\EncryptedId::encode($relationship->id)], panel: 'patient') }}"
-                                                class="pt-therapist-card-btn pt-therapist-card-btn--primary"
+                                                class="tm-btn tm-btn--primary"
                                                 aria-label="View files and details for {{ $therapistName }}"
                                             >
                                                 View files and details
@@ -221,7 +221,7 @@
                                         @else
                                             <a
                                                 href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['encryptedPatientId' => \App\Core\Support\EncryptedId::encode($relationship->id)], panel: 'patient') }}"
-                                                class="pt-therapist-card-btn btn-outline-muted"
+                                                class="tm-btn tm-btn--cancel"
                                                 aria-label="View past record for {{ $therapistName }}"
                                             >
                                                 View past record
@@ -234,7 +234,7 @@
                                             @if (! $isExpired)
                                                 <button
                                                     type="button"
-                                                    class="pt-therapist-card-btn pt-therapist-card-btn--ghost"
+                                                    class="tm-btn tm-btn--ghost"
                                                     wire:click="declineAccess({{ $relationship->id }})"
                                                     wire:loading.attr="disabled"
                                                     wire:target="declineAccess({{ $relationship->id }})"
@@ -243,7 +243,7 @@
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    class="pt-therapist-card-btn pt-therapist-card-btn--primary"
+                                                    class="tm-btn tm-btn--primary"
                                                     wire:click="approveAccess({{ $relationship->id }})"
                                                     wire:loading.attr="disabled"
                                                     wire:target="approveAccess({{ $relationship->id }})"
@@ -253,7 +253,7 @@
                                             @else
                                                 <button
                                                     type="button"
-                                                    class="pt-therapist-card-btn pt-therapist-card-btn--ghost"
+                                                    class="tm-btn tm-btn--ghost"
                                                     disabled
                                                 >
                                                     Expired
@@ -262,7 +262,7 @@
                                         @elseif ($status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::NotApplicable)
                                             <button
                                                 type="button"
-                                                class="pt-therapist-card-btn pt-therapist-card-btn--ghost"
+                                                class="tm-btn tm-btn--ghost"
                                                 disabled
                                             >
                                                 Awaiting access
@@ -270,7 +270,7 @@
                                         @else
                                             <button
                                                 type="button"
-                                                class="pt-therapist-card-btn pt-therapist-card-btn--ghost"
+                                                class="tm-btn tm-btn--ghost"
                                                 disabled
                                             >
                                                 Unavailable

@@ -7,6 +7,16 @@
     display: none !important;
 }
 
+.cd-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    box-sizing: border-box;
+}
+
 /* ── Back link ──────────────────────────────────────────────── */
 .cd-back-row {
     margin-bottom: -0.5rem;
@@ -18,13 +28,13 @@
     gap: 6px;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--pt-primary, #0EA5E9);
+    color: var(--pt-primary, #207FBF);
     text-decoration: none;
     transition: color 0.14s;
 }
 
 .cd-back-link:hover {
-    color: var(--pt-primary-dark, #0284C7);
+    color: var(--pt-primary-dark, #1A6FA8);
 }
 
 .cd-back-link svg {
@@ -67,9 +77,9 @@
 }
 
 .cd-status-badge--active {
-    background: #F0F9FF;
-    color: #0369A1;
-    border: 1px solid #BAE6FD;
+    background: #E8F3FA;
+    color: #155A8C;
+    border: 1px solid #B3D9EF;
 }
 
 .cd-status-badge--closed {
@@ -91,9 +101,9 @@
     justify-content: space-between;
     gap: 1rem;
     padding: 1rem 1.25rem;
-    background: #F0F9FF;
-    border: 1px solid #BAE6FD;
-    border-left: 3px solid #0EA5E9;
+    background: #E8F3FA;
+    border: 1px solid #B3D9EF;
+    border-left: 3px solid #207FBF;
     border-radius: 12px;
     margin-top: 1rem;
 }
@@ -113,61 +123,19 @@
 .cd-report-banner-sub {
     margin: 2px 0 0;
     font-size: 0.8125rem;
-    color: #0369A1;
+    color: #155A8C;
 }
 
 .cd-report-banner-actions {
     display: flex;
-    gap: 8px;
+    gap: 0.5rem;
     flex-shrink: 0;
+    flex-wrap: wrap;
 }
 
-.cd-report-banner-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 0.5rem 1rem;
-    border-radius: 10px;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    font-family: inherit;
+.cd-report-banner-actions .tm-btn {
     text-decoration: none;
-    background: linear-gradient(135deg, var(--pt-primary, #0EA5E9) 0%, var(--pt-primary-dark, #0284C7) 100%);
-    color: #fff;
-    border: 1px solid var(--pt-primary-dark, #0284C7);
-    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.28);
-    cursor: pointer;
-    transition: background 0.15s, transform 0.12s;
-}
-
-.cd-report-banner-btn:hover:not(:disabled) {
-    background: linear-gradient(135deg, var(--pt-primary-dark, #0284C7) 0%, var(--pt-primary-deeper, #0369A1) 100%);
-    transform: translateY(-1px);
-    color: #fff;
-}
-
-.cd-report-banner-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.cd-report-banner-btn--ghost {
-    background: var(--pt-surface, #fff);
-    color: #0369A1;
-    border-color: #BAE6FD;
-    box-shadow: none;
-}
-
-.cd-report-banner-btn--ghost:hover:not(:disabled) {
-    background: #E0F2FE;
-    border-color: #7DD3FC;
-    color: #0C4A6E;
-    transform: translateY(-1px);
-}
-
-.cd-report-banner-btn svg {
-    flex-shrink: 0;
+    justify-content: center;
 }
 
 /* ── Sessions section ───────────────────────────────────────── */
@@ -270,9 +238,9 @@
 }
 
 .cd-download-icon-btn:hover:not(:disabled) {
-    color: var(--pt-primary, #0EA5E9);
-    border-color: #BAE6FD;
-    background: #F0F9FF;
+    color: var(--pt-primary, #207FBF);
+    border-color: #B3D9EF;
+    background: #E8F3FA;
 }
 
 .cd-download-icon-btn:disabled {
@@ -381,8 +349,8 @@
     height: 1.75rem;
     margin-right: 0.5rem;
     border-radius: 8px;
-    color: var(--pt-primary, #0EA5E9);
-    background: #F0F9FF;
+    color: var(--pt-primary, #207FBF);
+    background: #E8F3FA;
     flex: 0 0 auto;
 }
 
@@ -478,7 +446,7 @@
     font: inherit;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--pt-primary, #0EA5E9);
+    color: var(--pt-primary, #207FBF);
     text-decoration: none;
     cursor: pointer;
     text-align: left;
@@ -492,7 +460,7 @@
 }
 
 .cd-attachment-link:hover {
-    color: var(--pt-primary-dark, #0284C7);
+    color: var(--pt-primary-dark, #1A6FA8);
     text-decoration: underline;
 }
 
@@ -510,7 +478,7 @@
         align-items: stretch;
     }
 
-    .cd-report-banner-btn {
+    .cd-report-banner-actions .tm-btn {
         width: 100%;
         text-align: center;
     }

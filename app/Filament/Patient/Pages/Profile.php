@@ -39,8 +39,6 @@ class Profile extends Page
 
     protected static ?string $navigationLabel = 'Profile';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Account';
-
     protected static ?int $navigationSort = 5;
 
     /** Scopes identity editing to a visible `patients.id` row. */

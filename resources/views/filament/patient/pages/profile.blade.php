@@ -18,6 +18,8 @@
         x-data="{
             phoneTransferModalOpen: @entangle('showPhoneTransferConfirmModal'),
             phoneTransferSubmitting: false,
+            identityOpen: true,
+            passwordOpen: true,
             closePhoneTransferModal() {
                 if (this.phoneTransferSubmitting) return;
                 this.phoneTransferModalOpen = false;
@@ -89,18 +91,34 @@
 
         <div class="pt-prof-layout">
             <div class="pt-prof-main">
-                <div class="pt-prof-card-header">
+                <button
+                    type="button"
+                    class="pt-prof-card-header pt-prof-card-header--toggle"
+                    x-on:click="identityOpen = !identityOpen"
+                    :aria-expanded="identityOpen.toString()"
+                    aria-controls="pt-prof-identity-body"
+                >
                     <div class="pt-prof-header-icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/>
                         </svg>
                     </div>
-                    <div>
+                    <div class="pt-prof-header-copy">
                         <h2 class="pt-prof-title">Identity &amp; Contact</h2>
-                        <p class="pt-prof-subtitle">Update your name, contact details, nationality, and address</p>
+                        <p class="pt-prof-subtitle" x-text="identityOpen ? 'Update your name, contact details, nationality, and address' : 'Tap to expand'"></p>
                     </div>
-                </div>
+                    <span class="pt-prof-chevron" :class="{ 'pt-prof-chevron--open': identityOpen }" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
+                    </span>
+                </button>
 
+                <div
+                    id="pt-prof-identity-body"
+                    class="pt-prof-collapse"
+                    :class="{ 'pt-prof-collapse--open': identityOpen }"
+                    x-bind:inert="!identityOpen"
+                >
+                    <div class="pt-prof-collapse__inner">
                 <form wire:submit.prevent="saveProfile" class="pt-prof-form">
                     <div class="pt-prof-grid">
                         <div class="pt-field">
@@ -127,7 +145,7 @@
                             @error('lastName')<p class="pt-field-error">{{ $message }}</p>@enderror
                         </div>
 
-                        <div class="pt-field pt-field--full">
+                        <div class="pt-field">
                             <label for="profile-middle-name" class="pt-label">Middle name</label>
                             <input
                                 id="profile-middle-name"
@@ -165,7 +183,7 @@
                             @error('gender')<p class="pt-field-error">{{ $message }}</p>@enderror
                         </div>
 
-                        <div class="pt-field pt-field--full">
+                        <div class="pt-field">
                             <label for="profile-phone-local" class="pt-label">
                                 Phone
                                 @if ($isGuardian)
@@ -181,7 +199,7 @@
                             @error('phone')<p class="pt-field-error">{{ $message }}</p>@enderror
                         </div>
 
-                        <div class="pt-field pt-field--full">
+                        <div class="pt-field">
                             <label for="profile-email" class="pt-label">Email</label>
                             <input
                                 id="profile-email"
@@ -255,52 +273,54 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="pt-prof-submit" wire:loading.attr="disabled">
-                        <span wire:loading.remove wire:target="saveProfile">Save changes</span>
-                        <span wire:loading wire:target="saveProfile" class="pt-prof-loading">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="pt-spin">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/>
-                            </svg>
-                            Saving…
-                        </span>
-                    </button>
+                    <div class="pt-prof-actions">
+                        <button type="submit" class="tm-btn tm-btn--primary" wire:loading.attr="disabled">
+                            <span wire:loading.remove wire:target="saveProfile">Save changes</span>
+                            <span wire:loading wire:target="saveProfile" class="pt-prof-loading">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="pt-spin">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/>
+                                </svg>
+                                Saving…
+                            </span>
+                        </button>
+                    </div>
                 </form>
-            </div>
-
-            <aside class="pt-prof-sidebar">
-                <div class="pt-prof-sidebar-head">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/>
-                    </svg>
-                    About these fields
+                    </div>
                 </div>
-                <ul class="pt-prof-tips">
-                    <li>Changes here update your portal login identity and contact details.</li>
-                    @if ($isGuardian)
-                    <li>Phone is optional for managed profiles — guardians receive activation messages on their own number.</li>
-                    @else
-                    <li>Phone must be a valid Lebanon number starting with +961.</li>
-                    @endif
-                    <li>Nationality, blood type, and address sync across all your therapist records.</li>
-                </ul>
-            </aside>
+            </div>
         </div>
 
         @if ($this->showPasswordSection)
             <div class="pt-prof-password-section" id="change-password">
                 <div class="pt-prof-main">
-                    <div class="pt-prof-card-header">
+                    <button
+                        type="button"
+                        class="pt-prof-card-header pt-prof-card-header--toggle"
+                        x-on:click="passwordOpen = !passwordOpen"
+                        :aria-expanded="passwordOpen.toString()"
+                        aria-controls="pt-prof-password-body"
+                    >
                         <div class="pt-prof-header-icon pt-prof-header-icon--password">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/>
                             </svg>
                         </div>
-                        <div>
+                        <div class="pt-prof-header-copy">
                             <h2 class="pt-prof-title">Change Password</h2>
-                            <p class="pt-prof-subtitle">Update your account password</p>
+                            <p class="pt-prof-subtitle" x-text="passwordOpen ? 'Update your account password' : 'Tap to expand'"></p>
                         </div>
-                    </div>
+                        <span class="pt-prof-chevron" :class="{ 'pt-prof-chevron--open': passwordOpen }" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
+                        </span>
+                    </button>
 
+                    <div
+                        id="pt-prof-password-body"
+                        class="pt-prof-collapse"
+                        :class="{ 'pt-prof-collapse--open': passwordOpen }"
+                        x-bind:inert="!passwordOpen"
+                    >
+                        <div class="pt-prof-collapse__inner">
                     <form
                         wire:submit.prevent="savePassword"
                         x-data="{ showCurrent: false, showNew: false, showConfirm: false }"
@@ -361,7 +381,7 @@
                                 @error('newPassword')<p class="pt-field-error">{{ $message }}</p>@enderror
                             </div>
 
-                            <div class="pt-field pt-field--full">
+                            <div class="pt-field">
                                 <label for="new_password_confirmation" class="pt-label">Confirm new password</label>
                                 <div class="pt-input-wrap">
                                     <input
@@ -389,16 +409,20 @@
                             </div>
                         </div>
 
-                        <button type="submit" class="pt-prof-submit" wire:loading.attr="disabled" wire:target="savePassword">
-                            <span wire:loading.remove wire:target="savePassword">Update password</span>
-                            <span wire:loading wire:target="savePassword" class="pt-prof-loading">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="pt-spin">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/>
-                                </svg>
-                                Updating…
-                            </span>
-                        </button>
+                        <div class="pt-prof-actions">
+                            <button type="submit" class="tm-btn tm-btn--primary" wire:loading.attr="disabled" wire:target="savePassword">
+                                <span wire:loading.remove wire:target="savePassword">Update password</span>
+                                <span wire:loading wire:target="savePassword" class="pt-prof-loading">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="pt-spin">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/>
+                                    </svg>
+                                    Updating…
+                                </span>
+                            </button>
+                        </div>
                     </form>
+                        </div>
+                    </div>
                 </div>
             </div>
         @endif
@@ -418,7 +442,7 @@
                 @endunless
                 <button
                     type="button"
-                    class="pt-prof-danger-btn"
+                    class="tm-btn tm-btn--danger"
                     @disabled(! $this->canEndGuardianAccess)
                     x-on:click="phoneTransferModalOpen = true; $wire.openPhoneTransferConfirmModal()"
                 >

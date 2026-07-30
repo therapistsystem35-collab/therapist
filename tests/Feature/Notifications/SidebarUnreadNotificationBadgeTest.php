@@ -266,18 +266,16 @@ it('renders the patient sidebar badge on notifications with the danger badge var
         ->getContent();
 
     $notificationsPosition = strpos($html, '/patient-dashboard/notifications');
-    $badgePosition = strpos($html, 'fi-sidebar-item-badge-ctn', $notificationsPosition ?: 0);
-    $badgeSlice = $badgePosition === false
-        ? ''
-        : substr($html, $badgePosition, 450);
+    $badgePosition = strpos($html, 'data-sidebar="menu-badge"', $notificationsPosition ?: 0);
+    $profilePosition = strpos($html, '/patient-dashboard/profile', $notificationsPosition ?: 0);
 
     expect($notificationsPosition)->not->toBeFalse()
         ->and($badgePosition)->not->toBeFalse()
+        ->and($profilePosition)->not->toBeFalse()
         ->and($badgePosition)->toBeGreaterThan($notificationsPosition)
-        ->and($html)->toContain('fi-color-danger')
-        // Patient sidebar is not collapsible on desktop — the badge container itself
-        // must not gate visibility on $store.sidebar.isOpen.
-        ->and($badgeSlice)->not->toContain('x-show="$store.sidebar.isOpen"');
+        ->and($badgePosition)->toBeLessThan($profilePosition)
+        ->and($html)->toContain('var(--admin-danger, var(--physio-danger, #dc2626))')
+        ->and($html)->toContain('data-patient-laralcn-shell');
 });
 
 it('styles unread notification rows with the red attention marker', function (): void {
