@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Storage\Support\DocumentUploadValidator;
-use App\Filament\Physio\Patients\Pages\PatientFiles;
+use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -41,7 +41,7 @@ SVG;
     $this->actingAs(User::query()->findOrFail($therapist->user_id));
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientFiles::class)
+        ->test(PatientMedicalHistory::class)
         ->call('openUploadForm')
         ->set('uploadCategory', 'Other')
         ->set('uploadFile', TemporaryUploadedFile::fake()->createWithContent('malicious.svg', $svg, 'image/svg+xml'))
@@ -60,7 +60,7 @@ it('still accepts standard clinical document uploads after svg hardening audit',
     $this->actingAs(User::query()->findOrFail($therapist->user_id));
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientFiles::class)
+        ->test(PatientMedicalHistory::class)
         ->call('openUploadForm')
         ->set('uploadCategory', 'X-ray')
         ->set('uploadFile', TemporaryUploadedFile::fake()->create('scan.pdf', 100, 'application/pdf'))

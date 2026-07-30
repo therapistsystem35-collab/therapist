@@ -17,7 +17,7 @@ use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Patient\Pages\Reports;
 use App\Filament\Patient\Pages\Profile;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
+use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
@@ -76,11 +76,11 @@ function phaseECreateGuardianManagedChild(): array
     ];
 }
 
-function phaseEHandoffPhoneViaProfile(User $therapistUser, $patient, string $phone, bool $confirm = true): void
+function phaseEHandoffPhoneViaSubjectiveInfo(User $therapistUser, $patient, string $phone, bool $confirm = true): void
 {
     $component = Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
         ->actingAs($therapistUser)
-        ->test(PatientProfile::class)
+        ->test(PatientSubjectiveInfo::class)
         ->set('profileForm_phone', $phone)
         ->call('savePortalIdentity');
 
@@ -97,7 +97,7 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->actingAs($therapistUser)
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_middle_name', 'Karim')
             ->call('savePortalIdentity')
             ->assertHasNoErrors();
@@ -111,7 +111,7 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->actingAs($therapistUser)
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_phone', '+96171234567')
             ->call('savePortalIdentity')
             ->assertSet('showGuardianHandoffConfirmModal', true);
@@ -126,7 +126,7 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->actingAs($therapistUser)
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_phone', '+96171234567')
             ->call('savePortalIdentity')
             ->assertSet('showGuardianHandoffConfirmModal', true)
@@ -142,7 +142,7 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
         $messageCapture = phaseECaptureMessage();
         ['patient' => $patient, 'therapistUser' => $therapistUser, 'guardianLink' => $guardianLink] = phaseECreateGuardianManagedChild();
 
-        phaseEHandoffPhoneViaProfile($therapistUser, $patient, '+96171234567');
+        phaseEHandoffPhoneViaSubjectiveInfo($therapistUser, $patient, '+96171234567');
 
         $patient->user?->refresh();
 
@@ -157,7 +157,7 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
         $messageCapture = phaseECaptureMessage();
         ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
-        phaseEHandoffPhoneViaProfile($therapistUser, $patient, '+96171234567');
+        phaseEHandoffPhoneViaSubjectiveInfo($therapistUser, $patient, '+96171234567');
 
         Carbon::setTestNow(now()->addDays(3));
 
@@ -165,7 +165,7 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->actingAs($therapistUser)
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_phone', '+96179876543')
             ->call('savePortalIdentity')
             ->assertSet('showGuardianHandoffConfirmModal', false)
@@ -183,7 +183,7 @@ describe('Phase E — guardian removal on child claim', function (): void {
         $messageCapture = phaseECaptureMessage();
         ['patient' => $patient, 'guardianUser' => $guardianUser, 'guardianLink' => $guardianLink, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
-        phaseEHandoffPhoneViaProfile($therapistUser, $patient, '+96171234567');
+        phaseEHandoffPhoneViaSubjectiveInfo($therapistUser, $patient, '+96171234567');
 
         $token = (string) str($messageCapture->url)->afterLast('/activate/');
 
@@ -221,7 +221,7 @@ describe('Phase E — guardian removal on child claim', function (): void {
         $messageCapture = phaseECaptureMessage();
         ['patient' => $patient, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
-        phaseEHandoffPhoneViaProfile($therapistUser, $patient, '+96171234567');
+        phaseEHandoffPhoneViaSubjectiveInfo($therapistUser, $patient, '+96171234567');
 
         $token = (string) str($messageCapture->url)->afterLast('/activate/');
         test()->post('/activate/'.$token, withTurnstile([
@@ -239,7 +239,7 @@ describe('Phase E — guardian removal on child claim', function (): void {
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->actingAs($therapistUser)
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->assertDontSeeHtml('wire:model="profileForm_phone"');
     });
 });

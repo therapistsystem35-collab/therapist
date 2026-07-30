@@ -37,17 +37,6 @@ trait BuildsPhysioPatientBreadcrumbs
     /**
      * @return array{label: string, url: string|null}
      */
-    protected function patientCasesBreadcrumbItem(string $encryptedPatientId): array
-    {
-        return [
-            'label' => 'Cases',
-            'url' => PatientProfile::getUrl(['patient_id' => $encryptedPatientId], panel: 'physio').'#section-cases',
-        ];
-    }
-
-    /**
-     * @return array{label: string, url: string|null}
-     */
     protected function patientCaseBreadcrumbItem(Injury $case, string $encryptedPatientId, string $encryptedCaseId): array
     {
         return [
@@ -115,7 +104,6 @@ trait BuildsPhysioPatientBreadcrumbs
         return [
             $this->patientsListBreadcrumbItem(),
             $this->patientProfileBreadcrumbItem($patient, $encryptedPatientId),
-            $this->patientCasesBreadcrumbItem($encryptedPatientId),
             [
                 'label' => $case->title ?? 'Case Detail',
                 'url' => null,
@@ -136,7 +124,6 @@ trait BuildsPhysioPatientBreadcrumbs
         return [
             $this->patientsListBreadcrumbItem(),
             $this->patientProfileBreadcrumbItem($patient, $encryptedPatientId),
-            $this->patientCasesBreadcrumbItem($encryptedPatientId),
             $this->patientCaseBreadcrumbItem($case, $encryptedPatientId, $encryptedCaseId),
             [
                 'label' => $sessionLabel,

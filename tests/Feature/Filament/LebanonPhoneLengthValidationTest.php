@@ -10,6 +10,7 @@ use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Patients;
 use App\Filament\Patient\Pages\Profile as PatientPortalProfile;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
+use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Livewire\Livewire;
 
 function lebanonPhonePanelTherapist(): User
@@ -98,13 +99,13 @@ describe('Lebanon 8-digit phone validation across panels', function (): void {
         $this->actingAs($therapist);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_phone', '+9617011122')
             ->call('savePortalIdentity')
             ->assertHasErrors(['profileForm.phone']);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_phone', '+96170111222')
             ->call('savePortalIdentity')
             ->assertHasNoErrors();
@@ -113,7 +114,7 @@ describe('Lebanon 8-digit phone validation across panels', function (): void {
 
         // Non-Lebanon E.164 on a non-locked contact field (portal identity phone locks once set).
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_family_tel', '+447911123456')
             ->call('savePatientContact')
             ->assertHasNoErrors();
@@ -121,7 +122,7 @@ describe('Lebanon 8-digit phone validation across panels', function (): void {
         expect($patient->fresh()->family_tel)->toBe('+447911123456');
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_family_tel', '+961701112222')
             ->call('savePatientContact')
             ->assertHasErrors(['profileForm.family_tel']);

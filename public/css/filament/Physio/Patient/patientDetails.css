@@ -90,6 +90,8 @@
 .pp-info-chip--action {
     cursor: pointer;
     font: inherit;
+    text-decoration: none;
+    color: inherit;
     transition: border-color 0.15s ease, background 0.15s ease;
 }
 .pp-info-chip--action:hover {
@@ -223,6 +225,7 @@
     font-weight: 400;
     line-height: 1.45;
     text-align: left;
+    text-decoration: none;
     cursor: pointer;
 }
 .pp-field-action:hover { color: #207fbf; }
@@ -238,6 +241,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    text-decoration: none;
 }
 .pp-field-cta:hover { color: #1a6fa8; text-decoration: underline; }
 
@@ -400,13 +404,38 @@
 }
 
 .pp-card-head--records {
-    margin-bottom: 1rem;
+    margin-bottom: 0;
+}
+
+.pp-card-head--records .pp-info-toggle {
+    margin-bottom: 0;
+}
+
+.pp-card--records .pp-info-collapse--open {
+    margin-top: 1rem;
+}
+
+.pp-card-head--cases {
+    margin-bottom: 0;
+    align-items: center;
+    gap: 12px;
+}
+
+.pp-card-head--cases .pp-info-toggle {
+    margin-bottom: 0;
+    flex: 1;
+    min-width: 0;
+}
+
+.pp-card--cases .pp-info-collapse--open {
+    margin-top: 1rem;
 }
 
 .pp-folder-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--pp-folder-gap);
+    max-width: 36rem;
 }
 
 .pp-folder {
@@ -455,24 +484,10 @@
     --folder-ink: #ffffff;
 }
 
-.pp-folder--surgical {
-    --folder-tab: #f472b6;
-    --folder-face: #f9a8d4;
-    --folder-edge: #db2777;
-    --folder-ink: #ffffff;
-}
-
-.pp-folder--rehab {
-    --folder-tab: #34d399;
-    --folder-face: #6ee7b7;
-    --folder-edge: #059669;
-    --folder-ink: #ffffff;
-}
-
-.pp-folder--documents {
-    --folder-tab: #9ca3af;
-    --folder-face: #d1d5db;
-    --folder-edge: #6b7280;
+.pp-folder--subjective {
+    --folder-tab: #38bdf8;
+    --folder-face: #7dd3fc;
+    --folder-edge: #0284c7;
     --folder-ink: #ffffff;
 }
 
@@ -784,14 +799,14 @@ svg.pp-icon {
 }
 
 @media (max-width: 1100px) {
-    .pp-folder-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pp-folder-grid { grid-template-columns: minmax(0, 1fr); max-width: 28rem; }
 }
 
 @media (max-width: 768px) {
     .pp-page { padding: 0.125rem 0 0.5rem; }
     .pp-grid-2,
     .pp-grid-3 { grid-template-columns: 1fr; }
-    .pp-folder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pp-folder-grid { grid-template-columns: minmax(0, 1fr); max-width: none; }
     .pp-header { flex-direction: column; align-items: stretch; gap: 12px; }
     .pp-info-groups { grid-template-columns: 1fr; }
     .pp-info-group--care { grid-column: auto; }
@@ -799,7 +814,7 @@ svg.pp-icon {
     .pp-stat-tile { padding: 1rem 1.1rem; }
 }
 @media (max-width: 480px) {
-    .pp-folder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pp-folder-grid { grid-template-columns: minmax(0, 1fr); max-width: none; }
     .pp-folder-visual {
         width: 4.1rem;
         height: 3.15rem;

@@ -4,34 +4,97 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
-use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Actions\MedicalHistory\CreateMedicalHistoryAction;
 use App\Domains\Patients\Actions\MedicalHistory\DeleteMedicalHistoryAction;
 use App\Domains\Patients\Actions\MedicalHistory\UpdateMedicalHistoryAction;
+use App\Domains\Patients\Actions\DeletePatientDocumentAction;
+use App\Domains\Patients\Actions\Patient\DownloadPatientDocumentAction;
+use App\Domains\Patients\Actions\Patient\UpdatePatientDocumentAction;
+use App\Domains\Patients\Actions\Rehabilitation\CreateRehabilitationAction;
+use App\Domains\Patients\Actions\Rehabilitation\DeleteRehabilitationAction;
+use App\Domains\Patients\Actions\Rehabilitation\UpdateRehabilitationAction;
+use App\Domains\Patients\Actions\SurgicalHistory\CreateSurgicalHistoryAction;
+use App\Domains\Patients\Actions\SurgicalHistory\DeleteSurgicalHistoryAction;
+use App\Domains\Patients\Actions\SurgicalHistory\UpdateSurgicalHistoryAction;
+use App\Domains\Patients\Actions\UploadPatientDocumentFileAction;
 use App\Domains\Patients\DTO\MedicalHistory\CreateMedicalHistoryData;
-use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
 use App\Domains\Patients\DTO\MedicalHistory\UpdateMedicalHistoryData;
+use App\Domains\Patients\DTO\Rehabilitation\CreateRehabilitationData;
+use App\Domains\Patients\DTO\Rehabilitation\UpdateRehabilitationData;
+use App\Domains\Patients\DTO\SurgicalHistory\CreateSurgicalHistoryData;
+use App\Domains\Patients\DTO\SurgicalHistory\UpdateSurgicalHistoryData;
+use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
+use App\Domains\Patients\Exceptions\PatientDocumentFileNotFoundException;
 use App\Domains\Patients\Interface\Services\IMedicalHistoryService;
+use App\Domains\Patients\Interface\Services\IPatientDocumentService;
 use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Interface\Services\IRehabilitationService;
+use App\Domains\Patients\Interface\Services\ISurgicalHistoryService;
 use App\Domains\Patients\Models\MedicalHistory;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Patients\Models\PreviousRehabilation;
+use App\Domains\Patients\Models\SurgicalHistory;
 use App\Domains\Patients\Requests\StoreMedicalHistoryRecordRequest;
 use App\Domains\Patients\Requests\UpdateMedicalHistoryRecordRequest;
+use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
+use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 class PatientMedicalHistory extends Page
 {
     use AuthorizesPhysioPatientAccess;
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
+    use WithFileUploads;
+
+    public const REHAB_CONDITION_MAX_LENGTH = 255;
+
+    public const REHAB_TREATMENT_TYPE_MAX_LENGTH = 255;
+
+    public const REHAB_DURATION_MAX_LENGTH = 100;
+
+    public const REHAB_CLINIC_MAX_LENGTH = 255;
+
+    public const REHAB_NOTES_MAX_LENGTH = 2000;
+
+    public const SURGICAL_NAME_MAX_LENGTH = 255;
+
+    public const SURGICAL_HOSPITAL_MAX_LENGTH = 255;
+
+    public const SURGICAL_SURGEON_MAX_LENGTH = 255;
+
+    public const SURGICAL_NOTES_MAX_LENGTH = 2000;
+
+    public const FILE_NAME_MAX_LENGTH = 200;
+
+    public const TABLE_FILE_NAME_PREVIEW_LENGTH = 16;
+
+    public const TABLE_CATEGORY_PREVIEW_LENGTH = 16;
+
+    /** @var list<string> */
+    public const DOCUMENT_CATEGORIES = [
+        'X-ray',
+        'MRI / CT scan',
+        'Lab result',
+        'Referral letter',
+        'Insurance document',
+        'Consent form',
+        'Progress report',
+        'Other',
+    ];
 
     public string $encryptedPatientId = '';
 
@@ -56,6 +119,12 @@ class PatientMedicalHistory extends Page
 
     public Collection $records;
 
+    public Collection $rehabRecords;
+
+    public Collection $surgicalRecords;
+
+    public Collection $documents;
+
     public bool $showAddForm = false;
 
     public string $activeSection = 'chronic';
@@ -68,6 +137,24 @@ class PatientMedicalHistory extends Page
 
     public ?string $form_since = null;
 
+    public ?string $form_condition = null;
+
+    public ?string $form_treatment_type = null;
+
+    public ?string $form_duration = null;
+
+    public ?string $form_clinic = null;
+
+    public ?string $form_surgery_name = null;
+
+    public ?string $form_surgery_date = null;
+
+    public ?string $form_hospital = null;
+
+    public ?string $form_surgeon = null;
+
+    public ?string $form_surgical_notes = null;
+
     public ?int $editingId = null;
 
     public ?string $editForm_chronic_disease = null;
@@ -79,6 +166,50 @@ class PatientMedicalHistory extends Page
     public ?string $editForm_since = null;
 
     public ?int $deletingId = null;
+
+    public ?int $rehabEditingId = null;
+
+    public ?string $editForm_condition = null;
+
+    public ?string $editForm_treatment_type = null;
+
+    public ?string $editForm_duration = null;
+
+    public ?string $editForm_clinic = null;
+
+    public ?string $editForm_rehab_notes = null;
+
+    public ?int $rehabDeletingId = null;
+
+    public ?int $surgicalEditingId = null;
+
+    public ?string $editForm_surgery_name = null;
+
+    public ?string $editForm_surgery_date = null;
+
+    public ?string $editForm_hospital = null;
+
+    public ?string $editForm_surgeon = null;
+
+    public ?string $editForm_surgical_notes = null;
+
+    public ?int $surgicalDeletingId = null;
+
+    public bool $showUploadForm = false;
+
+    public ?string $uploadCategory = null;
+
+    public mixed $uploadFile = null;
+
+    public ?int $deletingDocumentId = null;
+
+    public ?int $editingDocumentId = null;
+
+    public string $editFileName = '';
+
+    public ?string $editCategory = null;
+
+    public string $editFileExtension = '';
 
     public int $chronicPage = 1;
 
@@ -106,6 +237,10 @@ class PatientMedicalHistory extends Page
         $this->authorize('view', $this->patient);
 
         $this->loadRecords();
+
+        if (is_string(session('error')) && session('error') !== '') {
+            $this->notifyError(session('error'));
+        }
     }
 
     /**
@@ -124,6 +259,17 @@ class PatientMedicalHistory extends Page
     {
         $this->records = app(IMedicalHistoryService::class)
             ->listForPatient($this->patient->user_id);
+        $this->rehabRecords = app(IRehabilitationService::class)
+            ->listForPatient($this->patient->user_id);
+        $this->surgicalRecords = app(ISurgicalHistoryService::class)
+            ->listForPatient($this->patient->user_id);
+        $this->loadDocuments();
+    }
+
+    public function loadDocuments(): void
+    {
+        $this->documents = app(IPatientDocumentService::class)
+            ->listForPatient((int) $this->patient->user_id);
     }
 
     public function showAdd(string $section = 'chronic'): void
@@ -133,11 +279,16 @@ class PatientMedicalHistory extends Page
         $this->showAddForm = true;
         $this->editingId = null;
         $this->deletingId = null;
+        $this->rehabEditingId = null;
+        $this->rehabDeletingId = null;
+        $this->surgicalEditingId = null;
+        $this->surgicalDeletingId = null;
+        $this->clearDocumentUiState();
         $this->resetAddForm();
 
         if ($section === 'chronic') {
             $this->chronicPage = $this->chronicLastPage;
-        } else {
+        } elseif ($section === 'allergy') {
             $this->allergyPage = $this->allergyLastPage;
         }
     }
@@ -154,6 +305,15 @@ class PatientMedicalHistory extends Page
         $this->form_allergies = null;
         $this->form_notes = null;
         $this->form_since = null;
+        $this->form_condition = null;
+        $this->form_treatment_type = null;
+        $this->form_duration = null;
+        $this->form_clinic = null;
+        $this->form_surgery_name = null;
+        $this->form_surgery_date = null;
+        $this->form_hospital = null;
+        $this->form_surgeon = null;
+        $this->form_surgical_notes = null;
     }
 
     public function saveChronicCondition(): void
@@ -224,6 +384,11 @@ class PatientMedicalHistory extends Page
         $this->editingId = $id;
         $this->showAddForm = false;
         $this->deletingId = null;
+        $this->rehabEditingId = null;
+        $this->rehabDeletingId = null;
+        $this->surgicalEditingId = null;
+        $this->surgicalDeletingId = null;
+        $this->clearDocumentUiState();
         $this->activeSection = filled($record->chronic_disease) ? 'chronic' : 'allergy';
         $this->editForm_chronic_disease = $record->chronic_disease;
         $this->editForm_allergies = $record->allergies;
@@ -288,6 +453,11 @@ class PatientMedicalHistory extends Page
         $this->deletingId = $id;
         $this->editingId = null;
         $this->showAddForm = false;
+        $this->rehabEditingId = null;
+        $this->rehabDeletingId = null;
+        $this->surgicalEditingId = null;
+        $this->surgicalDeletingId = null;
+        $this->clearDocumentUiState();
 
         $record = $this->findOwnedRecord($id);
         if ($record instanceof MedicalHistory) {
@@ -404,6 +574,581 @@ class PatientMedicalHistory extends Page
     public function notesMaxLength(): int
     {
         return StoreMedicalHistoryRecordRequest::NOTES_MAX_LENGTH;
+    }
+
+    public function rehabConditionMaxLength(): int
+    {
+        return self::REHAB_CONDITION_MAX_LENGTH;
+    }
+
+    public function rehabTreatmentTypeMaxLength(): int
+    {
+        return self::REHAB_TREATMENT_TYPE_MAX_LENGTH;
+    }
+
+    public function rehabDurationMaxLength(): int
+    {
+        return self::REHAB_DURATION_MAX_LENGTH;
+    }
+
+    public function rehabClinicMaxLength(): int
+    {
+        return self::REHAB_CLINIC_MAX_LENGTH;
+    }
+
+    public function rehabNotesMaxLength(): int
+    {
+        return self::REHAB_NOTES_MAX_LENGTH;
+    }
+
+    public function saveRehab(): void
+    {
+        $this->authorize('update', $this->patient);
+
+        $this->validateRehabilitation($this->rehabStoreRules());
+
+        $data = new CreateRehabilitationData(
+            patientUserId: $this->patient->user_id,
+            condition: trim((string) $this->form_condition),
+            treatmentType: $this->emptyToNull($this->form_treatment_type),
+            duration: $this->emptyToNull($this->form_duration),
+            clinic: $this->emptyToNull($this->form_clinic),
+            notes: $this->emptyToNull($this->form_notes),
+        );
+
+        try {
+            app(CreateRehabilitationAction::class)->execute($data);
+        } catch (ClinicalHistoryRequiredFieldException $exception) {
+            $this->notifyError($exception->getMessage());
+
+            return;
+        }
+
+        $this->showAddForm = false;
+        $this->resetAddForm();
+        $this->loadRecords();
+        $this->notifySuccess('Rehabilitation record added.');
+    }
+
+    public function editRehab(int $id): void
+    {
+        $this->authorize('update', $this->patient);
+
+        $record = $this->findOwnedRehabRecord($id);
+        if (! $record instanceof PreviousRehabilation) {
+            $this->notifyError('Record not found.');
+
+            return;
+        }
+
+        $this->rehabEditingId = $id;
+        $this->showAddForm = false;
+        $this->editingId = null;
+        $this->deletingId = null;
+        $this->rehabDeletingId = null;
+        $this->surgicalEditingId = null;
+        $this->surgicalDeletingId = null;
+        $this->clearDocumentUiState();
+        $this->editForm_condition = $record->condition;
+        $this->editForm_treatment_type = $record->treatment_type;
+        $this->editForm_duration = $record->duration;
+        $this->editForm_clinic = $record->clinic;
+        $this->editForm_rehab_notes = $record->notes;
+    }
+
+    public function cancelEditRehab(): void
+    {
+        $this->rehabEditingId = null;
+    }
+
+    public function updateRehab(): void
+    {
+        $this->authorize('update', $this->patient);
+
+        $this->validateRehabilitation($this->rehabUpdateRules());
+
+        $record = $this->findOwnedRehabRecord((int) $this->rehabEditingId);
+        if (! $record instanceof PreviousRehabilation) {
+            $this->notifyError('Record not found.');
+
+            return;
+        }
+
+        $data = new UpdateRehabilitationData(
+            condition: trim((string) $this->editForm_condition),
+            treatmentType: $this->emptyToNull($this->editForm_treatment_type),
+            duration: $this->emptyToNull($this->editForm_duration),
+            clinic: $this->emptyToNull($this->editForm_clinic),
+            notes: $this->emptyToNull($this->editForm_rehab_notes),
+        );
+
+        try {
+            app(UpdateRehabilitationAction::class)->execute($record, $data);
+        } catch (ClinicalHistoryRequiredFieldException $exception) {
+            $this->notifyError($exception->getMessage());
+
+            return;
+        }
+
+        $this->rehabEditingId = null;
+        $this->loadRecords();
+        $this->notifySuccess('Rehabilitation record updated.');
+    }
+
+    public function confirmDeleteRehab(int $id): void
+    {
+        $this->authorize('update', $this->patient);
+        $this->rehabDeletingId = $id;
+        $this->rehabEditingId = null;
+        $this->editingId = null;
+        $this->deletingId = null;
+        $this->surgicalEditingId = null;
+        $this->surgicalDeletingId = null;
+        $this->clearDocumentUiState();
+        $this->showAddForm = false;
+    }
+
+    public function cancelDeleteRehab(): void
+    {
+        $this->rehabDeletingId = null;
+    }
+
+    public function deleteRehab(): void
+    {
+        $this->authorize('update', $this->patient);
+
+        $record = $this->findOwnedRehabRecord((int) $this->rehabDeletingId);
+        if (! $record instanceof PreviousRehabilation) {
+            $this->notifyError('Record not found.');
+
+            return;
+        }
+
+        app(DeleteRehabilitationAction::class)->execute($record);
+
+        $this->rehabDeletingId = null;
+        $this->loadRecords();
+        $this->notifySuccess('Rehabilitation record deleted.');
+    }
+
+    public function surgicalNameMaxLength(): int
+    {
+        return self::SURGICAL_NAME_MAX_LENGTH;
+    }
+
+    public function surgicalHospitalMaxLength(): int
+    {
+        return self::SURGICAL_HOSPITAL_MAX_LENGTH;
+    }
+
+    public function surgicalSurgeonMaxLength(): int
+    {
+        return self::SURGICAL_SURGEON_MAX_LENGTH;
+    }
+
+    public function surgicalNotesMaxLength(): int
+    {
+        return self::SURGICAL_NOTES_MAX_LENGTH;
+    }
+
+    public function saveSurgical(): void
+    {
+        $this->authorize('update', $this->patient);
+
+        $this->validateSurgicalHistory($this->surgicalStoreRules());
+
+        $data = new CreateSurgicalHistoryData(
+            patientUserId: $this->patient->user_id,
+            surgeryName: trim((string) $this->form_surgery_name),
+            surgeryDate: $this->emptyToNull($this->form_surgery_date),
+            hospital: $this->emptyToNull($this->form_hospital),
+            surgeon: $this->emptyToNull($this->form_surgeon),
+            notes: $this->emptyToNull($this->form_surgical_notes),
+        );
+
+        try {
+            app(CreateSurgicalHistoryAction::class)->execute($data);
+        } catch (ClinicalHistoryRequiredFieldException $exception) {
+            $this->notifyError($exception->getMessage());
+
+            return;
+        }
+
+        $this->showAddForm = false;
+        $this->resetAddForm();
+        $this->loadRecords();
+        $this->notifySuccess('Surgical history record added.');
+    }
+
+    public function editSurgical(int $id): void
+    {
+        $this->authorize('update', $this->patient);
+
+        $record = $this->findOwnedSurgicalRecord($id);
+        if (! $record instanceof SurgicalHistory) {
+            $this->notifyError('Record not found.');
+
+            return;
+        }
+
+        $this->surgicalEditingId = $id;
+        $this->showAddForm = false;
+        $this->editingId = null;
+        $this->deletingId = null;
+        $this->rehabEditingId = null;
+        $this->rehabDeletingId = null;
+        $this->surgicalDeletingId = null;
+        $this->clearDocumentUiState();
+        $this->editForm_surgery_name = $record->surgery_name;
+        $this->editForm_surgery_date = $record->surgery_date?->format('Y-m-d');
+        $this->editForm_hospital = $record->hospital;
+        $this->editForm_surgeon = $record->surgeon;
+        $this->editForm_surgical_notes = $record->notes;
+    }
+
+    public function cancelEditSurgical(): void
+    {
+        $this->surgicalEditingId = null;
+    }
+
+    public function updateSurgical(): void
+    {
+        $this->authorize('update', $this->patient);
+
+        $this->validateSurgicalHistory($this->surgicalUpdateRules());
+
+        $record = $this->findOwnedSurgicalRecord((int) $this->surgicalEditingId);
+        if (! $record instanceof SurgicalHistory) {
+            $this->notifyError('Record not found.');
+
+            return;
+        }
+
+        $data = new UpdateSurgicalHistoryData(
+            surgeryName: trim((string) $this->editForm_surgery_name),
+            surgeryDate: $this->emptyToNull($this->editForm_surgery_date),
+            hospital: $this->emptyToNull($this->editForm_hospital),
+            surgeon: $this->emptyToNull($this->editForm_surgeon),
+            notes: $this->emptyToNull($this->editForm_surgical_notes),
+        );
+
+        try {
+            app(UpdateSurgicalHistoryAction::class)->execute($record, $data);
+        } catch (ClinicalHistoryRequiredFieldException $exception) {
+            $this->notifyError($exception->getMessage());
+
+            return;
+        }
+
+        $this->surgicalEditingId = null;
+        $this->loadRecords();
+        $this->notifySuccess('Surgical history updated.');
+    }
+
+    public function confirmDeleteSurgical(int $id): void
+    {
+        $this->authorize('update', $this->patient);
+        $this->surgicalDeletingId = $id;
+        $this->surgicalEditingId = null;
+        $this->editingId = null;
+        $this->deletingId = null;
+        $this->rehabEditingId = null;
+        $this->rehabDeletingId = null;
+        $this->clearDocumentUiState();
+        $this->showAddForm = false;
+    }
+
+    public function cancelDeleteSurgical(): void
+    {
+        $this->surgicalDeletingId = null;
+    }
+
+    public function deleteSurgical(): void
+    {
+        $this->authorize('update', $this->patient);
+
+        $record = $this->findOwnedSurgicalRecord((int) $this->surgicalDeletingId);
+        if (! $record instanceof SurgicalHistory) {
+            $this->notifyError('Record not found.');
+
+            return;
+        }
+
+        app(DeleteSurgicalHistoryAction::class)->execute($record);
+
+        $this->surgicalDeletingId = null;
+        $this->loadRecords();
+        $this->notifySuccess('Surgical history record deleted.');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function documentCategories(): array
+    {
+        return self::DOCUMENT_CATEGORIES;
+    }
+
+    public function documentFileNameMaxLength(): int
+    {
+        return self::FILE_NAME_MAX_LENGTH;
+    }
+
+    public function formatFileNamePreview(?string $fileName): string
+    {
+        if (! filled($fileName)) {
+            return 'Unknown';
+        }
+
+        return Str::limit((string) $fileName, self::TABLE_FILE_NAME_PREVIEW_LENGTH);
+    }
+
+    public function formatCategoryPreview(?string $category): string
+    {
+        if (! filled($category)) {
+            return '';
+        }
+
+        return Str::limit((string) $category, self::TABLE_CATEGORY_PREVIEW_LENGTH);
+    }
+
+    public function isFileNameTruncated(?string $fileName): bool
+    {
+        if (! filled($fileName)) {
+            return false;
+        }
+
+        return mb_strlen((string) $fileName) > self::TABLE_FILE_NAME_PREVIEW_LENGTH;
+    }
+
+    public function isCategoryTruncated(?string $category): bool
+    {
+        if (! filled($category)) {
+            return false;
+        }
+
+        return mb_strlen((string) $category) > self::TABLE_CATEGORY_PREVIEW_LENGTH;
+    }
+
+    public function openUploadForm(): void
+    {
+        $this->authorize('update', $this->patient);
+
+        $this->showUploadForm = true;
+        $this->uploadCategory = null;
+        $this->uploadFile = null;
+        $this->editingDocumentId = null;
+        $this->deletingDocumentId = null;
+        $this->clearClinicalEditState();
+    }
+
+    public function cancelUpload(): void
+    {
+        $this->showUploadForm = false;
+        $this->uploadCategory = null;
+        $this->uploadFile = null;
+        $this->resetValidation(['uploadFile', 'uploadCategory']);
+    }
+
+    public function uploadDocument(): void
+    {
+        $this->authorize('update', $this->patient);
+
+        $this->validateDocument([
+            'uploadFile' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
+            'uploadCategory' => ['nullable', 'string', 'max:100', Rule::in(self::DOCUMENT_CATEGORIES)],
+        ], [
+            'uploadFile.required' => 'Please choose a file to upload.',
+            'uploadFile.mimes' => 'Only PDF, JPG, PNG, and WEBP files are allowed.',
+            'uploadFile.max' => 'File size may not exceed 25MB.',
+            'uploadCategory.in' => 'Please select a valid category.',
+        ]);
+
+        if (! $this->uploadFile instanceof TemporaryUploadedFile) {
+            $this->notifyError('Please wait for the file to finish processing, then try again.');
+            $this->addError('uploadFile', 'Please wait for the file to finish processing, then try again.');
+
+            return;
+        }
+
+        $therapistProfile = auth()->user()?->therapistProfile;
+        if ($therapistProfile === null) {
+            abort(403);
+        }
+
+        try {
+            app(UploadPatientDocumentFileAction::class)->execute(
+                file: $this->uploadFile,
+                therapistProfileId: (int) $therapistProfile->id,
+                patientId: (int) $this->patient->id,
+                category: $this->uploadCategory ?? '',
+                uploadedBy: (int) auth()->id(),
+            );
+
+            $this->reset('uploadFile', 'uploadCategory');
+            $this->showUploadForm = false;
+            $this->loadDocuments();
+            $this->notifySuccess('Document uploaded successfully.');
+        } catch (StorageQuotaExceededException $exception) {
+            $this->notifyError($exception->getMessage());
+        } catch (UploadRateLimitException $exception) {
+            $this->notifyError($exception->getMessage());
+        } catch (\InvalidArgumentException $exception) {
+            $this->notifyError($exception->getMessage());
+            $this->addError('uploadFile', $exception->getMessage());
+        }
+    }
+
+    public function downloadDocument(int $documentId): mixed
+    {
+        $this->authorize('view', $this->patient);
+
+        $document = $this->findOwnedDocument($documentId);
+        if (! $document instanceof PatientDocument) {
+            $this->notifyError('Document not found.');
+
+            return null;
+        }
+
+        try {
+            $signedUrl = app(DownloadPatientDocumentAction::class)->execute($document);
+        } catch (PatientDocumentFileNotFoundException) {
+            $this->notifyError('This file could not be found. It may have been removed from storage.');
+
+            return null;
+        }
+
+        return redirect()->away($signedUrl);
+    }
+
+    public function startEditDocument(int $documentId): void
+    {
+        $this->authorize('update', $this->patient);
+
+        $document = $this->findOwnedDocument($documentId);
+        if (! $document instanceof PatientDocument) {
+            $this->notifyError('Document not found.');
+
+            return;
+        }
+
+        $this->deletingDocumentId = null;
+        $this->showUploadForm = false;
+        $this->clearClinicalEditState();
+
+        $pathInfo = pathinfo($document->file_name);
+        $this->editFileName = $pathInfo['filename'] ?? $document->file_name;
+        $this->editFileExtension = isset($pathInfo['extension']) && $pathInfo['extension'] !== ''
+            ? '.'.$pathInfo['extension']
+            : '';
+        $this->editCategory = $document->category;
+        $this->editingDocumentId = $documentId;
+
+        $this->resetValidation();
+    }
+
+    public function cancelEditDocument(): void
+    {
+        $this->editingDocumentId = null;
+        $this->editFileName = '';
+        $this->editFileExtension = '';
+        $this->editCategory = null;
+        $this->resetValidation();
+    }
+
+    public function saveDocumentEdit(): void
+    {
+        $this->authorize('update', $this->patient);
+
+        if ($this->editingDocumentId === null) {
+            $this->notifyError('Document not found.');
+
+            return;
+        }
+
+        $document = $this->findOwnedDocument($this->editingDocumentId);
+        if (! $document instanceof PatientDocument) {
+            $this->notifyError('Document not found.');
+
+            return;
+        }
+
+        $this->validateDocument([
+            'editFileName' => [
+                'required',
+                'string',
+                'min:1',
+                'max:'.self::FILE_NAME_MAX_LENGTH,
+                'regex:/^[^\/\\\\.]+$/',
+            ],
+            'editCategory' => [
+                'nullable',
+                'string',
+                Rule::in(self::DOCUMENT_CATEGORIES),
+            ],
+        ], [
+            'editFileName.required' => 'File name cannot be empty.',
+            'editFileName.max' => 'File name may not exceed '.self::FILE_NAME_MAX_LENGTH.' characters.',
+            'editFileName.regex' => 'File name cannot contain dots, slashes, or path separators.',
+            'editCategory.in' => 'Please select a valid category.',
+        ]);
+
+        app(UpdatePatientDocumentAction::class)->execute(
+            documentId: $this->editingDocumentId,
+            fileName: trim($this->editFileName).$this->editFileExtension,
+            category: $this->editCategory !== '' && $this->editCategory !== null
+                ? $this->editCategory
+                : null,
+        );
+
+        $this->cancelEditDocument();
+        $this->loadDocuments();
+        $this->notifySuccess('Document updated.');
+    }
+
+    public function confirmDeleteDocument(int $id): void
+    {
+        $this->authorize('update', $this->patient);
+
+        $this->cancelEditDocument();
+        $this->showUploadForm = false;
+        $this->clearClinicalEditState();
+        $this->deletingDocumentId = $id;
+    }
+
+    public function cancelDeleteDocument(): void
+    {
+        $this->deletingDocumentId = null;
+    }
+
+    public function deleteDocument(int $documentId): void
+    {
+        $this->authorize('update', $this->patient);
+
+        $document = $this->findOwnedDocument($documentId);
+        if (! $document instanceof PatientDocument) {
+            $this->notifyError('Document not found.');
+
+            return;
+        }
+
+        $therapistProfile = auth()->user()?->therapistProfile;
+        if ($therapistProfile === null) {
+            abort(403);
+        }
+
+        try {
+            app(DeletePatientDocumentAction::class)->execute(
+                documentId: $documentId,
+                therapistProfileId: (int) $therapistProfile->id,
+            );
+
+            $this->deletingDocumentId = null;
+            $this->loadDocuments();
+            $this->notifySuccess('Document deleted.');
+        } catch (ModelNotFoundException) {
+            $this->notifyError('Document not found.');
+        }
     }
 
     public function sinceDateMax(): string
@@ -532,6 +1277,201 @@ class PatientMedicalHistory extends Page
         }
 
         return $record;
+    }
+
+    private function findOwnedRehabRecord(int $id): ?PreviousRehabilation
+    {
+        $record = app(IRehabilitationService::class)->findById($id);
+        if (! $record instanceof PreviousRehabilation || $record->user_id !== $this->patient->user_id) {
+            return null;
+        }
+
+        return $record;
+    }
+
+    private function findOwnedSurgicalRecord(int $id): ?SurgicalHistory
+    {
+        $record = app(ISurgicalHistoryService::class)->findById($id);
+        if (! $record instanceof SurgicalHistory || $record->user_id !== $this->patient->user_id) {
+            return null;
+        }
+
+        return $record;
+    }
+
+    private function findOwnedDocument(int $documentId): ?PatientDocument
+    {
+        $document = app(IPatientDocumentService::class)->findById($documentId);
+        if (! $document instanceof PatientDocument || $document->user_id !== $this->patient->user_id) {
+            return null;
+        }
+
+        return $document;
+    }
+
+    private function clearDocumentUiState(): void
+    {
+        $this->showUploadForm = false;
+        $this->uploadCategory = null;
+        $this->uploadFile = null;
+        $this->editingDocumentId = null;
+        $this->deletingDocumentId = null;
+        $this->editFileName = '';
+        $this->editFileExtension = '';
+        $this->editCategory = null;
+    }
+
+    private function clearClinicalEditState(): void
+    {
+        $this->showAddForm = false;
+        $this->editingId = null;
+        $this->deletingId = null;
+        $this->rehabEditingId = null;
+        $this->rehabDeletingId = null;
+        $this->surgicalEditingId = null;
+        $this->surgicalDeletingId = null;
+        $this->resetAddForm();
+    }
+
+    /**
+     * @param  array<string, array<int, mixed>>  $rules
+     * @param  array<string, string>  $messages
+     */
+    private function validateDocument(array $rules, array $messages = []): void
+    {
+        try {
+            $this->validate($rules, $messages);
+        } catch (ValidationException $exception) {
+            $this->notifyValidationFailure($exception);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function surgicalStoreRules(): array
+    {
+        return [
+            'form_surgery_name' => ['required', 'string', 'max:'.self::SURGICAL_NAME_MAX_LENGTH],
+            'form_surgery_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'form_hospital' => ['nullable', 'string', 'max:'.self::SURGICAL_HOSPITAL_MAX_LENGTH],
+            'form_surgeon' => ['nullable', 'string', 'max:'.self::SURGICAL_SURGEON_MAX_LENGTH],
+            'form_surgical_notes' => ['nullable', 'string', 'max:'.self::SURGICAL_NOTES_MAX_LENGTH],
+        ];
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function surgicalUpdateRules(): array
+    {
+        return [
+            'editForm_surgery_name' => ['required', 'string', 'max:'.self::SURGICAL_NAME_MAX_LENGTH],
+            'editForm_surgery_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'editForm_hospital' => ['nullable', 'string', 'max:'.self::SURGICAL_HOSPITAL_MAX_LENGTH],
+            'editForm_surgeon' => ['nullable', 'string', 'max:'.self::SURGICAL_SURGEON_MAX_LENGTH],
+            'editForm_surgical_notes' => ['nullable', 'string', 'max:'.self::SURGICAL_NOTES_MAX_LENGTH],
+        ];
+    }
+
+    /**
+     * @param  array<string, array<int, mixed>>  $rules
+     */
+    private function validateSurgicalHistory(array $rules): void
+    {
+        try {
+            $this->validate($rules, $this->surgicalValidationMessages());
+        } catch (ValidationException $exception) {
+            $this->notifyValidationFailure($exception);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function surgicalValidationMessages(): array
+    {
+        return [
+            'form_surgery_name.required' => 'Surgery name is required.',
+            'form_surgery_name.max' => 'Surgery name may not exceed '.self::SURGICAL_NAME_MAX_LENGTH.' characters.',
+            'editForm_surgery_name.required' => 'Surgery name is required.',
+            'editForm_surgery_name.max' => 'Surgery name may not exceed '.self::SURGICAL_NAME_MAX_LENGTH.' characters.',
+            'form_surgery_date.before_or_equal' => 'Surgery date cannot be in the future.',
+            'editForm_surgery_date.before_or_equal' => 'Surgery date cannot be in the future.',
+            'form_hospital.max' => 'Hospital may not exceed '.self::SURGICAL_HOSPITAL_MAX_LENGTH.' characters.',
+            'editForm_hospital.max' => 'Hospital may not exceed '.self::SURGICAL_HOSPITAL_MAX_LENGTH.' characters.',
+            'form_surgeon.max' => 'Surgeon may not exceed '.self::SURGICAL_SURGEON_MAX_LENGTH.' characters.',
+            'editForm_surgeon.max' => 'Surgeon may not exceed '.self::SURGICAL_SURGEON_MAX_LENGTH.' characters.',
+            'form_surgical_notes.max' => 'Notes may not exceed '.self::SURGICAL_NOTES_MAX_LENGTH.' characters.',
+            'editForm_surgical_notes.max' => 'Notes may not exceed '.self::SURGICAL_NOTES_MAX_LENGTH.' characters.',
+        ];
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function rehabStoreRules(): array
+    {
+        return [
+            'form_condition' => ['required', 'string', 'max:'.self::REHAB_CONDITION_MAX_LENGTH],
+            'form_treatment_type' => ['nullable', 'string', 'max:'.self::REHAB_TREATMENT_TYPE_MAX_LENGTH],
+            'form_duration' => ['nullable', 'string', 'max:'.self::REHAB_DURATION_MAX_LENGTH],
+            'form_clinic' => ['nullable', 'string', 'max:'.self::REHAB_CLINIC_MAX_LENGTH],
+            'form_notes' => ['nullable', 'string', 'max:'.self::REHAB_NOTES_MAX_LENGTH],
+        ];
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function rehabUpdateRules(): array
+    {
+        return [
+            'editForm_condition' => ['required', 'string', 'max:'.self::REHAB_CONDITION_MAX_LENGTH],
+            'editForm_treatment_type' => ['nullable', 'string', 'max:'.self::REHAB_TREATMENT_TYPE_MAX_LENGTH],
+            'editForm_duration' => ['nullable', 'string', 'max:'.self::REHAB_DURATION_MAX_LENGTH],
+            'editForm_clinic' => ['nullable', 'string', 'max:'.self::REHAB_CLINIC_MAX_LENGTH],
+            'editForm_rehab_notes' => ['nullable', 'string', 'max:'.self::REHAB_NOTES_MAX_LENGTH],
+        ];
+    }
+
+    /**
+     * @param  array<string, array<int, mixed>>  $rules
+     */
+    private function validateRehabilitation(array $rules): void
+    {
+        try {
+            $this->validate($rules, $this->rehabValidationMessages());
+        } catch (ValidationException $exception) {
+            $this->notifyValidationFailure($exception);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function rehabValidationMessages(): array
+    {
+        return [
+            'form_condition.required' => 'Condition is required.',
+            'form_condition.max' => 'Condition may not exceed '.self::REHAB_CONDITION_MAX_LENGTH.' characters.',
+            'editForm_condition.required' => 'Condition is required.',
+            'editForm_condition.max' => 'Condition may not exceed '.self::REHAB_CONDITION_MAX_LENGTH.' characters.',
+            'form_treatment_type.max' => 'Treatment type may not exceed '.self::REHAB_TREATMENT_TYPE_MAX_LENGTH.' characters.',
+            'editForm_treatment_type.max' => 'Treatment type may not exceed '.self::REHAB_TREATMENT_TYPE_MAX_LENGTH.' characters.',
+            'form_duration.max' => 'Duration may not exceed '.self::REHAB_DURATION_MAX_LENGTH.' characters.',
+            'editForm_duration.max' => 'Duration may not exceed '.self::REHAB_DURATION_MAX_LENGTH.' characters.',
+            'form_clinic.max' => 'Clinic / facility may not exceed '.self::REHAB_CLINIC_MAX_LENGTH.' characters.',
+            'editForm_clinic.max' => 'Clinic / facility may not exceed '.self::REHAB_CLINIC_MAX_LENGTH.' characters.',
+            'form_notes.max' => 'Notes may not exceed '.self::REHAB_NOTES_MAX_LENGTH.' characters.',
+            'editForm_rehab_notes.max' => 'Notes may not exceed '.self::REHAB_NOTES_MAX_LENGTH.' characters.',
+        ];
     }
 
     private function emptyToNull(?string $value): ?string

@@ -7,7 +7,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
+use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -40,7 +40,7 @@ it('saveActivities persists to DB and renders without wiping other sections', fu
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientProfile::class)
+        ->test(PatientSubjectiveInfo::class)
         ->set('profileForm_activities_personal', 'Personal daily walks')
         ->set('profileForm_activities_work', 'Standing desk work')
         ->set('profileForm_activities_devices', 'Knee brace')
@@ -66,7 +66,7 @@ it('saveNote persists clinical note to DB and renders it', function (): void {
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientProfile::class)
+        ->test(PatientSubjectiveInfo::class)
         ->call('editNote')
         ->set('profileForm_clinical_note', 'Post-op precautions noted')
         ->call('saveNote')
@@ -93,7 +93,7 @@ it('saveInsurance persists provider/holder/phone without wiping activities', fun
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientProfile::class)
+        ->test(PatientSubjectiveInfo::class)
         ->set('profileForm_insurance_provider', 'NSSF')
         ->set('profileForm_insurance_holder_name', 'Ada Holder')
         ->set('profileForm_insurance_phone', '+96181999111')
@@ -118,7 +118,7 @@ it('savePatientContact persists emergency fields without wiping clinical note', 
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientProfile::class)
+        ->test(PatientSubjectiveInfo::class)
         ->set('profileForm_emergency_contact_name', 'Sara Contact')
         ->set('profileForm_emergency_contact_relation', 'Sister')
         ->set('profileForm_family_tel', '+96171110001')
@@ -141,7 +141,7 @@ it('accepts long insurance provider names after varchar-to-text widening', funct
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientProfile::class)
+        ->test(PatientSubjectiveInfo::class)
         ->set('profileForm_insurance_provider', $long)
         ->call('saveInsurance')
         ->assertHasNoErrors();

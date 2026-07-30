@@ -10,8 +10,19 @@
          saveSubmitting: false,
          updateSubmitting: false,
          deleteSubmitting: false,
+         uploadSubmitting: false,
+         filePreparing: false,
+         chronicOpen: true,
+         allergyOpen: true,
+         rehabOpen: true,
+         surgicalOpen: true,
+         documentsOpen: true,
+         showUpload: @entangle('showUploadForm').live,
          runWire(flag, callback) { return window.tlRunWire(this, flag, callback); },
-     }">
+     }"
+     x-on:livewire-upload-start="filePreparing = true"
+     x-on:livewire-upload-finish="filePreparing = false"
+     x-on:livewire-upload-error="filePreparing = false">
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -20,15 +31,33 @@
   {{-- Section 1: Chronic Conditions --}}
   <div class="mh-card">
     <div class="mh-card-head">
-      <p class="mh-section-label">
-        <span class="mh-section-badge" aria-hidden="true">1</span>
-        Chronic Conditions
-      </p>
-      @if (! $showAddForm && ! $editingId)
-        <button type="button" class="mh-btn-primary" wire:click="showAdd('chronic')">+ Add condition</button>
+      <button
+        type="button"
+        class="mh-section-toggle"
+        x-on:click="chronicOpen = !chronicOpen"
+        :aria-expanded="chronicOpen.toString()"
+        aria-controls="mh-chronic-body"
+      >
+        <p class="mh-section-label" id="mh-chronic-heading">
+          <span class="mh-section-badge" aria-hidden="true">1</span>
+          Chronic Conditions
+        </p>
+        <span class="mh-section-chevron mh-section-chevron--open" :class="{ 'mh-section-chevron--open': chronicOpen }" aria-hidden="true">
+          <x-physio.icon name="chevron-down" class="mh-section-chevron__icon" />
+        </span>
+      </button>
+      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm)
+        <button type="button" class="mh-btn-primary" x-on:click="chronicOpen = true" wire:click="showAdd('chronic')">+ Add condition</button>
       @endif
     </div>
 
+    <div
+      id="mh-chronic-body"
+      class="mh-collapse mh-collapse--open"
+      :class="{ 'mh-collapse--open': chronicOpen }"
+      x-bind:inert="!chronicOpen"
+    >
+      <div class="mh-collapse__inner">
     <div class="mh-table-wrap">
       <table class="mh-table">
         <thead>
@@ -121,7 +150,7 @@
               </tr>
             @endif
           @empty
-            @if (! $showAddForm)
+            @if (! ($showAddForm && $activeSection === 'chronic'))
               <tr><td colspan="5" class="mh-empty">No chronic conditions recorded yet.</td></tr>
             @endif
           @endforelse
@@ -178,20 +207,40 @@
         />
       </div>
     @endif
+      </div>
+    </div>
   </div>
 
   {{-- Section 2: Allergies --}}
   <div class="mh-card">
     <div class="mh-card-head">
-      <p class="mh-section-label">
-        <span class="mh-section-badge" aria-hidden="true">2</span>
-        Allergies
-      </p>
-      @if (! $showAddForm && ! $editingId)
-        <button type="button" class="mh-btn-primary" wire:click="showAdd('allergy')">+ Add allergy</button>
+      <button
+        type="button"
+        class="mh-section-toggle"
+        x-on:click="allergyOpen = !allergyOpen"
+        :aria-expanded="allergyOpen.toString()"
+        aria-controls="mh-allergy-body"
+      >
+        <p class="mh-section-label" id="mh-allergy-heading">
+          <span class="mh-section-badge" aria-hidden="true">2</span>
+          Allergies
+        </p>
+        <span class="mh-section-chevron mh-section-chevron--open" :class="{ 'mh-section-chevron--open': allergyOpen }" aria-hidden="true">
+          <x-physio.icon name="chevron-down" class="mh-section-chevron__icon" />
+        </span>
+      </button>
+      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm)
+        <button type="button" class="mh-btn-primary" x-on:click="allergyOpen = true" wire:click="showAdd('allergy')">+ Add allergy</button>
       @endif
     </div>
 
+    <div
+      id="mh-allergy-body"
+      class="mh-collapse mh-collapse--open"
+      :class="{ 'mh-collapse--open': allergyOpen }"
+      x-bind:inert="!allergyOpen"
+    >
+      <div class="mh-collapse__inner">
     <div class="mh-table-wrap">
       <table class="mh-table">
         <thead>
@@ -284,7 +333,7 @@
               </tr>
             @endif
           @empty
-            @if (! $showAddForm)
+            @if (! ($showAddForm && $activeSection === 'allergy'))
               <tr><td colspan="5" class="mh-empty">No allergy records yet. Use + Add allergy to record sensitivities.</td></tr>
             @endif
           @endforelse
@@ -341,6 +390,718 @@
         />
       </div>
     @endif
+      </div>
+    </div>
+  </div>
+
+  {{-- Section 3: Previous Rehabilitation --}}
+  <div class="mh-card">
+    <div class="mh-card-head">
+      <button
+        type="button"
+        class="mh-section-toggle"
+        x-on:click="rehabOpen = !rehabOpen"
+        :aria-expanded="rehabOpen.toString()"
+        aria-controls="mh-rehab-body"
+      >
+        <p class="mh-section-label" id="mh-rehab-heading">
+          <span class="mh-section-badge" aria-hidden="true">3</span>
+          Previous Rehabilitation
+        </p>
+        <span class="mh-section-chevron mh-section-chevron--open" :class="{ 'mh-section-chevron--open': rehabOpen }" aria-hidden="true">
+          <x-physio.icon name="chevron-down" class="mh-section-chevron__icon" />
+        </span>
+      </button>
+      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm)
+        <button type="button" class="mh-btn-primary" x-on:click="rehabOpen = true" wire:click="showAdd('rehab')">+ Add record</button>
+      @endif
+    </div>
+
+    <div
+      id="mh-rehab-body"
+      class="mh-collapse mh-collapse--open"
+      :class="{ 'mh-collapse--open': rehabOpen }"
+      x-bind:inert="!rehabOpen"
+    >
+      <div class="mh-collapse__inner">
+    <div class="mh-table-wrap">
+      <table class="mh-table mh-table--rehab">
+        <thead>
+          <tr>
+            <th style="width:40px;">#</th>
+            <th>Condition</th>
+            <th>Treatment type</th>
+            <th>Duration</th>
+            <th>Clinic / facility</th>
+            <th>Notes</th>
+            <th style="width:180px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @forelse ($rehabRecords as $index => $record)
+            @if ($rehabEditingId === $record->id)
+              <tr style="background:#f9fafb;">
+                <td style="color:#9ca3af;">{{ $index + 1 }}</td>
+                <td>
+                  <div class="mh-field-stack">
+                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_condition" maxlength="{{ $this->rehabConditionMaxLength() }}" placeholder="Condition *">
+                    @error('editForm_condition')<p class="mh-field-error">{{ $message }}</p>@enderror
+                    <x-ui.char-limit-hint :value="$editForm_condition" :max="$this->rehabConditionMaxLength()" />
+                  </div>
+                </td>
+                <td>
+                  <div class="mh-field-stack">
+                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_treatment_type" maxlength="{{ $this->rehabTreatmentTypeMaxLength() }}" placeholder="Treatment type">
+                    @error('editForm_treatment_type')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  </div>
+                </td>
+                <td>
+                  <div class="mh-field-stack">
+                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_duration" maxlength="{{ $this->rehabDurationMaxLength() }}" placeholder="Duration">
+                    @error('editForm_duration')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  </div>
+                </td>
+                <td>
+                  <div class="mh-field-stack">
+                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_clinic" maxlength="{{ $this->rehabClinicMaxLength() }}" placeholder="Clinic / facility">
+                    @error('editForm_clinic')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  </div>
+                </td>
+                <td>
+                  <div class="mh-field-stack">
+                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_rehab_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
+                    @error('editForm_rehab_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
+                    <x-ui.char-limit-hint :value="$editForm_rehab_notes" :max="$this->rehabNotesMaxLength()" />
+                  </div>
+                </td>
+                <td>
+                  <div class="pcd-row-actions">
+                    <button type="button"
+                            class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
+                            x-bind:disabled="updateSubmitting"
+                            x-on:click="runWire('updateSubmitting', () => $wire.updateRehab())">
+                      <x-loading.busy-button alpine-busy="updateSubmitting" idle-label="Save" busy-label="Saving…" />
+                    </button>
+                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelEditRehab">Cancel</button>
+                  </div>
+                </td>
+              </tr>
+            @elseif ($rehabDeletingId === $record->id)
+              <tr style="background:#fef2f2;">
+                <td colspan="6" style="color:#dc2626;font-size:13px;">Delete this rehabilitation record? This cannot be undone.</td>
+                <td>
+                  <div class="pcd-row-actions">
+                    <button type="button"
+                            class="pcd-btn pcd-btn--danger-solid pcd-btn--compact"
+                            x-bind:disabled="deleteSubmitting"
+                            x-on:click="runWire('deleteSubmitting', () => $wire.deleteRehab())">
+                      <x-loading.busy-button alpine-busy="deleteSubmitting" idle-label="Delete" busy-label="Deleting…" />
+                    </button>
+                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelDeleteRehab">Cancel</button>
+                  </div>
+                </td>
+              </tr>
+            @else
+              <tr>
+                <td style="color:#9ca3af;">{{ $index + 1 }}</td>
+                <td style="font-weight:500;color:#111827;">{{ $record->condition }}</td>
+                <td>{{ $record->treatment_type ?? '—' }}</td>
+                <td>{{ $record->duration ?? '—' }}</td>
+                <td>{{ $record->clinic ?? '—' }}</td>
+                <td>
+                  <span class="mh-notes-preview" @if (filled($record->notes)) title="{{ $record->notes }}" @endif>
+                    {{ $record->notes ? \Illuminate\Support\Str::limit($record->notes, 40) : '—' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="pcd-row-actions">
+                    <button type="button"
+                            class="pcd-icon-btn pcd-icon-btn--edit"
+                            wire:click="editRehab({{ $record->id }})"
+                            aria-label="Edit {{ $record->condition }}"
+                            title="Edit">
+                      <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
+                    </button>
+                    <button type="button"
+                            class="pcd-icon-btn pcd-icon-btn--danger"
+                            wire:click="confirmDeleteRehab({{ $record->id }})"
+                            aria-label="Delete {{ $record->condition }}"
+                            title="Delete">
+                      <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            @endif
+          @empty
+            @if (! ($showAddForm && $activeSection === 'rehab'))
+              <tr><td colspan="7" class="mh-empty">No rehabilitation records yet.</td></tr>
+            @endif
+          @endforelse
+
+          @if ($showAddForm && $activeSection === 'rehab')
+            <tr class="mh-add-row" wire:key="add-rehab-row">
+              <td style="color:#9ca3af;">{{ $rehabRecords->count() + 1 }}</td>
+              <td>
+                <div class="mh-field-stack">
+                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_condition" maxlength="{{ $this->rehabConditionMaxLength() }}" placeholder="Condition *">
+                  @error('form_condition')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  <x-ui.char-limit-hint :value="$form_condition" :max="$this->rehabConditionMaxLength()" />
+                </div>
+              </td>
+              <td>
+                <div class="mh-field-stack">
+                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_treatment_type" maxlength="{{ $this->rehabTreatmentTypeMaxLength() }}" placeholder="Treatment type">
+                  @error('form_treatment_type')<p class="mh-field-error">{{ $message }}</p>@enderror
+                </div>
+              </td>
+              <td>
+                <div class="mh-field-stack">
+                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_duration" maxlength="{{ $this->rehabDurationMaxLength() }}" placeholder="Duration">
+                  @error('form_duration')<p class="mh-field-error">{{ $message }}</p>@enderror
+                </div>
+              </td>
+              <td>
+                <div class="mh-field-stack">
+                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_clinic" maxlength="{{ $this->rehabClinicMaxLength() }}" placeholder="Clinic / facility">
+                  @error('form_clinic')<p class="mh-field-error">{{ $message }}</p>@enderror
+                </div>
+              </td>
+              <td>
+                <div class="mh-field-stack">
+                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
+                  @error('form_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  <x-ui.char-limit-hint :value="$form_notes" :max="$this->rehabNotesMaxLength()" />
+                </div>
+              </td>
+              <td>
+                <div class="pcd-row-actions">
+                  <button type="button"
+                          class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
+                          x-bind:disabled="saveSubmitting"
+                          x-on:click="runWire('saveSubmitting', () => $wire.saveRehab())">
+                    <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
+                  </button>
+                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelAdd">Cancel</button>
+                </div>
+              </td>
+            </tr>
+          @endif
+        </tbody>
+      </table>
+    </div>
+      </div>
+    </div>
+  </div>
+
+  {{-- Section 4: Surgical History --}}
+  <div class="mh-card">
+    <div class="mh-card-head">
+      <button
+        type="button"
+        class="mh-section-toggle"
+        x-on:click="surgicalOpen = !surgicalOpen"
+        :aria-expanded="surgicalOpen.toString()"
+        aria-controls="mh-surgical-body"
+      >
+        <p class="mh-section-label" id="mh-surgical-heading">
+          <span class="mh-section-badge" aria-hidden="true">4</span>
+          Surgical History
+        </p>
+        <span class="mh-section-chevron mh-section-chevron--open" :class="{ 'mh-section-chevron--open': surgicalOpen }" aria-hidden="true">
+          <x-physio.icon name="chevron-down" class="mh-section-chevron__icon" />
+        </span>
+      </button>
+      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm)
+        <button type="button" class="mh-btn-primary" x-on:click="surgicalOpen = true" wire:click="showAdd('surgical')">+ Add record</button>
+      @endif
+    </div>
+
+    <div
+      id="mh-surgical-body"
+      class="mh-collapse mh-collapse--open"
+      :class="{ 'mh-collapse--open': surgicalOpen }"
+      x-bind:inert="!surgicalOpen"
+    >
+      <div class="mh-collapse__inner">
+    <div class="mh-table-wrap">
+      <table class="mh-table mh-table--surgical">
+        <thead>
+          <tr>
+            <th style="width:40px;">#</th>
+            <th>Surgery name</th>
+            <th style="width:140px;">Date</th>
+            <th>Hospital</th>
+            <th>Surgeon</th>
+            <th>Notes</th>
+            <th style="width:180px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @forelse ($surgicalRecords as $index => $record)
+            @if ($surgicalEditingId === $record->id)
+              <tr style="background:#f9fafb;">
+                <td style="color:#9ca3af;">{{ $index + 1 }}</td>
+                <td>
+                  <div class="mh-field-stack">
+                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_surgery_name" maxlength="{{ $this->surgicalNameMaxLength() }}" placeholder="Surgery name *">
+                    @error('editForm_surgery_name')<p class="mh-field-error">{{ $message }}</p>@enderror
+                    <x-ui.char-limit-hint :value="$editForm_surgery_name" :max="$this->surgicalNameMaxLength()" />
+                  </div>
+                </td>
+                <td>
+                  <input type="date" class="mh-inp" wire:model="editForm_surgery_date" max="{{ $this->sinceDateMax() }}">
+                  @error('editForm_surgery_date')<p class="mh-field-error">{{ $message }}</p>@enderror
+                </td>
+                <td>
+                  <div class="mh-field-stack">
+                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_hospital" maxlength="{{ $this->surgicalHospitalMaxLength() }}" placeholder="Hospital">
+                    @error('editForm_hospital')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  </div>
+                </td>
+                <td>
+                  <div class="mh-field-stack">
+                    <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_surgeon" maxlength="{{ $this->surgicalSurgeonMaxLength() }}" placeholder="Surgeon">
+                    @error('editForm_surgeon')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  </div>
+                </td>
+                <td>
+                  <div class="mh-field-stack">
+                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
+                    @error('editForm_surgical_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
+                    <x-ui.char-limit-hint :value="$editForm_surgical_notes" :max="$this->surgicalNotesMaxLength()" />
+                  </div>
+                </td>
+                <td>
+                  <div class="pcd-row-actions">
+                    <button type="button"
+                            class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
+                            x-bind:disabled="updateSubmitting"
+                            x-on:click="runWire('updateSubmitting', () => $wire.updateSurgical())">
+                      <x-loading.busy-button alpine-busy="updateSubmitting" idle-label="Save" busy-label="Saving…" />
+                    </button>
+                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelEditSurgical">Cancel</button>
+                  </div>
+                </td>
+              </tr>
+            @elseif ($surgicalDeletingId === $record->id)
+              <tr style="background:#fef2f2;">
+                <td colspan="6" style="color:#dc2626;font-size:13px;">Delete this surgical record? This cannot be undone.</td>
+                <td>
+                  <div class="pcd-row-actions">
+                    <button type="button"
+                            class="pcd-btn pcd-btn--danger-solid pcd-btn--compact"
+                            x-bind:disabled="deleteSubmitting"
+                            x-on:click="runWire('deleteSubmitting', () => $wire.deleteSurgical())">
+                      <x-loading.busy-button alpine-busy="deleteSubmitting" idle-label="Delete" busy-label="Deleting…" />
+                    </button>
+                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelDeleteSurgical">Cancel</button>
+                  </div>
+                </td>
+              </tr>
+            @else
+              <tr>
+                <td style="color:#9ca3af;">{{ $index + 1 }}</td>
+                <td style="font-weight:500;color:#111827;">{{ $record->surgery_name }}</td>
+                <td>{{ $record->surgery_date?->format('d M Y') ?? '—' }}</td>
+                <td>{{ $record->hospital ?? '—' }}</td>
+                <td>{{ $record->surgeon ?? '—' }}</td>
+                <td>
+                  <span class="mh-notes-preview" @if (filled($record->notes)) title="{{ $record->notes }}" @endif>
+                    {{ $record->notes ? \Illuminate\Support\Str::limit($record->notes, 40) : '—' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="pcd-row-actions">
+                    <button type="button"
+                            class="pcd-icon-btn pcd-icon-btn--edit"
+                            wire:click="editSurgical({{ $record->id }})"
+                            aria-label="Edit {{ $record->surgery_name }}"
+                            title="Edit">
+                      <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
+                    </button>
+                    <button type="button"
+                            class="pcd-icon-btn pcd-icon-btn--danger"
+                            wire:click="confirmDeleteSurgical({{ $record->id }})"
+                            aria-label="Delete {{ $record->surgery_name }}"
+                            title="Delete">
+                      <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            @endif
+          @empty
+            @if (! ($showAddForm && $activeSection === 'surgical'))
+              <tr><td colspan="7" class="mh-empty">No surgical records yet.</td></tr>
+            @endif
+          @endforelse
+
+          @if ($showAddForm && $activeSection === 'surgical')
+            <tr class="mh-add-row" wire:key="add-surgical-row">
+              <td style="color:#9ca3af;">{{ $surgicalRecords->count() + 1 }}</td>
+              <td>
+                <div class="mh-field-stack">
+                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_surgery_name" maxlength="{{ $this->surgicalNameMaxLength() }}" placeholder="Surgery name *">
+                  @error('form_surgery_name')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  <x-ui.char-limit-hint :value="$form_surgery_name" :max="$this->surgicalNameMaxLength()" />
+                </div>
+              </td>
+              <td>
+                <input type="date" class="mh-inp" wire:model.blur="form_surgery_date" max="{{ $this->sinceDateMax() }}">
+                @error('form_surgery_date')<p class="mh-field-error">{{ $message }}</p>@enderror
+              </td>
+              <td>
+                <div class="mh-field-stack">
+                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_hospital" maxlength="{{ $this->surgicalHospitalMaxLength() }}" placeholder="Hospital">
+                  @error('form_hospital')<p class="mh-field-error">{{ $message }}</p>@enderror
+                </div>
+              </td>
+              <td>
+                <div class="mh-field-stack">
+                  <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_surgeon" maxlength="{{ $this->surgicalSurgeonMaxLength() }}" placeholder="Surgeon">
+                  @error('form_surgeon')<p class="mh-field-error">{{ $message }}</p>@enderror
+                </div>
+              </td>
+              <td>
+                <div class="mh-field-stack">
+                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
+                  @error('form_surgical_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  <x-ui.char-limit-hint :value="$form_surgical_notes" :max="$this->surgicalNotesMaxLength()" />
+                </div>
+              </td>
+              <td>
+                <div class="pcd-row-actions">
+                  <button type="button"
+                          class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
+                          x-bind:disabled="saveSubmitting"
+                          x-on:click="runWire('saveSubmitting', () => $wire.saveSurgical())">
+                    <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
+                  </button>
+                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelAdd">Cancel</button>
+                </div>
+              </td>
+            </tr>
+          @endif
+        </tbody>
+      </table>
+    </div>
+      </div>
+    </div>
+  </div>
+
+  {{-- Section 5: Documents --}}
+  @php
+      $docFileIcon = static function (?string $type, ?string $name = null): array {
+          $ext = strtolower((string) ($type ?: pathinfo((string) $name, PATHINFO_EXTENSION)));
+          if ($ext === 'pdf') {
+              return ['ti-file-type-pdf', '#dc2626'];
+          }
+          if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+              return ['ti-photo', '#2563eb'];
+          }
+
+          return ['ti-file', '#9ca3af'];
+      };
+  @endphp
+  <div class="mh-card mh-card--documents">
+    <div class="mh-card-head">
+      <button
+        type="button"
+        class="mh-section-toggle"
+        x-on:click="documentsOpen = !documentsOpen"
+        :aria-expanded="documentsOpen.toString()"
+        aria-controls="mh-documents-body"
+      >
+        <p class="mh-section-label" id="mh-documents-heading">
+          <span class="mh-section-badge" aria-hidden="true">5</span>
+          Documents
+        </p>
+        <span class="mh-section-chevron mh-section-chevron--open" :class="{ 'mh-section-chevron--open': documentsOpen }" aria-hidden="true">
+          <x-physio.icon name="chevron-down" class="mh-section-chevron__icon" />
+        </span>
+      </button>
+      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId)
+        <button type="button"
+                class="mh-btn-primary"
+                x-on:click="documentsOpen = true"
+                wire:click="openUploadForm"
+                x-show="!showUpload"
+                x-cloak>
+          + Upload Document
+        </button>
+      @endif
+    </div>
+
+    <div
+      id="mh-documents-body"
+      class="mh-collapse mh-collapse--open"
+      :class="{ 'mh-collapse--open': documentsOpen }"
+      x-bind:inert="!documentsOpen"
+    >
+      <div class="mh-collapse__inner">
+        <div x-show="showUpload" x-cloak class="doc-upload-panel">
+          <p class="doc-upload-title">Upload New Document</p>
+          <div class="doc-upload-grid">
+            <div>
+              <x-loading.upload-progress>
+                <label class="doc-field-label">
+                  File <span class="doc-field-required">*</span>
+                </label>
+                <input type="file" class="doc-inp" wire:model="uploadFile" accept=".pdf,.jpg,.jpeg,.png,.webp">
+                @error('uploadFile')<p class="doc-field-error">{{ $message }}</p>@enderror
+                <p class="doc-field-hint">PDF, JPG, PNG, WEBP — max 25MB</p>
+              </x-loading.upload-progress>
+            </div>
+            <div>
+              <label class="doc-field-label">Category</label>
+              <select wire:model="uploadCategory" class="doc-select">
+                <option value="">— Select category —</option>
+                @foreach ($this->documentCategories() as $category)
+                  <option value="{{ $category }}">{{ $category }}</option>
+                @endforeach
+              </select>
+              @error('uploadCategory')<p class="doc-field-error">{{ $message }}</p>@enderror
+            </div>
+          </div>
+          <div class="doc-upload-actions">
+            <button type="button"
+                    class="pcd-btn pcd-btn--secondary w-full! md:w-auto! min-h-[44px] md:min-h-0"
+                    wire:click="cancelUpload"
+                    x-on:click="uploadSubmitting = false; filePreparing = false; showUpload = false">
+              Cancel
+            </button>
+            <button type="button"
+                    class="pcd-btn pcd-btn--primary-sm w-full! md:w-auto! min-h-[44px] md:min-h-0"
+                    x-bind:disabled="uploadSubmitting || filePreparing"
+                    x-on:click="runWire('uploadSubmitting', () => $wire.uploadDocument())">
+              <span class="tl-loading-busy-label" x-show="!uploadSubmitting && !filePreparing">Upload</span>
+              <span class="tl-loading-busy-label" x-show="filePreparing && !uploadSubmitting" x-cloak>Preparing…</span>
+              <span class="tl-loading-busy-label" x-show="uploadSubmitting" x-cloak>Uploading…</span>
+            </button>
+          </div>
+        </div>
+
+        @if ($documents->count() > 0)
+          <div class="doc-table-wrap hidden md:block">
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th class="doc-table__file">File name</th>
+                  <th>Category</th>
+                  <th>Type</th>
+                  <th class="hidden xl:table-cell">Size</th>
+                  <th>Date</th>
+                  <th class="doc-table__actions"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @foreach ($documents as $document)
+                  @if ($deletingDocumentId === $document->id)
+                    <tr class="doc-row--delete">
+                      <td colspan="5" class="doc-delete-msg">
+                        Delete <strong>{{ $document->file_name }}</strong>? This cannot be undone.
+                      </td>
+                      <td style="padding:12px 24px;">
+                        <div class="pcd-row-actions">
+                          <button type="button"
+                                  class="pcd-btn pcd-btn--danger-solid pcd-btn--compact"
+                                  wire:click="deleteDocument({{ $document->id }})">
+                            Delete
+                          </button>
+                          <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelDeleteDocument">Cancel</button>
+                        </div>
+                      </td>
+                    </tr>
+                  @elseif ($editingDocumentId === $document->id)
+                    <tr class="doc-row--edit">
+                      <td class="doc-table__file">
+                        <div class="doc-edit-name">
+                          <input type="text"
+                                 class="doc-inp"
+                                 wire:model="editFileName"
+                                 maxlength="{{ $this->documentFileNameMaxLength() }}"
+                                 autofocus
+                                 style="width:180px;">
+                          <span class="doc-edit-ext">{{ $editFileExtension }}</span>
+                        </div>
+                        @error('editFileName')<p class="doc-field-error">{{ $message }}</p>@enderror
+                      </td>
+                      <td>
+                        <select wire:model="editCategory" class="doc-select" style="width:140px;">
+                          <option value="">— No category —</option>
+                          @foreach ($this->documentCategories() as $category)
+                            <option value="{{ $category }}">{{ $category }}</option>
+                          @endforeach
+                        </select>
+                        @error('editCategory')<p class="doc-field-error">{{ $message }}</p>@enderror
+                      </td>
+                      <td style="text-transform:uppercase;">{{ $document->file_type ?? '—' }}</td>
+                      <td class="hidden xl:table-cell">{{ $document->displayFileSize() }}</td>
+                      <td style="color:#6b7280;">{{ $document->created_at->format('M d, Y') }}</td>
+                      <td style="padding:14px 24px;">
+                        <div class="pcd-row-actions">
+                          <button type="button"
+                                  class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
+                                  x-bind:disabled="saveSubmitting"
+                                  x-on:click="runWire('saveSubmitting', () => $wire.saveDocumentEdit())">
+                            <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
+                          </button>
+                          <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelEditDocument">Cancel</button>
+                        </div>
+                      </td>
+                    </tr>
+                  @else
+                    <tr>
+                      <td class="doc-table__file">
+                        @php [$docIcon, $docIconColor] = $docFileIcon($document->file_type, $document->file_name); @endphp
+                        <div class="doc-file-cell">
+                          <i class="ti {{ $docIcon }}" style="font-size:20px; color:{{ $docIconColor }}; flex-shrink:0;" aria-hidden="true"></i>
+                          <p class="doc-file-name"
+                             @if ($this->isFileNameTruncated($document->file_name)) title="{{ $document->file_name }}" @endif>
+                            {{ $this->formatFileNamePreview($document->file_name) }}
+                          </p>
+                        </div>
+                      </td>
+                      <td>
+                        @if ($document->category)
+                          <span class="doc-category-badge"
+                                @if ($this->isCategoryTruncated($document->category)) title="{{ $document->category }}" @endif>
+                            {{ $this->formatCategoryPreview($document->category) }}
+                          </span>
+                        @else
+                          <span style="color:#d1d5db;">—</span>
+                        @endif
+                      </td>
+                      <td style="text-transform:uppercase;">{{ $document->file_type ?? '—' }}</td>
+                      <td class="hidden xl:table-cell">{{ $document->displayFileSize() }}</td>
+                      <td style="color:#6b7280;">{{ $document->created_at->format('M d, Y') }}</td>
+                      <td style="padding:14px 24px;">
+                        <div class="pcd-row-actions">
+                          <button type="button"
+                                  class="pcd-icon-btn pcd-icon-btn--download"
+                                  wire:click="downloadDocument({{ $document->id }})"
+                                  aria-label="Download {{ $document->file_name }}"
+                                  title="Download">
+                            <x-physio.icon name="download" class="pcd-icon" aria-hidden="true" />
+                          </button>
+                          <button type="button"
+                                  class="pcd-icon-btn pcd-icon-btn--edit"
+                                  wire:click="startEditDocument({{ $document->id }})"
+                                  aria-label="Edit {{ $document->file_name }}"
+                                  title="Edit">
+                            <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
+                          </button>
+                          <button type="button"
+                                  class="pcd-icon-btn pcd-icon-btn--danger"
+                                  wire:click="confirmDeleteDocument({{ $document->id }})"
+                                  aria-label="Delete {{ $document->file_name }}"
+                                  title="Delete">
+                            <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  @endif
+                @endforeach
+              </tbody>
+            </table>
+          </div>
+
+          <div class="block md:hidden divide-y divide-gray-100">
+            @foreach ($documents as $document)
+              @if ($deletingDocumentId === $document->id)
+                <div class="doc-mobile-card doc-mobile-card--delete">
+                  <p class="text-sm text-red-600">Delete <strong>{{ $document->file_name }}</strong>? This cannot be undone.</p>
+                  <div class="flex gap-2">
+                    <button type="button" wire:click="deleteDocument({{ $document->id }})" class="pcd-btn pcd-btn--danger-solid pcd-btn--compact flex-1 min-h-[44px]">Delete</button>
+                    <button type="button" wire:click="cancelDeleteDocument" class="pcd-btn pcd-btn--ghost pcd-btn--compact flex-1 min-h-[44px]">Cancel</button>
+                  </div>
+                </div>
+              @elseif ($editingDocumentId === $document->id)
+                <div class="doc-mobile-card doc-mobile-card--edit">
+                  <div class="flex items-center gap-1">
+                    <input type="text" wire:model="editFileName" maxlength="{{ $this->documentFileNameMaxLength() }}" autofocus class="doc-inp flex-1 min-w-0">
+                    <span class="doc-edit-ext">{{ $editFileExtension }}</span>
+                  </div>
+                  @error('editFileName')<p class="doc-field-error">{{ $message }}</p>@enderror
+                  <select wire:model="editCategory" class="doc-select">
+                    <option value="">— No category —</option>
+                    @foreach ($this->documentCategories() as $category)
+                      <option value="{{ $category }}">{{ $category }}</option>
+                    @endforeach
+                  </select>
+                  @error('editCategory')<p class="doc-field-error">{{ $message }}</p>@enderror
+                  <div class="flex gap-2">
+                    <button type="button"
+                            class="pcd-btn pcd-btn--primary-sm pcd-btn--compact flex-1 min-h-[44px]"
+                            x-bind:disabled="saveSubmitting"
+                            x-on:click="runWire('saveSubmitting', () => $wire.saveDocumentEdit())">
+                      <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
+                    </button>
+                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact flex-1 min-h-[44px]" wire:click="cancelEditDocument">Cancel</button>
+                  </div>
+                </div>
+              @else
+                <div class="doc-mobile-card">
+                  <div class="flex items-center gap-2">
+                    @php [$docIcon, $docIconColor] = $docFileIcon($document->file_type, $document->file_name); @endphp
+                    <i class="ti {{ $docIcon }}" style="font-size:20px; color:{{ $docIconColor }};" aria-hidden="true"></i>
+                    <p class="flex-1 min-w-0 text-sm font-medium text-gray-900 truncate doc-file-name"
+                       @if ($this->isFileNameTruncated($document->file_name)) title="{{ $document->file_name }}" @endif>
+                      {{ $this->formatFileNamePreview($document->file_name) }}
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    @if ($document->category)
+                      <span class="doc-category-badge"
+                            @if ($this->isCategoryTruncated($document->category)) title="{{ $document->category }}" @endif>
+                        {{ $this->formatCategoryPreview($document->category) }}
+                      </span>
+                    @endif
+                    @if ($document->file_type)
+                      <span class="text-xs text-gray-500 uppercase">{{ $document->file_type }}</span>
+                    @endif
+                    <span class="text-xs text-gray-500 ml-auto">{{ $document->created_at->format('M d, Y') }}</span>
+                  </div>
+                  <div class="flex gap-2 justify-end">
+                    <button type="button"
+                            class="pcd-icon-btn pcd-icon-btn--download min-h-[44px]! min-w-[44px]!"
+                            wire:click="downloadDocument({{ $document->id }})"
+                            aria-label="Download {{ $document->file_name }}"
+                            title="Download">
+                      <x-physio.icon name="download" class="pcd-icon" aria-hidden="true" />
+                    </button>
+                    <button type="button"
+                            class="pcd-icon-btn pcd-icon-btn--edit min-h-[44px]! min-w-[44px]!"
+                            wire:click="startEditDocument({{ $document->id }})"
+                            aria-label="Edit {{ $document->file_name }}"
+                            title="Edit">
+                      <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
+                    </button>
+                    <button type="button"
+                            class="pcd-icon-btn pcd-icon-btn--danger min-h-[44px]! min-w-[44px]!"
+                            wire:click="confirmDeleteDocument({{ $document->id }})"
+                            aria-label="Delete {{ $document->file_name }}"
+                            title="Delete">
+                      <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              @endif
+            @endforeach
+          </div>
+        @else
+          @if (! $showUploadForm)
+            <div class="doc-empty">
+              <i class="ti ti-files doc-empty__icon" aria-hidden="true"></i>
+              <p class="doc-empty__title">No documents uploaded yet.</p>
+              <p class="doc-empty__desc">Upload X-rays, referral letters, scan results, or any relevant files.</p>
+            </div>
+          @endif
+        @endif
+      </div>
+    </div>
   </div>
 
 </div>

@@ -1,28 +1,9 @@
 @php
-    $listPatient = $this->patient;
     $cases = $this->paginatedCases;
     $casesTotal = $this->casesTotal;
     $hasAnyCases = $this->cases->isNotEmpty();
     $isSearching = trim($this->search) !== '';
     $rowOffset = ($this->effectivePage - 1) * $this->perPage;
-
-    $clBodyAreaStyle = static function (?string $area): string {
-        $a = strtolower(trim((string) $area));
-        if ($a === '') {
-            return '';
-        }
-        if (str_contains($a, 'spine') || str_contains($a, 'neck') || str_contains($a, 'back')) {
-            return 'background:#f3e8ff;color:#7c3aed;';
-        }
-        if (preg_match('/shoulder|elbow|wrist/', $a)) {
-            return 'background:#dbeafe;color:#1d4ed8;';
-        }
-        if (preg_match('/hip|knee|ankle/', $a)) {
-            return 'background:#d1fae5;color:#065f46;';
-        }
-
-        return 'background:#f3f4f6;color:#6b7280;';
-    };
 @endphp
 
 <div class="cl-toolbar">
@@ -65,11 +46,23 @@
   </thead>
   <tbody>
     @forelse($cases as $index => $case)
-    <tr wire:key="case-row-{{ $case->id }}"
-        style="border-bottom:1px solid #f9fafb;
-               {{ $case->status !== 'active' ? 'opacity:0.65;' : '' }}"
-        x-on:mouseenter="$el.style.background='#f9fafb'"
-        x-on:mouseleave="$el.style.background='transparent'">
+    @php
+      $caseDetailUrl = \App\Filament\Physio\Patients\Pages\PatientCaseDetail::getUrl([
+          'patient_id' => $this->encryptedPatientId,
+          'case_id' => \App\Core\Support\EncryptedId::encode((int) $case->id),
+      ], panel: 'physio');
+    @endphp
+    <tr
+      wire:key="case-row-{{ $case->id }}"
+      class="cl-table__row cl-table__row--clickable{{ $case->status !== 'active' ? ' cl-table__row--inactive' : '' }}"
+      role="link"
+      tabindex="0"
+      data-href="{{ $caseDetailUrl }}"
+      aria-label="View case {{ $case->title ?? $case->id }}"
+      x-on:click="if (! $event.target.closest('a, button')) { window.location.href = $el.dataset.href }"
+      x-on:keydown.enter.prevent="window.location.href = $el.dataset.href"
+      x-on:keydown.space.prevent="window.location.href = $el.dataset.href"
+    >
 
       <td style="padding:14px 24px; font-size:12px; color:#9ca3af;">
         {{ $rowOffset + $index + 1 }}
@@ -86,42 +79,27 @@
         @endif
       </td>
 
-      <td style="padding:14px 12px;">
-        @if($case->body_area)
-          <span style="font-size:11px; font-weight:500; padding:3px 10px; border-radius:20px; {{ $clBodyAreaStyle($case->body_area) }}">
-            {{ $case->body_area }}
-          </span>
-        @else
-          <span style="color:#9ca3af;">—</span>
-        @endif
+      <td style="padding:14px 12px; font-size:13px; color:#374151;">
+        {{ $case->body_area ?: '—' }}
       </td>
 
-      <td style="padding:14px 12px;">
+      <td style="padding:14px 12px; font-size:13px; color:#374151;">
         @if($case->severity === 'severe')
-          <span style="font-size:11px; font-weight:500; padding:3px 10px;
-                       border-radius:20px; background:#FCEBEB; color:#A32D2D;">
-            Severe
-          </span>
+          Severe
         @elseif($case->severity === 'moderate')
-          <span style="font-size:11px; font-weight:500; padding:3px 10px;
-                       border-radius:20px; background:#FAEEDA; color:#854F0B;">
-            Moderate
-          </span>
+          Moderate
         @elseif($case->severity === 'mild')
-          <span style="font-size:11px; font-weight:500; padding:3px 10px;
-                       border-radius:20px; background:#EAF3DE; color:#3B6D11;">
-            Mild
-          </span>
+          Mild
         @else
-          <span style="color:#9ca3af;">—</span>
+          —
         @endif
       </td>
 
-      <td style="padding:14px 12px;">
+      <td style="padding:14px 12px; font-size:13px; color:#374151;">
         @if($case->physicalAssessments->first()?->isFilled())
-          <span class="cl-badge-done">&#10003; Done</span>
+          Done
         @else
-          <span class="cl-badge-pending">Pending</span>
+          Pending
         @endif
       </td>
 
@@ -161,14 +139,15 @@
                   class="cl-icon-btn"
                   aria-label="Edit case"
                   title="Edit case"
-                  x-on:click="editCaseModalOpen = true; $wire.openEditCase({{ $case->id }})">
+                  x-on:click.stop="editCaseModalOpen = true; $wire.openEditCase({{ $case->id }})">
             <x-physio.icon name="pencil" class="pp-icon" aria-hidden="true" />
           </button>
           @endunless
-          <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/case?patient_id=@eid($listPatient->id)&case_id=@eid($case->id)"
+          <a href="{{ $caseDetailUrl }}"
              class="cl-icon-btn cl-icon-btn--view"
              aria-label="View case details"
-             title="View case details">
+             title="View case details"
+             x-on:click.stop>
             <x-physio.icon name="eye" class="pp-icon" aria-hidden="true" />
           </a>
         </div>
@@ -195,7 +174,23 @@
 {{-- Mobile card list --}}
 <div class="block md:hidden divide-y divide-gray-100">
   @forelse($cases as $index => $case)
-    <div wire:key="case-card-{{ $case->id }}" class="p-4 flex flex-col gap-2 {{ $case->status !== 'active' ? 'opacity-65' : '' }}">
+    @php
+      $caseDetailUrl = \App\Filament\Physio\Patients\Pages\PatientCaseDetail::getUrl([
+          'patient_id' => $this->encryptedPatientId,
+          'case_id' => \App\Core\Support\EncryptedId::encode((int) $case->id),
+      ], panel: 'physio');
+    @endphp
+    <div
+      wire:key="case-card-{{ $case->id }}"
+      class="cl-case-card cl-case-card--clickable p-4 flex flex-col gap-2{{ $case->status !== 'active' ? ' cl-case-card--inactive' : '' }}"
+      role="link"
+      tabindex="0"
+      data-href="{{ $caseDetailUrl }}"
+      aria-label="View case {{ $case->title ?? $case->id }}"
+      x-on:click="if (! $event.target.closest('a, button')) { window.location.href = $el.dataset.href }"
+      x-on:keydown.enter.prevent="window.location.href = $el.dataset.href"
+      x-on:keydown.space.prevent="window.location.href = $el.dataset.href"
+    >
       <div class="flex items-start justify-between gap-3">
         <div class="flex-1 min-w-0">
           <p class="text-sm font-medium text-gray-900 truncate">{{ $case->title ?? '—' }}</p>
@@ -221,18 +216,18 @@
         @endif
       </div>
 
-      <div class="flex flex-wrap gap-2 items-center">
+      <div class="flex flex-wrap gap-x-3 gap-y-1 items-center text-xs text-gray-600">
         @if($case->body_area)
-          <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full" style="{{ $clBodyAreaStyle($case->body_area) }}">{{ $case->body_area }}</span>
+          <span>{{ $case->body_area }}</span>
         @endif
         @if($case->severity === 'severe')
-          <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full" style="background:#FCEBEB; color:#A32D2D;">Severe</span>
+          <span>Severe</span>
         @elseif($case->severity === 'moderate')
-          <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full" style="background:#FAEEDA; color:#854F0B;">Moderate</span>
+          <span>Moderate</span>
         @elseif($case->severity === 'mild')
-          <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full" style="background:#EAF3DE; color:#3B6D11;">Mild</span>
+          <span>Mild</span>
         @endif
-        <span class="text-xs text-gray-500 ml-auto">
+        <span class="text-gray-500 ml-auto">
           {{ $case->injury_date?->format('M d, Y') ?? '—' }}
         </span>
       </div>
@@ -243,14 +238,15 @@
                 class="cl-icon-btn min-h-[44px]! min-w-[44px]!"
                 aria-label="Edit case"
                 title="Edit case"
-                x-on:click="editCaseModalOpen = true; $wire.openEditCase({{ $case->id }})">
+                x-on:click.stop="editCaseModalOpen = true; $wire.openEditCase({{ $case->id }})">
           <x-physio.icon name="pencil" class="pp-icon" aria-hidden="true" />
         </button>
         @endunless
-        <a href="{{ \Filament\Facades\Filament::getUrl() }}/patients/case?patient_id=@eid($listPatient->id)&case_id=@eid($case->id)"
+        <a href="{{ $caseDetailUrl }}"
            class="cl-icon-btn cl-icon-btn--view min-h-[44px]! min-w-[44px]!"
            aria-label="View case details"
-           title="View case details">
+           title="View case details"
+           x-on:click.stop>
           <x-physio.icon name="eye" class="pp-icon" aria-hidden="true" />
         </a>
       </div>

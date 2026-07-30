@@ -1,0 +1,15 @@
+.si-page {
+    background: #f9fafb;
+    min-height: 100vh;
+}
+
+.si-title {
+    font-size: 22px;
+    font-weight: 500;
+    color: #111827;
+    margin: 0 0 20px;
+}
+
+.si-page .pp-patient-info-card {
+    margin-bottom: 16px;
+}

@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Patients\Pages\PatientFiles;
+use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Livewire;
@@ -28,7 +28,7 @@ it('uploads a patient document and refreshes the list', function (): void {
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientFiles::class)
+        ->test(PatientMedicalHistory::class)
         ->call('openUploadForm')
         ->set('uploadCategory', 'MRI / CT scan')
         ->set('uploadFile', TemporaryUploadedFile::fake()->create('scan.pdf', 100, 'application/pdf'))
@@ -52,7 +52,7 @@ it('closes the upload form when cancel is triggered', function (): void {
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientFiles::class)
+        ->test(PatientMedicalHistory::class)
         ->call('openUploadForm')
         ->assertSet('showUploadForm', true)
         ->set('uploadCategory', 'X-ray')
@@ -84,7 +84,7 @@ it('redirects to a signed url when the owning therapist downloads via livewire',
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientFiles::class)
+        ->test(PatientMedicalHistory::class)
         ->call('downloadDocument', $document->id)
         ->assertRedirect();
 });
@@ -110,7 +110,7 @@ it('forbids download when the therapist does not own the patient', function (): 
     $this->actingAs($intruder);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientFiles::class)
+        ->test(PatientMedicalHistory::class)
         ->assertForbidden();
 });
 
@@ -132,7 +132,7 @@ it('notifies when the file is missing from storage', function (): void {
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientFiles::class)
+        ->test(PatientMedicalHistory::class)
         ->call('downloadDocument', $document->id)
         ->assertNotified();
 });
@@ -155,7 +155,7 @@ it('shows formatted file size in the documents table', function (): void {
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientFiles::class)
+        ->test(PatientMedicalHistory::class)
         ->assertSee('103.60 KB')
         ->assertDontSee('Uploaded by');
 });
@@ -178,7 +178,7 @@ it('allows inline edit of file name and category', function (): void {
     ]);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientFiles::class)
+        ->test(PatientMedicalHistory::class)
         ->call('startEditDocument', $document->id)
         ->assertSet('editingDocumentId', $document->id)
         ->assertSet('editFileName', 'file_tree')
@@ -213,7 +213,7 @@ it('cancels inline edit without saving changes', function (): void {
     ]);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientFiles::class)
+        ->test(PatientMedicalHistory::class)
         ->call('startEditDocument', $document->id)
         ->set('editFileName', 'changed')
         ->call('cancelEditDocument')
@@ -238,7 +238,7 @@ it('rejects invalid file names during inline edit', function (): void {
     ]);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientFiles::class)
+        ->test(PatientMedicalHistory::class)
         ->call('startEditDocument', $document->id)
         ->set('editFileName', 'bad.name')
         ->call('saveDocumentEdit')
@@ -266,7 +266,7 @@ it('rejects upload when therapist storage quota would be exceeded', function ():
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientFiles::class)
+        ->test(PatientMedicalHistory::class)
         ->call('openUploadForm')
         ->set('uploadFile', TemporaryUploadedFile::fake()->create('scan.pdf', 100, 'application/pdf'))
         ->call('uploadDocument')
@@ -294,6 +294,6 @@ it('forbids inline edit for a therapist who does not own the patient', function 
     $this->actingAs($intruder);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientFiles::class)
+        ->test(PatientMedicalHistory::class)
         ->assertForbidden();
 });

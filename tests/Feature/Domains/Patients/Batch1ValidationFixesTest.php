@@ -16,7 +16,7 @@ use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\PatientsList;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
+use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 
@@ -132,7 +132,7 @@ describe('Batch 1 — phone normalization', function (): void {
         $this->actingAs($therapistTwo);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $profilePatient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_phone', '96171110004')
             ->call('savePortalIdentity')
             ->assertHasNoErrors();
@@ -153,7 +153,7 @@ describe('Batch 1 — portal identity email validation', function (): void {
         $this->actingAs($therapist);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_email', 'portal-dup@example.com')
             ->call('savePortalIdentity')
             ->assertHasErrors(['profileForm.email']);
@@ -169,7 +169,7 @@ describe('Batch 1 — medication date ordering', function (): void {
         $this->actingAs($therapist);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('medForm_name', 'Ibuprofen')
             ->set('medForm_start_date', '2024-06-01')
             ->set('medForm_end_date', '2024-05-01')
@@ -200,7 +200,7 @@ describe('Batch 1 — referral and profile field rules', function (): void {
         $this->actingAs($therapist);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->call('editReferral')
             ->set('profileForm_referred_date', now()->addDay()->toDateString())
             ->call('saveReferral')

@@ -275,7 +275,44 @@
 }
 .cl-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9CA3AF; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
 .cl-table td { font-size: 13px; padding: 14px 12px; border-bottom: 1px solid #f9fafb; }
-.cl-table tr:hover td { background: #f9fafb; }
+.cl-table__row--clickable {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.cl-table__row--clickable:hover td,
+.cl-table__row--clickable:focus-visible td {
+    background: #f3f8fc;
+}
+.cl-table__row--clickable:focus-visible {
+    outline: 2px solid #207fbf;
+    outline-offset: -2px;
+}
+.cl-table__row--inactive {
+    opacity: 0.65;
+}
+.cl-table__row--inactive:hover,
+.cl-table__row--inactive:focus-visible {
+    opacity: 0.85;
+}
+.cl-case-card--clickable {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.cl-case-card--clickable:hover,
+.cl-case-card--clickable:focus-visible {
+    background: #f3f8fc;
+}
+.cl-case-card--clickable:focus-visible {
+    outline: 2px solid #207fbf;
+    outline-offset: -2px;
+}
+.cl-case-card--inactive {
+    opacity: 0.65;
+}
+.cl-case-card--inactive:hover,
+.cl-case-card--inactive:focus-visible {
+    opacity: 0.85;
+}
 .cl-badge-done { font-size: 11px; font-weight: 500; background: #d1fae5; color: #065f46; border-radius: 99px; padding: 3px 10px; }
 .cl-badge-pending { font-size: 11px; font-weight: 500; background: #fef3c7; color: #92400e; border-radius: 99px; padding: 3px 10px; }
 .cl-btn-primary { font-size: 13px; font-weight: 500; background: #207fbf; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }

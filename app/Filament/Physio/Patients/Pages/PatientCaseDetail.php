@@ -533,7 +533,7 @@ class PatientCaseDetail extends Page
         session()->flash('success', 'Case deleted successfully.');
 
         $this->redirect(
-            PatientCases::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio')
+            PatientProfile::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio').'#section-cases'
         );
     }
 

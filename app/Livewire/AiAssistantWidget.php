@@ -9,13 +9,11 @@ use App\Domains\Subscriptions\Services\ExpiryNoticeService;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientCases;
-use App\Filament\Physio\Patients\Pages\PatientFiles;
 use App\Filament\Physio\Patients\Pages\PatientFolder;
 use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
-use App\Filament\Physio\Patients\Pages\PatientRehabilitation;
 use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
-use App\Filament\Physio\Patients\Pages\PatientSurgicalHistory;
+use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -32,11 +30,9 @@ class AiAssistantWidget extends Component
         PatientCases::class,
         PatientCaseDetail::class,
         PatientSessionDetail::class,
-        PatientFiles::class,
         PatientFolder::class,
         PatientMedicalHistory::class,
-        PatientRehabilitation::class,
-        PatientSurgicalHistory::class,
+        PatientSubjectiveInfo::class,
     ];
 
     public bool $open = false;

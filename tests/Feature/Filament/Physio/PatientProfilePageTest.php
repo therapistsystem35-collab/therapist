@@ -10,6 +10,7 @@ use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
+use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
@@ -30,7 +31,7 @@ it('allows the owning therapist to mount the patient profile page', function ():
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
         ->test(PatientProfile::class)
         ->assertSuccessful()
-        ->assertSet('profileForm_first_name', $patient->user?->first_name);
+        ->assertSee($patient->user?->first_name, false);
 });
 
 it('renders the patient profile over HTTP for the owning therapist', function (): void {
@@ -77,7 +78,7 @@ it('returns not found when the encrypted patient id is invalid', function (): vo
         ->assertNotFound();
 });
 
-it('updates patient info from the profile page', function (): void {
+it('updates patient info from the subjective info page', function (): void {
     $user = physioTherapistWithProfile();
     $patient = makePatient((int) $user->id);
     $patient->user->forceFill(['phone' => '+96171110088'])->save();
@@ -86,7 +87,7 @@ it('updates patient info from the profile page', function (): void {
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientProfile::class)
+        ->test(PatientSubjectiveInfo::class)
         ->set('profileForm_profession', 'UpdatedProfession')
         ->call('savePatientInfo')
         ->assertHasNoErrors();
@@ -97,14 +98,14 @@ it('updates patient info from the profile page', function (): void {
         ->and($patient->user->first_name)->toBe($originalFirstName);
 });
 
-it('adds a medication from the patient profile page', function (): void {
+it('adds a medication from the subjective info page', function (): void {
     $user = physioTherapistWithProfile();
     $patient = makePatient((int) $user->id);
 
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientProfile::class)
+        ->test(PatientSubjectiveInfo::class)
         ->call('showAddMedicationForm')
         ->set('medForm_name', 'Ibuprofen')
         ->set('medForm_dosage', '400mg')
@@ -168,14 +169,14 @@ it('does not create a case when required fields fail validation', function (): v
     expect(Injury::query()->where('user_id', $patient->user_id)->count())->toBe(0);
 });
 
-it('saves referral and diagnosis from the profile page', function (): void {
+it('saves referral and diagnosis from the subjective info page', function (): void {
     $user = physioTherapistWithProfile();
     $patient = makePatient((int) $user->id);
 
     $this->actingAs($user);
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(PatientProfile::class)
+        ->test(PatientSubjectiveInfo::class)
         ->set('profileForm_reffered_by', 'Dr. Referrer')
         ->set('profileForm_referred_date', '2026-01-10')
         ->set('profileForm_diagnosis', 'Chronic low back pain')
@@ -188,7 +189,7 @@ it('saves referral and diagnosis from the profile page', function (): void {
         ->and($patient->diagnosis)->toBe('Chronic low back pain');
 });
 
-describe('Physio PatientProfile - portal identity field locks', function (): void {
+describe('Physio PatientSubjectiveInfo - portal identity field locks', function (): void {
     it('renders an editable input for a blank field on an unclaimed account', function (): void {
         $user = physioTherapistWithProfile();
         $patient = makePatient((int) $user->id);
@@ -200,7 +201,7 @@ describe('Physio PatientProfile - portal identity field locks', function (): voi
         $this->actingAs($user);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->assertSee('Edit portal identity')
             ->assertSee('Save portal identity')
             ->assertSet('hasEditablePortalIdentityFields', true)
@@ -219,7 +220,7 @@ describe('Physio PatientProfile - portal identity field locks', function (): voi
         $this->actingAs($user);
 
         $component = Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class);
+            ->test(PatientSubjectiveInfo::class);
 
         $component
             ->assertSee('LockedName')
@@ -245,7 +246,7 @@ describe('Physio PatientProfile - portal identity field locks', function (): voi
         $this->actingAs($user);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->assertSet('hasEditablePortalIdentityFields', true)
             ->assertSee('Edit portal identity')
             ->assertSee('Save portal identity')
@@ -273,7 +274,7 @@ describe('Physio PatientProfile - portal identity field locks', function (): voi
         $this->actingAs($user);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->assertSet('hasEditablePortalIdentityFields', false)
             ->assertSee('Already set')
             ->assertDontSee('Edit portal identity')
@@ -288,7 +289,7 @@ describe('Physio PatientProfile - portal identity field locks', function (): voi
         $this->actingAs($user);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_middle_name', 'ali')
             ->call('savePortalIdentity')
             ->assertHasNoErrors()
@@ -311,7 +312,7 @@ describe('Physio PatientProfile - portal identity field locks', function (): voi
         $this->actingAs($user);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_phone', '+96171234567')
             ->call('savePortalIdentity')
             ->assertHasNoErrors();
@@ -336,7 +337,7 @@ describe('Physio PatientProfile - portal identity field locks', function (): voi
         $this->actingAs($user);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_phone', '+96171234567')
             ->call('savePortalIdentity')
             ->assertHasNoErrors();
@@ -357,7 +358,7 @@ describe('Physio PatientProfile - portal identity field locks', function (): voi
         $this->actingAs($user);
 
         $component = Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('form_blood_type', 'A+');
 
         $patient->user->forceFill(['blood_type' => 'B+'])->save();
@@ -377,7 +378,7 @@ describe('Physio PatientProfile - portal identity field locks', function (): voi
         $this->actingAs($user);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_emergency_contact_name', 'Emergency Person')
             ->call('savePatientContact')
             ->assertHasNoErrors();
@@ -394,7 +395,7 @@ describe('Physio PatientProfile - portal identity field locks', function (): voi
         $this->actingAs($user);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->set('profileForm_profession', 'Architect')
             ->call('savePatientInfo')
             ->assertHasNoErrors();
@@ -404,7 +405,7 @@ describe('Physio PatientProfile - portal identity field locks', function (): voi
     });
 });
 
-describe('Physio PatientProfile - reports file access status', function (): void {
+describe('Physio PatientSubjectiveInfo - reports file access status', function (): void {
     it('shows declined files access status and a resend button when the patient has claimed their account', function (): void {
         $user = physioTherapistWithProfile();
         $patient = makePatient((int) $user->id);
@@ -416,7 +417,7 @@ describe('Physio PatientProfile - reports file access status', function (): void
         $this->actingAs($user);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->assertSee('Files access: Declined')
             ->assertSee('Resend access request')
             ->call('resendReportsAccessRequest')
@@ -435,7 +436,7 @@ describe('Physio PatientProfile - reports file access status', function (): void
         $this->actingAs($user);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientProfile::class)
+            ->test(PatientSubjectiveInfo::class)
             ->assertSee('Files access: Accepted')
             ->assertDontSee('Resend access request');
     });
