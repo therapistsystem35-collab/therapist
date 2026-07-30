@@ -5,12 +5,12 @@
 
     @php
         $createUrl = \App\Filament\Physio\Templates\EditTemplate::getUrl(panel: 'physio');
-        $templates = $this->getDummyTemplates();
-        $searchCatalog = collect($templates)
-            ->map(static fn (array $template): array => [
-                'key' => $template['key'],
-                'name' => $template['name'],
-                'description' => $template['description'],
+        $templates = $this->templates;
+        $searchCatalog = $templates
+            ->map(static fn (\App\Domains\Templates\Models\Template $template): array => [
+                'id' => (int) $template->id,
+                'name' => (string) $template->name,
+                'description' => (string) ($template->desc ?? ''),
             ])
             ->values()
             ->all();
@@ -64,69 +64,68 @@
 
         <div class="templates-list" role="list">
             @forelse ($templates as $template)
-                @php
-                    $iconTone = (string) ($template['icon_tone'] ?? 'primary');
-                    $iconClass = 'template-icon';
-
-                    if ($iconTone === 'success') {
-                        $iconClass .= ' success';
-                    } elseif ($iconTone === 'accent') {
-                        $iconClass .= ' accent';
-                    }
-
-                    $iconComponent = match ((string) ($template['icon'] ?? '')) {
-                        'clipboard-document-list' => 'heroicon-o-clipboard-document-list',
-                        'chart-bar' => 'heroicon-o-chart-bar',
-                        'document-check' => 'heroicon-o-document-check',
-                        default => 'heroicon-o-document-text',
-                    };
-                @endphp
-
                 <article
                     class="template-card template-library-card"
                     role="listitem"
-                    wire:key="physio-template-{{ $template['key'] }}"
-                    x-show="matches(@js($template['name']), @js($template['description']))"
+                    wire:key="physio-template-{{ $template->id }}"
+                    x-show="matches(@js($template->name), @js($template->desc ?? ''))"
                     x-cloak
                 >
                     <div class="template-library-body">
-                        <div class="{{ $iconClass }}" aria-hidden="true">
-                            <x-dynamic-component :component="$iconComponent" class="template-icon__svg" />
+                        <div class="template-icon {{ $template->isActive() ? '' : 'accent' }}" aria-hidden="true">
+                            <x-dynamic-component :component="$this->templateIcon($template)" class="template-icon__svg" />
                         </div>
                         <div class="template-card-main">
-                            <h2 class="template-title">{{ $template['name'] }}</h2>
-                            <p class="template-description">{{ $template['description'] }}</p>
+                            <div class="template-meta" aria-label="Template attributes">
+                                <span>{{ $this->templateOwnerLabel($template) }}</span>
+                                <span>{{ $this->templateLevelLabel($template) }}</span>
+                                <span>{{ $this->templateStatusLabel($template) }}</span>
+                            </div>
+                            <h2 class="template-title">{{ $template->name }}</h2>
+                            <p class="template-description">{{ $template->desc ?? 'No description provided.' }}</p>
                             <div class="template-meta" aria-label="Template stats">
-                                <span>{{ (int) $template['question_count'] }} questions</span>
-                                <span>Updated {{ $template['updated_label'] }}</span>
+                                <span>{{ (int) ($template->fields_count ?? $template->fields->count()) }} questions</span>
+                                <span>Updated {{ optional($template->updated_at)->format('M j, Y') ?? '—' }}</span>
                             </div>
                         </div>
                     </div>
                     <div class="template-card-actions template-library-actions">
                         <a
-                            href="{{ $this->detailsUrlFor($template['key']) }}"
+                            href="{{ $this->detailsUrlFor($template) }}"
                             class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
                             wire:navigate="false"
                         >
                             <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                             <span class="pcd-btn__label">View</span>
                         </a>
+                        @if ($this->canEditTemplate($template))
+                            <a
+                                href="{{ $this->editUrlFor($template) }}"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
+                                wire:navigate="false"
+                            >
+                                <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Edit</span>
+                            </a>
+                        @endif
                         <a
-                            href="{{ $this->editUrlFor($template['key']) }}"
-                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
-                            wire:navigate="false"
-                        >
-                            <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                            <span class="pcd-btn__label">Edit</span>
-                        </a>
-                        <a
-                            href="{{ $this->previewUrlFor($template['key']) }}"
+                            href="{{ $this->previewUrlFor($template) }}"
                             class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
                             wire:navigate="false"
                         >
                             <x-physio.icon name="document" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                             <span class="pcd-btn__label">Preview</span>
                         </a>
+                        @if ($this->hasContextualAction($template))
+                            <button
+                                type="button"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
+                                wire:click="confirmTemplateAction({{ $template->id }})"
+                                @disabled($this->contextualActionDisabled($template))
+                            >
+                                <span class="pcd-btn__label">{{ $this->contextualActionLabel($template) }}</span>
+                            </button>
+                        @endif
                     </div>
                 </article>
             @empty
@@ -139,7 +138,7 @@
                 </div>
             @endforelse
 
-            @if ($templates !== [])
+            @if ($templates->isNotEmpty())
                 <div
                     class="templates-empty"
                     x-show="search.trim() !== '' && visibleCount === 0"
@@ -153,5 +152,35 @@
                 </div>
             @endif
         </div>
+
+        @if ($showActionModal)
+            <template x-teleport="body">
+                <div
+                    class="template-action-modal-backdrop"
+                    wire:click.self="closeActionModal"
+                >
+                    <div class="template-action-modal">
+                        <h2 class="template-action-modal__title">{{ $this->contextualActionHeading() }}</h2>
+                        <p class="template-action-modal__body">{{ $this->contextualActionBody() }}</p>
+                        <div class="template-action-modal__actions">
+                            <button
+                                type="button"
+                                wire:click="closeActionModal"
+                                class="template-action-modal__btn template-action-modal__btn--cancel"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                wire:click="performTemplateAction"
+                                class="template-action-modal__btn template-action-modal__btn--confirm"
+                            >
+                                Confirm
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        @endif
     </div>
 </x-filament::page>

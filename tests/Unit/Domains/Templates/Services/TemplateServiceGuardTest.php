@@ -196,6 +196,71 @@ it('allows an admin user to deactivate system templates', function () {
     expect($system->fresh()->is_active)->toBeFalse();
 });
 
+it('activates a deactivated owned custom template', function () {
+    $therapist = makeTherapistProfile();
+
+    $template = Template::query()->create([
+        'user_id' => $therapist->user_id,
+        'name' => 'Reactivate me',
+        'desc' => null,
+        'type' => 'custom',
+        'level' => 'case',
+        'is_default' => false,
+        'is_active' => false,
+    ]);
+
+    app(ITemplateService::class)->activateTemplate(
+        $template,
+        (int) $therapist->user_id,
+    );
+
+    expect($template->fresh()->is_active)->toBeTrue()
+        ->and(DB::table('templates')->where('id', $template->id)->value('is_active'))->toBeTrue();
+});
+
+it('throws when activating a template the caller does not own and leaves is_active unchanged', function () {
+    $owner = makeTherapistProfile();
+    $intruder = makeTherapistProfile();
+
+    $template = Template::query()->create([
+        'user_id' => $owner->user_id,
+        'name' => 'Owned inactive template',
+        'desc' => null,
+        'type' => 'custom',
+        'level' => 'case',
+        'is_default' => false,
+        'is_active' => false,
+    ]);
+
+    expect(fn () => app(ITemplateService::class)->activateTemplate(
+        $template,
+        (int) $intruder->user_id,
+    ))->toThrow(TemplateCannotBeDeactivatedException::class, 'You cannot deactivate a template you do not own.');
+
+    expect($template->fresh()->is_active)->toBeFalse();
+});
+
+it('forbids non-admin users from activating system templates', function () {
+    $therapist = makeTherapistProfile();
+
+    $system = Template::query()->create([
+        'user_id' => null,
+        'name' => 'System intake (inactive)',
+        'desc' => null,
+        'type' => 'system',
+        'level' => 'patient',
+        'is_default' => true,
+        'is_active' => false,
+    ]);
+
+    expect(fn () => app(ITemplateService::class)->activateTemplate(
+        $system,
+        (int) $therapist->user_id,
+    ))->toThrow(TemplateCannotBeDeactivatedException::class, 'System templates can only be deactivated by an administrator.');
+
+    expect($system->fresh()->is_active)->toBeFalse();
+});
+
 it('archives a field with answers while keeping form answers intact', function () {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);

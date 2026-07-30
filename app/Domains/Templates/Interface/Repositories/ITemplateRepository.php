@@ -28,9 +28,16 @@ interface ITemplateRepository
     /**
      * @return Collection<int, Template>
      */
+    public function listVisibleToTherapist(int $therapistId): Collection;
+
+    /**
+     * @return Collection<int, Template>
+     */
     public function listAllForAdmin(): Collection;
 
     public function findWithFields(int $templateId): ?Template;
+
+    public function findVisibleToTherapistWithFields(int $templateId, int $therapistId): ?Template;
 
     /**
      * @param  array<string, mixed>  $attributes
@@ -54,6 +61,8 @@ interface ITemplateRepository
     public function fieldHasAnsweredData(TemplateField|int $field): bool;
 
     public function deactivateTemplate(Template $template): Template;
+
+    public function activateTemplate(Template $template): Template;
 
     public function archiveField(TemplateField $field): TemplateField;
 

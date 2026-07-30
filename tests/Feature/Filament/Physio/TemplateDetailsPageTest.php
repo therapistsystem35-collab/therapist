@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Templates\Models\FormEntry;
+use App\Domains\Templates\Models\Template;
+use App\Filament\Physio\Templates\TemplateDetails;
+use Livewire\Livewire;
+
+it('shows an empty case usage state when the template is not assigned to any case', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
+
+    $template = Template::query()->create([
+        'user_id' => $user->id,
+        'name' => 'Unused template',
+        'desc' => null,
+        'type' => 'custom',
+        'level' => 'case',
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(TemplateDetails::class, ['template' => $template->id])
+        ->assertSuccessful()
+        ->assertSee('Case usage')
+        ->assertSee('Not used on any case yet');
+});
+
+it('lists a case usage with its own active status and toggles it independently of the template', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->forPatient($patient)->create(['title' => 'Knee rehab']);
+
+    $template = Template::query()->create([
+        'user_id' => $user->id,
+        'name' => 'Assigned template',
+        'desc' => null,
+        'type' => 'custom',
+        'level' => 'case',
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $entry = FormEntry::query()->create([
+        'template_id' => $template->id,
+        'patient_user_id' => $patient->user_id,
+        'injury_id' => $case->id,
+        'session_id' => null,
+        'therapist_id' => $therapist->user_id,
+        'assigned_at' => now(),
+        'filled_at' => null,
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(TemplateDetails::class, ['template' => $template->id])
+        ->assertSee('Knee rehab')
+        ->assertSee('Not yet filled')
+        ->call('toggleCaseUsageActive', $entry->id);
+
+    expect($entry->fresh()->isActive())->toBeFalse()
+        ->and($template->fresh()->isActive())->toBeTrue();
+});
+
+it('toggles the template-level active status from the details page for an owned custom template', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
+
+    $template = Template::query()->create([
+        'user_id' => $user->id,
+        'name' => 'Toggle from details',
+        'desc' => null,
+        'type' => 'custom',
+        'level' => 'case',
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(TemplateDetails::class, ['template' => $template->id])
+        ->call('toggleTemplateActive');
+
+    expect($template->fresh()->isActive())->toBeFalse();
+});
+
+it('does not allow toggling the active status of a system template it does not own', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
+
+    $system = Template::query()->create([
+        'user_id' => null,
+        'name' => 'System shared template',
+        'desc' => null,
+        'type' => 'system',
+        'level' => 'case',
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(TemplateDetails::class, ['template' => $system->id])
+        ->assertSuccessful()
+        ->call('toggleTemplateActive');
+
+    expect($system->fresh()->isActive())->toBeTrue();
+});

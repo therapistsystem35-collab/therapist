@@ -69,3 +69,30 @@ it('returns a Template model with eager-loaded fields', function () {
     expect($result)->toBeInstanceOf(Template::class)
         ->and($result->relationLoaded('fields'))->toBeTrue();
 });
+
+it('generates unique field keys when multiple fields share the same label', function () {
+    $therapist = makeTherapistProfile();
+
+    $data = new CreateCustomTemplateData(
+        therapistId: (int) $therapist->user_id,
+        name: 'Duplicate labels',
+        description: null,
+        level: 'patient',
+        fields: [
+            ['label' => 'x', 'type' => 'text', 'required' => false],
+            ['label' => 'x', 'type' => 'section', 'required' => false],
+            ['label' => 'x', 'type' => 'textarea', 'required' => false],
+        ],
+    );
+
+    $template = app(CreateCustomTemplateAction::class)->execute($data);
+
+    $fieldKeys = $template->fresh('fields')
+        ->fields
+        ->sortBy('order_indx')
+        ->pluck('field_key')
+        ->values()
+        ->all();
+
+    expect($fieldKeys)->toBe(['x', 'x_2', 'x_3']);
+});

@@ -41,4 +41,13 @@ interface IFormEntryRepository
     public function upsertAnswer(int $formEntryId, int $templateFieldId, string $value): FormAnswer;
 
     public function touchFilledAt(int $formEntryId): void;
+
+    /**
+     * @return Collection<int, FormEntry>
+     */
+    public function listCaseUsagesForTemplate(int $templateId, int $therapistId): Collection;
+
+    public function findCaseUsageForTemplate(int $entryId, int $templateId, int $therapistId): ?FormEntry;
+
+    public function setActive(FormEntry $entry, bool $active): FormEntry;
 }

@@ -24,6 +24,7 @@ class FormEntry extends Model
         'therapist_id',
         'assigned_at',
         'filled_at',
+        'is_active',
     ];
 
     protected function casts(): array
@@ -31,7 +32,13 @@ class FormEntry extends Model
         return [
             'assigned_at' => 'datetime',
             'filled_at' => 'datetime',
+            'is_active' => 'boolean',
         ];
+    }
+
+    public function isActive(): bool
+    {
+        return (bool) $this->is_active;
     }
 
     public function template(): BelongsTo

@@ -45,6 +45,29 @@ class TemplateRepository implements ITemplateRepository
             ->get();
     }
 
+    public function listVisibleToTherapist(int $therapistId): Collection
+    {
+        return Template::query()
+            ->withCount(['fields' => fn ($query) => $query->active()])
+            ->where(function ($query) use ($therapistId): void {
+                $query
+                    ->where(function ($systemQuery): void {
+                        $systemQuery
+                            ->where('type', TemplateType::System->value)
+                            ->where('is_active', true);
+                    })
+                    ->orWhere(function ($customQuery) use ($therapistId): void {
+                        $customQuery
+                            ->where('type', TemplateType::Custom->value)
+                            ->where('user_id', $therapistId);
+                    });
+            })
+            ->orderByDesc('is_default')
+            ->orderBy('level')
+            ->orderBy('name')
+            ->get();
+    }
+
     public function listAllForAdmin(): Collection
     {
         return Template::query()
@@ -60,6 +83,29 @@ class TemplateRepository implements ITemplateRepository
         return Template::query()
             ->with(['fields' => fn ($query) => $query->orderBy('order_indx')])
             ->find($templateId);
+    }
+
+    public function findVisibleToTherapistWithFields(int $templateId, int $therapistId): ?Template
+    {
+        return Template::query()
+            ->with([
+                'fields' => fn ($query) => $query->active()->orderBy('order_indx'),
+            ])
+            ->whereKey($templateId)
+            ->where(function ($query) use ($therapistId): void {
+                $query
+                    ->where(function ($systemQuery): void {
+                        $systemQuery
+                            ->where('type', TemplateType::System->value)
+                            ->where('is_active', true);
+                    })
+                    ->orWhere(function ($customQuery) use ($therapistId): void {
+                        $customQuery
+                            ->where('type', TemplateType::Custom->value)
+                            ->where('user_id', $therapistId);
+                    });
+            })
+            ->first();
     }
 
     public function createTemplate(array $attributes): Template
@@ -103,6 +149,13 @@ class TemplateRepository implements ITemplateRepository
     public function deactivateTemplate(Template $template): Template
     {
         $template->update(['is_active' => false]);
+
+        return $template->fresh();
+    }
+
+    public function activateTemplate(Template $template): Template
+    {
+        $template->update(['is_active' => true]);
 
         return $template->fresh();
     }
