@@ -1,0 +1,172 @@
+/* —— Pain map: shared marker dots (thumbnail + editor) —— */
+.pcd-pain-map-marker {
+    position: absolute;
+    left: var(--pm-left);
+    top: var(--pm-top);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.pcd-pain-map-marker--mild {
+    background: #639922;
+}
+
+.pcd-pain-map-marker--moderate {
+    background: #ef9f27;
+}
+
+.pcd-pain-map-marker--severe {
+    background: #dc2626;
+}
+
+/* —— Thumbnail (Case Info grid cell) —— */
+.pcd-pain-map-thumb {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+}
+
+.pcd-pain-map-thumb__canvas {
+    position: relative;
+    width: 100px;
+    max-width: 100%;
+}
+
+.pcd-pain-map-thumb__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+}
+
+.pcd-pain-map-thumb__markers {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.pcd-pain-map-thumb__markers .pcd-pain-map-marker {
+    width: 6px;
+    height: 6px;
+}
+
+.pcd-pain-map-thumb__label {
+    font-size: 11px;
+    color: #6b7280;
+}
+
+/* —— Editor modal —— */
+.pcd-modal-dialog--wide {
+    max-width: 720px;
+}
+
+.pcd-pain-map-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.pcd-pain-map-editor__severities {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pcd-pain-map-severity-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    font-size: 12px;
+    color: #374151;
+    cursor: pointer;
+}
+
+.pcd-pain-map-severity-btn__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.pcd-pain-map-severity-btn--mild .pcd-pain-map-severity-btn__dot {
+    background: #639922;
+}
+
+.pcd-pain-map-severity-btn--moderate .pcd-pain-map-severity-btn__dot {
+    background: #ef9f27;
+}
+
+.pcd-pain-map-severity-btn--severe .pcd-pain-map-severity-btn__dot {
+    background: #dc2626;
+}
+
+.pcd-pain-map-severity-btn.is-active {
+    border-color: #185fa5;
+    background: #eaf1fb;
+    color: #185fa5;
+}
+
+.pcd-pain-map-editor__canvas-wrap {
+    display: flex;
+    justify-content: center;
+}
+
+.pcd-pain-map-editor__canvas {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.pcd-pain-map-editor__canvas.is-readonly {
+    cursor: not-allowed;
+}
+
+.pcd-pain-map-editor__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+}
+
+.pcd-pain-map-editor__markers {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.pcd-pain-map-editor__actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+.pcd-pain-map-editor__count {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+@media (max-width: 767px) {
+    .pcd-pain-map-editor__canvas {
+        max-width: 100%;
+    }
+
+    .pcd-pain-map-thumb__canvas {
+        width: 88px;
+    }
+}

@@ -96,6 +96,11 @@ class Injury extends Model
         return $this->hasMany(InjuryPsychological::class);
     }
 
+    public function painPoints(): HasMany
+    {
+        return $this->hasMany(PainPoint::class);
+    }
+
     public function hasReport(): bool
     {
         return $this->report_generated_at !== null;

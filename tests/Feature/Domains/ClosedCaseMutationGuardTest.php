@@ -3,11 +3,15 @@
 declare(strict_types=1);
 
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
+use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
 use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
+use App\Domains\Injuries\Interface\Services\IPainMapService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Injuries\Models\PainPoint;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\DTO\UpdateSessionData;
 use App\Domains\Sessions\Exceptions\InvalidSessionStateException;
@@ -147,6 +151,23 @@ describe('Closed case domain mutation guard', function (): void {
 
         expect(fn () => app(IInjuryDocumentService::class)->delete($document))
             ->toThrow(InvalidCaseStateException::class, 'Cannot modify documents on a closed case.');
+    });
+
+    it('blocks a pain map save on a closed case', function (): void {
+        $therapist = makeTherapistProfile();
+        $patient = makePatient((int) $therapist->user_id);
+        $case = Injury::factory()->forPatient($patient)->closed()->create([
+            'injury_date' => now()->subMonth(),
+        ]);
+
+        expect(fn () => app(IPainMapService::class)->save(new SavePainMapData(
+            injuryId: (int) $case->id,
+            therapistUserId: (int) $therapist->user_id,
+            patientUserId: (int) $patient->user_id,
+            points: [['x' => 0.5, 'y' => 0.5, 'severity' => 'mild']],
+        )))->toThrow(PainMapCannotBeSavedException::class, 'Cannot modify the pain map on a closed case.');
+
+        expect(PainPoint::query()->where('injury_id', $case->id)->count())->toBe(0);
     });
 
     it('blocks a physical exam system template answer save on a closed case', function (): void {

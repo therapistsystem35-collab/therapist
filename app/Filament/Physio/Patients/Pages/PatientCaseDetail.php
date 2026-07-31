@@ -9,11 +9,14 @@ use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Injuries\Actions\DeleteCaseAction;
 use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
+use App\Domains\Injuries\Actions\SavePainMapAction;
 use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\Actions\UploadInjuryDocumentFileAction;
 use App\Domains\Injuries\Exceptions\InjuryDocumentFileNotFoundException;
+use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
+use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
@@ -122,6 +125,13 @@ class PatientCaseDetail extends Page
     public bool $showDeleteCaseModal = false;
 
     public string $deleteConfirmText = '';
+
+    public bool $showPainMapModal = false;
+
+    /**
+     * @var array<int, array{view: string, x: float, y: float, severity: string}>
+     */
+    public array $painMapPoints = [];
 
     protected static ?string $slug = 'patients/case';
 
@@ -233,6 +243,7 @@ class PatientCaseDetail extends Page
             'documents',
             'lifestyles',
             'psychologicalRecords',
+            'painPoints',
         ]);
 
         return $case;
@@ -736,6 +747,107 @@ class PatientCaseDetail extends Page
         unset($this->case);
 
         $this->notifySuccess('Document deleted.');
+    }
+
+    public function openPainMapModal(): void
+    {
+        $case = $this->case;
+        if ($case === null) {
+            return;
+        }
+
+        $this->painMapPoints = $case->painPoints
+            ->map(static fn ($point): array => [
+                'x' => (float) $point->x,
+                'y' => (float) $point->y,
+                'severity' => $point->severity,
+            ])
+            ->all();
+
+        $this->showPainMapModal = true;
+
+        $this->dispatch('pain-map-opened');
+    }
+
+    public function closePainMapModal(): void
+    {
+        $this->showPainMapModal = false;
+    }
+
+    /**
+     * Called directly from the `@script` click handler on the editor canvas
+     * (see pain-map-modal partial) — not through a form submit, so the
+     * closed-case guard has to be re-checked here rather than relying on
+     * a disabled-button state alone.
+     */
+    public function addPoint(float $x, float $y, string $severity): void
+    {
+        if (! $this->assertCaseOpenForMutation('Cannot modify the pain map on a closed case.')) {
+            return;
+        }
+
+        $this->painMapPoints[] = [
+            'x' => $x,
+            'y' => $y,
+            'severity' => $severity,
+        ];
+    }
+
+    public function clearPainMapPoints(): void
+    {
+        if (! $this->assertCaseOpenForMutation('Cannot modify the pain map on a closed case.')) {
+            return;
+        }
+
+        $this->painMapPoints = [];
+
+        $this->dispatch('pain-map-cleared');
+    }
+
+    public function undoLastPoint(): void
+    {
+        if (! $this->assertCaseOpenForMutation('Cannot modify the pain map on a closed case.')) {
+            return;
+        }
+
+        if ($this->painMapPoints === []) {
+            return;
+        }
+
+        array_pop($this->painMapPoints);
+
+        $this->dispatch('pain-map-undo');
+    }
+
+    public function savePainMap(): void
+    {
+        if (! $this->assertCaseOpenForMutation('Cannot modify the pain map on a closed case.')) {
+            return;
+        }
+
+        $case = $this->ensureCase();
+        $patient = $this->ensurePatient();
+
+        try {
+            app(SavePainMapAction::class)->execute(new SavePainMapData(
+                injuryId: $case->id,
+                therapistUserId: (int) auth()->id(),
+                patientUserId: (int) $patient->user_id,
+                points: $this->painMapPoints,
+            ));
+        } catch (PainMapCannotBeSavedException $e) {
+            $this->notifyError($e->getMessage());
+
+            return;
+        }
+
+        $this->showPainMapModal = false;
+
+        // Bust the computed-property cache (see uploadCaseDocument()) so
+        // the thumbnail re-renders with the saved point set.
+        unset($this->case);
+
+        $this->notifySuccess('Pain map saved.');
     }
 
     /**

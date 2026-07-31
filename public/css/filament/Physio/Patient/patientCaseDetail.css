@@ -658,8 +658,21 @@ svg.pcd-icon.pcd-icon--md {
     scroll-margin-top: 88px;
 }
 
+.pcd-case-info-row {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.pcd-case-info-row > .pcd-card {
+    margin-bottom: 0;
+}
+
 .pcd-case-info {
     padding: 14px 18px;
+    flex: 1;
+    min-width: 0;
 }
 
 .pcd-case-info__title {
@@ -691,7 +704,32 @@ svg.pcd-icon.pcd-icon--md {
 }
 
 .pcd-case-info-field--wide {
-    grid-column: span 2;
+    grid-column: 1 / -1;
+}
+
+.pcd-case-info-field--stacked {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* —— Pain map side panel —— */
+.pcd-pain-map-panel {
+    flex-shrink: 0;
+    width: 100%;
+    padding: 14px 16px;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+}
+
+.pcd-pain-map-panel__label {
+    font-size: 10px;
+    font-weight: 600;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0 0 8px;
 }
 
 .pcd-case-info-hint {
@@ -730,13 +768,19 @@ svg.pcd-icon.pcd-icon--md {
         padding: 14px 20px;
     }
 
+    .pcd-case-info-row {
+        flex-direction: row;
+        align-items: stretch;
+        gap: 12px;
+    }
+
     .pcd-case-info-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 16px 18px;
     }
 
-    .pcd-case-info-field--wide {
-        grid-column: span 2;
+    .pcd-pain-map-panel {
+        width: 150px;
     }
 }
 
