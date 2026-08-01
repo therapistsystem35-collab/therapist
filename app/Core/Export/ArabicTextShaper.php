@@ -60,6 +60,32 @@ final class ArabicTextShaper
         return '<span'.$class.'>'.e($shaped).'</span>';
     }
 
+    /**
+     * Render text for LTR clinical fields that may contain an Arabic run inside
+     * otherwise English text, such as "Sarah علي Demo". In that mixed case we
+     * shape Arabic glyphs without reversing the whole string, then let the LTR
+     * context keep the English tokens in their original order.
+     */
+    public static function renderMixedAware(?string $text): string
+    {
+        if (! self::containsArabic($text)) {
+            return '<span>'.e((string) $text).'</span>';
+        }
+
+        $mixed = self::containsStrongLtr($text);
+        $shaped = $mixed
+            ? html_entity_decode(self::instance()->utf8Glyphs((string) $text, 200, false, false), ENT_QUOTES | ENT_HTML5, 'UTF-8')
+            : self::shape($text);
+        $class = $mixed ? ' class="arabic-text arabic-text--mixed"' : ' class="arabic-text"';
+
+        return '<span'.$class.'>'.e($shaped).'</span>';
+    }
+
+    private static function containsStrongLtr(?string $text): bool
+    {
+        return $text !== null && $text !== '' && preg_match('/[A-Za-z0-9]/u', $text) === 1;
+    }
+
     private static function instance(): Arabic
     {
         return self::$shaper ??= new Arabic;

@@ -21,6 +21,7 @@
         method="GET"
         action="{{ route($exportRoute) }}"
         x-data="{
+            exporting: false,
             scope: @js($defaultScope),
             caseSections: ['cases', 'notes'],
             hasScopeToggle: @js((bool) ! empty($showScopeToggle)),
@@ -42,9 +43,11 @@
             },
             resetScope() {
                 this.setScope(@js($defaultScope));
+                this.exporting = false;
             },
         }"
         x-on:reset-export-modal.window="resetScope()"
+        x-on:submit="exporting = true; setTimeout(() => $dispatch('close-export-modal'), 1200)"
     >
         <input type="hidden" name="patient_id" value="{{ $encryptedPatientId }}">
         @if (! empty($encryptedCaseId))
@@ -52,11 +55,22 @@
         @endif
 
         <fieldset class="tm-form-body">
+            <div
+                class="tl-loading-section"
+                style="position: fixed; z-index: 10050; border-radius: 0;"
+                x-show="exporting"
+                x-cloak
+                aria-live="polite"
+            >
+                <span class="tl-loading-spinner" aria-hidden="true"></span>
+                <span>Preparing PDF export…</span>
+            </div>
+
             <p class="tm-export-hint">
                 @if (! empty($showScopeToggle))
                     Full record includes every section. Cases only exports sessions and clinical notes — uncheck anything you want omitted.
                 @else
-                    Choose what to include in this case report. Uncheck anything you want omitted.
+                    The case report includes the same clinical sections shown on this case page.
                 @endif
             </p>
 
@@ -96,6 +110,11 @@
                 </div>
             @endif
 
+            @if (empty($showScopeToggle))
+                <input type="hidden" name="sections[]" value="cases">
+            @endif
+
+            @if (! empty($showScopeToggle))
             <div class="tm-export-sections">
                 <label class="tm-export-check" @if (! empty($showScopeToggle)) x-show="scope === 'full'" x-cloak @endif>
                     <input type="checkbox" name="sections[]" value="personal_info" data-export-section="personal_info" checked>
@@ -139,23 +158,25 @@
                     <span>Clinical notes &amp; assessment forms</span>
                 </label>
             </div>
+            @endif
         </fieldset>
 
         <div class="tm-footer">
             <button
                 type="button"
                 class="tm-btn tm-btn--cancel"
+                x-bind:disabled="exporting"
                 x-on:click="resetScope(); $dispatch('close-export-modal')"
             >
                 Cancel
             </button>
             {{--
-                Do not dispatch close-export-modal / resetScope on submit — that
-                re-checked every section before the browser serialized the GET.
+                Do not resetScope() here, because resetting would re-check
+                sections before the browser serializes the GET.
             --}}
-            <button type="submit" class="tm-btn tm-btn--primary">
+            <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="exporting">
                 <x-physio.icon name="download" class="pp-icon pp-icon--sm" aria-hidden="true" />
-                Export PDF
+                <x-loading.busy-button alpine-busy="exporting" idle-label="Export PDF" busy-label="Exporting PDF…" />
             </button>
         </div>
     </form>

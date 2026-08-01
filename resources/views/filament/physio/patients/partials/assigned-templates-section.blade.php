@@ -42,13 +42,15 @@
                             </button>
                         @endif
 
-                        <button
-                            type="button"
-                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
-                            wire:click="openFillTemplateModal({{ $entry->id }})"
-                        >
-                            <span class="pcd-btn__label">{{ $entry->filled_at === null ? 'Fill' : 'Edit' }}</span>
-                        </button>
+                        @unless ($isCaseClosed)
+                            <button
+                                type="button"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
+                                wire:click="openFillTemplateModal({{ $entry->id }})"
+                            >
+                                <span class="pcd-btn__label">{{ $entry->filled_at === null ? 'Fill' : 'Edit' }}</span>
+                            </button>
+                        @endunless
 
                         @unless ($isCaseClosed)
                             <button

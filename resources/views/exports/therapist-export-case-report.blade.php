@@ -131,7 +131,7 @@
                     @include('exports.partials.logo')
                 </td>
                 <td class="clinic-info">
-                    <div class="clinic-name">TheraLink Clinic</div>
+                    <div class="clinic-name">TheraLink Team</div>
                     <div>Physiotherapy Department</div>
                     <div>Case Report — Confidential</div>
                     <div>Generated: {{ now()->format('M d, Y') }}</div>

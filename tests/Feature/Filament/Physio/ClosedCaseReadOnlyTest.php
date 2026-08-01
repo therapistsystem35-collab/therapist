@@ -6,6 +6,8 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Templates\Models\FormEntry;
+use App\Domains\Templates\Models\Template;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
@@ -76,7 +78,50 @@ describe('Closed case read-only — case detail', function (): void {
             ->test(PatientCaseDetail::class)
             ->assertSuccessful()
             ->assertSee('Export case')
-            ->assertSee('Choose what to include');
+            ->assertSee('Exporting')
+            ->assertSee('/physio-dashboard/exports/case-report', false)
+            ->assertSee('caseExportSubmitting', false)
+            ->assertDontSee('Export case report')
+            ->assertDontSee('export-record-modal', false);
+    });
+
+    it('hides assigned template fill and edit actions on a closed case', function (): void {
+        ['user' => $user, 'patient' => $patient, 'case' => $case] = closedCaseFixture();
+
+        $template = Template::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Closed case follow-up',
+            'desc' => null,
+            'type' => 'custom',
+            'applies_to_case' => true,
+            'applies_to_session' => false,
+            'is_default' => false,
+            'is_active' => true,
+        ]);
+
+        FormEntry::query()->create([
+            'template_id' => $template->id,
+            'patient_user_id' => $patient->user_id,
+            'injury_id' => $case->id,
+            'session_id' => null,
+            'therapist_id' => $user->id,
+            'assigned_at' => now()->subDay(),
+            'filled_at' => now(),
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams([
+            'patient_id' => EncryptedId::encode((int) $patient->id),
+            'case_id' => EncryptedId::encode((int) $case->id),
+        ])
+            ->test(PatientCaseDetail::class)
+            ->assertSuccessful()
+            ->assertSee('Closed case follow-up')
+            ->assertSee('wire:click="openViewTemplateModal', false)
+            ->assertDontSee('wire:click="openFillTemplateModal', false)
+            ->assertDontSee('wire:click="confirmRemoveAssignedTemplate', false);
     });
 
     it('still allows reopening a closed case', function (): void {

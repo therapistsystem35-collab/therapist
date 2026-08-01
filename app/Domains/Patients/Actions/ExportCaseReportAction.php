@@ -13,9 +13,9 @@ use Barryvdh\DomPDF\PDF as DomPdf;
 /**
  * Render a single case report as a downloadable PDF.
  *
- * The case-level assessments (physical, lifestyle, psychological) are
- * always included when present. The list of sections only controls the
- * patient-level extras (personal_info, referral, cases, notes).
+ * The report mirrors the therapist case detail page: case info, pain map,
+ * sessions, and assigned templates. The legacy $sections argument is accepted
+ * for route compatibility but no longer controls extra patient-level content.
  *
  * Authorization is the caller's responsibility. This action assumes the
  * therapist owns both the patient and the case.
@@ -33,8 +33,6 @@ class ExportCaseReportAction
             'workoutSessions',
             'formEntries.template',
             'formEntries.answers.templateField',
-            'lifestyles',
-            'psychologicalRecords',
         ]);
 
         $pdf = Pdf::loadView('exports.case-report', [

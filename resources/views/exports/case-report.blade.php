@@ -1,7 +1,8 @@
-{{-- Case report PDF export. Rendered by dompdf — pure HTML + inline CSS only.
-     Includes patient identity + a single case (with sessions + assessments). --}}
+{{-- Case-level report PDF export. Rendered by dompdf -- pure HTML + inline CSS only.
+     Mirrors the therapist case detail page: case info, sessions, assigned templates. --}}
 @php
     use Carbon\Carbon;
+    use Illuminate\Support\Str;
 
     $user = $patient->user;
     $auth = auth()->user();
@@ -21,8 +22,6 @@
         default => '—',
     };
 
-    $sections = $sections ?? [];
-
     $badgeClass = match ($case->status) {
         'active' => 'badge-green',
         'on_hold' => 'badge-amber',
@@ -30,9 +29,23 @@
     };
     $statusLabel = ucfirst(str_replace('_', ' ', (string) $case->status));
 
-    $physical = \App\Domains\Templates\Support\PhysicalExamSystemTemplates::summarize($case->formEntries);
-    $lifestyle = $case->lifestyles;
-    $psychological = $case->psychologicalRecords;
+    $severityLabel = match ($case->severity) {
+        'severe' => 'Severe',
+        'moderate' => 'Moderate',
+        'mild' => 'Mild',
+        default => null,
+    };
+
+    $assignedTemplates = $case->formEntries
+        ->filter(static fn ($entry): bool => $entry->isActive())
+        ->sortBy(static fn ($entry): array => [
+            $entry->filled_at === null ? 1 : 0,
+            $entry->filled_at?->timestamp ?? $entry->assigned_at?->timestamp ?? 0,
+        ])
+        ->values();
+
+    $sortedSessions = $sessions->sortBy('session_date')->values();
+    $pdfText = static fn (?string $text): string => \App\Core\Export\ArabicTextShaper::renderMixedAware($text);
 @endphp
 <!DOCTYPE html>
 <html>
@@ -40,11 +53,26 @@
 <meta charset="utf-8">
 <title>Case report · {{ $case->title }}</title>
 <style>
+    {!! \App\Core\Export\ArabicTextShaper::fontFaceCss() !!}
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: DejaVu Sans, sans-serif; font-size: 13px; color: #111; }
 
-    .page { padding: 32px 36px; }
+    .arabic-text {
+        font-family: 'Amiri', 'DejaVu Sans', sans-serif;
+        font-weight: normal;
+        direction: rtl;
+        unicode-bidi: embed;
+        text-align: right;
+        white-space: pre-line;
+        word-break: break-word;
+    }
+    .arabic-text--mixed {
+        direction: ltr;
+        text-align: left;
+    }
 
+    .page { padding: 32px 36px; }
     .header { width: 100%; border-bottom: 1.5px solid #1a56db; padding-bottom: 12px; margin-bottom: 16px; }
     .header-table { width: 100%; }
     .header-table td { vertical-align: top; }
@@ -60,14 +88,15 @@
         font-size: 11px; font-weight: bold; color: #6b7280;
         text-transform: uppercase; letter-spacing: 0.06em;
         border-bottom: 0.5px solid #e5e7eb;
-        padding-bottom: 4px; margin-bottom: 8px;
+        padding-bottom: 4px; margin-bottom: 8px; margin-top: 12px;
     }
 
     .grid-2 { display: table; width: 100%; }
     .grid-2 .cell { display: table-cell; width: 50%; padding: 3px 6px 6px 0; vertical-align: top; }
     .field-label { font-size: 11px; color: #9ca3af; margin-bottom: 2px; }
     .field-value { font-size: 13px; color: #111; font-weight: 500; }
-    .field-block { margin-top: 6px; }
+    .field-block { margin-top: 8px; }
+    .pre-line { white-space: pre-line; }
 
     table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
     th { text-align: left; color: #6b7280; font-weight: 600; padding: 5px 6px;
@@ -90,6 +119,10 @@
     .case-head__title { font-size: 15px; font-weight: bold; }
     .case-head__meta { font-size: 12px; color: #6b7280; margin-top: 5px; }
 
+    .pain-down { color: #16a34a; font-weight: 600; }
+    .pain-up { color: #dc2626; font-weight: 600; }
+    .pain-flat { color: #9ca3af; font-weight: 600; }
+
     .footer {
         border-top: 0.5px solid #e5e7eb;
         padding-top: 8px;
@@ -98,25 +131,12 @@
     }
     .footer td { padding: 0; border: none; font-size: 11px; color: #9ca3af; }
 
-    .muted { color: #9ca3af; }
     .empty { font-size: 12px; color: #9ca3af; font-style: italic; }
-
-    /* Personal-info grid — explicit rows so dompdf wraps correctly */
-    .info-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-    .info-table td {
-        width: 25%; padding: 8px 12px 8px 0;
-        vertical-align: top; border: none;
-        border-bottom: 0.5px solid #f3f4f6;
-    }
-    .info-table tr:last-child td { border-bottom: none; }
-    .info-table .lbl { font-size: 11px; color: #9ca3af; margin-bottom: 3px; }
-    .info-table .val { font-size: 13px; color: #111; font-weight: 500; }
 </style>
 </head>
 <body>
 <div class="page">
 
-    {{-- Header --}}
     <div class="header">
         <table class="header-table">
             <tr>
@@ -124,263 +144,158 @@
                     @include('exports.partials.logo')
                 </td>
                 <td class="clinic-info">
-                    <div class="clinic-name">TheraLink Clinic</div>
+                    <div class="clinic-name">TheraLink Team</div>
                     <div>Physiotherapy Department</div>
                     <div>Case Report — Confidential</div>
                     <div>Generated: {{ now()->format('M d, Y') }}</div>
-                    <div>By: {{ $generatedBy }}</div>
+                    <div>By: {!! $pdfText($generatedBy) !!}</div>
                 </td>
             </tr>
         </table>
     </div>
 
-    {{-- Patient identity --}}
-    <div class="patient-name">{{ $fullName !== '' ? $fullName : '—' }}</div>
+    <div class="patient-name">{{ $fullName !== '' ? '' : '—' }}{!! $pdfText($fullName) !!}</div>
     <div class="patient-meta">
         File No: {{ $patient->file_no ?? '—' }}
         @if ($age !== null) &middot; Age {{ $age }} @endif
         &middot; {{ $genderDisplay }}
         @if ($user?->phone) &middot; @phoneDisplay($user->phone) @endif
-        @if ($patient->user?->blood_type) &middot; Blood type: {{ $patient->user->blood_type }} @endif
     </div>
 
-    {{-- Personal info (kept lightweight on the case report) --}}
-    @if (in_array('personal_info', $sections, true))
-        <div class="section">
-            <div class="section-title">Personal information</div>
-            <table class="info-table">
+    <div class="section">
+        <div class="case-head">
+            <table class="case-head__row">
                 <tr>
-                    <td>
-                        <div class="lbl">Nationality</div>
-                        <div class="val">{{ \App\Domains\Patients\Enums\NationalityPreset::displayFor($patient->user?->nationality) ?: '—' }}</div>
-                    </td>
-                    <td>
-                        <div class="lbl">Profession</div>
-                        <div class="val">{{ $patient->profession ?: '—' }}</div>
-                    </td>
-                    <td>
-                        <div class="lbl">Date of birth</div>
-                        <div class="val">{{ $user?->date_of_birth ? Carbon::parse($user->date_of_birth)->format('M d, Y') : '—' }}</div>
-                    </td>
-                    <td>
-                        <div class="lbl">Email</div>
-                        <div class="val">{{ $user?->email ?: '—' }}</div>
+                    <td><span class="case-head__title">@if ($case->title){!! $pdfText($case->title) !!}@else Case @endif</span></td>
+                    <td style="text-align: right">
+                        <span class="badge {{ $badgeClass }}">{{ $statusLabel }}</span>
                     </td>
                 </tr>
             </table>
-        </div>
-    @endif
-
-    {{-- Referral & diagnosis (patient level) --}}
-    @if (in_array('referral', $sections, true))
-        <div class="section">
-            <div class="section-title">Referral &amp; diagnosis</div>
-            <div class="grid-2">
-                <div class="cell">
-                    <div class="field-label">Referred by</div>
-                    <div class="field-value">{{ $patient->reffered_by ?: '—' }}</div>
-                </div>
-                <div class="cell">
-                    <div class="field-label">Referral date</div>
-                    <div class="field-value">{{ $patient->referred_date ? Carbon::parse($patient->referred_date)->format('M d, Y') : '—' }}</div>
-                </div>
-            </div>
-            @if ($patient->diagnosis)
-                <div class="field-block">
-                    <div class="field-label">Patient diagnosis</div>
-                    <div class="field-value">{{ $patient->diagnosis }}</div>
-                </div>
-            @endif
-        </div>
-    @endif
-
-    {{-- Case head --}}
-    @if (in_array('cases', $sections, true))
-        <div class="section">
-            <div class="section-title">Case Report</div>
-            <div class="case-head">
-                <table class="case-head__row">
-                    <tr>
-                        <td><span class="case-head__title">{{ $case->title ?: 'Case' }}</span></td>
-                        <td style="text-align: right">
-                            <span class="badge {{ $badgeClass }}">{{ $statusLabel }}</span>
-                        </td>
-                    </tr>
-                </table>
-                <div class="case-head__meta">
-                    @if ($case->body_area){{ $case->body_area }} @endif
-                    @if ($case->severity)&middot; {{ ucfirst((string) $case->severity) }} @endif
-                    &middot; Started:
-                    {{ $case->injury_date ? Carbon::parse($case->injury_date)->format('M d, Y') : '—' }}
-                    @if ($case->end_date)
-                        &middot; Closed: {{ Carbon::parse($case->end_date)->format('M d, Y') }}
-                    @endif
-                </div>
-                <div class="grid-2" style="margin-top: 8px">
-                    <div class="cell">
-                        <div class="field-label">Case type / Injury type</div>
-                        <div class="field-value">{{ $case->injury_type ?: '—' }}</div>
-                    </div>
-                    <div class="cell">
-                        <div class="field-label">Cause</div>
-                        <div class="field-value">{{ $case->cause ?: '—' }}</div>
-                    </div>
-                </div>
-                @if ($case->diagnose)
-                    <div class="field-block">
-                        <div class="field-label">Diagnosis</div>
-                        <div class="field-value">{{ $case->diagnose }}</div>
-                    </div>
-                @endif
-                @if ($case->notes)
-                    <div class="field-block">
-                        <div class="field-label">Notes</div>
-                        <div class="field-value">{{ $case->notes }}</div>
-                    </div>
+            <div class="case-head__meta">
+                Timeline:
+                {{ $case->injury_date ? Carbon::parse($case->injury_date)->format('M d, Y') : '—' }}
+                @if ($case->end_date)
+                    → {{ Carbon::parse($case->end_date)->format('M d, Y') }}
+                @else
+                    · Ongoing
                 @endif
             </div>
-
-            {{-- Sessions --}}
-            @if ($sessions->count() > 0)
-                <div class="section-title" style="margin-top: 12px">Sessions</div>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Date</th>
-                            <th>Duration</th>
-                            <th>Pain before</th>
-                            <th>Pain after</th>
-                            <th>Progression</th>
-                            <th>Notes</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($sessions->sortBy('session_date')->values() as $i => $session)
-                            <tr>
-                                <td>{{ $i + 1 }}</td>
-                                <td>{{ $session->session_date ? Carbon::parse($session->session_date)->format('M d, Y') : '—' }}</td>
-                                <td>{{ $session->duration_minutes ? $session->duration_minutes.' min' : '—' }}</td>
-                                <td>{{ $session->pain_level_before !== null ? $session->pain_level_before : '—' }}</td>
-                                <td>{{ $session->pain_level_after !== null ? $session->pain_level_after : '—' }}</td>
-                                <td>{{ $session->progression_evaluation ?: '—' }}</td>
-                                <td>{{ $session->notes ? \Illuminate\Support\Str::limit($session->notes, 80) : '—' }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            @else
-                <div class="empty" style="margin-top: 6px">No sessions recorded for this case.</div>
-            @endif
         </div>
-    @endif
 
-    {{-- Physical assessment --}}
-    @if ($physical['has_any_data'])
-        <div class="section">
-            <div class="section-title">Physical assessment</div>
+        <div class="section-title">Case info</div>
+        <div class="grid-2">
+            <div class="cell">
+                <div class="field-label">Body area</div>
+                <div class="field-value">@if ($case->body_area){!! $pdfText($case->body_area) !!}@else — @endif</div>
+            </div>
+            <div class="cell">
+                <div class="field-label">Severity</div>
+                <div class="field-value">{{ $severityLabel ?? '—' }}</div>
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="cell">
+                <div class="field-label">Case type</div>
+                <div class="field-value">@if ($case->injury_type){!! $pdfText($case->injury_type) !!}@else — @endif</div>
+            </div>
+            <div class="cell">
+                <div class="field-label">Cause</div>
+                <div class="field-value">@if ($case->cause){!! $pdfText($case->cause) !!}@else — @endif</div>
+            </div>
+        </div>
+        <div class="field-block">
+            <div class="field-label">Diagnosis</div>
+            <div class="field-value pre-line">@if ($case->diagnose){!! $pdfText($case->diagnose) !!}@else — @endif</div>
+        </div>
+        <div class="field-block">
+            <div class="field-label">Notes</div>
+            <div class="field-value pre-line">@if ($case->notes){!! $pdfText($case->notes) !!}@else — @endif</div>
+        </div>
+        <div class="field-block">
+            <div class="field-label">Discharge Summary</div>
+            <div class="field-value pre-line">@if ($case->discharge_summary){!! $pdfText($case->discharge_summary) !!}@else — @endif</div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Sessions</div>
+        @if ($sortedSessions->count() > 0)
             <table>
                 <thead>
                     <tr>
-                        <th>Pain (0–10)</th>
-                        <th>Inspection</th>
-                        <th>Palpation</th>
-                        <th>ROM / strength</th>
-                        <th>Medications</th>
-                        <th>Functional limits</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>{{ $physical['pain_level'] ?? '—' }}</td>
-                        <td>{{ $physical['inspection'] ?? '—' }}</td>
-                        <td>{{ $physical['palpation'] ?? '—' }}</td>
-                        <td>
-                            @if ($physical['rom_strength_recorded'])
-                                ROM &amp; strength recorded
-                            @else
-                                —
-                            @endif
-                        </td>
-                        <td>{{ $physical['medications_for_problem'] ?? '—' }}</td>
-                        <td>{{ $physical['functional_limitations'] ?? '—' }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    @endif
-
-    {{-- Lifestyle --}}
-    @if ($lifestyle->count() > 0)
-        <div class="section">
-            <div class="section-title">Lifestyle</div>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Physical activity</th>
-                        <th>Work type</th>
-                        <th>Sleep quality</th>
-                        <th>Diet quality</th>
-                        <th>Smoking</th>
-                        <th>Alcohol</th>
+                        <th>#</th>
+                        <th>Date</th>
+                        <th>Duration</th>
+                        <th>Pain</th>
+                        <th>Progression</th>
                         <th>Notes</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($lifestyle as $row)
+                    @foreach ($sortedSessions as $i => $session)
+                        @php
+                            $pre = $session->pain_level_before;
+                            $post = $session->pain_level_after;
+                        @endphp
                         <tr>
-                            <td>{{ $row->physical_activities_level ?: '—' }}</td>
-                            <td>{{ $row->work_type ?: '—' }}</td>
-                            <td>{{ $row->sleep_quality ?: '—' }}</td>
-                            <td>{{ $row->diet_quality ?: '—' }}</td>
-                            <td>{{ $row->smoking ?: '—' }}</td>
-                            <td>{{ $row->alcohol ?: '—' }}</td>
-                            <td>{{ $row->notes ?: '—' }}</td>
+                            <td>{{ $session->case_ordinal ?? $i + 1 }}</td>
+                            <td>{{ $session->session_date ? Carbon::parse($session->session_date)->format('M d, Y') : '—' }}</td>
+                            <td>{{ $session->duration_minutes ? $session->duration_minutes.' min' : '—' }}</td>
+                            <td>
+                                @if ($pre !== null || $post !== null)
+                                    {{ $pre ?? '—' }} → {{ $post ?? '—' }}
+                                    @if ($pre !== null && $post !== null)
+                                        @if ($post < $pre)
+                                            <span class="pain-down">↓</span>
+                                        @elseif ($post > $pre)
+                                            <span class="pain-up">↑</span>
+                                        @else
+                                            <span class="pain-flat">→</span>
+                                        @endif
+                                    @endif
+                                @else
+                                    —
+                                @endif
+                            </td>
+                            <td>@if ($session->progression_evaluation){!! $pdfText(Str::limit($session->progression_evaluation, 40)) !!}@else — @endif</td>
+                            <td>@if ($session->notes){!! $pdfText(Str::limit($session->notes, 40)) !!}@else — @endif</td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
-        </div>
-    @endif
+        @else
+            <div class="empty">No sessions recorded yet.</div>
+        @endif
+    </div>
 
-    {{-- Psychological --}}
-    @if ($psychological->count() > 0)
-        <div class="section">
-            <div class="section-title">Psychological</div>
+    <div class="section">
+        <div class="section-title">Assigned templates</div>
+        @if ($assignedTemplates->count() > 0)
             <table>
                 <thead>
                     <tr>
-                        <th>Stress</th>
-                        <th>Motivation</th>
-                        <th>Mental barriers</th>
-                        <th>Compliance</th>
-                        <th>Notes</th>
+                        <th>Name</th>
+                        <th>Last filled</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($psychological as $row)
+                    @foreach ($assignedTemplates as $entry)
+                        @php
+                            $templateName = trim((string) ($entry->template?->name ?? '')) ?: 'Deleted template';
+                        @endphp
                         <tr>
-                            <td>{{ $row->stress_level !== null ? $row->stress_level : '—' }}</td>
-                            <td>{{ $row->motivation_level !== null ? $row->motivation_level : '—' }}</td>
-                            <td>{{ $row->mental_barriers ?: '—' }}</td>
-                            <td>{{ $row->compliance_level ?: '—' }}</td>
-                            <td>{{ $row->notes ?: '—' }}</td>
+                            <td>{!! $pdfText($templateName) !!}</td>
+                            <td>{{ $entry->filled_at ? $entry->filled_at->format('M d, Y g:i A') : 'Not yet filled' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
-        </div>
-    @endif
+        @else
+            <div class="empty">No templates assigned yet.</div>
+        @endif
+    </div>
 
-    {{-- Case notes (already shown under case head — block here only when notes section is also explicitly enabled and the case has notes) --}}
-    @if (in_array('notes', $sections, true) && $case->notes)
-        <div class="section">
-            <div class="section-title">Case notes</div>
-            <div class="field-value">{{ $case->notes }}</div>
-        </div>
-    @endif
-
-    {{-- Footer --}}
     <table class="footer">
         <tr>
             <td>TheraLink &middot; Confidential &middot; Not for redistribution</td>

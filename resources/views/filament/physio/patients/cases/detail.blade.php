@@ -24,30 +24,25 @@
 <div
     class="case-detail-page p-4! md:px-8! md:py-4!"
     x-data="{
-        exportModalOpen: false,
+        caseExportSubmitting: false,
         closeCaseModalOpen: false,
         closeCaseSubmitting: false,
         assignTemplateModalOpen: false,
         assignTemplateSubmitting: false,
         removeAssignedTemplateModalOpen: false,
         removeAssignedTemplateSubmitting: false,
-        openExportModal() {
-            this.exportModalOpen = true;
-            this.$dispatch('reset-export-modal');
-        },
-        closeExportModal() {
-            this.exportModalOpen = false;
-            this.$dispatch('close-export-modal');
+        submitCaseExport() {
+            this.caseExportSubmitting = true;
+            setTimeout(() => { this.caseExportSubmitting = false }, 6000);
         },
     }"
-    x-on:close-export-modal.window="exportModalOpen = false"
     x-on:close-close-case-modal.window="closeCaseModalOpen = false; closeCaseSubmitting = false"
     x-on:close-assign-template-modal.window="assignTemplateModalOpen = false"
     x-on:open-remove-assigned-template-modal.window="removeAssignedTemplateModalOpen = true"
     x-on:close-remove-assigned-template-modal.window="removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false"
     x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
     x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
-    x-effect="document.body.style.overflow = (exportModalOpen || closeCaseModalOpen || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''"
+    x-effect="document.body.style.overflow = (closeCaseModalOpen || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''"
     @scroll-to-case-info.window="$nextTick(() => document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
 >
 
@@ -72,14 +67,26 @@
             </button>
             @endunless
 
-            <button
-                type="button"
-                x-on:click="openExportModal()"
-                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit w-full! md:w-auto!"
+            <form
+                method="GET"
+                action="{{ route('filament.physio.exports.case-report') }}"
+                x-on:submit="submitCaseExport()"
+                class="w-full! md:w-auto!"
             >
-                <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                <span class="pcd-btn__label">Export case</span>
-            </button>
+                <input type="hidden" name="patient_id" value="{{ $encryptedPatientId }}">
+                <input type="hidden" name="case_id" value="{{ $encryptedCaseId }}">
+                <input type="hidden" name="sections[]" value="cases">
+                <button
+                    type="submit"
+                    x-bind:disabled="caseExportSubmitting"
+                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit w-full! md:w-auto!"
+                >
+                    <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                    <span class="pcd-btn__label">
+                        <x-loading.busy-button alpine-busy="caseExportSubmitting" idle-label="Export case" busy-label="Exporting…" />
+                    </span>
+                </button>
+            </form>
 
             @if ($case->status !== 'closed')
                 <button
@@ -839,15 +846,6 @@
         </div>
     </template>
     @endif
-
-    @include('filament.physio.patients.partials.export-modal', [
-        'modalTitle' => 'Export case report',
-        'modalSubtitle' => $patient->fullName().' · '.($case->title ?? 'Case'),
-        'showScopeToggle' => false,
-        'exportRoute' => 'filament.physio.exports.case-report',
-        'encryptedPatientId' => $encryptedPatientId,
-        'encryptedCaseId' => $encryptedCaseId,
-    ])
 
     @include('filament.physio.patients.partials.close-case-modal')
 
