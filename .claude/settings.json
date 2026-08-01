@@ -16,7 +16,8 @@
       "Bash(cp /tmp/claude-1000/-home-user-myproject/5712b63a-cc82-4f40-9a40-5e440a506590/scratchpad/verify-unlink-modal.mjs /home/user/playwright-verify/verify-unlink-modal.mjs)",
       "Bash(node verify-unlink-modal.mjs)",
       "Bash(curl -s -c cookies.txt __TRACKED_VAR__/login -o login.html)",
-      "Bash(rm -f /home/user/playwright-verify/verify-unlink-modal.mjs)"
+      "Bash(rm -f /home/user/playwright-verify/verify-unlink-modal.mjs)",
+      "Bash(git pull *)"
     ],
     "additionalDirectories": [
       "/home/user/playwright-verify"
