@@ -268,6 +268,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Filament\Admin\Livewire\AdminPaymentsTable::class,
         );
 
+        \Livewire\Livewire::component(
+            'app.filament.physio.patients.livewire.case-session-panel',
+            \App\Filament\Physio\Patients\Livewire\CaseSessionPanel::class,
+        );
+
         \Illuminate\Support\Facades\Blade::directive('eid', function (string $expression) {
             return "<?php echo rawurlencode(\App\Core\Support\EncryptedId::encode($expression)); ?>";
         });

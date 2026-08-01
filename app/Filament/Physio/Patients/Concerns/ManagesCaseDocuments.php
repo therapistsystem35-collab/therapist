@@ -1,0 +1,221 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Physio\Patients\Concerns;
+
+use App\Core\Support\EncryptedId;
+use App\Domains\Injuries\Actions\DeleteInjuryDocumentAction;
+use App\Domains\Injuries\Actions\UploadInjuryDocumentFileAction;
+use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
+use App\Domains\Injuries\Exceptions\InjuryDocumentFileNotFoundException;
+use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
+use App\Domains\Storage\Exceptions\UploadRateLimitException;
+use Livewire\Attributes\Locked;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+
+trait ManagesCaseDocuments
+{
+    public bool $showDocumentUpload = false;
+
+    public mixed $caseUploadFile = null;
+
+    public ?string $caseUploadCategory = null;
+
+    /**
+     * #[Locked] — set only via confirmDeleteDocument() after belongs-to-case guard.
+     */
+    #[Locked]
+    public ?int $deletingDocumentId = null;
+
+    abstract public function getCaseProperty(): ?Injury;
+
+    abstract public function getPatientProperty(): ?Patient;
+
+    abstract protected function assertCaseOpenForMutation(string $message = 'This case is closed. Reopen the case to make changes.'): bool;
+
+    abstract protected function notifySuccess(string $message): void;
+
+    abstract protected function notifyError(string $message): void;
+
+    public function openDocumentUpload(): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            $this->dispatch('close-upload-case-document-modal');
+
+            return;
+        }
+
+        $this->showDocumentUpload = true;
+        $this->caseUploadFile = null;
+        $this->caseUploadCategory = null;
+        $this->resetValidation(['caseUploadFile', 'caseUploadCategory']);
+    }
+
+    public function cancelDocumentUpload(): void
+    {
+        $this->showDocumentUpload = false;
+        $this->caseUploadFile = null;
+        $this->caseUploadCategory = null;
+        $this->resetValidation(['caseUploadFile', 'caseUploadCategory']);
+        $this->dispatch('close-upload-case-document-modal');
+    }
+
+    public function resetDocumentUploadForm(): void
+    {
+        $this->cancelDocumentUpload();
+    }
+
+    public function uploadCaseDocument(): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
+        $case = $this->case;
+        if ($case === null) {
+            abort(404);
+        }
+
+        $this->validate([
+            'caseUploadFile' => [
+                'required',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'max:25600',
+            ],
+            'caseUploadCategory' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $file = $this->caseUploadFile;
+        if (! $file instanceof TemporaryUploadedFile) {
+            $this->addError('caseUploadFile', 'Please wait for the file to finish processing, then try again.');
+
+            return;
+        }
+
+        try {
+            app(UploadInjuryDocumentFileAction::class)->execute(
+                new UploadInjuryDocumentFileData(
+                    injuryId: $case->id,
+                    uploadedBy: (int) auth()->id(),
+                    file: $file,
+                    category: $this->caseUploadCategory ?: null,
+                ),
+            );
+        } catch (StorageQuotaExceededException $e) {
+            $this->notifyError($e->getMessage());
+
+            return;
+        } catch (UploadRateLimitException $e) {
+            $this->notifyError($e->getMessage());
+
+            return;
+        } catch (\InvalidArgumentException $e) {
+            $this->addError('caseUploadFile', $e->getMessage());
+
+            return;
+        }
+
+        $this->showDocumentUpload = false;
+        $this->caseUploadFile = null;
+        $this->caseUploadCategory = null;
+
+        unset($this->case);
+
+        $this->notifySuccess('Document uploaded successfully.');
+        $this->dispatch('close-upload-case-document-modal');
+    }
+
+    public function downloadCaseDocument(string $encryptedDocId): mixed
+    {
+        $docId = EncryptedId::decode($encryptedDocId);
+        $document = InjuryDocument::query()
+            ->with(['injury.patient'])
+            ->findOrFail($docId);
+
+        $patient = $document->injury?->patient;
+        abort_unless(
+            $patient !== null
+                && (int) $patient->therapist_id === (int) auth()->id(),
+            403,
+        );
+
+        abort_unless((int) $document->injury_id === $this->caseId, 403);
+
+        try {
+            $url = app(IInjuryDocumentService::class)->temporaryDownloadUrl($docId);
+
+            return redirect()->away($url);
+        } catch (InjuryDocumentFileNotFoundException) {
+            $this->notifyError('File not found.');
+
+            return null;
+        }
+    }
+
+    public function confirmDeleteDocument(int $id): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
+        $document = app(IInjuryDocumentService::class)->findById($id);
+        abort_unless(
+            $document instanceof InjuryDocument
+                && (int) $document->injury_id === $this->caseId,
+            403
+        );
+
+        $this->deletingDocumentId = $id;
+    }
+
+    public function cancelDeleteDocument(): void
+    {
+        $this->deletingDocumentId = null;
+    }
+
+    public function deleteCaseDocument(): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
+        if ($this->deletingDocumentId === null) {
+            return;
+        }
+
+        $document = app(IInjuryDocumentService::class)
+            ->findById((int) $this->deletingDocumentId);
+
+        if (! $document instanceof InjuryDocument) {
+            $this->deletingDocumentId = null;
+
+            return;
+        }
+
+        abort_unless(
+            (int) $document->injury_id === $this->caseId,
+            403
+        );
+
+        if ($this->patient === null) {
+            abort(404);
+        }
+
+        app(DeleteInjuryDocumentAction::class)->execute(
+            documentId: (int) $this->deletingDocumentId,
+            therapistProfileId: (int) (auth()->user()?->therapistProfile?->id ?? 0),
+        );
+
+        $this->deletingDocumentId = null;
+
+        unset($this->case);
+
+        $this->notifySuccess('Document deleted.');
+    }
+}

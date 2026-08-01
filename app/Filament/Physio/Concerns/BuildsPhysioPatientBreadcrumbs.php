@@ -131,4 +131,25 @@ trait BuildsPhysioPatientBreadcrumbs
             ],
         ];
     }
+
+    /**
+     * @return list<array{label: string, url: string|null}>
+     */
+    protected function patientCaseSectionPageBreadcrumbItems(
+        Patient $patient,
+        Injury $case,
+        string $encryptedPatientId,
+        string $encryptedCaseId,
+        string $currentLabel,
+    ): array {
+        return [
+            $this->patientsListBreadcrumbItem(),
+            $this->patientProfileBreadcrumbItem($patient, $encryptedPatientId),
+            $this->patientCaseBreadcrumbItem($case, $encryptedPatientId, $encryptedCaseId),
+            [
+                'label' => $currentLabel,
+                'url' => null,
+            ],
+        ];
+    }
 }

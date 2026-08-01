@@ -1,4 +1,3 @@
-<x-filament::page>
 @include('filament.physio.patients._responsive-utils')
 @php
     $patient = $this->patient;
@@ -9,73 +8,93 @@
     $exercisesTotal = $this->exercisesTotal;
     $availableExercisesForCreate = $this->availableExercisesForCreate;
     $rowOffset = ($this->effectiveExercisePage - 1) * $this->exercisePerPage;
-    $isCaseClosed = $case->status === 'closed';
+    $isCaseClosed = ($case?->status ?? '') === 'closed';
 @endphp
-@push('styles')
-<link rel="stylesheet"
-  href="{{ asset('css/filament/Physio/Patient/patientSessionDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientSessionDetail.css')) }}">
-<link rel="stylesheet"
-  href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
-<link rel="stylesheet"
-  href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}">
-<link rel="stylesheet"
-  href="{{ asset('css/filament/Physio/Patient/assigned-templates.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/assigned-templates.css')) }}">
-<link rel="stylesheet"
-  href="{{ asset('css/filament/Physio/Patient/template-fillout.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/template-fillout.css')) }}">
-@endpush
 
 @include('filament.physio.patients.partials.fill-template-modal-store')
 
-<div class="case-detail-page p-4! md:px-8! md:py-4!"
+<div class="pcd-session-panel"
      x-data="{
          createExerciseModalOpen: false,
          createExerciseSubmitting: false,
          paymentModalOpen: false,
          paymentSubmitting: false,
-         saveSessionSubmitting: false,
+         editSessionModalOpen: false,
+         editSessionSubmitting: false,
          updateExerciseSubmitting: false,
          removeExerciseSubmitting: false,
          assignTemplateModalOpen: false,
          assignTemplateSubmitting: false,
          removeAssignedTemplateModalOpen: false,
          removeAssignedTemplateSubmitting: false,
+         sessionInfoOpen: true,
+         sessionExercisesOpen: true,
+         sessionTextPreviewOpen: false,
+         sessionTextPreviewTitle: '',
+         sessionTextPreviewBody: '',
+         init() {
+             const prefs = window.theralinkPhysioUiPrefs;
+             if (! prefs) {
+                 return;
+             }
+             this.sessionInfoOpen = prefs.getBool(prefs.KEYS.sessionPanelInfoOpen, true);
+             this.sessionExercisesOpen = prefs.getBool(prefs.KEYS.sessionPanelExercisesOpen, true);
+             this.$watch('sessionInfoOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelInfoOpen, value));
+             this.$watch('sessionExercisesOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelExercisesOpen, value));
+         },
+         openSessionTextPreview(title, body) {
+             this.sessionTextPreviewTitle = title;
+             this.sessionTextPreviewBody = body;
+             this.sessionTextPreviewOpen = true;
+         },
+         closeSessionTextPreview() {
+             this.sessionTextPreviewOpen = false;
+             this.sessionTextPreviewTitle = '';
+             this.sessionTextPreviewBody = '';
+         },
          runWire(flag, callback) {
              return window.tlRunWire(this, flag, callback);
          },
      }"
      x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false"
      x-on:close-session-payment-modal.window="paymentModalOpen = false"
+     x-on:close-edit-session-modal.window="editSessionModalOpen = false; editSessionSubmitting = false"
      x-on:close-assign-template-modal.window="assignTemplateModalOpen = false"
      x-on:open-remove-assigned-template-modal.window="removeAssignedTemplateModalOpen = true"
      x-on:close-remove-assigned-template-modal.window="removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false"
      x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
      x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
-     x-effect="document.body.style.overflow = (createExerciseModalOpen || paymentModalOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''">
+     x-effect="document.body.style.overflow = (createExerciseModalOpen || paymentModalOpen || editSessionModalOpen || sessionTextPreviewOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''">
 
-  <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+  @if ($session === null)
+    <div class="pcd-empty-cell py-10 text-center">
+      <p class="pcd-empty-title">Session not found</p>
+      <p class="pcd-empty-sub">Select another session from the list above.</p>
+    </div>
+  @else
+  @php
+      $paymentSummary = $this->sessionPaymentSummary;
+      $painBefore = $session->pain_level_before;
+      $painAfter = $session->pain_level_after;
+      $painImproved = $painBefore !== null && $painAfter !== null && $painAfter < $painBefore;
+      $painWorsened = $painBefore !== null && $painAfter !== null && $painAfter > $painBefore;
+      $sessionNotesDisplay = filled($session->notes) ? $session->notes : 'No notes for this session.';
+  @endphp
 
-  @if ($isCaseClosed)
-    @include('filament.physio.patients.partials.case-closed-notice')
-  @endif
-
-  <header class="pcd-page-header">
-    <h1 class="pcd-page-title text-xl! md:text-2xl!">
-      Session — {{ $session->session_date->format('M d, Y') }}
-    </h1>
-
+  <header class="pcd-session-panel__toolbar">
     <div class="pcd-header-actions flex-col! md:flex-row! w-full md:w-auto">
       @unless ($isCaseClosed)
       <button
         type="button"
         x-on:click="paymentModalOpen = true; $wire.resetPaymentForm()"
-        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit w-full! md:w-auto!"
+        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-amber pcd-btn--section-edit w-full! md:w-auto!"
       >
         <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
         <span class="pcd-btn__label">Add Payment</span>
       </button>
       <button
         type="button"
-        wire:click="editSession"
+        x-on:click="editSessionModalOpen = true; editSessionSubmitting = false; $wire.editSession()"
         class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!"
       >
         <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -93,44 +112,25 @@
     </div>
   </header>
 
-  {{-- HEADER CARD --}}
-  <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb;
-              border-radius:12px; padding:20px 24px; margin-bottom:12px;">
-
-    <div class="flex! flex-col md:flex-row items-stretch! md:items-start! md:justify-between! gap-3" style="display:flex; justify-content:space-between; align-items:flex-start;">
-
-      {{-- Session summary pills --}}
-      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-
-        {{-- Date --}}
-        <span style="font-size:12px; font-weight:500; padding:4px 12px;
-                     border-radius:20px; background:#f3f4f6; color:#374151;">
-          {{ $session->session_date->format('M d, Y') }}
-        </span>
-
-        {{-- Duration --}}
-        @if($session->duration_minutes)
-          <span style="font-size:12px; font-weight:500; padding:4px 12px;
-                       border-radius:20px; background:#E6F1FB; color:#185FA5;">
-            {{ $session->duration_minutes }} min
-          </span>
-        @endif
-
-        {{-- Pain --}}
-        @if($session->pain_level_before !== null && $session->pain_level_after !== null)
-          <span style="font-size:12px; font-weight:500; padding:4px 12px;
-                       border-radius:20px;
-                       background:{{ $session->pain_level_after < $session->pain_level_before ? '#EAF3DE' : '#FCEBEB' }};
-                       color:{{ $session->pain_level_after < $session->pain_level_before ? '#3B6D11' : '#A32D2D' }};">
-            Pain: {{ $session->pain_level_before }} → {{ $session->pain_level_after }}
-            {{ $session->pain_level_after < $session->pain_level_before ? '↓' : '↑' }}
-          </span>
-        @endif
-
-        {{-- Payment status (description-linked Session Fees sum) --}}
-        @php
-            $paymentSummary = $this->sessionPaymentSummary;
-        @endphp
+  {{-- SESSION INFO --}}
+  <section
+    class="pcd-card pcd-card--table pcd-section-card psd-session-info-card"
+    aria-labelledby="psd-session-info-heading"
+  >
+    <div class="pcd-section__head pcd-section__toolbar-row">
+      <button
+        type="button"
+        class="pcd-section__toggle pcd-section__toggle--inline"
+        x-on:click="sessionInfoOpen = !sessionInfoOpen"
+        :aria-expanded="sessionInfoOpen.toString()"
+        aria-controls="psd-session-info-body"
+      >
+        <div class="pcd-section__titles">
+          <p id="psd-session-info-heading" class="pcd-section-label">Session Info</p>
+          <p class="pcd-section__sub" x-text="sessionInfoOpen ? 'Date, pain, notes, and payment status' : 'Tap to expand'"></p>
+        </div>
+      </button>
+      <div class="pcd-section__actions">
         @if ($paymentSummary['count'] > 0)
           <span class="psd-payment-badge psd-payment-badge--paid">
             Paid: {{ $this->formatSessionPaymentTotal((float) $paymentSummary['total']) }}
@@ -139,181 +139,143 @@
         @else
           <span class="psd-payment-badge psd-payment-badge--unpaid">Not paid yet</span>
         @endif
-
-        {{-- Therapist --}}
-        <span style="font-size:12px; color:#6b7280;">
-          By: {{ $session->therapist?->fullName() ?? 'Unknown' }}
-        </span>
-
       </div>
-    </div>
-  </div>
-
-  {{-- SESSION INFO CARD --}}
-  <div class="p-4! md:p-6!" style="background:#ffffff; border:1px solid #e5e7eb;
-              border-radius:12px; padding:20px 24px; margin-bottom:12px;">
-
-    <div style="margin-bottom:16px;">
-      <h2 class="psd-section-title">Session Info</h2>
-    </div>
-
-    @if(!$editingSession)
-    {{-- Read mode --}}
-    <div class="grid! grid-cols-1! md:grid-cols-2! xl:grid-cols-3!" style="display:grid; grid-template-columns:1fr 1fr 1fr;
-                gap:16px; margin-bottom:16px;">
-      <div>
-        <p style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                  letter-spacing:0.05em; margin-bottom:4px;">Date</p>
-        <p style="font-size:13px; font-weight:500; color:#111827;">
-          {{ $session->session_date->format('M d, Y') }}
-        </p>
-      </div>
-      <div>
-        <p style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                  letter-spacing:0.05em; margin-bottom:4px;">Duration</p>
-        <p style="font-size:13px; font-weight:500; color:#111827;">
-          {{ $session->duration_minutes ? $session->duration_minutes . ' min' : '—' }}
-        </p>
-      </div>
-      <div>
-        <p style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                  letter-spacing:0.05em; margin-bottom:4px;">Pain before</p>
-        <p style="font-size:13px; font-weight:500; color:#111827;">
-          {{ $session->pain_level_before ?? '—' }}
-        </p>
-      </div>
-      <div>
-        <p style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                  letter-spacing:0.05em; margin-bottom:4px;">Pain after</p>
-        <p style="font-size:13px; font-weight:500; color:#111827;">
-          {{ $session->pain_level_after ?? '—' }}
-        </p>
-      </div>
-      <div>
-        <p style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                  letter-spacing:0.05em; margin-bottom:4px;">Progression</p>
-        <p style="font-size:13px; font-weight:500; color:#111827;">
-          {{ $session->progression_evaluation ?? '—' }}
-        </p>
-      </div>
-    </div>
-    <div>
-      <p style="font-size:11px; color:#9ca3af; text-transform:uppercase;
-                letter-spacing:0.05em; margin-bottom:4px;">Notes</p>
-      <p style="font-size:13px; font-weight:500; color:#111827;
-                white-space:pre-wrap;">
-        {{ $session->notes ?? '—' }}
-      </p>
-    </div>
-
-    @else
-    {{-- Edit mode --}}
-    <div class="grid! grid-cols-1! md:grid-cols-2! xl:grid-cols-3!" style="display:grid; grid-template-columns:1fr 1fr 1fr;
-                gap:16px; margin-bottom:16px;">
-      <div>
-        <label style="display:block; font-size:13px; font-weight:500;
-                      color:#374151; margin-bottom:6px;">
-          Date <span style="color:#dc2626;">*</span>
-        </label>
-        <input type="date" wire:model="sessionEdit_date"
-               style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
-                      padding:8px 12px; font-size:13px; outline:none;
-                      box-sizing:border-box;">
-        @error('sessionEdit_date')
-          <p style="font-size:11px; color:#dc2626; margin-top:3px;">{{ $message }}</p>
-        @enderror
-      </div>
-      <div>
-        <label style="display:block; font-size:13px; font-weight:500;
-                      color:#374151; margin-bottom:6px;">
-          Duration (minutes)
-        </label>
-        <input type="number" wire:model="sessionEdit_duration"
-               min="1" max="480" placeholder="e.g. 45"
-               style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
-                      padding:8px 12px; font-size:13px; outline:none;
-                      box-sizing:border-box;">
-      </div>
-      <div>
-        <label style="display:block; font-size:13px; font-weight:500;
-                      color:#374151; margin-bottom:6px;">
-          Pain before (0-10)
-        </label>
-        <input type="number" wire:model="sessionEdit_pain_before"
-               min="0" max="10"
-               style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
-                      padding:8px 12px; font-size:13px; outline:none;
-                      box-sizing:border-box;">
-      </div>
-      <div>
-        <label style="display:block; font-size:13px; font-weight:500;
-                      color:#374151; margin-bottom:6px;">
-          Pain after (0-10)
-        </label>
-        <input type="number" wire:model="sessionEdit_pain_after"
-               min="0" max="10"
-               style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
-                      padding:8px 12px; font-size:13px; outline:none;
-                      box-sizing:border-box;">
-      </div>
-      <div>
-        <label style="display:block; font-size:13px; font-weight:500;
-                      color:#374151; margin-bottom:6px;">
-          Progression evaluation
-        </label>
-        <input type="text" wire:model="sessionEdit_progression"
-               placeholder="e.g. Improving..."
-               style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
-                      padding:8px 12px; font-size:13px; outline:none;
-                      box-sizing:border-box;">
-      </div>
-    </div>
-    <div style="margin-bottom:16px;">
-      <label style="display:block; font-size:13px; font-weight:500;
-                    color:#374151; margin-bottom:6px;">Notes</label>
-      <textarea wire:model="sessionEdit_notes" rows="4"
-                style="width:100%; border:1px solid #e5e7eb; border-radius:8px;
-                       padding:8px 12px; font-size:13px; outline:none;
-                       resize:vertical; box-sizing:border-box;"></textarea>
-    </div>
-
-    <div class="pcd-form-actions flex-col-reverse! md:flex-row!">
-      <button type="button"
-              wire:click="cancelSession"
-              class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0">
-        Cancel
-      </button>
-      <button type="button"
-              x-bind:disabled="saveSessionSubmitting"
-              x-on:click="runWire('saveSessionSubmitting', () => $wire.saveSession())"
-              class="pcd-btn pcd-btn--primary w-full! md:w-auto! min-h-[44px] md:min-h-0">
-        <x-loading.busy-button alpine-busy="saveSessionSubmitting" idle-label="Save changes" busy-label="Saving…" />
+      <button
+        type="button"
+        class="pcd-section__chevron"
+        :class="{ 'pcd-section__chevron--open': sessionInfoOpen }"
+        x-on:click="sessionInfoOpen = !sessionInfoOpen"
+        :aria-expanded="sessionInfoOpen.toString()"
+        aria-controls="psd-session-info-body"
+        aria-label="Toggle Session Info"
+      >
+        <x-physio.icon name="chevron-down" class="pcd-icon pcd-icon--sm" />
       </button>
     </div>
-    @endif
 
-  </div>
-
-  @include('filament.physio.patients.partials.assigned-templates-section')
+    <div
+      id="psd-session-info-body"
+      class="pcd-section-collapse pcd-section-collapse--open"
+      :class="{ 'pcd-section-collapse--open': sessionInfoOpen }"
+      x-bind:inert="!sessionInfoOpen"
+      role="region"
+      aria-labelledby="psd-session-info-heading"
+    >
+      <div class="pcd-section-collapse__inner">
+        <div class="pcd-section__body-pad">
+          <div class="psd-session-facts" role="list">
+            <div class="psd-session-fact" role="listitem">
+              <span class="psd-session-fact__k">Date</span>
+              <span class="psd-session-fact__v">{{ $session->session_date->format('M d, Y') }}</span>
+            </div>
+            <div class="psd-session-fact" role="listitem">
+              <span class="psd-session-fact__k">Duration</span>
+              <span class="psd-session-fact__v {{ $session->duration_minutes ? '' : 'is-empty' }}">
+                {{ $session->duration_minutes ? $session->duration_minutes.' min' : '—' }}
+              </span>
+            </div>
+            <div class="psd-session-fact" role="listitem">
+              <span class="psd-session-fact__k">Pain</span>
+              @if ($painBefore !== null || $painAfter !== null)
+                <span class="psd-session-fact__v psd-session-fact__v--pain">
+                  <span class="{{ $painBefore !== null ? ($painBefore <= 3 ? 'is-low' : ($painBefore <= 6 ? 'is-mid' : 'is-high')) : '' }}">{{ $painBefore ?? '—' }}</span>
+                  <span class="psd-session-fact__arrow" aria-hidden="true">→</span>
+                  <span class="{{ $painAfter !== null ? ($painAfter <= 3 ? 'is-low' : ($painAfter <= 6 ? 'is-mid' : 'is-high')) : '' }}">{{ $painAfter ?? '—' }}</span>
+                  @if ($painImproved)
+                    <span class="psd-session-fact__trend is-better" aria-label="Improved">↓</span>
+                  @elseif ($painWorsened)
+                    <span class="psd-session-fact__trend is-worse" aria-label="Worsened">↑</span>
+                  @endif
+                </span>
+              @else
+                <span class="psd-session-fact__v is-empty">—</span>
+              @endif
+            </div>
+            <div class="psd-session-fact" role="listitem">
+              <span class="psd-session-fact__k">Progression</span>
+              <span class="psd-session-fact__v {{ filled($session->progression_evaluation) ? '' : 'is-empty' }}">
+                {{ $session->progression_evaluation ?: '—' }}
+              </span>
+            </div>
+            <div class="psd-session-fact" role="listitem">
+              <span class="psd-session-fact__k">Therapist</span>
+              <span class="psd-session-fact__v">{{ $session->therapist?->fullName() ?? 'Unknown' }}</span>
+            </div>
+            <div class="psd-session-fact psd-session-fact--notes" role="listitem">
+              <div class="psd-session-fact__head">
+                <span class="psd-session-fact__k">Notes</span>
+                <button
+                  type="button"
+                  class="psd-session-fact__view"
+                  x-on:click="openSessionTextPreview('Notes', {{ \Illuminate\Support\Js::from($sessionNotesDisplay) }})"
+                  aria-label="View full notes"
+                  title="View full notes"
+                >
+                  <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                </button>
+              </div>
+              <p class="psd-session-fact__v psd-session-fact__v--clamp {{ filled($session->notes) ? '' : 'is-empty' }}">
+                {{ $sessionNotesDisplay }}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   {{-- EXERCISES CARD --}}
-  <div style="background:#ffffff; border:1px solid #e5e7eb;
-              border-radius:12px; overflow:hidden; margin-bottom:12px;">
-
-    {{-- Card header --}}
-    <div style="display:flex; justify-content:space-between;
-                align-items:center; padding:16px 24px;
-                border-bottom:1px solid #f3f4f6;">
-      <h2 class="psd-section-title">Exercises</h2>
-      @unless ($isCaseClosed)
-      <button type="button"
-              x-on:click="createExerciseModalOpen = true; $wire.resetCreateExerciseForm()"
-              class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit">
-        <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-        <span class="pcd-btn__label">Add Exercise</span>
+  <section
+    class="pcd-card pcd-card--table pcd-section-card psd-exercises-card"
+    aria-labelledby="psd-exercises-heading"
+  >
+    <div class="pcd-section__head pcd-section__toolbar-row">
+      <button
+        type="button"
+        class="pcd-section__toggle pcd-section__toggle--inline"
+        x-on:click="sessionExercisesOpen = !sessionExercisesOpen"
+        :aria-expanded="sessionExercisesOpen.toString()"
+        aria-controls="psd-exercises-body"
+      >
+        <div class="pcd-section__titles">
+          <p id="psd-exercises-heading" class="pcd-section-label">Exercises</p>
+          <p class="pcd-section__sub" x-text="sessionExercisesOpen ? 'Exercises performed in this session' : 'Tap to expand'"></p>
+        </div>
       </button>
-      @endunless
+      <div class="pcd-section__actions">
+        @unless ($isCaseClosed)
+          <button
+            type="button"
+            x-on:click="sessionExercisesOpen = true; createExerciseModalOpen = true; $wire.resetCreateExerciseForm()"
+            class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+          >
+            <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+            <span class="pcd-btn__label">Add Exercise</span>
+          </button>
+        @endunless
+      </div>
+      <button
+        type="button"
+        class="pcd-section__chevron"
+        :class="{ 'pcd-section__chevron--open': sessionExercisesOpen }"
+        x-on:click="sessionExercisesOpen = !sessionExercisesOpen"
+        :aria-expanded="sessionExercisesOpen.toString()"
+        aria-controls="psd-exercises-body"
+        aria-label="Toggle Exercises"
+      >
+        <x-physio.icon name="chevron-down" class="pcd-icon pcd-icon--sm" />
+      </button>
     </div>
+
+    <div
+      id="psd-exercises-body"
+      class="pcd-section-collapse pcd-section-collapse--open"
+      :class="{ 'pcd-section-collapse--open': sessionExercisesOpen }"
+      x-bind:inert="!sessionExercisesOpen"
+      role="region"
+      aria-labelledby="psd-exercises-heading"
+    >
+      <div class="pcd-section-collapse__inner">
 
     @if($exercisesTotal > 0)
     <div class="psd-exercises-toolbar">
@@ -582,10 +544,16 @@
       />
     </div>
     @endif
-  </div>
+      </div>
+    </div>
+  </section>
+
+  @include('filament.physio.patients.partials.assigned-templates-section')
 
   @include('filament.physio.patients.sessions.partials.add-session-exercise-modal')
   @include('filament.physio.patients.sessions.partials.add-session-payment-modal')
+  @include('filament.physio.patients.sessions.partials.edit-session-modal')
+  @include('filament.physio.patients.sessions.partials.session-text-preview-modal')
 
   {{-- U3 + P1: Alpine-driven visibility AND Alpine-driven confirm text. --}}
   {{-- Server-side guard in deleteSession() still validates as defence- --}}
@@ -671,5 +639,6 @@
     @include('filament.physio.patients.partials.fill-template-modal', ['case' => $case])
   @endif
 
+  @endif {{-- $session !== null --}}
+
 </div>
-</x-filament::page>

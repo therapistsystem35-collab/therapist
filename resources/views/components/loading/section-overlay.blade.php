@@ -1,5 +1,5 @@
 @props([
-    'alpineShow' => 'false',
+    'alpineShow' => null,
     'variant' => 'spinner',
     'message' => null,
     'role' => 'status',
@@ -12,12 +12,21 @@
         'text' => 'tl-loading-section tl-loading-section--text',
         default => 'tl-loading-section',
     };
+
+    $usesWireLoading = $attributes->whereStartsWith('wire:loading')->isNotEmpty()
+        || $attributes->has('wire:target');
+
+    // Alpine mode is the default for case 4; omit x-show when the caller
+    // drives visibility with wire:loading (e.g. remounting a nested panel).
+    $alpineExpression = $alpineShow ?? ($usesWireLoading ? null : 'false');
 @endphp
 
 <div
     {{ $attributes->class([$variantClass]) }}
-    x-show="{{ $alpineShow }}"
-    x-cloak
+    @if ($alpineExpression !== null)
+        x-show="{{ $alpineExpression }}"
+        x-cloak
+    @endif
     role="{{ $role }}"
     aria-live="polite"
 >

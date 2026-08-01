@@ -13,7 +13,7 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
-use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
+use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
@@ -181,20 +181,19 @@ describe('Log Session optional payment', function (): void {
     });
 });
 
-describe('Session detail Add Payment', function (): void {
-    it('creates a Session Fees transaction from the session detail page', function (): void {
+describe('Session panel Add Payment', function (): void {
+    it('creates a Session Fees transaction from the session panel', function (): void {
         $user = sessionPaymentTherapist('detail-pay@example.com');
         ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
         $this->actingAs($user);
 
         $paymentDate = now()->format('Y-m-d');
 
-        Livewire::withQueryParams([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
-            'session_id' => EncryptedId::encode((int) $session->id),
+        Livewire::test(CaseSessionPanel::class, [
+            'patientId' => (int) $patient->id,
+            'caseId' => (int) $case->id,
+            'sessionId' => (int) $session->id,
         ])
-            ->test(PatientSessionDetail::class)
             ->assertSee('Add Payment')
             ->assertSee('Not paid yet')
             ->call('resetPaymentForm')
@@ -224,11 +223,11 @@ describe('Session detail Add Payment', function (): void {
         ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
         $this->actingAs($user);
 
-        $component = Livewire::withQueryParams([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
-            'session_id' => EncryptedId::encode((int) $session->id),
-        ])->test(PatientSessionDetail::class);
+        $component = Livewire::test(CaseSessionPanel::class, [
+            'patientId' => (int) $patient->id,
+            'caseId' => (int) $case->id,
+            'sessionId' => (int) $session->id,
+        ]);
 
         $component->assertSee('Not paid yet');
 
@@ -257,12 +256,11 @@ describe('Session detail Add Payment', function (): void {
         ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user, closed: true);
         $this->actingAs($user);
 
-        Livewire::withQueryParams([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
-            'session_id' => EncryptedId::encode((int) $session->id),
+        Livewire::test(CaseSessionPanel::class, [
+            'patientId' => (int) $patient->id,
+            'caseId' => (int) $case->id,
+            'sessionId' => (int) $session->id,
         ])
-            ->test(PatientSessionDetail::class)
             ->assertSuccessful()
             ->assertDontSeeHtml('paymentModalOpen = true')
             ->call('saveSessionPayment')
@@ -276,11 +274,11 @@ describe('Session detail Add Payment', function (): void {
         ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
         $this->actingAs($user);
 
-        $component = Livewire::withQueryParams([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
-            'session_id' => EncryptedId::encode((int) $session->id),
-        ])->test(PatientSessionDetail::class);
+        $component = Livewire::test(CaseSessionPanel::class, [
+            'patientId' => (int) $patient->id,
+            'caseId' => (int) $case->id,
+            'sessionId' => (int) $session->id,
+        ]);
 
         foreach (['50', '25'] as $amount) {
             $component

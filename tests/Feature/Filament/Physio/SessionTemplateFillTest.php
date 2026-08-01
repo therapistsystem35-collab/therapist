@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Models\FormAnswer;
@@ -10,7 +9,7 @@ use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
+use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use Livewire\Livewire;
 
 function sessionFillTemplate(int $therapistUserId, string $level = 'session'): Template
@@ -29,11 +28,11 @@ function sessionFillTemplate(int $therapistUserId, string $level = 'session'): T
 
 function sessionFillLivewire(Injury $case, $patient, WorkoutSession $session, User $user)
 {
-    return Livewire::actingAs($user)->withQueryParams([
-        'patient_id' => EncryptedId::encode((int) $patient->id),
-        'case_id' => EncryptedId::encode((int) $case->id),
-        'session_id' => EncryptedId::encode((int) $session->id),
-    ])->test(PatientSessionDetail::class);
+    return Livewire::actingAs($user)->test(CaseSessionPanel::class, [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+        'sessionId' => (int) $session->id,
+    ]);
 }
 
 it('assigns fills and reloads a session template entry', function (): void {

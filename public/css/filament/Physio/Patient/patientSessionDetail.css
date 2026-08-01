@@ -1,7 +1,7 @@
 /**
  * Patient session detail — page-specific overrides.
  * Shared button/chrome: patientCaseDetail.css
- * Markup: resources/views/filament/physio/patients/sessions/detail.blade.php
+ * Markup: resources/views/filament/physio/patients/livewire/case-session-panel.blade.php
  */
 
 .psd-section-title {
@@ -129,4 +129,290 @@
 .psd-payment-badge--unpaid {
     background: #f3f4f6;
     color: #6b7280;
+}
+
+/* —— Session info (collapsible section card) —— */
+.psd-session-info-card {
+    margin-bottom: 0.75rem;
+}
+
+.psd-session-info-card .pcd-section__actions .psd-payment-badge {
+    align-self: center;
+}
+
+.psd-exercises-card {
+    margin-bottom: 0.75rem;
+}
+
+/* Session panel actions: primary fill, keep danger/red untouched */
+.pcd-session-panel .pcd-btn--primary.pcd-btn--section-edit {
+    color: #ffffff;
+    background: #207FBF;
+    border: 1px solid #207FBF;
+}
+
+.pcd-session-panel .pcd-btn--primary.pcd-btn--section-edit:hover {
+    background: #1a6ca3;
+    border-color: #1a6ca3;
+    color: #ffffff;
+}
+
+.pcd-session-panel .pcd-btn--primary.pcd-btn--section-edit .pcd-icon {
+    color: #ffffff;
+}
+
+.pcd-session-panel .at-section .pcd-btn--secondary:not(.pcd-btn--secondary-red) {
+    color: #ffffff;
+    background: #207FBF;
+    border-color: #207FBF;
+}
+
+.pcd-session-panel .at-section .pcd-btn--secondary:not(.pcd-btn--secondary-red):hover {
+    background: #1a6ca3;
+    border-color: #1a6ca3;
+    color: #ffffff;
+}
+
+.pcd-session-panel .at-section .pcd-btn--secondary:not(.pcd-btn--secondary-red) .pcd-icon {
+    color: #ffffff;
+}
+
+/*
+ * Nested collapses (Session Info / Exercises) live inside the Sessions
+ * section collapse. The outer 0fr/1fr + overflow:hidden zeros nested 1fr
+ * tracks — size open nested panels to content instead.
+ */
+.pcd-session-panel .pcd-section-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.28s ease;
+}
+
+.pcd-session-panel .pcd-section-collapse--open {
+    grid-template-rows: 1fr;
+}
+
+.pcd-session-panel .pcd-section-collapse > .pcd-section-collapse__inner {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.pcd-session-panel .pcd-section-collapse--open > .pcd-section-collapse__inner {
+    min-height: min-content;
+    overflow: visible;
+}
+
+.psd-session-facts {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0;
+    margin: 0;
+    width: 100%;
+}
+
+.psd-session-fact {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.15rem 1rem;
+    border-left: 1px solid #e5e7eb;
+}
+
+.psd-session-fact:first-child {
+    border-left: none;
+    padding-left: 0;
+}
+
+.psd-session-fact:last-child {
+    padding-right: 0;
+}
+
+.psd-session-fact--notes {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.psd-session-fact__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+    margin: 0 0 0.35rem;
+}
+
+.psd-session-fact__head .psd-session-fact__k {
+    margin: 0;
+}
+
+.psd-session-fact__k {
+    display: block;
+    margin: 0 0 0.35rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9ca3af;
+}
+
+.psd-session-fact__view {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border-radius: 0.5rem;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #64748b;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.psd-session-fact__view:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #185FA5;
+}
+
+.psd-session-fact__v {
+    display: block;
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #111827;
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.psd-session-fact__v.is-empty {
+    font-weight: 500;
+    color: #9ca3af;
+}
+
+.psd-session-fact__v--clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    font-weight: 500;
+}
+
+.psd-session-fact__v--pain {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.psd-session-fact__v--pain .is-low {
+    color: #16a34a;
+}
+
+.psd-session-fact__v--pain .is-mid {
+    color: #d97706;
+}
+
+.psd-session-fact__v--pain .is-high {
+    color: #dc2626;
+}
+
+.psd-session-fact__arrow {
+    color: #9ca3af;
+    font-weight: 500;
+}
+
+.psd-session-fact__trend.is-better {
+    color: #16a34a;
+    font-weight: 700;
+}
+
+.psd-session-fact__trend.is-worse {
+    color: #dc2626;
+    font-weight: 700;
+}
+
+.psd-session-text-preview-modal {
+    max-width: 32rem;
+}
+
+.psd-session-text-preview-modal .tm-modal__body {
+    padding: 1.125rem 1.25rem 0.75rem;
+}
+
+.psd-session-text-preview__body {
+    margin: 0;
+    padding: 0.75rem 0.875rem 1rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: #111827;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: min(60vh, 24rem);
+    overflow-y: auto;
+}
+
+.psd-session-text-preview__body.is-empty {
+    color: #9ca3af;
+}
+
+@media (max-width: 900px) {
+    .psd-session-facts {
+        flex-wrap: wrap;
+    }
+
+    .psd-session-fact {
+        flex: 1 1 calc(33.333% - 0.5rem);
+    }
+
+    .psd-session-fact--notes {
+        flex: 1 1 100%;
+        border-left: none;
+        padding-left: 0;
+        padding-right: 0;
+        margin-top: 0.5rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid #f3f4f6;
+    }
+}
+
+@media (max-width: 640px) {
+    .psd-session-fact {
+        flex: 1 1 calc(50% - 0.5rem);
+        border-left: none;
+        padding: 0.5rem 0;
+        border-top: 1px solid #f3f4f6;
+    }
+
+    .psd-session-fact:nth-child(-n+2) {
+        border-top: none;
+        padding-top: 0;
+    }
+
+    .psd-session-fact--notes {
+        flex: 1 1 100%;
+        margin-top: 0;
+    }
+}
+
+.dark .psd-session-fact {
+    border-left-color: rgba(148, 163, 184, 0.15);
+}
+
+.dark .psd-session-fact__v {
+    color: #f8fafc;
+}
+
+.dark .psd-session-fact__view {
+    background: #0f172a;
+    border-color: rgba(148, 163, 184, 0.2);
+    color: #94a3b8;
+}
+
+.dark .psd-session-text-preview__body {
+    color: #e2e8f0;
 }
