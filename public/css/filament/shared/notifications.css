@@ -611,6 +611,17 @@
     color: var(--notif-primary);
 }
 
+.notif-bulk-bar--idle {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+    color: #64748b;
+}
+
+.notif-bulk-bar--idle .notif-bulk-bar__count {
+    color: #64748b;
+    font-weight: 500;
+}
+
 .notif-bulk-bar__count {
     flex: 1 1 auto;
     font-size: 0.8125rem;
@@ -630,6 +641,14 @@
     font-weight: 500;
     cursor: pointer;
     transition: all 100ms ease;
+}
+
+.notif-bulk-bar__btn:disabled,
+.notif-bulk-bar .pcd-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
+    filter: none;
 }
 
 .notif-bulk-bar__btn--read {
@@ -833,6 +852,61 @@
     color: #202124;
 }
 
+.notif-item__controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+}
+
+.notif-item__mark-read {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    color: #475569;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.notif-item__mark-read:hover:not(:disabled) {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #047857;
+}
+
+.notif-item__mark-read:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.notif-item__mark-read--spacer {
+    border: none;
+    background: transparent;
+    pointer-events: none;
+    visibility: hidden;
+}
+
+.notif-item__mark-read-icon {
+    width: 1rem !important;
+    height: 1rem !important;
+    max-width: none !important;
+    max-height: none !important;
+    display: block;
+    flex-shrink: 0;
+}
+
+.fi-panel-patient .notif-item {
+    grid-template-columns: auto auto minmax(7rem, 11rem) minmax(0, 1fr) auto;
+}
+
 /* Legacy badge styles retained for detail modal */
 .notif-badge {
     display: inline-flex;
@@ -874,6 +948,10 @@
         padding: 10px 12px;
         min-height: 52px;
         row-gap: 2px;
+    }
+
+    .fi-panel-patient .notif-item {
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
     }
 
     .notif-item__from {

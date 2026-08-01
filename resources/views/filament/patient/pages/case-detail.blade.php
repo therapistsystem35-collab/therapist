@@ -8,10 +8,6 @@
 
     @php
         $injury = $this->injury;
-        $patient = $this->patient;
-        $therapistUser = $patient->therapist;
-        $therapistName = trim(collect([$therapistUser?->first_name, $therapistUser?->last_name])->filter()->implode(' '));
-        $therapistName = $therapistName !== '' ? \Illuminate\Support\Str::title($therapistName) : 'Therapist';
         $isActive = $injury->status === 'active';
         $sessions = $injury->workoutSessions;
         $showCaseReport = ! $isActive && $injury->hasReport();
@@ -41,34 +37,28 @@
         x-effect="document.body.style.overflow = exercisesModalOpen ? 'hidden' : ''"
     >
 
-        <div class="cd-back-row">
-            <a href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['encryptedPatientId' => \App\Core\Support\EncryptedId::encode($patient->id)], panel: 'patient') }}" class="cd-back-link">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
-                </svg>
-                {{ $therapistName }}
-            </a>
-        </div>
+        <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
-        <div class="cd-case-header">
-            <div class="cd-case-header-main">
-                <h1 class="cd-case-title">{{ $injury->title ?: 'Untitled case' }}</h1>
+        @php
+            $caseSubtitle = $isActive
+                ? 'Active since '.($injury->injury_date?->format('M d, Y') ?? '—')
+                : 'Closed '.($injury->end_date?->format('M d, Y') ?? '—');
+        @endphp
+
+        <x-ui.admin-page-header
+            :title="$injury->title ?: 'Untitled case'"
+            :subtitle="$caseSubtitle"
+        >
+            <x-slot:meta>
                 <span @class([
-                    'cd-status-badge',
-                    'cd-status-badge--active' => $isActive,
-                    'cd-status-badge--closed' => ! $isActive,
+                    'admin-page-header__badge',
+                    'admin-page-header__badge--success' => $isActive,
+                    'admin-page-header__badge--muted' => ! $isActive,
                 ])>
                     {{ $isActive ? 'Active' : 'Closed' }}
                 </span>
-            </div>
-            <p class="cd-case-meta">
-                @if ($isActive)
-                    Active since {{ $injury->injury_date?->format('M d, Y') ?? '—' }}
-                @else
-                    Closed {{ $injury->end_date?->format('M d, Y') ?? '—' }}
-                @endif
-            </p>
-        </div>
+            </x-slot:meta>
+        </x-ui.admin-page-header>
 
         @if ($showCaseReport)
             <div class="cd-report-banner">

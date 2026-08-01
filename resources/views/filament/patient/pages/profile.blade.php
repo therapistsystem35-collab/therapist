@@ -49,6 +49,11 @@
 
     <div class="pt-page">
 
+        <x-ui.admin-page-header
+            title="Profile"
+            subtitle="Manage your identity, contact details, and account password."
+        />
+
         @if ($showSelector)
             <div class="pt-prof-selector-section">
                 <p class="pt-prof-selector-label">Whose profile are you editing?</p>
@@ -194,7 +199,7 @@
                                 id="profile-phone"
                                 model="phone"
                                 :value="$phone ?? ''"
-                                class="pt-input pt-input--plain @error('phone') pt-input--error @enderror"
+                                class="pt-input pt-input--plain{{ $errors->has('phone') ? ' pt-input--error' : '' }}"
                             />
                             @error('phone')<p class="pt-field-error">{{ $message }}</p>@enderror
                         </div>
