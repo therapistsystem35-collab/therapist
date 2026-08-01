@@ -67,6 +67,7 @@ function updateCaseReportEmailStatus(Injury $injury, string $status, ?string $en
         notes: $injury->notes,
         status: $status,
         endDate: $endDate,
+        dischargeSummary: $injury->discharge_summary,
     ));
 }
 

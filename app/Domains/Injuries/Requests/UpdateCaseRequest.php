@@ -12,6 +12,7 @@ final class UpdateCaseRequest
     public static function rules(): array
     {
         return array_merge(StoreCaseRequest::rules(), [
+            'caseForm.discharge_summary' => ['nullable', 'string', 'max:5000'],
             'caseForm.status' => ['required', 'string', 'in:active,on_hold,closed'],
             'caseForm.end_date' => [
                 'nullable',

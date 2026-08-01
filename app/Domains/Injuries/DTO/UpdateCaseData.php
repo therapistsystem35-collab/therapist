@@ -17,5 +17,6 @@ final readonly class UpdateCaseData
         public ?string $notes,
         public ?string $status,
         public ?string $endDate,
+        public ?string $dischargeSummary,
     ) {}
 }

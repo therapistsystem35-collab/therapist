@@ -36,6 +36,7 @@ class Injury extends Model
         'end_date',
         'status',
         'notes',
+        'discharge_summary',
         'report_generated_at',
         'report_email_delivery_token',
         'report_email_queued_at',
@@ -53,6 +54,7 @@ class Injury extends Model
             'diagnose' => 'encrypted',
             'notes' => 'encrypted',
             'cause' => 'encrypted',
+            'discharge_summary' => 'encrypted',
         ];
     }
 
@@ -94,6 +96,11 @@ class Injury extends Model
     public function psychologicalRecords(): HasMany
     {
         return $this->hasMany(InjuryPsychological::class);
+    }
+
+    public function painPoints(): HasMany
+    {
+        return $this->hasMany(PainPoint::class);
     }
 
     public function hasReport(): bool

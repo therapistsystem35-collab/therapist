@@ -16,11 +16,13 @@ it('holds correct update values after construction', function () {
         notes: 'Follow-up',
         status: 'closed',
         endDate: '2026-06-01',
+        dischargeSummary: 'Discharged in good condition.',
     );
 
     expect($data->title)->toBe('Updated title')
         ->and($data->status)->toBe('closed')
-        ->and($data->endDate)->toBe('2026-06-01');
+        ->and($data->endDate)->toBe('2026-06-01')
+        ->and($data->dischargeSummary)->toBe('Discharged in good condition.');
 });
 
 it('allows all fields to be null for partial updates', function () {
@@ -35,8 +37,10 @@ it('allows all fields to be null for partial updates', function () {
         notes: null,
         status: null,
         endDate: null,
+        dischargeSummary: null,
     );
 
     expect($data->title)->toBeNull()
-        ->and($data->status)->toBeNull();
+        ->and($data->status)->toBeNull()
+        ->and($data->dischargeSummary)->toBeNull();
 });

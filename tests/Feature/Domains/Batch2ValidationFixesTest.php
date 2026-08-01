@@ -143,6 +143,7 @@ describe('Batch 2 — Case validation', function (): void {
             notes: $case->notes,
             status: 'active',
             endDate: null,
+            dischargeSummary: $case->discharge_summary,
         ));
 
         expect($case->fresh()->report_generated_at?->toISOString())->toBe($generatedAt)

@@ -70,6 +70,27 @@
     color: #374151;
 }
 
+.at-row__preview-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.at-preview-hide {
+    background: transparent;
+    border: none;
+    color: #6b7280;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+}
+
+.at-preview-hide:hover {
+    background: rgba(59,130,246,0.06);
+    color: #2563eb;
+}
+
 .at-badge {
     display: inline-flex;
     align-items: center;

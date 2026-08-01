@@ -6,12 +6,16 @@ namespace App\Providers;
 
 use App\Domains\Injuries\Interface\Repositories\IInjuryDocumentRepository;
 use App\Domains\Injuries\Interface\Repositories\IInjuryRepository;
+use App\Domains\Injuries\Interface\Repositories\IPainPointRepository;
 use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
+use App\Domains\Injuries\Interface\Services\IPainMapService;
 use App\Domains\Injuries\Repositories\InjuryDocumentRepository;
 use App\Domains\Injuries\Repositories\InjuryRepository;
+use App\Domains\Injuries\Repositories\PainPointRepository;
 use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Injuries\Services\InjuryService;
+use App\Domains\Injuries\Services\PainMapService;
 use Illuminate\Support\ServiceProvider;
 
 class InjuryServiceProvider extends ServiceProvider
@@ -30,5 +34,8 @@ class InjuryServiceProvider extends ServiceProvider
             IInjuryDocumentService::class,
             InjuryDocumentService::class,
         );
+
+        $this->app->bind(IPainPointRepository::class, PainPointRepository::class);
+        $this->app->bind(IPainMapService::class, PainMapService::class);
     }
 }

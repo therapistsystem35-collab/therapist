@@ -46,6 +46,7 @@ class InjuryRepository implements IInjuryRepository
                 'documents.uploader',
                 'lifestyles',
                 'psychologicalRecords',
+                'painPoints',
             ])
             ->whereKey($injuryId)
             ->where('user_id', $patientUserId)
@@ -64,6 +65,7 @@ class InjuryRepository implements IInjuryRepository
             'documents.uploader',
             'lifestyles',
             'psychologicalRecords',
+            'painPoints',
         ]);
     }
 
@@ -79,6 +81,7 @@ class InjuryRepository implements IInjuryRepository
             'documents.uploader',
             'lifestyles',
             'psychologicalRecords',
+            'painPoints',
         ]);
     }
 

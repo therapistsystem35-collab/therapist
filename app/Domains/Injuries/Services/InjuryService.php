@@ -118,6 +118,7 @@ class InjuryService implements IInjuryService
             'cause' => $data->cause,
             'injury_date' => $data->injuryDate,
             'notes' => $data->notes,
+            'discharge_summary' => $data->dischargeSummary,
             'status' => $data->status,
             'end_date' => $data->endDate,
         ];

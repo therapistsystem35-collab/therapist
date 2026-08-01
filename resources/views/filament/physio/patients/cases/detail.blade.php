@@ -15,6 +15,8 @@
   href="{{ asset('css/filament/Physio/Patient/assigned-templates.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/assigned-templates.css')) }}">
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/template-fillout.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/template-fillout.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/Physio/Patient/painMap.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/painMap.css')) }}">
 @endpush
 
 @include('filament.physio.patients.partials.fill-template-modal-store')
@@ -127,77 +129,84 @@
         };
     @endphp
 
-    {{-- ═══ CASE INFO ═══ --}}
-    <div id="case-info-section" class="pcd-card pcd-case-info">
-        <p class="pcd-section-label pcd-case-info__title">Case Info</p>
+    {{-- ═══ CASE INFO + PAIN MAP ═══ --}}
+    <div class="pcd-case-info-row">
+        <div id="case-info-section" class="pcd-card pcd-case-info">
+            <p class="pcd-section-label pcd-case-info__title">Case Info</p>
 
-        @if (! $editingCaseInfo)
-            <div class="pcd-case-info-grid">
-                <div class="pcd-case-info-field">
-                    <p class="pcd-info-k">Status</p>
-                    <div class="pcd-case-meta-readonly__value">
-                        @if ($case->status === 'active')
-                            <span class="pcd-badge pcd-badge--status-active">
-                                <span class="pcd-badge__dot pcd-badge__dot--green"></span>
-                                Active
-                            </span>
-                        @elseif ($case->status === 'on_hold')
-                            <span class="pcd-badge pcd-badge--status-hold">
-                                <span class="pcd-badge__dot pcd-badge__dot--amber"></span>
-                                On Hold
-                            </span>
-                        @else
-                            <span class="pcd-badge pcd-badge--status-closed">
-                                <span class="pcd-badge__dot pcd-badge__dot--gray"></span>
-                                Closed
-                            </span>
-                        @endif
+            @if (! $editingCaseInfo)
+                <div class="pcd-case-info-grid">
+                    <div class="pcd-case-info-field">
+                        <p class="pcd-info-k">Status</p>
+                        <div class="pcd-case-meta-readonly__value">
+                            @if ($case->status === 'active')
+                                <span class="pcd-badge pcd-badge--status-active">
+                                    <span class="pcd-badge__dot pcd-badge__dot--green"></span>
+                                    Active
+                                </span>
+                            @elseif ($case->status === 'on_hold')
+                                <span class="pcd-badge pcd-badge--status-hold">
+                                    <span class="pcd-badge__dot pcd-badge__dot--amber"></span>
+                                    On Hold
+                                </span>
+                            @else
+                                <span class="pcd-badge pcd-badge--status-closed">
+                                    <span class="pcd-badge__dot pcd-badge__dot--gray"></span>
+                                    Closed
+                                </span>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="pcd-case-info-field">
+                        <p class="pcd-info-k">Body area</p>
+                        <p class="pcd-info-v">{{ $case->body_area ?: '—' }}</p>
+                    </div>
+                    <div class="pcd-case-info-field">
+                        <p class="pcd-info-k">Severity</p>
+                        <p class="pcd-info-v {{ $caseSeverityLabel ? '' : 'pcd-info-v--muted' }}">{{ $caseSeverityLabel ?? '—' }}</p>
+                    </div>
+                    <div class="pcd-case-info-field">
+                        <p class="pcd-info-k">Case type</p>
+                        <p class="pcd-info-v">{{ $case->injury_type ?? '—' }}</p>
+                    </div>
+                    <div class="pcd-case-info-field">
+                        <p class="pcd-info-k">Cause</p>
+                        <p class="pcd-info-v">{{ $case->cause ?? '—' }}</p>
+                    </div>
+                    <div class="pcd-case-info-field pcd-case-info-field--stacked">
+                        <div>
+                            <p class="pcd-info-k">Diagnosis</p>
+                            @if (blank($case->diagnose))
+                                <p class="pcd-info-v pcd-info-v--muted">—</p>
+                                @if (! $caseHasAssessment)
+                                    <p class="pcd-case-info-hint">Assign and fill a physical examination template first, then write the diagnosis here.</p>
+                                @endif
+                            @else
+                                <p class="pcd-info-v pcd-info-v--pre">{{ $case->diagnose }}</p>
+                            @endif
+                        </div>
+                        <div>
+                            <p class="pcd-info-k">Timeline</p>
+                            <p class="pcd-info-v pcd-info-v--compact">
+                                {{ $case->injury_date?->format('M d, Y') ?? '—' }}
+                                @if ($case->end_date)
+                                    → {{ $case->end_date->format('M d, Y') }}
+                                @else
+                                    · <span class="pcd-meta-line__ongoing">Ongoing</span>
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+                    <div class="pcd-case-info-field pcd-case-info-field--wide">
+                        <p class="pcd-info-k">Notes</p>
+                        <p class="pcd-info-v pcd-info-v--pre">{{ $case->notes ?? '—' }}</p>
+                    </div>
+                    <div class="pcd-case-info-field pcd-case-info-field--wide">
+                        <p class="pcd-info-k">Discharge Summary</p>
+                        <p class="pcd-info-v pcd-info-v--pre">{{ $case->discharge_summary ?? '—' }}</p>
                     </div>
                 </div>
-                <div class="pcd-case-info-field">
-                    <p class="pcd-info-k">Body area</p>
-                    <p class="pcd-info-v">{{ $case->body_area ?: '—' }}</p>
-                </div>
-                <div class="pcd-case-info-field">
-                    <p class="pcd-info-k">Severity</p>
-                    <p class="pcd-info-v {{ $caseSeverityLabel ? '' : 'pcd-info-v--muted' }}">{{ $caseSeverityLabel ?? '—' }}</p>
-                </div>
-                <div class="pcd-case-info-field">
-                    <p class="pcd-info-k">Timeline</p>
-                    <p class="pcd-info-v pcd-info-v--compact">
-                        {{ $case->injury_date?->format('M d, Y') ?? '—' }}
-                        @if ($case->end_date)
-                            → {{ $case->end_date->format('M d, Y') }}
-                        @else
-                            · <span class="pcd-meta-line__ongoing">Ongoing</span>
-                        @endif
-                    </p>
-                </div>
-                <div class="pcd-case-info-field">
-                    <p class="pcd-info-k">Case type</p>
-                    <p class="pcd-info-v">{{ $case->injury_type ?? '—' }}</p>
-                </div>
-                <div class="pcd-case-info-field">
-                    <p class="pcd-info-k">Cause</p>
-                    <p class="pcd-info-v">{{ $case->cause ?? '—' }}</p>
-                </div>
-                <div class="pcd-case-info-field pcd-case-info-field--wide">
-                    <p class="pcd-info-k">Diagnosis</p>
-                    @if (blank($case->diagnose))
-                        <p class="pcd-info-v pcd-info-v--muted">—</p>
-                        @if (! $caseHasAssessment)
-                            <p class="pcd-case-info-hint">Assign and fill a physical examination template first, then write the diagnosis here.</p>
-                        @endif
-                    @else
-                        <p class="pcd-info-v pcd-info-v--pre">{{ $case->diagnose }}</p>
-                    @endif
-                </div>
-                <div class="pcd-case-info-field pcd-case-info-field--wide">
-                    <p class="pcd-info-k">Notes</p>
-                    <p class="pcd-info-v pcd-info-v--pre">{{ $case->notes ?? '—' }}</p>
-                </div>
-            </div>
-        @else
+            @else
             <div class="pcd-case-info-grid pcd-case-info-grid--readonly">
                 <div class="pcd-case-info-field">
                     <p class="pcd-info-k">Status</p>
@@ -228,17 +237,6 @@
                     <p class="pcd-info-k">Severity</p>
                     <p class="pcd-info-v {{ $caseSeverityLabel ? '' : 'pcd-info-v--muted' }}">{{ $caseSeverityLabel ?? '—' }}</p>
                 </div>
-                <div class="pcd-case-info-field">
-                    <p class="pcd-info-k">Timeline</p>
-                    <p class="pcd-info-v pcd-info-v--compact">
-                        {{ $case->injury_date?->format('M d, Y') ?? '—' }}
-                        @if ($case->end_date)
-                            → {{ $case->end_date->format('M d, Y') }}
-                        @else
-                            · <span class="pcd-meta-line__ongoing">Ongoing</span>
-                        @endif
-                    </p>
-                </div>
             </div>
 
             <div class="pcd-case-info-grid pcd-case-info-grid--edit">
@@ -250,13 +248,30 @@
                     <label class="pcd-label pcd-label--compact" for="pcd-case-cause">Cause</label>
                     <input id="pcd-case-cause" class="pcd-input pcd-input--compact" type="text" wire:model="caseEdit_cause" placeholder="e.g. Fall, accident...">
                 </div>
-                <div class="pcd-case-info-field pcd-case-info-field--wide">
-                    <label class="pcd-label pcd-label--compact" for="pcd-case-diagnose">Diagnosis</label>
-                    <textarea id="pcd-case-diagnose" class="pcd-textarea pcd-textarea--compact" wire:model="caseEdit_diagnose" rows="2" placeholder="Write the diagnosis after completing the physical assessment…"></textarea>
+                <div class="pcd-case-info-field pcd-case-info-field--stacked">
+                    <div>
+                        <label class="pcd-label pcd-label--compact" for="pcd-case-diagnose">Diagnosis</label>
+                        <textarea id="pcd-case-diagnose" class="pcd-textarea pcd-textarea--compact" wire:model="caseEdit_diagnose" rows="2" placeholder="Write the diagnosis after completing the physical assessment…"></textarea>
+                    </div>
+                    <div>
+                        <p class="pcd-info-k">Timeline</p>
+                        <p class="pcd-info-v pcd-info-v--compact">
+                            {{ $case->injury_date?->format('M d, Y') ?? '—' }}
+                            @if ($case->end_date)
+                                → {{ $case->end_date->format('M d, Y') }}
+                            @else
+                                · <span class="pcd-meta-line__ongoing">Ongoing</span>
+                            @endif
+                        </p>
+                    </div>
                 </div>
                 <div class="pcd-case-info-field pcd-case-info-field--wide">
                     <label class="pcd-label pcd-label--compact" for="pcd-case-notes">Notes</label>
                     <textarea id="pcd-case-notes" class="pcd-textarea pcd-textarea--compact" wire:model="caseEdit_notes" rows="2"></textarea>
+                </div>
+                <div class="pcd-case-info-field pcd-case-info-field--wide">
+                    <label class="pcd-label pcd-label--compact" for="pcd-case-discharge-summary">Discharge Summary</label>
+                    <textarea id="pcd-case-discharge-summary" class="pcd-textarea pcd-textarea--compact" wire:model="caseEdit_discharge_summary" rows="2"></textarea>
                 </div>
             </div>
 
@@ -271,7 +286,17 @@
                 </button>
             </div>
         @endif
+        </div>
+
+        @unless ($editingCaseInfo)
+            <div class="pcd-pain-map-panel pcd-card">
+                <p class="pcd-pain-map-panel__label">Pain map</p>
+                @include('filament.physio.patients.partials.pain-map-thumbnail', ['case' => $case])
+            </div>
+        @endunless
     </div>
+
+    @include('filament.physio.patients.partials.discharge-summary-card', ['case' => $case])
 
     <div class="pcd-card pcd-card--table">
         <div class="pcd-card__toolbar">
@@ -825,6 +850,8 @@
     ])
 
     @include('filament.physio.patients.partials.close-case-modal')
+
+    @include('filament.physio.patients.partials.pain-map-modal', ['case' => $case])
 
     @if ($fillingEntryId)
         @include('filament.physio.patients.partials.fill-template-modal', ['case' => $case])
