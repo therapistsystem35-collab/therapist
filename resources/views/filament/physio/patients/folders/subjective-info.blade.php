@@ -41,7 +41,7 @@
         panel: 'physio',
     );
 @endphp
-<div class="si-page patients-page page-container pp-page p-4! md:px-8! md:py-6!"
+<div class="si-page patients-page page-container pp-page"
      x-data="{
          activeTab: null,
          infoOpen: true,

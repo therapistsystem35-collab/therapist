@@ -6,7 +6,7 @@
 .case-detail-page {
     background: #f9fafb;
     min-height: 100vh;
-    padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom);
+    padding: 0;
 }
 
 /* —— Page header —— */

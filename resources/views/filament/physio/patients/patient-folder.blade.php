@@ -4,7 +4,7 @@
         <link href="{{ asset('css/filament/Physio/Pages/patients.css') }}" rel="stylesheet">
     @endpush
 
-    <div class="page-container p-4! md:px-8! md:py-4!">
+    <div class="page-container">
         <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
         <div class="page-header flex! flex-col md:flex-row md:items-start! md:justify-between! gap-3">

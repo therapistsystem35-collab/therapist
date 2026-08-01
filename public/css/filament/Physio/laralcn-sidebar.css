@@ -151,42 +151,41 @@
 }
 
 .fi-body:has([data-physio-laralcn-shell]) .fi-main-ctn,
-.fi-body:has([data-physio-laralcn-shell]) .fi-main {
+.fi-body:has([data-physio-laralcn-shell]) .fi-main,
+.fi-body:has([data-physio-laralcn-shell]) .fi-main.fi-width-7xl,
+.fi-body:has([data-physio-laralcn-shell]) .fi-main.fi-width-full,
+.fi-body:has([data-physio-laralcn-shell]) .fi-main.fi-width-none {
     margin: 0 !important;
     padding-inline: 0 !important;
-    width: 100%;
-    max-width: none;
+    width: 100% !important;
+    max-width: none !important;
     flex: 1 1 auto;
     min-height: 0;
 }
 
 .fi-body:has([data-physio-laralcn-shell]) .fi-main {
-    padding-block: 0;
+    padding-block: 0 !important;
 }
 
 .fi-body:has([data-physio-laralcn-shell]) .fi-page {
-    padding-inline: 1rem;
-    padding-top: 0.25rem;
-    padding-bottom: 1rem;
+    padding-inline: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
 }
 
 .fi-body:has([data-physio-laralcn-shell]) {
-    --physio-content-inset-y: 0.35rem;
+    --physio-content-inset-y: 0.25rem;
 }
 
 .fi-body:has([data-physio-laralcn-shell]) .fi-page-header-main-ctn {
-    padding-block: 0.15rem 0.25rem;
+    padding-block: 0.1rem 0.15rem !important;
 }
 
 .fi-body:has([data-physio-laralcn-shell]) .fi-page-content,
 .fi-body:has([data-physio-laralcn-shell]) .physio-page-shell {
-    padding-top: var(--physio-content-inset-y);
-}
-
-@media (min-width: 768px) {
-    .fi-body:has([data-physio-laralcn-shell]) .fi-page {
-        padding-inline: 1.5rem;
-    }
+    padding-top: var(--physio-content-inset-y) !important;
+    width: 100% !important;
+    max-width: none !important;
 }
 
 /* Smooth nav group collapse (also in app.css; kept here for cache-bust safety) */

@@ -100,8 +100,9 @@
 
 /* —— Case detail (Livewire) —— */
 .physio-case-detail-wrap {
-    max-width: 1200px;
-    margin-inline: auto;
+    max-width: none;
+    width: 100%;
+    margin-inline: 0;
 }
 
 .physio-case-detail-grid {
@@ -177,7 +178,7 @@
 }
 
 /* Case list page (cl-*) */
-.cl-page { background: #f9fafb; min-height: 100vh; padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom); }
+.cl-page { background: #f9fafb; min-height: 100vh; padding: 0; }
 .cl-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
 .cl-toolbar {
     display: flex;
