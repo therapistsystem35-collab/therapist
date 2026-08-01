@@ -68,7 +68,10 @@ it('skips monthly neglected cases report for locked therapists', function (): vo
 });
 
 it('mounts ai widget only when addon access is granted', function (): void {
-    config(['ai-assistant.enabled' => true]);
+    config([
+        'ai-assistant.enabled' => true,
+        'ai-assistant.require_addon' => true,
+    ]);
 
     $user = User::factory()->therapist()->create(['is_active' => true]);
     TherapistProfile::factory()->physicalTherapist()->create([

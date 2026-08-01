@@ -11,7 +11,10 @@ use App\Livewire\AiAssistantWidget;
 use Livewire\Livewire;
 
 it('shows ai chat widget after access changed event without page refresh', function (): void {
-    config(['ai-assistant.enabled' => true]);
+    config([
+        'ai-assistant.enabled' => true,
+        'ai-assistant.require_addon' => true,
+    ]);
 
     $user = User::factory()->therapist()->create(['is_active' => true]);
     TherapistProfile::factory()->physicalTherapist()->create([
@@ -42,5 +45,24 @@ it('shows ai chat widget after access changed event without page refresh', funct
     Livewire::test(AiAssistantWidget::class)
         ->dispatch('ai-assistant-access-changed')
         ->assertSet('visible', true)
-        ->assertSee('Toggle AI Assistant');
+        ->assertSee('Toggle TheraLink Copilot');
+});
+
+it('shows ai chat widget without addon when require_addon is false', function (): void {
+    config([
+        'ai-assistant.enabled' => true,
+        'ai-assistant.require_addon' => false,
+    ]);
+
+    $user = User::factory()->therapist()->create(['is_active' => true]);
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $user->id,
+        'subscription_ends_at' => now()->addMonth(),
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(AiAssistantWidget::class)
+        ->assertSet('visible', true)
+        ->assertSee('Toggle TheraLink Copilot');
 });

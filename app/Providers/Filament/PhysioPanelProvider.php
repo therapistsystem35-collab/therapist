@@ -159,7 +159,10 @@ class PhysioPanelProvider extends PanelProvider
                         return '';
                     }
 
-                    if (! app(IAddonAccessService::class)->hasActiveAddon((int) $user->id, 'ai')) {
+                    if (
+                        config('ai-assistant.require_addon')
+                        && ! app(IAddonAccessService::class)->hasActiveAddon((int) $user->id, 'ai')
+                    ) {
                         return '';
                     }
 
