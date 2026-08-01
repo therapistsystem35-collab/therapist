@@ -157,6 +157,7 @@ trait ManagesPatientCasesList
             'injury_date' => null,
             'diagnose' => null,
             'notes' => null,
+            'discharge_summary' => null,
             'status' => 'active',
             'end_date' => null,
         ];
@@ -196,6 +197,7 @@ trait ManagesPatientCasesList
             'injury_date' => $case->injury_date?->format('Y-m-d'),
             'diagnose' => $case->diagnose,
             'notes' => $case->notes,
+            'discharge_summary' => $case->discharge_summary,
             'status' => $case->status ?? 'active',
             'end_date' => $case->end_date?->format('Y-m-d'),
         ];
@@ -244,6 +246,7 @@ trait ManagesPatientCasesList
             notes: $this->emptyCaseFormValue($this->caseForm['notes'] ?? null),
             status: $status,
             endDate: $endDate,
+            dischargeSummary: $this->emptyCaseFormValue($this->caseForm['discharge_summary'] ?? null),
         );
 
         app(UpdateCaseAction::class)->execute($case, $data);

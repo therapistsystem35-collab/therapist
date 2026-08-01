@@ -103,6 +103,8 @@ class PatientCaseDetail extends Page
 
     public ?string $caseEdit_notes = null;
 
+    public ?string $caseEdit_discharge_summary = null;
+
     public string $closeCaseForm_end_date = '';
 
     public bool $showDocumentUpload = false;
@@ -291,6 +293,7 @@ class PatientCaseDetail extends Page
         $this->caseEdit_injury_type = $case->injury_type;
         $this->caseEdit_cause = $case->cause;
         $this->caseEdit_notes = $case->notes;
+        $this->caseEdit_discharge_summary = $case->discharge_summary;
     }
 
     public function openSessionModal(): void
@@ -426,6 +429,7 @@ class PatientCaseDetail extends Page
             'caseEdit_injury_type' => ['nullable', 'string', 'max:255'],
             'caseEdit_cause' => ['nullable', 'string', 'max:255'],
             'caseEdit_notes' => ['nullable', 'string', 'max:5000'],
+            'caseEdit_discharge_summary' => ['nullable', 'string', 'max:5000'],
         ]);
 
         $data = new UpdateCaseData(
@@ -439,6 +443,7 @@ class PatientCaseDetail extends Page
             notes: $this->caseEdit_notes,
             status: $case->status,
             endDate: $case->end_date?->format('Y-m-d'),
+            dischargeSummary: $this->caseEdit_discharge_summary,
         );
 
         app(UpdateCaseAction::class)->execute($case, $data);
@@ -494,6 +499,7 @@ class PatientCaseDetail extends Page
             notes: $case->notes,
             status: 'closed',
             endDate: $this->closeCaseForm_end_date,
+            dischargeSummary: $case->discharge_summary,
         );
 
         app(UpdateCaseAction::class)->execute($case, $data);
@@ -559,6 +565,7 @@ class PatientCaseDetail extends Page
             notes: $case->notes,
             status: 'active',
             endDate: null,
+            dischargeSummary: $case->discharge_summary,
         );
 
         app(UpdateCaseAction::class)->execute($case, $data);

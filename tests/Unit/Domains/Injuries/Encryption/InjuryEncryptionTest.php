@@ -30,3 +30,12 @@ it('stores cause encrypted in the database', function () {
 
     assertRawColumnEncrypted('injuries', (int) $injury->id, 'cause', $plaintext);
 });
+
+it('stores discharge_summary encrypted in the database', function () {
+    $plaintext = 'Patient discharged with full range of motion restored.';
+    $injury = Injury::factory()->create(['discharge_summary' => $plaintext]);
+
+    expect($injury->fresh()->discharge_summary)->toBe($plaintext);
+
+    assertRawColumnEncrypted('injuries', (int) $injury->id, 'discharge_summary', $plaintext);
+});

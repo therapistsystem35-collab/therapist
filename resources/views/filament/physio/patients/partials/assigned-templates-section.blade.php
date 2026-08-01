@@ -27,9 +27,7 @@
                     <div class="at-row__main">
                         <p class="at-row__title">{{ $this->entryDisplayName($entry) }}</p>
                         <p class="at-row__meta">{{ $this->entryStatusLabel($entry) }}</p>
-                        @if ($entry->filled_at !== null)
-                            <p class="at-row__preview">{{ $this->entryPreviewText($entry) }}</p>
-                        @else
+                        @if ($entry->filled_at === null)
                             <span class="at-badge at-badge--pending">Not yet filled</span>
                         @endif
                     </div>

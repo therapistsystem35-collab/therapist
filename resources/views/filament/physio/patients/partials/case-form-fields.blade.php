@@ -108,6 +108,18 @@
             />
             @error('caseForm.end_date') <span class="tm-error">{{ $message }}</span> @enderror
         </div>
+
+        <div class="tm-field tm-field--full">
+            <label for="{{ $idPrefix }}-discharge-summary" class="tm-label">Discharge Summary</label>
+            <textarea
+                id="{{ $idPrefix }}-discharge-summary"
+                rows="2"
+                wire:model.blur="caseForm.discharge_summary"
+                class="tm-input @error('caseForm.discharge_summary') is-invalid @enderror"
+                placeholder="Optional discharge summary"
+            ></textarea>
+            @error('caseForm.discharge_summary') <span class="tm-error">{{ $message }}</span> @enderror
+        </div>
     @endif
 
     <div class="tm-field tm-field--full">

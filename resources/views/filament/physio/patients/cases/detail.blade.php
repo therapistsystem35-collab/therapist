@@ -201,6 +201,10 @@
                         <p class="pcd-info-k">Notes</p>
                         <p class="pcd-info-v pcd-info-v--pre">{{ $case->notes ?? '—' }}</p>
                     </div>
+                    <div class="pcd-case-info-field pcd-case-info-field--wide">
+                        <p class="pcd-info-k">Discharge Summary</p>
+                        <p class="pcd-info-v pcd-info-v--pre">{{ $case->discharge_summary ?? '—' }}</p>
+                    </div>
                 </div>
             @else
             <div class="pcd-case-info-grid pcd-case-info-grid--readonly">
@@ -265,6 +269,10 @@
                     <label class="pcd-label pcd-label--compact" for="pcd-case-notes">Notes</label>
                     <textarea id="pcd-case-notes" class="pcd-textarea pcd-textarea--compact" wire:model="caseEdit_notes" rows="2"></textarea>
                 </div>
+                <div class="pcd-case-info-field pcd-case-info-field--wide">
+                    <label class="pcd-label pcd-label--compact" for="pcd-case-discharge-summary">Discharge Summary</label>
+                    <textarea id="pcd-case-discharge-summary" class="pcd-textarea pcd-textarea--compact" wire:model="caseEdit_discharge_summary" rows="2"></textarea>
+                </div>
             </div>
 
             <div class="pcd-form-actions pcd-form-actions--compact flex-col-reverse! md:flex-row!">
@@ -287,6 +295,8 @@
             </div>
         @endunless
     </div>
+
+    @include('filament.physio.patients.partials.discharge-summary-card', ['case' => $case])
 
     <div class="pcd-card pcd-card--table">
         <div class="pcd-card__toolbar">
