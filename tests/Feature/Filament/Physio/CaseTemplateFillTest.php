@@ -10,7 +10,7 @@ use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
+use App\Filament\Physio\Patients\Pages\PatientCaseTemplates;
 use Livewire\Livewire;
 
 function caseFillTemplate(int $therapistUserId, string $level = 'case', bool $isActive = true): Template
@@ -32,7 +32,7 @@ function caseFillLivewire(Injury $case, $patient, User $user)
     return Livewire::actingAs($user)->withQueryParams([
         'patient_id' => EncryptedId::encode((int) $patient->id),
         'case_id' => EncryptedId::encode((int) $case->id),
-    ])->test(PatientCaseDetail::class);
+    ])->test(PatientCaseTemplates::class);
 }
 
 it('assigns fills and reloads a case template entry', function (): void {

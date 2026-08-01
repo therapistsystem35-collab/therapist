@@ -25,6 +25,7 @@
         'user' => 'heroicon-o-user',
         'user-x' => 'heroicon-o-user-minus',
         'dots-vertical' => 'heroicon-o-ellipsis-vertical',
+        'settings' => 'heroicon-o-cog-6-tooth',
         'download' => 'heroicon-o-arrow-down-tray',
         'send' => 'heroicon-o-paper-airplane',
         'unlink' => 'heroicon-o-link-slash',

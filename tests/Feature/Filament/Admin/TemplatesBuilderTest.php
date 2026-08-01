@@ -10,7 +10,7 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Templates;
-use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
+use App\Filament\Physio\Patients\Pages\PatientCaseTemplates;
 use Livewire\Livewire;
 
 /**
@@ -292,7 +292,7 @@ it('round trips fields from an admin-created system template through case assign
     $component = Livewire::actingAs($therapistUser)->withQueryParams([
         'patient_id' => EncryptedId::encode((int) $patient->id),
         'case_id' => EncryptedId::encode((int) $case->id),
-    ])->test(PatientCaseDetail::class);
+    ])->test(PatientCaseTemplates::class);
 
     $component->set('assignPickerTemplateId', $template->id)
         ->call('assignSelectedTemplate');

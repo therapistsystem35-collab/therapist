@@ -99,6 +99,8 @@ trait ManagesAssignedTemplates
     public function openAssignTemplateModal(): void
     {
         if (! $this->assertCaseOpenForMutation()) {
+            $this->dispatch('close-assign-template-modal');
+
             return;
         }
 
@@ -144,6 +146,7 @@ trait ManagesAssignedTemplates
         }
 
         $this->assignPickerTemplateId = null;
+        unset($this->assignedTemplates, $this->assignedTemplatesForAssessment);
         $this->dispatch('close-assign-template-modal');
         $this->notifySuccess('Template assigned.');
     }

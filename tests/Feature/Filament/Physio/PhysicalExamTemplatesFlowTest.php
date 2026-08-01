@@ -10,7 +10,7 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
+use App\Filament\Physio\Patients\Pages\PatientCaseTemplates;
 use Database\Seeders\PhysicalExamTemplateSeeder;
 use Livewire\Livewire;
 
@@ -27,7 +27,7 @@ it('offers the seeded physical exam system templates in the case assign picker',
     $component = Livewire::actingAs(User::query()->findOrFail($therapist->user_id))->withQueryParams([
         'patient_id' => EncryptedId::encode((int) $patient->id),
         'case_id' => EncryptedId::encode((int) $case->id),
-    ])->test(PatientCaseDetail::class);
+    ])->test(PatientCaseTemplates::class);
 
     $component->call('openAssignTemplateModal');
 
@@ -59,7 +59,7 @@ it('assigns fills and reloads the seeded ROM & Strength grid template on a case'
     $component = Livewire::actingAs(User::query()->findOrFail($therapist->user_id))->withQueryParams([
         'patient_id' => EncryptedId::encode((int) $patient->id),
         'case_id' => EncryptedId::encode((int) $case->id),
-    ])->test(PatientCaseDetail::class);
+    ])->test(PatientCaseTemplates::class);
 
     $component->set('assignPickerTemplateId', $romTemplate->id)->call('assignSelectedTemplate');
 

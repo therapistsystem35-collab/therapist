@@ -1,0 +1,161 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Support\EncryptedId;
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
+use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
+use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
+use Livewire\Livewire;
+
+uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+function caseSessionEmbedTherapist(): User
+{
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    return $user;
+}
+
+function caseSessionEmbedFixture(User $user, bool $closed = false, int $sessionCount = 2): array
+{
+    $patient = makePatient((int) $user->id);
+    $caseFactory = Injury::factory()->forPatient($patient);
+    $case = ($closed ? $caseFactory->closed() : $caseFactory)->create([
+        'injury_date' => now()->subMonths(2)->format('Y-m-d'),
+        'title' => 'Session Embed Case',
+    ]);
+
+    $sessions = collect();
+    for ($i = 0; $i < $sessionCount; $i++) {
+        $sessions->push(WorkoutSession::factory()->create([
+            'injury_id' => $case->id,
+            'therapist_id' => $user->id,
+            'session_date' => now()->subDays($sessionCount - $i)->format('Y-m-d'),
+        ]));
+    }
+
+    return compact('patient', 'case', 'sessions');
+}
+
+it('loads with no session selected and lists carousel newest-first', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user);
+    $this->actingAs($user);
+
+    $newest = $sessions->last();
+    $oldest = $sessions->first();
+
+    $component = Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])->test(PatientCaseDetail::class);
+
+    $component->assertSet('selectedSessionId', null)
+        ->assertSeeHtml('pcd-session-carousel')
+        ->assertDontSeeHtml('pcd-session-card--active')
+        ->assertSee('No session selected');
+
+    $html = $component->html();
+    $newestPos = strpos($html, 'data-session-id="'.$newest->id.'"');
+    $oldestPos = strpos($html, 'data-session-id="'.$oldest->id.'"');
+
+    expect($newestPos)->not->toBeFalse()
+        ->and($oldestPos)->not->toBeFalse()
+        ->and($newestPos)->toBeLessThan($oldestPos);
+});
+
+it('selects a session from the query string when valid', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user);
+    $this->actingAs($user);
+
+    $older = $sessions->first();
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+        'session_id' => EncryptedId::encode((int) $older->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->assertSet('selectedSessionId', (int) $older->id);
+});
+
+it('swaps the selected session via selectSession', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user);
+    $this->actingAs($user);
+
+    $older = $sessions->first();
+    $newest = $sessions->last();
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->assertSet('selectedSessionId', null)
+        ->call('selectSession', (int) $newest->id)
+        ->assertSet('selectedSessionId', (int) $newest->id)
+        ->call('selectSession', (int) $older->id)
+        ->assertSet('selectedSessionId', (int) $older->id);
+});
+
+it('keeps the session panel read-only on a closed case', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, closed: true, sessionCount: 1);
+    $this->actingAs($user);
+
+    $session = $sessions->first();
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->assertSuccessful()
+        ->assertSet('selectedSessionId', null)
+        ->assertSee('This case is closed. Data is read-only.')
+        ->call('selectSession', (int) $session->id)
+        ->assertSet('selectedSessionId', (int) $session->id);
+
+    Livewire::test(CaseSessionPanel::class, [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+        'sessionId' => (int) $session->id,
+    ])
+        ->assertSuccessful()
+        ->assertDontSee('Add Payment')
+        ->assertDontSee('Edit Session')
+        ->assertDontSee('Delete Session');
+});
+
+it('redirects the legacy session URL to case detail with session selected', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, sessionCount: 1);
+    $this->actingAs($user);
+
+    $session = $sessions->first();
+    $patientEnc = EncryptedId::encode((int) $patient->id);
+    $caseEnc = EncryptedId::encode((int) $case->id);
+    $sessionEnc = EncryptedId::encode((int) $session->id);
+
+    $expected = PatientCaseDetail::getUrl([
+        'patient_id' => $patientEnc,
+        'case_id' => $caseEnc,
+        'session_id' => $sessionEnc,
+    ], panel: 'physio');
+
+    Livewire::withQueryParams([
+        'patient_id' => $patientEnc,
+        'case_id' => $caseEnc,
+        'session_id' => $sessionEnc,
+    ])
+        ->test(PatientSessionDetail::class)
+        ->assertRedirect($expected);
+});

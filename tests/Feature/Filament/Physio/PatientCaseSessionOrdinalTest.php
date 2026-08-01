@@ -56,8 +56,13 @@ it('keeps newest-first display while numbering sessions oldest-to-newest per cas
     ])
         ->test(PatientCaseDetail::class)
         ->assertSeeHtmlInOrder([
-            '>3</td>',
-            '>2</td>',
-            '>1</td>',
+            'data-session-id="'.$newest->id.'"',
+            'data-session-id="'.$middle->id.'"',
+            'data-session-id="'.$oldest->id.'"',
+        ])
+        ->assertSeeHtmlInOrder([
+            '#3',
+            '#2',
+            '#1',
         ]);
 });

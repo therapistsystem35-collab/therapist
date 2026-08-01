@@ -8,8 +8,10 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
+use App\Filament\Physio\Patients\Pages\PatientCaseDocuments;
+use App\Filament\Physio\Patients\Pages\PatientCaseTemplates;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
-use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
+use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use Livewire\Livewire;
 
 function closedCasePhysioTherapist(): User
@@ -50,17 +52,14 @@ describe('Closed case read-only — case detail', function (): void {
             ->test(PatientCaseDetail::class)
             ->assertSuccessful()
             ->assertSee('This case is closed. Data is read-only.')
+            ->assertSee('Templates')
+            ->assertSee('Documents')
+            ->assertDontSee('Upload doc')
+            ->assertDontSee('Assign template')
             ->call('saveCaseInfo')
             ->assertNotified()
             ->call('openSessionModal')
             ->assertSet('showSessionModal', false)
-            ->assertNotified()
-            ->call('openDocumentUpload')
-            ->assertSet('showDocumentUpload', false)
-            ->assertNotified()
-            ->call('openAssignTemplateModal')
-            ->set('assignPickerTemplateId', 1)
-            ->call('assignSelectedTemplate')
             ->assertNotified();
     });
 
@@ -96,22 +95,57 @@ describe('Closed case read-only — case detail', function (): void {
     });
 });
 
-describe('Closed case read-only — session detail', function (): void {
-    it('blocks session and exercise mutations while loading read-only', function (): void {
-        ['user' => $user, 'patient' => $patient, 'case' => $case, 'session' => $session] = closedCaseFixture();
+describe('Closed case read-only — case documents page', function (): void {
+    it('blocks document upload on a closed case', function (): void {
+        ['user' => $user, 'patient' => $patient, 'case' => $case] = closedCaseFixture();
 
         $this->actingAs($user);
 
         Livewire::withQueryParams([
             'patient_id' => EncryptedId::encode((int) $patient->id),
             'case_id' => EncryptedId::encode((int) $case->id),
-            'session_id' => EncryptedId::encode((int) $session->id),
         ])
-            ->test(PatientSessionDetail::class)
+            ->test(PatientCaseDocuments::class)
             ->assertSuccessful()
-            ->assertSee('This case is closed. Data is read-only.')
+            ->call('openDocumentUpload')
+            ->assertSet('showDocumentUpload', false)
+            ->assertNotified();
+    });
+});
+
+describe('Closed case read-only — case templates page', function (): void {
+    it('blocks template assign on a closed case', function (): void {
+        ['user' => $user, 'patient' => $patient, 'case' => $case] = closedCaseFixture();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams([
+            'patient_id' => EncryptedId::encode((int) $patient->id),
+            'case_id' => EncryptedId::encode((int) $case->id),
+        ])
+            ->test(PatientCaseTemplates::class)
+            ->assertSuccessful()
+            ->call('openAssignTemplateModal')
+            ->set('assignPickerTemplateId', 1)
+            ->call('assignSelectedTemplate')
+            ->assertNotified();
+    });
+});
+
+describe('Closed case read-only — session panel', function (): void {
+    it('blocks session and exercise mutations while loading read-only', function (): void {
+        ['user' => $user, 'patient' => $patient, 'case' => $case, 'session' => $session] = closedCaseFixture();
+
+        $this->actingAs($user);
+
+        Livewire::test(CaseSessionPanel::class, [
+            'patientId' => (int) $patient->id,
+            'caseId' => (int) $case->id,
+            'sessionId' => (int) $session->id,
+        ])
+            ->assertSuccessful()
+            ->assertDontSee('Add Payment')
             ->call('editSession')
-            ->assertSet('editingSession', false)
             ->assertNotified()
             ->call('saveSession')
             ->assertNotified()

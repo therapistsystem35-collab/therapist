@@ -138,10 +138,11 @@ describe('Discharge summary — edited like Notes on the case detail page', func
         ])
             ->test(PatientCaseDetail::class)
             ->call('editCaseInfo')
-            ->assertSet('editingCaseInfo', false)
+            ->assertDispatched('close-edit-case-modal')
             ->assertNotified()
             ->set('caseEdit_discharge_summary', 'Attempted edit on a closed case.')
             ->call('saveCaseInfo')
+            ->assertDispatched('close-edit-case-modal')
             ->assertNotified();
 
         expect($case->fresh()->discharge_summary)->toBe('Original discharge note.');

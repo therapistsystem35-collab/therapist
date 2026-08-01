@@ -12,7 +12,6 @@ use App\Filament\Physio\Patients\Pages\PatientCases;
 use App\Filament\Physio\Patients\Pages\PatientFolder;
 use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
-use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\On;
@@ -29,7 +28,6 @@ class AiAssistantWidget extends Component
         PatientProfile::class,
         PatientCases::class,
         PatientCaseDetail::class,
-        PatientSessionDetail::class,
         PatientFolder::class,
         PatientMedicalHistory::class,
         PatientSubjectiveInfo::class,
