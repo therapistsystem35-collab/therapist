@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Export;
+
+use ArPHP\I18N\Arabic;
+
+/**
+ * dompdf draws glyphs in raw string order and has no bidi/shaping engine —
+ * it does not join Arabic letters into their contextual forms and does not
+ * reorder right-to-left runs. This mirrors the classic arabic_reshaper +
+ * python-bidi combo for renderers without a real text-shaping engine: shape
+ * each Arabic letter into its correct presentation form and reorder RTL runs
+ * into the visual order dompdf needs, using ar-php's glyph-joining routine
+ * (the standard PHP equivalent, historically used the same way for TCPDF).
+ */
+final class ArabicTextShaper
+{
+    private const ARABIC_PATTERN = '/\p{Arabic}/u';
+
+    /** Reused across calls — construction just loads static character tables. */
+    private static ?Arabic $shaper = null;
+
+    public static function containsArabic(?string $text): bool
+    {
+        return $text !== null && $text !== '' && preg_match(self::ARABIC_PATTERN, $text) === 1;
+    }
+
+    /**
+     * Shape + visually reorder Arabic text for dompdf. Returns plain UTF-8
+     * (HTML entities decoded), safe to pass through Blade's normal `{{ }}`
+     * escaping — any literal `< > & "` the user typed survives untouched
+     * and gets escaped normally by the caller.
+     *
+     * Non-Arabic text is returned unchanged.
+     */
+    public static function shape(?string $text): string
+    {
+        if (! self::containsArabic($text)) {
+            return (string) $text;
+        }
+
+        $shaped = self::instance()->utf8Glyphs($text, 200, false, true);
+
+        return html_entity_decode($shaped, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    /**
+     * Renders a safe, self-contained `<span>` for direct Blade output: shapes
+     * the text, escapes it, and applies the `.arabic-text` class only when
+     * Arabic was actually detected — so mixed-content fields don't get
+     * right-aligned/RTL'd when they happen to be plain English.
+     */
+    public static function render(?string $text): string
+    {
+        $shaped = self::shape($text);
+        $class = self::containsArabic($text) ? ' class="arabic-text"' : '';
+
+        return '<span'.$class.'>'.e($shaped).'</span>';
+    }
+
+    private static function instance(): Arabic
+    {
+        return self::$shaper ??= new Arabic;
+    }
+
+    /**
+     * `@font-face` rules for the bundled Amiri typeface — dompdf's built-in
+     * fonts (DejaVu Sans included) have no Arabic glyph coverage at all.
+     * Static, non-user-controlled markup — safe to echo raw via `{!! !!}`.
+     */
+    public static function fontFaceCss(): string
+    {
+        $regular = public_path('fonts/amiri/Amiri-Regular.ttf');
+        $bold = public_path('fonts/amiri/Amiri-Bold.ttf');
+
+        return <<<CSS
+            @font-face {
+                font-family: 'Amiri';
+                font-style: normal;
+                font-weight: normal;
+                src: url('file://{$regular}') format('truetype');
+            }
+            @font-face {
+                font-family: 'Amiri';
+                font-style: normal;
+                font-weight: bold;
+                src: url('file://{$bold}') format('truetype');
+            }
+            CSS;
+    }
+}

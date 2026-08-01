@@ -5,6 +5,8 @@
     wire-reset-method="resetCreateForm"
     lock-when="createSubmitting"
     dialog-id="create-physio-exercise"
+    overlay-class="exercise-create-overlay"
+    modal-class="exercise-create-modal"
 >
     <form
         x-on:submit.prevent="

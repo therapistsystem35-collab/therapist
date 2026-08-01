@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Auth\Models\DeviceFingerprint;
 use App\Core\Auth\Services\DeviceDetectionService;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -169,7 +170,12 @@ it('allows a brand-new device when live fingerprint slots are under the limit de
                 ->where('user_id', $user->id)
                 ->whereNotNull('session_id')
                 ->count()
-        )->toBe(2);
+        )->toBe(2)
+        ->and(
+            Notification::query()
+                ->where('title', 'New Device Login Detected')
+                ->count()
+        )->toBe(0);
 });
 
 it('frees a max-device slot when a fingerprint session_id is dead in the session store', function (): void {

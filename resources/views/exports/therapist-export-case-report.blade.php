@@ -31,6 +31,8 @@
     $lifestyle = $case->lifestyles;
     $psychological = $case->psychologicalRecords;
     $sessions = $case->workoutSessions;
+    $painPoints = $case->painPoints;
+    $showDischargeSummary = $case->status === 'closed' && filled($case->discharge_summary);
 @endphp
 <!DOCTYPE html>
 <html>
@@ -38,8 +40,27 @@
 <meta charset="utf-8">
 <title>Case report · {{ $case->title }}</title>
 <style>
+    {!! \App\Core\Export\ArabicTextShaper::fontFaceCss() !!}
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: DejaVu Sans, sans-serif; font-size: 13px; color: #111; }
+
+    /* Applied only to fields where Arabic text was actually detected — see
+       the arabicText Blade directive — so English/mixed content elsewhere
+       is unaffected. */
+    .arabic-text {
+        font-family: 'Amiri', 'DejaVu Sans', sans-serif;
+        /* Pinned regardless of the surrounding element's weight (e.g. the
+           500/600 used by field/table styles below) — only "normal" and
+           "bold" Amiri faces are registered, and dompdf silently falls back
+           to a font with no Arabic glyphs for any other computed weight. */
+        font-weight: normal;
+        direction: rtl;
+        unicode-bidi: embed;
+        text-align: right;
+        white-space: pre-line;
+        word-break: break-word;
+    }
 
     .page { padding: 32px 36px; }
 
@@ -114,14 +135,14 @@
                     <div>Physiotherapy Department</div>
                     <div>Case Report — Confidential</div>
                     <div>Generated: {{ now()->format('M d, Y') }}</div>
-                    <div>By: {{ $generatedBy }}</div>
+                    <div>By: @arabicText($generatedBy)</div>
                 </td>
             </tr>
         </table>
     </div>
 
     {{-- Patient identity --}}
-    <div class="patient-name">{{ $fullName !== '' ? $fullName : '—' }}</div>
+    <div class="patient-name">{{ $fullName !== '' ? '' : '—' }}@arabicText($fullName)</div>
     <div class="patient-meta">
         File No: {{ $patient->file_no ?? '—' }}
         @if ($age !== null) &middot; Age {{ $age }} @endif
@@ -134,14 +155,14 @@
         <div class="case-head">
             <table class="case-head__row">
                 <tr>
-                    <td><span class="case-head__title">{{ $case->title ?: 'Case' }}</span></td>
+                    <td><span class="case-head__title">@if ($case->title)@arabicText($case->title)@else Case @endif</span></td>
                     <td style="text-align: right">
                         <span class="badge {{ $badgeClass }}">{{ $statusLabel }}</span>
                     </td>
                 </tr>
             </table>
             <div class="case-head__meta">
-                @if ($case->body_area){{ $case->body_area }} @endif
+                @if ($case->body_area)@arabicText($case->body_area) @endif
                 @if ($case->severity)&middot; {{ ucfirst((string) $case->severity) }} @endif
                 &middot; Started:
                 {{ $case->injury_date ? Carbon::parse($case->injury_date)->format('M d, Y') : '—' }}
@@ -152,23 +173,29 @@
             <div class="grid-2" style="margin-top: 8px">
                 <div class="cell">
                     <div class="field-label">Injury type</div>
-                    <div class="field-value">{{ $case->injury_type ?: '—' }}</div>
+                    <div class="field-value">@if ($case->injury_type)@arabicText($case->injury_type)@else — @endif</div>
                 </div>
                 <div class="cell">
                     <div class="field-label">Cause</div>
-                    <div class="field-value">{{ $case->cause ?: '—' }}</div>
+                    <div class="field-value">@if ($case->cause)@arabicText($case->cause)@else — @endif</div>
                 </div>
             </div>
             @if ($case->diagnose)
                 <div class="field-block">
                     <div class="field-label">Diagnosis</div>
-                    <div class="field-value">{{ $case->diagnose }}</div>
+                    <div class="field-value">@arabicText($case->diagnose)</div>
                 </div>
             @endif
             @if ($case->notes)
                 <div class="field-block">
                     <div class="field-label">Case notes</div>
-                    <div class="field-value">{{ $case->notes }}</div>
+                    <div class="field-value">@arabicText($case->notes)</div>
+                </div>
+            @endif
+            @if ($showDischargeSummary)
+                <div class="field-block">
+                    <div class="field-label">Discharge summary</div>
+                    <div class="field-value">@arabicText($case->discharge_summary)</div>
                 </div>
             @endif
         </div>
@@ -196,8 +223,8 @@
                             <td>{{ $session->duration_minutes ? $session->duration_minutes.' min' : '—' }}</td>
                             <td>{{ $session->pain_level_before !== null ? $session->pain_level_before : '—' }}</td>
                             <td>{{ $session->pain_level_after !== null ? $session->pain_level_after : '—' }}</td>
-                            <td>{{ $session->progression_evaluation ?: '—' }}</td>
-                            <td>{{ $session->notes ? \Illuminate\Support\Str::limit($session->notes, 120) : '—' }}</td>
+                            <td>@if ($session->progression_evaluation)@arabicText($session->progression_evaluation)@else — @endif</td>
+                            <td>@if ($session->notes)@arabicText(\Illuminate\Support\Str::limit($session->notes, 120))@else — @endif</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -219,10 +246,10 @@
                         <tbody>
                             @foreach ($session->sessionExercises as $se)
                                 <tr>
-                                    <td>{{ $se->exercise?->name ?? '—' }}</td>
+                                    <td>@if ($se->exercise?->name)@arabicText($se->exercise->name)@else — @endif</td>
                                     <td>{{ $se->sets ?? '—' }}</td>
                                     <td>{{ $se->reps ?? '—' }}</td>
-                                    <td>{{ $se->notes ?: '—' }}</td>
+                                    <td>@if ($se->notes)@arabicText($se->notes)@else — @endif</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -231,6 +258,37 @@
             @endforeach
         @else
             <div class="empty">No sessions recorded for this case.</div>
+        @endif
+
+        {{-- Pain map --}}
+        <div class="sub-title">Pain map</div>
+        @if ($painPoints->count() > 0)
+            {{-- The visual body-map marker overlay isn't reproduced in the PDF —
+                 dompdf export has no image-compositing step for the markers, so
+                 this lists the underlying point data instead of guessing at a
+                 rendered graphic. --}}
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Position (from left)</th>
+                        <th>Position (from top)</th>
+                        <th>Severity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($painPoints as $i => $point)
+                        <tr>
+                            <td>{{ $i + 1 }}</td>
+                            <td>{{ number_format((float) $point->x * 100, 1) }}%</td>
+                            <td>{{ number_format((float) $point->y * 100, 1) }}%</td>
+                            <td>{{ ucfirst((string) $point->severity) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @else
+            <div class="empty">No pain map recorded for this case.</div>
         @endif
     </div>
 
@@ -251,10 +309,10 @@
                 <tbody>
                     <tr>
                         <td>{{ $physical['pain_level'] ?? '—' }}</td>
-                        <td>{{ $physical['inspection'] ?? '—' }}</td>
-                        <td>{{ $physical['palpation'] ?? '—' }}</td>
-                        <td>{{ $physical['medications_for_problem'] ?? '—' }}</td>
-                        <td>{{ $physical['functional_limitations'] ?? '—' }}</td>
+                        <td>@if ($physical['inspection'] ?? null)@arabicText($physical['inspection'])@else — @endif</td>
+                        <td>@if ($physical['palpation'] ?? null)@arabicText($physical['palpation'])@else — @endif</td>
+                        <td>@if ($physical['medications_for_problem'] ?? null)@arabicText($physical['medications_for_problem'])@else — @endif</td>
+                        <td>@if ($physical['functional_limitations'] ?? null)@arabicText($physical['functional_limitations'])@else — @endif</td>
                     </tr>
                 </tbody>
             </table>
@@ -281,12 +339,12 @@
                     @foreach ($lifestyle as $row)
                         <tr>
                             <td>{{ $row->physical_activities_level ?: '—' }}</td>
-                            <td>{{ $row->work_type ?: '—' }}</td>
+                            <td>@if ($row->work_type)@arabicText($row->work_type)@else — @endif</td>
                             <td>{{ $row->sleep_quality ?: '—' }}</td>
                             <td>{{ $row->diet_quality ?: '—' }}</td>
                             <td>{{ $row->smoking ?: '—' }}</td>
                             <td>{{ $row->alcohol ?: '—' }}</td>
-                            <td>{{ $row->notes ?: '—' }}</td>
+                            <td>@if ($row->notes)@arabicText($row->notes)@else — @endif</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -313,9 +371,9 @@
                         <tr>
                             <td>{{ $row->stress_level !== null ? $row->stress_level : '—' }}</td>
                             <td>{{ $row->motivation_level !== null ? $row->motivation_level : '—' }}</td>
-                            <td>{{ $row->mental_barriers ?: '—' }}</td>
+                            <td>@if ($row->mental_barriers)@arabicText($row->mental_barriers)@else — @endif</td>
                             <td>{{ $row->compliance_level ?: '—' }}</td>
-                            <td>{{ $row->notes ?: '—' }}</td>
+                            <td>@if ($row->notes)@arabicText($row->notes)@else — @endif</td>
                         </tr>
                     @endforeach
                 </tbody>

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use App\Core\Logging\LogRedactor;
 use App\Core\Auth\Services\LoginAttemptService;
+use App\Core\Auth\Models\DeviceFingerprint;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
@@ -43,7 +46,7 @@ it('updates last_login_at on successful login without writing an audit row', fun
         'last_login_at' => null,
     ]);
 
-    \App\Domains\Therapists\Models\TherapistProfile::factory()
+    TherapistProfile::factory()
         ->physicalTherapist()
         ->create(['user_id' => $user->id]);
 
@@ -60,6 +63,27 @@ it('updates last_login_at on successful login without writing an audit row', fun
 
     expect($user->fresh()->last_login_at)->not->toBeNull()
         ->and(AuditLog::query()->where('action', 'auth.login.success')->where('entity_id', $user->id)->exists())->toBeFalse();
+});
+
+it('tracks a new therapist device login without creating the removed security alert notification', function (): void {
+    $user = User::factory()->therapist()->create([
+        'last_login_at' => null,
+    ]);
+
+    TherapistProfile::factory()
+        ->physicalTherapist()
+        ->create(['user_id' => $user->id]);
+
+    postLoginAttempt([
+        'email' => $user->email,
+        'password' => 'password',
+        'timezone' => 'Asia/Beirut',
+        'screen_resolution' => '1440x900',
+    ])->assertRedirect('/physio-dashboard');
+
+    expect(DeviceFingerprint::query()->where('user_id', $user->id)->count())->toBe(1)
+        ->and(AuditLog::query()->where('action', 'device.new_login')->where('entity_id', $user->id)->exists())->toBeTrue()
+        ->and(Notification::query()->where('to_user_id', $user->id)->where('title', 'New Device Login Detected')->exists())->toBeFalse();
 });
 
 it('writes an auth.login.failed audit row for a known account', function (): void {

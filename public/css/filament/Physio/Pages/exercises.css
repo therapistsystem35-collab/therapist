@@ -818,6 +818,28 @@ a.exercise-card-btn {
     box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.28);
 }
 
+.tm-overlay.exercise-create-overlay {
+    align-items: center;
+    overflow: hidden;
+}
+
+.exercise-create-modal {
+    height: min(52rem, calc(100dvh - 4rem));
+    margin: 0;
+}
+
+.exercise-create-modal .tm-section {
+    padding-bottom: 6.5rem;
+}
+
+.exercise-create-modal .tm-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    flex-shrink: 0;
+    box-shadow: 0 -10px 24px rgba(15, 23, 42, 0.06);
+}
+
 .form-grid {
     display: grid;
     gap: 16px;

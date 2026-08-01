@@ -14,7 +14,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -64,6 +63,7 @@ final class GenerateTherapistExportAction
         ]);
         $zip->ensureCsvHeader('cases', [
             'case_id', 'patient_id', 'title', 'status', 'body_area', 'severity', 'injury_date', 'end_date',
+            'discharge_summary', 'pain_points',
         ]);
         $zip->ensureCsvHeader('sessions', [
             'session_id', 'case_id', 'patient_id', 'session_date',
@@ -92,6 +92,7 @@ final class GenerateTherapistExportAction
                         'injuries.formEntries.answers.templateField',
                         'injuries.lifestyles',
                         'injuries.psychologicalRecords',
+                        'injuries.painPoints',
                     ]);
 
                     foreach ($patients as $patient) {
@@ -178,12 +179,12 @@ final class GenerateTherapistExportAction
             $patient->file_no,
             $user?->first_name,
             $user?->last_name,
-            $user?->date_of_birth,
+            self::formatCsvDate($user?->date_of_birth),
             $user?->gender,
             $user?->phone,
             $user?->email,
             $isActive ? '1' : '0',
-            $patient->first_visit_date,
+            self::formatCsvDate($patient->first_visit_date),
         ]);
 
         $intakePdf = $this->exportPatientRecordAction->execute($patient, [
@@ -203,8 +204,10 @@ final class GenerateTherapistExportAction
                 $case->status,
                 $case->body_area,
                 $case->severity,
-                $case->injury_date,
-                $case->end_date,
+                self::formatCsvDate($case->injury_date),
+                self::formatCsvDate($case->end_date),
+                $case->discharge_summary,
+                self::formatCsvPainPoints($case->painPoints),
             ]);
 
             $casePdf = $this->renderCaseReportAction->execute($case, $generatedBy)->output();
@@ -220,7 +223,7 @@ final class GenerateTherapistExportAction
                     $session->id,
                     $case->id,
                     $patient->id,
-                    $session->session_date,
+                    self::formatCsvDate($session->session_date),
                     $session->duration_minutes,
                     $session->pain_level_before,
                     $session->pain_level_after,
@@ -244,16 +247,16 @@ final class GenerateTherapistExportAction
                 'file_no' => $patient->file_no,
                 'first_name' => $user?->first_name,
                 'last_name' => $user?->last_name,
-                'date_of_birth' => $user?->date_of_birth !== null ? (string) $user->date_of_birth : null,
+                'date_of_birth' => self::formatCsvDate($user?->date_of_birth),
                 'gender' => $user?->gender,
                 'phone' => $user?->phone,
                 'email' => $user?->email,
                 'is_active' => $isActive,
-                'first_visit_date' => $patient->first_visit_date !== null ? (string) $patient->first_visit_date : null,
+                'first_visit_date' => self::formatCsvDate($patient->first_visit_date),
             ],
             'referral' => [
                 'referred_by' => $patient->reffered_by,
-                'referred_date' => $patient->referred_date !== null ? (string) $patient->referred_date : null,
+                'referred_date' => self::formatCsvDate($patient->referred_date),
                 'diagnosis' => $patient->diagnosis,
                 'pmh' => $patient->pmh,
                 'family_history' => $patient->family_history,
@@ -266,18 +269,18 @@ final class GenerateTherapistExportAction
                 'name' => $medication->medicationm_name,
                 'dosage' => $medication->dosage,
                 'frequency' => $medication->frequency,
-                'start_date' => $medication->start_date !== null ? (string) $medication->start_date : null,
-                'end_date' => $medication->end_date !== null ? (string) $medication->end_date : null,
+                'start_date' => self::formatCsvDate($medication->start_date),
+                'end_date' => self::formatCsvDate($medication->end_date),
             ])->all(),
             'medical_history' => $patient->medicalHistory->map(static fn ($history): array => [
                 'chronic_disease' => $history->chronic_disease,
                 'allergies' => $history->allergies,
-                'since' => $history->since !== null ? (string) $history->since : null,
+                'since' => self::formatCsvDate($history->since),
                 'notes' => $history->notes,
             ])->all(),
             'surgical_history' => $patient->surgicalHistory->map(static fn ($surgery): array => [
                 'surgery_name' => $surgery->surgery_name,
-                'surgery_date' => $surgery->surgery_date !== null ? (string) $surgery->surgery_date : null,
+                'surgery_date' => self::formatCsvDate($surgery->surgery_date),
                 'hospital' => $surgery->hospital,
                 'surgeon' => $surgery->surgeon,
                 'notes' => $surgery->notes,
@@ -298,11 +301,17 @@ final class GenerateTherapistExportAction
                 'diagnosis' => $case->diagnose,
                 'cause' => $case->cause,
                 'notes' => $case->notes,
-                'injury_date' => $case->injury_date !== null ? (string) $case->injury_date : null,
-                'end_date' => $case->end_date !== null ? (string) $case->end_date : null,
+                'discharge_summary' => $case->discharge_summary,
+                'injury_date' => self::formatCsvDate($case->injury_date),
+                'end_date' => self::formatCsvDate($case->end_date),
+                'pain_points' => $case->painPoints->map(static fn ($point): array => [
+                    'x' => (float) $point->x,
+                    'y' => (float) $point->y,
+                    'severity' => $point->severity,
+                ])->all(),
                 'sessions' => $case->workoutSessions->map(static fn ($session): array => [
                     'id' => $session->id,
-                    'session_date' => $session->session_date !== null ? (string) $session->session_date : null,
+                    'session_date' => self::formatCsvDate($session->session_date),
                     'duration_minutes' => $session->duration_minutes,
                     'pain_level_before' => $session->pain_level_before,
                     'pain_level_after' => $session->pain_level_after,
@@ -343,5 +352,47 @@ final class GenerateTherapistExportAction
                 ]);
             }
         }
+    }
+
+    /**
+     * Eloquent `date` casts are Carbon instances — interpolating them
+     * directly into a CSV/JSON value falls back to Carbon's __toString(),
+     * which renders "Y-m-d H:i:s" (a spurious midnight timestamp) instead
+     * of a clean date.
+     */
+    private static function formatCsvDate(mixed $date): ?string
+    {
+        if ($date === null || $date === '') {
+            return null;
+        }
+
+        return $date instanceof \DateTimeInterface
+            ? $date->format('Y-m-d')
+            : (string) $date;
+    }
+
+    /**
+     * Flattens a case's pain-map points into one CSV/JSON-friendly cell.
+     * The visual body map itself isn't reproduced here — dompdf export has
+     * no compositing step for the marker image, so this favors keeping the
+     * underlying coordinate/severity data present over guessing at a body
+     * region label.
+     *
+     * @param  iterable<int, \App\Domains\Injuries\Models\PainPoint>  $painPoints
+     */
+    private static function formatCsvPainPoints(iterable $painPoints): string
+    {
+        $formatted = [];
+
+        foreach ($painPoints as $point) {
+            $formatted[] = sprintf(
+                'x=%.4f,y=%.4f,severity=%s',
+                (float) $point->x,
+                (float) $point->y,
+                (string) $point->severity,
+            );
+        }
+
+        return implode('; ', $formatted);
     }
 }

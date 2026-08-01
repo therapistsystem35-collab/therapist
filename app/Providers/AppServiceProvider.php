@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Core\Auth\Listeners\IndexAuthenticatedSessionForRevocationListener;
+use App\Core\Health\Listeners\CheckDependencyHealth;
+use App\Core\Logging\LogRedactor;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Listeners\SendActivationMessageListener;
-use App\Domains\Therapists\Events\TherapistAccountCreated;
-use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
 use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
@@ -18,12 +18,12 @@ use App\Domains\System_Loggings\Events\LoginAccountLocked;
 use App\Domains\System_Loggings\Listeners\RecordLoginAuditLogs;
 use App\Domains\System_Loggings\Listeners\RecordSubscriptionPlanAuditLogs;
 use App\Domains\System_Loggings\Listeners\UpdateLastLoginAt;
+use App\Domains\Therapists\Events\TherapistAccountCreated;
+use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
-use Illuminate\Queue\Events\JobFailed;
-use App\Core\Health\Listeners\CheckDependencyHealth;
-use App\Core\Logging\LogRedactor;
 use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
@@ -274,6 +274,10 @@ class AppServiceProvider extends ServiceProvider
 
         \Illuminate\Support\Facades\Blade::directive('phoneDisplay', function (string $expression) {
             return "<?php echo e(app(\\App\\Domains\\Patients\\Support\\PhoneDisplayFormatter::class)->format($expression)); ?>";
+        });
+
+        \Illuminate\Support\Facades\Blade::directive('arabicText', function (string $expression) {
+            return "<?php echo \\App\\Core\\Export\\ArabicTextShaper::render($expression); ?>";
         });
 
         \Illuminate\Support\Facades\Gate::policy(

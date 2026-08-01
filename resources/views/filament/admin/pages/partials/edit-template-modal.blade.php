@@ -144,14 +144,22 @@
                         <span class="tm-label">
                             Applies to <span class="tm-required">*</span>
                         </span>
-                        <label class="tm-checkbox-row">
-                            <input type="checkbox" x-model="editTemplateDraft.applies_to_case">
-                            <span>Case</span>
-                        </label>
-                        <label class="tm-checkbox-row">
-                            <input type="checkbox" x-model="editTemplateDraft.applies_to_session">
-                            <span>Session</span>
-                        </label>
+                        <div class="tm-applies-toggle-group" aria-label="Applies to">
+                            <label class="tm-applies-toggle">
+                                <input type="checkbox" x-model="editTemplateDraft.applies_to_case">
+                                <svg class="tm-applies-toggle__icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.312a1 1 0 0 1-1.42 0L3.29 9.224a1 1 0 1 1 1.42-1.408l4.04 4.073 6.54-6.593a1 1 0 0 1 1.414-.006Z" clip-rule="evenodd" />
+                                </svg>
+                                <span>Case</span>
+                            </label>
+                            <label class="tm-applies-toggle">
+                                <input type="checkbox" x-model="editTemplateDraft.applies_to_session">
+                                <svg class="tm-applies-toggle__icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.312a1 1 0 0 1-1.42 0L3.29 9.224a1 1 0 1 1 1.42-1.408l4.04 4.073 6.54-6.593a1 1 0 0 1 1.414-.006Z" clip-rule="evenodd" />
+                                </svg>
+                                <span>Session</span>
+                            </label>
+                        </div>
                         @error('editData.applies_to_case')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror

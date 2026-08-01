@@ -35,14 +35,20 @@
                                 <p class="template-preview-note" style="color: #b91c1c;">{{ $message }}</p>
                             @enderror
                         </div>
-                        <div class="builder-field">
+                        <div class="builder-field builder-field--inline">
                             <span>Applies to</span>
-                            <label class="template-checkbox-row">
+                            <label class="template-applies-toggle">
                                 <input type="checkbox" wire:model.live="newTemplate_appliesToCase">
+                                <svg class="template-applies-toggle__icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.312a1 1 0 0 1-1.42 0L3.29 9.224a1 1 0 1 1 1.42-1.408l4.04 4.073 6.54-6.593a1 1 0 0 1 1.414-.006Z" clip-rule="evenodd" />
+                                </svg>
                                 <span>Case</span>
                             </label>
-                            <label class="template-checkbox-row">
+                            <label class="template-applies-toggle">
                                 <input type="checkbox" wire:model.live="newTemplate_appliesToSession">
+                                <svg class="template-applies-toggle__icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.312a1 1 0 0 1-1.42 0L3.29 9.224a1 1 0 1 1 1.42-1.408l4.04 4.073 6.54-6.593a1 1 0 0 1 1.414-.006Z" clip-rule="evenodd" />
+                                </svg>
                                 <span>Session</span>
                             </label>
                             @error('newTemplate_appliesToCase')

@@ -14,9 +14,9 @@ use App\Filament\Patient\Pages\Reports;
 use App\Filament\Patient\Pages\TherapistDetail;
 use Livewire\Livewire;
 
-function dashboardTherapist(): array
+function dashboardTherapist(array $userOverrides = []): array
 {
-    $user    = User::factory()->therapist()->create();
+    $user    = User::factory()->therapist()->create($userOverrides);
     $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
     return ['user' => $user, 'profile' => $profile];
@@ -424,7 +424,7 @@ describe('My Files page — approved relationship', function (): void {
         Livewire::test(TherapistDetail::class, ['encryptedPatientId' => EncryptedId::encode($patient->id)])
             ->assertSee('Cases')
             ->assertSee('Knee rehab')
-            ->assertSee('View case')
+            ->assertSee('View')
             ->assertSee('Home')
             ->assertSee($therapistUser->first_name)
             ->assertDontSee('Waiting for therapist');
@@ -482,8 +482,8 @@ describe('My Files page — declined relationship', function (): void {
     it('still shows approved therapists when another relationship is declined', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true]);
 
-        ['user' => $approvedUser, 'profile' => $p1] = dashboardTherapist();
-        ['user' => $declinedUser, 'profile' => $p2] = dashboardTherapist();
+        ['user' => $approvedUser, 'profile' => $p1] = dashboardTherapist(['first_name' => 'Visibletherapist']);
+        ['user' => $declinedUser, 'profile' => $p2] = dashboardTherapist(['first_name' => 'Hiddentherapist']);
 
         Patient::factory()->create([
             'user_id'               => $patientUser->id,
