@@ -48,9 +48,11 @@
             </button>
         </div>
 
-        <div class="tm-confirm-body">
-            {{ $slot }}
-        </div>
+        @if (trim((string) $slot) !== '')
+            <div class="tm-confirm-body">
+                {{ $slot }}
+            </div>
+        @endif
 
         @isset($footer)
             <div class="tm-footer tm-footer--confirm">
