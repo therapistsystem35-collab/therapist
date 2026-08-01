@@ -3,13 +3,12 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Templates\Actions\CreateFormEntryAction;
-use App\Domains\Templates\DTO\CreateFormEntryData;
 use App\Domains\Templates\Exceptions\TemplateCannotBeDeactivatedException;
 use App\Domains\Templates\Exceptions\TemplateHasAnsweredDataException;
 use App\Domains\Templates\Interface\Repositories\ITemplateRepository;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\FormAnswer;
+use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Users\Models\User;
@@ -23,7 +22,8 @@ function makeAnsweredCustomTemplate(int $therapistUserId, int $patientUserId): T
         'name' => 'Answered template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
@@ -37,14 +37,18 @@ function makeAnsweredCustomTemplate(int $therapistUserId, int $patientUserId): T
         'order_indx' => 1,
     ]);
 
-    app(CreateFormEntryAction::class)->execute(new CreateFormEntryData(
-        templateId: (int) $template->id,
-        therapistId: $therapistUserId,
-        patientUserId: $patientUserId,
-        injuryId: null,
-        sessionId: null,
-        answers: [(int) $field->id => 'Filled value'],
-    ));
+    $entry = FormEntry::query()->create([
+        'template_id' => $template->id,
+        'therapist_id' => $therapistUserId,
+        'patient_user_id' => $patientUserId,
+        'assigned_at' => now(),
+        'filled_at' => now(),
+    ]);
+    FormAnswer::query()->create([
+        'form_entry_id' => $entry->id,
+        'template_field_id' => $field->id,
+        'value' => 'Filled value',
+    ]);
 
     return $template->fresh();
 }
@@ -88,7 +92,8 @@ it('excludes deactivated templates from picker queries but not from direct load'
         'name' => 'Inactive custom',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => false,
     ]);
@@ -98,7 +103,8 @@ it('excludes deactivated templates from picker queries but not from direct load'
         'name' => 'Active custom',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
@@ -123,7 +129,8 @@ it('still lists deactivated templates in the therapist library query', function 
         'name' => 'Inactive library item',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => false,
     ]);
@@ -142,7 +149,8 @@ it('throws when deactivating a template the caller does not own and leaves is_ac
         'name' => 'Owned template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
@@ -163,7 +171,8 @@ it('forbids non-admin users from deactivating system templates', function () {
         'name' => 'System intake',
         'desc' => null,
         'type' => 'system',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => true,
         'is_active' => true,
     ]);
@@ -184,7 +193,8 @@ it('allows an admin user to deactivate system templates', function () {
         'name' => 'System case form',
         'desc' => null,
         'type' => 'system',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => true,
         'is_active' => true,
     ]);
@@ -205,7 +215,8 @@ it('activates a deactivated owned custom template', function () {
         'name' => 'Reactivate me',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => false,
     ]);
@@ -228,7 +239,8 @@ it('throws when activating a template the caller does not own and leaves is_acti
         'name' => 'Owned inactive template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => false,
     ]);
@@ -249,7 +261,8 @@ it('forbids non-admin users from activating system templates', function () {
         'name' => 'System intake (inactive)',
         'desc' => null,
         'type' => 'system',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => true,
         'is_active' => false,
     ]);
@@ -285,7 +298,8 @@ it('hard-deletes an unanswered field via removeFieldFromTemplate', function () {
         'name' => 'Editable',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'session',
+        'applies_to_case' => false,
+        'applies_to_session' => true,
         'is_default' => false,
     ]);
 
@@ -331,7 +345,8 @@ it('detects answered data at repository level for templates and fields', functio
         'name' => 'Bare',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
     ]);
 

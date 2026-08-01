@@ -17,7 +17,7 @@ interface ITemplateService
     /**
      * @return array{system: Collection<int, Template>, custom: Collection<int, Template>}
      */
-    public function getAvailableTemplates(int $therapistId, string $level): array;
+    public function getAvailableTemplates(int $therapistId, string $context): array;
 
     /**
      * @return Collection<int, Template>

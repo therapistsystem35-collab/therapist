@@ -20,7 +20,8 @@ function sessionFillTemplate(int $therapistUserId, string $level = 'session'): T
         'name' => ucfirst($level).' template '.fake()->unique()->word(),
         'desc' => null,
         'type' => 'custom',
-        'level' => $level,
+        'applies_to_case' => $level === 'case',
+        'applies_to_session' => $level === 'session',
         'is_default' => false,
         'is_active' => true,
     ]);

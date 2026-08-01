@@ -12,7 +12,8 @@ readonly class UpdateAdminTemplateData
         public string $name,
         public string $description,
         public string $type,
-        public string $level,
+        public bool $appliesToCase,
+        public bool $appliesToSession,
         public bool $isDefault,
     ) {}
 }

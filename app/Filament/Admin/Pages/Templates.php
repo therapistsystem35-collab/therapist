@@ -9,7 +9,6 @@ use App\Domains\Templates\Actions\UpdateAdminTemplateAction;
 use App\Domains\Templates\DTO\CreateAdminTemplateData;
 use App\Domains\Templates\DTO\UpdateAdminTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
-use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
@@ -40,7 +39,8 @@ class Templates extends Page
      *     name: string,
      *     desc: string,
      *     type: string,
-     *     level: string,
+     *     applies_to_case: bool,
+     *     applies_to_session: bool,
      *     is_default: string,
      *     fields: array<int, array{label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}>,
      * }
@@ -51,7 +51,8 @@ class Templates extends Page
         'name' => '',
         'desc' => '',
         'type' => '',
-        'level' => '',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => '1',
         'fields' => [],
     ];
@@ -66,7 +67,8 @@ class Templates extends Page
      *     name: string,
      *     desc: string,
      *     type: string,
-     *     level: string,
+     *     applies_to_case: bool,
+     *     applies_to_session: bool,
      *     is_default: string,
      * }
      */
@@ -77,7 +79,8 @@ class Templates extends Page
         'name' => '',
         'desc' => '',
         'type' => '',
-        'level' => '',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => '1',
     ];
 
@@ -158,7 +161,8 @@ class Templates extends Page
             'name' => '',
             'desc' => '',
             'type' => '',
-            'level' => '',
+            'applies_to_case' => true,
+            'applies_to_session' => false,
             'is_default' => '1',
             'fields' => [],
         ];
@@ -276,7 +280,8 @@ class Templates extends Page
                 name: trim($this->createData['name']),
                 description: trim($this->createData['desc']),
                 type: $this->createData['type'],
-                level: $this->createData['level'],
+                appliesToCase: (bool) $this->createData['applies_to_case'],
+                appliesToSession: (bool) $this->createData['applies_to_session'],
                 isDefault: $isAdminOwner,
                 fields: $fields,
             ));
@@ -340,7 +345,8 @@ class Templates extends Page
                 name: trim((string) $this->editData['name']),
                 description: trim((string) $this->editData['desc']),
                 type: (string) $this->editData['type'],
-                level: (string) $this->editData['level'],
+                appliesToCase: (bool) $this->editData['applies_to_case'],
+                appliesToSession: (bool) $this->editData['applies_to_session'],
                 isDefault: $isAdminOwner,
             ));
         } catch (Throwable $throwable) {
@@ -468,8 +474,10 @@ class Templates extends Page
             'editData.desc' => ['required', 'string', 'min:'.$c['desc_min'], 'max:'.$c['desc_max']],
             'createData.type' => ['required', 'string', Rule::in(TemplateType::values())],
             'editData.type' => ['required', 'string', Rule::in(TemplateType::values())],
-            'createData.level' => ['required', 'string', Rule::in(TemplateLevel::values())],
-            'editData.level' => ['required', 'string', Rule::in(TemplateLevel::values())],
+            'createData.applies_to_case' => ['boolean', $this->atLeastOneAppliesToRule('createData')],
+            'createData.applies_to_session' => ['boolean'],
+            'editData.applies_to_case' => ['boolean', $this->atLeastOneAppliesToRule('editData')],
+            'editData.applies_to_session' => ['boolean'],
             'createData.is_default' => ['required', 'string', Rule::in(['0', '1'])],
             'editData.is_default' => ['required', 'string', Rule::in(['0', '1'])],
             // Fields are optional on create — an admin may still create a pure
@@ -507,11 +515,20 @@ class Templates extends Page
             'createData.type.in' => 'Invalid template type.',
             'editData.type.required' => 'Please select a template type.',
             'editData.type.in' => 'Invalid template type.',
-            'createData.level.required' => 'Please select a template level.',
-            'createData.level.in' => 'Invalid template level.',
-            'editData.level.required' => 'Please select a template level.',
-            'editData.level.in' => 'Invalid template level.',
         ];
+    }
+
+    private function atLeastOneAppliesToRule(string $dataKey): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($dataKey): void {
+            $data = $this->{$dataKey};
+
+            if ((bool) ($data['applies_to_case'] ?? false) || (bool) ($data['applies_to_session'] ?? false)) {
+                return;
+            }
+
+            $fail('Select at least one template context.');
+        };
     }
 
     /**
@@ -556,7 +573,8 @@ class Templates extends Page
      *     name: string,
      *     desc: string,
      *     type: string,
-     *     level: string,
+     *     applies_to_case: bool,
+     *     applies_to_session: bool,
      *     is_default: string,
      * }
      */
@@ -569,7 +587,8 @@ class Templates extends Page
             'name' => '',
             'desc' => '',
             'type' => '',
-            'level' => '',
+            'applies_to_case' => true,
+            'applies_to_session' => false,
             'is_default' => '1',
         ];
     }

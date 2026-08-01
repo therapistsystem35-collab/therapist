@@ -182,7 +182,8 @@ describe('Closed case domain mutation guard', function (): void {
             'name' => PhysicalExamSystemTemplates::INSPECTION_PALPATION_NAME,
             'desc' => null,
             'type' => 'system',
-            'level' => 'case',
+            'applies_to_case' => true,
+            'applies_to_session' => false,
             'is_default' => true,
             'is_active' => true,
         ]);

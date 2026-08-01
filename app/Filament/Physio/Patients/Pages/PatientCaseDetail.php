@@ -29,7 +29,6 @@ use App\Domains\Sessions\Actions\CreateSessionAction;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Requests\SessionFormRules;
-use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
@@ -187,9 +186,9 @@ class PatientCaseDetail extends Page
         $this->initializeAssignedTemplateSupport();
     }
 
-    protected function templateAssignmentLevel(): TemplateLevel
+    protected function templateAssignmentContext(): string
     {
-        return TemplateLevel::Case;
+        return 'case';
     }
 
     protected function templateAssignmentTargetId(): int

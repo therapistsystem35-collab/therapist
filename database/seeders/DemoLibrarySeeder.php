@@ -8,7 +8,6 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
-use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
@@ -93,22 +92,13 @@ class DemoLibrarySeeder extends Seeder
         ],
     ];
 
-    /** @var list<array{name: string, desc: string, level: string, fields: list<array{label: string, field_key: string, type: string, required: bool, options?: list<string>}>}> */
+    /** @var list<array{name: string, desc: string, applies_to_case: bool, applies_to_session: bool, fields: list<array{label: string, field_key: string, type: string, required: bool, options?: list<string>}>}> */
     private const SYSTEM_TEMPLATES = [
-        [
-            'name' => 'Patient Intake Form',
-            'desc' => 'Initial patient assessment and history capture.',
-            'level' => 'patient',
-            'fields' => [
-                ['label' => 'Chief complaint', 'field_key' => 'chief_complaint', 'type' => 'text', 'required' => true],
-                ['label' => 'Pain onset', 'field_key' => 'pain_onset', 'type' => 'text', 'required' => false],
-                ['label' => 'Previous treatment', 'field_key' => 'previous_treatment', 'type' => 'textarea', 'required' => false],
-            ],
-        ],
         [
             'name' => 'Case Assessment',
             'desc' => 'Structured evaluation at case opening.',
-            'level' => 'case',
+            'applies_to_case' => true,
+            'applies_to_session' => false,
             'fields' => [
                 ['label' => 'Primary diagnosis', 'field_key' => 'diagnosis', 'type' => 'text', 'required' => true],
                 ['label' => 'Pain level (0–10)', 'field_key' => 'pain_level', 'type' => 'number', 'required' => true],
@@ -118,7 +108,8 @@ class DemoLibrarySeeder extends Seeder
         [
             'name' => 'Session Progress Note',
             'desc' => 'Post-session documentation template.',
-            'level' => 'session',
+            'applies_to_case' => false,
+            'applies_to_session' => true,
             'fields' => [
                 ['label' => 'Exercises performed', 'field_key' => 'exercises', 'type' => 'textarea', 'required' => true],
                 ['label' => 'Patient response', 'field_key' => 'response', 'type' => 'select', 'required' => true, 'options' => ['Improved', 'Same', 'Worse']],
@@ -218,7 +209,8 @@ class DemoLibrarySeeder extends Seeder
                 'desc' => $templateData['desc'],
                 'is_default' => true,
                 'type' => TemplateType::System->value,
-                'level' => $templateData['level'],
+                'applies_to_case' => $templateData['applies_to_case'],
+                'applies_to_session' => $templateData['applies_to_session'],
             ]);
 
             foreach ($templateData['fields'] as $index => $field) {
@@ -258,7 +250,8 @@ class DemoLibrarySeeder extends Seeder
             'desc' => 'Custom follow-up checklist for lumbar cases.',
             'is_default' => false,
             'type' => TemplateType::Custom->value,
-            'level' => TemplateLevel::Case->value,
+            'applies_to_case' => true,
+            'applies_to_session' => false,
         ]);
 
         TemplateField::query()->create([

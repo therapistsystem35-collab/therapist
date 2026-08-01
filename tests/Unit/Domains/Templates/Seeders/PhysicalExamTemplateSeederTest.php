@@ -16,7 +16,8 @@ it('seeds the three system physical exam templates with their fields', function 
 
         expect($template->user_id)->toBeNull()
             ->and($template->is_active)->toBeTrue()
-            ->and($template->level->value)->toBe('case');
+            ->and($template->applies_to_case)->toBeTrue()
+            ->and($template->applies_to_session)->toBe($template->name === 'Pain Assessment');
     }
 
     $romTemplate = Template::query()->where('name', PhysicalExamSystemTemplates::ROM_STRENGTH_NAME)->firstOrFail();

@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Templates\Actions\CreateFormEntryAction;
-use App\Domains\Templates\DTO\CreateFormEntryData;
 use App\Domains\Templates\Models\FormAnswer;
+use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -21,7 +20,8 @@ it('renders the physio templates list with real visible templates and no dummy c
         'name' => 'Shared Session Intake',
         'desc' => 'Shared system template',
         'type' => 'system',
-        'level' => 'session',
+        'applies_to_case' => false,
+        'applies_to_session' => true,
         'is_default' => true,
         'is_active' => true,
     ]);
@@ -31,7 +31,8 @@ it('renders the physio templates list with real visible templates and no dummy c
         'name' => 'My Knee Follow-up',
         'desc' => 'Custom therapist template',
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
@@ -69,7 +70,8 @@ it('hard deletes an unused custom template from the consolidated list action', f
         'name' => 'Delete me',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
@@ -92,7 +94,8 @@ it('deactivates a used custom template from the consolidated list action', funct
         'name' => 'Used template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
@@ -106,14 +109,18 @@ it('deactivates a used custom template from the consolidated list action', funct
         'order_indx' => 1,
     ]);
 
-    app(CreateFormEntryAction::class)->execute(new CreateFormEntryData(
-        templateId: (int) $template->id,
-        therapistId: (int) $therapist->user_id,
-        patientUserId: (int) $patient->user_id,
-        injuryId: null,
-        sessionId: null,
-        answers: [(int) $field->id => 'Filled value'],
-    ));
+    $entry = FormEntry::query()->create([
+        'template_id' => $template->id,
+        'therapist_id' => $therapist->user_id,
+        'patient_user_id' => $patient->user_id,
+        'assigned_at' => now(),
+        'filled_at' => now(),
+    ]);
+    FormAnswer::query()->create([
+        'form_entry_id' => $entry->id,
+        'template_field_id' => $field->id,
+        'value' => 'Filled value',
+    ]);
 
     Livewire::actingAs($user)
         ->test(TemplatesList::class)

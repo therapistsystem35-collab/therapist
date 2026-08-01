@@ -17,7 +17,8 @@ it('shows an empty case usage state when the template is not assigned to any cas
         'name' => 'Unused template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
@@ -40,7 +41,8 @@ it('lists a case usage with its own active status and toggles it independently o
         'name' => 'Assigned template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
@@ -74,7 +76,8 @@ it('toggles the template-level active status from the details page for an owned 
         'name' => 'Toggle from details',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
@@ -95,7 +98,8 @@ it('does not allow toggling the active status of a system template it does not o
         'name' => 'System shared template',
         'desc' => null,
         'type' => 'system',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => true,
         'is_active' => true,
     ]);

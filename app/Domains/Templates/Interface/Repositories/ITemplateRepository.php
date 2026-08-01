@@ -13,12 +13,12 @@ interface ITemplateRepository
     /**
      * @return Collection<int, Template>
      */
-    public function getSystemTemplates(string $level): Collection;
+    public function getSystemTemplates(string $context): Collection;
 
     /**
      * @return Collection<int, Template>
      */
-    public function getCustomTemplates(int $therapistId, string $level): Collection;
+    public function getCustomTemplates(int $therapistId, string $context): Collection;
 
     /**
      * @return Collection<int, Template>

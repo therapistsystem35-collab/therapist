@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Domains\Templates\Actions\CreateFormEntryAction;
-use App\Domains\Templates\DTO\CreateFormEntryData;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Models\FormAnswer;
+use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Users\Models\User;
@@ -19,7 +18,8 @@ function makeUsedTemplateForBuilderEdit(int $therapistUserId, int $patientUserId
         'name' => 'Used builder template',
         'desc' => 'Before metadata update',
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
@@ -32,17 +32,31 @@ function makeUsedTemplateForBuilderEdit(int $therapistUserId, int $patientUserId
         'order_indx' => 1,
     ]);
 
-    app(CreateFormEntryAction::class)->execute(new CreateFormEntryData(
-        templateId: (int) $template->id,
-        therapistId: $therapistUserId,
-        patientUserId: $patientUserId,
-        injuryId: null,
-        sessionId: null,
-        answers: [(int) $field->id => 'Saved answer'],
-    ));
+    $entry = FormEntry::query()->create([
+        'template_id' => $template->id,
+        'therapist_id' => $therapistUserId,
+        'patient_user_id' => $patientUserId,
+        'assigned_at' => now(),
+        'filled_at' => now(),
+    ]);
+    FormAnswer::query()->create([
+        'form_entry_id' => $entry->id,
+        'template_field_id' => $field->id,
+        'value' => 'Saved answer',
+    ]);
 
     return $template->fresh(['fields']);
 }
+
+it('does not render the removed patient template level option in the physio builder', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->assertDontSee('Template Level')
+        ->assertDontSeeHtml('value="patient"');
+});
 
 it('creates a custom template with normalized field definitions from the consolidated builder page', function (): void {
     $therapist = makeTherapistProfile();
@@ -51,7 +65,6 @@ it('creates a custom template with normalized field definitions from the consoli
     Livewire::actingAs($user)
         ->test(EditTemplate::class)
         ->set('newTemplate_name', 'Follow-up checklist')
-        ->set('newTemplate_level', 'case')
         ->set('newTemplate_fields', [
             [
                 'id' => null,
@@ -108,7 +121,8 @@ it('updates an unused custom template from the consolidated builder page', funct
         'name' => 'Editable template',
         'desc' => 'Before update',
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);

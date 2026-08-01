@@ -29,6 +29,15 @@ function adminFieldRow(array $overrides = []): array
     ], $overrides);
 }
 
+it('does not render the removed patient template level option in the admin builder', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(Templates::class)
+        ->assertDontSee('Template Level')
+        ->assertDontSeeHtml('value="patient"');
+});
+
 it('creates an admin-owned system template with fields of every supported type', function (): void {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
@@ -38,7 +47,8 @@ it('creates an admin-owned system template with fields of every supported type',
         ->set('createData.name', 'Full field coverage')
         ->set('createData.desc', 'Covers all nine field types.')
         ->set('createData.type', 'system')
-        ->set('createData.level', 'case')
+        ->set('createData.applies_to_case', true)
+        ->set('createData.applies_to_session', false)
         ->set('createData.fields', [
             adminFieldRow(['label' => 'Short text', 'type' => 'text']),
             adminFieldRow(['label' => 'Pain count', 'type' => 'number']),
@@ -83,7 +93,8 @@ it('creates a therapist-owned custom template with fields', function (): void {
         ->set('createData.name', 'Therapist custom with fields')
         ->set('createData.desc', 'Private to therapist, has fields.')
         ->set('createData.type', 'custom')
-        ->set('createData.level', 'session')
+        ->set('createData.applies_to_case', false)
+        ->set('createData.applies_to_session', true)
         ->set('createData.fields', [
             adminFieldRow(['label' => 'Session note', 'type' => 'textarea']),
             adminFieldRow(['label' => 'Difficulty', 'type' => 'select', 'options' => ['Easy', 'Hard']]),
@@ -107,13 +118,31 @@ it('still creates a metadata-only template with zero fields when none are added'
         ->set('createData.name', 'No fields template')
         ->set('createData.desc', 'Metadata only, unchanged behavior.')
         ->set('createData.type', 'system')
-        ->set('createData.level', 'patient')
+        ->set('createData.applies_to_case', true)
+        ->set('createData.applies_to_session', false)
         ->call('createTemplate')
         ->assertNotified();
 
     $template = Template::query()->where('name', 'No fields template')->firstOrFail();
 
     expect(TemplateField::query()->where('template_id', $template->id)->count())->toBe(0);
+});
+
+it('rejects creating a template when neither case nor session is selected', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(Templates::class)
+        ->set('createData.owner_type', 'admin')
+        ->set('createData.name', 'No context template')
+        ->set('createData.desc', 'Should fail context validation.')
+        ->set('createData.type', 'system')
+        ->set('createData.applies_to_case', false)
+        ->set('createData.applies_to_session', false)
+        ->call('createTemplate')
+        ->assertHasErrors(['createData.applies_to_case']);
+
+    expect(Template::query()->where('name', 'No context template')->exists())->toBeFalse();
 });
 
 it('rejects an invalid field type during Admin create validation', function (): void {
@@ -125,7 +154,8 @@ it('rejects an invalid field type during Admin create validation', function (): 
         ->set('createData.name', 'Invalid type template')
         ->set('createData.desc', 'Should fail normalization.')
         ->set('createData.type', 'system')
-        ->set('createData.level', 'case')
+        ->set('createData.applies_to_case', true)
+        ->set('createData.applies_to_session', false)
         ->set('createData.fields', [
             adminFieldRow(['label' => 'Broken', 'type' => 'checkbox']),
         ])
@@ -144,7 +174,8 @@ it('rejects a select field without options through domain normalization', functi
         ->set('createData.name', 'Missing select options')
         ->set('createData.desc', 'Should fail normalization.')
         ->set('createData.type', 'system')
-        ->set('createData.level', 'case')
+        ->set('createData.applies_to_case', true)
+        ->set('createData.applies_to_session', false)
         ->set('createData.fields', [
             adminFieldRow(['label' => 'Response', 'type' => 'select', 'options' => []]),
         ])
@@ -163,7 +194,8 @@ it('rejects a multiselect field without options through domain normalization', f
         ->set('createData.name', 'Missing multiselect options')
         ->set('createData.desc', 'Should fail normalization.')
         ->set('createData.type', 'system')
-        ->set('createData.level', 'case')
+        ->set('createData.applies_to_case', true)
+        ->set('createData.applies_to_session', false)
         ->set('createData.fields', [
             adminFieldRow(['label' => 'Symptoms', 'type' => 'multiselect', 'options' => []]),
         ])
@@ -182,7 +214,8 @@ it('rejects missing field labels through domain normalization', function (): voi
         ->set('createData.name', 'Missing label template')
         ->set('createData.desc', 'Should fail normalization.')
         ->set('createData.type', 'system')
-        ->set('createData.level', 'case')
+        ->set('createData.applies_to_case', true)
+        ->set('createData.applies_to_session', false)
         ->set('createData.fields', [
             adminFieldRow(['label' => '   ', 'type' => 'text']),
         ])
@@ -201,7 +234,8 @@ it('rejects a grid field type through domain normalization since it is seed-defi
         ->set('createData.name', 'Grid rejection template')
         ->set('createData.desc', 'Should fail normalization.')
         ->set('createData.type', 'system')
-        ->set('createData.level', 'case')
+        ->set('createData.applies_to_case', true)
+        ->set('createData.applies_to_session', false)
         ->set('createData.fields', [
             adminFieldRow(['label' => 'Should not be creatable', 'type' => 'grid']),
         ])
@@ -237,7 +271,8 @@ it('round trips fields from an admin-created system template through case assign
         ->set('createData.name', 'Admin case intake')
         ->set('createData.desc', 'Built by admin, assigned by a therapist.')
         ->set('createData.type', 'system')
-        ->set('createData.level', 'case')
+        ->set('createData.applies_to_case', true)
+        ->set('createData.applies_to_session', false)
         ->set('createData.fields', [
             adminFieldRow(['label' => 'Pain level', 'type' => 'number', 'required' => true]),
             adminFieldRow(['label' => 'Symptoms', 'type' => 'multiselect', 'required' => true, 'options' => ['Swelling', 'Stiffness']]),

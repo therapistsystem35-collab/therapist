@@ -18,7 +18,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Domains\Patients\Models\SurgicalHistory;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
@@ -410,42 +409,10 @@ class DemoClinicalSeeder extends Seeder
             return;
         }
 
-        $patientTemplate = Template::query()
-            ->where('type', TemplateType::System->value)
-            ->where('level', TemplateLevel::Patient->value)
-            ->first();
-
-        if ($patientTemplate !== null) {
-            $fields = $patientTemplate->fields()->orderBy('order_indx')->get();
-            $filledAt = Carbon::parse('2026-01-20');
-            $entry = FormEntry::query()->create([
-                'template_id' => $patientTemplate->id,
-                'patient_user_id' => $patientUser->id,
-                'injury_id' => null,
-                'session_id' => null,
-                'therapist_id' => $therapistUser->id,
-                'assigned_at' => $filledAt,
-                'filled_at' => $filledAt,
-            ]);
-
-            foreach ($fields as $field) {
-                FormAnswer::query()->create([
-                    'form_entry_id' => $entry->id,
-                    'template_field_id' => $field->id,
-                    'value' => match ($field->field_key) {
-                        'chief_complaint' => 'Persistent lower back pain when sitting.',
-                        'pain_onset' => '6 weeks ago',
-                        'previous_treatment' => 'Over-the-counter NSAIDs with partial relief.',
-                        default => 'Demo answer',
-                    },
-                ]);
-            }
-        }
-
         if ($injury !== null) {
             $caseTemplate = Template::query()
                 ->where('type', TemplateType::System->value)
-                ->where('level', TemplateLevel::Case->value)
+                ->where('applies_to_case', true)
                 ->first();
 
             if ($caseTemplate !== null) {
@@ -481,7 +448,7 @@ class DemoClinicalSeeder extends Seeder
         if ($sessionId !== null) {
             $sessionTemplate = Template::query()
                 ->where('type', TemplateType::System->value)
-                ->where('level', TemplateLevel::Session->value)
+                ->where('applies_to_session', true)
                 ->first();
 
             if ($sessionTemplate !== null) {

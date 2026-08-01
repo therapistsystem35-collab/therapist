@@ -13,7 +13,8 @@ readonly class CreateCustomTemplateData
         public int $therapistId,
         public string $name,
         public ?string $description,
-        public string $level,
+        public bool $appliesToCase,
+        public bool $appliesToSession,
         public array $fields,
     ) {}
 }

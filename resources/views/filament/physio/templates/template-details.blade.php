@@ -43,8 +43,8 @@
                     <dd>{{ $this->ownerLabel() }}</dd>
                 </div>
                 <div class="template-details-meta-row">
-                    <dt>Level</dt>
-                    <dd>{{ $this->levelLabel() }}</dd>
+                    <dt>Applies to</dt>
+                    <dd>{{ $this->appliesToLabel() }}</dd>
                 </div>
                 <div class="template-details-meta-row">
                     <dt>Status</dt>

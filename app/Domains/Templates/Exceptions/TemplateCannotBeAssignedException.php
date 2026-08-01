@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Exceptions;
 
-use App\Domains\Templates\Enums\TemplateLevel;
 use LogicException;
 
 final class TemplateCannotBeAssignedException extends LogicException
@@ -19,12 +18,11 @@ final class TemplateCannotBeAssignedException extends LogicException
         return new self('Inactive templates cannot be assigned.');
     }
 
-    public static function levelMismatch(TemplateLevel $expected, TemplateLevel $actual): self
+    public static function contextMismatch(string $context): self
     {
         return new self(sprintf(
-            'Template level "%s" cannot be assigned to a %s target.',
-            $actual->value,
-            $expected->value,
+            'Template cannot be assigned to a %s target.',
+            $context,
         ));
     }
 

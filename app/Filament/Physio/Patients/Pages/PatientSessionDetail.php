@@ -24,7 +24,6 @@ use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Requests\SessionFormRules;
-use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Finance\Interface\Services\ITransactionService;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -213,9 +212,9 @@ class PatientSessionDetail extends Page
         $this->initializeAssignedTemplateSupport();
     }
 
-    protected function templateAssignmentLevel(): TemplateLevel
+    protected function templateAssignmentContext(): string
     {
-        return TemplateLevel::Session;
+        return 'session';
     }
 
     protected function templateAssignmentTargetId(): int

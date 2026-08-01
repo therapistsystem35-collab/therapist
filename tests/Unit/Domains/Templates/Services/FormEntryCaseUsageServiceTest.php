@@ -31,7 +31,8 @@ it('activates and deactivates a case usage owned by the acting therapist', funct
         'name' => 'Service toggle template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
@@ -67,7 +68,8 @@ it('throws when toggling a case usage owned by a different therapist and leaves 
         'name' => 'Protected toggle template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
@@ -97,7 +99,8 @@ it('deactivates a session assignment owned by the acting therapist through the g
         'name' => 'Session toggle template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'session',
+        'applies_to_case' => false,
+        'applies_to_session' => true,
         'is_default' => false,
         'is_active' => true,
     ]);

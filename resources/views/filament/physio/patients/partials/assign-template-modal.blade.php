@@ -1,6 +1,6 @@
 <x-form-modal
     title="Assign template"
-    subtitle="Choose an active template for this {{ $this->templateAssignmentLevel()->value }}."
+    subtitle="Choose an active template for this {{ $this->templateAssignmentContext() }}."
     dialog-id="assign-template"
     alpine-show="assignTemplateModalOpen"
     wire-reset-method="resetAssignTemplateModal"
@@ -15,7 +15,7 @@
         <fieldset class="tm-form-body" x-bind:disabled="assignTemplateSubmitting">
             <div class="tm-section">
                 <div class="at-assign-intro">
-                    <p class="at-modal-lead">Assign a reusable template to capture structured answers on this {{ $this->templateAssignmentLevel()->value }}.</p>
+                    <p class="at-modal-lead">Assign a reusable template to capture structured answers on this {{ $this->templateAssignmentContext() }}.</p>
                     <p class="at-modal-copy">Only active templates are shown here. You can fill the template right away or come back to it later from the assigned templates list.</p>
                 </div>
 
@@ -129,7 +129,7 @@
                         </div>
                     </div>
                     <p class="at-modal-hint">
-                        {{ count($this->assignPickerTemplates) }} active {{ count($this->assignPickerTemplates) === 1 ? 'template is' : 'templates are' }} available for this {{ $this->templateAssignmentLevel()->value }}.
+                        {{ count($this->assignPickerTemplates) }} active {{ count($this->assignPickerTemplates) === 1 ? 'template is' : 'templates are' }} available for this {{ $this->templateAssignmentContext() }}.
                     </p>
                 </div>
             </div>

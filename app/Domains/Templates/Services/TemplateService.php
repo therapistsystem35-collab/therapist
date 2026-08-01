@@ -30,11 +30,11 @@ class TemplateService implements ITemplateService
         private readonly IAuditLogService $auditLogService,
     ) {}
 
-    public function getAvailableTemplates(int $therapistId, string $level): array
+    public function getAvailableTemplates(int $therapistId, string $context): array
     {
         return [
-            'system' => $this->templateRepository->getSystemTemplates($level),
-            'custom' => $this->templateRepository->getCustomTemplates($therapistId, $level),
+            'system' => $this->templateRepository->getSystemTemplates($context),
+            'custom' => $this->templateRepository->getCustomTemplates($therapistId, $context),
         ];
     }
 
@@ -65,12 +65,15 @@ class TemplateService implements ITemplateService
 
     public function createAdminTemplate(CreateAdminTemplateData $data): Template
     {
+        $this->assertTemplateAppliesToAtLeastOneContext($data->appliesToCase, $data->appliesToSession);
+
         $template = $this->templateRepository->createTemplate([
             'user_id' => $data->userId,
             'name' => $data->name,
             'desc' => $data->description,
             'type' => $data->type,
-            'level' => $data->level,
+            'applies_to_case' => $data->appliesToCase,
+            'applies_to_session' => $data->appliesToSession,
             'is_default' => $data->isDefault,
         ]);
 
@@ -81,6 +84,8 @@ class TemplateService implements ITemplateService
 
     public function updateAdminTemplate(UpdateAdminTemplateData $data): Template
     {
+        $this->assertTemplateAppliesToAtLeastOneContext($data->appliesToCase, $data->appliesToSession);
+
         $template = Template::query()->findOrFail($data->templateId);
 
         return $this->templateRepository->updateTemplate($template, [
@@ -88,19 +93,23 @@ class TemplateService implements ITemplateService
             'name' => $data->name,
             'desc' => $data->description,
             'type' => $data->type,
-            'level' => $data->level,
+            'applies_to_case' => $data->appliesToCase,
+            'applies_to_session' => $data->appliesToSession,
             'is_default' => $data->isDefault,
         ]);
     }
 
     public function createCustomTemplate(CreateCustomTemplateData $data): Template
     {
+        $this->assertTemplateAppliesToAtLeastOneContext($data->appliesToCase, $data->appliesToSession);
+
         $template = $this->templateRepository->createTemplate([
             'user_id' => $data->therapistId,
             'name' => $data->name,
             'desc' => $data->description,
             'type' => 'custom',
-            'level' => $data->level,
+            'applies_to_case' => $data->appliesToCase,
+            'applies_to_session' => $data->appliesToSession,
             'is_default' => false,
         ]);
 
@@ -111,6 +120,8 @@ class TemplateService implements ITemplateService
 
     public function updateCustomTemplate(UpdateCustomTemplateData $data): Template
     {
+        $this->assertTemplateAppliesToAtLeastOneContext($data->appliesToCase, $data->appliesToSession);
+
         $template = Template::query()
             ->with(['fields' => fn ($query) => $query->active()->orderBy('order_indx')])
             ->findOrFail($data->templateId);
@@ -136,7 +147,8 @@ class TemplateService implements ITemplateService
         $this->templateRepository->updateTemplate($template, [
             'name' => $data->name,
             'desc' => $data->description,
-            'level' => $data->level,
+            'applies_to_case' => $data->appliesToCase,
+            'applies_to_session' => $data->appliesToSession,
         ]);
 
         if ($this->canMutateCustomTemplateFields($template, $data->therapistId)) {
@@ -451,10 +463,22 @@ class TemplateService implements ITemplateService
             'name' => $template->name,
             'desc' => $template->desc,
             'type' => $template->type instanceof TemplateType ? $template->type->value : $template->type,
-            'level' => $template->level?->value ?? $template->level,
+            'applies_to_case' => (bool) $template->applies_to_case,
+            'applies_to_session' => (bool) $template->applies_to_session,
             'is_default' => (bool) $template->is_default,
             'is_active' => (bool) $template->is_active,
         ];
+    }
+
+    private function assertTemplateAppliesToAtLeastOneContext(bool $appliesToCase, bool $appliesToSession): void
+    {
+        if ($appliesToCase || $appliesToSession) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'template_applies_to' => 'Select at least one template context.',
+        ]);
     }
 
     /**

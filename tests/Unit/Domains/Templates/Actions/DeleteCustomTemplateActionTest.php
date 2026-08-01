@@ -16,7 +16,8 @@ it('removes a custom template from the database', function () {
         'name' => 'Delete me',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
     ]);
 
@@ -31,7 +32,8 @@ it('throws when attempting to delete a system template', function () {
         'name' => 'System ROM',
         'desc' => null,
         'type' => 'system',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => true,
     ]);
 
@@ -45,7 +47,8 @@ it('does not delete the template row when deletion is rejected', function () {
         'name' => 'Locked system',
         'desc' => null,
         'type' => 'system',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => true,
     ]);
 
@@ -67,7 +70,8 @@ it('throws when attempting to delete a custom template that has answered data', 
         'name' => 'Answered custom',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
     ]);
 

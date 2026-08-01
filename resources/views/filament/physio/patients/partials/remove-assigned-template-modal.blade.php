@@ -1,6 +1,6 @@
 <x-form-modal
     title="Remove assigned template"
-    subtitle="This removes the template from this {{ $this->templateAssignmentLevel()->value }}."
+    subtitle="This removes the template from this {{ $this->templateAssignmentContext() }}."
     dialog-id="remove-assigned-template"
     alpine-show="removeAssignedTemplateModalOpen"
     wire-reset-method="resetRemoveAssignedTemplateModal"
@@ -11,7 +11,7 @@
             <strong>{{ $removeAssignedTemplateName ?? 'This template' }}</strong> will no longer appear in the assigned templates list.
         </p>
         <p class="at-modal-copy">
-            If answers were already filled, they will no longer be accessible from this {{ $this->templateAssignmentLevel()->value }} after removal.
+            If answers were already filled, they will no longer be accessible from this {{ $this->templateAssignmentContext() }} after removal.
         </p>
     </div>
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Domains\Templates\Enums\TemplateFieldType;
-use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
@@ -32,7 +31,9 @@ class PhysicalExamTemplateSeeder extends Seeder
 
     private function seedRomStrengthTemplate(): void
     {
-        $template = $this->upsertTemplate(PhysicalExamSystemTemplates::ROM_STRENGTH_NAME,
+        $template = $this->upsertTemplate(
+            PhysicalExamSystemTemplates::ROM_STRENGTH_NAME,
+            false,
             'Range of motion and muscle strength, recorded left/right per joint and muscle group.');
 
         $this->upsertField($template, [
@@ -86,7 +87,9 @@ class PhysicalExamTemplateSeeder extends Seeder
 
     private function seedPainAssessmentTemplate(): void
     {
-        $template = $this->upsertTemplate(PhysicalExamSystemTemplates::PAIN_ASSESSMENT_NAME,
+        $template = $this->upsertTemplate(
+            PhysicalExamSystemTemplates::PAIN_ASSESSMENT_NAME,
+            true,
             'Pain level, medications, functional limitations, and neuro/gait observations for this case.');
 
         $this->upsertField($template, [
@@ -133,7 +136,9 @@ class PhysicalExamTemplateSeeder extends Seeder
 
     private function seedInspectionPalpationTemplate(): void
     {
-        $template = $this->upsertTemplate(PhysicalExamSystemTemplates::INSPECTION_PALPATION_NAME,
+        $template = $this->upsertTemplate(
+            PhysicalExamSystemTemplates::INSPECTION_PALPATION_NAME,
+            false,
             'Visual inspection and palpation findings for this case.');
 
         $this->upsertField($template, [
@@ -153,7 +158,7 @@ class PhysicalExamTemplateSeeder extends Seeder
         ]);
     }
 
-    private function upsertTemplate(string $name, string $description): Template
+    private function upsertTemplate(string $name, bool $appliesToSession, string $description): Template
     {
         return Template::query()->updateOrCreate(
             ['name' => $name, 'type' => TemplateType::System->value],
@@ -161,7 +166,8 @@ class PhysicalExamTemplateSeeder extends Seeder
                 'user_id' => null,
                 'desc' => $description,
                 'is_default' => true,
-                'level' => TemplateLevel::Case->value,
+                'applies_to_case' => true,
+                'applies_to_session' => $appliesToSession,
                 'is_active' => true,
             ],
         );

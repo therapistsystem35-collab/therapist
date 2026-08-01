@@ -1,5 +1,4 @@
 @php
-    use App\Domains\Templates\Enums\TemplateLevel;
     use App\Domains\Templates\Enums\TemplateType;
 
     $C = \App\Filament\Admin\Pages\Templates::fieldConstraints();
@@ -7,7 +6,7 @@
 
 <x-form-modal
     title="Edit template"
-    subtitle="Update ownership, type, and level for this form template."
+    subtitle="Update ownership, type, and where this form template applies."
     alpine-show="editModalOpen"
     wire-reset-method="resetEditForm"
     alpine-close-method="closeEditTemplateModal"
@@ -142,22 +141,18 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="et-level" class="tm-label">
-                            Level <span class="tm-required">*</span>
+                        <span class="tm-label">
+                            Applies to <span class="tm-required">*</span>
+                        </span>
+                        <label class="tm-checkbox-row">
+                            <input type="checkbox" x-model="editTemplateDraft.applies_to_case">
+                            <span>Case</span>
                         </label>
-                        <select
-                            id="et-level"
-                            name="edit_level"
-                            class="tm-input @error('editData.level') is-invalid @enderror"
-                            x-model="editTemplateDraft.level"
-                            required
-                        >
-                            <option value="">Select level</option>
-                            @foreach (TemplateLevel::cases() as $level)
-                                <option value="{{ $level->value }}">{{ $level->label() }}</option>
-                            @endforeach
-                        </select>
-                        @error('editData.level')
+                        <label class="tm-checkbox-row">
+                            <input type="checkbox" x-model="editTemplateDraft.applies_to_session">
+                            <span>Session</span>
+                        </label>
+                        @error('editData.applies_to_case')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>

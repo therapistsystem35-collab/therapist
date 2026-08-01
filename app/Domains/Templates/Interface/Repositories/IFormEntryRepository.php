@@ -13,11 +13,6 @@ interface IFormEntryRepository
     /**
      * @return Collection<int, FormEntry>
      */
-    public function listForPatient(int $patientUserId): Collection;
-
-    /**
-     * @return Collection<int, FormEntry>
-     */
     public function listForCase(int $injuryId): Collection;
 
     /**
@@ -28,12 +23,6 @@ interface IFormEntryRepository
     public function findOwnedAssignment(int $entryId, int $therapistId): ?FormEntry;
 
     public function findWithAnswers(int $entryId): ?FormEntry;
-
-    /**
-     * @param  array<string, mixed>  $entryAttributes
-     * @param  array<int, string>  $answers  template_field_id => value
-     */
-    public function createWithAnswers(array $entryAttributes, array $answers): FormEntry;
 
     /**
      * @param  array<string, mixed>  $entryAttributes

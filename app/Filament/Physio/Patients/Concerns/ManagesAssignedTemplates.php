@@ -12,7 +12,6 @@ use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Enums\TemplateFieldType;
-use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Templates\Interface\Services\ITemplateService;
@@ -53,7 +52,7 @@ trait ManagesAssignedTemplates
 
     private ?FormEntryAnswerSaveQueue $fillAnswerSaveQueue = null;
 
-    abstract protected function templateAssignmentLevel(): TemplateLevel;
+    abstract protected function templateAssignmentContext(): string;
 
     abstract protected function templateAssignmentTargetId(): int;
 
@@ -79,7 +78,7 @@ trait ManagesAssignedTemplates
     {
         $available = app(ITemplateService::class)->getAvailableTemplates(
             $this->therapistUserId(),
-            $this->templateAssignmentLevel()->value,
+            $this->templateAssignmentContext(),
         );
 
         return array_merge(
@@ -130,7 +129,7 @@ trait ManagesAssignedTemplates
         $therapistUserId = $this->therapistUserId();
         $templateId = (int) $this->assignPickerTemplateId;
 
-        if ($this->templateAssignmentLevel() === TemplateLevel::Case) {
+        if ($this->templateAssignmentContext() === 'case') {
             app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
                 templateId: $templateId,
                 injuryId: $this->templateAssignmentTargetId(),
@@ -526,7 +525,7 @@ trait ManagesAssignedTemplates
             return null;
         }
 
-        if ($this->templateAssignmentLevel() === TemplateLevel::Case) {
+        if ($this->templateAssignmentContext() === 'case') {
             if ((int) $entry->injury_id !== $this->templateAssignmentTargetId() || $entry->session_id !== null) {
                 return null;
             }

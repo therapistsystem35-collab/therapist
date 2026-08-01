@@ -15,7 +15,8 @@ it('does not return custom templates belonging to another therapist', function (
         'name' => 'Therapist 1 template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
     ]);
 
@@ -25,7 +26,7 @@ it('does not return custom templates belonging to another therapist', function (
     expect($results)->toBeEmpty();
 });
 
-it('returns custom templates for the correct therapist and level', function () {
+it('returns custom templates for the correct therapist and context', function () {
     $therapist = makeTherapistProfile();
 
     $template = Template::query()->create([
@@ -33,32 +34,35 @@ it('returns custom templates for the correct therapist and level', function () {
         'name' => 'Owned template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
     ]);
 
     $results = app(ITemplateRepository::class)
-        ->getCustomTemplates((int) $therapist->user_id, 'patient');
+        ->getCustomTemplates((int) $therapist->user_id, 'case');
 
     expect($results->pluck('id'))->toContain($template->id);
 });
 
-it('returns only system templates for a given level', function () {
+it('returns only system templates for a given context', function () {
     Template::query()->create([
         'user_id' => null,
         'name' => 'System case',
         'desc' => null,
         'type' => 'system',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => true,
     ]);
 
     Template::query()->create([
         'user_id' => null,
-        'name' => 'System patient',
+        'name' => 'System session',
         'desc' => null,
         'type' => 'system',
-        'level' => 'patient',
+        'applies_to_case' => false,
+        'applies_to_session' => true,
         'is_default' => true,
     ]);
 
@@ -74,7 +78,8 @@ it('excludes inactive system templates from picker queries', function () {
         'name' => 'Inactive system',
         'desc' => null,
         'type' => 'system',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => true,
         'is_active' => false,
     ]);
@@ -84,7 +89,8 @@ it('excludes inactive system templates from picker queries', function () {
         'name' => 'Active system',
         'desc' => null,
         'type' => 'system',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => true,
         'is_active' => true,
     ]);
@@ -101,7 +107,8 @@ it('loads template fields ordered by order_indx', function () {
         'name' => 'With fields',
         'desc' => null,
         'type' => 'system',
-        'level' => 'session',
+        'applies_to_case' => false,
+        'applies_to_session' => true,
         'is_default' => true,
     ]);
 

@@ -6,7 +6,6 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Templates\Actions\AssignTemplateToCaseAction;
 use App\Domains\Templates\Actions\SaveFormEntryAnswerAction;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
-use App\Domains\Templates\DTO\CreateFormEntryData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Models\FormAnswer;
@@ -14,7 +13,6 @@ use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Services\FormEntryService;
-use LogicException;
 
 function makeSaveAnswerCaseTemplate(int $therapistUserId): Template
 {
@@ -23,25 +21,12 @@ function makeSaveAnswerCaseTemplate(int $therapistUserId): Template
         'name' => 'Save answer template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
 }
-
-it('rejects createEntry when injury_id or session_id is set', function (): void {
-    $therapist = makeTherapistProfile();
-    $patient = makePatient((int) $therapist->user_id);
-
-    expect(fn () => app(FormEntryService::class)->createEntry(new CreateFormEntryData(
-        templateId: 1,
-        therapistId: (int) $therapist->user_id,
-        patientUserId: (int) $patient->user_id,
-        injuryId: 10,
-        sessionId: null,
-        answers: [],
-    )))->toThrow(LogicException::class);
-});
 
 it('sets filled_at on the first saved answer for an assigned entry', function (): void {
     $therapist = makeTherapistProfile();

@@ -34,7 +34,7 @@ class PreviewTemplate extends Page
     // property collides with the raw int `?template=` value, throwing a TypeError.
     public ?Template $loadedTemplate = null;
 
-    /** @var array{name: string, description: string|null, level: string, fields: array<int, array<string, mixed>>}|null */
+    /** @var array{name: string, description: string|null, applies_to_case: bool, applies_to_session: bool, fields: array<int, array<string, mixed>>}|null */
     public ?array $draftTemplate = null;
 
     protected ITemplateService $templateService;
@@ -59,7 +59,8 @@ class PreviewTemplate extends Page
             $this->draftTemplate = [
                 'name' => (string) ($draft['newTemplate_name'] ?? ''),
                 'description' => $draft['newTemplate_desc'] ?? null,
-                'level' => (string) ($draft['newTemplate_level'] ?? ''),
+                'applies_to_case' => (bool) ($draft['newTemplate_appliesToCase'] ?? false),
+                'applies_to_session' => (bool) ($draft['newTemplate_appliesToSession'] ?? false),
                 'fields' => is_array($draft['newTemplate_fields'] ?? null)
                     ? array_values($draft['newTemplate_fields'])
                     : [],

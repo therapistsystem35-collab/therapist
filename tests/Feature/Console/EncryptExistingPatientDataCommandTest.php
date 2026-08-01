@@ -63,18 +63,22 @@ it('encrypts all command-covered models without double-encrypting on re-run', fu
     $medical = MedicalHistory::factory()->for($user)->create();
     $surgical = SurgicalHistory::factory()->for($user)->create();
     $rehab = PreviousRehabilation::factory()->for($user)->create();
-    $injury = Injury::factory()->create();
+    $therapist = User::factory()->therapist()->create();
+    $injury = Injury::factory()->create([
+        'user_id' => $user->id,
+        'therapist_id' => $therapist->id,
+    ]);
     $psychological = InjuryPsychological::query()->create(['injury_id' => $injury->id]);
     $lifestyle = InjuryLifestyle::query()->create(['injury_id' => $injury->id]);
     $session = WorkoutSession::factory()->create();
     $progressionSession = WorkoutSession::factory()->create();
-    $therapist = User::factory()->therapist()->create();
     $template = Template::query()->create([
-        'therapist_id' => $therapist->id,
+        'user_id' => $therapist->id,
         'name' => 'Integration backfill test',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
     ]);
     $templateField = TemplateField::query()->create([
@@ -88,6 +92,8 @@ it('encrypts all command-covered models without double-encrypting on re-run', fu
     $formEntry = FormEntry::query()->create([
         'template_id' => $template->id,
         'patient_user_id' => $user->id,
+        'injury_id' => $injury->id,
+        'session_id' => null,
         'therapist_id' => $therapist->id,
         'assigned_at' => now(),
         'filled_at' => now(),

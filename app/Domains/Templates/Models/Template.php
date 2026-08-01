@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Templates\Models;
 
-use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,7 +22,8 @@ class Template extends Model
         'desc',
         'is_default',
         'type',
-        'level',
+        'applies_to_case',
+        'applies_to_session',
         'is_active',
     ];
 
@@ -32,8 +32,9 @@ class Template extends Model
         return [
             'is_default' => 'boolean',
             'is_active' => 'boolean',
+            'applies_to_case' => 'boolean',
+            'applies_to_session' => 'boolean',
             'type' => TemplateType::class,
-            'level' => TemplateLevel::class,
         ];
     }
 

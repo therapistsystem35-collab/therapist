@@ -1,6 +1,5 @@
 @php
     use App\Domains\Templates\Enums\TemplateFieldType;
-    use App\Domains\Templates\Enums\TemplateLevel;
     use App\Domains\Templates\Enums\TemplateType;
 
     $C = \App\Filament\Admin\Pages\Templates::fieldConstraints();
@@ -8,7 +7,7 @@
 
 <x-form-modal
     title="Create template"
-    subtitle="Define ownership, type, and level for this form template."
+    subtitle="Define ownership, type, and where this form template applies."
     alpine-show="createModalOpen"
     wire-reset-method="resetCreateForm"
     lock-when="templateCreateSubmitting"
@@ -154,22 +153,18 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="at-level" class="tm-label">
-                            Level <span class="tm-required">*</span>
+                        <span class="tm-label">
+                            Applies to <span class="tm-required">*</span>
+                        </span>
+                        <label class="tm-checkbox-row">
+                            <input type="checkbox" wire:model.live="createData.applies_to_case">
+                            <span>Case</span>
                         </label>
-                        <select
-                            id="at-level"
-                            name="level"
-                            class="tm-input @error('createData.level') is-invalid @enderror"
-                            wire:model.blur="createData.level"
-                            required
-                        >
-                            <option value="">Select level</option>
-                            @foreach (TemplateLevel::cases() as $level)
-                                <option value="{{ $level->value }}">{{ $level->label() }}</option>
-                            @endforeach
-                        </select>
-                        @error('createData.level')
+                        <label class="tm-checkbox-row">
+                            <input type="checkbox" wire:model.live="createData.applies_to_session">
+                            <span>Session</span>
+                        </label>
+                        @error('createData.applies_to_case')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>

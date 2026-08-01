@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
-use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
@@ -195,11 +194,19 @@ class TemplatesList extends Page
         return 'Existing filled entries stay intact, but this template will no longer appear in future assessment pickers.';
     }
 
-    public function templateLevelLabel(Template $template): string
+    public function templateAppliesToLabel(Template $template): string
     {
-        return $template->level instanceof TemplateLevel
-            ? $template->level->label()
-            : ucfirst((string) $template->level);
+        $labels = [];
+
+        if ((bool) $template->applies_to_case) {
+            $labels[] = 'Case';
+        }
+
+        if ((bool) $template->applies_to_session) {
+            $labels[] = 'Session';
+        }
+
+        return $labels !== [] ? implode(', ', $labels) : 'None';
     }
 
     public function templateOwnerLabel(Template $template): string
@@ -216,12 +223,9 @@ class TemplatesList extends Page
 
     public function templateIcon(Template $template): string
     {
-        return match ($template->level) {
-            TemplateLevel::Patient => 'heroicon-o-clipboard-document-list',
-            TemplateLevel::Case => 'heroicon-o-document-text',
-            TemplateLevel::Session => 'heroicon-o-chart-bar',
-            default => 'heroicon-o-document-text',
-        };
+        return (bool) $template->applies_to_session && ! (bool) $template->applies_to_case
+            ? 'heroicon-o-chart-bar'
+            : 'heroicon-o-document-text';
     }
 
     private function findVisibleTemplate(int $templateId): ?Template

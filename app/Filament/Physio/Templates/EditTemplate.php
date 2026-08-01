@@ -9,7 +9,6 @@ use App\Domains\Templates\Actions\UpdateCustomTemplateAction;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateCustomTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
-use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -39,7 +38,9 @@ class EditTemplate extends Page
 
     public string $newTemplate_name = '';
 
-    public string $newTemplate_level = TemplateLevel::Case->value;
+    public bool $newTemplate_appliesToCase = true;
+
+    public bool $newTemplate_appliesToSession = false;
 
     public ?string $newTemplate_desc = null;
 
@@ -180,7 +181,8 @@ class EditTemplate extends Page
                     therapistId: (int) auth()->id(),
                     name: trim($this->newTemplate_name),
                     description: $this->normalizedDescription(),
-                    level: $this->newTemplate_level,
+                    appliesToCase: $this->newTemplate_appliesToCase,
+                    appliesToSession: $this->newTemplate_appliesToSession,
                     fields: $fields,
                 ));
 
@@ -191,7 +193,8 @@ class EditTemplate extends Page
                     therapistId: (int) auth()->id(),
                     name: trim($this->newTemplate_name),
                     description: $this->normalizedDescription(),
-                    level: $this->newTemplate_level,
+                    appliesToCase: $this->newTemplate_appliesToCase,
+                    appliesToSession: $this->newTemplate_appliesToSession,
                     fields: $fields,
                 ));
 
@@ -294,7 +297,8 @@ class EditTemplate extends Page
     {
         return [
             'newTemplate_name' => ['required', 'string', 'max:255'],
-            'newTemplate_level' => ['required', 'in:'.implode(',', TemplateLevel::values())],
+            'newTemplate_appliesToCase' => ['boolean', $this->atLeastOneAppliesToRule()],
+            'newTemplate_appliesToSession' => ['boolean'],
             'newTemplate_desc' => ['nullable', 'string', 'max:5000'],
             'newTemplate_fields' => ['required', 'array', 'min:1'],
             'newTemplate_fields.*.type' => ['required', TemplateFieldType::validationInRule()],
@@ -309,8 +313,6 @@ class EditTemplate extends Page
         return [
             'newTemplate_name.required' => 'Template name is required.',
             'newTemplate_name.max' => 'Template name may not exceed 255 characters.',
-            'newTemplate_level.required' => 'Please choose a template level.',
-            'newTemplate_level.in' => 'Invalid template level.',
             'newTemplate_desc.max' => 'Description may not exceed 5000 characters.',
             'newTemplate_fields.required' => 'Add at least one field.',
             'newTemplate_fields.min' => 'Add at least one field.',
@@ -334,7 +336,8 @@ class EditTemplate extends Page
     {
         $this->templateId = (int) $template->id;
         $this->newTemplate_name = (string) $template->name;
-        $this->newTemplate_level = $template->level?->value ?? (string) $template->level;
+        $this->newTemplate_appliesToCase = (bool) $template->applies_to_case;
+        $this->newTemplate_appliesToSession = (bool) $template->applies_to_session;
         $this->newTemplate_desc = $template->desc;
         $this->newTemplate_fields = $template->fields
             ->map(fn ($field): array => $this->fieldRowFromModel($field))
@@ -401,7 +404,8 @@ class EditTemplate extends Page
         session()->put(self::DRAFT_SESSION_KEY, [
             'templateId' => $this->templateId,
             'newTemplate_name' => $this->newTemplate_name,
-            'newTemplate_level' => $this->newTemplate_level,
+            'newTemplate_appliesToCase' => $this->newTemplate_appliesToCase,
+            'newTemplate_appliesToSession' => $this->newTemplate_appliesToSession,
             'newTemplate_desc' => $this->newTemplate_desc,
             'newTemplate_fields' => $this->newTemplate_fields,
         ]);
@@ -420,10 +424,22 @@ class EditTemplate extends Page
         }
 
         $this->newTemplate_name = (string) ($draft['newTemplate_name'] ?? $this->newTemplate_name);
-        $this->newTemplate_level = (string) ($draft['newTemplate_level'] ?? $this->newTemplate_level);
+        $this->newTemplate_appliesToCase = (bool) ($draft['newTemplate_appliesToCase'] ?? $this->newTemplate_appliesToCase);
+        $this->newTemplate_appliesToSession = (bool) ($draft['newTemplate_appliesToSession'] ?? $this->newTemplate_appliesToSession);
         $this->newTemplate_desc = $draft['newTemplate_desc'] ?? $this->newTemplate_desc;
         $this->newTemplate_fields = is_array($draft['newTemplate_fields'] ?? null)
             ? array_values($draft['newTemplate_fields'])
             : $this->newTemplate_fields;
+    }
+
+    private function atLeastOneAppliesToRule(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail): void {
+            if ($this->newTemplate_appliesToCase || $this->newTemplate_appliesToSession) {
+                return;
+            }
+
+            $fail('Select at least one template context.');
+        };
     }
 }

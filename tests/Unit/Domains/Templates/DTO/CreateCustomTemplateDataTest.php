@@ -14,14 +14,16 @@ it('holds correct custom template values after construction', function () {
         therapistId: 12,
         name: 'Initial assessment',
         description: 'Custom intake',
-        level: 'patient',
+        appliesToCase: true,
+        appliesToSession: false,
         fields: $fields,
     );
 
     expect($data->therapistId)->toBe(12)
         ->and($data->name)->toBe('Initial assessment')
         ->and($data->description)->toBe('Custom intake')
-        ->and($data->level)->toBe('patient')
+        ->and($data->appliesToCase)->toBeTrue()
+        ->and($data->appliesToSession)->toBeFalse()
         ->and($data->fields)->toHaveCount(2);
 });
 
@@ -30,7 +32,8 @@ it('allows a null template description', function () {
         therapistId: 1,
         name: 'Minimal',
         description: null,
-        level: 'case',
+        appliesToCase: true,
+        appliesToSession: false,
         fields: [],
     );
 

@@ -9,10 +9,8 @@ use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
-use App\Domains\Templates\DTO\CreateFormEntryData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Enums\TemplateFieldType;
-use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Exceptions\FormEntryCannotBeUpdatedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
@@ -25,7 +23,6 @@ use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Database\Eloquent\Collection;
-use LogicException;
 
 class FormEntryService implements IFormEntryService
 {
@@ -33,11 +30,6 @@ class FormEntryService implements IFormEntryService
         private readonly IFormEntryRepository $formEntryRepository,
         private readonly IAuditLogService $auditLogService,
     ) {}
-
-    public function listForPatient(int $patientUserId): Collection
-    {
-        return $this->formEntryRepository->listForPatient($patientUserId);
-    }
 
     public function listForCase(int $injuryId): Collection
     {
@@ -59,30 +51,6 @@ class FormEntryService implements IFormEntryService
         return $this->formEntryRepository->findWithAnswers($entryId);
     }
 
-    public function createEntry(CreateFormEntryData $data): FormEntry
-    {
-        if ($data->injuryId !== null || $data->sessionId !== null) {
-            throw new LogicException(
-                'createEntry() is patient-level only; use assignToCase() or assignToSession() for case/session assignments.',
-            );
-        }
-
-        $assignedAt = now();
-
-        return $this->formEntryRepository->createWithAnswers(
-            [
-                'template_id' => $data->templateId,
-                'therapist_id' => $data->therapistId,
-                'patient_user_id' => $data->patientUserId,
-                'injury_id' => null,
-                'session_id' => null,
-                'assigned_at' => $assignedAt,
-                'filled_at' => $assignedAt,
-            ],
-            $data->answers,
-        );
-    }
-
     public function assignToCase(AssignTemplateToCaseData $data): FormEntry
     {
         $template = Template::query()->find($data->templateId);
@@ -95,8 +63,8 @@ class FormEntryService implements IFormEntryService
             throw TemplateCannotBeAssignedException::inactive();
         }
 
-        if ($template->level !== TemplateLevel::Case) {
-            throw TemplateCannotBeAssignedException::levelMismatch(TemplateLevel::Case, $template->level);
+        if (! $template->applies_to_case) {
+            throw TemplateCannotBeAssignedException::contextMismatch('case');
         }
 
         $injury = Injury::query()->find($data->injuryId);
@@ -130,8 +98,8 @@ class FormEntryService implements IFormEntryService
             throw TemplateCannotBeAssignedException::inactive();
         }
 
-        if ($template->level !== TemplateLevel::Session) {
-            throw TemplateCannotBeAssignedException::levelMismatch(TemplateLevel::Session, $template->level);
+        if (! $template->applies_to_session) {
+            throw TemplateCannotBeAssignedException::contextMismatch('session');
         }
 
         $session = WorkoutSession::query()->with('injury')->find($data->sessionId);

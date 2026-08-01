@@ -1,5 +1,4 @@
 @php
-    use App\Domains\Templates\Enums\TemplateLevel;
     use App\Domains\Templates\Enums\TemplateType;
     use App\Domains\Users\Enums\UserRole;
 @endphp
@@ -17,10 +16,6 @@
                 $type = $template->type instanceof \App\Domains\Templates\Enums\TemplateType
                     ? $template->type->value
                     : (string) $template->type;
-                $level = $template->level instanceof \App\Domains\Templates\Enums\TemplateLevel
-                    ? $template->level->value
-                    : (string) $template->level;
-
                 return [
                     (string) $template->id => [
                         'id' => (int) $template->id,
@@ -29,7 +24,8 @@
                         'name' => (string) $template->name,
                         'desc' => (string) $template->desc,
                         'type' => $type,
-                        'level' => $level,
+                        'applies_to_case' => (bool) $template->applies_to_case,
+                        'applies_to_session' => (bool) $template->applies_to_session,
                         'is_default' => $isAdminOwner ? '1' : '0',
                     ],
                 ];
@@ -57,7 +53,8 @@
                 name: '',
                 desc: '',
                 type: '',
-                level: '',
+                applies_to_case: true,
+                applies_to_session: false,
                 is_default: '1',
             },
             templatesById: @js($templateRowsById),
@@ -92,7 +89,8 @@
                     name: '',
                     desc: '',
                     type: '',
-                    level: '',
+                    applies_to_case: true,
+                    applies_to_session: false,
                     is_default: '1',
                 };
             },
@@ -108,7 +106,8 @@
                     name: String(row.name ?? ''),
                     desc: String(row.desc ?? ''),
                     type: String(row.type ?? ''),
-                    level: String(row.level ?? ''),
+                    applies_to_case: Boolean(row.applies_to_case ?? false),
+                    applies_to_session: Boolean(row.applies_to_session ?? false),
                     is_default: String(row.is_default ?? '1'),
                 };
                 this.editModalOpen = true;
@@ -188,9 +187,10 @@
                                 $type = $template->type instanceof TemplateType
                                     ? $template->type
                                     : TemplateType::tryFrom((string) $template->type);
-                                $level = $template->level instanceof TemplateLevel
-                                    ? $template->level
-                                    : TemplateLevel::tryFrom((string) $template->level);
+                                $appliesTo = collect([
+                                    (bool) $template->applies_to_case ? 'Case' : null,
+                                    (bool) $template->applies_to_session ? 'Session' : null,
+                                ])->filter()->implode(', ');
                             @endphp
                             <article class="templates-page__card" wire:key="template-card-{{ $template->id }}">
                                 <div class="templates-page__card-head">
@@ -212,8 +212,8 @@
                                         <dd>{{ $type?->label() ?? ucfirst((string) $template->type) }}</dd>
                                     </div>
                                     <div>
-                                        <dt>Level</dt>
-                                        <dd>{{ $level?->label() ?? ucfirst((string) $template->level) }}</dd>
+                                        <dt>Applies to</dt>
+                                        <dd>{{ $appliesTo !== '' ? $appliesTo : 'None' }}</dd>
                                     </div>
                                     <div>
                                         <dt>Fields</dt>

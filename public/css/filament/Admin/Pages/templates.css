@@ -164,6 +164,25 @@
     accent-color: #3e6ab3;
 }
 
+.tm-checkbox-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.45rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #374151;
+    cursor: pointer;
+}
+
+.tm-checkbox-row input {
+    accent-color: #3e6ab3;
+}
+
+.dark .tm-checkbox-row {
+    color: #e2e8f0;
+}
+
 .tm-input--textarea {
     min-height: 6.5rem;
     resize: vertical;

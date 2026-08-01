@@ -6,7 +6,6 @@ namespace App\Domains\Templates\Interface\Services;
 
 use App\Domains\Templates\DTO\AssignTemplateToCaseData;
 use App\Domains\Templates\DTO\AssignTemplateToSessionData;
-use App\Domains\Templates\DTO\CreateFormEntryData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
@@ -14,11 +13,6 @@ use Illuminate\Database\Eloquent\Collection;
 
 interface IFormEntryService
 {
-    /**
-     * @return Collection<int, FormEntry>
-     */
-    public function listForPatient(int $patientUserId): Collection;
-
     /**
      * @return Collection<int, FormEntry>
      */
@@ -32,8 +26,6 @@ interface IFormEntryService
     public function findOwnedAssignment(int $entryId, int $therapistId): ?FormEntry;
 
     public function findWithAnswers(int $entryId): ?FormEntry;
-
-    public function createEntry(CreateFormEntryData $data): FormEntry;
 
     public function assignToCase(AssignTemplateToCaseData $data): FormEntry;
 

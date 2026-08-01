@@ -78,7 +78,7 @@
                         <div class="template-card-main">
                             <div class="template-meta" aria-label="Template attributes">
                                 <span>{{ $this->templateOwnerLabel($template) }}</span>
-                                <span>{{ $this->templateLevelLabel($template) }}</span>
+                                <span>{{ $this->templateAppliesToLabel($template) }}</span>
                                 <span>{{ $this->templateStatusLabel($template) }}</span>
                             </div>
                             <h2 class="template-title">{{ $template->name }}</h2>

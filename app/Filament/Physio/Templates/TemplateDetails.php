@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Templates;
 
-use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Templates\Interface\Services\ITemplateService;
@@ -141,13 +140,19 @@ class TemplateDetails extends Page
         return 'My custom template';
     }
 
-    public function levelLabel(): string
+    public function appliesToLabel(): string
     {
-        if ($this->loadedTemplate?->level instanceof TemplateLevel) {
-            return $this->loadedTemplate->level->label();
+        $labels = [];
+
+        if ((bool) $this->loadedTemplate?->applies_to_case) {
+            $labels[] = 'Case';
         }
 
-        return ucfirst((string) ($this->loadedTemplate?->level ?? ''));
+        if ((bool) $this->loadedTemplate?->applies_to_session) {
+            $labels[] = 'Session';
+        }
+
+        return $labels !== [] ? implode(', ', $labels) : 'None';
     }
 
     public function canToggleTemplateActive(): bool

@@ -36,13 +36,16 @@
                             @enderror
                         </div>
                         <div class="builder-field">
-                            <label for="template-level">Template Level</label>
-                            <select id="template-level" wire:model="newTemplate_level">
-                                @foreach (\App\Domains\Templates\Enums\TemplateLevel::cases() as $level)
-                                    <option value="{{ $level->value }}">{{ $level->label() }}</option>
-                                @endforeach
-                            </select>
-                            @error('newTemplate_level')
+                            <span>Applies to</span>
+                            <label class="template-checkbox-row">
+                                <input type="checkbox" wire:model.live="newTemplate_appliesToCase">
+                                <span>Case</span>
+                            </label>
+                            <label class="template-checkbox-row">
+                                <input type="checkbox" wire:model.live="newTemplate_appliesToSession">
+                                <span>Session</span>
+                            </label>
+                            @error('newTemplate_appliesToCase')
                                 <p class="template-preview-note" style="color: #b91c1c;">{{ $message }}</p>
                             @enderror
                         </div>

@@ -6,61 +6,7 @@ use App\Domains\Templates\Interface\Repositories\IFormEntryRepository;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Injuries\Models\Injury;
-
-it('does not return patient form entries belonging to another patient', function () {
-    $therapist = makeTherapistProfile();
-    $patient1 = makePatient((int) $therapist->user_id);
-    $patient2 = makePatient((int) $therapist->user_id);
-    $template = Template::query()->create([
-        'therapist_id' => $therapist->user_id,
-        'name' => 'Patient level',
-        'desc' => null,
-        'type' => 'custom',
-        'level' => 'patient',
-        'is_default' => false,
-    ]);
-
-    FormEntry::query()->create([
-        'template_id' => $template->id,
-        'patient_user_id' => $patient1->user_id,
-        'injury_id' => null,
-        'session_id' => null,
-        'therapist_id' => $therapist->user_id,
-        'assigned_at' => now(),
-        'filled_at' => now(),
-    ]);
-
-    $results = app(IFormEntryRepository::class)->listForPatient((int) $patient2->user_id);
-
-    expect($results)->toBeEmpty();
-});
-
-it('returns patient-level entries without injury or session', function () {
-    $therapist = makeTherapistProfile();
-    $patient = makePatient((int) $therapist->user_id);
-    $template = Template::query()->create([
-        'therapist_id' => $therapist->user_id,
-        'name' => 'Scoped',
-        'desc' => null,
-        'type' => 'custom',
-        'level' => 'patient',
-        'is_default' => false,
-    ]);
-
-    $entry = FormEntry::query()->create([
-        'template_id' => $template->id,
-        'patient_user_id' => $patient->user_id,
-        'injury_id' => null,
-        'session_id' => null,
-        'therapist_id' => $therapist->user_id,
-        'assigned_at' => now(),
-        'filled_at' => now(),
-    ]);
-
-    $results = app(IFormEntryRepository::class)->listForPatient((int) $patient->user_id);
-
-    expect($results->pluck('id'))->toContain($entry->id);
-});
+use App\Domains\Sessions\Models\WorkoutSession;
 
 it('does not list case entries when listing for a different case', function () {
     $therapist = makeTherapistProfile();
@@ -78,7 +24,8 @@ it('does not list case entries when listing for a different case', function () {
         'name' => 'Case form',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
     ]);
 
@@ -106,12 +53,17 @@ it('lists case usages for a template scoped to the acting therapist only', funct
     $otherTherapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
     $case = Injury::factory()->forPatient($patient)->create();
+    $session = WorkoutSession::factory()->create([
+        'injury_id' => $case->id,
+        'therapist_id' => $therapist->user_id,
+    ]);
     $template = Template::query()->create([
         'user_id' => $therapist->user_id,
         'name' => 'Case usage template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
@@ -126,12 +78,12 @@ it('lists case usages for a template scoped to the acting therapist only', funct
         'filled_at' => null,
     ]);
 
-    // Patient-level entry on the same template must not show up as a case usage.
+    // Session entry on the same template must not show up as a case usage.
     FormEntry::query()->create([
         'template_id' => $template->id,
         'patient_user_id' => $patient->user_id,
         'injury_id' => null,
-        'session_id' => null,
+        'session_id' => $session->id,
         'therapist_id' => $therapist->user_id,
         'assigned_at' => now(),
         'filled_at' => null,
@@ -163,7 +115,8 @@ it('does not find a case usage owned by a different therapist', function () {
         'name' => 'Scoped case usage template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);
@@ -193,7 +146,8 @@ it('toggles the active flag for a case usage via setActive', function () {
         'name' => 'Toggle template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);

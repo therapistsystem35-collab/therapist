@@ -46,7 +46,8 @@ it('lists template cards and creates an admin-owned template', function () {
         'desc' => 'Already in library.',
         'is_default' => true,
         'type' => 'system',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
     ]);
 
     Livewire::test(Templates::class)
@@ -55,7 +56,8 @@ it('lists template cards and creates an admin-owned template', function () {
         ->set('createData.name', 'New case form')
         ->set('createData.desc', 'Used at case open.')
         ->set('createData.type', 'system')
-        ->set('createData.level', 'case')
+        ->set('createData.applies_to_case', true)
+        ->set('createData.applies_to_session', false)
         ->call('createTemplate')
         ->assertNotified();
 
@@ -65,7 +67,8 @@ it('lists template cards and creates an admin-owned template', function () {
         ->and($created->user_id)->toBe($admin->id)
         ->and($created->is_default)->toBeTrue()
         ->and($created->type->value)->toBe('system')
-        ->and($created->level->value)->toBe('case');
+        ->and($created->applies_to_case)->toBeTrue()
+        ->and($created->applies_to_session)->toBeFalse();
 });
 
 it('creates a therapist-owned template with is_default false', function () {
@@ -79,7 +82,8 @@ it('creates a therapist-owned template with is_default false', function () {
         ->set('createData.name', 'Therapist custom')
         ->set('createData.desc', 'Private to therapist.')
         ->set('createData.type', 'custom')
-        ->set('createData.level', 'session')
+        ->set('createData.applies_to_case', false)
+        ->set('createData.applies_to_session', true)
         ->call('createTemplate')
         ->assertNotified();
 
@@ -100,7 +104,8 @@ it('shows edit control on template cards', function () {
         'desc' => 'Can be changed from the card.',
         'is_default' => true,
         'type' => 'system',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
     ]);
 
     Livewire::test(Templates::class)
@@ -119,7 +124,8 @@ it('updates a template through submitEditTemplateFromClient', function () {
         'desc' => 'Original description.',
         'is_default' => true,
         'type' => 'system',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
     ]);
 
     Livewire::test(Templates::class)
@@ -129,7 +135,8 @@ it('updates a template through submitEditTemplateFromClient', function () {
             'name' => 'After edit',
             'desc' => 'Updated description.',
             'type' => 'system',
-            'level' => 'patient',
+            'applies_to_case' => true,
+            'applies_to_session' => false,
             'is_default' => '1',
         ])
         ->assertNotified();
@@ -151,7 +158,8 @@ it('updates a template through the domain action', function () {
         'desc' => 'Old description.',
         'is_default' => true,
         'type' => 'system',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
     ]);
 
     app(UpdateAdminTemplateAction::class)->execute(new UpdateAdminTemplateData(
@@ -160,7 +168,8 @@ it('updates a template through the domain action', function () {
         name: 'Reassigned template',
         description: 'Now therapist-owned.',
         type: 'custom',
-        level: 'session',
+        appliesToCase: false,
+        appliesToSession: true,
         isDefault: false,
     ));
 
@@ -171,5 +180,6 @@ it('updates a template through the domain action', function () {
         ->and($template->user_id)->toBe($therapist->id)
         ->and($template->is_default)->toBeFalse()
         ->and($template->type->value)->toBe('custom')
-        ->and($template->level->value)->toBe('session');
+        ->and($template->applies_to_case)->toBeFalse()
+        ->and($template->applies_to_session)->toBeTrue();
 });

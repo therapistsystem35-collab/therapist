@@ -17,7 +17,8 @@ it('renders grid row and column labels in read-only preview mode', function (): 
         'name' => 'Preview grid template',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'case',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
         'is_active' => true,
     ]);

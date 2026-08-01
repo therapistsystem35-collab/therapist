@@ -13,23 +13,23 @@ use Illuminate\Database\Eloquent\Collection;
 
 class TemplateRepository implements ITemplateRepository
 {
-    public function getSystemTemplates(string $level): Collection
+    public function getSystemTemplates(string $context): Collection
     {
         return Template::query()
             ->active()
             ->where('type', TemplateType::System->value)
-            ->where('level', $level)
+            ->where($this->contextColumn($context), true)
             ->orderBy('name')
             ->get();
     }
 
-    public function getCustomTemplates(int $therapistId, string $level): Collection
+    public function getCustomTemplates(int $therapistId, string $context): Collection
     {
         return Template::query()
             ->active()
             ->where('type', TemplateType::Custom->value)
             ->where('user_id', $therapistId)
-            ->where('level', $level)
+            ->where($this->contextColumn($context), true)
             ->orderBy('name')
             ->get();
     }
@@ -40,7 +40,8 @@ class TemplateRepository implements ITemplateRepository
             ->where('type', TemplateType::Custom->value)
             ->where('user_id', $therapistId)
             ->withCount('fields')
-            ->orderBy('level')
+            ->orderByDesc('applies_to_case')
+            ->orderByDesc('applies_to_session')
             ->orderBy('name')
             ->get();
     }
@@ -63,7 +64,8 @@ class TemplateRepository implements ITemplateRepository
                     });
             })
             ->orderByDesc('is_default')
-            ->orderBy('level')
+            ->orderByDesc('applies_to_case')
+            ->orderByDesc('applies_to_session')
             ->orderBy('name')
             ->get();
     }
@@ -170,5 +172,14 @@ class TemplateRepository implements ITemplateRepository
     public function deleteField(TemplateField $field): void
     {
         $field->delete();
+    }
+
+    private function contextColumn(string $context): string
+    {
+        return match ($context) {
+            'case' => 'applies_to_case',
+            'session' => 'applies_to_session',
+            default => throw new \InvalidArgumentException('Template context must be case or session.'),
+        };
     }
 }

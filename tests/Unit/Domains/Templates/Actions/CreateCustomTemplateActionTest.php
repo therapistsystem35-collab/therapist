@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Domains\Templates\Actions\CreateCustomTemplateAction;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
-use App\Domains\Templates\Enums\TemplateLevel;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -17,7 +16,8 @@ it('creates a custom template with fields', function () {
         therapistId: (int) $therapist->user_id,
         name: 'Knee intake',
         description: 'Post-op checklist',
-        level: 'case',
+        appliesToCase: true,
+        appliesToSession: false,
         fields: [
             ['label' => 'Swelling', 'type' => 'select', 'required' => true, 'options' => ['Low', 'High']],
             ['label' => 'Comments', 'type' => 'textarea', 'required' => false],
@@ -29,7 +29,8 @@ it('creates a custom template with fields', function () {
     expect($template)->toBeInstanceOf(Template::class)
         ->and($template->type)->toBe(TemplateType::Custom)
         ->and($template->user_id)->toBe($therapist->user_id)
-        ->and($template->level)->toBe(TemplateLevel::Case)
+        ->and($template->applies_to_case)->toBeTrue()
+        ->and($template->applies_to_session)->toBeFalse()
         ->and($template->fields)->toHaveCount(2)
         ->and($template->fields->first()->order_indx)->toBe(1);
 });
@@ -41,7 +42,8 @@ it('persists template and template_fields rows', function () {
         therapistId: (int) $therapist->user_id,
         name: 'Session log',
         description: null,
-        level: 'session',
+        appliesToCase: false,
+        appliesToSession: true,
         fields: [
             ['label' => 'Reps completed', 'type' => 'number', 'required' => true],
         ],
@@ -60,7 +62,8 @@ it('returns a Template model with eager-loaded fields', function () {
         therapistId: (int) $therapist->user_id,
         name: 'Empty fields',
         description: null,
-        level: 'patient',
+        appliesToCase: true,
+        appliesToSession: false,
         fields: [],
     );
 
@@ -77,7 +80,8 @@ it('generates unique field keys when multiple fields share the same label', func
         therapistId: (int) $therapist->user_id,
         name: 'Duplicate labels',
         description: null,
-        level: 'patient',
+        appliesToCase: true,
+        appliesToSession: false,
         fields: [
             ['label' => 'x', 'type' => 'text', 'required' => false],
             ['label' => 'x', 'type' => 'section', 'required' => false],

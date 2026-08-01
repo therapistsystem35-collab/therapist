@@ -20,7 +20,8 @@ function caseFillTemplate(int $therapistUserId, string $level = 'case', bool $is
         'name' => ucfirst($level).' template '.fake()->unique()->word(),
         'desc' => null,
         'type' => 'custom',
-        'level' => $level,
+        'applies_to_case' => $level === 'case',
+        'applies_to_session' => $level === 'session',
         'is_default' => false,
         'is_active' => $isActive,
     ]);
@@ -352,7 +353,7 @@ it('renders section headers without creating form answers', function (): void {
         ->and(FormAnswer::query()->where('template_field_id', $section->id)->exists())->toBeFalse();
 });
 
-it('opens filled entries in preview mode without persisting edits and shows labeled preview text', function (): void {
+it('opens filled entries in preview mode without persisting edits', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
     $case = Injury::factory()->create([
@@ -379,7 +380,8 @@ it('opens filled entries in preview mode without persisting edits and shows labe
         ->call('openViewTemplateModal', (int) $entry->id)
         ->assertSet('fillModalMode', 'preview')
         ->assertSee('Read-only view')
-        ->assertSee('Pain level: 8');
+        ->assertSee('Pain level')
+        ->assertSee('8');
 
     $component->set('fillAnswers.'.$field->id, '3');
 

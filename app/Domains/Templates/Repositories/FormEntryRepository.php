@@ -10,22 +10,9 @@ use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 
 class FormEntryRepository implements IFormEntryRepository
 {
-    public function listForPatient(int $patientUserId): Collection
-    {
-        return FormEntry::query()
-            ->where('patient_user_id', $patientUserId)
-            ->whereNull('injury_id')
-            ->whereNull('session_id')
-            ->where('is_active', true)
-            ->with('template')
-            ->orderByDesc('filled_at')
-            ->get();
-    }
-
     public function listForCase(int $injuryId): Collection
     {
         return FormEntry::query()
@@ -61,23 +48,6 @@ class FormEntryRepository implements IFormEntryRepository
         return FormEntry::query()
             ->with(['answers.templateField', 'template.fields', 'therapist'])
             ->find($entryId);
-    }
-
-    public function createWithAnswers(array $entryAttributes, array $answers): FormEntry
-    {
-        return DB::transaction(function () use ($entryAttributes, $answers): FormEntry {
-            $entry = FormEntry::query()->create($entryAttributes);
-
-            foreach ($answers as $fieldId => $value) {
-                FormAnswer::query()->create([
-                    'form_entry_id' => $entry->id,
-                    'template_field_id' => $fieldId,
-                    'value' => $value ?? '',
-                ]);
-            }
-
-            return $entry->fresh(['answers.templateField', 'template']);
-        });
     }
 
     public function createAssignment(array $entryAttributes): FormEntry

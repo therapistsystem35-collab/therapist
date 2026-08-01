@@ -3,9 +3,8 @@
 declare(strict_types=1);
 
 use App\Console\Commands\EncryptExistingPatientData;
-use App\Domains\Templates\Actions\CreateFormEntryAction;
-use App\Domains\Templates\DTO\CreateFormEntryData;
 use App\Domains\Templates\Models\FormAnswer;
+use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use Illuminate\Support\Facades\DB;
@@ -14,11 +13,12 @@ it('stores form answer value encrypted in the database', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
     $template = Template::query()->create([
-        'therapist_id' => $therapist->user_id,
+        'user_id' => $therapist->user_id,
         'name' => 'Encryption test',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
     ]);
     $field = TemplateField::query()->create([
@@ -31,14 +31,18 @@ it('stores form answer value encrypted in the database', function (): void {
     ]);
 
     $plaintext = 'Persistent lower back pain when sitting.';
-    $entry = app(CreateFormEntryAction::class)->execute(new CreateFormEntryData(
-        templateId: (int) $template->id,
-        therapistId: (int) $therapist->user_id,
-        patientUserId: (int) $patient->user_id,
-        injuryId: null,
-        sessionId: null,
-        answers: [(int) $field->id => $plaintext],
-    ));
+    $entry = FormEntry::query()->create([
+        'template_id' => $template->id,
+        'therapist_id' => $therapist->user_id,
+        'patient_user_id' => $patient->user_id,
+        'assigned_at' => now(),
+        'filled_at' => now(),
+    ]);
+    FormAnswer::query()->create([
+        'form_entry_id' => $entry->id,
+        'template_field_id' => $field->id,
+        'value' => $plaintext,
+    ]);
 
     $answer = FormAnswer::query()->where('form_entry_id', $entry->id)->firstOrFail();
 
@@ -51,11 +55,12 @@ it('encrypts existing plaintext form answer values without double-encrypting', f
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);
     $template = Template::query()->create([
-        'therapist_id' => $therapist->user_id,
+        'user_id' => $therapist->user_id,
         'name' => 'Backfill test',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
     ]);
     $field = TemplateField::query()->create([
@@ -66,14 +71,18 @@ it('encrypts existing plaintext form answer values without double-encrypting', f
         'required' => false,
         'order_indx' => 1,
     ]);
-    $entry = app(CreateFormEntryAction::class)->execute(new CreateFormEntryData(
-        templateId: (int) $template->id,
-        therapistId: (int) $therapist->user_id,
-        patientUserId: (int) $patient->user_id,
-        injuryId: null,
-        sessionId: null,
-        answers: [(int) $field->id => 'placeholder'],
-    ));
+    $entry = FormEntry::query()->create([
+        'template_id' => $template->id,
+        'therapist_id' => $therapist->user_id,
+        'patient_user_id' => $patient->user_id,
+        'assigned_at' => now(),
+        'filled_at' => now(),
+    ]);
+    FormAnswer::query()->create([
+        'form_entry_id' => $entry->id,
+        'template_field_id' => $field->id,
+        'value' => 'placeholder',
+    ]);
 
     $answerId = (int) FormAnswer::query()->where('form_entry_id', $entry->id)->value('id');
     $plaintext = 'Moderate pain on flexion.';
@@ -101,7 +110,8 @@ it('stores multiselect json encrypted and decrypts back to the same payload', fu
         'name' => 'Multiselect encryption',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
     ]);
     $field = TemplateField::query()->create([
@@ -114,14 +124,18 @@ it('stores multiselect json encrypted and decrypts back to the same payload', fu
     ]);
 
     $plaintext = '["Swelling","Stiffness"]';
-    $entry = app(CreateFormEntryAction::class)->execute(new CreateFormEntryData(
-        templateId: (int) $template->id,
-        therapistId: (int) $therapist->user_id,
-        patientUserId: (int) $patient->user_id,
-        injuryId: null,
-        sessionId: null,
-        answers: [(int) $field->id => $plaintext],
-    ));
+    $entry = FormEntry::query()->create([
+        'template_id' => $template->id,
+        'therapist_id' => $therapist->user_id,
+        'patient_user_id' => $patient->user_id,
+        'assigned_at' => now(),
+        'filled_at' => now(),
+    ]);
+    FormAnswer::query()->create([
+        'form_entry_id' => $entry->id,
+        'template_field_id' => $field->id,
+        'value' => $plaintext,
+    ]);
 
     $answer = FormAnswer::query()->where('form_entry_id', $entry->id)->firstOrFail();
 
@@ -137,7 +151,8 @@ it('stores grid json encrypted and decrypts back to the same payload', function 
         'name' => 'Grid encryption',
         'desc' => null,
         'type' => 'custom',
-        'level' => 'patient',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
         'is_default' => false,
     ]);
     $field = TemplateField::query()->create([
@@ -155,14 +170,18 @@ it('stores grid json encrypted and decrypts back to the same payload', function 
     ]);
 
     $plaintext = '{"neck":{"left":"90","right":"85"}}';
-    $entry = app(CreateFormEntryAction::class)->execute(new CreateFormEntryData(
-        templateId: (int) $template->id,
-        therapistId: (int) $therapist->user_id,
-        patientUserId: (int) $patient->user_id,
-        injuryId: null,
-        sessionId: null,
-        answers: [(int) $field->id => $plaintext],
-    ));
+    $entry = FormEntry::query()->create([
+        'template_id' => $template->id,
+        'therapist_id' => $therapist->user_id,
+        'patient_user_id' => $patient->user_id,
+        'assigned_at' => now(),
+        'filled_at' => now(),
+    ]);
+    FormAnswer::query()->create([
+        'form_entry_id' => $entry->id,
+        'template_field_id' => $field->id,
+        'value' => $plaintext,
+    ]);
 
     $answer = FormAnswer::query()->where('form_entry_id', $entry->id)->firstOrFail();
 
