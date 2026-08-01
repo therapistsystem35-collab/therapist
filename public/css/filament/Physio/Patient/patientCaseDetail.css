@@ -1007,7 +1007,7 @@ svg.pcd-icon.pcd-icon--md {
     padding: 14px 16px 16px;
 }
 
-/* —— Case info (flat — no parent card wrapper) —— */
+/* —— Case info (single merged card) —— */
 #case-info-section {
     scroll-margin-top: 88px;
 }
@@ -1021,16 +1021,17 @@ svg.pcd-icon.pcd-icon--md {
     --pcd-ci-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
     padding: 0;
     margin-bottom: 12px;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    overflow: visible;
+    background: var(--pcd-ci-surface);
+    border: 1px solid var(--pcd-ci-border);
+    border-radius: 12px;
+    box-shadow: var(--pcd-ci-shadow);
+    overflow: hidden;
 }
 
 .pcd-case-info-row {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 0;
     margin: 0;
     padding: 0;
 }
@@ -1063,17 +1064,18 @@ svg.pcd-icon.pcd-icon--md {
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    margin-bottom: 14px;
+    margin: 0;
     padding: 0;
-    border: 1px solid var(--pcd-ci-border);
-    border-radius: 12px;
-    background: var(--pcd-ci-surface);
-    box-shadow: var(--pcd-ci-shadow);
-    overflow: hidden;
+    border: none;
+    border-bottom: 1px solid var(--pcd-ci-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
 }
 
 .pcd-case-facts--edit-meta {
-    margin-bottom: 16px;
+    margin-bottom: 0;
 }
 
 .pcd-case-fact {
@@ -1138,10 +1140,10 @@ svg.pcd-icon.pcd-icon--md {
 .pcd-case-block {
     min-width: 0;
     padding: 14px 16px;
-    border-radius: 12px;
-    border: 1px solid var(--pcd-ci-border);
-    background: #fff;
-    box-shadow: var(--pcd-ci-shadow);
+    border-radius: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
 }
 
 .pcd-case-block__head {
@@ -1228,7 +1230,11 @@ svg.pcd-icon.pcd-icon--md {
 .pcd-case-notes-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 0;
+}
+
+.pcd-case-notes-grid > .pcd-case-block + .pcd-case-block {
+    border-top: 1px solid var(--pcd-ci-border);
 }
 
 .pcd-case-info-edit {
@@ -1252,14 +1258,15 @@ svg.pcd-icon.pcd-icon--md {
 .pcd-pain-map-panel {
     flex-shrink: 0;
     width: 100%;
-    padding: 14px;
+    padding: 14px 16px;
     align-self: stretch;
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--pcd-ci-border, #e5e7eb);
-    border-radius: 12px;
-    background: #ffffff;
-    box-shadow: var(--pcd-ci-shadow, 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06));
+    border: none;
+    border-top: 1px solid var(--pcd-ci-border, #e5e7eb);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
 }
 
 .pcd-pain-map-panel__label {
@@ -1307,6 +1314,11 @@ svg.pcd-icon.pcd-icon--md {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .pcd-case-notes-grid > .pcd-case-block + .pcd-case-block {
+        border-top: none;
+        border-left: 1px solid var(--pcd-ci-border);
+    }
+
     .pcd-case-info-edit__row {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -1316,7 +1328,7 @@ svg.pcd-icon.pcd-icon--md {
     .pcd-case-info-row {
         flex-direction: row;
         align-items: stretch;
-        gap: 14px;
+        gap: 0;
         padding: 0;
     }
 
@@ -1346,6 +1358,8 @@ svg.pcd-icon.pcd-icon--md {
 
     .pcd-pain-map-panel {
         width: 150px;
+        border-top: none;
+        border-left: 1px solid var(--pcd-ci-border, #e5e7eb);
     }
 }
 
