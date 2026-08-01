@@ -26,12 +26,14 @@
 <div
     class="case-detail-page p-4! md:px-8! md:py-4!"
     x-data="{
-        exportModalOpen: false,
-        caseExportSubmitting: false,
         closeCaseModalOpen: false,
         closeCaseSubmitting: false,
         editCaseModalOpen: false,
         editCaseSubmitting: false,
+        editCaseNotesModalOpen: false,
+        editCaseNotesSubmitting: false,
+        editCaseDischargeModalOpen: false,
+        editCaseDischargeSubmitting: false,
         uploadDocModalOpen: false,
         uploadDocSubmitting: false,
         assignTemplateModalOpen: false,
@@ -41,6 +43,7 @@
         caseTextPreviewOpen: false,
         caseTextPreviewTitle: '',
         caseTextPreviewBody: '',
+        caseExportSubmitting: false,
         dischargeOpen: true,
         sessionsOpen: true,
         init() {
@@ -65,29 +68,22 @@
             this.caseTextPreviewTitle = '';
             this.caseTextPreviewBody = '';
         },
-        openExportModal() {
-            this.exportModalOpen = true;
-            this.$dispatch('reset-export-modal');
-        },
-        closeExportModal() {
-            this.exportModalOpen = false;
-            this.$dispatch('close-export-modal');
-        },
         submitCaseExport() {
             this.caseExportSubmitting = true;
             setTimeout(() => { this.caseExportSubmitting = false }, 6000);
         },
     }"
-    x-on:close-export-modal.window="exportModalOpen = false"
     x-on:close-close-case-modal.window="closeCaseModalOpen = false; closeCaseSubmitting = false"
     x-on:close-edit-case-modal.window="editCaseModalOpen = false; editCaseSubmitting = false"
+    x-on:close-edit-case-notes-modal.window="editCaseNotesModalOpen = false; editCaseNotesSubmitting = false"
+    x-on:close-edit-case-discharge-modal.window="editCaseDischargeModalOpen = false; editCaseDischargeSubmitting = false"
     x-on:close-upload-case-document-modal.window="uploadDocModalOpen = false; uploadDocSubmitting = false"
     x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; assignTemplateSubmitting = false"
     x-on:open-remove-assigned-template-modal.window="removeAssignedTemplateModalOpen = true"
     x-on:close-remove-assigned-template-modal.window="removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false"
     x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
     x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
-    x-effect="document.body.style.overflow = (exportModalOpen || closeCaseModalOpen || editCaseModalOpen || uploadDocModalOpen || assignTemplateModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''"
+    x-effect="document.body.style.overflow = (closeCaseModalOpen || editCaseModalOpen || editCaseNotesModalOpen || editCaseDischargeModalOpen || uploadDocModalOpen || assignTemplateModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''"
     @scroll-to-case-info.window="$nextTick(() => { document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })"
 >
 
@@ -119,27 +115,6 @@
                     <span class="pcd-btn__label">Assign template</span>
                 </button>
             @endunless
-
-            <form
-                method="GET"
-                action="{{ route('filament.physio.exports.case-report') }}"
-                x-on:submit="submitCaseExport()"
-                class="w-full! md:w-auto!"
-            >
-                <input type="hidden" name="patient_id" value="{{ $encryptedPatientId }}">
-                <input type="hidden" name="case_id" value="{{ $encryptedCaseId }}">
-                <input type="hidden" name="sections[]" value="cases">
-                <button
-                    type="submit"
-                    x-bind:disabled="caseExportSubmitting"
-                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit w-full! md:w-auto!"
-                >
-                    <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                    <span class="pcd-btn__label">
-                        <x-loading.busy-button alpine-busy="caseExportSubmitting" idle-label="Export case" busy-label="Exporting..." />
-                    </span>
-                </button>
-            </form>
 
             <div
                 class="pcd-overflow-menu"
@@ -197,14 +172,23 @@
                         </button>
                     @endunless
 
-                    <button
-                        type="button"
-                        class="pcd-dropdown-item"
-                        x-on:click="open = false; openExportModal()"
+                    <form
+                        method="GET"
+                        action="{{ route('filament.physio.exports.case-report') }}"
+                        x-on:submit="open = false; submitCaseExport()"
                     >
-                        <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                        Export case
-                    </button>
+                        <input type="hidden" name="patient_id" value="{{ $encryptedPatientId }}">
+                        <input type="hidden" name="case_id" value="{{ $encryptedCaseId }}">
+                        <input type="hidden" name="sections[]" value="cases">
+                        <button
+                            type="submit"
+                            class="pcd-dropdown-item"
+                            x-bind:disabled="caseExportSubmitting"
+                        >
+                            <x-physio.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <x-loading.busy-button alpine-busy="caseExportSubmitting" idle-label="Export case" busy-label="Exporting..." />
+                        </button>
+                    </form>
 
                     @if ($case->status !== 'closed')
                         <button
@@ -326,30 +310,56 @@
                     <div class="pcd-case-block">
                         <div class="pcd-case-block__head">
                             <p class="pcd-case-block__label">Notes</p>
-                            <button
-                                type="button"
-                                class="pcd-case-block__view"
-                                x-on:click="openCaseTextPreview('Notes', {{ \Illuminate\Support\Js::from($caseNotesDisplay) }})"
-                                aria-label="View full notes"
-                                title="View full notes"
-                            >
-                                <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                            </button>
+                            <div class="pcd-case-block__actions">
+                                @unless ($isCaseClosed)
+                                    <button
+                                        type="button"
+                                        class="pcd-case-block__view"
+                                        x-on:click="editCaseNotesModalOpen = true; editCaseNotesSubmitting = false; $wire.openEditCaseNotes()"
+                                        aria-label="Edit notes"
+                                        title="Edit notes"
+                                    >
+                                        <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                    </button>
+                                @endunless
+                                <button
+                                    type="button"
+                                    class="pcd-case-block__view"
+                                    x-on:click="openCaseTextPreview('Notes', {{ \Illuminate\Support\Js::from($caseNotesDisplay) }})"
+                                    aria-label="View full notes"
+                                    title="View full notes"
+                                >
+                                    <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                </button>
+                            </div>
                         </div>
                         <p class="pcd-case-block__body pcd-case-block__body--clamp {{ filled($case->notes) ? '' : 'is-empty' }}">{{ $caseNotesDisplay }}</p>
                     </div>
                     <div class="pcd-case-block">
                         <div class="pcd-case-block__head">
                             <p class="pcd-case-block__label">Discharge summary</p>
-                            <button
-                                type="button"
-                                class="pcd-case-block__view"
-                                x-on:click="openCaseTextPreview('Discharge summary', {{ \Illuminate\Support\Js::from($caseDischargeDisplay) }})"
-                                aria-label="View full discharge summary"
-                                title="View full discharge summary"
-                            >
-                                <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                            </button>
+                            <div class="pcd-case-block__actions">
+                                @unless ($isCaseClosed)
+                                    <button
+                                        type="button"
+                                        class="pcd-case-block__view"
+                                        x-on:click="editCaseDischargeModalOpen = true; editCaseDischargeSubmitting = false; $wire.openEditCaseDischargeSummary()"
+                                        aria-label="Edit discharge summary"
+                                        title="Edit discharge summary"
+                                    >
+                                        <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                    </button>
+                                @endunless
+                                <button
+                                    type="button"
+                                    class="pcd-case-block__view"
+                                    x-on:click="openCaseTextPreview('Discharge summary', {{ \Illuminate\Support\Js::from($caseDischargeDisplay) }})"
+                                    aria-label="View full discharge summary"
+                                    title="View full discharge summary"
+                                >
+                                    <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                </button>
+                            </div>
                         </div>
                         <p class="pcd-case-block__body pcd-case-block__body--clamp {{ filled($case->discharge_summary) ? '' : 'is-empty' }}">{{ $caseDischargeDisplay }}</p>
                     </div>
@@ -703,18 +713,13 @@
     </template>
     @endif
 
-    @include('filament.physio.patients.partials.export-modal', [
-        'modalTitle' => 'Export case report',
-        'modalSubtitle' => $patient->fullName().' · '.($case->title ?? 'Case'),
-        'showScopeToggle' => false,
-        'exportRoute' => 'filament.physio.exports.case-report',
-        'encryptedPatientId' => $encryptedPatientId,
-        'encryptedCaseId' => $encryptedCaseId,
-    ])
-
     @include('filament.physio.patients.partials.close-case-modal')
 
     @include('filament.physio.patients.partials.edit-case-modal')
+
+    @include('filament.physio.patients.partials.edit-case-notes-modal')
+
+    @include('filament.physio.patients.partials.edit-case-discharge-modal')
 
     @include('filament.physio.patients.partials.upload-case-document-modal')
 

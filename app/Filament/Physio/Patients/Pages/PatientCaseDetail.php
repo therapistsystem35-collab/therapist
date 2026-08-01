@@ -107,6 +107,10 @@ class PatientCaseDetail extends Page
 
     public ?string $caseEdit_discharge_summary = null;
 
+    public ?string $caseFieldEdit_notes = null;
+
+    public ?string $caseFieldEdit_discharge_summary = null;
+
     public ?string $caseEdit_status = null;
 
     public ?string $caseEdit_severity = null;
@@ -541,6 +545,133 @@ class PatientCaseDetail extends Page
         unset($this->case);
         $this->dispatch('close-edit-case-modal');
         $this->notifySuccess('Case info updated.');
+    }
+
+    public function openEditCaseNotes(): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            $this->dispatch('close-edit-case-notes-modal');
+
+            return;
+        }
+
+        $case = $this->ensureCase();
+        $this->caseFieldEdit_notes = $case->notes;
+        $this->resetErrorBag(['caseFieldEdit_notes']);
+    }
+
+    public function resetEditCaseNotes(): void
+    {
+        $this->caseFieldEdit_notes = null;
+        $this->resetErrorBag(['caseFieldEdit_notes']);
+    }
+
+    public function saveCaseNotes(): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            $this->dispatch('close-edit-case-notes-modal');
+
+            return;
+        }
+
+        $case = $this->ensureCase();
+
+        $this->validate([
+            'caseFieldEdit_notes' => ['nullable', 'string', 'max:5000'],
+        ], [
+            'caseFieldEdit_notes.max' => 'Notes cannot exceed 5,000 characters.',
+        ]);
+
+        $data = $this->caseUpdateDataPreserving($case, [
+            'notes' => $this->blankToNull($this->caseFieldEdit_notes),
+        ]);
+
+        app(UpdateCaseAction::class)->execute($case, $data);
+
+        $this->resetEditCaseNotes();
+        unset($this->case);
+        $this->dispatch('close-edit-case-notes-modal');
+        $this->notifySuccess('Notes updated.');
+    }
+
+    public function openEditCaseDischargeSummary(): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            $this->dispatch('close-edit-case-discharge-modal');
+
+            return;
+        }
+
+        $case = $this->ensureCase();
+        $this->caseFieldEdit_discharge_summary = $case->discharge_summary;
+        $this->resetErrorBag(['caseFieldEdit_discharge_summary']);
+    }
+
+    public function resetEditCaseDischargeSummary(): void
+    {
+        $this->caseFieldEdit_discharge_summary = null;
+        $this->resetErrorBag(['caseFieldEdit_discharge_summary']);
+    }
+
+    public function saveCaseDischargeSummary(): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            $this->dispatch('close-edit-case-discharge-modal');
+
+            return;
+        }
+
+        $case = $this->ensureCase();
+
+        $this->validate([
+            'caseFieldEdit_discharge_summary' => ['nullable', 'string', 'max:5000'],
+        ], [
+            'caseFieldEdit_discharge_summary.max' => 'Discharge summary cannot exceed 5,000 characters.',
+        ]);
+
+        $data = $this->caseUpdateDataPreserving($case, [
+            'dischargeSummary' => $this->blankToNull($this->caseFieldEdit_discharge_summary),
+        ]);
+
+        app(UpdateCaseAction::class)->execute($case, $data);
+
+        $this->resetEditCaseDischargeSummary();
+        unset($this->case);
+        $this->dispatch('close-edit-case-discharge-modal');
+        $this->notifySuccess('Discharge summary updated.');
+    }
+
+    /**
+     * @param  array{notes?: ?string, dischargeSummary?: ?string}  $overrides
+     */
+    private function caseUpdateDataPreserving(Injury $case, array $overrides = []): UpdateCaseData
+    {
+        return new UpdateCaseData(
+            title: $case->title,
+            diagnose: $case->diagnose,
+            injuryType: $case->injury_type,
+            bodyArea: $case->body_area,
+            severity: $case->severity,
+            cause: $case->cause,
+            injuryDate: $case->injury_date?->format('Y-m-d'),
+            notes: array_key_exists('notes', $overrides) ? $overrides['notes'] : $case->notes,
+            status: $case->status,
+            endDate: $case->end_date?->format('Y-m-d'),
+            dischargeSummary: array_key_exists('dischargeSummary', $overrides)
+                ? $overrides['dischargeSummary']
+                : $case->discharge_summary,
+        );
+    }
+
+    private function blankToNull(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 
     public function openCloseCaseModal(): void

@@ -1154,6 +1154,13 @@ svg.pcd-icon.pcd-icon--md {
     margin: 0 0 6px;
 }
 
+.pcd-case-block__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
 .pcd-case-block__label {
     font-size: 10px;
     font-weight: 700;

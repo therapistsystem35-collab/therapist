@@ -172,6 +172,98 @@ describe('Discharge summary — edited like Notes on the case detail page', func
     });
 });
 
+describe('Case notes & discharge — dedicated field edit modals', function (): void {
+    it('updates only notes through the notes field modal', function (): void {
+        $user = dischargeSummaryTherapist();
+        $patient = makePatient((int) $user->id);
+        $case = Injury::factory()->forPatient($patient)->create([
+            'status' => 'active',
+            'notes' => 'Original notes.',
+            'discharge_summary' => 'Keep this discharge text.',
+            'diagnose' => 'ACL sprain',
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams([
+            'patient_id' => EncryptedId::encode((int) $patient->id),
+            'case_id' => EncryptedId::encode((int) $case->id),
+        ])
+            ->test(PatientCaseDetail::class)
+            ->call('openEditCaseNotes')
+            ->set('caseFieldEdit_notes', 'Updated notes only.')
+            ->call('saveCaseNotes')
+            ->assertHasNoErrors()
+            ->assertDispatched('close-edit-case-notes-modal');
+
+        $fresh = $case->fresh();
+
+        expect($fresh->notes)->toBe('Updated notes only.')
+            ->and($fresh->discharge_summary)->toBe('Keep this discharge text.')
+            ->and($fresh->diagnose)->toBe('ACL sprain');
+    });
+
+    it('updates only discharge summary through the discharge field modal', function (): void {
+        $user = dischargeSummaryTherapist();
+        $patient = makePatient((int) $user->id);
+        $case = Injury::factory()->forPatient($patient)->create([
+            'status' => 'active',
+            'notes' => 'Keep these notes.',
+            'discharge_summary' => 'Original discharge.',
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams([
+            'patient_id' => EncryptedId::encode((int) $patient->id),
+            'case_id' => EncryptedId::encode((int) $case->id),
+        ])
+            ->test(PatientCaseDetail::class)
+            ->call('openEditCaseDischargeSummary')
+            ->set('caseFieldEdit_discharge_summary', 'Updated discharge only.')
+            ->call('saveCaseDischargeSummary')
+            ->assertHasNoErrors()
+            ->assertDispatched('close-edit-case-discharge-modal');
+
+        $fresh = $case->fresh();
+
+        expect($fresh->discharge_summary)->toBe('Updated discharge only.')
+            ->and($fresh->notes)->toBe('Keep these notes.');
+    });
+
+    it('rejects notes and discharge field edits when the case is closed', function (): void {
+        $user = dischargeSummaryTherapist();
+        $patient = makePatient((int) $user->id);
+        $case = Injury::factory()->forPatient($patient)->closed()->create([
+            'notes' => 'Locked notes.',
+            'discharge_summary' => 'Locked discharge.',
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams([
+            'patient_id' => EncryptedId::encode((int) $patient->id),
+            'case_id' => EncryptedId::encode((int) $case->id),
+        ])
+            ->test(PatientCaseDetail::class)
+            ->call('openEditCaseNotes')
+            ->assertDispatched('close-edit-case-notes-modal')
+            ->set('caseFieldEdit_notes', 'Should not save.')
+            ->call('saveCaseNotes')
+            ->assertDispatched('close-edit-case-notes-modal')
+            ->call('openEditCaseDischargeSummary')
+            ->assertDispatched('close-edit-case-discharge-modal')
+            ->set('caseFieldEdit_discharge_summary', 'Should not save.')
+            ->call('saveCaseDischargeSummary')
+            ->assertDispatched('close-edit-case-discharge-modal');
+
+        $fresh = $case->fresh();
+
+        expect($fresh->notes)->toBe('Locked notes.')
+            ->and($fresh->discharge_summary)->toBe('Locked discharge.');
+    });
+});
+
 describe('Discharge summary — edited like Notes on the patient profile quick-edit', function (): void {
     it('is settable through the cases-list quick-edit modal while the case is open', function (): void {
         $user = dischargeSummaryTherapist();

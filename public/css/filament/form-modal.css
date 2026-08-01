@@ -302,7 +302,12 @@ form:has(.tm-form-footer) .tm-section {
     cursor: pointer;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.45rem;
+    width: auto;
+    min-width: max-content;
+    flex-shrink: 0;
+    white-space: nowrap;
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
@@ -530,6 +535,7 @@ form:has(.tm-form-footer) .tm-section {
 
     .tm-btn {
         width: 100%;
+        min-width: 0;
         justify-content: center;
         min-height: 2.75rem;
     }
