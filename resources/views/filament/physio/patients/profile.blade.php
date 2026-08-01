@@ -229,7 +229,7 @@
         @endif
 
         @include('filament.physio.patients.partials.create-case-modal')
-        @include('filament.physio.patients.partials.edit-case-modal')
+        @include('filament.physio.patients.partials.edit-case-list-modal')
         @include('filament.physio.patients.partials.delete-patient-confirm-modal')
         @include('filament.physio.patients.partials.unlink-blocked-modal')
 

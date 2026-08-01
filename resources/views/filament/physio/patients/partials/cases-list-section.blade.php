@@ -157,7 +157,10 @@
                   class="cl-icon-btn"
                   aria-label="Edit case"
                   title="Edit case"
-                  x-on:click.stop="editCaseModalOpen = true; $wire.openEditCase({{ $case->id }})">
+                  x-on:click.stop="
+                    editCaseSubmitting = false;
+                    $wire.openEditCase({{ $case->id }}).then(() => { editCaseModalOpen = true; });
+                  ">
             <x-physio.icon name="pencil" class="pp-icon" aria-hidden="true" />
           </button>
           @endunless
@@ -256,7 +259,10 @@
                 class="cl-icon-btn min-h-[44px]! min-w-[44px]!"
                 aria-label="Edit case"
                 title="Edit case"
-                x-on:click.stop="editCaseModalOpen = true; $wire.openEditCase({{ $case->id }})">
+                x-on:click.stop="
+                  editCaseSubmitting = false;
+                  $wire.openEditCase({{ $case->id }}).then(() => { editCaseModalOpen = true; });
+                ">
           <x-physio.icon name="pencil" class="pp-icon" aria-hidden="true" />
         </button>
         @endunless
