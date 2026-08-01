@@ -1335,7 +1335,10 @@
 }
 
 .page-container {
-    padding: 24px;
+    padding: 0;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
 }
 
 .page-header {
@@ -2019,10 +2022,11 @@ textarea.field-input {
 /* -------------------------------------------------------------------------- */
 
 .physio-pp-page-wrap {
-    max-width: 56rem;
-    margin-left: auto;
-    margin-right: auto;
-    padding: 2rem 1.5rem;
+    max-width: none;
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0;
     display: flex;
     flex-direction: column;
     gap: 1.5rem;

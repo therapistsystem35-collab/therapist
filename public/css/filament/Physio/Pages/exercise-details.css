@@ -1,11 +1,11 @@
 .exercise-details-page {
     width: 100%;
     padding: 8px 0 32px;
-    max-width: 960px;
+    max-width: none;
 }
 
 .exercise-details-page--with-usage {
-    max-width: 1200px;
+    max-width: none;
 }
 
 .exercise-details-header {

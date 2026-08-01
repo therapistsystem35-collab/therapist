@@ -24,7 +24,7 @@
 
 
     <div
-        class="patients-page page-container pp-page p-4! md:px-8! md:py-6!"
+        class="patients-page page-container pp-page"
         x-data="{
             createCaseModalOpen: false,
             createCaseSubmitting: false,

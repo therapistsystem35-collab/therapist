@@ -10,7 +10,7 @@
     --pp-primary-border: #b3d9ef;
     background: #f9fafb;
     min-height: 100vh;
-    padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom);
+    padding: 0;
 }
 
 /* top header */

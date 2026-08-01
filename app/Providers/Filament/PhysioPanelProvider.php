@@ -19,6 +19,7 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -50,6 +51,7 @@ class PhysioPanelProvider extends PanelProvider
             ->darkMode(false)
             ->topbar(false)
             ->navigation(false)
+            ->maxContentWidth(Width::None)
             ->collapsibleNavigationGroups(true)
             ->navigationGroups([
                 NavigationGroup::make('System')
@@ -157,7 +159,10 @@ class PhysioPanelProvider extends PanelProvider
                         return '';
                     }
 
-                    if (! app(IAddonAccessService::class)->hasActiveAddon((int) $user->id, 'ai')) {
+                    if (
+                        config('ai-assistant.require_addon')
+                        && ! app(IAddonAccessService::class)->hasActiveAddon((int) $user->id, 'ai')
+                    ) {
                         return '';
                     }
 

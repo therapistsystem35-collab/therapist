@@ -1,4 +1,4 @@
-.mh-page { background: #f9fafb; min-height: 100vh; padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom); }
+.mh-page { background: #f9fafb; min-height: 100vh; padding: 0; }
 .mh-title { font-size: 22px; font-weight: 500; color: #111827; margin-bottom: 16px; }
 
 /* Tabs */
@@ -89,7 +89,7 @@
   .mh-table--rehab { min-width: 900px; }
   .mh-table--surgical { min-width: 900px; }
 }
-.doc-page { background: #f9fafb; min-height: 100vh; padding: var(--physio-content-inset-y) var(--physio-content-inset-x) var(--physio-content-inset-bottom); }
+.doc-page { background: #f9fafb; min-height: 100vh; padding: 0; }
 .doc-title { font-size: 22px; font-weight: 500; color: #111827; margin: 0 0 20px; }
 .doc-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
 .doc-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 24px; border-bottom: 1px solid #f3f4f6; }

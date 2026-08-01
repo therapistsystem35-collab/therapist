@@ -24,7 +24,7 @@
 @include('filament.physio.patients.partials.fill-template-modal-store')
 
 <div
-    class="case-detail-page p-4! md:px-8! md:py-4!"
+    class="case-detail-page"
     x-data="{
         closeCaseModalOpen: false,
         closeCaseSubmitting: false,
