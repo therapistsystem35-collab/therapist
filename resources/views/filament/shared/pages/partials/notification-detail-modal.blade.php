@@ -18,13 +18,6 @@
 >
     @if ($notification)
         <div class="tm-form-body notif-detail-body" wire:key="notif-detail-{{ $notification->id }}">
-            <div class="notif-detail-header__badges">
-                <span class="notif-badge">{{ $notification->displayTypeLabel() }}</span>
-                <span class="notif-badge notif-badge--status">
-                    {{ $notification->isUnread() ? 'Unread' : 'Read' }}
-                </span>
-            </div>
-
             <div class="tm-section">
                 <p class="tm-label">Message</p>
                 @if (filled($notification->displayBody()))
@@ -35,13 +28,6 @@
                     </div>
                 @endif
             </div>
-
-            @if ($notification->fromUser)
-                <div class="tm-section">
-                    <p class="tm-label">From</p>
-                    <p class="notif-detail-from">{{ $notification->fromUser->fullName() }}</p>
-                </div>
-            @endif
         </div>
 
         <div class="tm-footer">
