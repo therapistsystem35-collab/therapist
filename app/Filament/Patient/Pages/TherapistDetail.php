@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
+use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use BackedEnum;
 use Filament\Pages\Page;
 use Livewire\Attributes\Computed;
@@ -15,6 +16,8 @@ use Livewire\Attributes\Locked;
 
 class TherapistDetail extends Page
 {
+    use ConvertsFilamentBreadcrumbsToPageItems;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
 
     protected static ?string $slug = 'therapist/{encryptedPatientId}';
@@ -61,6 +64,17 @@ class TherapistDetail extends Page
         $name = trim(collect([$therapist->first_name, $therapist->last_name])->filter()->implode(' '));
 
         return $name !== '' ? $name : 'Therapist';
+    }
+
+    /**
+     * @return array<string|null, string>
+     */
+    public function getBreadcrumbs(): array
+    {
+        return [
+            Reports::getUrl(panel: 'patient') => 'Home',
+            null => $this->getTitle(),
+        ];
     }
 
     #[Computed]

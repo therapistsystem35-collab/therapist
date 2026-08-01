@@ -119,6 +119,112 @@
     display: none !important;
 }
 
+/* Hide Filament default page title — pages use x-ui.admin-page-header */
+.fi-panel-patient .fi-page-header-main-ctn > header.fi-header {
+    display: none !important;
+}
+
+/* Unified in-page header (same component as Admin) */
+.fi-panel-patient .admin-page-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 0.25rem;
+}
+
+@media (min-width: 768px) {
+    .fi-panel-patient .admin-page-header {
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .fi-panel-patient .admin-page-header__actions {
+        flex-shrink: 0;
+        padding-top: 0.15rem;
+    }
+}
+
+.fi-panel-patient .admin-page-header__main {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.fi-panel-patient .admin-page-header__leading {
+    flex-shrink: 0;
+}
+
+.fi-panel-patient .admin-page-header__copy {
+    min-width: 0;
+    flex: 1;
+}
+
+.fi-panel-patient .admin-page-header__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.fi-panel-patient .admin-page-header__title {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: var(--pt-text);
+}
+
+.fi-panel-patient .admin-page-header__subtitle {
+    margin: 0.35rem 0 0;
+    font-size: 0.93rem;
+    line-height: 1.5;
+    color: var(--pt-text-muted);
+    max-width: 70ch;
+}
+
+.fi-panel-patient .admin-page-header__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.fi-panel-patient .admin-page-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.65rem;
+}
+
+.fi-panel-patient .admin-page-header__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    border: 1px solid transparent;
+}
+
+.fi-panel-patient .admin-page-header__badge--success {
+    background: #ECFDF5;
+    color: #047857;
+    border-color: #A7F3D0;
+}
+
+.fi-panel-patient .admin-page-header__badge--muted {
+    background: #F1F5F9;
+    color: #64748B;
+    border-color: #E2E8F0;
+}
+
 .fi-panel-patient .notif-page {
     width: 100%;
     max-width: none;

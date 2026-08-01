@@ -54,30 +54,23 @@
 
     <div class="pt-page">
 
-        <div class="pt-hero">
-            <div class="pt-hero-badge">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25M9 16.5v.75m3-3v3M15 12v5.25m-4.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/>
-                </svg>
-                Shared files · Read only
+        <x-ui.admin-page-header
+            title="Your Care Team"
+            subtitle="Therapists connected to your account and the reports they've shared with you."
+        />
+
+        <div class="pt-home-stats" role="group" aria-label="Care team summary">
+            <div class="pt-home-stat" role="img" aria-label="{{ $this->connectedTherapistCount }} connected therapists">
+                <p class="pt-home-stat-value" aria-hidden="true">{{ $this->connectedTherapistCount }}</p>
+                <p class="pt-home-stat-label" aria-hidden="true">Connected therapist{{ $this->connectedTherapistCount === 1 ? '' : 's' }}</p>
             </div>
-
-            <h1 class="pt-hero-title">Your Care Team</h1>
-            <p class="pt-hero-sub">Therapists connected to your account and the reports they've shared with you.</p>
-
-            <div class="pt-hero-stats pt-hero-stats--triple">
-                <div class="pt-hero-stat" role="img" aria-label="{{ $this->connectedTherapistCount }} connected therapists">
-                    <p class="pt-hero-stat-value" aria-hidden="true">{{ $this->connectedTherapistCount }}</p>
-                    <p class="pt-hero-stat-label" aria-hidden="true">Connected therapist{{ $this->connectedTherapistCount === 1 ? '' : 's' }}</p>
-                </div>
-                <div class="pt-hero-stat" role="img" aria-label="{{ $this->activeTherapistCount }} active {{ $this->activeTherapistCount === 1 ? 'therapist' : 'therapists' }}">
-                    <p class="pt-hero-stat-value" aria-hidden="true">{{ $this->activeTherapistCount }}</p>
-                    <p class="pt-hero-stat-label" aria-hidden="true">{{ $this->activeTherapistCount === 1 ? 'Active therapist' : 'Active therapists' }}</p>
-                </div>
-                <div class="pt-hero-stat" role="img" aria-label="{{ $this->totalFilesCount }} total files">
-                    <p class="pt-hero-stat-value" aria-hidden="true">{{ $this->totalFilesCount }}</p>
-                    <p class="pt-hero-stat-label" aria-hidden="true">Total files</p>
-                </div>
+            <div class="pt-home-stat" role="img" aria-label="{{ $this->activeTherapistCount }} active {{ $this->activeTherapistCount === 1 ? 'therapist' : 'therapists' }}">
+                <p class="pt-home-stat-value" aria-hidden="true">{{ $this->activeTherapistCount }}</p>
+                <p class="pt-home-stat-label" aria-hidden="true">{{ $this->activeTherapistCount === 1 ? 'Active therapist' : 'Active therapists' }}</p>
+            </div>
+            <div class="pt-home-stat" role="img" aria-label="{{ $this->totalFilesCount }} total files">
+                <p class="pt-home-stat-value" aria-hidden="true">{{ $this->totalFilesCount }}</p>
+                <p class="pt-home-stat-label" aria-hidden="true">Total files</p>
             </div>
         </div>
 
@@ -98,7 +91,6 @@
                             $therapistName = trim(collect([$therapistUser?->first_name, $therapistUser?->last_name])->filter()->implode(' '));
                             $therapistName = $therapistName !== '' ? \Illuminate\Support\Str::title($therapistName) : 'Your therapist';
                             $therapistType = $relationship->therapist?->therapistProfile?->type?->value;
-                            $initials = strtoupper(substr($therapistUser?->first_name ?? '?', 0, 1)).strtoupper(substr($therapistUser?->last_name ?? '', 0, 1));
                             $countdown = $status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::Pending
                                 ? $this->pendingCountdown($relationship)
                                 : null;
@@ -116,20 +108,16 @@
                             ])
                             wire:key="file-card-{{ $relationship->id }}-{{ $status->value }}"
                         >
-                            <div class="pt-therapist-card-header">
-                                @if ($isCaseActive)
-                                    <span class="badge-active">Active</span>
-                                @else
-                                    <span class="badge-inactive">Inactive</span>
-                                @endif
-                                <div class="pt-therapist-card-avatar" aria-hidden="true">
-                                    {{ $initials !== '' ? $initials : '?' }}
-                                </div>
-                            </div>
-
                             <div class="pt-therapist-card-panel">
                                 <div class="pt-therapist-card-identity">
-                                    <h3 class="pt-therapist-card-name">{{ $therapistName }}</h3>
+                                    <div class="pt-therapist-card-title-row">
+                                        <h3 class="pt-therapist-card-name">{{ $therapistName }}</h3>
+                                        @if ($isCaseActive)
+                                            <span class="badge-active">Active</span>
+                                        @else
+                                            <span class="badge-inactive">Inactive</span>
+                                        @endif
+                                    </div>
                                     <p class="pt-therapist-card-type">{{ $therapistType ?? 'Therapist' }}</p>
 
                                     <ul class="pt-therapist-card-contact">

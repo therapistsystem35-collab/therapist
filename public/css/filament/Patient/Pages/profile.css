@@ -2,6 +2,10 @@
    TheraLink — Patient Portal · Profile
    ═══════════════════════════════════════════════════════════════ */
 
+.fi-page:has(.pt-page) .fi-page-header-main-ctn > header.fi-header {
+    display: none !important;
+}
+
 .pt-prof-guardian-banner {
     --color-primary: #207FBF;
     --color-surface: #E8F3FA;
@@ -265,7 +269,8 @@
     box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.12);
 }
 
-.pt-input--error {
+.pt-input--error,
+.pt-input.is-invalid {
     border-color: #ef4444 !important;
     box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12) !important;
 }

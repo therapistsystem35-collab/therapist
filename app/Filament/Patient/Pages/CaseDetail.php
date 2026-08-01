@@ -10,6 +10,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
+use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use BackedEnum;
 use Filament\Pages\Page;
 use Livewire\Attributes\Computed;
@@ -17,6 +18,8 @@ use Livewire\Attributes\Locked;
 
 class CaseDetail extends Page
 {
+    use ConvertsFilamentBreadcrumbsToPageItems;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
 
     protected static ?string $slug = 'case/{encryptedInjuryId}';
@@ -66,6 +69,25 @@ class CaseDetail extends Page
     public function getTitle(): string
     {
         return $this->injury->title ?: 'Case';
+    }
+
+    /**
+     * @return array<string|null, string>
+     */
+    public function getBreadcrumbs(): array
+    {
+        $patient = $this->patient;
+        $therapist = $patient->therapist;
+        $therapistName = trim(collect([$therapist?->first_name, $therapist?->last_name])->filter()->implode(' '));
+        $therapistName = $therapistName !== '' ? $therapistName : 'Therapist';
+
+        return [
+            Reports::getUrl(panel: 'patient') => 'Home',
+            TherapistDetail::getUrl([
+                'encryptedPatientId' => EncryptedId::encode($patient->id),
+            ], panel: 'patient') => $therapistName,
+            null => $this->getTitle(),
+        ];
     }
 
     #[Computed]

@@ -121,9 +121,29 @@
                     </div>
                 </x-slot:actions>
             </x-ui.admin-page-header>
-        @elseif ($isPhysioPanel || $isPatientPanel)
+        @elseif ($isPatientPanel)
+            <x-ui.admin-page-header
+                :title="$this->panelTitle"
+                :subtitle="$this->panelSubtitle"
+            >
+                @if ($globalUnreadCount > 0)
+                    <x-slot:actions>
+                        <div class="notif-page__header-actions">
+                            <button
+                                type="button"
+                                x-on:click="$store.notifModals.markAllConfirmOpen = true"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!"
+                            >
+                                <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Mark all as read</span>
+                            </button>
+                        </div>
+                    </x-slot:actions>
+                @endif
+            </x-ui.admin-page-header>
+        @elseif ($isPhysioPanel)
             <header class="notif-page__header">
-                <div @class(['notif-page__header-text' => $isPatientPanel])>
+                <div>
                     <h1 class="notif-page__title">{{ $this->panelTitle }}</h1>
                     <p class="notif-page__subtitle">{{ $this->panelSubtitle }}</p>
                 </div>
@@ -147,63 +167,77 @@
 
             @include('filament.shared.pages.partials.notifications-toolbar')
 
-            @if (count($selectedIds) > 0)
-                <div class="notif-bulk-bar">
-                    <span class="notif-bulk-bar__count">
-                        @if ($selectAll)
-                            All {{ $totalFilteredCount }} selected
-                        @else
-                            {{ count($selectedIds) }} selected
-                        @endif
-                    </span>
-                    <button
-                        type="button"
-                        wire:click="bulkMarkAsRead"
-                        @class([
-                            'pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact' => $usePcdActions,
-                            'notif-bulk-bar__btn notif-bulk-bar__btn--read' => ! $usePcdActions,
-                        ])
-                    >
-                        @if ($usePcdActions)
-                            <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                            <span class="pcd-btn__label">Mark read</span>
-                        @else
-                            <x-ui.icon name="check" class="notif-bulk-bar__btn-icon" />
-                            Mark read
-                        @endif
-                    </button>
-                    <button
-                        type="button"
-                        x-on:click="$store.notifModals.deleteConfirmOpen = true"
-                        @class([
-                            'pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit pcd-btn--compact' => $usePcdActions,
-                            'notif-bulk-bar__btn notif-bulk-bar__btn--delete' => ! $usePcdActions,
-                        ])
-                    >
-                        @if ($usePcdActions)
-                            <x-ui.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                            <span class="pcd-btn__label">Delete</span>
-                        @else
-                            <x-ui.icon name="trash" class="notif-bulk-bar__btn-icon" />
-                            Delete
-                        @endif
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="cancelSelection"
-                        @class([
-                            'pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact' => $usePcdActions,
-                            'notif-bulk-bar__btn notif-bulk-bar__btn--deselect' => ! $usePcdActions,
-                        ])
-                    >
-                        @if ($usePcdActions)
-                            <span class="pcd-btn__label">Cancel</span>
-                        @else
-                            Cancel
-                        @endif
-                    </button>
-                </div>
-            @endif
+            @php
+                $selectedCount = count($selectedIds);
+                $hasSelection = $selectedCount > 0;
+            @endphp
+
+            <div
+                @class([
+                    'notif-bulk-bar',
+                    'notif-bulk-bar--idle' => ! $hasSelection,
+                ])
+                aria-label="Notification bulk actions"
+            >
+                <span class="notif-bulk-bar__count">
+                    @if (! $hasSelection)
+                        Select notifications to enable actions
+                    @elseif ($selectAll)
+                        All {{ $totalFilteredCount }} selected
+                    @else
+                        {{ $selectedCount }} selected
+                    @endif
+                </span>
+                <button
+                    type="button"
+                    wire:click="bulkMarkAsRead"
+                    @disabled(! $hasSelection)
+                    @class([
+                        'pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact' => $usePcdActions,
+                        'notif-bulk-bar__btn notif-bulk-bar__btn--read' => ! $usePcdActions,
+                    ])
+                >
+                    @if ($usePcdActions)
+                        <x-ui.icon name="check" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        <span class="pcd-btn__label">Mark read</span>
+                    @else
+                        <x-ui.icon name="check" class="notif-bulk-bar__btn-icon" />
+                        Mark read
+                    @endif
+                </button>
+                <button
+                    type="button"
+                    x-on:click="$store.notifModals.deleteConfirmOpen = true"
+                    @disabled(! $hasSelection)
+                    @class([
+                        'pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit pcd-btn--compact' => $usePcdActions,
+                        'notif-bulk-bar__btn notif-bulk-bar__btn--delete' => ! $usePcdActions,
+                    ])
+                >
+                    @if ($usePcdActions)
+                        <x-ui.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        <span class="pcd-btn__label">Delete</span>
+                    @else
+                        <x-ui.icon name="trash" class="notif-bulk-bar__btn-icon" />
+                        Delete
+                    @endif
+                </button>
+                <button
+                    type="button"
+                    wire:click="cancelSelection"
+                    @disabled(! $hasSelection)
+                    @class([
+                        'pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact' => $usePcdActions,
+                        'notif-bulk-bar__btn notif-bulk-bar__btn--deselect' => ! $usePcdActions,
+                    ])
+                >
+                    @if ($usePcdActions)
+                        <span class="pcd-btn__label">Cancel</span>
+                    @else
+                        Cancel
+                    @endif
+                </button>
+            </div>
 
             <section class="notif-inbox" aria-label="Notification inbox">
             @if ($pinnedSecurityAlerts->isNotEmpty())
