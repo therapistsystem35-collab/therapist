@@ -4,7 +4,10 @@
       "Bash(echo \"DIFF_EXIT:$?\")",
       "Bash(git checkout *)",
       "Bash(awk '{print $3, $NF}')",
-      "Bash(git status *)"
+      "Bash(git status *)",
+      "Bash(grep -n 'case->\\\\|$point->\\\\|painPoint\\\\|lifestyle\\\\|psychological\\\\|discharge' /home/user/myproject/resources/views/filament/physio/patients/cases/detail.blade.php)",
+      "Bash(sort -u -t: -k2)",
+      "Bash(chown -R user:user /home/user/myproject/public/fonts)"
     ]
   }
 }

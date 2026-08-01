@@ -6,7 +6,6 @@ namespace App\Core\Auth\Services;
 
 use App\Core\Auth\Actions\ClearStaleDeviceFingerprintSessionsAction;
 use App\Core\Auth\Models\DeviceFingerprint;
-use App\Domains\Notifications\Models\Notification;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
@@ -134,16 +133,6 @@ class DeviceDetectionService
             'ip_address' => $request->ip(),
             'session_id' => $sessionId,
             'last_seen_at' => now(),
-        ]);
-
-        Notification::create([
-            'from_user_id' => $user->id,
-            'to_user_id' => $user->id,
-            'title' => 'New Device Login Detected',
-            'message' => 'A new device logged into your account: '.$browser.' on '.$os.' (IP: '.$request->ip().'). If this was not you, please change your password immediately or contact your administrator.',
-            'type' => 'security',
-            'severity' => 'danger',
-            'status' => 'unread',
         ]);
 
         app(IAuditLogService::class)->log(

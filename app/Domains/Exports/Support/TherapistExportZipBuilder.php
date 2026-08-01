@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exports\Support;
 
+use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Domains\Patients\Models\Patient;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -62,7 +63,10 @@ final class TherapistExportZipBuilder
     public function addCsvRow(string $dataset, array $row): void
     {
         $handle = $this->csvHandleFor($dataset);
-        fputcsv($handle, array_map(static fn ($value) => $value ?? '', $row));
+        fputcsv($handle, array_map(
+            static fn ($value) => SpreadsheetFormulaGuard::sanitizeCell($value ?? ''),
+            $row,
+        ));
     }
 
     /**
@@ -167,6 +171,10 @@ final class TherapistExportZipBuilder
         if ($handle === false) {
             throw new RuntimeException("Could not open temp CSV file for dataset [{$dataset}].");
         }
+
+        // UTF-8 BOM so Excel (esp. on Windows) detects the encoding correctly
+        // instead of misreading Arabic/other multi-byte text as ANSI.
+        fwrite($handle, "\xEF\xBB\xBF");
 
         $this->csvTempPaths[$dataset] = $path;
         $this->csvHandles[$dataset] = $handle;

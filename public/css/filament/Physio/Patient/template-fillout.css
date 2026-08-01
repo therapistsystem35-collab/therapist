@@ -558,6 +558,7 @@
 
 .tpl-fillout-grid-input {
     width: 3.625rem;
+    max-width: 100%;
     border: 1px solid #e2e8f0;
     border-radius: 0.375rem;
     padding: 0.3125rem 0.375rem;
@@ -584,7 +585,94 @@
 }
 
 @media (max-width: 767px) {
+    .tpl-fillout-backdrop {
+        justify-content: center;
+    }
+
+    .tpl-fillout-header {
+        gap: 0.75rem;
+    }
+
+    .tpl-fillout-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .tpl-fillout-done-btn,
+    .tpl-fillout-secondary-btn {
+        width: 100%;
+    }
+
+    .tpl-fillout-grid-wrap {
+        overflow-x: visible;
+    }
+
+    .tpl-fillout-grid-table,
+    .tpl-fillout-grid-table thead,
+    .tpl-fillout-grid-table tbody,
+    .tpl-fillout-grid-table tr,
+    .tpl-fillout-grid-table th,
+    .tpl-fillout-grid-table td {
+        display: block;
+    }
+
+    .tpl-fillout-grid-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .tpl-fillout-grid-table tr {
+        padding: 0.75rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.875rem;
+        background: #fbfdff;
+    }
+
+    .tpl-fillout-grid-table tr + tr {
+        margin-top: 0.75rem;
+    }
+
+    .tpl-fillout-grid-table td {
+        border-bottom: none;
+        padding: 0;
+        text-align: left;
+    }
+
+    .tpl-fillout-grid-table td:first-child {
+        margin-bottom: 0.625rem;
+        font-size: 0.875rem;
+        font-weight: 700;
+    }
+
+    .tpl-fillout-grid-table td:not(:first-child) {
+        display: grid;
+        grid-template-columns: minmax(5rem, 0.8fr) minmax(0, 1fr);
+        align-items: center;
+        gap: 0.75rem;
+        padding-top: 0.5rem;
+    }
+
+    .tpl-fillout-grid-table td:not(:first-child)::before {
+        content: attr(data-label);
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #64748b;
+    }
+
     .tpl-fillout-grid-input {
         min-height: 2.75rem;
+        width: 100%;
+        text-align: left;
+    }
+}
+
+@media (max-width: 480px) {
+    .tpl-fillout-grid-table td:not(:first-child) {
+        grid-template-columns: 1fr;
+        gap: 0.35rem;
     }
 }

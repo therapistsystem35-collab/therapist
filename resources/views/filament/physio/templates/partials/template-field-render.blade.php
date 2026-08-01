@@ -215,7 +215,7 @@
                                         @php
                                             $cellValue = (string) ($gridValue[$row['key']][$column['key']] ?? '');
                                         @endphp
-                                        <td>
+                                        <td data-label="{{ $column['label'] }}">
                                             @if ($isFillMode)
                                                 <input
                                                     type="number"

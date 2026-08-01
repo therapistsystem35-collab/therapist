@@ -34,8 +34,27 @@
 <meta charset="utf-8">
 <title>Patient record · {{ $fullName }}</title>
 <style>
+    {!! \App\Core\Export\ArabicTextShaper::fontFaceCss() !!}
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: DejaVu Sans, sans-serif; font-size: 13px; color: #111; }
+
+    /* Applied only to fields where Arabic text was actually detected — see
+       the arabicText Blade directive — so English/mixed content elsewhere
+       is unaffected. */
+    .arabic-text {
+        font-family: 'Amiri', 'DejaVu Sans', sans-serif;
+        /* Pinned regardless of the surrounding element's weight (e.g. the
+           500/600 used by field/table styles below) — only "normal" and
+           "bold" Amiri faces are registered, and dompdf silently falls back
+           to a font with no Arabic glyphs for any other computed weight. */
+        font-weight: normal;
+        direction: rtl;
+        unicode-bidi: embed;
+        text-align: right;
+        white-space: pre-line;
+        word-break: break-word;
+    }
 
     .page { padding: 32px 36px; }
 
@@ -135,14 +154,14 @@
                     <div>Physiotherapy Department</div>
                     <div>Patient Record — Confidential</div>
                     <div>Generated: {{ now()->format('M d, Y') }}</div>
-                    <div>By: {{ $generatedBy }}</div>
+                    <div>By: @arabicText($generatedBy)</div>
                 </td>
             </tr>
         </table>
     </div>
 
     {{-- Patient identity --}}
-    <div class="patient-name">{{ $fullName !== '' ? $fullName : '—' }}</div>
+    <div class="patient-name">{{ $fullName !== '' ? '' : '—' }}@arabicText($fullName)</div>
     <div class="patient-meta">
         File No: {{ $patient->file_no ?? '—' }}
         @if ($age !== null) &middot; Age {{ $age }} @endif
@@ -195,11 +214,11 @@
                 <tr>
                     <td>
                         <div class="lbl">Mother name</div>
-                        <div class="val">{{ $patient->mother_name ?: '—' }}</div>
+                        <div class="val">@if ($patient->mother_name)@arabicText($patient->mother_name)@else — @endif</div>
                     </td>
                     <td>
                         <div class="lbl">Father name</div>
-                        <div class="val">{{ $patient->father_name ?: '—' }}</div>
+                        <div class="val">@if ($patient->father_name)@arabicText($patient->father_name)@else — @endif</div>
                     </td>
                     <td>
                         <div class="lbl">Children</div>
@@ -207,21 +226,21 @@
                     </td>
                     <td>
                         <div class="lbl">Address</div>
-                        <div class="val">{{ $patient->user?->address ?: '—' }}</div>>
+                        <div class="val">@if ($patient->user?->address)@arabicText($patient->user->address)@else — @endif</div>
                     </td>
                 </tr>
                 <tr>
                     <td>
                         <div class="lbl">Emergency contact</div>
-                        <div class="val">{{ $patient->emergency_contact_name ?: '—' }}</div>
+                        <div class="val">@if ($patient->emergency_contact_name)@arabicText($patient->emergency_contact_name)@else — @endif</div>
                     </td>
                     <td>
                         <div class="lbl">Relation</div>
-                        <div class="val">{{ $patient->emergency_contact_relation ?: '—' }}</div>
+                        <div class="val">@if ($patient->emergency_contact_relation)@arabicText($patient->emergency_contact_relation)@else — @endif</div>
                     </td>
                     <td>
                         <div class="lbl">Workplace</div>
-                        <div class="val">{{ $patient->workplace ?: '—' }}</div>
+                        <div class="val">@if ($patient->workplace)@arabicText($patient->workplace)@else — @endif</div>
                     </td>
                     <td>
                         <div class="lbl">Work phone</div>
@@ -253,19 +272,19 @@
                     @if ($patient->activities_personal)
                         <div class="field-block">
                             <div class="field-label">Personal</div>
-                            <div class="field-value">{{ $patient->activities_personal }}</div>
+                            <div class="field-value">@arabicText($patient->activities_personal)</div>
                         </div>
                     @endif
                     @if ($patient->activities_work)
                         <div class="field-block">
                             <div class="field-label">Work</div>
-                            <div class="field-value">{{ $patient->activities_work }}</div>
+                            <div class="field-value">@arabicText($patient->activities_work)</div>
                         </div>
                     @endif
                     @if ($patient->activities_devices)
                         <div class="field-block">
                             <div class="field-label">Devices / aids</div>
-                            <div class="field-value">{{ $patient->activities_devices }}</div>
+                            <div class="field-value">@arabicText($patient->activities_devices)</div>
                         </div>
                     @endif
                 </div>
@@ -280,7 +299,7 @@
             <div class="grid-2">
                 <div class="cell">
                     <div class="field-label">Referred by</div>
-                    <div class="field-value">{{ $patient->reffered_by ?: '—' }}</div>
+                    <div class="field-value">@if ($patient->reffered_by)@arabicText($patient->reffered_by)@else — @endif</div>
                 </div>
                 <div class="cell">
                     <div class="field-label">Referral date</div>
@@ -290,25 +309,25 @@
             @if ($patient->diagnosis)
                 <div class="field-block">
                     <div class="field-label">Diagnosis</div>
-                    <div class="field-value">{{ $patient->diagnosis }}</div>
+                    <div class="field-value">@arabicText($patient->diagnosis)</div>
                 </div>
             @endif
             @if ($patient->pmh)
                 <div class="field-block">
                     <div class="field-label">Past medical history (PMH)</div>
-                    <div class="field-value">{{ $patient->pmh }}</div>
+                    <div class="field-value">@arabicText($patient->pmh)</div>
                 </div>
             @endif
             @if ($patient->family_history)
                 <div class="field-block">
                     <div class="field-label">Family history</div>
-                    <div class="field-value">{{ $patient->family_history }}</div>
+                    <div class="field-value">@arabicText($patient->family_history)</div>
                 </div>
             @endif
             @if ($patient->general_health_status)
                 <div class="field-block">
                     <div class="field-label">General health status</div>
-                    <div class="field-value">{{ $patient->general_health_status }}</div>
+                    <div class="field-value">@arabicText($patient->general_health_status)</div>
                 </div>
             @endif
         </div>
@@ -332,7 +351,7 @@
                 <tbody>
                     @foreach ($medications as $med)
                         <tr>
-                            <td>{{ $med->medicationm_name ?: '—' }}</td>
+                            <td>@if ($med->medicationm_name)@arabicText($med->medicationm_name)@else — @endif</td>
                             <td>{{ $med->dosage ?: '—' }}</td>
                             <td>{{ $med->frequency ?: '—' }}</td>
                             <td>{{ $med->start_date ? Carbon::parse($med->start_date)->format('M d, Y') : '—' }}</td>
@@ -365,9 +384,9 @@
                     @foreach ($medicalHistory as $mh)
                         <tr>
                             <td>{{ filled($mh->chronic_disease) ? 'Condition' : (filled($mh->allergies) ? 'Allergy' : '—') }}</td>
-                            <td>{{ $mh->chronic_disease ?: $mh->allergies ?: '—' }}</td>
+                            <td>@if ($mh->chronic_disease ?: $mh->allergies)@arabicText($mh->chronic_disease ?: $mh->allergies)@else — @endif</td>
                             <td>{{ $mh->since?->format('d M Y') ?: '—' }}</td>
-                            <td>{{ $mh->notes ?: '—' }}</td>
+                            <td>@if ($mh->notes)@arabicText($mh->notes)@else — @endif</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -396,11 +415,11 @@
                 <tbody>
                     @foreach ($surgicalHistory as $sh)
                         <tr>
-                            <td>{{ $sh->surgery_name ?: '—' }}</td>
+                            <td>@if ($sh->surgery_name)@arabicText($sh->surgery_name)@else — @endif</td>
                             <td>{{ $sh->surgery_date ? Carbon::parse($sh->surgery_date)->format('M d, Y') : '—' }}</td>
-                            <td>{{ $sh->hospital ?: '—' }}</td>
-                            <td>{{ $sh->surgeon ?: '—' }}</td>
-                            <td>{{ $sh->notes ?: '—' }}</td>
+                            <td>@if ($sh->hospital)@arabicText($sh->hospital)@else — @endif</td>
+                            <td>@if ($sh->surgeon)@arabicText($sh->surgeon)@else — @endif</td>
+                            <td>@if ($sh->notes)@arabicText($sh->notes)@else — @endif</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -429,11 +448,11 @@
                 <tbody>
                     @foreach ($rehabilitation as $rh)
                         <tr>
-                            <td>{{ $rh->condition ?: '—' }}</td>
-                            <td>{{ $rh->treatment_type ?: '—' }}</td>
+                            <td>@if ($rh->condition)@arabicText($rh->condition)@else — @endif</td>
+                            <td>@if ($rh->treatment_type)@arabicText($rh->treatment_type)@else — @endif</td>
                             <td>{{ $rh->duration ?: '—' }}</td>
-                            <td>{{ $rh->clinic ?: '—' }}</td>
-                            <td>{{ $rh->notes ?: '—' }}</td>
+                            <td>@if ($rh->clinic)@arabicText($rh->clinic)@else — @endif</td>
+                            <td>@if ($rh->notes)@arabicText($rh->notes)@else — @endif</td>
                         </tr>
                     @endforeach
                 </tbody>
