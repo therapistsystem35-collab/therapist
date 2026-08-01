@@ -477,6 +477,11 @@
                         </div>
 
                         <div class="therapist-details__kv">
+                            <p class="therapist-details__kv-label">Phone number</p>
+                            <p class="therapist-details__kv-value">{{ app(\App\Domains\Patients\Support\PhoneDisplayFormatter::class)->format($phone, '—') }}</p>
+                        </div>
+
+                        <div class="therapist-details__kv">
                             <p class="therapist-details__kv-label">Registration date</p>
                             <p class="therapist-details__kv-value">{{ $registrationDate !== '' ? $registrationDate : '—' }}</p>
                         </div>

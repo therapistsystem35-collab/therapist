@@ -106,6 +106,15 @@ class Notification extends Model
         return Str::headline(str_replace('_', ' ', (string) $this->type));
     }
 
+    public function displaySenderName(): string
+    {
+        if ($this->shouldDisplaySystemSenderName()) {
+            return 'TheraLink';
+        }
+
+        return $this->fromUser?->fullName() ?: $this->displayTypeLabel();
+    }
+
     public function displayCategory(): string
     {
         if ($this->type === 'security') {
@@ -129,5 +138,40 @@ class Notification extends Model
         return SystemNotificationType::tryFrom((string) $this->type)
             ?? ClinicalNotificationType::tryFrom((string) $this->type)
             ?? PhysioNotificationType::tryFrom((string) $this->type);
+    }
+
+    private function shouldDisplaySystemSenderName(): bool
+    {
+        $type = (string) $this->type;
+
+        if ($type === 'security') {
+            return true;
+        }
+
+        if (ClinicalNotificationType::tryFrom($type) !== null) {
+            return true;
+        }
+
+        $systemType = SystemNotificationType::tryFrom($type);
+
+        if ($systemType === null) {
+            return false;
+        }
+
+        return in_array($systemType, [
+            SystemNotificationType::STORAGE_80,
+            SystemNotificationType::STORAGE_95,
+            SystemNotificationType::STORAGE_FULL,
+            SystemNotificationType::PATIENT_LIMIT_REACHED,
+            SystemNotificationType::SUB_EXPIRY_7D,
+            SystemNotificationType::SUB_EXPIRY_1D,
+            SystemNotificationType::SUB_EXPIRED,
+            SystemNotificationType::THERAPIST_CREATION_POST_COMMIT_FAILED,
+            SystemNotificationType::THERAPIST_ACTIVATION_MESSAGE_FAILED,
+            SystemNotificationType::ADDON_EXPIRY_1D,
+            SystemNotificationType::EXPORT_READY,
+            SystemNotificationType::EXPORT_FAILED,
+            SystemNotificationType::BACKUP_FAILED,
+        ], true);
     }
 }

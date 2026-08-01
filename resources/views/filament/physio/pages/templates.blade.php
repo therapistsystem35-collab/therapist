@@ -71,21 +71,35 @@
                     x-show="matches(@js($template->name), @js($template->desc ?? ''))"
                     x-cloak
                 >
+                    @php $questionCount = $this->templateQuestionCount($template); @endphp
                     <div class="template-library-body">
                         <div class="template-icon {{ $template->isActive() ? '' : 'accent' }}" aria-hidden="true">
                             <x-dynamic-component :component="$this->templateIcon($template)" class="template-icon__svg" />
                         </div>
                         <div class="template-card-main">
-                            <div class="template-meta" aria-label="Template attributes">
-                                <span>{{ $this->templateOwnerLabel($template) }}</span>
-                                <span>{{ $this->templateAppliesToLabel($template) }}</span>
-                                <span>{{ $this->templateStatusLabel($template) }}</span>
+                            <div class="template-card-header-row">
+                                <div class="template-card-toplabels">
+                                    @foreach ($this->templateCategoryBadges($template) as $badge)
+                                        <span class="template-category-chip template-category-chip--{{ $badge['variant'] }}">{{ $badge['label'] }}</span>
+                                    @endforeach
+                                    <span class="template-ownership-caption">{{ $this->templateOwnerLabel($template) }}</span>
+                                </div>
+                                <span class="template-status-pill template-status-pill--{{ $this->templateStatusVariant($template) }}">
+                                    {{ $this->templateStatusLabel($template) }}
+                                </span>
                             </div>
                             <h2 class="template-title">{{ $template->name }}</h2>
                             <p class="template-description">{{ $template->desc ?? 'No description provided.' }}</p>
-                            <div class="template-meta" aria-label="Template stats">
-                                <span>{{ (int) ($template->fields_count ?? $template->fields->count()) }} questions</span>
-                                <span>Updated {{ optional($template->updated_at)->format('M j, Y') ?? '—' }}</span>
+                            <div class="template-stats-row" aria-label="Template stats">
+                                <span class="template-stat {{ $questionCount === 0 ? 'template-stat--empty' : '' }}">
+                                    @if ($questionCount === 0)
+                                        <x-heroicon-o-exclamation-triangle class="template-stat__icon" aria-hidden="true" />
+                                        No questions added yet
+                                    @else
+                                        {{ $questionCount }} questions
+                                    @endif
+                                </span>
+                                <span class="template-stat">Updated {{ optional($template->updated_at)->format('M j, Y') ?? '—' }}</span>
                             </div>
                         </div>
                     </div>
@@ -107,6 +121,16 @@
                                 <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                                 <span class="pcd-btn__label">Edit</span>
                             </a>
+                        @else
+                            <button
+                                type="button"
+                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
+                                disabled
+                                title="{{ $this->editDisabledReason($template) }}"
+                            >
+                                <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Edit</span>
+                            </button>
                         @endif
                         <a
                             href="{{ $this->previewUrlFor($template) }}"
@@ -116,16 +140,17 @@
                             <x-physio.icon name="document" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                             <span class="pcd-btn__label">Preview</span>
                         </a>
-                        @if ($this->hasContextualAction($template))
-                            <button
-                                type="button"
-                                class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
-                                wire:click="confirmTemplateAction({{ $template->id }})"
-                                @disabled($this->contextualActionDisabled($template))
-                            >
-                                <span class="pcd-btn__label">{{ $this->contextualActionLabel($template) }}</span>
-                            </button>
-                        @endif
+                        <button
+                            type="button"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
+                            wire:click="confirmTemplateAction({{ $template->id }})"
+                            @disabled($this->contextualActionDisabled($template))
+                            @if ($this->contextualActionDisabled($template))
+                                title="{{ $this->contextualActionDisabledReason($template) }}"
+                            @endif
+                        >
+                            <span class="pcd-btn__label">{{ $this->contextualActionLabel($template) }}</span>
+                        </button>
                     </div>
                 </article>
             @empty

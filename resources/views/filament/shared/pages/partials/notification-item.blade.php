@@ -4,8 +4,7 @@
     $isSelected = $isSelected ?? in_array((string) $notification->id, array_map('strval', $selectedIds ?? []), true);
     $isViewing = (bool) ($isViewing ?? false);
 
-    $fromLabel = $notification->fromUser?->fullName()
-        ?: $notification->displayTypeLabel();
+    $fromLabel = $notification->displaySenderName();
 
     $created = $notification->created_at;
     if ($created->isToday()) {

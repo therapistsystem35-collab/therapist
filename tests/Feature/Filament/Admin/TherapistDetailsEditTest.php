@@ -13,7 +13,7 @@ it('preloads the edit form data from the user and profile', function (): void {
         'first_name' => 'Carrie',
         'last_name' => 'Wisoky',
         'email' => 'carrie@example.test',
-        'phone' => '+13869890870',
+        'phone' => '+96180850438',
     ]);
     $profile = TherapistProfile::factory()->physicalTherapist()->create([
         'user_id' => $user->id,
@@ -28,8 +28,12 @@ it('preloads the edit form data from the user and profile', function (): void {
         ->assertSet('editData.first_name', 'Carrie')
         ->assertSet('editData.last_name', 'Wisoky')
         ->assertSet('editData.email', 'carrie@example.test')
+        ->assertSet('phone', '+96180850438')
+        ->assertSet('editData.phone', '+96180850438')
         ->assertSet('editData.license_nb', 'LIC-2389')
         ->assertSet('editData.clinic_address', '47 Kayli Orchard')
+        ->assertSee('Phone number')
+        ->assertSee('+961 80 850 438')
         // Server-rendered values must be present in the HTML so the inputs are populated.
         ->assertSee('value="Carrie"', false)
         ->assertSee('value="LIC-2389"', false);
@@ -74,9 +78,11 @@ it('routes edited attributes to the users and therapist_profiles tables', functi
         ->test(TherapistDetails::class)
         ->assertSet('therapistName', 'New Therapist')
         ->assertSet('therapistEmail', 'new@example.test')
+        ->assertSet('phone', '+19998887777')
         ->assertSet('therapistAvatarInitials', 'NT')
         ->assertSee('New Therapist')
-        ->assertSee('new@example.test');
+        ->assertSee('new@example.test')
+        ->assertSee('+19998887777');
 
     // users table
     expect($user->first_name)->toBe('New')

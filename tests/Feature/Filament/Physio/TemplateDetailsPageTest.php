@@ -8,7 +8,7 @@ use App\Domains\Templates\Models\Template;
 use App\Filament\Physio\Templates\TemplateDetails;
 use Livewire\Livewire;
 
-it('shows an empty case usage state when the template is not assigned to any case', function (): void {
+it('shows zero usage count in the overview when the template is not assigned to any case', function (): void {
     $therapist = makeTherapistProfile();
     $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
 
@@ -26,11 +26,13 @@ it('shows an empty case usage state when the template is not assigned to any cas
     Livewire::actingAs($user)
         ->test(TemplateDetails::class, ['template' => $template->id])
         ->assertSuccessful()
-        ->assertSee('Case usage')
-        ->assertSee('Not used on any case yet');
+        ->assertSee('Times used')
+        ->assertSeeHtml('<dd>0</dd>')
+        ->assertDontSee('Case usage')
+        ->assertDontSee('Not used on any case yet');
 });
 
-it('lists a case usage with its own active status and toggles it independently of the template', function (): void {
+it('shows assigned case usage count in the overview without rendering the case usage list', function (): void {
     $therapist = makeTherapistProfile();
     $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
     $patient = makePatient((int) $therapist->user_id);
@@ -59,8 +61,12 @@ it('lists a case usage with its own active status and toggles it independently o
 
     Livewire::actingAs($user)
         ->test(TemplateDetails::class, ['template' => $template->id])
-        ->assertSee('Knee rehab')
-        ->assertSee('Not yet filled')
+        ->assertSuccessful()
+        ->assertSee('Times used')
+        ->assertSeeHtml('<dd>1</dd>')
+        ->assertDontSee('Case usage')
+        ->assertDontSee('Knee rehab')
+        ->assertDontSee('Not yet filled')
         ->call('toggleCaseUsageActive', $entry->id);
 
     expect($entry->fresh()->isActive())->toBeFalse()

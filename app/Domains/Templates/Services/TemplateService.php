@@ -132,15 +132,7 @@ class TemplateService implements ITemplateService
             ]);
         }
 
-        $normalizedFields = $data->fields;
-
-        if (! $this->canMutateCustomTemplateFields($template, $data->therapistId)) {
-            if (! $this->fieldsMatchActiveTemplateFields($template, $normalizedFields)) {
-                throw ValidationException::withMessages([
-                    'newTemplate_fields' => 'Fields on a used template can no longer be changed.',
-                ]);
-            }
-        }
+        $this->assertNoAnsweredFieldMutations($template, $data->fields);
 
         $oldValues = $this->templateAuditValues($template);
 
@@ -151,13 +143,7 @@ class TemplateService implements ITemplateService
             'applies_to_session' => $data->appliesToSession,
         ]);
 
-        if ($this->canMutateCustomTemplateFields($template, $data->therapistId)) {
-            foreach ($template->fields as $field) {
-                $this->templateRepository->deleteField($field);
-            }
-
-            $this->persistFields($template->fresh(), $normalizedFields);
-        }
+        $this->syncCustomTemplateFields($template, $data->fields);
 
         $updated = $template->fresh(['fields' => fn ($query) => $query->active()->orderBy('order_indx')]);
 
@@ -262,6 +248,11 @@ class TemplateService implements ITemplateService
         return ! $this->templateRepository->templateHasAnsweredData($template);
     }
 
+    public function answeredFieldIds(Template $template): array
+    {
+        return $this->templateRepository->answeredFieldIds($template->fields->pluck('id')->all());
+    }
+
     public function archiveField(TemplateField $field): TemplateField
     {
         return $this->templateRepository->archiveField($field);
@@ -360,6 +351,7 @@ class TemplateService implements ITemplateService
             }
 
             $normalized[] = [
+                'id' => isset($field['id']) ? (int) $field['id'] : null,
                 'label' => $label,
                 'type' => $type->value,
                 'required' => $required,
@@ -482,23 +474,111 @@ class TemplateService implements ITemplateService
     }
 
     /**
+     * Guard against silently discarding answered clinical data: a question that already
+     * has at least one FormAnswer may be reordered or removed (removal archives it, see
+     * syncCustomTemplateFields()), but its label/type/required/options can never change
+     * once a patient has answered it.
+     *
      * @param  list<array<string, mixed>>  $submittedFields
      */
-    private function fieldsMatchActiveTemplateFields(Template $template, array $submittedFields): bool
+    private function assertNoAnsweredFieldMutations(Template $template, array $submittedFields): void
     {
-        $activeFields = $template->fields
-            ->filter(static fn (TemplateField $field): bool => ! $field->isArchived())
-            ->values()
-            ->map(static function (TemplateField $field): array {
-                return [
-                    'label' => (string) $field->label,
-                    'type' => (string) $field->type,
-                    'required' => (bool) $field->required,
-                    'option_json' => is_array($field->option_json) ? $field->option_json : null,
-                ];
-            })
-            ->all();
+        $existingFields = $template->fields->keyBy('id');
 
-        return $activeFields === $submittedFields;
+        foreach ($submittedFields as $field) {
+            $fieldId = $field['id'] ?? null;
+
+            if ($fieldId === null || ! $existingFields->has((int) $fieldId)) {
+                continue;
+            }
+
+            $existingField = $existingFields->get((int) $fieldId);
+
+            if (! $this->templateRepository->fieldHasAnsweredData($existingField)) {
+                continue;
+            }
+
+            if (! $this->fieldContentMatches($existingField, $field)) {
+                throw ValidationException::withMessages([
+                    'newTemplate_fields' => 'This question has existing patient answers, so its content is locked. You can still reorder or delete it.',
+                ]);
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $submitted
+     */
+    private function fieldContentMatches(TemplateField $field, array $submitted): bool
+    {
+        $existingOptionJson = is_array($field->option_json) ? $field->option_json : null;
+
+        return (string) $field->label === (string) ($submitted['label'] ?? '')
+            && (string) $field->type === (string) ($submitted['type'] ?? '')
+            && (bool) $field->required === (bool) ($submitted['required'] ?? false)
+            && $existingOptionJson === ($submitted['option_json'] ?? null);
+    }
+
+    /**
+     * Diffs the submitted field rows against the template's current fields: kept rows
+     * are updated (content locked in place for answered fields, order always allowed to
+     * change), new rows (no id) are created, and rows that dropped out of the submitted
+     * array are removed via removeFieldFromTemplate() (hard-delete if never answered,
+     * archive if answered, so filled-in history is never lost).
+     *
+     * @param  list<array<string, mixed>>  $submittedFields
+     */
+    private function syncCustomTemplateFields(Template $template, array $submittedFields): void
+    {
+        $existingFields = $template->fields->keyBy('id');
+        $keptFieldIds = [];
+
+        $usedFieldKeys = [];
+        foreach ($existingFields as $existingField) {
+            $usedFieldKeys[$existingField->field_key] = true;
+        }
+
+        foreach ($submittedFields as $index => $field) {
+            $fieldId = $field['id'] ?? null;
+            $optionJson = $field['option_json'] ?? null;
+
+            if ($fieldId !== null && $existingFields->has((int) $fieldId)) {
+                $existingField = $existingFields->get((int) $fieldId);
+                $keptFieldIds[] = (int) $fieldId;
+
+                $attributes = ['order_indx' => $index + 1];
+
+                if (! $this->templateRepository->fieldHasAnsweredData($existingField)) {
+                    $attributes += [
+                        'label' => $field['label'],
+                        'type' => $field['type'],
+                        'required' => $field['required'] ?? false,
+                        'option_json' => $optionJson,
+                    ];
+                }
+
+                $this->templateRepository->updateField($existingField, $attributes);
+
+                continue;
+            }
+
+            $fieldKey = $this->uniqueFieldKeyForTemplateField((string) $field['label'], $index, $usedFieldKeys);
+
+            $this->templateRepository->createField([
+                'template_id' => $template->id,
+                'label' => $field['label'],
+                'field_key' => $fieldKey,
+                'type' => $field['type'],
+                'required' => $field['required'] ?? false,
+                'option_json' => $optionJson,
+                'order_indx' => $index + 1,
+            ]);
+        }
+
+        foreach ($existingFields as $fieldId => $existingField) {
+            if (! in_array((int) $fieldId, $keptFieldIds, true)) {
+                $this->removeFieldFromTemplate($existingField);
+            }
+        }
     }
 }

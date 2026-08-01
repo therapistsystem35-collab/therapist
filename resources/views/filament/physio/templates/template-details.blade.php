@@ -64,6 +64,10 @@
                     <dd>{{ $fields->count() }}</dd>
                 </div>
                 <div class="template-details-meta-row">
+                    <dt>Times used</dt>
+                    <dd>{{ $this->caseUsages->count() }}</dd>
+                </div>
+                <div class="template-details-meta-row">
                     <dt>Last updated</dt>
                     <dd>{{ $template?->updated_at?->format('M j, Y') ?? '—' }}</dd>
                 </div>
@@ -131,39 +135,6 @@
                         </li>
                     @endforeach
                 </ol>
-            @endif
-        </section>
-
-        <section class="physio-section-card" aria-labelledby="template-details-case-usage-heading">
-            <div class="physio-section-card__head">
-                <h2 id="template-details-case-usage-heading" class="physio-section-card__title">Case usage</h2>
-                <p class="physio-section-card__subtitle">Cases where this template is assigned, and whether it's active for that case.</p>
-            </div>
-
-            @if ($this->caseUsages->isEmpty())
-                <div class="template-details-empty">
-                    <p class="template-details-empty-title">Not used on any case yet</p>
-                    <p class="template-details-empty-copy">Assign this template from a patient's case to see it listed here.</p>
-                </div>
-            @else
-                <ul class="template-details-case-usage-list">
-                    @foreach ($this->caseUsages as $entry)
-                        <li class="template-details-case-usage-row" wire:key="case-usage-{{ $entry->id }}">
-                            <div class="template-details-case-usage-main">
-                                <p class="template-details-case-usage-title">{{ $this->caseUsageLabel($entry) }}</p>
-                                <p class="template-details-case-usage-meta">{{ $this->caseUsageFillLabel($entry) }}</p>
-                            </div>
-                            <div class="template-details-case-usage-actions">
-                                <span class="template-details-status-badge {{ $entry->isActive() ? 'template-details-status-badge--active' : 'template-details-status-badge--inactive' }}">
-                                    {{ $this->caseUsageStatusLabel($entry) }}
-                                </span>
-                                <button type="button" class="template-details-status-toggle" wire:click="toggleCaseUsageActive({{ $entry->id }})">
-                                    {{ $entry->isActive() ? 'Deactivate' : 'Activate' }}
-                                </button>
-                            </div>
-                        </li>
-                    @endforeach
-                </ul>
             @endif
         </section>
     </div>

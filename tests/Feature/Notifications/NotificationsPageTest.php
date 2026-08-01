@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Notifications\Enums\Clinical\ClinicalNotificationType;
+use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -154,6 +156,68 @@ it('renders admin notifications page via Livewire', function (): void {
     Livewire::test(AdminNotifications::class)
         ->assertOk()
         ->assertSee('Notifications');
+});
+
+it('shows TheraLink instead of the placeholder admin sender for clinical notifications', function (): void {
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
+    $systemAdmin = User::factory()->admin()->create([
+        'first_name' => 'Admin',
+        'middle_name' => null,
+        'last_name' => 'User',
+    ]);
+
+    sharedNotifCreate((int) $therapist->id, (int) $systemAdmin->id, [
+        'title' => 'Case Closed',
+        'type' => ClinicalNotificationType::CASE_CLOSED->value,
+    ]);
+
+    $this->actingAs($therapist);
+
+    Livewire::test(PhysioNotifications::class)
+        ->assertSeeHtml('title="TheraLink">TheraLink</span>')
+        ->assertDontSeeHtml('title="Admin User">Admin User</span>');
+});
+
+it('keeps the real sender for admin-authored broadcast notifications', function (): void {
+    $admin = User::factory()->admin()->create();
+    $sender = User::factory()->admin()->create([
+        'first_name' => 'Maya',
+        'middle_name' => null,
+        'last_name' => 'Admin',
+    ]);
+
+    sharedNotifCreate((int) $admin->id, (int) $sender->id, [
+        'title' => 'Policy update',
+        'type' => SystemNotificationType::AdminBroadcast->value,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::test(AdminNotifications::class)
+        ->assertSeeHtml('title="Maya Admin">Maya Admin</span>')
+        ->assertDontSeeHtml('title="TheraLink">TheraLink</span>');
+});
+
+it('keeps the real sender for referral gift grant notifications', function (): void {
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
+    $sender = User::factory()->admin()->create([
+        'first_name' => 'Gift',
+        'middle_name' => null,
+        'last_name' => 'Admin',
+    ]);
+
+    sharedNotifCreate((int) $therapist->id, (int) $sender->id, [
+        'title' => 'You got a free month!',
+        'type' => SystemNotificationType::REFERRAL_GIFT_GRANTED->value,
+    ]);
+
+    $this->actingAs($therapist);
+
+    Livewire::test(PhysioNotifications::class)
+        ->assertSeeHtml('title="Gift Admin">Gift Admin</span>')
+        ->assertDontSeeHtml('title="TheraLink">TheraLink</span>');
 });
 
 it('paginates notifications at 50 per page', function (): void {

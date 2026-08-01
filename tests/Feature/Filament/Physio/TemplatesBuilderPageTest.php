@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
@@ -334,6 +335,156 @@ it('never renders grid as a selectable field type option in the physio builder',
         ->assertDontSeeHtml('value="grid"');
 });
 
+it('requires confirmation before a delete removes a question, and cancelling keeps it', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $fields = [
+        [
+            'id' => null,
+            'label' => 'First question',
+            'type' => TemplateFieldType::Text->value,
+            'required' => false,
+            'options' => [],
+            'scale_min' => 0,
+            'scale_max' => 10,
+            'scale_step' => 1,
+        ],
+        [
+            'id' => null,
+            'label' => 'Second question',
+            'type' => TemplateFieldType::Text->value,
+            'required' => false,
+            'options' => [],
+            'scale_min' => 0,
+            'scale_max' => 10,
+            'scale_step' => 1,
+        ],
+    ];
+
+    $component = Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_fields', $fields);
+
+    $component
+        ->call('confirmRemoveField', 0)
+        ->assertSet('showRemoveFieldModal', true)
+        ->assertSet('pendingRemoveFieldIndex', 0)
+        ->assertSee('First question')
+        ->assertCount('newTemplate_fields', 2);
+
+    $component
+        ->call('closeRemoveFieldModal')
+        ->assertSet('showRemoveFieldModal', false)
+        ->assertSet('pendingRemoveFieldIndex', null)
+        ->assertCount('newTemplate_fields', 2)
+        ->assertSet('newTemplate_fields.0.label', 'First question');
+
+    $component
+        ->call('confirmRemoveField', 0)
+        ->call('performRemoveField')
+        ->assertSet('showRemoveFieldModal', false)
+        ->assertSet('pendingRemoveFieldIndex', null)
+        ->assertCount('newTemplate_fields', 1)
+        ->assertSet('newTemplate_fields.0.label', 'Second question');
+});
+
+it('reorders fields in place via reorderField', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_fields', [
+            ['id' => null, 'label' => 'First', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
+            ['id' => null, 'label' => 'Second', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
+            ['id' => null, 'label' => 'Third', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
+        ])
+        ->call('reorderField', 0, 2)
+        ->assertSet('newTemplate_fields.0.label', 'Second')
+        ->assertSet('newTemplate_fields.1.label', 'Third')
+        ->assertSet('newTemplate_fields.2.label', 'First');
+});
+
+it('persists a drag-reordered question order after saving', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_name', 'Reordered template')
+        ->set('newTemplate_fields', [
+            ['id' => null, 'label' => 'First', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
+            ['id' => null, 'label' => 'Second', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
+        ])
+        ->call('reorderField', 0, 1)
+        ->call('saveTemplate')
+        ->assertHasNoErrors();
+
+    $template = Template::query()->where('name', 'Reordered template')->firstOrFail();
+    $fields = TemplateField::query()->where('template_id', $template->id)->orderBy('order_indx')->get();
+
+    expect($fields[0]->label)->toBe('Second')
+        ->and($fields[1]->label)->toBe('First');
+});
+
+it('shows a fallback locked message when the locking entry has no case usage to count', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
+    $template = makeUsedTemplateForBuilderEdit((int) $therapist->user_id, (int) $patient->user_id);
+
+    Livewire::actingAs($user)
+        ->test(EditTemplate::class, ['template' => $template->id])
+        ->assertSee('Existing filled patient entries reference some of these questions');
+});
+
+it('shows the real case usage count in the locked message for a template used on a case', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $template = Template::query()->create([
+        'user_id' => $user->id,
+        'name' => 'Case-locked template',
+        'desc' => null,
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $field = $template->fields()->create([
+        'label' => 'Pain today',
+        'field_key' => 'pain_today',
+        'type' => TemplateFieldType::Text->value,
+        'required' => true,
+        'order_indx' => 1,
+    ]);
+
+    $entry = FormEntry::query()->create([
+        'template_id' => $template->id,
+        'patient_user_id' => $patient->user_id,
+        'injury_id' => $case->id,
+        'session_id' => null,
+        'therapist_id' => $therapist->user_id,
+        'assigned_at' => now(),
+        'filled_at' => now(),
+    ]);
+
+    FormAnswer::query()->create([
+        'form_entry_id' => $entry->id,
+        'template_field_id' => $field->id,
+        'value' => 'Saved answer',
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(EditTemplate::class, ['template' => $template->id])
+        ->assertSee('1 existing patient entry references some of these questions');
+});
+
 it('inserts a new question after the selected index from the inline add bar', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);
@@ -367,4 +518,117 @@ it('inserts a new question after the selected index from the inline add bar', fu
         ->assertSet('newTemplate_fields.1.label', '')
         ->assertSet('newTemplate_fields.2.label', 'Second question')
         ->assertCount('newTemplate_fields', 3);
+});
+
+it('adds a new question and reorders it ahead of an answered question on a template with existing answers', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
+    $template = makeUsedTemplateForBuilderEdit((int) $therapist->user_id, (int) $patient->user_id);
+    $answeredField = $template->fields->firstOrFail();
+
+    Livewire::actingAs($user)
+        ->test(EditTemplate::class, ['template' => $template->id])
+        ->set('newTemplate_fields', [
+            [
+                'id' => $answeredField->id,
+                'label' => $answeredField->label,
+                'type' => $answeredField->type,
+                'required' => $answeredField->required,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+            [
+                'id' => null,
+                'label' => 'New question',
+                'type' => TemplateFieldType::Text->value,
+                'required' => false,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+        ])
+        ->call('reorderField', 1, 0)
+        ->call('saveTemplate')
+        ->assertHasNoErrors();
+
+    $fields = TemplateField::query()->where('template_id', $template->id)->orderBy('order_indx')->get();
+
+    expect($fields)->toHaveCount(2)
+        ->and($fields[0]->label)->toBe('New question')
+        ->and($fields[0]->id)->not->toBe($answeredField->id)
+        ->and($fields[1]->id)->toBe($answeredField->id)
+        ->and($fields[1]->label)->toBe('Old answered field');
+});
+
+it('archives an answered question but hard-deletes an unanswered question when both are removed from a template with existing answers', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
+    $template = makeUsedTemplateForBuilderEdit((int) $therapist->user_id, (int) $patient->user_id);
+    $answeredField = $template->fields->firstOrFail();
+
+    $openField = $template->fields()->create([
+        'label' => 'Never answered field',
+        'field_key' => 'never_answered_field',
+        'type' => TemplateFieldType::Text->value,
+        'required' => false,
+        'order_indx' => 2,
+    ]);
+
+    $answerCount = FormAnswer::query()->where('template_field_id', $answeredField->id)->count();
+
+    // Submitting a form without either original field simulates deleting both
+    // via the builder's Delete button; a replacement field keeps the
+    // "at least one question" save rule satisfied.
+    Livewire::actingAs($user)
+        ->test(EditTemplate::class, ['template' => $template->id])
+        ->set('newTemplate_fields', [
+            [
+                'id' => null,
+                'label' => 'Replacement question',
+                'type' => TemplateFieldType::Text->value,
+                'required' => false,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+        ])
+        ->call('saveTemplate')
+        ->assertHasNoErrors();
+
+    expect($answeredField->fresh()->archived_at)->not->toBeNull()
+        ->and(FormAnswer::query()->where('template_field_id', $answeredField->id)->count())->toBe($answerCount)
+        ->and(TemplateField::query()->where('id', $openField->id)->exists())->toBeFalse()
+        ->and(TemplateField::query()->where('template_id', $template->id)->active()->pluck('label')->all())
+        ->toBe(['Replacement question']);
+});
+
+it('keeps add/delete/reorder controls available on a template with answers, flagging only the answered question as content-locked', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
+    $template = makeUsedTemplateForBuilderEdit((int) $therapist->user_id, (int) $patient->user_id);
+
+    $template->fields()->create([
+        'label' => 'Open question',
+        'field_key' => 'open_question',
+        'type' => TemplateFieldType::Text->value,
+        'required' => false,
+        'order_indx' => 2,
+    ]);
+
+    $html = Livewire::actingAs($user)
+        ->test(EditTemplate::class, ['template' => $template->id])
+        ->html();
+
+    expect($html)->toContain('wire:click="addField"')
+        ->and(substr_count($html, 'draggable="true"'))->toBe(2)
+        ->and($html)->toContain('confirmRemoveField(0)')
+        ->and($html)->toContain('confirmRemoveField(1)')
+        ->and(substr_count($html, 'question-type-badge--locked'))->toBe(1);
 });

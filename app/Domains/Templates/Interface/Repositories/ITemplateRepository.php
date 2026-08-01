@@ -60,11 +60,22 @@ interface ITemplateRepository
 
     public function fieldHasAnsweredData(TemplateField|int $field): bool;
 
+    /**
+     * @param  list<int>  $fieldIds
+     * @return list<int>
+     */
+    public function answeredFieldIds(array $fieldIds): array;
+
     public function deactivateTemplate(Template $template): Template;
 
     public function activateTemplate(Template $template): Template;
 
     public function archiveField(TemplateField $field): TemplateField;
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function updateField(TemplateField $field, array $attributes): TemplateField;
 
     public function deleteField(TemplateField $field): void;
 }

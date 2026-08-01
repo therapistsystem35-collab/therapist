@@ -8,7 +8,18 @@
       "Bash(grep -n 'case->\\\\|$point->\\\\|painPoint\\\\|lifestyle\\\\|psychological\\\\|discharge' /home/user/myproject/resources/views/filament/physio/patients/cases/detail.blade.php)",
       "Bash(sort -u -t: -k2)",
       "Bash(chown -R user:user /home/user/myproject/public/fonts)",
-      "Bash(tee /tmp/claude-1000/-home-user-myproject/3ee7acac-66b1-4946-95bb-00fac446818b/scratchpad/full_test_run.log)"
+      "Bash(tee /tmp/claude-1000/-home-user-myproject/3ee7acac-66b1-4946-95bb-00fac446818b/scratchpad/full_test_run.log)",
+      "Bash(node -e \"require\\('playwright'\\)\")",
+      "Bash(timeout 10 which chromium-cli)",
+      "Bash(npx --yes playwright --version)",
+      "Bash(node /tmp/claude-1000/-home-user-myproject/5712b63a-cc82-4f40-9a40-5e440a506590/scratchpad/verify-unlink-modal.mjs)",
+      "Bash(cp /tmp/claude-1000/-home-user-myproject/5712b63a-cc82-4f40-9a40-5e440a506590/scratchpad/verify-unlink-modal.mjs /home/user/playwright-verify/verify-unlink-modal.mjs)",
+      "Bash(node verify-unlink-modal.mjs)",
+      "Bash(curl -s -c cookies.txt __TRACKED_VAR__/login -o login.html)",
+      "Bash(rm -f /home/user/playwright-verify/verify-unlink-modal.mjs)"
+    ],
+    "additionalDirectories": [
+      "/home/user/playwright-verify"
     ]
   }
 }
