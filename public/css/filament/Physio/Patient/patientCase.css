@@ -188,6 +188,26 @@
     border-bottom: 1px solid #f3f4f6;
     background: #ffffff;
 }
+.cl-toolbar:has(+ .pp-info-collapse:not(.pp-info-collapse--open)) {
+    border-bottom: none;
+}
+.cl-toolbar__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-inline-start: auto;
+}
+.cl-toolbar__collapse {
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+}
+.cl-toolbar__collapse:hover {
+    background: #eef2f7;
+    color: #111827;
+}
 .cl-search {
     position: relative;
     flex: 1 1 auto;
@@ -229,6 +249,11 @@
         flex-direction: column;
         align-items: stretch;
         padding: 1rem;
+    }
+    .cl-toolbar__actions {
+        margin-inline-start: 0;
+        width: 100%;
+        justify-content: flex-end;
     }
     .cl-search {
         max-width: none;

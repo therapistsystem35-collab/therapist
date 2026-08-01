@@ -73,7 +73,6 @@
     window.theralinkPhysioUiPrefs = {
         KEYS: {
             infoOpen: 'theralink.physio.patientProfile.infoOpen',
-            recordsOpen: 'theralink.physio.patientProfile.recordsOpen',
             casesOpen: 'theralink.physio.patientProfile.casesOpen',
             caseDetailDischargeOpen: 'theralink.physio.caseDetail.dischargeOpen',
             caseDetailSessionsOpen: 'theralink.physio.caseDetail.sessionsOpen',

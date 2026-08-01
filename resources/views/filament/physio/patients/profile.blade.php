@@ -38,7 +38,6 @@
             bookingModalOpen: false,
             bookingSubmitting: false,
             infoOpen: true,
-            recordsOpen: true,
             casesOpen: true,
             init() {
                 const prefs = window.theralinkPhysioUiPrefs;
@@ -47,11 +46,9 @@
                 }
 
                 this.infoOpen = prefs.getBool(prefs.KEYS.infoOpen, true);
-                this.recordsOpen = prefs.getBool(prefs.KEYS.recordsOpen, true);
                 this.casesOpen = prefs.getBool(prefs.KEYS.casesOpen, true);
 
                 this.$watch('infoOpen', (value) => prefs.setBool(prefs.KEYS.infoOpen, value));
-                this.$watch('recordsOpen', (value) => prefs.setBool(prefs.KEYS.recordsOpen, value));
                 this.$watch('casesOpen', (value) => prefs.setBool(prefs.KEYS.casesOpen, value));
             },
             scrollToCases() {
@@ -197,130 +194,34 @@
                 'activeCasesCount' => $activeCasesCount,
                 'totalCasesCount' => $totalCasesCount,
                 'infoActionsMode' => 'interactive',
+                'recordFolders' => [
+                    [
+                        'href' => $medicalHistoryUrl,
+                        'variant' => 'medical',
+                        'icon' => 'heart-monitor',
+                        'title' => 'Medical History',
+                        'count' => $medicalFolderCount > 0
+                            ? $medicalFolderCount.' '.($medicalFolderCount === 1 ? 'record' : 'records')
+                            : 'Not filled',
+                        'filled' => $medicalFolderCount > 0,
+                        'desc' => 'Conditions, rehab, surgery, files',
+                    ],
+                    [
+                        'href' => $subjectiveInfoUrl,
+                        'variant' => 'subjective',
+                        'icon' => 'file-text',
+                        'title' => 'Subjective Info',
+                        'count' => 'Intake forms',
+                        'filled' => true,
+                        'desc' => 'Overview, clinical, insurance',
+                    ],
+                ],
             ])
 
-            {{-- Patient records (collapsible) --}}
-            <div id="section-patient-records" class="pp-card pp-card--records">
-                <div class="pp-card-head pp-card-head--records">
-                    <button
-                        type="button"
-                        class="pp-info-toggle"
-                        x-on:click="recordsOpen = !recordsOpen"
-                        :aria-expanded="recordsOpen.toString()"
-                        aria-controls="pp-patient-records-body"
-                    >
-                        <div class="pp-info-toggle__titles">
-                            <p class="pp-section-label" id="pp-patient-records-heading">Patient records</p>
-                            <p class="pp-section-sub" x-text="recordsOpen ? 'Open a folder to view and manage records.' : 'Tap to expand folders'"></p>
-                        </div>
-                        <span class="pp-info-chevron pp-info-chevron--open" :class="{ 'pp-info-chevron--open': recordsOpen }" aria-hidden="true">
-                            <x-physio.icon name="chevron-down" class="pp-icon pp-icon--sm" />
-                        </span>
-                    </button>
-                </div>
-
-                @php
-                    $recordFolders = [
-                        [
-                            'href' => $medicalHistoryUrl,
-                            'variant' => 'medical',
-                            'icon' => 'heart-monitor',
-                            'title' => 'Medical History',
-                            'count' => $medicalFolderCount > 0
-                                ? $medicalFolderCount.' '.($medicalFolderCount === 1 ? 'record' : 'records')
-                                : 'Not filled',
-                            'filled' => $medicalFolderCount > 0,
-                            'desc' => 'Conditions, rehab, surgery, files',
-                        ],
-                        [
-                            'href' => $subjectiveInfoUrl,
-                            'variant' => 'subjective',
-                            'icon' => 'file-text',
-                            'title' => 'Subjective Info',
-                            'count' => 'Intake forms',
-                            'filled' => true,
-                            'desc' => 'Overview, clinical, insurance',
-                        ],
-                    ];
-                @endphp
-
-                <div
-                    id="pp-patient-records-body"
-                    class="pp-info-collapse pp-info-collapse--open"
-                    :class="{ 'pp-info-collapse--open': recordsOpen }"
-                    x-bind:inert="!recordsOpen"
-                    role="region"
-                    aria-labelledby="pp-patient-records-heading"
-                >
-                    <div class="pp-info-collapse__inner">
-                        <div class="pp-folder-grid" role="list">
-                            @foreach ($recordFolders as $folder)
-                                <a
-                                    href="{{ $folder['href'] }}"
-                                    class="pp-folder pp-folder--{{ $folder['variant'] }}"
-                                    role="listitem"
-                                    wire:key="patient-record-folder-{{ $folder['variant'] }}"
-                                >
-                                    <span class="pp-folder-visual" aria-hidden="true">
-                                        <span class="pp-folder-visual__tab"></span>
-                                        <span class="pp-folder-visual__body">
-                                            <x-physio.icon
-                                                :name="$folder['icon']"
-                                                class="pp-folder-visual__glyph"
-                                            />
-                                        </span>
-                                    </span>
-                                    <span class="pp-folder-meta">
-                                        <span class="pp-folder-title">{{ $folder['title'] }}</span>
-                                        <span @class([
-                                            'pp-folder-count',
-                                            'pp-folder-count--filled' => $folder['filled'],
-                                            'pp-folder-count--empty' => ! $folder['filled'],
-                                        ])>{{ $folder['count'] }}</span>
-                                        <span class="pp-folder-desc">{{ $folder['desc'] }}</span>
-                                    </span>
-                                </a>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Cases (collapsible) --}}
+            {{-- Cases --}}
             <div id="section-cases" class="pp-card pp-card--cases" style="margin-bottom:16px;">
-                <div class="pp-card-head pp-card-head--cases">
-                    <button
-                        type="button"
-                        class="pp-info-toggle"
-                        x-on:click="casesOpen = !casesOpen"
-                        :aria-expanded="casesOpen.toString()"
-                        aria-controls="pp-cases-body"
-                    >
-                        <div class="pp-info-toggle__titles">
-                            <p class="pp-section-label" id="pp-cases-heading">Cases</p>
-                            <p class="pp-section-sub" x-text="casesOpen ? 'Injury and rehabilitation episodes for this patient.' : 'Tap to expand cases'"></p>
-                        </div>
-                        <span class="pp-info-chevron pp-info-chevron--open" :class="{ 'pp-info-chevron--open': casesOpen }" aria-hidden="true">
-                            <x-physio.icon name="chevron-down" class="pp-icon pp-icon--sm" />
-                        </span>
-                    </button>
-                    <button type="button" class="pp-btn-primary" x-on:click="casesOpen = true; createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()">
-                        <x-physio.icon name="plus" class="pp-icon pp-icon--sm" aria-hidden="true" /> New case
-                    </button>
-                </div>
-                <div
-                    id="pp-cases-body"
-                    class="pp-info-collapse pp-info-collapse--open"
-                    :class="{ 'pp-info-collapse--open': casesOpen }"
-                    x-bind:inert="!casesOpen"
-                    role="region"
-                    aria-labelledby="pp-cases-heading"
-                >
-                    <div class="pp-info-collapse__inner">
-                        <div class="cl-card" style="border:none;box-shadow:none;padding:0;">
-                            @include('filament.physio.patients.partials.cases-list-section')
-                        </div>
-                    </div>
+                <div class="cl-card" style="border:none;box-shadow:none;padding:0;">
+                    @include('filament.physio.patients.partials.cases-list-section')
                 </div>
             </div>
 

@@ -75,7 +75,26 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
 }
+
+.pp-info-peek-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pp-info-peek-folders {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-inline-start: auto;
+}
+
 .pp-info-chip {
     display: inline-flex;
     flex-direction: column;
@@ -401,43 +420,20 @@
 .pp-divider { border: none; border-top: 1px solid #f3f4f6; margin: 18px 0; }
 .pp-more-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 
-/* Patient record folders — file-manager tiles (not bordered cards) */
-.pp-card--records {
-    --pp-folder-gap: 0.75rem;
-}
-
-.pp-card-head--records {
-    margin-bottom: 0;
-}
-
-.pp-card-head--records .pp-info-toggle {
-    margin-bottom: 0;
-}
-
-.pp-card--records .pp-info-collapse--open {
-    margin-top: 1rem;
-}
-
-.pp-card-head--cases {
-    margin-bottom: 0;
-    align-items: center;
-    gap: 12px;
-}
-
-.pp-card-head--cases .pp-info-toggle {
-    margin-bottom: 0;
-    flex: 1;
-    min-width: 0;
+/* Cases card — toolbar owns inset; list collapses under it */
+.pp-card--cases {
+    padding: 0;
+    overflow: hidden;
 }
 
 .pp-card--cases .pp-info-collapse--open {
-    margin-top: 1rem;
+    margin-top: 0;
 }
 
 .pp-folder-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--pp-folder-gap);
+    gap: 0.75rem;
     max-width: 36rem;
 }
 
@@ -582,11 +578,81 @@
     max-width: 9.5rem;
 }
 
+/* Compact folders — sit beside info peek chips */
+.pp-folder--compact {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.55rem;
+    width: auto;
+    min-height: 49px;
+    padding: 0.35rem 0.65rem 0.35rem 0.4rem;
+    border-radius: 10px;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    text-align: left;
+}
+
+.pp-folder--compact:hover,
+.pp-folder--compact:focus-visible {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
+}
+
+.pp-folder--compact .pp-folder-visual {
+    width: 2.35rem;
+    height: 1.8rem;
+    filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.1));
+}
+
+.pp-folder--compact:hover .pp-folder-visual,
+.pp-folder--compact:focus-visible .pp-folder-visual {
+    filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.14));
+    transform: scale(1.03);
+}
+
+.pp-folder--compact .pp-folder-visual__tab {
+    left: 0.1rem;
+    width: 0.95rem;
+    height: 0.38rem;
+    border-radius: 0.22rem 0.28rem 0 0;
+}
+
+.pp-folder--compact .pp-folder-visual__body {
+    inset: 0.28rem 0 0;
+    border-radius: 0.08rem 0.3rem 0.28rem 0.28rem;
+}
+
+.pp-folder--compact .pp-folder-visual__glyph {
+    width: 0.7rem;
+    height: 0.7rem;
+}
+
+.pp-folder--compact .pp-folder-meta {
+    align-items: flex-start;
+    gap: 0.05rem;
+    width: auto;
+}
+
+.pp-folder--compact .pp-folder-title {
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.pp-folder--compact .pp-folder-count {
+    font-size: 0.625rem;
+    white-space: nowrap;
+}
+
 .dark .pp-folder:hover,
 .dark .pp-folder:focus-visible {
     background: rgba(148, 163, 184, 0.08);
     border-color: rgba(148, 163, 184, 0.18);
     box-shadow: none;
+}
+
+.dark .pp-folder--compact {
+    background: rgba(15, 23, 42, 0.45);
+    border-color: rgba(148, 163, 184, 0.15);
 }
 
 .dark .pp-folder-title {
@@ -811,12 +877,33 @@ svg.pp-icon {
     .pp-info-groups { grid-template-columns: 1fr; }
     .pp-info-dl__row { grid-template-columns: 1fr; gap: 2px; }
     .pp-stat-tile { padding: 1rem 1.1rem; }
+    .pp-info-peek-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .pp-info-peek-folders {
+        margin-inline-start: 0;
+        width: 100%;
+    }
+    .pp-folder--compact {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+    .pp-folder--compact .pp-folder-title {
+        white-space: normal;
+    }
 }
 @media (max-width: 480px) {
     .pp-folder-grid { grid-template-columns: minmax(0, 1fr); max-width: none; }
     .pp-folder-visual {
         width: 4.1rem;
         height: 3.15rem;
+    }
+    .pp-info-peek-folders {
+        flex-direction: column;
+    }
+    .pp-folder--compact {
+        width: 100%;
     }
 }
 

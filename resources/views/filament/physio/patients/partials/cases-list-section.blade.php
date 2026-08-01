@@ -17,8 +17,37 @@
       aria-label="Search cases by title"
     />
   </div>
+  <div class="cl-toolbar__actions">
+    <button
+      type="button"
+      class="pp-btn-primary"
+      x-on:click="casesOpen = true; createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()"
+    >
+      <x-physio.icon name="plus" class="pp-icon pp-icon--sm" aria-hidden="true" /> New case
+    </button>
+    <button
+      type="button"
+      class="pp-info-chevron pp-info-chevron--open cl-toolbar__collapse"
+      :class="{ 'pp-info-chevron--open': casesOpen }"
+      x-on:click="casesOpen = !casesOpen"
+      :aria-expanded="casesOpen.toString()"
+      aria-controls="pp-cases-body"
+      aria-label="Toggle cases list"
+    >
+      <x-physio.icon name="chevron-down" class="pp-icon pp-icon--sm" />
+    </button>
+  </div>
 </div>
 
+<div
+  id="pp-cases-body"
+  class="pp-info-collapse pp-info-collapse--open"
+  :class="{ 'pp-info-collapse--open': casesOpen }"
+  x-bind:inert="!casesOpen"
+  role="region"
+  aria-label="Cases list"
+>
+  <div class="pp-info-collapse__inner">
 {{-- Table (desktop / tablet) --}}
 <table class="cl-table hidden md:table" style="width:100%; border-collapse:collapse;">
   <thead>
@@ -261,4 +290,6 @@
     :last-page="$this->casesLastPage"
     label="cases"
   />
+</div>
+  </div>
 </div>
