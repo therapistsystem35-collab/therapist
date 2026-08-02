@@ -18,6 +18,9 @@ therapist-system/
 │   │   │   └── RouteCopilotMessageAction.php     # Entry action (UI → orchestrator)
 │   │   ├── Orchestrator/
 │   │   │   └── AiOrchestrator.php                # Routes intent → capability
+│   │   ├── Enums/
+│   │   │   ├── CopilotCapability.php
+│   │   │   └── RejectCode.php                    # Phase A reject taxonomy codes
 │   │   ├── Capabilities/
 │   │   │   ├── Database/
 │   │   │   │   ├── DatabaseCapability.php
@@ -25,7 +28,7 @@ therapist-system/
 │   │   │   │   └── DatabaseToolRegistry.php
 │   │   │   ├── UiHelpCapability.php
 │   │   │   ├── MedicalCapability.php
-│   │   │   └── RejectCapability.php
+│   │   │   └── RejectCapability.php              # Soft welcome + default refuse
 │   │   ├── Support/
 │   │   │   ├── GeminiInteractionsClient.php
 │   │   │   ├── ToolAuth.php
@@ -73,7 +76,9 @@ therapist-system/
 │       ├── Orchestrator/AiOrchestratorTest.php
 │       ├── Support/GeminiInteractionsClientTest.php
 │       ├── Capabilities/RejectCapabilityTest.php
-│       └── Enums/CopilotCapabilityTest.php
+│       └── Enums/
+│           ├── CopilotCapabilityTest.php
+│           └── RejectCodeTest.php
 │
 └── docs/[08] Sweid/[14] Chatbot/                 # Plans + this map
     ├── folder-structure.md                       # ← you are here
@@ -88,7 +93,9 @@ therapist-system/
     ├── the mian goal lock.md
     ├── [2] ui-help-capability-prep-plan.md
     ├── [3] medical-knowledge-capability-prep-plan.md
-    └── [4] reject-capability-prep-plan.md
+    └── [4] rejection/
+        ├── [4] reject-capability-prep-plan.md
+        └── reject-taxonomy.md                    # Phase A signed-off codes + ambiguity
 ```
 
 ## Quick map
@@ -96,6 +103,7 @@ therapist-system/
 | Concern | Path |
 |--------|------|
 | Domain / routing / Gemini | `app/Domains/AiAssistant/` |
+| Reject taxonomy codes | `Enums/RejectCode.php` + `docs/.../[4] rejection/reject-taxonomy.md` |
 | Chat UI (Livewire) | `app/Livewire/AiAssistantWidget.php` |
 | Chat Blade | `resources/views/livewire/ai-assistant-widget.blade.php` |
 | Chat CSS | `public/css/filament/Physio/ai-assistant-widget.css` |

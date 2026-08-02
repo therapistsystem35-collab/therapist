@@ -7,7 +7,28 @@ use App\Domains\AiAssistant\DTO\CapabilityRouteResult;
 use App\Domains\AiAssistant\DTO\CopilotMessageData;
 use App\Domains\AiAssistant\Enums\CopilotCapability;
 
-it('returns the fixed refusal text', function (): void {
+it('welcomes short greetings instead of refusing', function (string $message): void {
+    $capability = new RejectCapability;
+    $data = new CopilotMessageData(
+        therapistId: 1,
+        message: $message,
+        pageClass: '',
+        patientMode: false,
+    );
+    $route = new CapabilityRouteResult(CopilotCapability::Reject, 0.9);
+
+    $reply = $capability->handle($data, $route);
+
+    expect($reply->text)->toBe(RejectCapability::WELCOME_TEXT);
+})->with([
+    'hello',
+    'Hi!',
+    'hey there',
+    'good morning',
+    'thanks',
+]);
+
+it('returns the refusal text for out-of-scope requests', function (): void {
     $capability = new RejectCapability;
     $data = new CopilotMessageData(
         therapistId: 1,

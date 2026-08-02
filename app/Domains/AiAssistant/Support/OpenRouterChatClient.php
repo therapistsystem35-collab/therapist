@@ -30,7 +30,7 @@ Choose exactly one capability for the therapist's message:
 - database: questions about the therapist's own patients, appointments, sessions, exercises, reports, or practice statistics stored in the system
 - ui_help: how to navigate or use the TheraLink application (where to click, how to create a case, find the calendar, etc.)
 - medical: limited clinical knowledge questions about conditions, rehab themes, exercises, or protocols (generic knowledge — not inventing patient-specific advice from memory)
-- reject: anything outside scope (general knowledge, weather, politics, programming, finance, entertainment, legal advice, creating/updating/deleting records, or unrelated chat)
+- reject: anything outside scope (general knowledge, weather, politics, programming, finance, entertainment, legal advice, creating/updating/deleting records, or unrelated chat). Short greetings like "hi" / "hello" also map here — a friendly welcome is applied automatically.
 
 Respond with JSON only: {"capability":"<one of: database, ui_help, medical, reject>","confidence":<0 to 1>}. Prefer reject when unsure.
 PROMPT;
@@ -94,7 +94,7 @@ PROMPT;
             ['role' => 'system', 'content' => $systemInstruction],
         ];
 
-        foreach (array_slice($history, -10) as $message) {
+        foreach ($history as $message) {
             $role = $message['role'] ?? '';
             $text = $message['text'] ?? '';
 

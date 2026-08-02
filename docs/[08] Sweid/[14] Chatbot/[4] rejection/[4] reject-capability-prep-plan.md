@@ -94,11 +94,11 @@ Goal: explicit categories so routing and tests stay consistent.
 
 ### A4. Tasks
 
-- [ ] **A4.1** Approve taxonomy codes in A1.  
-- [ ] **A4.2** Document ambiguous decisions (A3) in one table.  
-- [ ] **A4.3** Align with Medical forbidden list (`[3]` Phase A) — no contradictions.
+- [x] **A4.1** Approve taxonomy codes in A1.  
+- [x] **A4.2** Document ambiguous decisions (A3) in one table.  
+- [x] **A4.3** Align with Medical forbidden list (`[3]` Phase A) — no contradictions.
 
-**Exit criteria:** Taxonomy + ambiguity table signed off.
+**Exit criteria:** Taxonomy + ambiguity table signed off — see [`reject-taxonomy.md`](./reject-taxonomy.md).
 
 ---
 
@@ -354,7 +354,7 @@ Goal: Reject is also the home for abuse patterns.
 
 ## Phase H — What to prepare *before* coding (checklist)
 
-1. [ ] Freeze reject taxonomy codes (Phase A).  
+1. [x] Freeze reject taxonomy codes (Phase A).  
 2. [ ] Freeze default + key variant copy (Phase B).  
 3. [ ] Build 30-message routing gold set (Phase C).  
 4. [ ] Choose template-only Reject (recommended) (Phase D).  

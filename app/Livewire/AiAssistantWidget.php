@@ -136,7 +136,13 @@ class AiAssistantWidget extends Component
             return '';
         }
 
-        $history = array_slice($this->messages, -10);
+        $history = array_values(array_filter(
+            $this->messages,
+            static fn (array $message): bool => isset($message['role'], $message['text'])
+                && is_string($message['role'])
+                && is_string($message['text'])
+                && $message['text'] !== '',
+        ));
 
         $this->messages[] = [
             'role' => 'user',
@@ -160,6 +166,7 @@ class AiAssistantWidget extends Component
             'patient_mode' => $this->isPatientMode,
             'page_context' => $this->pageContext,
             'history_count' => count($history),
+            'history' => $history,
             'trace' => $trace,
         ]);
 

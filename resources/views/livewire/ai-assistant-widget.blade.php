@@ -26,6 +26,7 @@
                 this.clearToolStatus();
                 await this.streamReply(typeof reply === 'string' ? reply : '');
                 this.messages = Array.isArray($wire.messages) ? [...$wire.messages] : this.messages;
+                this.$nextTick(() => this.scrollToBottom());
             } catch (e) {
                 this.thinking = false;
                 this.clearToolStatus();
