@@ -228,7 +228,6 @@
                                 @foreach (\App\Domains\Patients\Enums\NationalityPreset::cases() as $nationalityPreset)
                                     <option value="{{ $nationalityPreset->value }}">{{ $nationalityPreset->label() }}</option>
                                 @endforeach
-                                <option value="Other">Other</option>
                             </select>
                             @error('nationality')<p class="pt-field-error">{{ $message }}</p>@enderror
                         </div>
@@ -247,20 +246,6 @@
                             </select>
                             @error('bloodType')<p class="pt-field-error">{{ $message }}</p>@enderror
                         </div>
-
-                        @if ($nationality === 'Other')
-                            <div class="pt-field pt-field--full">
-                                <label for="profile-nationality-other" class="pt-label">Specify nationality</label>
-                                <input
-                                    id="profile-nationality-other"
-                                    type="text"
-                                    wire:model="nationalityOther"
-                                    placeholder="e.g. French"
-                                    class="pt-input pt-input--plain @error('nationalityOther') pt-input--error @enderror"
-                                >
-                                @error('nationalityOther')<p class="pt-field-error">{{ $message }}</p>@enderror
-                            </div>
-                        @endif
 
                         <div class="pt-field pt-field--full">
                             <label for="profile-address" class="pt-label">

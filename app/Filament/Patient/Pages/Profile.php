@@ -461,8 +461,8 @@ class Profile extends Page
             $this->nationality = $nat;
             $this->nationalityOther = '';
         } else {
-            $this->nationality = 'Other';
-            $this->nationalityOther = (string) $nat;
+            $this->nationality = null;
+            $this->nationalityOther = '';
         }
 
         $this->bloodType = (string) ($bloodType ?? '');
@@ -595,12 +595,6 @@ class Profile extends Page
 
         if ($preset === '') {
             return null;
-        }
-
-        if ($preset === 'Other') {
-            $other = trim($this->nationalityOther);
-
-            return $other !== '' ? $other : null;
         }
 
         return $preset;
