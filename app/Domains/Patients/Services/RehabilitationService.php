@@ -23,6 +23,16 @@ class RehabilitationService implements IRehabilitationService
         return $this->rehabilitationRepository->listForPatient($patientUserId);
     }
 
+    public function countForPatient(int $patientUserId): int
+    {
+        return $this->rehabilitationRepository->countForPatient($patientUserId);
+    }
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
+    {
+        return $this->rehabilitationRepository->paginateForPatient($patientUserId, $page, $perPage);
+    }
+
     public function findById(int $id): ?PreviousRehabilation
     {
         return $this->rehabilitationRepository->findById($id);

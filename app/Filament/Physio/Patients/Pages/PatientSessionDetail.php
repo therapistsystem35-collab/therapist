@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Pages;
 
-use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use Filament\Pages\Page;
 
@@ -44,8 +43,8 @@ class PatientSessionDetail extends Page
         $this->redirect(
             PatientCaseDetail::getUrl([
                 'patient_id' => $this->encryptedPatientIdFromRequest($patientId),
-                'case_id' => EncryptedId::encode($caseId),
-                'session_id' => EncryptedId::encode($sessionId),
+                'case_id' => $this->encryptedCaseIdFromRequest($caseId),
+                'session_id' => $this->encryptedSessionIdFromRequest($sessionId),
             ], panel: 'physio'),
             navigate: false,
         );

@@ -452,6 +452,19 @@
     flex-direction: column;
 }
 
+/* Chart canvas wrappers — height reserved in CSS so space is always claimed
+   before Chart.js sets canvas dimensions (prevents CLS on first paint). */
+.analytics-chart-wrap {
+    position: relative;
+}
+
+.analytics-chart-wrap canvas,
+.analytics-peak-chart-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
 .analytics-peak-chart-wrap {
     position: relative;
     height: 220px;

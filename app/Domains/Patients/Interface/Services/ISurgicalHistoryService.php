@@ -13,6 +13,10 @@ interface ISurgicalHistoryService
 {
     public function listForPatient(int $patientUserId): Collection;
 
+    public function countForPatient(int $patientUserId): int;
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection;
+
     public function findById(int $id): ?SurgicalHistory;
 
     public function create(CreateSurgicalHistoryData $data): SurgicalHistory;

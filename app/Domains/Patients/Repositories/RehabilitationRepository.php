@@ -18,6 +18,27 @@ class RehabilitationRepository implements IRehabilitationRepository
             ->get();
     }
 
+    public function countForPatient(int $patientUserId): int
+    {
+        return PreviousRehabilation::query()
+            ->where('user_id', $patientUserId)
+            ->count();
+    }
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
+    {
+        $safePage = max(1, $page);
+        $safePerPage = max(1, $perPage);
+        $offset = ($safePage - 1) * $safePerPage;
+
+        return PreviousRehabilation::query()
+            ->where('user_id', $patientUserId)
+            ->orderByDesc('id')
+            ->offset($offset)
+            ->limit($safePerPage)
+            ->get();
+    }
+
     public function findById(int $id): ?PreviousRehabilation
     {
         return PreviousRehabilation::query()->find($id);

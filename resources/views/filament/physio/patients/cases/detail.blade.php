@@ -19,6 +19,8 @@
   href="{{ asset('css/filament/Physio/Patient/patientSessionDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientSessionDetail.css')) }}">
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/template-fillout.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/template-fillout.css')) }}">
+<link rel="stylesheet"
+  href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
 @endpush
 
 @include('filament.physio.patients.partials.fill-template-modal-store')
@@ -375,6 +377,11 @@
 
     @include('filament.physio.patients.partials.discharge-summary-card', ['case' => $case])
 
+    @include('filament.physio.patients.partials.assigned-templates-section', [
+        'case' => $case,
+        'skipModals' => true,
+    ])
+
     <div class="pcd-card pcd-card--table pcd-section-card" aria-labelledby="pcd-sessions-heading">
         <div class="pcd-section__head pcd-section__toolbar-row">
             <button
@@ -721,11 +728,14 @@
 
     @include('filament.physio.patients.partials.edit-case-discharge-modal')
 
+    @unless ($isCaseClosed)
     @include('filament.physio.patients.partials.upload-case-document-modal')
+    @endunless
 
+    @unless ($isCaseClosed)
     @include('filament.physio.patients.partials.assign-template-modal')
-
     @include('filament.physio.patients.partials.remove-assigned-template-modal')
+    @endunless
 
     @include('filament.physio.patients.partials.case-text-preview-modal')
 

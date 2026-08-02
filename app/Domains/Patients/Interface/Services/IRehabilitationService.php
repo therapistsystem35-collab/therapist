@@ -13,6 +13,10 @@ interface IRehabilitationService
 {
     public function listForPatient(int $patientUserId): Collection;
 
+    public function countForPatient(int $patientUserId): int;
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection;
+
     public function findById(int $id): ?PreviousRehabilation;
 
     public function create(CreateRehabilitationData $data): PreviousRehabilation;

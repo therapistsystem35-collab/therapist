@@ -8,6 +8,7 @@
 <div class="mh-page"
      x-data="{
          activeTab: 'chronic',
+         sectionLoading: null,
          saveSubmitting: false,
          updateSubmitting: false,
          deleteSubmitting: false,
@@ -17,6 +18,14 @@
          goToTab(tab) {
              if (this.activeTab === tab) return;
              this.activeTab = tab;
+             if (tab === 'rehab' || tab === 'surgical') {
+                 this.sectionLoading = tab;
+                 $wire.loadSection(tab).finally(() => {
+                     if (this.activeTab === tab) {
+                         this.sectionLoading = null;
+                     }
+                 });
+             }
          },
          runWire(flag, callback) { return window.tlRunWire(this, flag, callback); },
      }"
@@ -102,7 +111,7 @@
           </tr>
         </thead>
         <tbody>
-          @forelse ($this->paginatedChronicRecords as $index => $record)
+          @forelse ($chronicRecords as $index => $record)
             @if ($editingId === $record->id)
               <tr style="background:#f9fafb;">
                 <td style="color:#9ca3af;">{{ $this->chronicRowOffset + $index + 1 }}</td>
@@ -276,7 +285,7 @@
           </tr>
         </thead>
         <tbody>
-          @forelse ($this->paginatedAllergyRecords as $index => $record)
+          @forelse ($allergyRecords as $index => $record)
             @if ($editingId === $record->id)
               <tr style="background:#f9fafb;">
                 <td style="color:#9ca3af;">{{ $this->allergyRowOffset + $index + 1 }}</td>
@@ -438,6 +447,10 @@
       @endif
     </div>
 
+    <div class="relative min-h-[120px]">
+      <x-loading.section-overlay alpine-show="sectionLoading === 'rehab'" variant="spinner" message="Loading records…" />
+
+      @if ($loadedSections['rehab'] ?? false)
     <div class="mh-table-wrap">
       <table class="mh-table mh-table--rehab">
         <thead>
@@ -455,7 +468,7 @@
           @forelse ($rehabRecords as $index => $record)
             @if ($rehabEditingId === $record->id)
               <tr style="background:#f9fafb;">
-                <td style="color:#9ca3af;">{{ $index + 1 }}</td>
+                <td style="color:#9ca3af;">{{ $this->rehabRowOffset + $index + 1 }}</td>
                 <td>
                   <div class="mh-field-stack">
                     <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_condition" maxlength="{{ $this->rehabConditionMaxLength() }}" placeholder="Condition *">
@@ -517,7 +530,7 @@
               </tr>
             @else
               <tr>
-                <td style="color:#9ca3af;">{{ $index + 1 }}</td>
+                <td style="color:#9ca3af;">{{ $this->rehabRowOffset + $index + 1 }}</td>
                 <td style="font-weight:500;color:#111827;">{{ $record->condition }}</td>
                 <td>{{ $record->treatment_type ?? '—' }}</td>
                 <td>{{ $record->duration ?? '—' }}</td>
@@ -555,7 +568,7 @@
 
           @if ($showAddForm && $activeSection === 'rehab')
             <tr class="mh-add-row" wire:key="add-rehab-row">
-              <td style="color:#9ca3af;">{{ $rehabRecords->count() + 1 }}</td>
+              <td style="color:#9ca3af;">{{ $rehabTotal + 1 }}</td>
               <td>
                 <div class="mh-field-stack">
                   <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_condition" maxlength="{{ $this->rehabConditionMaxLength() }}" placeholder="Condition *">
@@ -604,6 +617,21 @@
         </tbody>
       </table>
     </div>
+
+    @if ($rehabTotal > 0)
+      <div class="mh-table-pagination">
+        <x-ui.pagination-numbered
+          :total="$rehabTotal"
+          :per-page="$rehabPerPage"
+          :current-page="$this->effectiveRehabPage"
+          :last-page="$this->rehabLastPage"
+          on-page="gotoRehabPage"
+          label="records"
+        />
+      </div>
+    @endif
+      @endif
+    </div>
   </div>
   </div>
 
@@ -629,6 +657,10 @@
       @endif
     </div>
 
+    <div class="relative min-h-[120px]">
+      <x-loading.section-overlay alpine-show="sectionLoading === 'surgical'" variant="spinner" message="Loading records…" />
+
+      @if ($loadedSections['surgical'] ?? false)
     <div class="mh-table-wrap">
       <table class="mh-table mh-table--surgical">
         <thead>
@@ -646,7 +678,7 @@
           @forelse ($surgicalRecords as $index => $record)
             @if ($surgicalEditingId === $record->id)
               <tr style="background:#f9fafb;">
-                <td style="color:#9ca3af;">{{ $index + 1 }}</td>
+                <td style="color:#9ca3af;">{{ $this->surgicalRowOffset + $index + 1 }}</td>
                 <td>
                   <div class="mh-field-stack">
                     <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_surgery_name" maxlength="{{ $this->surgicalNameMaxLength() }}" placeholder="Surgery name *">
@@ -706,7 +738,7 @@
               </tr>
             @else
               <tr>
-                <td style="color:#9ca3af;">{{ $index + 1 }}</td>
+                <td style="color:#9ca3af;">{{ $this->surgicalRowOffset + $index + 1 }}</td>
                 <td style="font-weight:500;color:#111827;">{{ $record->surgery_name }}</td>
                 <td>{{ $record->surgery_date?->format('d M Y') ?? '—' }}</td>
                 <td>{{ $record->hospital ?? '—' }}</td>
@@ -744,7 +776,7 @@
 
           @if ($showAddForm && $activeSection === 'surgical')
             <tr class="mh-add-row" wire:key="add-surgical-row">
-              <td style="color:#9ca3af;">{{ $surgicalRecords->count() + 1 }}</td>
+              <td style="color:#9ca3af;">{{ $surgicalTotal + 1 }}</td>
               <td>
                 <div class="mh-field-stack">
                   <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_surgery_name" maxlength="{{ $this->surgicalNameMaxLength() }}" placeholder="Surgery name *">
@@ -790,6 +822,21 @@
           @endif
         </tbody>
       </table>
+    </div>
+
+    @if ($surgicalTotal > 0)
+      <div class="mh-table-pagination">
+        <x-ui.pagination-numbered
+          :total="$surgicalTotal"
+          :per-page="$surgicalPerPage"
+          :current-page="$this->effectiveSurgicalPage"
+          :last-page="$this->surgicalLastPage"
+          on-page="gotoSurgicalPage"
+          label="records"
+        />
+      </div>
+    @endif
+      @endif
     </div>
   </div>
   </div>

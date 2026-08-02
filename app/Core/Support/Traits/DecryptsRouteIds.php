@@ -42,4 +42,26 @@ trait DecryptsRouteIds
 
         return EncryptedId::encode($patientId);
     }
+
+    protected function encryptedCaseIdFromRequest(int $caseId): string
+    {
+        $raw = request()->query('case_id');
+
+        if (is_string($raw) && $raw !== '') {
+            return $raw;
+        }
+
+        return EncryptedId::encode($caseId);
+    }
+
+    protected function encryptedSessionIdFromRequest(int $sessionId): string
+    {
+        $raw = request()->query('session_id');
+
+        if (is_string($raw) && $raw !== '') {
+            return $raw;
+        }
+
+        return EncryptedId::encode($sessionId);
+    }
 }

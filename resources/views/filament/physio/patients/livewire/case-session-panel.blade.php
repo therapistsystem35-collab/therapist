@@ -551,10 +551,13 @@
   @include('filament.physio.patients.partials.assigned-templates-section')
 
   @include('filament.physio.patients.sessions.partials.add-session-exercise-modal')
+  @unless ($isCaseClosed)
   @include('filament.physio.patients.sessions.partials.add-session-payment-modal')
   @include('filament.physio.patients.sessions.partials.edit-session-modal')
+  @endunless
   @include('filament.physio.patients.sessions.partials.session-text-preview-modal')
 
+  @unless ($isCaseClosed)
   {{-- U3 + P1: Alpine-driven visibility AND Alpine-driven confirm text. --}}
   {{-- Server-side guard in deleteSession() still validates as defence- --}}
   {{-- in-depth; the per-keystroke wire trip is gone.                   --}}
@@ -634,6 +637,7 @@
       </div>
     </div>
   </template>
+  @endunless
 
   @if ($fillingEntryId)
     @include('filament.physio.patients.partials.fill-template-modal', ['case' => $case])

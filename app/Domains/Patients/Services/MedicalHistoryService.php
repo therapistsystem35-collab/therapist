@@ -23,6 +23,36 @@ class MedicalHistoryService implements IMedicalHistoryService
         return $this->medicalHistoryRepository->listForPatient($patientUserId);
     }
 
+    public function countChronicForPatient(int $patientUserId): int
+    {
+        return $this->medicalHistoryRepository->countChronicForPatient($patientUserId);
+    }
+
+    public function countAllergiesForPatient(int $patientUserId): int
+    {
+        return $this->medicalHistoryRepository->countAllergiesForPatient($patientUserId);
+    }
+
+    public function paginateChronicForPatient(int $patientUserId, int $page, int $perPage): Collection
+    {
+        return $this->medicalHistoryRepository->paginateChronicForPatient($patientUserId, $page, $perPage);
+    }
+
+    public function paginateAllergiesForPatient(int $patientUserId, int $page, int $perPage): Collection
+    {
+        return $this->medicalHistoryRepository->paginateAllergiesForPatient($patientUserId, $page, $perPage);
+    }
+
+    public function findChronicPageForPatient(int $patientUserId, int $recordId, int $perPage): int
+    {
+        return $this->medicalHistoryRepository->findChronicPageForPatient($patientUserId, $recordId, $perPage);
+    }
+
+    public function findAllergyPageForPatient(int $patientUserId, int $recordId, int $perPage): int
+    {
+        return $this->medicalHistoryRepository->findAllergyPageForPatient($patientUserId, $recordId, $perPage);
+    }
+
     public function findById(int $id): ?MedicalHistory
     {
         return $this->medicalHistoryRepository->findById($id);

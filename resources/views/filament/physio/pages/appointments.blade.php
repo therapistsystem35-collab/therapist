@@ -792,23 +792,10 @@
 
             window.__apptCalendarBoot = initCalendar;
 
+            // @script re-runs this IIFE on every SPA navigation when Appointments mounts,
+            // so initCalendar() is called at the right moment without a livewire:navigated
+            // listener — which would persist on document after navigating away from this page.
             initCalendar();
-            function onAppointmentsNavigated() {
-                if (!document.getElementById('appt-fullcalendar')) {
-                    return;
-                }
-                initCalendar();
-                setTimeout(initCalendar, 100);
-                setTimeout(function () {
-                    var config = readConfig();
-                    scheduleLayoutRefresh(config.calendarView || 'day');
-                }, 300);
-            }
-            if (window.__apptNavHandler) {
-                document.removeEventListener('livewire:navigated', window.__apptNavHandler);
-            }
-            window.__apptNavHandler = onAppointmentsNavigated;
-            document.addEventListener('livewire:navigated', onAppointmentsNavigated);
 
             $wire.on('appointments-updated', function () {
                 setTimeout(refetchEvents, 30);

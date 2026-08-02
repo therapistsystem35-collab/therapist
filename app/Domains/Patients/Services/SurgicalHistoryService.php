@@ -23,6 +23,16 @@ class SurgicalHistoryService implements ISurgicalHistoryService
         return $this->surgicalHistoryRepository->listForPatient($patientUserId);
     }
 
+    public function countForPatient(int $patientUserId): int
+    {
+        return $this->surgicalHistoryRepository->countForPatient($patientUserId);
+    }
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
+    {
+        return $this->surgicalHistoryRepository->paginateForPatient($patientUserId, $page, $perPage);
+    }
+
     public function findById(int $id): ?SurgicalHistory
     {
         return $this->surgicalHistoryRepository->findById($id);

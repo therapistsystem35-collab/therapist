@@ -47,7 +47,6 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -119,13 +118,28 @@ class PatientMedicalHistory extends Page
 
     public Patient $patient;
 
-    public Collection $records;
+    public Collection $chronicRecords;
+
+    public Collection $allergyRecords;
 
     public Collection $rehabRecords;
 
     public Collection $surgicalRecords;
 
     public Collection $documents;
+
+    public int $chronicTotal = 0;
+
+    public int $allergyTotal = 0;
+
+    public int $rehabTotal = 0;
+
+    public int $surgicalTotal = 0;
+
+    /** @var array<string, bool> */
+    public array $loadedSections = [];
+
+    public ?string $loadingSection = null;
 
     public bool $showAddForm = false;
 
@@ -221,6 +235,14 @@ class PatientMedicalHistory extends Page
 
     public int $allergyPerPage = 10;
 
+    public int $rehabPage = 1;
+
+    public int $surgicalPage = 1;
+
+    public int $rehabPerPage = 10;
+
+    public int $surgicalPerPage = 10;
+
     public function mount(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
@@ -238,7 +260,17 @@ class PatientMedicalHistory extends Page
         $this->patient = $patient;
         $this->authorize('view', $this->patient);
 
-        $this->loadRecords();
+        $this->chronicRecords = new Collection;
+        $this->allergyRecords = new Collection;
+        $this->rehabRecords = new Collection;
+        $this->surgicalRecords = new Collection;
+
+        $this->refreshSectionCounts();
+        $this->loadChronicPage();
+        $this->loadAllergyPage();
+        $this->loadedSections['chronic'] = true;
+        $this->loadedSections['allergy'] = true;
+        $this->loadDocuments();
 
         if (is_string(session('error')) && session('error') !== '') {
             $this->notifyError(session('error'));
@@ -257,15 +289,26 @@ class PatientMedicalHistory extends Page
         );
     }
 
-    public function loadRecords(): void
+    public function loadSection(string $section): void
     {
-        $this->records = app(IMedicalHistoryService::class)
-            ->listForPatient($this->patient->user_id);
-        $this->rehabRecords = app(IRehabilitationService::class)
-            ->listForPatient($this->patient->user_id);
-        $this->surgicalRecords = app(ISurgicalHistoryService::class)
-            ->listForPatient($this->patient->user_id);
-        $this->loadDocuments();
+        if (($this->loadedSections[$section] ?? false) === true) {
+            return;
+        }
+
+        if (! in_array($section, ['rehab', 'surgical'], true)) {
+            return;
+        }
+
+        $this->loadingSection = $section;
+
+        match ($section) {
+            'rehab' => $this->loadRehabPage(),
+            'surgical' => $this->loadSurgicalPage(),
+            default => null,
+        };
+
+        $this->loadedSections[$section] = true;
+        $this->loadingSection = null;
     }
 
     public function loadDocuments(): void
@@ -291,8 +334,12 @@ class PatientMedicalHistory extends Page
 
         if ($section === 'chronic') {
             $this->chronicPage = $this->chronicLastPage;
+            $this->loadChronicPage();
         } elseif ($section === 'allergy') {
             $this->allergyPage = $this->allergyLastPage;
+            $this->loadAllergyPage();
+        } elseif (in_array($section, ['rehab', 'surgical'], true)) {
+            $this->loadSection($section);
         }
     }
 
@@ -447,7 +494,13 @@ class PatientMedicalHistory extends Page
         }
 
         $this->editingId = null;
-        $this->loadRecords();
+
+        if ($isChronic) {
+            $this->reloadChronicSection();
+        } else {
+            $this->reloadAllergySection();
+        }
+
         $this->notifySuccess($isChronic ? 'Chronic condition updated.' : 'Allergy updated.');
     }
 
@@ -495,32 +548,14 @@ class PatientMedicalHistory extends Page
         app(DeleteMedicalHistoryAction::class)->execute($record);
 
         $this->deletingId = null;
-        $this->loadRecords();
+
+        if ($isChronic) {
+            $this->reloadChronicSection();
+        } else {
+            $this->reloadAllergySection();
+        }
+
         $this->notifySuccess($isChronic ? 'Chronic condition deleted.' : 'Allergy deleted.');
-    }
-
-    public function getChronicRecordsProperty(): SupportCollection
-    {
-        return $this->records
-            ->filter(static fn (MedicalHistory $record): bool => filled($record->chronic_disease))
-            ->values();
-    }
-
-    public function getAllergyRecordsProperty(): SupportCollection
-    {
-        return $this->records
-            ->filter(static fn (MedicalHistory $record): bool => filled($record->allergies))
-            ->values();
-    }
-
-    public function getChronicTotalProperty(): int
-    {
-        return $this->chronicRecords->count();
-    }
-
-    public function getAllergyTotalProperty(): int
-    {
-        return $this->allergyRecords->count();
     }
 
     public function getChronicLastPageProperty(): int
@@ -533,6 +568,16 @@ class PatientMedicalHistory extends Page
         return max(1, (int) ceil($this->allergyTotal / max(1, $this->allergyPerPage)));
     }
 
+    public function getRehabLastPageProperty(): int
+    {
+        return max(1, (int) ceil($this->rehabTotal / max(1, $this->rehabPerPage)));
+    }
+
+    public function getSurgicalLastPageProperty(): int
+    {
+        return max(1, (int) ceil($this->surgicalTotal / max(1, $this->surgicalPerPage)));
+    }
+
     public function getEffectiveChronicPageProperty(): int
     {
         return max(1, min($this->chronicPage, $this->chronicLastPage));
@@ -543,22 +588,14 @@ class PatientMedicalHistory extends Page
         return max(1, min($this->allergyPage, $this->allergyLastPage));
     }
 
-    public function getPaginatedChronicRecordsProperty(): SupportCollection
+    public function getEffectiveRehabPageProperty(): int
     {
-        $offset = ($this->effectiveChronicPage - 1) * $this->chronicPerPage;
-
-        return $this->chronicRecords
-            ->slice($offset, $this->chronicPerPage)
-            ->values();
+        return max(1, min($this->rehabPage, $this->rehabLastPage));
     }
 
-    public function getPaginatedAllergyRecordsProperty(): SupportCollection
+    public function getEffectiveSurgicalPageProperty(): int
     {
-        $offset = ($this->effectiveAllergyPage - 1) * $this->allergyPerPage;
-
-        return $this->allergyRecords
-            ->slice($offset, $this->allergyPerPage)
-            ->values();
+        return max(1, min($this->surgicalPage, $this->surgicalLastPage));
     }
 
     public function getChronicRowOffsetProperty(): int
@@ -569,6 +606,16 @@ class PatientMedicalHistory extends Page
     public function getAllergyRowOffsetProperty(): int
     {
         return ($this->effectiveAllergyPage - 1) * $this->allergyPerPage;
+    }
+
+    public function getRehabRowOffsetProperty(): int
+    {
+        return ($this->effectiveRehabPage - 1) * $this->rehabPerPage;
+    }
+
+    public function getSurgicalRowOffsetProperty(): int
+    {
+        return ($this->effectiveSurgicalPage - 1) * $this->surgicalPerPage;
     }
 
     public function nameMaxLength(): int
@@ -631,7 +678,7 @@ class PatientMedicalHistory extends Page
 
         $this->showAddForm = false;
         $this->resetAddForm();
-        $this->loadRecords();
+        $this->reloadRehabSection();
         $this->notifySuccess('Rehabilitation record added.');
     }
 
@@ -697,7 +744,7 @@ class PatientMedicalHistory extends Page
         }
 
         $this->rehabEditingId = null;
-        $this->loadRecords();
+        $this->reloadRehabSection();
         $this->notifySuccess('Rehabilitation record updated.');
     }
 
@@ -734,7 +781,7 @@ class PatientMedicalHistory extends Page
         app(DeleteRehabilitationAction::class)->execute($record);
 
         $this->rehabDeletingId = null;
-        $this->loadRecords();
+        $this->reloadRehabSection();
         $this->notifySuccess('Rehabilitation record deleted.');
     }
 
@@ -783,7 +830,7 @@ class PatientMedicalHistory extends Page
 
         $this->showAddForm = false;
         $this->resetAddForm();
-        $this->loadRecords();
+        $this->reloadSurgicalSection();
         $this->notifySuccess('Surgical history record added.');
     }
 
@@ -849,7 +896,7 @@ class PatientMedicalHistory extends Page
         }
 
         $this->surgicalEditingId = null;
-        $this->loadRecords();
+        $this->reloadSurgicalSection();
         $this->notifySuccess('Surgical history updated.');
     }
 
@@ -886,7 +933,7 @@ class PatientMedicalHistory extends Page
         app(DeleteSurgicalHistoryAction::class)->execute($record);
 
         $this->surgicalDeletingId = null;
-        $this->loadRecords();
+        $this->reloadSurgicalSection();
         $this->notifySuccess('Surgical history record deleted.');
     }
 
@@ -1185,49 +1232,146 @@ class PatientMedicalHistory extends Page
     public function gotoChronicPage(int $page): void
     {
         $this->chronicPage = max(1, min($page, $this->chronicLastPage));
+        $this->loadChronicPage();
     }
 
     public function gotoAllergyPage(int $page): void
     {
         $this->allergyPage = max(1, min($page, $this->allergyLastPage));
+        $this->loadAllergyPage();
+    }
+
+    public function gotoRehabPage(int $page): void
+    {
+        $this->rehabPage = max(1, min($page, $this->rehabLastPage));
+        $this->loadRehabPage();
+    }
+
+    public function gotoSurgicalPage(int $page): void
+    {
+        $this->surgicalPage = max(1, min($page, $this->surgicalLastPage));
+        $this->loadSurgicalPage();
+    }
+
+    private function refreshSectionCounts(): void
+    {
+        $userId = $this->patient->user_id;
+
+        $this->chronicTotal = app(IMedicalHistoryService::class)->countChronicForPatient($userId);
+        $this->allergyTotal = app(IMedicalHistoryService::class)->countAllergiesForPatient($userId);
+        $this->rehabTotal = app(IRehabilitationService::class)->countForPatient($userId);
+        $this->surgicalTotal = app(ISurgicalHistoryService::class)->countForPatient($userId);
+    }
+
+    private function loadChronicPage(): void
+    {
+        $this->chronicRecords = app(IMedicalHistoryService::class)
+            ->paginateChronicForPatient(
+                $this->patient->user_id,
+                $this->effectiveChronicPage,
+                $this->chronicPerPage,
+            );
+    }
+
+    private function loadAllergyPage(): void
+    {
+        $this->allergyRecords = app(IMedicalHistoryService::class)
+            ->paginateAllergiesForPatient(
+                $this->patient->user_id,
+                $this->effectiveAllergyPage,
+                $this->allergyPerPage,
+            );
+    }
+
+    private function loadRehabPage(): void
+    {
+        $this->rehabRecords = app(IRehabilitationService::class)
+            ->paginateForPatient(
+                $this->patient->user_id,
+                $this->effectiveRehabPage,
+                $this->rehabPerPage,
+            );
+    }
+
+    private function loadSurgicalPage(): void
+    {
+        $this->surgicalRecords = app(ISurgicalHistoryService::class)
+            ->paginateForPatient(
+                $this->patient->user_id,
+                $this->effectiveSurgicalPage,
+                $this->surgicalPerPage,
+            );
+    }
+
+    private function reloadChronicSection(): void
+    {
+        $this->chronicTotal = app(IMedicalHistoryService::class)
+            ->countChronicForPatient($this->patient->user_id);
+        $this->loadChronicPage();
+    }
+
+    private function reloadAllergySection(): void
+    {
+        $this->allergyTotal = app(IMedicalHistoryService::class)
+            ->countAllergiesForPatient($this->patient->user_id);
+        $this->loadAllergyPage();
+    }
+
+    private function reloadRehabSection(): void
+    {
+        $this->rehabTotal = app(IRehabilitationService::class)
+            ->countForPatient($this->patient->user_id);
+
+        if (($this->loadedSections['rehab'] ?? false) === true) {
+            $this->loadRehabPage();
+        }
+    }
+
+    private function reloadSurgicalSection(): void
+    {
+        $this->surgicalTotal = app(ISurgicalHistoryService::class)
+            ->countForPatient($this->patient->user_id);
+
+        if (($this->loadedSections['surgical'] ?? false) === true) {
+            $this->loadSurgicalPage();
+        }
     }
 
     private function focusChronicPageForRecord(int $recordId): void
     {
-        $index = $this->chronicRecords->search(
-            static fn (MedicalHistory $record): bool => (int) $record->id === $recordId
-        );
-
-        if ($index === false) {
-            return;
-        }
-
-        $this->chronicPage = (int) floor(((int) $index) / max(1, $this->chronicPerPage)) + 1;
+        $this->chronicPage = app(IMedicalHistoryService::class)
+            ->findChronicPageForPatient(
+                $this->patient->user_id,
+                $recordId,
+                $this->chronicPerPage,
+            );
+        $this->loadChronicPage();
     }
 
     private function focusAllergyPageForRecord(int $recordId): void
     {
-        $index = $this->allergyRecords->search(
-            static fn (MedicalHistory $record): bool => (int) $record->id === $recordId
-        );
-
-        if ($index === false) {
-            return;
-        }
-
-        $this->allergyPage = (int) floor(((int) $index) / max(1, $this->allergyPerPage)) + 1;
+        $this->allergyPage = app(IMedicalHistoryService::class)
+            ->findAllergyPageForPatient(
+                $this->patient->user_id,
+                $recordId,
+                $this->allergyPerPage,
+            );
+        $this->loadAllergyPage();
     }
 
     private function finishSave(string $message, string $section): void
     {
         $this->showAddForm = false;
         $this->resetAddForm();
-        $this->loadRecords();
 
         if ($section === 'chronic') {
+            $this->reloadChronicSection();
             $this->chronicPage = $this->chronicLastPage;
+            $this->loadChronicPage();
         } else {
+            $this->reloadAllergySection();
             $this->allergyPage = $this->allergyLastPage;
+            $this->loadAllergyPage();
         }
 
         $this->notifySuccess($message);

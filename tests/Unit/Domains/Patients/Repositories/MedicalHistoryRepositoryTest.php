@@ -34,3 +34,29 @@ it('returns the correct count of medical history rows for a patient', function (
 
     expect(app(IMedicalHistoryRepository::class)->listForPatient((int) $patient->user_id))->toHaveCount(3);
 });
+
+it('counts and paginates chronic conditions separately from allergies', function () {
+    $patient = makePatient();
+    $repository = app(IMedicalHistoryRepository::class);
+
+    MedicalHistory::factory()->chronic()->count(3)->create(['user_id' => $patient->user_id]);
+    MedicalHistory::factory()->allergy()->count(2)->create(['user_id' => $patient->user_id]);
+
+    expect($repository->countChronicForPatient((int) $patient->user_id))->toBe(3)
+        ->and($repository->countAllergiesForPatient((int) $patient->user_id))->toBe(2)
+        ->and($repository->paginateChronicForPatient((int) $patient->user_id, 1, 2))->toHaveCount(2)
+        ->and($repository->paginateAllergiesForPatient((int) $patient->user_id, 2, 1))->toHaveCount(1);
+});
+
+it('finds the repository page for a chronic record id', function () {
+    $patient = makePatient();
+    $repository = app(IMedicalHistoryRepository::class);
+
+    $records = MedicalHistory::factory()->chronic()->count(12)->create([
+        'user_id' => $patient->user_id,
+    ])->sortByDesc('id')->values();
+
+    $target = $records->get(5);
+
+    expect($repository->findChronicPageForPatient((int) $patient->user_id, (int) $target->id, 10))->toBe(1);
+});

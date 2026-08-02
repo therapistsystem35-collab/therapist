@@ -1,0 +1,370 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Support\EncryptedId;
+use App\Domains\Patients\Models\MedicalHistory;
+use App\Domains\Patients\Models\PreviousRehabilation;
+use App\Domains\Patients\Models\SurgicalHistory;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
+use Livewire\Livewire;
+
+function clinicalSectionsPhysioUser(): User
+{
+    $profile = makeTherapistProfile();
+
+    return User::query()->findOrFail($profile->user_id);
+}
+
+function clinicalSectionsPatient(User $therapist): \App\Domains\Patients\Models\Patient
+{
+    return makePatient((int) $therapist->id);
+}
+
+function clinicalSectionsLivewire(User $therapist, \App\Domains\Patients\Models\Patient $patient): \Livewire\Features\SupportTesting\Testable
+{
+    test()->actingAs($therapist);
+
+    return Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientMedicalHistory::class);
+}
+
+it('loads chronic and allergy sections on mount but defers rehab and surgical data', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    MedicalHistory::factory()->chronic()->create([
+        'user_id' => $patient->user_id,
+        'chronic_disease' => 'Asthma',
+    ]);
+    MedicalHistory::factory()->allergy()->create([
+        'user_id' => $patient->user_id,
+        'allergies' => 'Peanuts',
+    ]);
+    PreviousRehabilation::factory()->create([
+        'user_id' => $patient->user_id,
+        'condition' => 'Deferred rehab',
+    ]);
+    SurgicalHistory::factory()->create([
+        'user_id' => $patient->user_id,
+        'surgery_name' => 'Deferred surgery',
+    ]);
+
+    clinicalSectionsLivewire($therapist, $patient)
+        ->assertSet('loadedSections.chronic', true)
+        ->assertSet('loadedSections.allergy', true)
+        ->assertSet('loadedSections.rehab', false)
+        ->assertSet('loadedSections.surgical', false)
+        ->assertSet('rehabTotal', 1)
+        ->assertSet('surgicalTotal', 1)
+        ->assertCount('rehabRecords', 0)
+        ->assertCount('surgicalRecords', 0)
+        ->assertSee('Asthma')
+        ->assertSee('Peanuts')
+        ->assertDontSee('Deferred rehab')
+        ->assertDontSee('Deferred surgery');
+});
+
+it('lazy-loads rehab only on first section open and skips repeat fetches', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    PreviousRehabilation::factory()->create([
+        'user_id' => $patient->user_id,
+        'condition' => 'Shoulder rehab',
+    ]);
+
+    $component = clinicalSectionsLivewire($therapist, $patient)
+        ->assertCount('rehabRecords', 0);
+
+    $component->call('loadSection', 'rehab')
+        ->assertSet('loadedSections.rehab', true)
+        ->assertSee('Shoulder rehab')
+        ->assertCount('rehabRecords', 1);
+
+    PreviousRehabilation::factory()->create([
+        'user_id' => $patient->user_id,
+        'condition' => 'Late record',
+    ]);
+
+    $component->call('loadSection', 'rehab')
+        ->assertCount('rehabRecords', 1)
+        ->assertDontSee('Late record');
+});
+
+it('lazy-loads surgical only on first section open', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    SurgicalHistory::factory()->create([
+        'user_id' => $patient->user_id,
+        'surgery_name' => 'Knee scope',
+    ]);
+
+    clinicalSectionsLivewire($therapist, $patient)
+        ->assertCount('surgicalRecords', 0)
+        ->call('loadSection', 'surgical')
+        ->assertSet('loadedSections.surgical', true)
+        ->assertSee('Knee scope')
+        ->assertCount('surgicalRecords', 1);
+});
+
+it('adds a chronic condition and reloads only the chronic section', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    PreviousRehabilation::factory()->create([
+        'user_id' => $patient->user_id,
+        'condition' => 'Untouched rehab',
+    ]);
+
+    $component = clinicalSectionsLivewire($therapist, $patient)
+        ->call('showAdd', 'chronic')
+        ->set('form_chronic_disease', 'Hypertension')
+        ->set('form_since', '2020-01-01')
+        ->call('saveChronicCondition')
+        ->assertHasNoErrors()
+        ->assertNotified()
+        ->assertSee('Hypertension')
+        ->assertSet('chronicTotal', 1)
+        ->assertCount('rehabRecords', 0);
+
+    expect(MedicalHistory::query()
+        ->where('user_id', $patient->user_id)
+        ->whereNotNull('chronic_disease')
+        ->count())->toBe(1);
+});
+
+it('adds an allergy and reloads only the allergy section', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    MedicalHistory::factory()->chronic()->create([
+        'user_id' => $patient->user_id,
+        'chronic_disease' => 'Diabetes',
+    ]);
+
+    clinicalSectionsLivewire($therapist, $patient)
+        ->call('showAdd', 'allergy')
+        ->set('form_allergies', 'Shellfish')
+        ->call('saveAllergy')
+        ->assertHasNoErrors()
+        ->assertNotified()
+        ->assertSee('Shellfish')
+        ->assertSet('allergyTotal', 1)
+        ->assertSee('Diabetes');
+});
+
+it('adds a rehabilitation record after loading the rehab section', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    $component = clinicalSectionsLivewire($therapist, $patient)
+        ->call('loadSection', 'rehab')
+        ->call('showAdd', 'rehab')
+        ->set('form_condition', 'Lower back pain')
+        ->set('form_treatment_type', 'Physiotherapy')
+        ->call('saveRehab')
+        ->assertHasNoErrors()
+        ->assertNotified()
+        ->assertSee('Lower back pain')
+        ->assertSet('rehabTotal', 1);
+
+    expect(PreviousRehabilation::query()->where('user_id', $patient->user_id)->count())->toBe(1);
+});
+
+it('adds a surgical record after loading the surgical section', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    clinicalSectionsLivewire($therapist, $patient)
+        ->call('loadSection', 'surgical')
+        ->call('showAdd', 'surgical')
+        ->set('form_surgery_name', 'Appendectomy')
+        ->set('form_surgery_date', '2019-05-10')
+        ->call('saveSurgical')
+        ->assertHasNoErrors()
+        ->assertNotified()
+        ->assertSee('Appendectomy')
+        ->assertSet('surgicalTotal', 1);
+
+    expect(SurgicalHistory::query()->where('user_id', $patient->user_id)->count())->toBe(1);
+});
+
+it('updates and deletes a chronic condition without touching deferred rehab data', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    $record = MedicalHistory::factory()->chronic()->create([
+        'user_id' => $patient->user_id,
+        'chronic_disease' => 'Old condition',
+    ]);
+
+    PreviousRehabilation::factory()->create([
+        'user_id' => $patient->user_id,
+        'condition' => 'Still deferred',
+    ]);
+
+    $component = clinicalSectionsLivewire($therapist, $patient)
+        ->call('edit', $record->id)
+        ->set('editForm_chronic_disease', 'Updated condition')
+        ->call('update')
+        ->assertNotified()
+        ->assertSee('Updated condition')
+        ->assertCount('rehabRecords', 0);
+
+    expect($record->fresh()->chronic_disease)->toBe('Updated condition');
+
+    $component->call('confirmDelete', $record->id)
+        ->call('delete')
+        ->assertNotified()
+        ->assertSet('chronicTotal', 0)
+        ->assertDontSee('Updated condition');
+});
+
+it('updates and deletes an allergy record', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    $record = MedicalHistory::factory()->allergy()->create([
+        'user_id' => $patient->user_id,
+        'allergies' => 'Dust',
+    ]);
+
+    $component = clinicalSectionsLivewire($therapist, $patient)
+        ->call('edit', $record->id)
+        ->set('editForm_allergies', 'Pollen')
+        ->call('update')
+        ->assertNotified()
+        ->assertSee('Pollen');
+
+    $component->call('confirmDelete', $record->id)
+        ->call('delete')
+        ->assertNotified()
+        ->assertSet('allergyTotal', 0)
+        ->assertDontSee('Pollen');
+});
+
+it('updates and deletes a rehabilitation record without reloading surgical data', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    $record = PreviousRehabilation::factory()->create([
+        'user_id' => $patient->user_id,
+        'condition' => 'Neck strain',
+    ]);
+
+    SurgicalHistory::factory()->create([
+        'user_id' => $patient->user_id,
+        'surgery_name' => 'Deferred surgery',
+    ]);
+
+    $component = clinicalSectionsLivewire($therapist, $patient)
+        ->call('loadSection', 'rehab')
+        ->call('editRehab', $record->id)
+        ->set('editForm_condition', 'Neck strain — resolved')
+        ->call('updateRehab')
+        ->assertNotified()
+        ->assertSee('Neck strain — resolved')
+        ->assertCount('surgicalRecords', 0);
+
+    $component->call('confirmDeleteRehab', $record->id)
+        ->call('deleteRehab')
+        ->assertNotified()
+        ->assertSet('rehabTotal', 0)
+        ->assertDontSee('Neck strain — resolved');
+});
+
+it('updates and deletes a surgical record without reloading rehab data', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    $record = SurgicalHistory::factory()->create([
+        'user_id' => $patient->user_id,
+        'surgery_name' => 'Tonsillectomy',
+    ]);
+
+    PreviousRehabilation::factory()->create([
+        'user_id' => $patient->user_id,
+        'condition' => 'Deferred rehab',
+    ]);
+
+    $component = clinicalSectionsLivewire($therapist, $patient)
+        ->call('loadSection', 'surgical')
+        ->call('editSurgical', $record->id)
+        ->set('editForm_surgery_name', 'Tonsillectomy revised')
+        ->call('updateSurgical')
+        ->assertNotified()
+        ->assertSee('Tonsillectomy revised')
+        ->assertCount('rehabRecords', 0);
+
+    $component->call('confirmDeleteSurgical', $record->id)
+        ->call('deleteSurgical')
+        ->assertNotified()
+        ->assertSet('surgicalTotal', 0)
+        ->assertDontSee('Tonsillectomy revised');
+});
+
+it('paginates chronic conditions from the repository', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    MedicalHistory::factory()->chronic()->count(12)->create([
+        'user_id' => $patient->user_id,
+    ]);
+
+    clinicalSectionsLivewire($therapist, $patient)
+        ->assertSet('chronicTotal', 12)
+        ->assertCount('chronicRecords', 10)
+        ->call('gotoChronicPage', 2)
+        ->assertCount('chronicRecords', 2);
+});
+
+it('paginates allergies from the repository', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    MedicalHistory::factory()->allergy()->count(11)->create([
+        'user_id' => $patient->user_id,
+    ]);
+
+    clinicalSectionsLivewire($therapist, $patient)
+        ->assertSet('allergyTotal', 11)
+        ->assertCount('allergyRecords', 10)
+        ->call('gotoAllergyPage', 2)
+        ->assertCount('allergyRecords', 1);
+});
+
+it('paginates rehabilitation records after the section is loaded', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    PreviousRehabilation::factory()->count(12)->create([
+        'user_id' => $patient->user_id,
+    ]);
+
+    clinicalSectionsLivewire($therapist, $patient)
+        ->call('loadSection', 'rehab')
+        ->assertSet('rehabTotal', 12)
+        ->assertCount('rehabRecords', 10)
+        ->call('gotoRehabPage', 2)
+        ->assertCount('rehabRecords', 2);
+});
+
+it('paginates surgical records after the section is loaded', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    SurgicalHistory::factory()->count(12)->create([
+        'user_id' => $patient->user_id,
+    ]);
+
+    clinicalSectionsLivewire($therapist, $patient)
+        ->call('loadSection', 'surgical')
+        ->assertSet('surgicalTotal', 12)
+        ->assertCount('surgicalRecords', 10)
+        ->call('gotoSurgicalPage', 2)
+        ->assertCount('surgicalRecords', 2);
+});

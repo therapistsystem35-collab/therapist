@@ -22,6 +22,15 @@ class AnalyticsRepository implements IAnalyticsRepository
 
     private const INACTIVE_PATIENTS_TTL_SECONDS = 300;
 
+    /**
+     * Per-process memoization of the analytics version integer, keyed by therapist ID.
+     * Cleared by bustAnalyticsCache() so that a write followed by a read on the same
+     * request (e.g. in tests or a future same-request flow) always sees the new version.
+     *
+     * @var array<int, int>
+     */
+    private static array $versionCache = [];
+
     public static function inactivePatientsCacheKey(int $therapistId): string
     {
         return "therapist:{$therapistId}:inactive_patients";
@@ -32,11 +41,15 @@ class AnalyticsRepository implements IAnalyticsRepository
         return "analytics:version:{$therapistId}";
     }
 
+    /**
+     * Public API (interface contract + external test callers) — always reads from
+     * the cache store so it reflects the current version at the exact call site.
+     */
     public static function metricCacheKey(int $therapistId, string $metric, Carbon $from, Carbon $to): string
     {
         $version = (int) Cache::get(self::cacheVersionKey($therapistId), 0);
 
-        return 'analytics:'.$therapistId.':v'.$version.':'.$metric.':'.$from->toDateString().':'.$to->toDateString();
+        return self::buildMetricCacheKey($therapistId, $metric, $from, $to, $version);
     }
 
     public static function bustAnalyticsCache(int $therapistId): void
@@ -46,6 +59,33 @@ class AnalyticsRepository implements IAnalyticsRepository
         }
 
         Cache::increment(self::cacheVersionKey($therapistId));
+
+        // Invalidate the memoized version so the next rememberForPeriod() call on this
+        // process re-reads the incremented value rather than serving a stale key.
+        unset(self::$versionCache[$therapistId]);
+    }
+
+    /**
+     * Assembles the versioned metric cache key from a pre-resolved version integer.
+     * Used internally to avoid repeating the key-format string.
+     */
+    private static function buildMetricCacheKey(int $therapistId, string $metric, Carbon $from, Carbon $to, int $version): string
+    {
+        return 'analytics:'.$therapistId.':v'.$version.':'.$metric.':'.$from->toDateString().':'.$to->toDateString();
+    }
+
+    /**
+     * Returns the analytics version integer for $therapistId, reading it from the
+     * cache store at most once per process per therapist ID per cache-bust cycle.
+     * This reduces 10+ Cache::get(versionKey) calls per loadAnalytics() to 1.
+     */
+    private static function resolvedVersion(int $therapistId): int
+    {
+        if (! array_key_exists($therapistId, self::$versionCache)) {
+            self::$versionCache[$therapistId] = (int) Cache::get(self::cacheVersionKey($therapistId), 0);
+        }
+
+        return self::$versionCache[$therapistId];
     }
 
     /**
@@ -62,7 +102,7 @@ class AnalyticsRepository implements IAnalyticsRepository
         callable $callback,
     ): array {
         return Cache::remember(
-            self::metricCacheKey($therapistId, $metric, $from, $to),
+            self::buildMetricCacheKey($therapistId, $metric, $from, $to, self::resolvedVersion($therapistId)),
             self::ANALYTICS_TTL_SECONDS,
             $callback,
         );
