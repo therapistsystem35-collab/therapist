@@ -60,15 +60,26 @@
                         'exercise-card--inactive-own': !exercise.is_default && !exercise.is_active,
                     }"
                 >
-                    <div class="exercise-card-image">
+                    <div class="exercise-card-image" x-bind:class="{ 'exercise-card-image--has-cover': !!exercise.cover_url }">
                         <span class="exercise-card-watermark" x-show="exercise.is_default" x-cloak>Default</span>
                         <span class="exercise-card-watermark exercise-card-watermark--inactive" x-show="!exercise.is_default && !exercise.is_active" x-cloak>Inactive</span>
-                        <div class="exercise-card-image-icon">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M12 2a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5Zm-4 18v-5.5l-2 1.5l-1.2-1.6l4.4-3.3A2 2 0 0 1 10.4 10h3.2a2 2 0 0 1 1.2.4l4.4 3.3l-1.2 1.6l-2-1.5V20h-2v-5h-4v5H8Z" />
-                            </svg>
+                        <template x-if="exercise.cover_url">
+                            <x-loading.image
+                                wrapper-class="exercise-card-cover-wrap"
+                                class="exercise-card-cover"
+                                x-bind:src="exercise.cover_url"
+                                x-bind:alt="exercise.name"
+                                loading="lazy"
+                            />
+                        </template>
+                        <div class="exercise-card-image-placeholder" x-show="!exercise.cover_url">
+                            <div class="exercise-card-image-icon">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12 2a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5Zm-4 18v-5.5l-2 1.5l-1.2-1.6l4.4-3.3A2 2 0 0 1 10.4 10h3.2a2 2 0 0 1 1.2.4l4.4 3.3l-1.2 1.6l-2-1.5V20h-2v-5h-4v5H8Z" />
+                                </svg>
+                            </div>
+                            <span>Exercise Demo</span>
                         </div>
-                        <span>Exercise Demo</span>
                     </div>
 
                     <div class="exercise-card-content">
@@ -86,13 +97,6 @@
                     </div>
 
                     <div class="exercise-card-actions">
-                        <a
-                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
-                            x-bind:href="`{{ \App\Filament\Physio\Pages\ExerciseDetails::getUrl(panel: 'physio') }}?exercise=${exercise.id}`"
-                        >
-                            <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                            <span class="pcd-btn__label">View</span>
-                        </a>
                         <button
                             type="button"
                             class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
@@ -103,6 +107,13 @@
                             <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                             <span class="pcd-btn__label">Edit</span>
                         </button>
+                        <a
+                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
+                            x-bind:href="`{{ \App\Filament\Physio\Pages\ExerciseDetails::getUrl(panel: 'physio') }}?exercise=${exercise.id}`"
+                        >
+                            <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">View</span>
+                        </a>
                     </div>
                 </div>
             </template>

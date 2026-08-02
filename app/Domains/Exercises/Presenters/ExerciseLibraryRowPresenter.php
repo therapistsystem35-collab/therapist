@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Presenters;
 
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Models\ExerciseDocument;
+use App\Domains\Exercises\Support\ExerciseImageStorage;
+use App\Domains\Patients\Support\PatientDocumentStorage;
+use Throwable;
 
 /**
  * Maps an Exercise model to the shape consumed by the physio exercises UI (matches {@see Exercise} table columns).
@@ -61,7 +65,36 @@ final class ExerciseLibraryRowPresenter
             $row['library_label_text'] = 'Inactive';
         }
 
+        $row['cover_url'] = self::resolveCoverUrl($exercise);
+
         return $row;
+    }
+
+    private static function resolveCoverUrl(Exercise $exercise): ?string
+    {
+        if (! $exercise->relationLoaded('coverImageDocument')) {
+            return null;
+        }
+
+        $document = $exercise->coverImageDocument;
+        if (! $document instanceof ExerciseDocument) {
+            return null;
+        }
+
+        $path = PatientDocumentStorage::normalizePath((string) $document->file_path);
+        if ($path === '') {
+            return null;
+        }
+
+        try {
+            if (! PatientDocumentStorage::disk()->exists($path)) {
+                return null;
+            }
+
+            return ExerciseImageStorage::temporaryUrl($path);
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /**

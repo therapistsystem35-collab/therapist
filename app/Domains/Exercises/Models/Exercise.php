@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Exercise extends Model
 {
@@ -57,6 +58,18 @@ class Exercise extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(ExerciseDocument::class, 'exercise_id');
+    }
+
+    /**
+     * Newest image attachment used as the library card cover.
+     */
+    public function coverImageDocument(): HasOne
+    {
+        return $this->hasOne(ExerciseDocument::class, 'exercise_id')
+            ->ofMany(
+                ['id' => 'max'],
+                static fn ($query) => $query->where('category', 'image'),
+            );
     }
 
     public function sessionExercises(): HasMany

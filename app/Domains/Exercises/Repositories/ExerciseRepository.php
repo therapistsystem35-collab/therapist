@@ -132,6 +132,8 @@ class ExerciseRepository implements IExerciseRepository
         $this->applySharedSearchAndTaxonomyFilters($builder, $query);
 
         return $builder
+            ->with(['coverImageDocument'])
+            ->withCount('sessionExercises')
             ->orderBy('name')
             ->paginate(
                 perPage: max(1, min(100, $query->perPage)),

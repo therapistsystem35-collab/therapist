@@ -390,9 +390,12 @@ class ExerciseDetails extends Page
 
         $result = $this->deletePhysioExercise($this->exerciseId);
 
-        if ($result['ok'] ?? false) {
-            $this->redirect(Exercises::getUrl(panel: 'physio'));
+        if (! ($result['ok'] ?? false)) {
+            return;
         }
+
+        $this->dispatch('close-delete-exercise-modal');
+        $this->redirect(Exercises::getUrl(panel: 'physio'));
     }
 
     public function resetEditForm(): void

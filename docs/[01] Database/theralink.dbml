@@ -1,0 +1,1127 @@
+// =============================================================================
+// TheraLink — Database Schema (DBML)
+// =============================================================================
+// Reflects the applied PostgreSQL schema produced by database/migrations.
+// 56 tables · domain-grouped · foreign keys listed at the end.
+//
+// Intentionally omitted (dropped by later migrations):
+//   - ai_assistant_turn_logs
+//   - system_errors
+//   - injury_physical_assessments
+//
+// View in dbdiagram.io or any DBML-compatible tool.
+// =============================================================================
+
+Project TheraLink {
+  database_type: 'PostgreSQL'
+  Note: 'Clinic management system — physiotherapy Phase 1'
+}
+
+// -----------------------------------------------------------------------------
+// Framework / Auth
+// -----------------------------------------------------------------------------
+
+Table users {
+  id bigint [pk, increment]
+  first_name varchar(255) [not null]
+  middle_name varchar(255)
+  last_name varchar(255) [not null]
+  date_of_birth date
+  gender varchar(255)
+  nationality varchar(255)
+  blood_type varchar(255)
+  address text
+  email varchar(255) [unique]
+  phone varchar(20) [unique]
+  email_verified_at timestamp
+  password varchar(255) [not null]
+  two_factor_secret text
+  two_factor_recovery_codes text
+  two_factor_confirmed_at timestamp
+  role varchar(255) [default: 'therapist', not null]
+  is_active boolean [default: true, not null]
+  portal_enabled_at timestamp
+  account_claimed_at timestamp
+  otp_code varchar(255)
+  otp_expires_at timestamp
+  otp_attempts integer [default: 0, not null]
+  login_attempts integer [default: 0, not null]
+  last_login_at timestamp
+  locked_until timestamp
+  blocked_at timestamp
+  remember_token varchar(100)
+  deleted_at timestamp
+  created_at timestamp
+  updated_at timestamp
+  name_metaphone varchar(255)
+
+  Indexes {
+    (first_name) [name: 'users_first_name_trgm_idx']
+    (last_name) [name: 'users_last_name_trgm_idx']
+    (name_metaphone) [name: 'users_name_metaphone_index']
+  }
+  Note: 'Expression indexes: UNIQUE lower(email); btree lower(first_name), lower(last_name); GIN trigram on first_name, last_name'
+}
+
+Table password_reset_tokens {
+  email varchar(255) [pk]
+  token varchar(255) [not null]
+  created_at timestamp
+}
+
+Table sessions {
+  id varchar(255) [pk]
+  user_id bigint
+  ip_address varchar(45)
+  user_agent text
+  payload text [not null]
+  last_activity integer [not null]
+
+  Indexes {
+    (last_activity) [name: 'sessions_last_activity_index']
+    (user_id) [name: 'sessions_user_id_index']
+  }
+}
+
+Table cache {
+  key varchar(255) [pk]
+  value text [not null]
+  expiration integer [not null]
+}
+
+Table cache_locks {
+  key varchar(255) [pk]
+  owner varchar(255) [not null]
+  expiration integer [not null]
+}
+
+Table jobs {
+  id bigint [pk, increment]
+  queue varchar(255) [not null]
+  payload text [not null]
+  attempts smallint [not null]
+  reserved_at integer
+  available_at integer [not null]
+  created_at integer [not null]
+
+  Indexes {
+    (queue) [name: 'jobs_queue_index']
+  }
+}
+
+Table job_batches {
+  id varchar(255) [pk]
+  name varchar(255) [not null]
+  total_jobs integer [not null]
+  pending_jobs integer [not null]
+  failed_jobs integer [not null]
+  failed_job_ids text [not null]
+  options text
+  cancelled_at integer
+  created_at integer [not null]
+  finished_at integer
+}
+
+Table failed_jobs {
+  id bigint [pk, increment]
+  uuid varchar(255) [not null, unique]
+  connection text [not null]
+  queue text [not null]
+  payload text [not null]
+  exception text [not null]
+  failed_at timestamp [default: 'CURRENT_TIMESTAMP', not null]
+}
+
+Table migrations {
+  id integer [pk, increment]
+  migration varchar(255) [not null]
+  batch integer [not null]
+}
+
+Table account_activation_tokens {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  token_hash varchar(64) [not null, unique]
+  expires_at timestamp [not null]
+  consumed_at timestamp
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (user_id, consumed_at) [name: 'account_activation_tokens_user_id_consumed_at_index']
+  }
+}
+
+Table device_fingerprints {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  fingerprint_hash varchar(64) [not null]
+  browser_name varchar(100)
+  os_name varchar(100)
+  ip_address varchar(45)
+  session_id varchar(255)
+  last_seen_at timestamp
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (user_id, fingerprint_hash) [unique]
+    (fingerprint_hash) [name: 'device_fingerprints_fingerprint_hash_index']
+    (session_id) [name: 'device_fingerprints_session_id_index']
+    (user_id) [name: 'device_fingerprints_user_id_index']
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Therapists
+// -----------------------------------------------------------------------------
+
+Table therapist_profiles {
+  id bigint [pk, increment]
+  user_id bigint [not null, unique]
+  type varchar(255) [not null]
+  license_nb varchar(255)
+  clinic_address varchar(255)
+  storage_used_bytes bigint [default: 0, not null]
+  currency varchar(255) [default: 'USD', not null]
+  lbp_rate decimal(15,2) [default: 90000, not null]
+  subscription_ends_at timestamp
+  max_patients integer
+  max_storage integer
+  created_at timestamp
+  updated_at timestamp
+  plan_expiry_popup_acknowledged_at timestamp
+  referral_gift_granted_at timestamp
+  referral_gift_popup_acknowledged_at timestamp
+}
+
+Table quota_limits {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  number integer
+  type varchar(48) [default: 'generic', not null]
+  note text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (therapist_id, id) [name: 'quota_limits_therapist_id_id_index']
+  }
+}
+
+Table file_usage {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  uploaded_by bigint
+  source_type varchar(255) [default: 'patient_document', not null]
+  source_id bigint
+  file_name varchar(255)
+  file_size bigint [default: 0, not null]
+  file_path varchar(255)
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (source_type, source_id) [name: 'file_usage_source_type_source_id_index']
+    (uploaded_by) [name: 'file_usage_uploaded_by_index']
+    (user_id) [name: 'file_usage_user_id_index']
+  }
+}
+
+Table therapist_export_requests {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  requested_by bigint [not null]
+  status varchar(32) [default: 'pending', not null]
+  requested_at timestamp [not null]
+  generated_at timestamp
+  expires_at timestamp
+  r2_path varchar(255)
+  download_token varchar(255)
+  patient_count integer
+  failure_reason text
+  created_at timestamp
+  updated_at timestamp
+  progress_percent smallint
+  current_step varchar(255)
+  patients_processed integer
+  total_patients integer
+  export_started_at timestamp
+
+  Indexes {
+    (status, expires_at) [name: 'idx_therapist_export_requests_status_expires']
+    (therapist_id, status) [name: 'idx_therapist_export_requests_therapist_status']
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Patients
+// -----------------------------------------------------------------------------
+
+Table patients {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  therapist_id bigint [not null]
+  file_no varchar(255) [not null, unique]
+  mother_name varchar(255)
+  father_name varchar(255)
+  family_tel text
+  emergency_contact_name text
+  emergency_contact_relation text
+  workplace varchar(255)
+  work_phone varchar(255)
+  insurance_provider text
+  insurance_holder_name text
+  insurance_phone text
+  pmh text
+  family_history text
+  general_health_status text
+  activities_personal text
+  activities_work text
+  activities_devices text
+  profession varchar(255)
+  educational_level varchar(255)
+  marital_status varchar(255)
+  nb_children integer
+  reffered_by varchar(255)
+  referred_date date
+  diagnosis text
+  first_visit_date date
+  note text
+  clinical_note text
+  is_active boolean [default: true, not null]
+  reports_access_status varchar(255) [default: 'not_applicable', not null]
+  pending_since timestamp
+  care_team_notice_dismissed_at timestamp
+  deleted_at timestamp
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (user_id, therapist_id) [unique]
+    (is_active) [name: 'idx_patients_is_active']
+    (therapist_id) [name: 'idx_patients_therapist_id']
+    (deleted_at) [name: 'patients_deleted_at_index']
+  }
+}
+
+Table patient_therapist_visits {
+  id bigint [pk, increment]
+  patient_id bigint [not null]
+  therapist_id bigint [not null]
+  first_visited_at timestamp
+  last_visited_at timestamp
+  visits_count integer [default: 1, not null]
+  is_active boolean [default: true, not null]
+  invite_status varchar(20)
+  invited_at timestamp
+  note text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (patient_id, therapist_id) [unique]
+    (therapist_id, patient_id) [name: 'patient_therapist_visits_therapist_id_patient_id_index']
+  }
+}
+
+Table guardian_patients {
+  id bigint [pk, increment]
+  guardian_user_id bigint [not null]
+  patient_id bigint [not null]
+  relationship varchar(255) [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (guardian_user_id, patient_id) [unique]
+  }
+}
+
+Table medical_history {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  chronic_disease text
+  allergies text
+  since date
+  notes text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (user_id) [name: 'medical_history_user_id_index']
+  }
+}
+
+Table medication_history {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  medicationm_name text [not null]
+  dosage text
+  frequency varchar(255)
+  start_date date
+  end_date date
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (user_id) [name: 'medication_history_user_id_index']
+  }
+}
+
+Table surgical_history {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  surgery_name text [not null]
+  surgery_date date
+  hospital text
+  surgeon text
+  notes text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (user_id) [name: 'surgical_history_user_id_index']
+  }
+}
+
+Table previous_rehabilation {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  condition text [not null]
+  treatment_type varchar(255)
+  duration varchar(255)
+  clinic text
+  notes text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (user_id) [name: 'previous_rehabilation_user_id_index']
+  }
+}
+
+Table patient_document {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  file_path varchar(255) [not null]
+  file_name varchar(255) [not null]
+  file_type varchar(255) [not null]
+  file_size bigint
+  formatted_file_size varchar(32)
+  file_hash varchar(64)
+  category varchar(255)
+  uploaded_by bigint [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (user_id, category) [name: 'patient_document_user_id_category_index']
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Cases (Injuries)
+// -----------------------------------------------------------------------------
+
+Table injuries {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  therapist_id bigint [not null]
+  title varchar(255)
+  diagnose text
+  injury_type varchar(255)
+  body_area varchar(255)
+  severity varchar(255)
+  cause text
+  injury_date date
+  end_date date
+  status varchar(255)
+  notes text
+  report_generated_at timestamp
+  created_at timestamp
+  updated_at timestamp
+  report_email_delivery_token uuid [unique]
+  report_email_queued_at timestamp
+  report_emailed_at timestamp
+  discharge_summary text
+
+  Indexes {
+    (user_id, status) [name: 'idx_injuries_user_status']
+    (user_id, therapist_id) [name: 'injuries_user_id_therapist_id_index']
+  }
+}
+
+Table injury_documents {
+  id bigint [pk, increment]
+  injury_id bigint [not null]
+  file_path varchar(255) [not null]
+  file_name varchar(255)
+  file_type varchar(255) [not null]
+  file_size bigint
+  formatted_file_size varchar(32)
+  file_hash varchar(64)
+  category varchar(255)
+  uploaded_by bigint [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (injury_id, category) [name: 'injury_documents_injury_id_category_index']
+  }
+}
+
+Table injury_lifestyles {
+  id bigint [pk, increment]
+  injury_id bigint [not null]
+  physical_activities_level varchar(255)
+  work_type varchar(255)
+  sleep_quality varchar(255)
+  diet_quality varchar(255)
+  smoking varchar(255)
+  alcohol varchar(255)
+  notes text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (injury_id) [name: 'injury_lifestyles_injury_id_index']
+  }
+}
+
+Table injury_psychological {
+  id bigint [pk, increment]
+  injury_id bigint [not null]
+  stress_level smallint
+  motivation_level smallint
+  mental_barriers text
+  compliance_level text
+  notes text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (injury_id) [name: 'injury_psychological_injury_id_index']
+  }
+}
+
+Table injury_pain_points {
+  id bigint [pk, increment]
+  injury_id bigint [not null]
+  x decimal(5,4) [not null]
+  y decimal(5,4) [not null]
+  severity varchar(255) [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (injury_id) [name: 'injury_pain_points_injury_id_index']
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Sessions & Exercises
+// -----------------------------------------------------------------------------
+
+Table workout_sessions {
+  id bigint [pk, increment]
+  injury_id bigint [not null]
+  therapist_id bigint [not null]
+  session_date date [not null]
+  pain_level_before smallint
+  pain_level_after smallint
+  progression_evaluation text
+  duration_minutes integer
+  notes text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (injury_id, session_date) [name: 'workout_sessions_injury_id_session_date_index']
+    (therapist_id, session_date) [name: 'workout_sessions_therapist_id_session_date_index']
+  }
+}
+
+Table session_documents {
+  id bigint [pk, increment]
+  session_id bigint [not null]
+  file_url varchar(255) [not null]
+  file_type varchar(255) [not null]
+  uploaded_by bigint [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (session_id, file_type) [name: 'session_documents_session_id_file_type_index']
+  }
+}
+
+Table session_exercise {
+  id bigint [pk, increment]
+  session_id bigint [not null]
+  exercise_id bigint [not null]
+  reps integer
+  sets integer
+  weight decimal(8,2)
+  duration_seconds integer
+  eequipment varchar(255)
+  notes text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (session_id, exercise_id) [unique]
+  }
+}
+
+Table exercise {
+  id bigint [pk, increment]
+  user_id bigint
+  name varchar(255) [not null]
+  desc text
+  instructions text
+  target_munscle varchar(255)
+  body_area varchar(255)
+  difficulety_klevel varchar(255)
+  equipment_needed varchar(255)
+  is_active boolean [default: true, not null]
+  is_default boolean [default: true, not null]
+  created_at timestamp
+  updated_at timestamp
+  video_url varchar(2048)
+
+  Indexes {
+    (body_area, target_munscle) [name: 'exercise_body_area_target_munscle_index']
+    (name) [name: 'exercise_name_index']
+  }
+}
+
+Table exercises_image {
+  id bigint [pk, increment]
+  exercise_id bigint [not null]
+  image_url varchar(255) [not null]
+  order_idx integer [default: 0, not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (exercise_id, order_idx) [name: 'exercises_image_exercise_id_order_idx_index']
+  }
+}
+
+Table exercise_documents {
+  id bigint [pk, increment]
+  exercise_id bigint [not null]
+  file_path varchar(255) [not null]
+  file_name varchar(255)
+  file_type varchar(255) [not null]
+  file_size bigint
+  formatted_file_size varchar(32)
+  file_hash varchar(64)
+  category varchar(255) [not null]
+  uploaded_by bigint [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (exercise_id, category) [name: 'exercise_documents_exercise_id_category_index']
+    (file_hash) [name: 'exercise_documents_file_hash_index']
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Templates & Forms
+// -----------------------------------------------------------------------------
+
+Table templates {
+  id bigint [pk, increment]
+  user_id bigint
+  name varchar(255) [not null]
+  desc text
+  is_default boolean [default: false, not null]
+  type varchar(255) [default: 'custom', not null]
+  created_at timestamp
+  updated_at timestamp
+  is_active boolean [default: true, not null]
+  applies_to_case boolean [default: false, not null]
+  applies_to_session boolean [default: false, not null]
+
+  Indexes {
+    (user_id, is_default) [name: 'templates_user_id_is_default_index']
+  }
+}
+
+Table template_fields {
+  id bigint [pk, increment]
+  template_id bigint [not null]
+  label varchar(255) [not null]
+  field_key varchar(255) [not null]
+  type varchar(255) [not null]
+  required boolean [default: false, not null]
+  option_json json
+  order_indx integer [default: 0, not null]
+  created_at timestamp
+  updated_at timestamp
+  archived_at timestamp
+
+  Indexes {
+    (template_id, field_key) [unique]
+    (template_id, order_indx) [name: 'template_fields_template_id_order_indx_index']
+  }
+}
+
+Table form_entries {
+  id bigint [pk, increment]
+  template_id bigint
+  patient_user_id bigint
+  injury_id bigint
+  session_id bigint
+  therapist_id bigint
+  filled_at timestamp
+  created_at timestamp
+  updated_at timestamp
+  assigned_at timestamp [not null]
+  is_active boolean [default: true, not null]
+
+  Indexes {
+    (injury_id) [name: 'form_entries_injury_id_index']
+    (injury_id, template_id) [name: 'form_entries_injury_id_template_id_index']
+    (session_id) [name: 'form_entries_session_id_index']
+    (session_id, template_id) [name: 'form_entries_session_id_template_id_index']
+  }
+}
+
+Table form_answers {
+  id bigint [pk, increment]
+  form_entry_id bigint [not null]
+  template_field_id bigint [not null]
+  value text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (form_entry_id, template_field_id) [unique]
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Appointments
+// -----------------------------------------------------------------------------
+
+Table appointment_schedules {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  patient_id bigint
+  guest_patient_name varchar(150)
+  injury_id bigint
+  date date [not null]
+  time time [not null]
+  duration smallint [default: 45, not null]
+  type varchar(255) [not null]
+  status varchar(255) [default: 'scheduled', not null]
+  notes text
+  workout_session_id bigint
+  close_job_id varchar(255)
+  created_at timestamp
+  updated_at timestamp
+  reminder_job_id varchar(255)
+  reminder_sent_at timestamp
+  location_type varchar(255) [default: 'clinic', not null]
+
+  Indexes {
+    (date, time, status) [name: 'idx_appt_date_time_status']
+    (patient_id) [name: 'idx_appt_patient_id']
+    (therapist_id, date) [name: 'idx_appt_therapist_date']
+    (therapist_id, status) [name: 'idx_appt_therapist_status']
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Subscriptions & Billing
+// -----------------------------------------------------------------------------
+
+Table subscription_plans {
+  id bigint [pk, increment]
+  name varchar(255) [not null, unique]
+  price decimal(10,2) [not null]
+  max_patients integer [default: 100, not null]
+  max_storage_mb integer [default: 1024, not null]
+  desc text
+  is_active boolean [default: true, not null]
+  has_1_month boolean [default: false, not null]
+  has_3_month boolean [default: false, not null]
+  has_6_month boolean [default: false, not null]
+  has_12_month boolean [default: false, not null]
+  created_at timestamp
+  updated_at timestamp
+  duration_days integer
+  features jsonb
+}
+
+Table discount_subscription_plans {
+  id bigint [pk, increment]
+  subscription_plan_id bigint [not null]
+  has_1_month boolean [default: false, not null]
+  has_3_month boolean [default: false, not null]
+  has_6_month boolean [default: false, not null]
+  has_12_month boolean [default: false, not null]
+  is_active boolean [default: true, not null]
+  expiry_date date
+  discount_type varchar(255) [not null]
+  discount_value decimal(10,2) [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (expiry_date) [name: 'discount_subscription_plans_expiry_date_index']
+    (subscription_plan_id, is_active) [name: 'discount_subscription_plans_subscription_plan_id_is_active_inde']
+  }
+}
+
+Table subscriptions {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  plan_id bigint
+  duration smallint
+  plan_json json
+  discount_json json
+  discount_id bigint
+  total_price decimal(10,2) [default: 0, not null]
+  cancelled_at timestamp
+  notes text
+  created_at timestamp
+  updated_at timestamp
+  status varchar(20) [default: 'active', not null]
+
+  Indexes {
+    (status) [name: 'subscriptions_status_index']
+    (therapist_id) [name: 'subscriptions_therapist_id_index']
+  }
+}
+
+Table payments {
+  id bigint [pk, increment]
+  subscription_id bigint [not null]
+  amount decimal(10,2) [not null]
+  currency varchar(3) [default: 'USD', not null]
+  payment_provider varchar(255) [not null]
+  transaction_id varchar(255) [unique]
+  status varchar(255) [default: 'pending', not null]
+  paid_at timestamp
+  failed_at timestamp
+  invoice_number varchar(255)
+  provider_response json
+  notes text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (payment_provider, status) [name: 'payments_payment_provider_status_index']
+    (subscription_id, status) [name: 'payments_subscription_id_status_index']
+  }
+}
+
+Table add_validity_days {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  therapist_profile_id bigint [not null]
+  days smallint [not null]
+  notes text
+  created_at timestamp
+  updated_at timestamp
+  from_date timestamp
+  to_date timestamp
+
+  Indexes {
+    (therapist_id, id) [name: 'add_validity_days_therapist_id_id_index']
+  }
+}
+
+Table addon_catalog {
+  id bigint [pk, increment]
+  addon_key varchar(64) [not null, unique]
+  name varchar(120) [not null]
+  price decimal(10,2) [default: 0, not null]
+  is_active boolean [default: true, not null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table therapist_addons {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  addon_catalog_id bigint [not null]
+  status varchar(32) [default: 'active', not null]
+  auto_renew boolean [default: true, not null]
+  started_at timestamp [not null]
+  current_period_ends_at timestamp [not null]
+  cancelled_at timestamp
+  activated_by bigint
+  expiry_popup_acknowledged_at timestamp
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (status, current_period_ends_at) [name: 'therapist_addons_status_current_period_ends_at_index']
+    (therapist_id, addon_catalog_id) [name: 'therapist_addons_therapist_id_addon_catalog_id_index']
+  }
+}
+
+Table addon_payments {
+  id bigint [pk, increment]
+  therapist_addon_id bigint [not null]
+  amount decimal(10,2) [not null]
+  currency varchar(8) [default: 'USD', not null]
+  payment_provider varchar(64)
+  transaction_id varchar(191)
+  status varchar(32) [default: 'pending', not null]
+  paid_at timestamp
+  failed_at timestamp
+  invoice_number varchar(64)
+  provider_response json
+  notes text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (therapist_addon_id, status) [name: 'addon_payments_therapist_addon_id_status_index']
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Finance
+// -----------------------------------------------------------------------------
+
+Table transaction_categories {
+  id bigint [pk, increment]
+  therapist_id bigint
+  type varchar(255) [not null]
+  name varchar(255) [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (therapist_id, type) [name: 'transaction_categories_therapist_id_type_index']
+  }
+}
+
+Table transactions {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  transaction_category_id bigint [not null]
+  type varchar(255) [not null]
+  description varchar(255)
+  amount decimal(10,2) [not null]
+  transaction_date date [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (therapist_id, transaction_date) [name: 'transactions_therapist_id_transaction_date_index']
+    (therapist_id, type) [name: 'transactions_therapist_id_type_index']
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Notifications & Reminders
+// -----------------------------------------------------------------------------
+
+Table notifications {
+  id bigint [pk, increment]
+  user_id bigint
+  from_user_id bigint [not null]
+  to_user_id bigint [not null]
+  title varchar(255) [not null]
+  body text
+  message text [not null]
+  type varchar(255) [not null]
+  read_at timestamp
+  severity varchar(255)
+  status varchar(255) [default: 'unread', not null]
+  created_at timestamp
+  updated_at timestamp
+  metadata json
+
+  Indexes {
+    (from_user_id, to_user_id) [name: 'notifications_from_user_id_to_user_id_index']
+    (to_user_id, read_at) [name: 'notifications_to_user_id_read_at_index']
+    (to_user_id, status) [name: 'notifications_to_user_id_status_index']
+    (user_id, read_at) [name: 'notifications_user_id_read_at_index']
+  }
+}
+
+Table reminders {
+  id bigint [pk, increment]
+  user_id bigint [not null]
+  title varchar(255) [not null]
+  desc text
+  remind_at timestamp [not null]
+  status varchar(255) [default: 'pending', not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (user_id, remind_at) [name: 'reminders_user_id_remind_at_index']
+    (user_id, status) [name: 'reminders_user_id_status_index']
+  }
+}
+
+Table monthly_neglected_cases_report_deliveries {
+  id bigint [pk, increment]
+  therapist_user_id bigint [not null]
+  report_month date [not null]
+  status varchar(20) [not null]
+  started_at timestamp [not null]
+  sent_at timestamp
+  failed_at timestamp
+  failure_type varchar(255)
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (therapist_user_id, report_month) [unique]
+  }
+}
+
+Table subscription_expiry_whatsapp_deliveries {
+  id bigint [pk, increment]
+  therapist_profile_id bigint [not null]
+  captured_subscription_ends_at timestamp [not null]
+  status varchar(20) [default: 'queued', not null]
+  sent_at timestamp
+  failed_at timestamp
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (therapist_profile_id, captured_subscription_ends_at) [unique]
+  }
+}
+
+// -----------------------------------------------------------------------------
+// System & Admin
+// -----------------------------------------------------------------------------
+
+Table audit_logs {
+  id bigint [pk, increment]
+  user_id bigint
+  action varchar(255) [not null]
+  entity_type varchar(255)
+  entity_id bigint
+  old_values json
+  new_values json
+  ip_address varchar(45)
+  user_agent text
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (entity_type, entity_id) [name: 'audit_logs_entity_type_entity_id_index']
+    (user_id, action) [name: 'audit_logs_user_id_action_index']
+  }
+}
+
+Table admin_settings {
+  id bigint [pk, increment]
+  maintenance_mode boolean [default: false, not null]
+  payment_reminder boolean [default: true, not null]
+  expiry_reminders boolean [default: true, not null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table contact_submissions {
+  id bigint [pk, increment]
+  name varchar(255) [not null]
+  email varchar(255) [not null]
+  phone varchar(255)
+  subject varchar(255) [not null]
+  message text [not null]
+  ip_address varchar(255)
+  user_agent varchar(255)
+  created_at timestamp
+  updated_at timestamp
+  enquiry_type varchar(255)
+  submitted_at timestamp
+
+  Indexes {
+    (created_at) [name: 'contact_submissions_created_at_index']
+    (submitted_at) [name: 'contact_submissions_submitted_at_index']
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Relationships
+// -----------------------------------------------------------------------------
+
+Ref: account_activation_tokens.user_id > users.id [delete: cascade]
+Ref: add_validity_days.therapist_id > users.id [delete: cascade]
+Ref: addon_payments.therapist_addon_id > therapist_addons.id [delete: cascade]
+Ref: appointment_schedules.injury_id > injuries.id [delete: set null]
+Ref: appointment_schedules.patient_id > patients.id [delete: set null]
+Ref: appointment_schedules.therapist_id > users.id [delete: cascade]
+Ref: appointment_schedules.workout_session_id > workout_sessions.id [delete: set null]
+Ref: audit_logs.user_id > users.id [delete: set null]
+Ref: device_fingerprints.user_id > users.id [delete: cascade]
+Ref: discount_subscription_plans.subscription_plan_id > subscription_plans.id [delete: cascade]
+Ref: exercise.user_id > users.id [delete: set null]
+Ref: exercise_documents.exercise_id > exercise.id [delete: cascade]
+Ref: exercise_documents.uploaded_by > users.id [delete: cascade]
+Ref: exercises_image.exercise_id > exercise.id [delete: cascade]
+Ref: file_usage.uploaded_by > users.id [delete: set null]
+Ref: file_usage.user_id > users.id [delete: cascade]
+Ref: form_answers.form_entry_id > form_entries.id [delete: cascade]
+Ref: form_answers.template_field_id > template_fields.id [delete: cascade]
+Ref: form_entries.injury_id > injuries.id [delete: cascade]
+Ref: form_entries.patient_user_id > users.id [delete: set null]
+Ref: form_entries.session_id > workout_sessions.id [delete: set null]
+Ref: form_entries.template_id > templates.id [delete: set null]
+Ref: form_entries.therapist_id > users.id [delete: set null]
+Ref: guardian_patients.guardian_user_id > users.id [delete: cascade]
+Ref: guardian_patients.patient_id > patients.id [delete: cascade]
+Ref: injuries.therapist_id > users.id [delete: cascade]
+Ref: injuries.user_id > users.id [delete: cascade]
+Ref: injury_documents.injury_id > injuries.id [delete: cascade]
+Ref: injury_documents.uploaded_by > users.id [delete: cascade]
+Ref: injury_lifestyles.injury_id > injuries.id [delete: cascade]
+Ref: injury_pain_points.injury_id > injuries.id [delete: cascade]
+Ref: injury_psychological.injury_id > injuries.id [delete: cascade]
+Ref: medical_history.user_id > users.id [delete: cascade]
+Ref: medication_history.user_id > users.id [delete: cascade]
+Ref: monthly_neglected_cases_report_deliveries.therapist_user_id > users.id [delete: cascade]
+Ref: notifications.from_user_id > users.id [delete: cascade]
+Ref: notifications.to_user_id > users.id [delete: cascade]
+Ref: notifications.user_id > users.id [delete: cascade]
+Ref: patient_document.uploaded_by > users.id [delete: cascade]
+Ref: patient_document.user_id > users.id [delete: cascade]
+Ref: patient_therapist_visits.patient_id > patients.id [delete: cascade]
+Ref: patient_therapist_visits.therapist_id > users.id [delete: cascade]
+Ref: patients.therapist_id > users.id [delete: cascade]
+Ref: patients.user_id > users.id [delete: cascade]
+Ref: payments.subscription_id > subscriptions.id [delete: cascade]
+Ref: previous_rehabilation.user_id > users.id [delete: cascade]
+Ref: quota_limits.therapist_id > users.id [delete: cascade]
+Ref: reminders.user_id > users.id [delete: cascade]
+Ref: session_documents.session_id > workout_sessions.id [delete: cascade]
+Ref: session_documents.uploaded_by > users.id [delete: cascade]
+Ref: session_exercise.exercise_id > exercise.id [delete: cascade]
+Ref: session_exercise.session_id > workout_sessions.id [delete: cascade]
+Ref: subscription_expiry_whatsapp_deliveries.therapist_profile_id > therapist_profiles.id [delete: cascade]
+Ref: subscriptions.discount_id > discount_subscription_plans.id [delete: set null]
+Ref: subscriptions.plan_id > subscription_plans.id [delete: set null]
+Ref: subscriptions.therapist_id > users.id [delete: cascade]
+Ref: surgical_history.user_id > users.id [delete: cascade]
+Ref: template_fields.template_id > templates.id [delete: cascade]
+Ref: templates.user_id > users.id [delete: set null]
+Ref: therapist_addons.activated_by > users.id [delete: set null]
+Ref: therapist_addons.addon_catalog_id > addon_catalog.id [delete: restrict]
+Ref: therapist_addons.therapist_id > users.id [delete: cascade]
+Ref: therapist_export_requests.requested_by > users.id [delete: restrict]
+Ref: therapist_export_requests.therapist_id > users.id [delete: cascade]
+Ref: therapist_profiles.user_id > users.id [delete: cascade]
+Ref: transaction_categories.therapist_id > users.id [delete: cascade]
+Ref: transactions.therapist_id > users.id [delete: cascade]
+Ref: transactions.transaction_category_id > transaction_categories.id [delete: restrict]
+Ref: workout_sessions.injury_id > injuries.id [delete: cascade]
+Ref: workout_sessions.therapist_id > users.id [delete: cascade]
+
