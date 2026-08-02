@@ -1,6 +1,72 @@
 <div
     wire:show="visible"
-    x-data="{ open: @entangle('open') }"
+    x-data="{
+        open: @entangle('open'),
+        messages: @js($messages),
+        localDraft: '',
+        thinking: false,
+        streaming: false,
+        busy: false,
+        async submit() {
+            const text = String(this.localDraft || '').trim();
+            if (text === '' || this.busy) {
+                return;
+            }
+
+            this.localDraft = '';
+            this.messages.push({ role: 'user', text });
+            this.thinking = true;
+            this.busy = true;
+            this.$nextTick(() => this.scrollToBottom());
+
+            try {
+                const reply = await $wire.send(text);
+                this.thinking = false;
+                await this.streamReply(typeof reply === 'string' ? reply : '');
+                this.messages = Array.isArray($wire.messages) ? [...$wire.messages] : this.messages;
+            } catch (e) {
+                this.thinking = false;
+                this.messages.push({
+                    role: 'assistant',
+                    text: 'Copilot is temporarily unavailable. Please try again in a moment.',
+                });
+            } finally {
+                this.thinking = false;
+                this.streaming = false;
+                this.busy = false;
+                this.$nextTick(() => this.scrollToBottom());
+            }
+        },
+        async streamReply(fullText) {
+            const text = String(fullText || '');
+            this.messages.push({ role: 'assistant', text: '' });
+            const idx = this.messages.length - 1;
+
+            if (text === '') {
+                return;
+            }
+
+            this.streaming = true;
+            const chars = Array.from(text);
+            const chunk = Math.max(1, Math.ceil(chars.length / 55));
+            let n = 0;
+
+            while (n < chars.length) {
+                n = Math.min(chars.length, n + chunk);
+                this.messages[idx].text = chars.slice(0, n).join('');
+                this.scrollToBottom();
+                await new Promise((resolve) => setTimeout(resolve, 16));
+            }
+
+            this.streaming = false;
+        },
+        scrollToBottom() {
+            const el = this.$refs.messages;
+            if (el) {
+                el.scrollTop = el.scrollHeight;
+            }
+        },
+    }"
     class="ai-chat-root"
     wire:key="ai-assistant-widget-root"
 >
@@ -47,34 +113,66 @@
             </button>
         </div>
 
-        <div class="ai-chat-messages">
-            @forelse ($messages as $message)
-                <div class="ai-chat-message ai-chat-message--{{ $message['role'] }}">
-                    {{ $message['text'] }}
-                </div>
-            @empty
-                <div class="ai-chat-empty">
-                    <span class="ai-chat-empty__icon" aria-hidden="true">
-                        <x-heroicon-o-sparkles class="size-6" />
-                    </span>
-                    <p class="ai-chat-empty__title">How can I help?</p>
-                    <p class="ai-chat-empty__hint">
-                        Ask about {{ $this->isPatientMode ? 'this patient' : 'your practice' }}, navigation, or clinical knowledge.
-                    </p>
-                </div>
-            @endforelse
+        <div
+            class="ai-chat-messages"
+            x-ref="messages"
+            wire:ignore
+            aria-live="polite"
+        >
+            <div
+                class="ai-chat-empty"
+                x-show="messages.length === 0 && !thinking"
+                x-cloak
+            >
+                <span class="ai-chat-empty__icon" aria-hidden="true">
+                    <x-heroicon-o-sparkles class="size-6" />
+                </span>
+                <p class="ai-chat-empty__title">How can I help?</p>
+                <p class="ai-chat-empty__hint">
+                    Ask about {{ $this->isPatientMode ? 'this patient' : 'your practice' }}, navigation, or clinical knowledge.
+                </p>
+            </div>
+
+            <template x-for="(message, index) in messages" :key="index">
+                <div
+                    class="ai-chat-message"
+                    :class="{
+                        'ai-chat-message--user': message.role === 'user',
+                        'ai-chat-message--assistant': message.role === 'assistant',
+                        'ai-chat-message--streaming': streaming && index === messages.length - 1 && message.role === 'assistant',
+                    }"
+                    x-text="message.text"
+                ></div>
+            </template>
+
+            <div
+                class="ai-chat-message ai-chat-message--assistant ai-chat-typing"
+                x-show="thinking"
+                x-cloak
+                aria-label="Copilot is typing"
+            >
+                <span class="ai-chat-typing__dot" aria-hidden="true"></span>
+                <span class="ai-chat-typing__dot" aria-hidden="true"></span>
+                <span class="ai-chat-typing__dot" aria-hidden="true"></span>
+            </div>
         </div>
 
-        <form wire:submit.prevent="send" class="ai-chat-form">
+        <form @submit.prevent="submit" class="ai-chat-form">
             <input
                 type="text"
-                wire:model="draft"
+                x-model="localDraft"
                 class="ai-chat-input"
                 placeholder="Type a message…"
                 autocomplete="off"
                 aria-label="Message"
+                :disabled="busy"
             />
-            <button type="submit" class="ai-chat-send-button" aria-label="Send message">
+            <button
+                type="submit"
+                class="ai-chat-send-button"
+                aria-label="Send message"
+                :disabled="busy || String(localDraft || '').trim() === ''"
+            >
                 <x-heroicon-o-paper-airplane class="ai-chat-send-button__icon" />
             </button>
         </form>

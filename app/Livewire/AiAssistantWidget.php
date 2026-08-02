@@ -90,18 +90,26 @@ class AiAssistantWidget extends Component
         return in_array($this->currentPage, self::PATIENT_SCOPED_PAGES, true);
     }
 
-    public function send(RouteCopilotMessageAction $action): void
+    /**
+     * Route a therapist message and return the assistant reply text.
+     *
+     * The Blade shell shows the user bubble + typing indicator immediately
+     * (Alpine), then typewriter-streams this return value into the panel.
+     *
+     * @param  string|null  $message  Explicit body from Alpine; falls back to $draft (tests).
+     */
+    public function send(RouteCopilotMessageAction $action, ?string $message = null): string
     {
-        $text = trim($this->draft);
+        $text = trim($message ?? $this->draft);
 
         if ($text === '') {
-            return;
+            return '';
         }
 
         $user = auth()->user();
 
         if (! $user instanceof User) {
-            return;
+            return '';
         }
 
         $this->messages[] = [
@@ -119,25 +127,23 @@ class AiAssistantWidget extends Component
                 patientMode: $this->isPatientMode,
             ));
 
-            $this->messages[] = [
-                'role' => 'assistant',
-                'text' => $reply->text,
-            ];
+            $replyText = $reply->text;
         } catch (GeminiInteractionException $e) {
-            $this->messages[] = [
-                'role' => 'assistant',
-                'text' => self::UNAVAILABLE_REPLY,
-            ];
+            $replyText = self::UNAVAILABLE_REPLY;
 
             report($e);
         } catch (Throwable $e) {
-            $this->messages[] = [
-                'role' => 'assistant',
-                'text' => self::UNAVAILABLE_REPLY,
-            ];
+            $replyText = self::UNAVAILABLE_REPLY;
 
             report($e);
         }
+
+        $this->messages[] = [
+            'role' => 'assistant',
+            'text' => $replyText,
+        ];
+
+        return $replyText;
     }
 
     public function render(): View

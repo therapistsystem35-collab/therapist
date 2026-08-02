@@ -49,11 +49,18 @@ it('sends a message and shows database stub reply from orchestrator', function (
 
     $this->actingAs($user);
 
-    Livewire::test(AiAssistantWidget::class)
+    $component = Livewire::test(AiAssistantWidget::class)
         ->set('draft', 'How many active patients do I have?')
-        ->call('send')
+        ->call('send');
+
+    $component
         ->assertSet('draft', '')
-        ->assertSee('Phase 2');
+        ->assertReturned(fn (string $reply): bool => str_contains($reply, 'Phase 2'));
+
+    expect($component->get('messages'))->toHaveCount(2)
+        ->and($component->get('messages')[0]['role'])->toBe('user')
+        ->and($component->get('messages')[1]['role'])->toBe('assistant')
+        ->and($component->get('messages')[1]['text'])->toContain('Phase 2');
 });
 
 it('shows reject reply for out-of-scope routing', function (): void {
@@ -83,9 +90,9 @@ it('shows reject reply for out-of-scope routing', function (): void {
     $this->actingAs($user);
 
     Livewire::test(AiAssistantWidget::class)
-        ->set('draft', 'Tell me a joke')
-        ->call('send')
-        ->assertSee(RejectCapability::REFUSAL_TEXT);
+        ->call('send', 'Tell me a joke')
+        ->assertReturned(RejectCapability::REFUSAL_TEXT)
+        ->assertSet('messages.1.text', RejectCapability::REFUSAL_TEXT);
 });
 
 it('shows unavailable message when Gemini returns HTTP 500', function (): void {
@@ -102,7 +109,7 @@ it('shows unavailable message when Gemini returns HTTP 500', function (): void {
     $this->actingAs($user);
 
     Livewire::test(AiAssistantWidget::class)
-        ->set('draft', 'How many patients?')
-        ->call('send')
-        ->assertSee('Copilot is temporarily unavailable');
+        ->call('send', 'How many patients?')
+        ->assertReturned('Copilot is temporarily unavailable. Please try again in a moment.')
+        ->assertSet('messages.1.text', 'Copilot is temporarily unavailable. Please try again in a moment.');
 });
