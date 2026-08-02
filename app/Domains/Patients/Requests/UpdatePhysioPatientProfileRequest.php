@@ -75,8 +75,7 @@ final class UpdatePhysioPatientProfileRequest
     public static function patientPortalContactRules(): array
     {
         return [
-            'nationality' => ['nullable', 'string', Rule::in(NationalityPreset::formSelectValues())],
-            'nationalityOther' => ['nullable', 'string', 'max:255', 'required_if:nationality,Other'],
+            'nationality' => ['nullable', 'string', Rule::in(NationalityPreset::storedValues())],
             'bloodType' => ['nullable', 'string', Rule::in(BloodType::values())],
             'address' => ['nullable', 'string', 'max:500'],
         ];
