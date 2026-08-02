@@ -377,11 +377,6 @@
 
     @include('filament.physio.patients.partials.discharge-summary-card', ['case' => $case])
 
-    @include('filament.physio.patients.partials.assigned-templates-section', [
-        'case' => $case,
-        'skipModals' => true,
-    ])
-
     <div class="pcd-card pcd-card--table pcd-section-card" aria-labelledby="pcd-sessions-heading">
         <div class="pcd-section__head pcd-section__toolbar-row">
             <button
