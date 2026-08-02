@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\AiAssistant\Capabilities\Database;
 
+use App\Domains\AiAssistant\Enums\ToolDomain;
 use App\Domains\AiAssistant\Interface\Tools\IAiTool;
+use App\Domains\AiAssistant\Support\ToolDomainManifest;
 use InvalidArgumentException;
 
 final class DatabaseToolRegistry
@@ -50,15 +52,43 @@ final class DatabaseToolRegistry
     }
 
     /**
-     * Gemini Interactions `tools` declarations.
-     *
+     * @return list<string>
+     */
+    public function names(): array
+    {
+        return array_keys($this->tools);
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
     public function geminiToolDeclarations(): array
     {
+        return $this->declarationsForNames(array_keys($this->tools));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function declarationsFor(ToolDomain $domain): array
+    {
+        return $this->declarationsForNames(ToolDomainManifest::tools($domain));
+    }
+
+    /**
+     * @param  list<string>  $names
+     * @return list<array<string, mixed>>
+     */
+    public function declarationsForNames(array $names): array
+    {
         $declarations = [];
 
-        foreach ($this->tools as $tool) {
+        foreach ($names as $name) {
+            if (! isset($this->tools[$name])) {
+                continue;
+            }
+
+            $tool = $this->tools[$name];
             $declarations[] = [
                 'type' => 'function',
                 'name' => $tool->name(),

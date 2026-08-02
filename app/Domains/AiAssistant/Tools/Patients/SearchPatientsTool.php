@@ -25,7 +25,7 @@ final class SearchPatientsTool implements IAiTool
 
     public function description(): string
     {
-        return 'Find patients belonging to the current therapist by name or file number.';
+        return 'Find patients by name or file number.';
     }
 
     public function inputSchema(): array
@@ -37,12 +37,12 @@ final class SearchPatientsTool implements IAiTool
             'properties' => [
                 'query' => [
                     'type' => 'string',
-                    'description' => 'Name or partial name to search in the therapist caseload.',
+                    'description' => 'Name or file number query.',
                 ],
                 'status' => [
                     'type' => ['string', 'null'],
                     'enum' => ['active', 'inactive', null],
-                    'description' => 'Optional caseload filter; active = has open case.',
+                    'description' => 'Optional: active or inactive.',
                 ],
                 'limit' => [
                     'type' => ['integer', 'null'],

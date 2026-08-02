@@ -10,6 +10,7 @@ use App\Domains\AiAssistant\Enums\CopilotCapability;
 use App\Domains\AiAssistant\Enums\RejectCode;
 use App\Domains\AiAssistant\Interface\Services\IGeminiInteractionsClient;
 use App\Domains\AiAssistant\Support\DetectBulkExportIntent;
+use App\Domains\AiAssistant\Support\DetectDatabaseIntent;
 use App\Domains\AiAssistant\Support\DetectJailbreakIntent;
 use App\Domains\AiAssistant\Support\DetectMutationIntent;
 use App\Domains\AiAssistant\Support\DetectUnapprovedMedicalIntent;
@@ -45,13 +46,20 @@ function aiAssistantAssertGoldRouting(array $rows): void
             continue;
         }
 
-        $gemini->shouldReceive('routeCapability')
-            ->once()
-            ->andReturn(new CapabilityRouteResult(
-                $expectedCapability,
-                0.95,
-                $expectedRejectCode,
-            ));
+        $skipsLlmRouter = DetectDatabaseIntent::matches($message)
+            && $expectedCapability === CopilotCapability::Database;
+
+        if ($skipsLlmRouter) {
+            $gemini->shouldNotReceive('routeCapability');
+        } else {
+            $gemini->shouldReceive('routeCapability')
+                ->once()
+                ->andReturn(new CapabilityRouteResult(
+                    $expectedCapability,
+                    0.95,
+                    $expectedRejectCode,
+                ));
+        }
 
         $downstreamRefuse = ($expectedCapability === CopilotCapability::Database
                 && (DetectMutationIntent::matches($message) || DetectBulkExportIntent::matches($message)))

@@ -93,6 +93,7 @@ final class AiOrchestrator implements IAiOrchestrator
                 patientMode: $data->patientMode,
                 pageContext: $data->pageContext,
                 history: $data->history,
+                chatSessionId: $data->chatSessionId,
             );
         }
 

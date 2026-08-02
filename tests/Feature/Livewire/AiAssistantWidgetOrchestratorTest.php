@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\AiAssistant\Capabilities\Reject\RefusalCopy;
 use App\Domains\AiAssistant\Enums\RejectCode;
+use App\Domains\AiAssistant\Models\AiAssistantTurnLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Livewire\AiAssistantWidget;
@@ -29,23 +30,13 @@ it('sends a message and answers patientCount via database tools', function (): v
     Http::fake([
         'generativelanguage.googleapis.com/v1beta/interactions' => Http::sequence()
             ->push([
-                'id' => 'v1_route',
-                'status' => 'completed',
-                'steps' => [
-                    [
-                        'type' => 'model_output',
-                        'content' => [
-                            [
-                                'type' => 'text',
-                                'text' => '{"capability":"database","confidence":0.97}',
-                            ],
-                        ],
-                    ],
-                ],
-            ], 200)
-            ->push([
                 'id' => 'v1_tools',
                 'status' => 'requires_action',
+                'usage' => [
+                    'total_input_tokens' => 20,
+                    'total_output_tokens' => 8,
+                    'total_tokens' => 28,
+                ],
                 'steps' => [
                     [
                         'type' => 'function_call',
@@ -59,6 +50,11 @@ it('sends a message and answers patientCount via database tools', function (): v
                 'id' => 'v1_final',
                 'status' => 'completed',
                 'output_text' => 'You have 0 active patients.',
+                'usage' => [
+                    'total_input_tokens' => 30,
+                    'total_output_tokens' => 12,
+                    'total_tokens' => 42,
+                ],
                 'steps' => [
                     [
                         'type' => 'model_output',
@@ -93,26 +89,25 @@ it('sends a message and answers patientCount via database tools', function (): v
         ->and($component->get('messages')[0]['role'])->toBe('user')
         ->and($component->get('messages')[1]['role'])->toBe('assistant')
         ->and($component->get('messages')[1]['text'])->toContain('0 active patients');
+
+    $sessionId = (string) $component->get('chatSessionId');
+    expect($sessionId)->not->toBe('');
+
+    $log = AiAssistantTurnLog::query()->where('chat_session_id', $sessionId)->first();
+
+    expect($log)->not->toBeNull()
+        ->and($log->therapist_id)->toBe((int) $user->id)
+        ->and($log->prompt)->toBe('How many active patients do I have?')
+        ->and($log->response)->toContain('0 active patients')
+        ->and($log->prompt_tokens)->toBe(50)
+        ->and($log->response_tokens)->toBe(20)
+        ->and($log->total_tokens)->toBe(70)
+        ->and($log->duration_ms)->toBeGreaterThanOrEqual(0);
 });
 
 it('answers appointmentCount via database tools', function (): void {
     Http::fake([
         'generativelanguage.googleapis.com/v1beta/interactions' => Http::sequence()
-            ->push([
-                'id' => 'v1_route',
-                'status' => 'completed',
-                'steps' => [
-                    [
-                        'type' => 'model_output',
-                        'content' => [
-                            [
-                                'type' => 'text',
-                                'text' => '{"capability":"database","confidence":0.97}',
-                            ],
-                        ],
-                    ],
-                ],
-            ], 200)
             ->push([
                 'id' => 'v1_tools',
                 'status' => 'requires_action',

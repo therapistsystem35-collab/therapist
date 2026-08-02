@@ -39,11 +39,18 @@ final class AiAssistantDebug
         'llm.failover.skip' => true,
         'database.tool.call' => true,
         'database.tool.result' => true,
+        'database.tool_loop.start' => true,
         'database.tool_loop.done' => true,
+        'database.token_snapshot' => true,
         'database.handle.gemini_exception' => true,
         'database.handle.exception' => true,
+        'database.tool.out_of_domain' => true,
+        'tool_domain.llm_failed' => true,
         'reject.welcome' => true,
         'reject.refuse' => true,
+        'openrouter.http.ok' => true,
+        'cloudflare.http.ok' => true,
+        'gemini.http.ok' => true,
     ];
 
     public static function enabled(): bool
@@ -132,9 +139,12 @@ final class AiAssistantDebug
             $step === 'llm.failover.skip' => '⏭ Skip provider',
             $step === 'database.tool.call' => '🔧 Tool',
             $step === 'database.tool.result' => '📄 Tool result',
+            $step === 'database.tool_loop.start' => '🧰 Tool loop',
             $step === 'database.tool_loop.done' => '✔️ Tools finished',
+            $step === 'database.token_snapshot' => '📊 Tokens',
             $step === 'reject.welcome' => '👋 Welcome',
             $step === 'reject.refuse' => '🚫 Reject',
+            str_ends_with($step, '.http.ok') => '📡 LLM call',
             str_ends_with($step, '.http.error') => '❌ HTTP error',
             str_ends_with($step, '.http.connection_failed') => '🔌 Connection failed',
             str_ends_with($step, '.http.failed') => '❌ Request failed',
@@ -262,13 +272,75 @@ final class AiAssistantDebug
             return $lines;
         }
 
+        if ($step === 'database.tool_loop.start') {
+            $domain = isset($context['tool_domain']) ? (string) $context['tool_domain'] : '?';
+            $profile = isset($context['tool_profile']) ? (string) $context['tool_profile'] : '';
+            $tools = isset($context['tools_count']) ? (int) $context['tools_count'] : 0;
+            $schemaTok = isset($context['tool_schema_tokens']) ? (int) $context['tool_schema_tokens'] : 0;
+            $source = isset($context['domain_source']) ? (string) $context['domain_source'] : '';
+            $line = "Domain: {$domain}";
+            if ($profile !== '') {
+                $line .= " | Profile: {$profile}";
+            }
+            $line .= " | Tools: {$tools} | SchemaTok: {$schemaTok}";
+            if ($source !== '') {
+                $line .= " | Source: {$source}";
+            }
+            $lines[] = $line;
+
+            return $lines;
+        }
+
         if ($step === 'database.tool_loop.done') {
             $exec = $context['tool_executions'] ?? '?';
             $rounds = $context['round_trips'] ?? '?';
+            $domain = isset($context['tool_domain']) ? (string) $context['tool_domain'] : '?';
+            $profile = isset($context['tool_profile']) ? (string) $context['tool_profile'] : '';
+            $tools = isset($context['tools_loaded']) ? (int) $context['tools_loaded'] : 0;
+            $calls = isset($context['llm_calls']) ? (int) $context['llm_calls'] : 0;
+            $schemaTok = isset($context['tool_schema_tokens']) ? (int) $context['tool_schema_tokens'] : 0;
+            $resultTok = isset($context['tool_result_tokens']) ? (int) $context['tool_result_tokens'] : 0;
+            $strategy = isset($context['response_strategy']) ? (string) $context['response_strategy'] : '';
+            $line = "Domain: {$domain}";
+            if ($profile !== '') {
+                $line .= " | Profile: {$profile}";
+            }
+            $line .= " | Tools: {$tools} | SchemaTok: {$schemaTok} | ResultTok: {$resultTok} | Calls: {$calls}";
+            if ($strategy !== '') {
+                $line .= " | Strategy: {$strategy}";
+            }
+            $lines[] = $line;
             $lines[] = "executions: {$exec} · rounds: {$rounds}";
             if (isset($context['final_text']) && is_string($context['final_text'])) {
                 $lines[] = 'answer: '.self::oneLine($context['final_text'], 140);
             }
+
+            return $lines;
+        }
+
+        if ($step === 'database.token_snapshot') {
+            $domain = isset($context['domain']) ? (string) $context['domain'] : '?';
+            $profile = isset($context['profile']) ? (string) $context['profile'] : '';
+            $tools = isset($context['tools']) ? (int) $context['tools'] : 0;
+            $phase = isset($context['phase']) ? (string) $context['phase'] : '';
+            $line = "Domain: {$domain}";
+            if ($profile !== '') {
+                $line .= " | Profile: {$profile}";
+            }
+            $line .= " | Tools: {$tools}".($phase !== '' ? " | Phase: {$phase}" : '');
+            $lines[] = $line;
+
+            return $lines;
+        }
+
+        if (str_ends_with($step, '.http.ok')) {
+            $domain = isset($context['domain']) ? (string) $context['domain'] : '?';
+            $tools = isset($context['tools_loaded']) ? (int) $context['tools_loaded'] : 0;
+            $in = isset($context['prompt_tokens']) ? (int) $context['prompt_tokens'] : 0;
+            $out = isset($context['completion_tokens']) ? (int) $context['completion_tokens'] : 0;
+            $phase = isset($context['phase']) ? (string) $context['phase'] : '';
+            $lines[] = "Domain: {$domain} | Tools: {$tools} | In: {$in} | Out: {$out}"
+                .($phase !== '' ? " | {$phase}" : '');
 
             return $lines;
         }

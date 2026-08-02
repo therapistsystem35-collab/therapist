@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
+use App\Domains\AiAssistant\Actions\RecordCopilotTurnLogAction;
 use App\Domains\AiAssistant\Actions\RouteCopilotMessageAction;
 use App\Domains\AiAssistant\DTO\CopilotMessageData;
 use App\Domains\AiAssistant\DTO\CopilotPageContextData;
+use App\Domains\AiAssistant\DTO\RecordCopilotTurnLogData;
 use App\Domains\AiAssistant\Exceptions\GeminiInteractionException;
 use App\Domains\AiAssistant\Support\AiAssistantDebug;
 use App\Domains\AiAssistant\Support\AiAssistantRateLimiter;
 use App\Domains\AiAssistant\Support\AiAssistantToolProgress;
 use App\Domains\AiAssistant\Support\CapCopilotHistory;
+use App\Domains\AiAssistant\Support\LlmUsageAccumulator;
 use App\Domains\Subscriptions\Addons\Interface\Services\IAddonAccessService;
 use App\Domains\Subscriptions\Services\ExpiryNoticeService;
 use App\Domains\Users\Models\User;
@@ -22,6 +25,7 @@ use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Throwable;
@@ -63,8 +67,15 @@ class AiAssistantWidget extends Component
     /** @var array<int, array{role: string, text: string}> */
     public array $messages = [];
 
+    /** Random id for this chat-box lifetime (not a therapy session FK). */
+    public string $chatSessionId = '';
+
     public function mount(): void
     {
+        if ($this->chatSessionId === '') {
+            $this->chatSessionId = (string) Str::uuid();
+        }
+
         $this->refreshAccess();
     }
 
@@ -158,6 +169,14 @@ class AiAssistantWidget extends Component
             ]);
             AiAssistantDebug::endTurn();
 
+            app(LlmUsageAccumulator::class)->reset();
+            $this->recordTurnLog(
+                therapistId: (int) $user->id,
+                prompt: $text,
+                response: self::RATE_LIMIT_REPLY,
+                durationMs: 0,
+            );
+
             return self::RATE_LIMIT_REPLY;
         }
 
@@ -176,6 +195,10 @@ class AiAssistantWidget extends Component
 
         $this->draft = '';
 
+        if ($this->chatSessionId === '') {
+            $this->chatSessionId = (string) Str::uuid();
+        }
+
         $progress = app(AiAssistantToolProgress::class);
         $progress->clear();
         $progress->listen(function (string $html): void {
@@ -183,10 +206,15 @@ class AiAssistantWidget extends Component
         });
         $progress->checkpoint('Understanding your question…');
 
+        $usage = app(LlmUsageAccumulator::class);
+        $usage->reset();
+        $started = hrtime(true);
+
         $trace = AiAssistantDebug::beginTurn();
         AiAssistantDebug::step('widget.send.start', [
             'prompt' => $text,
             'therapist_id' => (int) $user->id,
+            'chat_session_id' => $this->chatSessionId,
             'page' => $this->currentPage,
             'patient_mode' => $this->isPatientMode,
             'page_context' => $this->pageContext,
@@ -194,6 +222,8 @@ class AiAssistantWidget extends Component
             'history' => $history,
             'trace' => $trace,
         ]);
+
+        $replyText = self::UNAVAILABLE_REPLY;
 
         try {
             $reply = $action->execute(new CopilotMessageData(
@@ -203,6 +233,7 @@ class AiAssistantWidget extends Component
                 patientMode: $this->isPatientMode,
                 pageContext: CopilotPageContextData::fromArray($this->pageContext),
                 history: $history,
+                chatSessionId: $this->chatSessionId,
             ));
 
             $replyText = $reply->text;
@@ -232,9 +263,16 @@ class AiAssistantWidget extends Component
         } finally {
             $progress->clear();
             AiAssistantDebug::step('widget.send.done', [
-                'reply' => $replyText ?? self::UNAVAILABLE_REPLY,
+                'reply' => $replyText,
             ]);
             AiAssistantDebug::endTurn();
+
+            $this->recordTurnLog(
+                therapistId: (int) $user->id,
+                prompt: $text,
+                response: $replyText,
+                durationMs: (int) ((hrtime(true) - $started) / 1_000_000),
+            );
         }
 
         $this->messages[] = [
@@ -243,6 +281,34 @@ class AiAssistantWidget extends Component
         ];
 
         return $replyText;
+    }
+
+    private function recordTurnLog(
+        int $therapistId,
+        string $prompt,
+        ?string $response,
+        int $durationMs,
+    ): void {
+        $totals = app(LlmUsageAccumulator::class)->totals();
+        $acc = app(LlmUsageAccumulator::class);
+
+        app(RecordCopilotTurnLogAction::class)->execute(new RecordCopilotTurnLogData(
+            chatSessionId: $this->chatSessionId !== '' ? $this->chatSessionId : (string) Str::uuid(),
+            therapistId: $therapistId,
+            prompt: $prompt,
+            response: $response,
+            promptTokens: $totals->promptTokens,
+            responseTokens: $totals->completionTokens,
+            totalTokens: $totals->totalTokens,
+            durationMs: max(0, $durationMs),
+            toolDomain: $acc->toolDomain(),
+            toolsLoaded: $acc->toolsLoaded(),
+            llmCalls: $acc->llmCalls(),
+            toolProfile: $acc->toolProfile(),
+            toolSchemaTokens: $acc->toolSchemaTokens(),
+            toolResultTokens: $acc->toolResultTokens(),
+            responseStrategy: $acc->responseStrategy()->value,
+        ));
     }
 
     public function render(): View

@@ -25,7 +25,7 @@ final class GetPatientTool implements IAiTool
 
     public function description(): string
     {
-        return 'Get demographics and contact details for one of your patients by id or file number.';
+        return 'Get demographics and contact for one patient by id or file number.';
     }
 
     public function inputSchema(): array

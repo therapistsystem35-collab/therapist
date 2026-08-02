@@ -7,6 +7,7 @@ namespace App\Domains\AiAssistant\Support;
 use App\Domains\AiAssistant\DTO\CapabilityRouteResult;
 use App\Domains\AiAssistant\DTO\CopilotMessageData;
 use App\Domains\AiAssistant\DTO\GeminiToolTurnResult;
+use App\Domains\AiAssistant\DTO\ToolDomainRouteResult;
 use App\Domains\AiAssistant\Exceptions\GeminiInteractionException;
 use App\Domains\AiAssistant\Interface\Services\IGeminiInteractionsClient;
 
@@ -27,6 +28,14 @@ final class FailoverLlmClient implements IGeminiInteractionsClient
     public function routeCapability(CopilotMessageData $data): CapabilityRouteResult
     {
         return $this->attempt('route', static fn (IGeminiInteractionsClient $client): CapabilityRouteResult => $client->routeCapability($data));
+    }
+
+    public function routeToolDomain(string $message): ToolDomainRouteResult
+    {
+        return $this->attempt(
+            'domain_route',
+            static fn (IGeminiInteractionsClient $client): ToolDomainRouteResult => $client->routeToolDomain($message),
+        );
     }
 
     public function startToolTurn(

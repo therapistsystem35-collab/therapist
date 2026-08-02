@@ -49,9 +49,8 @@ return [
     'max_tool_list_items' => (int) env('AI_ASSISTANT_MAX_TOOL_LIST_ITEMS', 8),
 
     /*
-    | When false (default), continue-with-tool-results does not re-send the full
-    | tool schema set (~2k tokens). The model must answer from tool JSON.
-    | Parallel multi-tool in one start turn still works.
+    | When true, continue-with-tool-results re-sends the *active domain* tool
+    | schemas (debug override). Default false — continues send tool JSON only.
     */
     'tool_continue_with_tools' => (bool) env('AI_ASSISTANT_TOOL_CONTINUE_WITH_TOOLS', false),
 

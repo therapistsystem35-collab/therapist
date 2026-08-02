@@ -27,7 +27,7 @@ final class SearchExercisesTool implements IAiTool
 
     public function description(): string
     {
-        return 'Find exercises in your library (shared defaults plus your customs) by name or filters.';
+        return 'Find or browse exercises by name or body area; omit query to list recent ones.';
     }
 
     public function inputSchema(): array
@@ -35,11 +35,10 @@ final class SearchExercisesTool implements IAiTool
         return [
             'type' => 'object',
             'additionalProperties' => false,
-            'required' => ['query'],
             'properties' => [
                 'query' => [
-                    'type' => 'string',
-                    'description' => 'Search text for exercise name.',
+                    'type' => ['string', 'null'],
+                    'description' => 'Optional search text for exercise name. Omit or leave empty to browse the library.',
                 ],
                 'body_area' => [
                     'type' => ['string', 'null'],
@@ -66,10 +65,6 @@ final class SearchExercisesTool implements IAiTool
         }
 
         $query = isset($args['query']) ? trim((string) $args['query']) : '';
-        if ($query === '') {
-            return ToolPayloadRedactor::redact(['exercises' => []], ['exercises']);
-        }
-
         $bodyArea = isset($args['body_area']) ? trim((string) $args['body_area']) : '';
         $difficulty = isset($args['difficulty']) ? trim((string) $args['difficulty']) : '';
         $limit = ClampToolLimit::clamp($args['limit'] ?? null);
@@ -98,6 +93,8 @@ final class SearchExercisesTool implements IAiTool
 
         return ToolPayloadRedactor::redact([
             'exercises' => $exercises,
-        ], ['exercises']);
+            'total' => (int) $page->total(),
+            'returned' => count($exercises),
+        ], ['exercises', 'total', 'returned']);
     }
 }

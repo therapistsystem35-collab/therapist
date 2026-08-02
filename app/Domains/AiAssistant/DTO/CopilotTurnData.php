@@ -20,6 +20,7 @@ final readonly class CopilotTurnData
         public bool $patientMode,
         public CopilotPageContextData $pageContext,
         public array $history = [],
+        public string $chatSessionId = '',
     ) {}
 
     public static function fromMessageData(
@@ -34,6 +35,7 @@ final readonly class CopilotTurnData
             patientMode: $data->patientMode,
             pageContext: $pageContext ?? $data->pageContext,
             history: $history !== [] ? $history : $data->history,
+            chatSessionId: $data->chatSessionId,
         );
     }
 
@@ -46,6 +48,7 @@ final readonly class CopilotTurnData
             patientMode: $this->patientMode,
             pageContext: $this->pageContext,
             history: $this->history,
+            chatSessionId: $this->chatSessionId,
         );
     }
 }

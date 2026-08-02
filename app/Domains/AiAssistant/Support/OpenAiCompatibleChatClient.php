@@ -8,6 +8,7 @@ use App\Domains\AiAssistant\DTO\CapabilityRouteResult;
 use App\Domains\AiAssistant\DTO\CopilotMessageData;
 use App\Domains\AiAssistant\DTO\GeminiToolTurnResult;
 use App\Domains\AiAssistant\DTO\ToolCallData;
+use App\Domains\AiAssistant\DTO\ToolDomainRouteResult;
 use App\Domains\AiAssistant\Enums\CopilotCapability;
 use App\Domains\AiAssistant\Exceptions\GeminiInteractionException;
 use App\Domains\AiAssistant\Interface\Services\IGeminiInteractionsClient;
@@ -73,6 +74,49 @@ class OpenAiCompatibleChatClient implements IGeminiInteractionsClient
             ]);
 
             // Retryable so Cloudflare model / provider failover can try the next option.
+            throw $e;
+        }
+    }
+
+    public function routeToolDomain(string $message): ToolDomainRouteResult
+    {
+        $userContent = trim($message);
+
+        AiAssistantDebug::step($this->provider.'.domain_route.request', [
+            'input' => $userContent,
+        ]);
+
+        $payload = [
+            'model' => $this->model(),
+            'messages' => [
+                ['role' => 'system', 'content' => ParseToolDomainRoute::systemInstruction()],
+                ['role' => 'user', 'content' => $userContent],
+            ],
+            'temperature' => $this->temperature(0.0),
+        ];
+
+        if ($this->provider !== 'cloudflare') {
+            $payload['response_format'] = ['type' => 'json_object'];
+        }
+
+        $body = $this->postChatCompletions($payload, 'domain_route');
+        $text = $this->extractAssistantText($body);
+
+        try {
+            $route = ParseToolDomainRoute::fromAssistantText((string) $text);
+            AiAssistantDebug::step($this->provider.'.domain_route.response', [
+                'domain' => $route->domain->value,
+                'confidence' => $route->confidence,
+                'raw_text' => $text,
+            ]);
+
+            return $route;
+        } catch (GeminiInteractionException $e) {
+            AiAssistantDebug::step($this->provider.'.domain_route.parse_failed', [
+                'message' => $e->getMessage(),
+                'raw_text' => $text,
+            ]);
+
             throw $e;
         }
     }
@@ -458,11 +502,20 @@ class OpenAiCompatibleChatClient implements IGeminiInteractionsClient
         /** @var array<string, mixed> $body */
         $body = $response->json() ?? [];
 
+        $usage = ParseLlmUsage::fromOpenAiCompatible($body);
+        $accumulator = app(LlmUsageAccumulator::class);
+        $accumulator->add($usage);
+
         AiAssistantDebug::step($this->provider.'.http.ok', [
             'phase' => $phase,
             'duration_ms' => $durationMs,
             'http_status' => $response->status(),
             'id' => $body['id'] ?? null,
+            'domain' => $accumulator->toolDomain(),
+            'tools_loaded' => $accumulator->toolsLoaded(),
+            'prompt_tokens' => $usage->promptTokens,
+            'completion_tokens' => $usage->completionTokens,
+            'total_tokens' => $usage->totalTokens,
         ]);
 
         return $body;

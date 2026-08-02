@@ -10,25 +10,32 @@ use App\Domains\AiAssistant\Capabilities\MedicalCapability;
 use App\Domains\AiAssistant\Capabilities\RejectCapability;
 use App\Domains\AiAssistant\Capabilities\UiHelpCapability;
 use App\Domains\AiAssistant\Enums\CopilotCapability;
+use App\Domains\AiAssistant\Interface\Repositories\IAiAssistantTurnLogRepository;
 use App\Domains\AiAssistant\Interface\Services\IAiOrchestrator;
 use App\Domains\AiAssistant\Interface\Services\IGeminiInteractionsClient;
 use App\Domains\AiAssistant\Orchestrator\AiOrchestrator;
+use App\Domains\AiAssistant\Repositories\AiAssistantTurnLogRepository;
 use App\Domains\AiAssistant\Support\CloudflareWorkersAiClient;
 use App\Domains\AiAssistant\Support\FailoverLlmClient;
 use App\Domains\AiAssistant\Support\GeminiInteractionsClient;
+use App\Domains\AiAssistant\Support\LlmUsageAccumulator;
 use App\Domains\AiAssistant\Support\OpenRouterChatClient;
 use App\Domains\AiAssistant\Support\OpenRouterConversationStore;
 use App\Domains\AiAssistant\Tools\Appointments\GetMissedAppointmentsTool;
 use App\Domains\AiAssistant\Tools\Appointments\GetTodayAppointmentsTool;
 use App\Domains\AiAssistant\Tools\Appointments\GetUpcomingAppointmentsTool;
 use App\Domains\AiAssistant\Tools\Appointments\SearchAppointmentsTool;
+use App\Domains\AiAssistant\Tools\Exercises\ExerciseCountTool;
 use App\Domains\AiAssistant\Tools\Exercises\GetAssignedExercisesTool;
 use App\Domains\AiAssistant\Tools\Exercises\GetExerciseTool;
 use App\Domains\AiAssistant\Tools\Exercises\SearchExercisesTool;
+use App\Domains\AiAssistant\Tools\Finance\GetIncomeSummaryTool;
 use App\Domains\AiAssistant\Tools\Patients\GetDiagnosisTool;
 use App\Domains\AiAssistant\Tools\Patients\GetPatientSummaryTool;
 use App\Domains\AiAssistant\Tools\Patients\GetPatientTool;
 use App\Domains\AiAssistant\Tools\Patients\GetTreatmentPlanTool;
+use App\Domains\AiAssistant\Tools\Patients\ListPatientCasesTool;
+use App\Domains\AiAssistant\Tools\Patients\ListPendingFollowUpsTool;
 use App\Domains\AiAssistant\Tools\Patients\SearchPatientsTool;
 use App\Domains\AiAssistant\Tools\Reports\GetProgressSummaryTool;
 use App\Domains\AiAssistant\Tools\Sessions\GetLastSessionTool;
@@ -36,8 +43,12 @@ use App\Domains\AiAssistant\Tools\Sessions\GetPatientSessionsTool;
 use App\Domains\AiAssistant\Tools\Sessions\GetSessionSummaryTool;
 use App\Domains\AiAssistant\Tools\Statistics\AppointmentCountTool;
 use App\Domains\AiAssistant\Tools\Statistics\AttendanceRateTool;
+use App\Domains\AiAssistant\Tools\Statistics\CaseCountTool;
 use App\Domains\AiAssistant\Tools\Statistics\CommonBodyAreasTool;
+use App\Domains\AiAssistant\Tools\Statistics\GetPracticeStatsTool;
 use App\Domains\AiAssistant\Tools\Statistics\PatientCountTool;
+use App\Domains\AiAssistant\Tools\Subscriptions\GetSubscriptionTool;
+use App\Domains\AiAssistant\Tools\Templates\ListTemplatesTool;
 use Illuminate\Support\ServiceProvider;
 
 final class AiAssistantServiceProvider extends ServiceProvider
@@ -46,6 +57,8 @@ final class AiAssistantServiceProvider extends ServiceProvider
     {
         $this->app->singleton(OpenRouterConversationStore::class);
         $this->app->singleton(Support\AiAssistantToolProgress::class);
+        $this->app->singleton(LlmUsageAccumulator::class);
+        $this->app->bind(IAiAssistantTurnLogRepository::class, AiAssistantTurnLogRepository::class);
 
         // Provider switch / failover: Cloudflare → OpenRouter → Gemini by default.
         $this->app->bind(IGeminiInteractionsClient::class, function ($app): IGeminiInteractionsClient {
@@ -62,9 +75,11 @@ final class AiAssistantServiceProvider extends ServiceProvider
         $this->app->singleton(DatabaseToolRegistry::class, function ($app): DatabaseToolRegistry {
             return new DatabaseToolRegistry([
                 $app->make(PatientCountTool::class),
+                $app->make(CaseCountTool::class),
                 $app->make(AppointmentCountTool::class),
                 $app->make(AttendanceRateTool::class),
                 $app->make(CommonBodyAreasTool::class),
+                $app->make(GetPracticeStatsTool::class),
                 $app->make(GetTodayAppointmentsTool::class),
                 $app->make(SearchAppointmentsTool::class),
                 $app->make(GetUpcomingAppointmentsTool::class),
@@ -72,15 +87,21 @@ final class AiAssistantServiceProvider extends ServiceProvider
                 $app->make(SearchPatientsTool::class),
                 $app->make(GetPatientTool::class),
                 $app->make(GetPatientSummaryTool::class),
+                $app->make(ListPatientCasesTool::class),
+                $app->make(ListPendingFollowUpsTool::class),
                 $app->make(GetDiagnosisTool::class),
                 $app->make(GetTreatmentPlanTool::class),
                 $app->make(GetPatientSessionsTool::class),
                 $app->make(GetLastSessionTool::class),
                 $app->make(GetSessionSummaryTool::class),
+                $app->make(ExerciseCountTool::class),
                 $app->make(SearchExercisesTool::class),
                 $app->make(GetExerciseTool::class),
                 $app->make(GetAssignedExercisesTool::class),
                 $app->make(GetProgressSummaryTool::class),
+                $app->make(GetSubscriptionTool::class),
+                $app->make(GetIncomeSummaryTool::class),
+                $app->make(ListTemplatesTool::class),
             ]);
         });
 

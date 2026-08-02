@@ -12,22 +12,31 @@ use App\Domains\AiAssistant\DTO\CopilotTurnData;
 use App\Domains\AiAssistant\DTO\ToolCallData;
 use App\Domains\AiAssistant\DTO\ToolExecutionContext;
 use App\Domains\AiAssistant\Enums\CopilotCapability;
+use App\Domains\AiAssistant\Enums\CopilotResponseStrategy;
 use App\Domains\AiAssistant\Enums\RejectCapabilitySource;
 use App\Domains\AiAssistant\Enums\RejectCode;
+use App\Domains\AiAssistant\Enums\ToolProfile;
+use App\Domains\AiAssistant\Enums\ToolResultMode;
 use App\Domains\AiAssistant\Exceptions\GeminiInteractionException;
 use App\Domains\AiAssistant\Interface\Services\ICopilotCapability;
 use App\Domains\AiAssistant\Interface\Services\IGeminiInteractionsClient;
 use App\Domains\AiAssistant\Support\AiAssistantDebug;
 use App\Domains\AiAssistant\Support\AiAssistantToolProgress;
 use App\Domains\AiAssistant\Support\CapCopilotHistory;
-use App\Domains\AiAssistant\Support\CompactToolPayload;
 use App\Domains\AiAssistant\Support\CopilotChatText;
 use App\Domains\AiAssistant\Support\CopilotPageContext;
 use App\Domains\AiAssistant\Support\DetectBulkExportIntent;
 use App\Domains\AiAssistant\Support\DetectMutationIntent;
+use App\Domains\AiAssistant\Support\DetectToolProfile;
+use App\Domains\AiAssistant\Support\EstimateTokenCount;
+use App\Domains\AiAssistant\Support\FormatDirectToolReply;
 use App\Domains\AiAssistant\Support\InjectPageContextHints;
+use App\Domains\AiAssistant\Support\LlmUsageAccumulator;
 use App\Domains\AiAssistant\Support\ParsePseudoToolCalls;
+use App\Domains\AiAssistant\Support\ResolveToolDomain;
 use App\Domains\AiAssistant\Support\ToolNameAlias;
+use App\Domains\AiAssistant\Support\ToolProfileManifest;
+use App\Domains\AiAssistant\Support\ToolResultBudget;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Throwable;
@@ -43,6 +52,7 @@ final class DatabaseCapability implements ICopilotCapability
     public function __construct(
         private readonly IGeminiInteractionsClient $gemini,
         private readonly DatabaseToolRegistry $registry,
+        private readonly ResolveToolDomain $resolveToolDomain,
     ) {}
 
     public function capability(): CopilotCapability
@@ -119,15 +129,41 @@ final class DatabaseCapability implements ICopilotCapability
 
     private function runToolLoop(CopilotTurnData $turn): string
     {
-        $tools = $this->registry->geminiToolDeclarations();
-        $system = DatabaseSystemPrompt::text();
+        $domainRoute = $this->resolveToolDomain->resolve($turn->message);
+        $domain = $domainRoute->domain;
+        $profile = DetectToolProfile::match($turn->message, $domain);
+        $resultMode = $profile === ToolProfile::Detailed
+            ? ToolResultMode::Details
+            : ToolResultMode::Summary;
+        $toolNames = ToolProfileManifest::tools($domain, $profile);
+        $tools = $this->registry->declarationsForNames($toolNames);
+        $system = DatabaseSystemPrompt::text($domain, $profile);
         $userInput = $this->composeUserInput($turn);
         $history = CapCopilotHistory::cap($turn->history);
+
+        $usage = app(LlmUsageAccumulator::class);
+        $usage->setToolDomain($domain->value);
+        $usage->setToolProfile($profile->value);
+        $usage->noteToolsLoaded(count($tools));
+        $usage->noteToolSchemaTokens(EstimateTokenCount::fromJson($tools));
+        $usage->setResponseStrategy(CopilotResponseStrategy::Llm);
 
         AiAssistantDebug::step('database.tool_loop.start', [
             'user_input' => $userInput,
             'tools_count' => count($tools),
+            'tool_domain' => $domain->value,
+            'tool_profile' => $profile->value,
+            'domain_source' => $domainRoute->source->value,
+            'domain_confidence' => $domainRoute->confidence,
+            'tool_schema_tokens' => $usage->toolSchemaTokens(),
             'history_count' => count($history),
+        ]);
+
+        AiAssistantDebug::step('database.token_snapshot', [
+            'domain' => $domain->value,
+            'profile' => $profile->value,
+            'tools' => count($tools),
+            'phase' => 'start',
         ]);
 
         app(AiAssistantToolProgress::class)->checkpoint('Choosing what to look up…');
@@ -142,6 +178,7 @@ final class DatabaseCapability implements ICopilotCapability
         $toolExecutions = 0;
         $roundTrips = 0;
         $lastText = $result->text;
+        $loadedNames = array_column($tools, 'name');
 
         while ($result->hasFunctionCalls() && $toolExecutions < self::MAX_TOOL_EXECUTIONS && $roundTrips < self::MAX_ROUND_TRIPS) {
             $functionResults = [];
@@ -151,15 +188,45 @@ final class DatabaseCapability implements ICopilotCapability
                     break;
                 }
 
+                $resolved = ToolNameAlias::resolve($call->name);
+                if (! in_array($resolved, $loadedNames, true)) {
+                    AiAssistantDebug::step('database.tool.out_of_domain', [
+                        'requested' => $call->name,
+                        'resolved' => $resolved,
+                        'domain' => $domain->value,
+                        'profile' => $profile->value,
+                    ]);
+                }
+
                 $functionResults[] = [
                     'call' => $call,
-                    'result' => $this->executeTool($call, $turn),
+                    'result' => $this->executeTool($call, $turn, $resultMode),
                 ];
                 $toolExecutions++;
             }
 
             if ($functionResults === []) {
                 break;
+            }
+
+            $direct = $this->tryDirectReply($functionResults, $roundTrips);
+            if ($direct !== null) {
+                $usage->setResponseStrategy(CopilotResponseStrategy::Direct);
+
+                AiAssistantDebug::step('database.tool_loop.done', [
+                    'tool_executions' => $toolExecutions,
+                    'round_trips' => $roundTrips,
+                    'tool_domain' => $domain->value,
+                    'tool_profile' => $profile->value,
+                    'tools_loaded' => $usage->toolsLoaded(),
+                    'tool_schema_tokens' => $usage->toolSchemaTokens(),
+                    'tool_result_tokens' => $usage->toolResultTokens(),
+                    'llm_calls' => $usage->llmCalls(),
+                    'response_strategy' => CopilotResponseStrategy::Direct->value,
+                    'final_text' => $direct,
+                ]);
+
+                return CopilotChatText::normalize($direct);
             }
 
             if ($result->interactionId === '') {
@@ -173,13 +240,13 @@ final class DatabaseCapability implements ICopilotCapability
 
             app(AiAssistantToolProgress::class)->checkpoint('Writing your answer…');
 
-            // Keep tools available while we still have budget — Workers AI models often
-            // invent text tool-calls when tools are omitted on continue.
-            $allowMoreTools = ($roundTrips + 1) < self::MAX_ROUND_TRIPS
-                && $toolExecutions < self::MAX_TOOL_EXECUTIONS;
-            $continueTools = ($allowMoreTools || config('ai-assistant.tool_continue_with_tools', false))
+            $continueTools = config('ai-assistant.tool_continue_with_tools', false)
                 ? $tools
                 : [];
+
+            if ($continueTools !== []) {
+                $usage->noteToolsLoaded(count($continueTools));
+            }
 
             $result = $this->gemini->continueWithToolResults(
                 previousInteractionId: $result->interactionId,
@@ -191,7 +258,6 @@ final class DatabaseCapability implements ICopilotCapability
             $lastText = $result->text ?? $lastText;
         }
 
-        // Safety: never show raw <|tool_call|> markup to the therapist.
         if (is_string($lastText) && ParsePseudoToolCalls::isOnlyToolMarkup($lastText)) {
             $lastText = null;
         } elseif (is_string($lastText)) {
@@ -201,6 +267,13 @@ final class DatabaseCapability implements ICopilotCapability
         AiAssistantDebug::step('database.tool_loop.done', [
             'tool_executions' => $toolExecutions,
             'round_trips' => $roundTrips,
+            'tool_domain' => $domain->value,
+            'tool_profile' => $profile->value,
+            'tools_loaded' => $usage->toolsLoaded(),
+            'tool_schema_tokens' => $usage->toolSchemaTokens(),
+            'tool_result_tokens' => $usage->toolResultTokens(),
+            'llm_calls' => $usage->llmCalls(),
+            'response_strategy' => $usage->responseStrategy()->value,
             'final_text' => is_string($lastText) ? $lastText : null,
         ]);
 
@@ -212,9 +285,25 @@ final class DatabaseCapability implements ICopilotCapability
     }
 
     /**
+     * @param  list<array{call: ToolCallData, result: array<string, mixed>}>  $functionResults
+     */
+    private function tryDirectReply(array $functionResults, int $roundTrips): ?string
+    {
+        if ($roundTrips !== 0 || count($functionResults) !== 1) {
+            return null;
+        }
+
+        $call = $functionResults[0]['call'];
+        $payload = $functionResults[0]['result'];
+        $toolName = ToolNameAlias::resolve($call->name);
+
+        return FormatDirectToolReply::format($toolName, $payload);
+    }
+
+    /**
      * @return array<string, mixed>
      */
-    private function executeTool(ToolCallData $call, CopilotTurnData $turn): array
+    private function executeTool(ToolCallData $call, CopilotTurnData $turn, ToolResultMode $mode): array
     {
         $started = hrtime(true);
         $ok = false;
@@ -243,7 +332,8 @@ final class DatabaseCapability implements ICopilotCapability
                 pageContext: $turn->pageContext,
             );
             $payload = $tool->execute($arguments, $ctx);
-            $payload = CompactToolPayload::compact($payload);
+            $payload = ToolResultBudget::apply($toolName, $payload, $mode);
+            app(LlmUsageAccumulator::class)->addToolResultTokens(EstimateTokenCount::fromJson($payload));
             $ok = ! isset($payload['error']);
 
             AiAssistantDebug::step('database.tool.result', [

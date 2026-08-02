@@ -8,6 +8,7 @@ use App\Domains\AiAssistant\DTO\CapabilityRouteResult;
 use App\Domains\AiAssistant\DTO\CopilotMessageData;
 use App\Domains\AiAssistant\DTO\GeminiToolTurnResult;
 use App\Domains\AiAssistant\DTO\ToolCallData;
+use App\Domains\AiAssistant\DTO\ToolDomainRouteResult;
 use App\Domains\AiAssistant\Enums\CopilotCapability;
 use App\Domains\AiAssistant\Exceptions\GeminiInteractionException;
 use App\Domains\AiAssistant\Interface\Services\IGeminiInteractionsClient;
@@ -53,6 +54,45 @@ final class GeminiInteractionsClient implements IGeminiInteractionsClient
             return $route;
         } catch (GeminiInteractionException $e) {
             AiAssistantDebug::step('gemini.route.parse_failed', [
+                'message' => $e->getMessage(),
+                'raw_text' => $this->extractOutputText($body),
+            ]);
+
+            throw $e;
+        }
+    }
+
+    public function routeToolDomain(string $message): ToolDomainRouteResult
+    {
+        AiAssistantDebug::step('gemini.domain_route.request', [
+            'input' => $message,
+        ]);
+
+        $payload = [
+            'model' => $this->model(),
+            'input' => trim($message),
+            'system_instruction' => ParseToolDomainRoute::systemInstruction(),
+            'response_format' => [
+                'type' => 'text',
+                'mime_type' => 'application/json',
+                'schema' => ParseToolDomainRoute::responseSchema(),
+            ],
+        ];
+
+        $body = $this->postInteractions($payload, 'domain_route');
+
+        try {
+            $text = $this->extractOutputText($body) ?? '';
+            $route = ParseToolDomainRoute::fromAssistantText($text);
+            AiAssistantDebug::step('gemini.domain_route.response', [
+                'domain' => $route->domain->value,
+                'confidence' => $route->confidence,
+                'raw_text' => $text,
+            ]);
+
+            return $route;
+        } catch (GeminiInteractionException $e) {
+            AiAssistantDebug::step('gemini.domain_route.parse_failed', [
                 'message' => $e->getMessage(),
                 'raw_text' => $this->extractOutputText($body),
             ]);
@@ -278,12 +318,21 @@ final class GeminiInteractionsClient implements IGeminiInteractionsClient
         /** @var array<string, mixed> $body */
         $body = $response->json() ?? [];
 
+        $usage = ParseLlmUsage::fromGemini($body);
+        $accumulator = app(LlmUsageAccumulator::class);
+        $accumulator->add($usage);
+
         AiAssistantDebug::step('gemini.http.ok', [
             'phase' => $phase,
             'duration_ms' => $durationMs,
             'http_status' => $response->status(),
             'interaction_id' => $body['id'] ?? null,
             'status' => $body['status'] ?? null,
+            'domain' => $accumulator->toolDomain(),
+            'tools_loaded' => $accumulator->toolsLoaded(),
+            'prompt_tokens' => $usage->promptTokens,
+            'completion_tokens' => $usage->completionTokens,
+            'total_tokens' => $usage->totalTokens,
         ]);
 
         return $body;

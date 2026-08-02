@@ -7,6 +7,7 @@ namespace App\Domains\AiAssistant\Support;
 use App\Domains\AiAssistant\DTO\CapabilityRouteResult;
 use App\Domains\AiAssistant\DTO\CopilotMessageData;
 use App\Domains\AiAssistant\DTO\GeminiToolTurnResult;
+use App\Domains\AiAssistant\DTO\ToolDomainRouteResult;
 use App\Domains\AiAssistant\Exceptions\GeminiInteractionException;
 use App\Domains\AiAssistant\Interface\Services\IGeminiInteractionsClient;
 
@@ -27,6 +28,14 @@ final class CloudflareWorkersAiClient implements IGeminiInteractionsClient
         return $this->attemptModels(
             'route',
             static fn (OpenAiCompatibleChatClient $client): CapabilityRouteResult => $client->routeCapability($data),
+        );
+    }
+
+    public function routeToolDomain(string $message): ToolDomainRouteResult
+    {
+        return $this->attemptModels(
+            'domain_route',
+            static fn (OpenAiCompatibleChatClient $client): ToolDomainRouteResult => $client->routeToolDomain($message),
         );
     }
 

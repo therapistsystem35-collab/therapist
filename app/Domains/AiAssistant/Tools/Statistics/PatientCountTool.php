@@ -24,7 +24,7 @@ final class PatientCountTool implements IAiTool
 
     public function description(): string
     {
-        return 'Count patients in your caseload (all, active with open cases, or inactive with closed cases only).';
+        return 'Count patients in your caseload (all, active, or inactive).';
     }
 
     public function inputSchema(): array
@@ -36,7 +36,7 @@ final class PatientCountTool implements IAiTool
                 'status' => [
                     'type' => ['string', 'null'],
                     'enum' => ['all', 'active', 'inactive', null],
-                    'description' => 'active = patients with an open case; inactive = closed-case only; all = full caseload.',
+                    'description' => 'all, active (open case), or inactive.',
                 ],
             ],
         ];

@@ -16,5 +16,6 @@ final readonly class CopilotMessageData
         public bool $patientMode,
         public CopilotPageContextData $pageContext = new CopilotPageContextData,
         public array $history = [],
+        public string $chatSessionId = '',
     ) {}
 }

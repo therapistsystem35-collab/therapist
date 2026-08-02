@@ -107,7 +107,7 @@ it('routes via HTTP Interactions API', function (): void {
     });
 });
 
-it('falls back to reject when response JSON is malformed', function (): void {
+it('throws when response JSON is malformed', function (): void {
     Http::fake([
         'generativelanguage.googleapis.com/v1beta/interactions' => Http::response([
             'status' => 'completed',
@@ -123,11 +123,9 @@ it('falls back to reject when response JSON is malformed', function (): void {
     ]);
 
     $client = new GeminiInteractionsClient;
-    $result = $client->routeCapability(aiAssistantSampleMessage());
 
-    expect($result->capability)->toBe(CopilotCapability::Reject)
-        ->and($result->confidence)->toBe(0.0)
-        ->and($result->rejectCode)->toBe(RejectCode::OtherOfftopic);
+    expect(fn () => $client->routeCapability(aiAssistantSampleMessage()))
+        ->toThrow(GeminiInteractionException::class);
 });
 
 it('throws on HTTP 500', function (): void {

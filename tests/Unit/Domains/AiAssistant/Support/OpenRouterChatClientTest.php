@@ -31,8 +31,16 @@ it('routes capability via OpenRouter chat completions', function (): void {
                     ],
                 ],
             ],
+            'usage' => [
+                'prompt_tokens' => 11,
+                'completion_tokens' => 9,
+                'total_tokens' => 20,
+            ],
         ], 200),
     ]);
+
+    $accumulator = app(\App\Domains\AiAssistant\Support\LlmUsageAccumulator::class);
+    $accumulator->reset();
 
     $client = new OpenRouterChatClient(new OpenRouterConversationStore);
     $result = $client->routeCapability(new CopilotMessageData(
@@ -44,7 +52,10 @@ it('routes capability via OpenRouter chat completions', function (): void {
 
     expect($result->capability)->toBe(CopilotCapability::Database)
         ->and($result->confidence)->toBe(0.94)
-        ->and($result->rejectCode)->toBeNull();
+        ->and($result->rejectCode)->toBeNull()
+        ->and($accumulator->totals()->promptTokens)->toBe(11)
+        ->and($accumulator->totals()->completionTokens)->toBe(9)
+        ->and($accumulator->totals()->totalTokens)->toBe(20);
 
     Http::assertSent(function ($request): bool {
         return str_contains($request->url(), '/chat/completions')

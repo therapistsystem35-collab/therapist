@@ -16,6 +16,7 @@ use App\Domains\AiAssistant\DTO\ToolCallData;
 use App\Domains\AiAssistant\Enums\CopilotCapability;
 use App\Domains\AiAssistant\Interface\Services\IGeminiInteractionsClient;
 use App\Domains\AiAssistant\Orchestrator\AiOrchestrator;
+use App\Domains\AiAssistant\Support\ResolveToolDomain;
 use App\Domains\AiAssistant\Tools\Statistics\PatientCountTool;
 use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -54,22 +55,15 @@ it('dispatches to database capability and answers via patientCount tool', functi
                 new ToolCallData('call_1', 'patientCount', ['status' => 'active']),
             ],
         ));
-    $gemini->shouldReceive('continueWithToolResults')
-        ->once()
-        ->andReturn(new GeminiToolTurnResult(
-            interactionId: 'v1_tools_2',
-            status: 'completed',
-            text: 'You have 12 active patients.',
-            functionCalls: [],
-        ));
+    $gemini->shouldReceive('continueWithToolResults')->never();
 
-    $database = new DatabaseCapability($gemini, $registry);
+    $database = new DatabaseCapability($gemini, $registry, new ResolveToolDomain($gemini));
     $reply = aiAssistantMakeOrchestrator($gemini, $database)->handle(
         aiAssistantMessageData('How many active patients?', (int) $user->id),
     );
 
     expect($reply->capability)->toBe(CopilotCapability::Database)
-        ->and($reply->text)->toContain('12');
+        ->and($reply->text)->toBe('You have 12 patients (active).');
 });
 
 it('dispatches to ui help stub capability', function (): void {
@@ -224,7 +218,7 @@ it('expands yes follow-ups into database tasks using the last offer', function (
             functionCalls: [],
         ));
 
-    $database = new DatabaseCapability($gemini, $registry);
+    $database = new DatabaseCapability($gemini, $registry, new ResolveToolDomain($gemini));
     $data = new CopilotMessageData(
         therapistId: (int) $user->id,
         message: 'yes',

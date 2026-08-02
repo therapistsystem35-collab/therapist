@@ -8,10 +8,16 @@ use App\Domains\AiAssistant\DTO\CapabilityRouteResult;
 use App\Domains\AiAssistant\DTO\CopilotMessageData;
 use App\Domains\AiAssistant\DTO\GeminiToolTurnResult;
 use App\Domains\AiAssistant\DTO\ToolCallData;
+use App\Domains\AiAssistant\DTO\ToolDomainRouteResult;
 
 interface IGeminiInteractionsClient
 {
     public function routeCapability(CopilotMessageData $data): CapabilityRouteResult;
+
+    /**
+     * Lightweight tool-domain router (manifest descriptions only — no tool schemas).
+     */
+    public function routeToolDomain(string $message): ToolDomainRouteResult;
 
     /**
      * Start a Database tool-calling interaction.

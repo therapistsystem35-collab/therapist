@@ -80,6 +80,8 @@ it('searches exercises in the physio library', function (): void {
                 'is_default' => true,
             ],
         ],
+        'total' => 1,
+        'returned' => 1,
     ]);
 });
 

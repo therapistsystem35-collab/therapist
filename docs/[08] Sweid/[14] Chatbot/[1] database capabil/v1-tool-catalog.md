@@ -43,9 +43,23 @@ Contracts only. No runtime tool code in this phase.
 
 ---
 
-## Ship order (20 tools)
+## Ship order (20 tools → 28 tools)
 
-1. Patients → 2. Appointments → 3. Sessions → 4. Exercises → 5. Reports → 6. Statistics
+1. Patients → 2. Appointments → 3. Sessions → 4. Exercises → 5. Reports → 6. Statistics → 7. Subscription / Finance / Templates
+
+### Added after V1 freeze (practice coverage)
+
+| Tool | When |
+|------|------|
+| `exerciseCount` | “How many exercises do I have?” |
+| `searchExercises` | query **optional** — browse library without a name |
+| `getSubscription` | “Which plan am I on?” |
+| `getIncomeSummary` | Revenue / expenses / net for a period |
+| `caseCount` | Open vs closed case counts |
+| `listPatientCases` | Cases for one patient |
+| `listPendingFollowUps` | Overdue follow-ups |
+| `getPracticeStats` | Dashboard session/patient stats |
+| `listTemplates` | Visible form templates |
 
 ---
 

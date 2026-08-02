@@ -24,7 +24,7 @@ final class AttendanceRateTool implements IAiTool
 
     public function description(): string
     {
-        return 'Show attendance rate for a date range (attended visits vs completed plus missed).';
+        return 'Show attendance rate for a date range.';
     }
 
     public function inputSchema(): array
