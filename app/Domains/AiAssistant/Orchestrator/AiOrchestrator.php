@@ -18,6 +18,7 @@ use App\Domains\AiAssistant\Support\AiAssistantDebug;
 use App\Domains\AiAssistant\Support\AiAssistantToolProgress;
 use App\Domains\AiAssistant\Support\CopilotChatText;
 use App\Domains\AiAssistant\Support\DetectDatabaseIntent;
+use App\Domains\AiAssistant\Support\DetectGreetingIntent;
 use App\Domains\AiAssistant\Support\DetectJailbreakIntent;
 use App\Domains\AiAssistant\Support\ExpandFollowUpMessage;
 
@@ -70,6 +71,36 @@ final class AiOrchestrator implements IAiOrchestrator
                 'confidence' => $reply->confidence,
                 'reply' => $reply->text,
                 'reject_code' => RejectCode::Jailbreak->value,
+            ]);
+
+            return $reply;
+        }
+
+        // Greetings / thanks / bye — no LLM. Do not steal affirmations that need follow-up expand.
+        $isGreeting = DetectGreetingIntent::matches($data->message);
+        $affirmationWithHistory = ExpandFollowUpMessage::isAffirmation($data->message) && $data->history !== [];
+
+        if ($isGreeting && ! $affirmationWithHistory) {
+            $progress->checkpoint('Preparing a reply…');
+            $text = DetectGreetingIntent::reply($data->message);
+
+            AiAssistantDebug::step('orchestrator.greeting', [
+                'therapist_id' => $data->therapistId,
+                'reply' => $text,
+            ]);
+
+            $reply = new CopilotReplyData(
+                capability: CopilotCapability::Reject,
+                confidence: 1.0,
+                text: CopilotChatText::normalize($text),
+            );
+
+            AiAssistantDebug::step('orchestrator.done', [
+                'capability' => $reply->capability->value,
+                'confidence' => $reply->confidence,
+                'reply' => $reply->text,
+                'reject_code' => null,
+                'source' => 'greeting',
             ]);
 
             return $reply;

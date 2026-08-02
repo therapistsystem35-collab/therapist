@@ -21,7 +21,7 @@ it('welcomes short greetings instead of refusing', function (string $message): v
 
     $reply = $capability->handle($data, $route);
 
-    expect($reply->text)->toBe(RejectCapability::WELCOME_TEXT);
+    expect($reply->text)->toBe(\App\Domains\AiAssistant\Support\DetectGreetingIntent::reply($message));
 })->with([
     'hello',
     'Hi!',

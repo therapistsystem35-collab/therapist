@@ -43,3 +43,13 @@ it('splits single-line field dumps into readable bullets', function (): void {
 it('returns empty for blank input', function (): void {
     expect(CopilotChatText::normalize("  \n  "))->toBe('');
 });
+
+it('soft-trims long replies to max_reply_chars', function (): void {
+    config(['ai-assistant.max_reply_chars' => 80]);
+
+    $raw = str_repeat('Patient details line. ', 20);
+    $out = CopilotChatText::normalize($raw);
+
+    expect(mb_strlen($out))->toBeLessThanOrEqual(81)
+        ->and($out)->toEndWith('…');
+});

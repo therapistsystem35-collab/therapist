@@ -18,8 +18,14 @@ it('picks basic profile for common patient and appointment lookups', function ()
 
 it('picks detailed profile when clinical depth is requested', function (): void {
     expect(DetectToolProfile::match('Show diagnosis for patient Ahmad', ToolDomain::Patients))->toBe(ToolProfile::Detailed)
+        ->and(DetectToolProfile::match('what cases patient P-0001 have?', ToolDomain::Patients))->toBe(ToolProfile::Detailed)
         ->and(DetectToolProfile::match('List missed appointments last week', ToolDomain::Appointments))->toBe(ToolProfile::Detailed)
         ->and(DetectToolProfile::match('Show assigned exercises for this case', ToolDomain::Exercises))->toBe(ToolProfile::Detailed);
+});
+
+it('keeps simple patient lookups on basic (not bare history)', function (): void {
+    expect(DetectToolProfile::match('Find patient Ahmad', ToolDomain::Patients))->toBe(ToolProfile::Basic)
+        ->and(DetectToolProfile::match('how many patients do I have?', ToolDomain::Patients))->toBe(ToolProfile::Basic);
 });
 
 it('keeps basic profiles at most three tools', function (): void {

@@ -12,39 +12,43 @@
 
 ```mermaid
 flowchart TD
-  send["Widget send(prompt)"] --> hist["CapCopilotHistory\nlast N msgs x char limit"]
-  hist --> orch["AiOrchestrator"]
-  orch --> jail{"Jailbreak heuristic?"}
+  send["Widget send(prompt)"] --> orch["AiOrchestrator"]
+  orch --> jail{"Jailbreak?"}
   jail -->|yes| rejTpl["Reject template\nNO LLM"]
-  jail -->|no| follow{"Follow-up expand?\nyes/ok OR referential"}
+  jail -->|no| greet{"Greeting/thanks/bye?\nDetectGreetingIntent"}
+  greet -->|yes| shortHi["Short template\nNO LLM"]
+  greet -->|no| follow{"Follow-up expand?\nyes/ok OR referential"}
   follow -->|expanded| routeSubj["routingMessage =\noriginal or last user ask"]
   routeSubj --> dbForce["Force database\nSKIP router LLM"]
   follow -->|no| dbIntent{"DetectDatabaseIntent?"}
   dbIntent -->|yes| dbForce
-  dbIntent -->|no| router["LLM #0 Capability router\nsystem + short user"]
+  dbIntent -->|no| router["LLM #0 Capability router"]
   router --> dispatch["Dispatch capability"]
   dbForce --> dispatch
   dispatch --> db{"Database?"}
   db -->|mutation/bulk| rejTpl2["Refuse template\nNO LLM"]
   db -->|ok| domainRules["DetectToolDomain on routingMessage"]
   domainRules -->|high confidence| domain["Active ToolDomain"]
-  domainRules -->|miss| domainLlm{"Optional LLM #0b\ndomain router\nmanifest only"}
+  domainRules -->|miss| domainLlm{"Optional LLM #0b"}
   domainLlm --> domain
-  domain --> profile["DetectToolProfile on routingMessage"]
-  profile --> load["Load profile tool schemas\nbasic usually ≤3"]
-  load --> start["LLM #1 startToolTurn\nsystem v6 + history + expanded user + PROFILE tools"]
+  domain --> countAsk{"Count-shaped ask?"}
+  countAsk -->|yes| basic["Force basic profile"]
+  countAsk -->|no| profile["DetectToolProfile"]
+  basic --> load["Load ≤3 tool schemas"]
+  profile --> load
+  load --> start["LLM #1 startToolTurn\nmax_tokens 384; history 0 if expanded"]
   start --> tools{"Model tool_calls?"}
   tools -->|yes| inDomain{"Tool in loaded set?"}
   inDomain -->|no| errAvail["error tool_not_available"]
-  inDomain -->|yes| exec["Execute + ToolResultBudget\nsummary default"]
-  errAvail --> cont["LLM #2..N continue\nNO tool schemas by default"]
-  exec --> direct{"Direct-safe\nsingle tool + ask shape?"}
-  direct -->|yes| fmt["FormatDirectToolReply\nSKIP continue LLM"]
+  inDomain -->|yes| exec["Execute + ToolResultBudget"]
+  errAvail --> cont["LLM #2..N continue"]
+  exec --> direct{"Direct-safe?"}
+  direct -->|yes| fmt["FormatDirectToolReply"]
   direct -->|no| cont
   cont --> tools
-  tools -->|no / done| reply["Normalize text → chat"]
+  tools -->|no / done| reply["Normalize + trim ≤600 chars"]
   fmt --> reply
-  dispatch --> other["UiHelp / Medical / Reject\nusually NO LLM"]
+  dispatch --> other["UiHelp / Medical / Reject"]
 ```
 
 ---
@@ -56,19 +60,22 @@ flowchart TD
 | Widget | Empty message / not logged in | Return `""` | No |
 | Widget | Rate limit exceeded | Fixed rate-limit string | No |
 | Orchestrator | `DetectJailbreakIntent` | Reject template | No |
-| Orchestrator | `ExpandFollowUpMessage` rewrote message (`yes`/`ok` **or** short referential: his/its/that one/…) | Force **database**, confidence 0.95; set `routingMessage` via `routingSubject` | **Skip #0** |
-| Orchestrator | `DetectDatabaseIntent` on **routing subject** (file no, “how many patients”, diagnose, appointments, …) | Force **database** | **Skip #0** |
+| Orchestrator | `DetectGreetingIntent` (hi/thanks/bye; not affirmations with history) | Short welcome template | **No** |
+| Orchestrator | `ExpandFollowUpMessage` rewrote message (`yes`/`ok` **or** short referential) | Force **database**, confidence 0.95; set `routingMessage` | **Skip #0** |
+| Orchestrator | `DetectDatabaseIntent` on **routing subject** | Force **database** | **Skip #0** |
 | Orchestrator | Else | Call **LLM #0** capability router | Yes |
 | Orchestrator | Router confidence &lt; `min_route_confidence` (default 0.5) | Force Reject | Router already paid |
 | Database | `DetectMutationIntent` | Refuse Mutation | No |
 | Database | `DetectBulkExportIntent` | Refuse OtherOfftopic | No |
-| Database | `DetectToolDomain` / `DetectToolProfile` on **`messageForRouting()`** (never the expanded context blob) | Pick domain + profile | Rules → **Skip #0b** |
-| Database | Rules miss | Optional **LLM #0b** domain router (manifest only) | Yes (tiny) |
-| Database | Domain LLM fails / low confidence | Fallback **General** (~6 tools) | — |
-| Database | Tool loop start | Profile schemas only (basic usually ≤3); LLM user input may be **expanded** | Yes (#1) |
-| Database | Model calls tool **not** in loaded profile/domain set | Return `tool_not_available` (do **not** execute) | Continue may pay #2 |
-| Database | Single direct-safe tool result + ask shape OK | `FormatDirectToolReply` | **Skip #2+** |
+| Database | `DetectToolDomain` on **`messageForRouting()`** | Pick domain | Rules → **Skip #0b** |
+| Database | `DetectAskShape::wantsCount` | **Force basic** profile | No |
+| Database | Else `DetectToolProfile` | basic or detailed | No |
+| Database | Follow-up expanded (`routingMessage` set) | **Empty history** on start (context in user text) | — |
+| Database | Tool loop start | Profile schemas only; `max_completion_tokens` default 384 | Yes (#1) |
+| Database | Model calls tool **not** in loaded set | `tool_not_available` | Continue may pay #2 |
+| Database | Single direct-safe tool + ask shape OK | `FormatDirectToolReply` | **Skip #2+** |
 | Database | Else | Continue with tool JSON, `tools: []` | Yes (#2+) |
+| Reply | `CopilotChatText::normalize` | Soft-trim to `max_reply_chars` (600) | No |
 | UiHelp / Medical / Reject | Capability stubs / templates | Fixed copy | No (V1) |
 
 **Hard caps in tool loop** (`DatabaseCapability`):
@@ -76,7 +83,7 @@ flowchart TD
 - Max **5** tool executions
 - Max **3** continue round-trips → up to **1 start + 3 continues** = **4** LLM HTTP calls for tools alone (direct path uses **1**)
 
-**Failover** (`provider=failover`): each failed provider/model attempt is another billed HTTP call for the same phase.
+**Failover** (`provider=failover`): at most **`failover_max_providers`** (default **2**). Cloudflare secondary `models` default **empty** (primary only).
 
 ---
 
@@ -228,13 +235,13 @@ Target for common lookups: **~500–1000 prompt tokens**, **1 LLM call** when di
 
 | Rank | Contributor | Notes |
 |------|-------------|--------|
-| 1 | Profile tool schemas on start | Basic ≪ domain ≪ full registry |
+| 1 | Profile tool schemas on start | Basic ≪ domain ≪ full registry; counts force basic |
 | 2 | OpenAI thread on continue | Only when not direct; schemas not re-sent |
 | 3 | Tool result JSON | Mitigated by `ToolResultBudget` + CompactToolPayload |
 | 4 | System prompt v6 | Short + domain/profile lines |
-| 5 | Routers #0 / #0b | Small; often skipped |
-| 6 | Failover retries | Full phase × N |
-| 7 | History | 2×400 — secondary |
+| 5 | Routers #0 / #0b | Small; greetings skip #0 entirely |
+| 6 | Failover retries | Capped at 2 providers; secondary CF models off by default |
+| 7 | History | Default 1×180; empty when follow-up expanded |
 
 ---
 
@@ -242,32 +249,70 @@ Target for common lookups: **~500–1000 prompt tokens**, **1 LLM call** when di
 
 | Env / config | Default | Effect |
 |--------------|---------|--------|
-| `AI_ASSISTANT_MAX_HISTORY_MESSAGES` | 2 | Prior turns |
-| `AI_ASSISTANT_MAX_HISTORY_CHARS` | 400 | Truncate prior turns |
+| `AI_ASSISTANT_MAX_HISTORY_MESSAGES` | 1 | Prior turns into tool start |
+| `AI_ASSISTANT_MAX_HISTORY_CHARS` | 180 | Truncate prior turns |
+| `AI_ASSISTANT_MAX_COMPLETION_TOKENS` | 384 | Model output cap |
+| `AI_ASSISTANT_MAX_REPLY_CHARS` | 600 | Soft-trim chat bubble |
+| `AI_ASSISTANT_FAILOVER_MAX_PROVIDERS` | 2 | Max providers per phase |
+| `CLOUDFLARE_AI_MODELS` | _(empty)_ | Extra CF models (off by default) |
+| `CLOUDFLARE_AI_MAX_TOKENS` | 384 | CF output cap |
 | `AI_ASSISTANT_MAX_TOOL_STRING_CHARS` | 240 | Global compact floor |
-| `AI_ASSISTANT_MAX_TOOL_LIST_ITEMS` | 8 | Global list floor (budgets often tighter) |
-| `AI_ASSISTANT_TOOL_CONTINUE_WITH_TOOLS` | false | Debug: resend profile schemas on continue |
-| `AI_ASSISTANT_PROVIDER` / failover | failover | Retries multiply cost |
+| `AI_ASSISTANT_MAX_TOOL_LIST_ITEMS` | 8 | Global list floor |
+| `AI_ASSISTANT_TOOL_CONTINUE_WITH_TOOLS` | false | Debug: resend schemas on continue |
+| `AI_ASSISTANT_PROVIDER` / failover | failover | Provider chain |
 
 Hardcoded: `MAX_TOOL_EXECUTIONS=5`, `MAX_ROUND_TRIPS=3`.
 
 ---
 
-## 7. How to verify
+## 7. Token cost estimates (illustrative)
+
+Order-of-magnitude **total tokens (input + output)** per therapist turn, based on typical debug metrics (`SchemaTok`, LLM in/out). **Not** a billing quote — providers price differently.
+
+| Turn type | LLM calls | Approx total tokens |
+|-----------|-----------|---------------------|
+| Greeting / thanks / bye | **0** | ~0 |
+| Simple count (direct, basic) | 1 | ~600–1,200 |
+| Patient file lookup (basic, direct) | 1 | ~700–1,500 |
+| Clinical follow-up (detailed + continue) | 2–3 | ~2,000–5,000 |
+| Failover storm (uncapped old behavior) | × providers × models | multiplies the rows above |
+
+**Assumed mix for planning:** 40% simple count, 40% lookup, 15% clinical, 5% greetings.
+
+**Per-question average (mix):**  
+`0.40×1100 + 0.40×1200 + 0.15×3500 + 0.05×0 ≈ 1,565 tokens/question`
+
+**Formula:**  
+`daily ≈ (n_simple × 1100) + (n_lookup × 1200) + (n_clinical × 3500)`
+
+Example at **~30 questions / therapist / day**:
+
+| Period | Questions | Approx tokens (mixed) |
+|--------|-----------|------------------------|
+| Day | 30 | ~47,000 |
+| Week (5 workdays) | 150 | ~235,000 |
+| Month (~22 workdays) | 660 | ~1,030,000 |
+
+Heavier clinical use (more detailed + continues) pushes the monthly band toward **1.5–2M+** tokens/therapist. Greetings no longer burn a router call.
+
+---
+
+## 8. How to verify
 
 1. `AI_ASSISTANT_DEBUG=true` → `storage/logs/ai-assistant.log`  
-   Look for: `Domain: … | Profile: basic | Tools: 3 | SchemaTok: … | Strategy: direct`
+   Look for: `orchestrator.greeting` (0 LLM), or `Domain: … | Profile: basic | Tools: 3 | Strategy: direct`
 2. Admin → **System → Copilot Usage** → domain/profile, tools, schema/result token estimates, strategy.
 3. Simple count/lookup should often show **1 LLM call** and prompt tokens in the hundreds–low thousands.
 
 ---
 
-## 8. File map
+## 9. File map
 
 | Piece | Path |
 |-------|------|
 | Widget | `app/Livewire/AiAssistantWidget.php` |
 | Orchestrator | `app/Domains/AiAssistant/Orchestrator/AiOrchestrator.php` |
+| Greeting short-circuit | `DetectGreetingIntent` |
 | Follow-up expand / routing subject | `ExpandFollowUpMessage` |
 | Message / turn DTOs | `CopilotMessageData`, `CopilotTurnData` (`routingMessage`, `messageForRouting`) |
 | Capability router | `app/Domains/AiAssistant/Support/ParseCapabilityRoute.php` |
@@ -277,18 +322,20 @@ Hardcoded: `MAX_TOOL_EXECUTIONS=5`, `MAX_ROUND_TRIPS=3`.
 | System prompt v6 | `DatabaseSystemPrompt.php` |
 | Tool loop | `DatabaseCapability.php` |
 | Ask shape / direct | `DetectAskShape`, `FormatDirectToolReply` |
+| Reply trim | `CopilotChatText` |
 | Browse / search | `IsBrowseSearchQuery`, `SearchPatientsTool` |
+| Failover | `FailoverLlmClient` |
 | Result budget | `ToolResultBudget` |
 | Compact / history / usage | `CompactToolPayload`, `CapCopilotHistory`, `LlmUsageAccumulator` |
 | Config | `config/ai-assistant.php` |
 
 ---
 
-## 9. Practical levers
+## 10. Practical levers
 
-1. Prefer **basic** profiles (expand `DetectToolProfile` carefully).  
+1. Prefer **basic** profiles; count asks always force basic.  
 2. Keep direct allowlist for high-frequency single-tool answers; gate with `DetectAskShape`.  
 3. Always route domain/profile on `messageForRouting()`, never the expanded context blob.  
-4. Tighten `ToolResultBudget` item keys for fat list tools.  
-5. Keep `tool_continue_with_tools=false` in production.  
-6. Avoid failover storms.
+4. Keep greetings on the zero-LLM path.  
+5. Keep `tool_continue_with_tools=false` and empty `CLOUDFLARE_AI_MODELS` in production.  
+6. Raise `failover_max_providers` only if primary reliability is poor.

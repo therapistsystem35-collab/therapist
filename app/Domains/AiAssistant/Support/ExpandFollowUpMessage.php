@@ -14,7 +14,7 @@ final class ExpandFollowUpMessage
 {
     private const MAX_REFERENTIAL_CHARS = 160;
 
-    private const SNIPPET_CHARS = 280;
+    private const SNIPPET_CHARS = 120;
 
     /**
      * @param  list<HistoryMessage>  $history

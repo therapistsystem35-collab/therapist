@@ -25,6 +25,7 @@ use App\Domains\AiAssistant\Support\AiAssistantToolProgress;
 use App\Domains\AiAssistant\Support\CapCopilotHistory;
 use App\Domains\AiAssistant\Support\CopilotChatText;
 use App\Domains\AiAssistant\Support\CopilotPageContext;
+use App\Domains\AiAssistant\Support\DetectAskShape;
 use App\Domains\AiAssistant\Support\DetectBulkExportIntent;
 use App\Domains\AiAssistant\Support\DetectMutationIntent;
 use App\Domains\AiAssistant\Support\DetectToolProfile;
@@ -132,7 +133,9 @@ final class DatabaseCapability implements ICopilotCapability
         $routingMessage = $turn->messageForRouting();
         $domainRoute = $this->resolveToolDomain->resolve($routingMessage);
         $domain = $domainRoute->domain;
-        $profile = DetectToolProfile::match($routingMessage, $domain);
+        $profile = DetectAskShape::wantsCount($routingMessage)
+            ? ToolProfile::Basic
+            : DetectToolProfile::match($routingMessage, $domain);
         $resultMode = $profile === ToolProfile::Detailed
             ? ToolResultMode::Details
             : ToolResultMode::Summary;
@@ -140,7 +143,10 @@ final class DatabaseCapability implements ICopilotCapability
         $tools = $this->registry->declarationsForNames($toolNames);
         $system = DatabaseSystemPrompt::text($domain, $profile);
         $userInput = $this->composeUserInput($turn);
-        $history = CapCopilotHistory::cap($turn->history);
+        // Follow-up expand already injects prior context into the user message.
+        $history = $turn->routingMessage !== ''
+            ? []
+            : CapCopilotHistory::cap($turn->history);
 
         $usage = app(LlmUsageAccumulator::class);
         $usage->setToolDomain($domain->value);

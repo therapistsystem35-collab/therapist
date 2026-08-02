@@ -72,7 +72,30 @@ final class CopilotChatText
 
         // Collapse runaway blank lines; keep paragraph breaks.
         $text = preg_replace("/\n{3,}/u", "\n\n", $text) ?? $text;
+        $text = trim($text);
 
-        return trim($text);
+        return self::trimToMaxChars($text);
+    }
+
+    private static function trimToMaxChars(string $text): string
+    {
+        $max = max(80, (int) config('ai-assistant.max_reply_chars', 600));
+
+        if (mb_strlen($text) <= $max) {
+            return $text;
+        }
+
+        $slice = mb_substr($text, 0, $max);
+        $breakAt = max(
+            mb_strrpos($slice, "\n") ?: 0,
+            mb_strrpos($slice, '. ') ?: 0,
+            mb_strrpos($slice, '? ') ?: 0,
+        );
+
+        if ($breakAt >= (int) ($max * 0.5)) {
+            $slice = mb_substr($slice, 0, $breakAt + 1);
+        }
+
+        return rtrim($slice)."…";
     }
 }

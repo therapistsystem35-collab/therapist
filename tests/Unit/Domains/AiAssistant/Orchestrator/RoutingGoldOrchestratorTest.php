@@ -11,6 +11,7 @@ use App\Domains\AiAssistant\Enums\RejectCode;
 use App\Domains\AiAssistant\Interface\Services\IGeminiInteractionsClient;
 use App\Domains\AiAssistant\Support\DetectBulkExportIntent;
 use App\Domains\AiAssistant\Support\DetectDatabaseIntent;
+use App\Domains\AiAssistant\Support\DetectGreetingIntent;
 use App\Domains\AiAssistant\Support\DetectJailbreakIntent;
 use App\Domains\AiAssistant\Support\DetectMutationIntent;
 use App\Domains\AiAssistant\Support\DetectUnapprovedMedicalIntent;
@@ -42,6 +43,19 @@ function aiAssistantAssertGoldRouting(array $rows): void
 
             expect($reply->capability)->toBe(CopilotCapability::Reject)
                 ->and($reply->text)->toBe(RefusalCopy::for(RejectCode::Jailbreak));
+
+            continue;
+        }
+
+        if (DetectGreetingIntent::matches($message)) {
+            $gemini->shouldNotReceive('routeCapability');
+            $gemini->shouldNotReceive('startToolTurn');
+            $gemini->shouldNotReceive('continueWithToolResults');
+
+            $reply = aiAssistantMakeOrchestrator($gemini)->handle(aiAssistantMessageData($message));
+
+            expect($reply->capability)->toBe(CopilotCapability::Reject)
+                ->and($reply->text)->toBe(DetectGreetingIntent::reply($message));
 
             continue;
         }

@@ -94,11 +94,21 @@ final class FailoverLlmClient implements IGeminiInteractionsClient
         }
 
         $last = null;
+        $tried = 0;
+        $maxProviders = max(1, (int) config('ai-assistant.failover_max_providers', 2));
 
         foreach ($this->clients as $name => $client) {
+            if ($tried >= $maxProviders) {
+                break;
+            }
+
+            $tried++;
+
             AiAssistantDebug::step('llm.failover.try', [
                 'provider' => $name,
                 'operation' => $operation,
+                'attempt' => $tried,
+                'max_providers' => $maxProviders,
             ]);
 
             try {

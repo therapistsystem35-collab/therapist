@@ -416,6 +416,9 @@ class OpenAiCompatibleChatClient implements IGeminiInteractionsClient
         }
 
         $maxTokens = (int) $this->cfg('max_completion_tokens', 0);
+        if ($maxTokens <= 0) {
+            $maxTokens = (int) config('ai-assistant.max_completion_tokens', 384);
+        }
         if ($maxTokens > 0) {
             $payload['max_completion_tokens'] = $maxTokens;
         }

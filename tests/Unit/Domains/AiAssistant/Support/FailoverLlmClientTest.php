@@ -90,3 +90,33 @@ it('does not failover on non-retryable errors', function (): void {
         patientMode: false,
     )))->toThrow(GeminiInteractionException::class);
 });
+
+it('stops after failover_max_providers even when more providers remain', function (): void {
+    config(['ai-assistant.failover_max_providers' => 2]);
+
+    $first = Mockery::mock(IGeminiInteractionsClient::class);
+    $first->shouldReceive('routeCapability')
+        ->once()
+        ->andThrow(new GeminiInteractionException('Cloudflare returned HTTP 503.', 503));
+
+    $second = Mockery::mock(IGeminiInteractionsClient::class);
+    $second->shouldReceive('routeCapability')
+        ->once()
+        ->andThrow(new GeminiInteractionException('OpenRouter returned HTTP 503.', 503));
+
+    $third = Mockery::mock(IGeminiInteractionsClient::class);
+    $third->shouldNotReceive('routeCapability');
+
+    $client = new FailoverLlmClient([
+        'cloudflare' => $first,
+        'openrouter' => $second,
+        'gemini' => $third,
+    ]);
+
+    expect(fn () => $client->routeCapability(new CopilotMessageData(
+        therapistId: 1,
+        message: 'How many patients?',
+        pageClass: '',
+        patientMode: false,
+    )))->toThrow(GeminiInteractionException::class);
+});

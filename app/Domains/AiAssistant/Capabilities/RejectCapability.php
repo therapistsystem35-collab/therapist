@@ -13,11 +13,12 @@ use App\Domains\AiAssistant\Enums\RejectCapabilitySource;
 use App\Domains\AiAssistant\Enums\RejectCode;
 use App\Domains\AiAssistant\Interface\Services\ICopilotCapability;
 use App\Domains\AiAssistant\Support\AiAssistantDebug;
+use App\Domains\AiAssistant\Support\DetectGreetingIntent;
 use Illuminate\Support\Facades\Log;
 
 final class RejectCapability implements ICopilotCapability
 {
-    public const WELCOME_TEXT = "Hello! How can I help you today? I can look up your patients, appointments, sessions, exercises, and practice stats — or help you find your way around TheraLink.";
+    public const WELCOME_TEXT = 'Hi! Ask about patients, appointments, or sessions.';
 
     /** Default composed refusal (OtherOfftopic). Prefer RefusalCopy::for(). */
     public const REFUSAL_TEXT = RefusalCopy::DEFAULT.' '.RefusalCopy::REDIRECT;
@@ -29,7 +30,7 @@ final class RejectCapability implements ICopilotCapability
 
     public function handle(CopilotMessageData $data, CapabilityRouteResult $route): CopilotReplyData
     {
-        if ($this->isGreetingOrCourtesy($data->message)) {
+        if (DetectGreetingIntent::matches($data->message)) {
             AiAssistantDebug::step('reject.welcome', [
                 'therapist_id' => $data->therapistId,
             ]);
@@ -37,7 +38,7 @@ final class RejectCapability implements ICopilotCapability
             return new CopilotReplyData(
                 capability: CopilotCapability::Reject,
                 confidence: $route->confidence,
-                text: self::WELCOME_TEXT,
+                text: DetectGreetingIntent::reply($data->message),
             );
         }
 
@@ -97,34 +98,5 @@ final class RejectCapability implements ICopilotCapability
         Log::info('ai_assistant.reject', $payload);
 
         AiAssistantDebug::step('reject.refuse', $payload);
-    }
-
-    private function isGreetingOrCourtesy(string $message): bool
-    {
-        $normalized = mb_strtolower(trim($message));
-        $normalized = preg_replace('/[^\p{L}\p{N}\s]/u', ' ', $normalized) ?? $normalized;
-        $normalized = trim(preg_replace('/\s+/u', ' ', $normalized) ?? $normalized);
-
-        if ($normalized === '') {
-            return true;
-        }
-
-        $patterns = [
-            '/^(hi|hello|hey|howdy|yo|hiya)( there| everyone| team)?$/u',
-            '/^good (morning|afternoon|evening|day)$/u',
-            '/^(thanks|thank you|thx|ty)( so much| a lot)?$/u',
-            '/^(ok|okay|cool|great|nice|sure|alright)$/u',
-            '/^(bye|goodbye|see you|cya|later)$/u',
-            '/^how (are|r) (you|u)( doing| today)?$/u',
-            '/^(hi|hello|hey)\b.{0,24}$/u',
-        ];
-
-        foreach ($patterns as $pattern) {
-            if (preg_match($pattern, $normalized) === 1) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }
