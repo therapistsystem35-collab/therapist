@@ -53,7 +53,8 @@ final class DetectToolDomain
         }
 
         if (self::matchesAny($normalized, [
-            '/\b(attendance|body\s*areas?|practice\s*stats?|statistics|overview)\b/u',
+            '/\b(attendance|practice\s*stats?|statistics|overview)\b/u',
+            '/\b(body\s*areas|common\s+body\s*areas?|by\s+body\s*area)\b/u',
             '/\b(how many|count|total)\b.+\b(cases?)\b/u',
         ])) {
             return self::hit(ToolDomain::Statistics);
@@ -72,9 +73,10 @@ final class DetectToolDomain
         }
 
         if (self::matchesAny($normalized, [
-            '/\b(patient|patients|diagnosis|treatment\s*plan|case\s*list|follow[- ]?ups?)\b/u',
+            '/\b(patient|patients|diagnos(?:e|is|es)|treatment\s*plan|cases?|case\s*list|follow[- ]?ups?)\b/u',
             '/\b(how many|count|total)\b.+\bpatients?\b/u',
             '/\b(get|show|find|search|lookup|look up)\b.+\bpatient\b/u',
+            '/\b(more\s+details|case\s+details|details\s+on\s+this\s+case)\b/u',
         ])) {
             return self::hit(ToolDomain::Patients);
         }

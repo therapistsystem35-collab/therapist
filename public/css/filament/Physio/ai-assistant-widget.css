@@ -8,7 +8,7 @@
     --color-muted: #6b7280;
     --color-text: #0f172a;
     --color-success: #4caf93;
-    --color-success-text: #04351f;
+    --color-success-text: #0f766e;
     --color-assistant-bg: #e7edf1;
     --color-assistant-text: #1f2937;
     --radius-card: 1rem;
@@ -220,8 +220,8 @@
 }
 
 .ai-chat-mode-badge--patient {
-    background-color: var(--color-success);
-    color: var(--color-success-text);
+    background-color: rgba(255, 255, 255, 0.95);
+    color: #0f766e;
 }
 
 .ai-chat-mode-badge--general {

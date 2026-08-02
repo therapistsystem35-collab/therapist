@@ -6,16 +6,21 @@ namespace App\Domains\AiAssistant\Tools\Patients;
 
 use App\Domains\AiAssistant\DTO\ToolExecutionContext;
 use App\Domains\AiAssistant\Interface\Tools\IAiTool;
+use App\Domains\AiAssistant\Support\ClampToolLimit;
+use App\Domains\AiAssistant\Support\IsBrowseSearchQuery;
+use App\Domains\AiAssistant\Support\ResolveOwnedPatient;
 use App\Domains\AiAssistant\Support\ToolAuth;
 use App\Domains\AiAssistant\Support\ToolAuthorizationException;
 use App\Domains\AiAssistant\Support\ToolPayloadRedactor;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
+use Illuminate\Support\Collection;
 
 final class SearchPatientsTool implements IAiTool
 {
     public function __construct(
         private readonly IPatientRepository $patientRepository,
+        private readonly ResolveOwnedPatient $resolveOwnedPatient,
     ) {}
 
     public function name(): string
@@ -25,7 +30,7 @@ final class SearchPatientsTool implements IAiTool
 
     public function description(): string
     {
-        return 'Find patients by name or file number.';
+        return 'Find patients by name or file number; omit query (or use all) to browse the caseload.';
     }
 
     public function inputSchema(): array
@@ -33,11 +38,10 @@ final class SearchPatientsTool implements IAiTool
         return [
             'type' => 'object',
             'additionalProperties' => false,
-            'required' => ['query'],
             'properties' => [
                 'query' => [
-                    'type' => 'string',
-                    'description' => 'Name or file number query.',
+                    'type' => ['string', 'null'],
+                    'description' => 'Name or file number (e.g. P-0001). Omit or use all/* to list patients.',
                 ],
                 'status' => [
                     'type' => ['string', 'null'],
@@ -61,12 +65,7 @@ final class SearchPatientsTool implements IAiTool
         }
 
         $query = isset($args['query']) ? trim((string) $args['query']) : '';
-        if ($query === '') {
-            return ToolPayloadRedactor::redact(['patients' => []], ['patients']);
-        }
-
-        $limit = isset($args['limit']) ? (int) $args['limit'] : 10;
-        $limit = max(1, min(20, $limit));
+        $limit = ClampToolLimit::clamp($args['limit'] ?? null);
 
         $status = $args['status'] ?? null;
         if ($status === '' || $status === null) {
@@ -78,8 +77,11 @@ final class SearchPatientsTool implements IAiTool
             }
         }
 
-        $patients = $this->patientRepository
-            ->searchForTherapist($ctx->therapistId, $query, $limit)
+        $source = IsBrowseSearchQuery::matches($query)
+            ? $this->patientRepository->listOwnedForPicker($ctx->therapistId, $limit)
+            : $this->searchByNameOrFileNo($ctx->therapistId, $query, $limit);
+
+        $patients = $source
             ->map(function (Patient $patient) use ($status): ?array {
                 $isActive = (bool) $patient->is_active;
                 $patientStatus = $isActive ? 'active' : 'inactive';
@@ -97,10 +99,34 @@ final class SearchPatientsTool implements IAiTool
             })
             ->filter()
             ->values()
+            ->take($limit)
+            ->values()
             ->all();
 
         return ToolPayloadRedactor::redact([
             'patients' => $patients,
         ], ['patients']);
+    }
+
+    /**
+     * @return Collection<int, Patient>
+     */
+    private function searchByNameOrFileNo(int $therapistId, string $query, int $limit): Collection
+    {
+        $byFile = collect();
+        $exact = $this->resolveOwnedPatient->find($therapistId, null, $query);
+
+        if ($exact !== null) {
+            $byFile = collect([$exact]);
+        }
+
+        $byName = $query === ''
+            ? collect()
+            : $this->patientRepository->searchForTherapist($therapistId, $query, $limit);
+
+        return $byFile
+            ->concat($byName)
+            ->unique(fn (Patient $patient): int => (int) $patient->id)
+            ->values();
     }
 }

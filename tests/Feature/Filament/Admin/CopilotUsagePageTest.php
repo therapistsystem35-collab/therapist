@@ -8,12 +8,12 @@ use App\Filament\Admin\Pages\CopilotUsage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 
-it('lists turn logs and shows full details in the modal', function (): void {
+it('lists turn logs and embeds full details in the alpine draft payload', function (): void {
     $this->actingAs(User::factory()->admin()->create());
 
     $sessionId = (string) Str::uuid();
 
-    $log = AiAssistantTurnLog::query()->create([
+    AiAssistantTurnLog::query()->create([
         'chat_session_id' => $sessionId,
         'therapist_id' => 77,
         'prompt' => 'Find patient P-0001 for me please',
@@ -52,15 +52,11 @@ it('lists turn logs and shows full details in the modal', function (): void {
         ->assertSee('120')
         ->assertSee('45')
         ->assertSee('165')
-        ->assertDontSee('Name: Ali Abbas Sweid')
-        ->call('viewDetails', $log->id)
-        ->assertSet('showDetailsModal', true)
-        ->assertSee($sessionId)
-        ->assertSee('Find patient P-0001 for me please')
-        ->assertSee('Name: Ali Abbas Sweid')
-        ->assertSee('File No: P-0001')
-        ->assertSee('980')
-        ->assertSee('patients')
+        ->assertSee('copilot-usage-detail-rows')
+        ->assertSee($sessionId, escape: false)
+        ->assertSee('Find patient P-0001 for me please', escape: false)
+        ->assertSee('Name: Ali Abbas Sweid', escape: false)
+        ->assertSee('File No: P-0001', escape: false)
         ->assertSee('Schema tokens');
 });
 
@@ -120,6 +116,7 @@ it('changes the per-page limit', function (): void {
     Livewire::test(CopilotUsage::class)
         ->assertSee('Unique turn prompt 12')
         ->assertDontSee('Unique turn prompt 01')
+        ->assertSee('Rows per page')
         ->set('perPage', 25)
         ->assertSee('Unique turn prompt 12')
         ->assertSee('Unique turn prompt 01');

@@ -1,15 +1,44 @@
 <x-filament::page>
     @push('styles')
+        <link href="{{ asset('css/filament/form-modal.css') }}?v={{ @filemtime(public_path('css/filament/form-modal.css')) }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Admin/Pages/copilot-usage.css') }}?v={{ @filemtime(public_path('css/filament/Admin/Pages/copilot-usage.css')) }}" rel="stylesheet">
     @endpush
 
     <div
         class="copilot-usage-page"
+        data-copilot-usage-page
         x-data="{
-            detailsModalOpen: @entangle('showDetailsModal'),
+            detailsModalOpen: false,
+            viewingDraft: null,
+            rowsById: {},
+            init() {
+                this.syncDetailRows();
+            },
+            syncDetailRows() {
+                var node = document.getElementById('copilot-usage-detail-rows');
+                if (!node || !node.textContent) {
+                    this.rowsById = {};
+                    return;
+                }
+                try {
+                    this.rowsById = JSON.parse(node.textContent) || {};
+                } catch (error) {
+                    this.rowsById = {};
+                }
+            },
+            openDetailsById(id) {
+                var row = this.rowsById[String(id)] || this.rowsById[id];
+                if (!row) return;
+                this.viewingDraft = row;
+                this.detailsModalOpen = true;
+            },
             closeDetailsModal() {
                 this.detailsModalOpen = false;
-                $wire.closeDetails();
+                this.viewingDraft = null;
+                $wire.resetDetailsForm();
+            },
+            formatNumber(value) {
+                return Number(value || 0).toLocaleString();
             },
         }"
         x-effect="document.body.style.overflow = detailsModalOpen ? 'hidden' : ''"
@@ -61,15 +90,6 @@
                         <option value="last_7">Last 7 days</option>
                         <option value="last_30">Last 30 days</option>
                         <option value="last_90">Last 90 days</option>
-                    </select>
-                </div>
-
-                <div class="copilot-usage-page__toolbar-group copilot-usage-page__toolbar-group--filter">
-                    <label for="copilot-usage-per-page">Rows per page</label>
-                    <select id="copilot-usage-per-page" wire:model.live="perPage">
-                        <option value="10">10</option>
-                        <option value="25">25</option>
-                        <option value="50">50</option>
                     </select>
                 </div>
 
@@ -160,7 +180,7 @@
                                         <button
                                             type="button"
                                             class="copilot-usage-page__icon-btn"
-                                            wire:click="viewDetails({{ $log->id }})"
+                                            x-on:click="openDetailsById({{ (int) $log->id }})"
                                             aria-label="View details for turn {{ $log->id }}"
                                         >
                                             <x-filament::icon icon="heroicon-o-eye" class="copilot-usage-page__icon-btn-icon" />
@@ -172,11 +192,25 @@
                     </table>
                 </div>
 
-                @if ($logs->hasPages())
-                    <div class="copilot-usage-page__pagination">
-                        {{ $logs->links() }}
+                <div class="copilot-usage-page__pagination" wire:key="copilot-usage-pagination-{{ $logs->currentPage() }}-{{ $perPage }}">
+                    <div class="copilot-usage-page__pagination-limits">
+                        <label for="copilot-usage-per-page">Rows per page</label>
+                        <select id="copilot-usage-per-page" wire:model.live="perPage" aria-label="Rows per page">
+                            <option value="10">10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                        </select>
                     </div>
-                @endif
+
+                    <x-ui.pagination-numbered
+                        :total="$logs->total()"
+                        :per-page="$logs->perPage()"
+                        :current-page="$logs->currentPage()"
+                        :last-page="$logs->lastPage()"
+                        on-page="gotoCopilotUsagePage"
+                        label="turns"
+                    />
+                </div>
             @endif
         </section>
 
@@ -210,8 +244,18 @@
             </div>
         </section>
 
-        @include('filament.admin.pages.partials.copilot-usage-details-modal')
+        <div wire:ignore>
+            @include('filament.admin.pages.partials.copilot-usage-details-modal')
+        </div>
     </div>
+
+    <script
+        type="application/json"
+        id="copilot-usage-detail-rows"
+        wire:key="copilot-usage-rows-{{ $logs->currentPage() }}-{{ $datePreset }}-{{ $search }}-{{ $perPage }}-{{ md5(json_encode($detailRowsById)) }}"
+    >
+        @json($detailRowsById)
+    </script>
 
     <script
         type="application/json"
@@ -268,6 +312,14 @@
                     return JSON.parse(node.textContent);
                 } catch (error) {
                     return {};
+                }
+            }
+
+            function syncDetailRowsFromDom() {
+                var page = document.querySelector('[data-copilot-usage-page]');
+                if (!page || !page._x_dataStack || !page._x_dataStack[0]) return;
+                if (typeof page._x_dataStack[0].syncDetailRows === 'function') {
+                    page._x_dataStack[0].syncDetailRows();
                 }
             }
 
@@ -399,13 +451,16 @@
             }
 
             ensureChartJs(renderCharts);
+            syncDetailRowsFromDom();
 
             document.addEventListener('livewire:navigated', function () {
                 ensureChartJs(renderCharts);
+                syncDetailRowsFromDom();
             });
 
             Livewire.hook('morph.updated', function () {
                 ensureChartJs(renderCharts);
+                syncDetailRowsFromDom();
             });
         })();
     </script>

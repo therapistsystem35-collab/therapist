@@ -77,13 +77,17 @@ final class AiOrchestrator implements IAiOrchestrator
 
         $progress->checkpoint('Deciding how to help…');
 
-        $expanded = ExpandFollowUpMessage::expand($data->message, $data->history);
-        $followUpExpanded = $expanded !== $data->message;
+        $originalMessage = $data->message;
+        $expanded = ExpandFollowUpMessage::expand($originalMessage, $data->history);
+        $followUpExpanded = $expanded !== $originalMessage;
 
         if ($followUpExpanded) {
+            $routingSubject = ExpandFollowUpMessage::routingSubject($originalMessage, $data->history);
+
             AiAssistantDebug::step('orchestrator.follow_up_expanded', [
-                'prompt' => $data->message,
+                'prompt' => $originalMessage,
                 'expanded' => $expanded,
+                'routing_subject' => $routingSubject,
             ]);
 
             $data = new CopilotMessageData(
@@ -94,10 +98,11 @@ final class AiOrchestrator implements IAiOrchestrator
                 pageContext: $data->pageContext,
                 history: $data->history,
                 chatSessionId: $data->chatSessionId,
+                routingMessage: $routingSubject,
             );
         }
 
-        if (DetectDatabaseIntent::matches($data->message) || $followUpExpanded) {
+        if (DetectDatabaseIntent::matches($data->messageForRouting()) || $followUpExpanded) {
             $route = new CapabilityRouteResult(CopilotCapability::Database, 0.95);
 
             AiAssistantDebug::step('orchestrator.route.result', [

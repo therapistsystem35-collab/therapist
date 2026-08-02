@@ -8,6 +8,7 @@ final readonly class CopilotMessageData
 {
     /**
      * @param  list<array{role: string, text: string}>  $history
+     * @param  string  $routingMessage  Domain/profile rules use this when set (follow-up expands must not poison routing).
      */
     public function __construct(
         public int $therapistId,
@@ -17,5 +18,13 @@ final readonly class CopilotMessageData
         public CopilotPageContextData $pageContext = new CopilotPageContextData,
         public array $history = [],
         public string $chatSessionId = '',
+        public string $routingMessage = '',
     ) {}
+
+    public function messageForRouting(): string
+    {
+        $routing = trim($this->routingMessage);
+
+        return $routing !== '' ? $routing : $this->message;
+    }
 }

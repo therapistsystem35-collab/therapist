@@ -129,9 +129,10 @@ final class DatabaseCapability implements ICopilotCapability
 
     private function runToolLoop(CopilotTurnData $turn): string
     {
-        $domainRoute = $this->resolveToolDomain->resolve($turn->message);
+        $routingMessage = $turn->messageForRouting();
+        $domainRoute = $this->resolveToolDomain->resolve($routingMessage);
         $domain = $domainRoute->domain;
-        $profile = DetectToolProfile::match($turn->message, $domain);
+        $profile = DetectToolProfile::match($routingMessage, $domain);
         $resultMode = $profile === ToolProfile::Detailed
             ? ToolResultMode::Details
             : ToolResultMode::Summary;
@@ -196,6 +197,14 @@ final class DatabaseCapability implements ICopilotCapability
                         'domain' => $domain->value,
                         'profile' => $profile->value,
                     ]);
+
+                    $functionResults[] = [
+                        'call' => $call,
+                        'result' => ['error' => 'tool_not_available'],
+                    ];
+                    $toolExecutions++;
+
+                    continue;
                 }
 
                 $functionResults[] = [
@@ -209,7 +218,7 @@ final class DatabaseCapability implements ICopilotCapability
                 break;
             }
 
-            $direct = $this->tryDirectReply($functionResults, $roundTrips);
+            $direct = $this->tryDirectReply($functionResults, $roundTrips, $turn);
             if ($direct !== null) {
                 $usage->setResponseStrategy(CopilotResponseStrategy::Direct);
 
@@ -287,7 +296,7 @@ final class DatabaseCapability implements ICopilotCapability
     /**
      * @param  list<array{call: ToolCallData, result: array<string, mixed>}>  $functionResults
      */
-    private function tryDirectReply(array $functionResults, int $roundTrips): ?string
+    private function tryDirectReply(array $functionResults, int $roundTrips, CopilotTurnData $turn): ?string
     {
         if ($roundTrips !== 0 || count($functionResults) !== 1) {
             return null;
@@ -297,7 +306,7 @@ final class DatabaseCapability implements ICopilotCapability
         $payload = $functionResults[0]['result'];
         $toolName = ToolNameAlias::resolve($call->name);
 
-        return FormatDirectToolReply::format($toolName, $payload);
+        return FormatDirectToolReply::format($toolName, $payload, $turn->messageForRouting());
     }
 
     /**

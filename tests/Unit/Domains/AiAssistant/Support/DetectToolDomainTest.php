@@ -16,6 +16,18 @@ it('routes clear appointment and patient messages via rules', function (): void 
         ->and(DetectToolDomain::match("Show Ali's appointments")?->source)->toBe(ToolDomainRouteSource::Rules);
 });
 
+it('routes diagnose and case follow-ups to patients, not statistics', function (): void {
+    expect(DetectToolDomain::match('what is its diagnose?')?->domain)->toBe(ToolDomain::Patients)
+        ->and(DetectToolDomain::match('more details on this case')?->domain)->toBe(ToolDomain::Patients)
+        ->and(DetectToolDomain::match('what cases patient P-0001 have?')?->domain)->toBe(ToolDomain::Patients)
+        ->and(DetectToolDomain::match('How many open cases do I have?')?->domain)->toBe(ToolDomain::Statistics);
+});
+
+it('does not treat case body-area labels as statistics domain', function (): void {
+    expect(DetectToolDomain::match('Case: fewa Body Area: Neck Severity: moderate')?->domain)
+        ->toBe(ToolDomain::Patients);
+});
+
 it('returns null when domain rules cannot decide', function (): void {
     expect(DetectToolDomain::match('help me with something vague'))->toBeNull();
 });

@@ -6,6 +6,9 @@ namespace App\Domains\AiAssistant\Support;
 
 /**
  * Deterministic plain-text replies for simple single-tool results (skip continue LLM).
+ *
+ * Never finalizes when the tool answer shape conflicts with the user ask
+ * (e.g. a count tool for a list/names ask), or when a lookup collection is empty.
  */
 final class FormatDirectToolReply
 {
@@ -23,6 +26,26 @@ final class FormatDirectToolReply
         'searchPatients',
     ];
 
+    /** Tools that only answer "how many / totals". */
+    /** @var list<string> */
+    private const COUNT_TOOLS = [
+        'patientCount',
+        'appointmentCount',
+        'caseCount',
+        'exerciseCount',
+        'attendanceRate',
+    ];
+
+    /**
+     * Collection keys whose empty array means "lookup failed / no matches"
+     * (not a legitimate empty calendar-style answer).
+     *
+     * @var array<string, string>
+     */
+    private const LOOKUP_COLLECTION_KEYS = [
+        'searchPatients' => 'patients',
+    ];
+
     public static function isAllowlisted(string $toolName): bool
     {
         return in_array($toolName, self::ALLOWLIST, true);
@@ -31,9 +54,17 @@ final class FormatDirectToolReply
     /**
      * @param  array<string, mixed>  $payload
      */
-    public static function format(string $toolName, array $payload): ?string
+    public static function format(string $toolName, array $payload, string $userMessage = ''): ?string
     {
         if (isset($payload['error']) || ! self::isAllowlisted($toolName)) {
+            return null;
+        }
+
+        if ($userMessage !== '' && ! self::isCompatibleWithAsk($toolName, $userMessage)) {
+            return null;
+        }
+
+        if (self::isEmptyLookupCollection($toolName, $payload)) {
             return null;
         }
 
@@ -47,9 +78,37 @@ final class FormatDirectToolReply
             'getPatientSummary' => self::patientSummary($payload),
             'getSubscription' => self::subscription($payload),
             'getPracticeStats' => self::practiceStats($payload),
-            'searchPatients' => self::searchPatients($payload),
+            'searchPatients' => self::searchPatients($payload, $userMessage),
             default => null,
         };
+    }
+
+    public static function isCompatibleWithAsk(string $toolName, string $userMessage): bool
+    {
+        if (! in_array($toolName, self::COUNT_TOOLS, true)) {
+            return true;
+        }
+
+        // Count tools must not finalize list/identity asks — continue LLM instead.
+        if (DetectAskShape::wantsList($userMessage) || DetectAskShape::wantsIdentity($userMessage)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private static function isEmptyLookupCollection(string $toolName, array $payload): bool
+    {
+        $key = self::LOOKUP_COLLECTION_KEYS[$toolName] ?? null;
+
+        if ($key === null || ! isset($payload[$key]) || ! is_array($payload[$key])) {
+            return false;
+        }
+
+        return $payload[$key] === [];
     }
 
     /**
@@ -249,18 +308,14 @@ final class FormatDirectToolReply
     /**
      * @param  array<string, mixed>  $payload
      */
-    private static function searchPatients(array $payload): ?string
+    private static function searchPatients(array $payload, string $userMessage): ?string
     {
         $patients = isset($payload['patients']) && is_array($payload['patients'])
             ? $payload['patients']
             : null;
 
-        if ($patients === null) {
+        if ($patients === null || $patients === []) {
             return null;
-        }
-
-        if ($patients === []) {
-            return 'No matching patients.';
         }
 
         if (count($patients) === 1 && is_array($patients[0])) {
@@ -272,7 +327,41 @@ final class FormatDirectToolReply
             return trim("Name: {$name}\n".($file !== '' ? "File No: {$file}\n" : '').($id !== '' ? "Id: {$id}" : ''));
         }
 
-        // Multiple matches — let the LLM ask which patient.
+        // Explicit list asks: name the matches. Otherwise let the LLM disambiguate.
+        if ($userMessage !== '' && DetectAskShape::wantsList($userMessage)) {
+            return self::namedEntityList('Patients', $patients);
+        }
+
         return null;
+    }
+
+    /**
+     * @param  list<mixed>  $rows
+     */
+    private static function namedEntityList(string $heading, array $rows): ?string
+    {
+        $lines = [$heading.':'];
+
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $name = isset($row['name']) && is_string($row['name']) && $row['name'] !== ''
+                ? $row['name']
+                : null;
+
+            if ($name === null) {
+                continue;
+            }
+
+            $file = isset($row['file_no']) && is_string($row['file_no']) && $row['file_no'] !== ''
+                ? ' ('.$row['file_no'].')'
+                : '';
+
+            $lines[] = "- {$name}{$file}";
+        }
+
+        return count($lines) > 1 ? implode("\n", $lines) : null;
     }
 }

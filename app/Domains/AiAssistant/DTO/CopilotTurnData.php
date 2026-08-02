@@ -21,6 +21,7 @@ final readonly class CopilotTurnData
         public CopilotPageContextData $pageContext,
         public array $history = [],
         public string $chatSessionId = '',
+        public string $routingMessage = '',
     ) {}
 
     public static function fromMessageData(
@@ -36,7 +37,15 @@ final readonly class CopilotTurnData
             pageContext: $pageContext ?? $data->pageContext,
             history: $history !== [] ? $history : $data->history,
             chatSessionId: $data->chatSessionId,
+            routingMessage: $data->routingMessage,
         );
+    }
+
+    public function messageForRouting(): string
+    {
+        $routing = trim($this->routingMessage);
+
+        return $routing !== '' ? $routing : $this->message;
     }
 
     public function toMessageData(): CopilotMessageData
@@ -49,6 +58,7 @@ final readonly class CopilotTurnData
             pageContext: $this->pageContext,
             history: $this->history,
             chatSessionId: $this->chatSessionId,
+            routingMessage: $this->routingMessage,
         );
     }
 }

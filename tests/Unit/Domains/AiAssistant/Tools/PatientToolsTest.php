@@ -70,7 +70,7 @@ it('searches patients for the authenticated therapist', function (): void {
         ->with((int) $user->id, 'Ahmed', 10)
         ->andReturn(new Collection([$patient]));
 
-    $tool = new SearchPatientsTool($repo);
+    $tool = new SearchPatientsTool($repo, new ResolveOwnedPatient(Mockery::mock(IPatientService::class)));
     $result = $tool->execute(
         ['query' => 'Ahmed', 'limit' => 10],
         new ToolExecutionContext(therapistId: (int) $user->id),
@@ -88,6 +88,52 @@ it('searches patients for the authenticated therapist', function (): void {
     ]);
 });
 
+it('browses the caseload when search query is empty or all', function (): void {
+    $user = patientToolsPhysio();
+    $this->actingAs($user);
+
+    $patient = patientToolsOwnedPatient($user);
+
+    $repo = Mockery::mock(IPatientRepository::class);
+    $repo->shouldReceive('listOwnedForPicker')
+        ->once()
+        ->with((int) $user->id, 10)
+        ->andReturn(new Collection([$patient]));
+    $repo->shouldNotReceive('searchForTherapist');
+
+    $tool = new SearchPatientsTool($repo, new ResolveOwnedPatient(Mockery::mock(IPatientService::class)));
+    $result = $tool->execute(
+        ['query' => 'all', 'limit' => 10],
+        new ToolExecutionContext(therapistId: (int) $user->id),
+    );
+
+    expect($result['patients'])->toHaveCount(1)
+        ->and($result['patients'][0]['name'])->toBe('Ahmed Hassan');
+});
+
+it('resolves file numbers via searchPatients', function (): void {
+    $user = patientToolsPhysio();
+    $this->actingAs($user);
+
+    $patient = patientToolsOwnedPatient($user, 'P-0001');
+
+    $repo = Mockery::mock(IPatientRepository::class);
+    $repo->shouldReceive('searchForTherapist')
+        ->once()
+        ->with((int) $user->id, 'P-0001', 10)
+        ->andReturn(new Collection);
+
+    $tool = new SearchPatientsTool($repo, new ResolveOwnedPatient(Mockery::mock(IPatientService::class)));
+    $result = $tool->execute(
+        ['query' => 'P-0001'],
+        new ToolExecutionContext(therapistId: (int) $user->id),
+    );
+
+    expect($result['patients'])->toHaveCount(1)
+        ->and($result['patients'][0]['file_no'])->toBe('P-0001')
+        ->and($result['patients'][0]['name'])->toBe('Ahmed Hassan');
+});
+
 it('returns not_found_or_forbidden for searchPatients when caller is not the therapist', function (): void {
     $user = patientToolsPhysio();
     $this->actingAs($user);
@@ -95,7 +141,7 @@ it('returns not_found_or_forbidden for searchPatients when caller is not the the
     $repo = Mockery::mock(IPatientRepository::class);
     $repo->shouldNotReceive('searchForTherapist');
 
-    $tool = new SearchPatientsTool($repo);
+    $tool = new SearchPatientsTool($repo, new ResolveOwnedPatient(Mockery::mock(IPatientService::class)));
     $result = $tool->execute(
         ['query' => 'Ahmed'],
         new ToolExecutionContext(therapistId: (int) $user->id + 99),

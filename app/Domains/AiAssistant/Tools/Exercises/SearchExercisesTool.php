@@ -7,6 +7,7 @@ namespace App\Domains\AiAssistant\Tools\Exercises;
 use App\Domains\AiAssistant\DTO\ToolExecutionContext;
 use App\Domains\AiAssistant\Interface\Tools\IAiTool;
 use App\Domains\AiAssistant\Support\ClampToolLimit;
+use App\Domains\AiAssistant\Support\IsBrowseSearchQuery;
 use App\Domains\AiAssistant\Support\ToolAuth;
 use App\Domains\AiAssistant\Support\ToolAuthorizationException;
 use App\Domains\AiAssistant\Support\ToolPayloadRedactor;
@@ -38,7 +39,7 @@ final class SearchExercisesTool implements IAiTool
             'properties' => [
                 'query' => [
                     'type' => ['string', 'null'],
-                    'description' => 'Optional search text for exercise name. Omit or leave empty to browse the library.',
+                    'description' => 'Optional search text for exercise name. Omit, empty, or all/* to browse.',
                 ],
                 'body_area' => [
                     'type' => ['string', 'null'],
@@ -64,7 +65,8 @@ final class SearchExercisesTool implements IAiTool
             return ['error' => 'not_found_or_forbidden'];
         }
 
-        $query = isset($args['query']) ? trim((string) $args['query']) : '';
+        $rawQuery = isset($args['query']) ? trim((string) $args['query']) : '';
+        $query = IsBrowseSearchQuery::matches($rawQuery) ? '' : $rawQuery;
         $bodyArea = isset($args['body_area']) ? trim((string) $args['body_area']) : '';
         $difficulty = isset($args['difficulty']) ? trim((string) $args['difficulty']) : '';
         $limit = ClampToolLimit::clamp($args['limit'] ?? null);

@@ -216,7 +216,7 @@
 
 @media (min-width: 768px) {
     .copilot-usage-page__toolbar {
-        grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 0.8fr);
+        grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
         align-items: end;
     }
 
@@ -228,7 +228,7 @@
 
 @media (min-width: 1024px) {
     .copilot-usage-page__toolbar {
-        grid-template-columns: minmax(14rem, 1.6fr) minmax(9rem, 0.9fr) minmax(8rem, 0.7fr) auto;
+        grid-template-columns: minmax(14rem, 1.6fr) minmax(9rem, 0.9fr) auto;
     }
 
     .copilot-usage-page__toolbar-group--actions {
@@ -302,13 +302,18 @@
 .copilot-usage-page__table td:nth-child(7) { width: 5.5rem; }
 
 .copilot-usage-page__table th:nth-child(8),
-.copilot-usage-page__table td:nth-child(8) { width: 3.5rem; }
+.copilot-usage-page__table td:nth-child(8) { width: 4.25rem; }
 
 .copilot-usage-page__meta {
     display: block;
     margin-top: 0.2rem;
     color: var(--cu-text-muted);
     font-size: 0.6875rem;
+}
+
+.copilot-usage-page__table th:last-child,
+.copilot-usage-page__table td:last-child {
+    padding-right: 1.75rem;
 }
 
 .copilot-usage-page__table th:last-child,
@@ -370,8 +375,55 @@
 }
 
 .copilot-usage-page__pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem 1.25rem;
     padding: 1rem 1.25rem;
     border-top: 1px solid var(--cu-border-soft);
+}
+
+.copilot-usage-page__pagination-limits {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-shrink: 0;
+}
+
+.copilot-usage-page__pagination-limits label {
+    color: var(--cu-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.copilot-usage-page__pagination-limits select {
+    min-height: 2.25rem;
+    min-width: 4.5rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.5rem;
+    padding: 0.35rem 0.6rem;
+    color: var(--cu-text-strong);
+    background: #fff;
+    font-size: 0.8125rem;
+}
+
+.dark .copilot-usage-page__pagination-limits select {
+    border-color: rgba(148, 163, 184, 0.25);
+    background: #0b1220;
+    color: var(--cu-text-strong);
+}
+
+.copilot-usage-page__pagination-limits select:focus {
+    border-color: var(--cu-primary);
+    outline: 3px solid rgb(62 106 179 / 0.14);
+}
+
+.copilot-usage-page__pagination .tl-pagination {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    min-width: 0;
 }
 
 .copilot-usage-page__empty {
@@ -410,23 +462,54 @@
     white-space: nowrap;
 }
 
+/* Bounded modal — single internal scrollbar */
+.copilot-usage-page .tm-overlay.tm-overlay--bounded {
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    overflow: hidden;
+}
+
 .copilot-usage-page__details-modal {
     width: min(42rem, calc(100vw - 2rem));
 }
 
 .copilot-usage-page__details-modal.tm-modal--bounded {
     max-width: 42rem;
+    max-height: min(calc(100dvh - 4rem), calc(100vh - 4rem));
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    overflow: hidden;
+}
+
+.copilot-usage-page__details-modal .tm-modal__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+}
+
+.copilot-usage-page__details-modal .tm-modal__header,
+.copilot-usage-page__details-footer {
+    flex-shrink: 0;
 }
 
 .copilot-usage-page__details {
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
     min-height: 0;
-    max-height: min(calc(100dvh - 4rem), calc(100vh - 4rem));
 }
 
 .copilot-usage-page__details-body {
-    overflow: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     padding: 0 1.25rem 1rem;
 }
 
@@ -534,18 +617,29 @@
 }
 
 .copilot-usage-page__details-message {
-    max-height: 14rem;
-    overflow: auto;
+    max-height: none;
+    overflow: visible;
 }
 
 .copilot-usage-page__details-footer {
     justify-content: flex-end;
+    margin-top: 0;
 }
 
 .copilot-usage-page__details-footer-actions {
     display: flex;
     gap: 0.5rem;
     margin-left: auto;
+}
+
+@media (max-width: 640px) {
+    .copilot-usage-page .tm-overlay.tm-overlay--bounded {
+        padding: 1rem 0.75rem;
+    }
+
+    .copilot-usage-page__details-modal.tm-modal--bounded {
+        max-height: min(calc(100dvh - 2rem), calc(100vh - 2rem));
+    }
 }
 
 @media (max-width: 767px) {
@@ -566,7 +660,7 @@
     }
 
     .copilot-usage-page__table tr {
-        padding: 0.85rem 1rem;
+        padding: 0.85rem 1.25rem 0.85rem 1rem;
         border-top: 1px solid var(--cu-border-soft);
     }
 
@@ -576,6 +670,10 @@
         gap: 0.5rem;
         padding: 0.35rem 0;
         border: 0;
+    }
+
+    .copilot-usage-page__table td:last-child {
+        padding-right: 0;
     }
 
     .copilot-usage-page__table td::before {

@@ -34,8 +34,9 @@ final class DetectToolProfile
     private static function patients(string $normalized): ToolProfile
     {
         if (self::matchesAny($normalized, [
-            '/\b(diagnosis|diagnoses|treatment\s*plan|follow[- ]?ups?|case\s*list|cases|demographics|contact|phone|address|history)\b/u',
+            '/\b(diagnos(?:e|is|es)|treatment\s*plan|follow[- ]?ups?|case\s*list|cases|demographics|contact|phone|address|history)\b/u',
             '/\blist\b.+\bcases?\b/u',
+            '/\b(more\s+details|case\s+details)\b/u',
             '/\bgetPatient\b/u',
         ])) {
             return ToolProfile::Detailed;

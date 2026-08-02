@@ -36,7 +36,11 @@ final class DetectDatabaseIntent
             return true;
         }
 
-        if (preg_match('/\b(patient|appointment|session)\b.+\b(info|information|details|summary|diagnosis|schedule)\b/u', $normalized) === 1) {
+        if (preg_match('/\b(patient|appointment|session)\b.+\b(info|information|details|summary|diagnosis|diagnose|schedule)\b/u', $normalized) === 1) {
+            return true;
+        }
+
+        if (preg_match('/\b(diagnos(?:e|is|es))\b/u', $normalized) === 1) {
             return true;
         }
 

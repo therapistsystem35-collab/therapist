@@ -12,7 +12,6 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
-use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 use Throwable;
 use UnitEnum;
@@ -45,12 +44,6 @@ final class CopilotUsage extends Page
     public string $datePreset = 'all';
 
     public int $perPage = self::DEFAULT_PER_PAGE;
-
-    public bool $showDetailsModal = false;
-
-    /** @var array<string, mixed> */
-    #[Locked]
-    public array $viewingLog = [];
 
     private IAiAssistantTurnLogRepository $turnLogRepository;
 
@@ -98,20 +91,14 @@ final class CopilotUsage extends Page
         return trim($this->search) !== '' || $this->datePreset !== 'all';
     }
 
-    public function viewDetails(int $logId): void
+    public function resetDetailsForm(): void
     {
-        $log = $this->turnLogRepository->findById($logId);
-
-        abort_if($log === null, 404);
-
-        $this->viewingLog = $this->presentLog($log);
-        $this->showDetailsModal = true;
+        // Alpine draft details modal — no Livewire form state to clear.
     }
 
-    public function closeDetails(): void
+    public function gotoCopilotUsagePage(int|string $page): void
     {
-        $this->showDetailsModal = false;
-        $this->viewingLog = [];
+        $this->setPage(max(1, (int) $page), 'copilotUsagePage');
     }
 
     public function getHeading(): string|Htmlable|null
@@ -151,10 +138,26 @@ final class CopilotUsage extends Page
 
         return [
             'logs' => $logs,
+            'detailRowsById' => $this->buildDetailRowsById($logs),
             'summary' => $summary,
             'chartWindowLabel' => $this->chartWindowLabel($chartFrom, $chartTo),
             'chartPayload' => $this->buildChartPayload($chartFilters, $chartFrom, $chartTo),
         ];
+    }
+
+    /**
+     * @param  iterable<int, AiAssistantTurnLog>  $logs
+     * @return array<string, array<string, mixed>>
+     */
+    private function buildDetailRowsById(iterable $logs): array
+    {
+        $rows = [];
+
+        foreach ($logs as $log) {
+            $rows[(string) $log->id] = $this->presentLog($log);
+        }
+
+        return $rows;
     }
 
     private function currentFilter(): AiAssistantTurnLogFilterData
