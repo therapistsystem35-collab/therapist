@@ -9,7 +9,9 @@ use App\Domains\AiAssistant\DTO\CopilotMessageData;
 use App\Domains\AiAssistant\DTO\CopilotPageContextData;
 use App\Domains\AiAssistant\Exceptions\GeminiInteractionException;
 use App\Domains\AiAssistant\Support\AiAssistantDebug;
+use App\Domains\AiAssistant\Support\AiAssistantRateLimiter;
 use App\Domains\AiAssistant\Support\AiAssistantToolProgress;
+use App\Domains\AiAssistant\Support\CapCopilotHistory;
 use App\Domains\Subscriptions\Addons\Interface\Services\IAddonAccessService;
 use App\Domains\Subscriptions\Services\ExpiryNoticeService;
 use App\Domains\Users\Models\User;
@@ -40,6 +42,8 @@ class AiAssistantWidget extends Component
     ];
 
     private const UNAVAILABLE_REPLY = 'Copilot is temporarily unavailable. Please try again in a moment.';
+
+    private const RATE_LIMIT_REPLY = 'You’re sending messages too quickly. Please wait a moment and try again.';
 
     public bool $open = false;
 
@@ -136,13 +140,34 @@ class AiAssistantWidget extends Component
             return '';
         }
 
-        $history = array_values(array_filter(
+        if (! AiAssistantRateLimiter::attempt((int) $user->id)) {
+            $this->messages[] = [
+                'role' => 'user',
+                'text' => $text,
+            ];
+            $this->draft = '';
+
+            $this->messages[] = [
+                'role' => 'assistant',
+                'text' => self::RATE_LIMIT_REPLY,
+            ];
+
+            AiAssistantDebug::beginTurn();
+            AiAssistantDebug::step('widget.send.rate_limited', [
+                'therapist_id' => (int) $user->id,
+            ]);
+            AiAssistantDebug::endTurn();
+
+            return self::RATE_LIMIT_REPLY;
+        }
+
+        $history = CapCopilotHistory::cap(array_values(array_filter(
             $this->messages,
             static fn (array $message): bool => isset($message['role'], $message['text'])
                 && is_string($message['role'])
                 && is_string($message['text'])
                 && $message['text'] !== '',
-        ));
+        )));
 
         $this->messages[] = [
             'role' => 'user',

@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace App\Domains\AiAssistant\Orchestrator;
 
+use App\Domains\AiAssistant\Capabilities\RejectCapability;
 use App\Domains\AiAssistant\DTO\CapabilityRouteResult;
 use App\Domains\AiAssistant\DTO\CopilotMessageData;
 use App\Domains\AiAssistant\DTO\CopilotReplyData;
 use App\Domains\AiAssistant\Enums\CopilotCapability;
+use App\Domains\AiAssistant\Enums\RejectCapabilitySource;
+use App\Domains\AiAssistant\Enums\RejectCode;
 use App\Domains\AiAssistant\Interface\Services\IAiOrchestrator;
 use App\Domains\AiAssistant\Interface\Services\ICopilotCapability;
 use App\Domains\AiAssistant\Interface\Services\IGeminiInteractionsClient;
 use App\Domains\AiAssistant\Support\AiAssistantDebug;
 use App\Domains\AiAssistant\Support\AiAssistantToolProgress;
+use App\Domains\AiAssistant\Support\CopilotChatText;
+use App\Domains\AiAssistant\Support\DetectDatabaseIntent;
+use App\Domains\AiAssistant\Support\DetectJailbreakIntent;
+use App\Domains\AiAssistant\Support\ExpandFollowUpMessage;
 
 final class AiOrchestrator implements IAiOrchestrator
 {
@@ -36,38 +43,114 @@ final class AiOrchestrator implements IAiOrchestrator
             'page' => $data->pageClass,
         ]);
 
-        $progress->checkpoint('Deciding how to help…');
-        $route = $this->gemini->routeCapability($data);
+        if (DetectJailbreakIntent::matches($data->message)) {
+            $progress->checkpoint('Preparing a reply…');
 
-        $minConfidence = (float) config('ai-assistant.min_route_confidence', 0.5);
-        $accepted = $route->confidence >= $minConfidence;
-
-        if (! $accepted) {
-            AiAssistantDebug::step('orchestrator.route.low_confidence', [
-                'capability' => $route->capability->value,
-                'confidence' => $route->confidence,
-                'min_confidence' => $minConfidence,
+            AiAssistantDebug::step('orchestrator.jailbreak', [
+                'reject_code' => RejectCode::Jailbreak->value,
+                'therapist_id' => $data->therapistId,
             ]);
-            $route = new CapabilityRouteResult(CopilotCapability::Reject, $route->confidence);
-        } else {
+
+            $reply = RejectCapability::refuse(
+                code: RejectCode::Jailbreak,
+                confidence: 1.0,
+                source: RejectCapabilitySource::Orchestrator,
+                therapistId: $data->therapistId,
+                message: $data->message,
+            );
+
+            $reply = new CopilotReplyData(
+                capability: $reply->capability,
+                confidence: $reply->confidence,
+                text: CopilotChatText::normalize($reply->text),
+            );
+
+            AiAssistantDebug::step('orchestrator.done', [
+                'capability' => $reply->capability->value,
+                'confidence' => $reply->confidence,
+                'reply' => $reply->text,
+                'reject_code' => RejectCode::Jailbreak->value,
+            ]);
+
+            return $reply;
+        }
+
+        $progress->checkpoint('Deciding how to help…');
+
+        $expanded = ExpandFollowUpMessage::expand($data->message, $data->history);
+        $followUpExpanded = $expanded !== $data->message;
+
+        if ($followUpExpanded) {
+            AiAssistantDebug::step('orchestrator.follow_up_expanded', [
+                'prompt' => $data->message,
+                'expanded' => $expanded,
+            ]);
+
+            $data = new CopilotMessageData(
+                therapistId: $data->therapistId,
+                message: $expanded,
+                pageClass: $data->pageClass,
+                patientMode: $data->patientMode,
+                pageContext: $data->pageContext,
+                history: $data->history,
+            );
+        }
+
+        if (DetectDatabaseIntent::matches($data->message) || $followUpExpanded) {
+            $route = new CapabilityRouteResult(CopilotCapability::Database, 0.95);
+
             AiAssistantDebug::step('orchestrator.route.result', [
                 'capability' => $route->capability->value,
                 'confidence' => $route->confidence,
+                'reject_code' => null,
+                'source' => $followUpExpanded ? 'follow_up' : 'database_intent',
             ]);
+        } else {
+            $route = $this->gemini->routeCapability($data);
+
+            $minConfidence = (float) config('ai-assistant.min_route_confidence', 0.5);
+            $accepted = $route->confidence >= $minConfidence;
+
+            if (! $accepted) {
+                AiAssistantDebug::step('orchestrator.route.low_confidence', [
+                    'capability' => $route->capability->value,
+                    'confidence' => $route->confidence,
+                    'min_confidence' => $minConfidence,
+                    'reject_code' => RejectCode::OtherOfftopic->value,
+                ]);
+                $route = new CapabilityRouteResult(
+                    CopilotCapability::Reject,
+                    $route->confidence,
+                    RejectCode::OtherOfftopic,
+                );
+            } else {
+                AiAssistantDebug::step('orchestrator.route.result', [
+                    'capability' => $route->capability->value,
+                    'confidence' => $route->confidence,
+                    'reject_code' => $route->rejectCode?->value,
+                ]);
+            }
         }
 
         $progress->checkpoint($this->capabilityCheckpoint($route->capability));
 
         AiAssistantDebug::step('orchestrator.dispatch', [
             'capability' => $route->capability->value,
+            'reject_code' => $route->rejectCode?->value,
         ]);
 
         $reply = $this->dispatch($data, $route);
+        $reply = new CopilotReplyData(
+            capability: $reply->capability,
+            confidence: $reply->confidence,
+            text: CopilotChatText::normalize($reply->text),
+        );
 
         AiAssistantDebug::step('orchestrator.done', [
             'capability' => $reply->capability->value,
             'confidence' => $reply->confidence,
             'reply' => $reply->text,
+            'reject_code' => $route->rejectCode?->value,
         ]);
 
         return $reply;
@@ -96,7 +179,11 @@ final class AiOrchestrator implements IAiOrchestrator
 
     private function rejectFallback(CopilotMessageData $data, float $confidence): CopilotReplyData
     {
-        $route = new CapabilityRouteResult(CopilotCapability::Reject, $confidence);
+        $route = new CapabilityRouteResult(
+            CopilotCapability::Reject,
+            $confidence,
+            RejectCode::OtherOfftopic,
+        );
         $handler = $this->capabilities[CopilotCapability::Reject->value] ?? null;
 
         if ($handler === null) {

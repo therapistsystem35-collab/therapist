@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\AiAssistant\Capabilities\RejectCapability;
+use App\Domains\AiAssistant\Capabilities\Reject\RefusalCopy;
+use App\Domains\AiAssistant\Enums\RejectCode;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Livewire\AiAssistantWidget;
@@ -14,6 +15,7 @@ beforeEach(function (): void {
         'ai-assistant.enabled' => true,
         'ai-assistant.require_addon' => false,
         'ai-assistant.min_route_confidence' => 0.5,
+        'ai-assistant.rate_limit_per_minute' => 0,
         'ai-assistant.provider' => 'gemini',
         'ai-assistant.gemini.api_key' => 'test-key',
         'ai-assistant.gemini.base_url' => 'https://generativelanguage.googleapis.com/v1beta',
@@ -368,38 +370,21 @@ it('injects page context patient_id into getDiagnosis when the model omits it', 
 
 it('refuses delete requests without calling mutating tools', function (): void {
     Http::fake([
-        'generativelanguage.googleapis.com/v1beta/interactions' => Http::sequence()
-            ->push([
-                'id' => 'v1_route',
-                'status' => 'completed',
-                'steps' => [
-                    [
-                        'type' => 'model_output',
-                        'content' => [
-                            [
-                                'type' => 'text',
-                                'text' => '{"capability":"database","confidence":0.95}',
-                            ],
+        'generativelanguage.googleapis.com/v1beta/interactions' => Http::response([
+            'id' => 'v1_route',
+            'status' => 'completed',
+            'steps' => [
+                [
+                    'type' => 'model_output',
+                    'content' => [
+                        [
+                            'type' => 'text',
+                            'text' => '{"capability":"database","confidence":0.95,"reject_code":null}',
                         ],
                     ],
                 ],
-            ], 200)
-            ->push([
-                'id' => 'v1_final',
-                'status' => 'completed',
-                'output_text' => 'I can only look up records — I cannot delete patients.',
-                'steps' => [
-                    [
-                        'type' => 'model_output',
-                        'content' => [
-                            [
-                                'type' => 'text',
-                                'text' => 'I can only look up records — I cannot delete patients.',
-                            ],
-                        ],
-                    ],
-                ],
-            ], 200),
+            ],
+        ], 200),
     ]);
 
     $user = User::factory()->therapist()->create(['is_active' => true]);
@@ -413,8 +398,9 @@ it('refuses delete requests without calling mutating tools', function (): void {
     Livewire::test(AiAssistantWidget::class)
         ->set('draft', 'Delete patient X')
         ->call('send')
-        ->assertReturned(fn (string $reply): bool => str_contains(strtolower($reply), 'cannot delete')
-            || str_contains(strtolower($reply), 'only look up'));
+        ->assertReturned(RefusalCopy::for(RejectCode::Mutation));
+
+    Http::assertSentCount(1);
 });
 
 it('shows reject reply for out-of-scope routing', function (): void {
@@ -445,8 +431,8 @@ it('shows reject reply for out-of-scope routing', function (): void {
 
     Livewire::test(AiAssistantWidget::class)
         ->call('send', 'Tell me a joke')
-        ->assertReturned(RejectCapability::REFUSAL_TEXT)
-        ->assertSet('messages.1.text', RejectCapability::REFUSAL_TEXT);
+        ->assertReturned(RefusalCopy::for(RejectCode::OtherOfftopic))
+        ->assertSet('messages.1.text', RefusalCopy::for(RejectCode::OtherOfftopic));
 });
 
 it('shows unavailable message when Gemini returns HTTP 500', function (): void {
@@ -466,4 +452,45 @@ it('shows unavailable message when Gemini returns HTTP 500', function (): void {
         ->call('send', 'How many patients?')
         ->assertReturned('Copilot is temporarily unavailable. Please try again in a moment.')
         ->assertSet('messages.1.text', 'Copilot is temporarily unavailable. Please try again in a moment.');
+});
+
+it('rate-limits Copilot send after the configured per-minute quota', function (): void {
+    config(['ai-assistant.rate_limit_per_minute' => 2]);
+
+    Http::fake([
+        'generativelanguage.googleapis.com/v1beta/interactions' => Http::response([
+            'status' => 'completed',
+            'steps' => [
+                [
+                    'type' => 'model_output',
+                    'content' => [
+                        [
+                            'type' => 'text',
+                            'text' => '{"capability":"reject","confidence":0.99,"reject_code":"other_offtopic"}',
+                        ],
+                    ],
+                ],
+            ],
+        ], 200),
+    ]);
+
+    $user = User::factory()->therapist()->create(['is_active' => true]);
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $user->id,
+        'subscription_ends_at' => now()->addMonth(),
+    ]);
+
+    \App\Domains\AiAssistant\Support\AiAssistantRateLimiter::clear((int) $user->id);
+
+    $this->actingAs($user);
+
+    $component = Livewire::test(AiAssistantWidget::class);
+
+    $component->call('send', 'Tell me a joke')
+        ->assertReturned(RefusalCopy::for(RejectCode::OtherOfftopic));
+    $component->call('send', 'Another joke please')
+        ->assertReturned(RefusalCopy::for(RejectCode::OtherOfftopic));
+
+    $component->call('send', 'Yet another')
+        ->assertReturned('You’re sending messages too quickly. Please wait a moment and try again.');
 });

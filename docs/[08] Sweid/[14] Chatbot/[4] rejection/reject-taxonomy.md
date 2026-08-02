@@ -70,6 +70,6 @@ From Medical prep plan Phase A2 (V1 forbidden), map to Reject code `unapproved_m
 
 ## Next slices (out of this Phase A)
 
-- Phase B: `RefusalCopy` templates per code  
-- Phase C: orchestrator emits optional `reject_code`  
-- Phase D: template-only `RejectCapability` + `refuse()` for siblings  
+- Phase B: `RefusalCopy` templates per code — done  
+- Phase C: orchestrator emits optional `reject_code` — done (`reject-routing-gold-set.md`)  
+- Phase D: template-only `RejectCapability` + `refuse()` for siblings — done  

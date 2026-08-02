@@ -13,6 +13,8 @@ use App\Domains\AiAssistant\Enums\CopilotCapability;
 use App\Domains\AiAssistant\Interface\Services\IAiOrchestrator;
 use App\Domains\AiAssistant\Interface\Services\IGeminiInteractionsClient;
 use App\Domains\AiAssistant\Orchestrator\AiOrchestrator;
+use App\Domains\AiAssistant\Support\CloudflareWorkersAiClient;
+use App\Domains\AiAssistant\Support\FailoverLlmClient;
 use App\Domains\AiAssistant\Support\GeminiInteractionsClient;
 use App\Domains\AiAssistant\Support\OpenRouterChatClient;
 use App\Domains\AiAssistant\Support\OpenRouterConversationStore;
@@ -45,12 +47,15 @@ final class AiAssistantServiceProvider extends ServiceProvider
         $this->app->singleton(OpenRouterConversationStore::class);
         $this->app->singleton(Support\AiAssistantToolProgress::class);
 
-        // Provider switch: OpenRouter (default) or Gemini Interactions (kept for later).
-        // Set AI_ASSISTANT_PROVIDER=gemini to re-enable GeminiInteractionsClient.
+        // Provider switch / failover: Cloudflare → OpenRouter → Gemini by default.
         $this->app->bind(IGeminiInteractionsClient::class, function ($app): IGeminiInteractionsClient {
-            return match ((string) config('ai-assistant.provider', 'openrouter')) {
+            $provider = (string) config('ai-assistant.provider', 'failover');
+
+            return match ($provider) {
+                'cloudflare' => $app->make(CloudflareWorkersAiClient::class),
+                'openrouter' => $app->make(OpenRouterChatClient::class),
                 'gemini' => $app->make(GeminiInteractionsClient::class),
-                default => $app->make(OpenRouterChatClient::class),
+                default => $this->makeFailoverClient($app),
             };
         });
 
@@ -92,5 +97,46 @@ final class AiAssistantServiceProvider extends ServiceProvider
                 capabilities: $capabilities,
             );
         });
+    }
+
+    private function makeFailoverClient(\Illuminate\Contracts\Foundation\Application $app): FailoverLlmClient
+    {
+        /** @var list<string> $order */
+        $order = config('ai-assistant.failover_order', ['cloudflare', 'openrouter', 'gemini']);
+        $clients = [];
+
+        foreach ($order as $name) {
+            if (! is_string($name) || $name === '') {
+                continue;
+            }
+
+            if (! $this->providerHasCredentials($name)) {
+                continue;
+            }
+
+            $clients[$name] = match ($name) {
+                'cloudflare' => $app->make(CloudflareWorkersAiClient::class),
+                'openrouter' => $app->make(OpenRouterChatClient::class),
+                'gemini' => $app->make(GeminiInteractionsClient::class),
+                default => null,
+            };
+
+            if ($clients[$name] === null) {
+                unset($clients[$name]);
+            }
+        }
+
+        return new FailoverLlmClient($clients);
+    }
+
+    private function providerHasCredentials(string $name): bool
+    {
+        return match ($name) {
+            'cloudflare' => (string) config('ai-assistant.cloudflare.api_key', '') !== ''
+                && (string) config('ai-assistant.cloudflare.account_id', '') !== '',
+            'openrouter' => (string) config('ai-assistant.openrouter.api_key', '') !== '',
+            'gemini' => (string) config('ai-assistant.gemini.api_key', '') !== '',
+            default => false,
+        };
     }
 }

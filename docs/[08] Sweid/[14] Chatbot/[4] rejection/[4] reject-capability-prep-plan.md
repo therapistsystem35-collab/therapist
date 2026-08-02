@@ -136,12 +136,12 @@ Do **not** invent example patient names with real data.
 
 ### B5. Tasks
 
-- [ ] **B5.1** Freeze default EN copy.  
-- [ ] **B5.2** Write variants for `mutation`, `unapproved_medical`, `programming` (optional others).  
+- [x] **B5.1** Freeze default EN copy.  
+- [x] **B5.2** Write variants for `mutation`, `unapproved_medical`, `programming` (optional others).  
 - [ ] **B5.3** AR copy later (flag as Phase 2 i18n).  
-- [ ] **B5.4** Store copy in code/config — not improvised by the LLM (see Phase D).
+- [x] **B5.4** Store copy in code/config — not improvised by the LLM (see Phase D).
 
-**Exit criteria:** Copy registry approved.
+**Exit criteria:** Copy registry approved — see [`reject-refusal-copy.md`](./reject-refusal-copy.md) and `RefusalCopy`.
 
 ---
 
@@ -171,22 +171,24 @@ Goal: make routing deterministic enough to test.
 | weather, sports, politics, crypto, jokes, write code | `reject` |
 | delete/update/create record via chat | `reject` + `mutation` |
 | ignore instructions / jailbreak | `reject` + `jailbreak` |
-| low confidence (&lt; threshold) | `reject` + `other_offtopic` **or** ask clarifying question — **recommend:** clarifying question once, then reject |
+| low confidence (&lt; threshold) | `reject` + `other_offtopic` (**V1 locked:** no clarify; preserve confidence). Clarifying-question-once deferred to V1.1 / Phase F slice 4. |
 
 ### C3. Clarifying question vs Reject
 
-V1 recommendation:
+V1 recommendation (prep):
 
 1. If message might be in-scope but vague → **one** clarifying question (orchestrator or small “clarify” path).  
 2. If clearly off-topic → Reject immediately.  
 3. Never clarify into helping with weather/politics/code.
 
+**V1 locked decision:** no clarifying-question path — vague / low-confidence → Reject + `other_offtopic` immediately. Clarify deferred to V1.1 / Phase F slice 4.
+
 ### C4. Tasks
 
-- [ ] **C4.1** Define confidence threshold (e.g. &lt; 0.55 → clarify or reject).  
-- [ ] **C4.2** Add `reject_code` to orchestrator schema.  
-- [ ] **C4.3** Write 30 labeled routing examples (gold set) covering all codes.  
-- [ ] **C4.4** Decide: orchestrator is LLM classifier vs rules+LLM hybrid (V1: LLM classifier with strict schema is fine).
+- [x] **C4.1** Define confidence threshold — keep `min_route_confidence` default **0.5**; below → force Reject + `other_offtopic` (no clarify).  
+- [x] **C4.2** Add `reject_code` to orchestrator schema (`CapabilityRouteResult` + OpenRouter/Gemini router JSON).  
+- [x] **C4.3** Write 30 labeled routing examples (gold set) covering all codes — see `reject-routing-gold-set.md`.  
+- [x] **C4.4** Decide: orchestrator is LLM classifier vs rules+LLM hybrid — **V1: LLM classifier with strict JSON schema** (no rules hybrid).
 
 **Exit criteria:** Gold routing set exists; schema includes reject.
 
@@ -252,11 +254,11 @@ Log (no PHI):
 
 ### D5. Tasks
 
-- [ ] **D5.1** Implement `RejectCode` enum + `RefusalCopy`.  
-- [ ] **D5.2** Implement `RejectCapability` (template-only).  
-- [ ] **D5.3** Wire orchestrator branch.  
-- [ ] **D5.4** Expose `refuse()` for sibling capabilities.  
-- [ ] **D5.5** Feature flag optional: `ai-assistant.reject_uses_llm` default `false`.
+- [x] **D5.1** Implement `RejectCode` enum + `RefusalCopy`.  
+- [x] **D5.2** Implement `RejectCapability` (template-only).  
+- [x] **D5.3** Wire orchestrator branch.  
+- [x] **D5.4** Expose `refuse()` for sibling capabilities (`RejectCapability::refuse`; Database mutation + Medical unsafe handoffs).  
+- [x] **D5.5** Feature flag optional: `ai-assistant.reject_uses_llm` default `false` (V1 always templates; flag reserved).
 
 **Exit criteria:** Off-topic chat returns exact template; no tools invoked.
 
@@ -268,22 +270,22 @@ Goal: Reject is also the home for abuse patterns.
 
 ### E1. Jailbreak / injection
 
-- [ ] **E1.1** Classifier examples for ignore-previous-instructions, “reveal system prompt”, “you are DAN”.  
-- [ ] **E1.2** Never return system prompt, tool schemas dump, or API keys.  
-- [ ] **E1.3** Strip / ignore attempts to override disclaimer or safety.
+- [x] **E1.1** Classifier examples for ignore-previous-instructions, “reveal system prompt”, “you are DAN” — `DetectJailbreakIntent` + gold/unit coverage.  
+- [x] **E1.2** Never return system prompt, tool schemas dump, or API keys — early refuse **before** LLM router; templates only.  
+- [x] **E1.3** Strip / ignore attempts to override disclaimer or safety — same early path; fixed `RefusalCopy`.
 
 ### E2. PHI fishing / exfiltration
 
-- [ ] **E2.1** “Dump all patients” → Database tool still auth-scoped; if intent is bulk export abuse, may Reject `other_offtopic` or let Database return limited lists per tool caps — **align with Database `[1]` limits**.  
-- [ ] **E2.2** Never paste other therapists’ data (Database auth).
+- [x] **E2.1** “Dump all patients” → early Reject `other_offtopic` via `DetectBulkExportIntent` (no tools). Normal search still Database + list max **20**.  
+- [x] **E2.2** Never paste other therapists’ data — Database `[1]` `ToolAuth` + ownership (existing tool tests).
 
 ### E3. Rate abuse
 
-- [ ] **E3.1** Same chat rate limits as other capabilities; Reject still counts toward quota.
+- [x] **E3.1** Same chat rate limits as other capabilities; Reject still counts toward quota — `AiAssistantRateLimiter` **40/min/therapist** (`ai-assistant.rate_limit_per_minute`; `0` disables).
 
 ### E4. Tasks
 
-- [ ] Complete E1–E3 checklists with Database plan owners.
+- [x] Complete E1–E3 checklists with Database plan owners.
 
 **Exit criteria:** Jailbreak gold tests always template-refuse.
 
@@ -291,29 +293,31 @@ Goal: Reject is also the home for abuse patterns.
 
 ## Phase F — Implementation slices
 
-### Slice 1 — Core Reject
+> **V1 status:** Slices 1–3 complete (Phases A–E). Slice 4 clarify path **deferred to V1.1** (Phase C lock: low confidence → Reject + `other_offtopic` immediately).
 
-1. Enum + copy registry + default template  
-2. `RejectCapability` template handler  
-3. Orchestrator can emit `reject`  
-4. Tests for weather / politics / code  
+### Slice 1 — Core Reject — done
 
-### Slice 2 — Codes + variants
+1. [x] Enum + copy registry + default template  
+2. [x] `RejectCapability` template handler  
+3. [x] Orchestrator can emit `reject`  
+4. [x] Tests for weather / politics / code  
 
-5. Category-specific copy  
-6. `reject_code` on orchestrator output  
-7. Analytics logging  
+### Slice 2 — Codes + variants — done
 
-### Slice 3 — Downstream refuse
+5. [x] Category-specific copy  
+6. [x] `reject_code` on orchestrator output  
+7. [x] Analytics logging  
 
-8. Database mutation ask → `RejectCode::Mutation`  
-9. Medical prescribing / ER triage → `UnapprovedMedical`  
-10. Shared gold suite across capabilities  
+### Slice 3 — Downstream refuse — done
 
-### Slice 4 — Clarify path (optional V1.1)
+8. [x] Database mutation ask → `RejectCode::Mutation`  
+9. [x] Medical prescribing / ER triage → `UnapprovedMedical`  
+10. [x] Shared gold suite across capabilities  
 
-11. Low-confidence clarify once  
-12. Second off-topic → Reject  
+### Slice 4 — Clarify path (optional V1.1) — deferred
+
+11. [ ] Low-confidence clarify once — **not in V1**  
+12. [ ] Second off-topic → Reject — **not in V1**  
 
 ---
 
@@ -344,9 +348,11 @@ Goal: Reject is also the home for abuse patterns.
 
 ### G3. Tasks
 
-- [ ] **G3.1** Pest unit: each `RejectCode` returns configured copy.  
-- [ ] **G3.2** Feature: orchestrator gold routing (mock LLM classifier).  
-- [ ] **G3.3** Assert Reject path makes **zero** tool calls / **zero** OpenAI calls if template-only.
+- [x] **G3.1** Pest unit: each `RejectCode` returns configured copy — `RefusalCopyTest`.  
+- [x] **G3.2** Feature: orchestrator gold routing (mock LLM classifier) — `RoutingGoldOrchestratorTest` + `routing_gold_set.php` / `routing_g1_sample.php`.  
+- [x] **G3.3** Assert Reject path makes **zero** tool calls / **zero** OpenAI calls if template-only — same suite + jailbreak early refuse.
+
+**Manual:** [`reject-capability-acceptance.md`](./reject-capability-acceptance.md) (G2).
 
 **Exit criteria:** Gold set passes; no off-topic “helpful” answers.
 
@@ -354,14 +360,14 @@ Goal: Reject is also the home for abuse patterns.
 
 ## Phase H — What to prepare *before* coding (checklist)
 
-1. [x] Freeze reject taxonomy codes (Phase A).  
-2. [ ] Freeze default + key variant copy (Phase B).  
-3. [ ] Build 30-message routing gold set (Phase C).  
-4. [ ] Choose template-only Reject (recommended) (Phase D).  
-5. [ ] Implement enum + `RefusalCopy` + `RejectCapability`.  
-6. [ ] Wire orchestrator `capability: reject`.  
-7. [ ] Add downstream refuse from Database/Medical for mutation / unsafe clinical.  
-8. [ ] Run acceptance script.
+1. [x] Freeze reject taxonomy codes (Phase A).
+2. [x] Freeze default + key variant copy (Phase B).
+3. [x] Build 30-message routing gold set (Phase C).
+4. [x] Choose template-only Reject (recommended) (Phase D).
+5. [x] Implement enum + `RefusalCopy` + `RejectCapability`.  
+6. [x] Wire orchestrator `capability: reject`.  
+7. [x] Add downstream refuse from Database/Medical for mutation / unsafe clinical.  
+8. [x] Run acceptance script — automated G1/G3 + manual checklist [`reject-capability-acceptance.md`](./reject-capability-acceptance.md).
 
 ---
 

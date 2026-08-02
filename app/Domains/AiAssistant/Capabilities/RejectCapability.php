@@ -4,18 +4,23 @@ declare(strict_types=1);
 
 namespace App\Domains\AiAssistant\Capabilities;
 
+use App\Domains\AiAssistant\Capabilities\Reject\RefusalCopy;
 use App\Domains\AiAssistant\DTO\CapabilityRouteResult;
 use App\Domains\AiAssistant\DTO\CopilotMessageData;
 use App\Domains\AiAssistant\DTO\CopilotReplyData;
 use App\Domains\AiAssistant\Enums\CopilotCapability;
+use App\Domains\AiAssistant\Enums\RejectCapabilitySource;
 use App\Domains\AiAssistant\Enums\RejectCode;
 use App\Domains\AiAssistant\Interface\Services\ICopilotCapability;
+use App\Domains\AiAssistant\Support\AiAssistantDebug;
+use Illuminate\Support\Facades\Log;
 
 final class RejectCapability implements ICopilotCapability
 {
     public const WELCOME_TEXT = "Hello! How can I help you today? I can look up your patients, appointments, sessions, exercises, and practice stats — or help you find your way around TheraLink.";
 
-    public const REFUSAL_TEXT = "I'm here for Therapist Management System work — your patients, schedule, sessions, exercises, practice stats, and how to use TheraLink. I can't help with that specific request, but ask me anything in those areas.";
+    /** Default composed refusal (OtherOfftopic). Prefer RefusalCopy::for(). */
+    public const REFUSAL_TEXT = RefusalCopy::DEFAULT.' '.RefusalCopy::REDIRECT;
 
     public function capability(): CopilotCapability
     {
@@ -24,31 +29,74 @@ final class RejectCapability implements ICopilotCapability
 
     public function handle(CopilotMessageData $data, CapabilityRouteResult $route): CopilotReplyData
     {
-        return new CopilotReplyData(
-            capability: CopilotCapability::Reject,
+        if ($this->isGreetingOrCourtesy($data->message)) {
+            AiAssistantDebug::step('reject.welcome', [
+                'therapist_id' => $data->therapistId,
+            ]);
+
+            return new CopilotReplyData(
+                capability: CopilotCapability::Reject,
+                confidence: $route->confidence,
+                text: self::WELCOME_TEXT,
+            );
+        }
+
+        // V1 is template-only. reject_uses_llm is reserved; LLM rephrase is not implemented.
+        if ((bool) config('ai-assistant.reject_uses_llm', false)) {
+            AiAssistantDebug::step('reject.llm_flag_ignored', [
+                'note' => 'reject_uses_llm=true but V1 always uses templates',
+            ]);
+        }
+
+        return self::refuse(
+            code: $route->rejectCode ?? RejectCode::OtherOfftopic,
             confidence: $route->confidence,
-            text: $this->replyFor($data->message),
+            source: RejectCapabilitySource::Orchestrator,
+            therapistId: $data->therapistId,
+            message: $data->message,
         );
     }
 
-    private function replyFor(string $message): string
-    {
-        if ($this->isGreetingOrCourtesy($message)) {
-            return self::WELCOME_TEXT;
-        }
+    /**
+     * Downstream handoff for sibling capabilities (Database / Medical / UI Help).
+     * Always template-only — never tools or LLM.
+     */
+    public static function refuse(
+        RejectCode $code,
+        float $confidence = 1.0,
+        RejectCapabilitySource $source = RejectCapabilitySource::Orchestrator,
+        ?int $therapistId = null,
+        ?string $message = null,
+    ): CopilotReplyData {
+        $text = RefusalCopy::for($code);
 
-        return $this->textFor(RejectCode::OtherOfftopic);
+        self::logRefusal($code, $source, $therapistId, $message);
+
+        return new CopilotReplyData(
+            capability: CopilotCapability::Reject,
+            confidence: $confidence,
+            text: $text,
+        );
     }
 
-    /**
-     * Phase B will replace this with RefusalCopy::for($code). Until then every code
-     * returns the default refusal template.
-     */
-    private function textFor(?RejectCode $code): string
-    {
-        return match ($code) {
-            default => self::REFUSAL_TEXT,
-        };
+    private static function logRefusal(
+        RejectCode $code,
+        RejectCapabilitySource $source,
+        ?int $therapistId,
+        ?string $message,
+    ): void {
+        $payload = array_filter([
+            'reject_code' => $code->value,
+            'capability_source' => $source->value,
+            'therapist_id' => $therapistId,
+            'message_hash' => $message !== null && $message !== ''
+                ? substr(hash('sha256', $message), 0, 16)
+                : null,
+        ], static fn (mixed $v): bool => $v !== null);
+
+        Log::info('ai_assistant.reject', $payload);
+
+        AiAssistantDebug::step('reject.refuse', $payload);
     }
 
     private function isGreetingOrCourtesy(string $message): bool

@@ -18,28 +18,11 @@ use Throwable;
 
 final class GeminiInteractionsClient implements IGeminiInteractionsClient
 {
-    private const ROUTER_SYSTEM_INSTRUCTION = <<<'PROMPT'
-You are the capability router for TheraLink Therapist Copilot — a domain-specific assistant for a physiotherapy management system.
-
-Choose exactly one capability for the therapist's message:
-
-- database: questions about the therapist's own patients, appointments, sessions, exercises, reports, or practice statistics stored in the system
-- ui_help: how to navigate or use the TheraLink application (where to click, how to create a case, find the calendar, etc.)
-- medical: limited clinical knowledge questions about conditions, rehab themes, exercises, or protocols (generic knowledge — not inventing patient-specific advice from memory)
-- reject: anything outside scope (general knowledge, weather, politics, programming, finance, entertainment, legal advice, creating/updating/deleting records, or unrelated chat). Short greetings like "hi" / "hello" also map here — a friendly welcome is applied automatically.
-
-Return JSON only with keys "capability" and "confidence" (0 to 1). Prefer reject when unsure.
-PROMPT;
-
     public function routeCapability(CopilotMessageData $data): CapabilityRouteResult
     {
         $modeLabel = $data->patientMode ? 'patient' : 'general';
-        $input = sprintf(
-            "Therapist context: mode=%s; current_page=%s\n\nMessage:\n%s",
-            $modeLabel,
-            $data->pageClass !== '' ? $data->pageClass : '(unknown)',
-            $data->message,
-        );
+        $page = $this->shortPageLabel($data->pageClass);
+        $input = "mode={$modeLabel}; page={$page}\n{$data->message}";
 
         AiAssistantDebug::step('gemini.route.request', [
             'input' => $input,
@@ -48,27 +31,11 @@ PROMPT;
         $payload = [
             'model' => $this->model(),
             'input' => $input,
-            'system_instruction' => self::ROUTER_SYSTEM_INSTRUCTION,
+            'system_instruction' => ParseCapabilityRoute::systemInstruction(),
             'response_format' => [
                 'type' => 'text',
                 'mime_type' => 'application/json',
-                'schema' => [
-                    'type' => 'object',
-                    'properties' => [
-                        'capability' => [
-                            'type' => 'string',
-                            'enum' => ['database', 'ui_help', 'medical', 'reject'],
-                            'description' => 'Selected copilot capability.',
-                        ],
-                        'confidence' => [
-                            'type' => 'number',
-                            'minimum' => 0,
-                            'maximum' => 1,
-                            'description' => 'Confidence score between 0 and 1.',
-                        ],
-                    ],
-                    'required' => ['capability', 'confidence'],
-                ],
+                'schema' => ParseCapabilityRoute::responseSchema(),
             ],
         ];
 
@@ -79,6 +46,7 @@ PROMPT;
             AiAssistantDebug::step('gemini.route.response', [
                 'capability' => $route->capability->value,
                 'confidence' => $route->confidence,
+                'reject_code' => $route->rejectCode?->value,
                 'raw_text' => $this->extractOutputText($body),
             ]);
 
@@ -89,7 +57,7 @@ PROMPT;
                 'raw_text' => $this->extractOutputText($body),
             ]);
 
-            return new CapabilityRouteResult(CopilotCapability::Reject, 0.0);
+            throw $e;
         }
     }
 
@@ -181,9 +149,12 @@ PROMPT;
             'model' => $this->model(),
             'previous_interaction_id' => $previousInteractionId,
             'system_instruction' => $systemInstruction,
-            'tools' => $tools,
             'input' => $input,
         ];
+
+        if ($tools !== []) {
+            $payload['tools'] = $tools;
+        }
 
         $turn = $this->parseToolTurnResult($this->postInteractions($payload, 'tool_continue'));
 
@@ -215,32 +186,7 @@ PROMPT;
             throw new GeminiInteractionException('Gemini Interactions response contained no output text.');
         }
 
-        $decoded = json_decode($text, true);
-
-        if (! is_array($decoded)) {
-            throw new GeminiInteractionException('Gemini Interactions output was not valid JSON.');
-        }
-
-        $capabilityRaw = $decoded['capability'] ?? null;
-        $confidenceRaw = $decoded['confidence'] ?? null;
-
-        if (! is_string($capabilityRaw) || ! is_numeric($confidenceRaw)) {
-            throw new GeminiInteractionException('Gemini Interactions JSON missing capability or confidence.');
-        }
-
-        $capability = CopilotCapability::tryFromRouterValue($capabilityRaw);
-
-        if ($capability === null) {
-            throw new GeminiInteractionException('Gemini Interactions returned an unknown capability.');
-        }
-
-        $confidence = (float) $confidenceRaw;
-
-        if ($confidence < 0.0 || $confidence > 1.0) {
-            throw new GeminiInteractionException('Gemini Interactions confidence out of range.');
-        }
-
-        return new CapabilityRouteResult($capability, $confidence);
+        return ParseCapabilityRoute::fromJsonString($text);
     }
 
     /**
@@ -301,7 +247,7 @@ PROMPT;
                 'message' => $e->getMessage(),
             ]);
 
-            throw new GeminiInteractionException('Gemini Interactions request failed to connect.', 0, $e);
+            throw new GeminiInteractionException('Gemini Interactions request failed to connect.', null, $e);
         } catch (Throwable $e) {
             AiAssistantDebug::step('gemini.http.failed', [
                 'phase' => $phase,
@@ -310,7 +256,7 @@ PROMPT;
                 'message' => $e->getMessage(),
             ]);
 
-            throw new GeminiInteractionException('Gemini Interactions request failed.', 0, $e);
+            throw new GeminiInteractionException('Gemini Interactions request failed.', null, $e);
         }
 
         $durationMs = (int) ((hrtime(true) - $started) / 1_000_000);
@@ -325,6 +271,7 @@ PROMPT;
 
             throw new GeminiInteractionException(
                 sprintf('Gemini Interactions returned HTTP %d.', $response->status()),
+                $response->status(),
             );
         }
 
@@ -345,6 +292,17 @@ PROMPT;
     private function model(): string
     {
         return (string) config('ai-assistant.gemini.model');
+    }
+
+    private function shortPageLabel(string $pageClass): string
+    {
+        if ($pageClass === '') {
+            return '-';
+        }
+
+        $base = class_basename($pageClass);
+
+        return $base !== '' ? $base : '-';
     }
 
     /**

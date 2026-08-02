@@ -20,7 +20,8 @@ therapist-system/
 │   │   │   └── AiOrchestrator.php                # Routes intent → capability
 │   │   ├── Enums/
 │   │   │   ├── CopilotCapability.php
-│   │   │   └── RejectCode.php                    # Phase A reject taxonomy codes
+│   │   │   ├── RejectCode.php                    # Phase A reject taxonomy codes
+│   │   │   └── RejectCapabilitySource.php        # Phase D analytics source
 │   │   ├── Capabilities/
 │   │   │   ├── Database/
 │   │   │   │   ├── DatabaseCapability.php
@@ -28,9 +29,18 @@ therapist-system/
 │   │   │   │   └── DatabaseToolRegistry.php
 │   │   │   ├── UiHelpCapability.php
 │   │   │   ├── MedicalCapability.php
-│   │   │   └── RejectCapability.php              # Soft welcome + default refuse
+│   │   │   ├── RejectCapability.php              # Soft welcome + RefusalCopy + refuse()
+│   │   │   └── Reject/
+│   │   │       └── RefusalCopy.php               # Phase B EN refusal templates
 │   │   ├── Support/
 │   │   │   ├── GeminiInteractionsClient.php
+│   │   │   ├── OpenRouterChatClient.php
+│   │   │   ├── ParseCapabilityRoute.php          # Shared router JSON parse + prompt
+│   │   │   ├── DetectJailbreakIntent.php         # Phase E early refuse(Jailbreak)
+│   │   │   ├── DetectBulkExportIntent.php        # Database → refuse(OtherOfftopic)
+│   │   │   ├── DetectMutationIntent.php          # Database → refuse(Mutation)
+│   │   │   ├── DetectUnapprovedMedicalIntent.php # Medical → refuse(UnapprovedMedical)
+│   │   │   ├── AiAssistantRateLimiter.php        # Phase E 40/min send quota
 │   │   │   ├── ToolAuth.php
 │   │   │   ├── ToolPayloadRedactor.php
 │   │   │   └── CopilotPageContext.php
@@ -40,6 +50,7 @@ therapist-system/
 │   │   ├── Tools/
 │   │   │   └── Statistics/PatientCountTool.php   # V1 slice 1
 │   │   ├── DTO/
+│   │   │   ├── CapabilityRouteResult.php         # capability + confidence + rejectCode
 │   │   │   ├── CopilotMessageData.php
 │   │   │   ├── CopilotTurnData.php
 │   │   │   ├── CopilotPageContextData.php
@@ -74,7 +85,12 @@ therapist-system/
 │   │   └── AiAssistantWidgetOrchestratorTest.php
 │   └── Unit/Domains/AiAssistant/
 │       ├── Orchestrator/AiOrchestratorTest.php
+│       ├── Orchestrator/RoutingGoldOrchestratorTest.php  # Phase G gold + G1
+│       ├── Orchestrator/routing_gold_set.php     # Phase C gold labels
+│       ├── Orchestrator/routing_g1_sample.php    # Phase G1 sample
 │       ├── Support/GeminiInteractionsClientTest.php
+│       ├── Support/ParseCapabilityRouteTest.php
+│       ├── Support/PhaseESecurityTest.php
 │       ├── Capabilities/RejectCapabilityTest.php
 │       └── Enums/
 │           ├── CopilotCapabilityTest.php
@@ -95,7 +111,10 @@ therapist-system/
     ├── [3] medical-knowledge-capability-prep-plan.md
     └── [4] rejection/
         ├── [4] reject-capability-prep-plan.md
-        └── reject-taxonomy.md                    # Phase A signed-off codes + ambiguity
+        ├── reject-taxonomy.md                    # Phase A signed-off codes + ambiguity
+        ├── reject-refusal-copy.md                # Phase B frozen EN templates
+        ├── reject-routing-gold-set.md            # Phase C labeled routing examples
+        └── reject-capability-acceptance.md       # Phase G2 manual acceptance
 ```
 
 ## Quick map
@@ -104,6 +123,11 @@ therapist-system/
 |--------|------|
 | Domain / routing / Gemini | `app/Domains/AiAssistant/` |
 | Reject taxonomy codes | `Enums/RejectCode.php` + `docs/.../[4] rejection/reject-taxonomy.md` |
+| Reject refusal copy | `Capabilities/Reject/RefusalCopy.php` + `reject-refusal-copy.md` |
+| Reject routing gold set | `docs/.../[4] rejection/reject-routing-gold-set.md` + `tests/.../routing_gold_set.php` |
+| Reject acceptance (G2/G3) | `reject-capability-acceptance.md` + `RoutingGoldOrchestratorTest` |
+| Downstream refuse API | `RejectCapability::refuse()` + intent detectors (mutation / medical / jailbreak / bulk export) |
+| Copilot send rate limit | `AiAssistantRateLimiter` — `ai-assistant.rate_limit_per_minute` (default 40) |
 | Chat UI (Livewire) | `app/Livewire/AiAssistantWidget.php` |
 | Chat Blade | `resources/views/livewire/ai-assistant-widget.blade.php` |
 | Chat CSS | `public/css/filament/Physio/ai-assistant-widget.css` |

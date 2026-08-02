@@ -28,9 +28,9 @@ final class CopilotPageContext
         }
 
         if ($parts === []) {
-            return 'Page context: (none)';
+            return 'ctx: -';
         }
 
-        return 'Page context (hint only, still authorize): '.implode(', ', $parts);
+        return 'ctx: '.implode(', ', $parts);
     }
 }

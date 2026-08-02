@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\AiAssistant\DTO\CopilotMessageData;
 use App\Domains\AiAssistant\Enums\CopilotCapability;
+use App\Domains\AiAssistant\Exceptions\GeminiInteractionException;
 use App\Domains\AiAssistant\Support\OpenRouterChatClient;
 use App\Domains\AiAssistant\Support\OpenRouterConversationStore;
 use Illuminate\Support\Facades\Http;
@@ -26,7 +27,7 @@ it('routes capability via OpenRouter chat completions', function (): void {
                 [
                     'message' => [
                         'role' => 'assistant',
-                        'content' => '{"capability":"database","confidence":0.94}',
+                        'content' => '{"capability":"database","confidence":0.94,"reject_code":null}',
                     ],
                 ],
             ],
@@ -42,7 +43,8 @@ it('routes capability via OpenRouter chat completions', function (): void {
     ));
 
     expect($result->capability)->toBe(CopilotCapability::Database)
-        ->and($result->confidence)->toBe(0.94);
+        ->and($result->confidence)->toBe(0.94)
+        ->and($result->rejectCode)->toBeNull();
 
     Http::assertSent(function ($request): bool {
         return str_contains($request->url(), '/chat/completions')
@@ -130,7 +132,7 @@ it('starts a tool turn and continues with tool results', function (): void {
         ->and($continued->hasFunctionCalls())->toBeFalse();
 });
 
-it('falls back to reject when route JSON is malformed', function (): void {
+it('falls back by throwing when route JSON is malformed', function (): void {
     Http::fake([
         'openrouter.ai/api/v1/chat/completions' => Http::response([
             'choices' => [
@@ -140,13 +142,11 @@ it('falls back to reject when route JSON is malformed', function (): void {
     ]);
 
     $client = new OpenRouterChatClient(new OpenRouterConversationStore);
-    $result = $client->routeCapability(new CopilotMessageData(
+
+    expect(fn () => $client->routeCapability(new CopilotMessageData(
         therapistId: 1,
         message: 'hello',
         pageClass: '',
         patientMode: false,
-    ));
-
-    expect($result->capability)->toBe(CopilotCapability::Reject)
-        ->and($result->confidence)->toBe(0.0);
+    )))->toThrow(GeminiInteractionException::class, 'not valid JSON');
 });

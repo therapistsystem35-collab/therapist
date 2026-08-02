@@ -12,6 +12,18 @@ return [
     'require_addon' => env('AI_ASSISTANT_REQUIRE_ADDON', true),
 
     /*
+    | Max Copilot send attempts per therapist per rolling minute.
+    | Set 0 to disable. Reject turns count toward this quota.
+    */
+    'rate_limit_per_minute' => (int) env('AI_ASSISTANT_RATE_LIMIT_PER_MINUTE', 40),
+
+    /*
+    | When true, Reject would rephrase templates via LLM (not implemented in V1).
+    | V1 always returns RefusalCopy templates regardless of this flag.
+    */
+    'reject_uses_llm' => (bool) env('AI_ASSISTANT_REJECT_USES_LLM', false),
+
+    /*
     | Minimum confidence from the Gemini router before accepting a non-reject
     | capability. Below this, the orchestrator falls back to Reject.
     */
@@ -24,11 +36,61 @@ return [
     'debug' => (bool) env('AI_ASSISTANT_DEBUG', false),
 
     /*
-    | LLM provider for Copilot routing + Database tool loop.
-    | - openrouter: OpenAI-compatible Chat Completions (default while Gemini is rate-limited)
-    | - gemini: Google Interactions API (GeminiInteractionsClient)
+    | Token control: prior chat turns sent into the Database tool loop.
+    | Default 2 = last user question + last assistant reply only.
     */
-    'provider' => env('AI_ASSISTANT_PROVIDER', 'openrouter'),
+    'max_history_messages' => (int) env('AI_ASSISTANT_MAX_HISTORY_MESSAGES', 2),
+    'max_history_chars_per_message' => (int) env('AI_ASSISTANT_MAX_HISTORY_CHARS', 400),
+
+    /*
+    | Truncate free-text / list tool results before echoing them to the model.
+    */
+    'max_tool_string_chars' => (int) env('AI_ASSISTANT_MAX_TOOL_STRING_CHARS', 240),
+    'max_tool_list_items' => (int) env('AI_ASSISTANT_MAX_TOOL_LIST_ITEMS', 8),
+
+    /*
+    | When false (default), continue-with-tool-results does not re-send the full
+    | tool schema set (~2k tokens). The model must answer from tool JSON.
+    | Parallel multi-tool in one start turn still works.
+    */
+    'tool_continue_with_tools' => (bool) env('AI_ASSISTANT_TOOL_CONTINUE_WITH_TOOLS', false),
+
+    /*
+    | LLM provider for Copilot routing + Database tool loop.
+    | - failover: try providers in failover_order (default Cloudflare → OpenRouter → Gemini)
+    | - cloudflare: Cloudflare Workers AI (OpenAI-compatible)
+    | - openrouter: OpenRouter Chat Completions
+    | - gemini: Google Interactions API
+    */
+    'provider' => env('AI_ASSISTANT_PROVIDER', 'failover'),
+
+    /*
+    | Comma-separated provider keys used when provider=failover.
+    | Providers without credentials are skipped automatically.
+    */
+    'failover_order' => array_values(array_filter(array_map(
+        static fn (string $value): string => trim($value),
+        explode(',', (string) env('AI_ASSISTANT_FAILOVER_ORDER', 'cloudflare,openrouter,gemini')),
+    ))),
+
+    'cloudflare' => [
+        'api_key' => env('CLOUDFLARE_AI_API_TOKEN'),
+        'account_id' => env('CLOUDFLARE_AI_ACCOUNT_ID'),
+        // OpenAI-compatible base is built from account_id unless overridden.
+        'base_url' => env('CLOUDFLARE_AI_BASE_URL'),
+        'model' => env('CLOUDFLARE_AI_MODEL', '@cf/google/gemma-4-26b-a4b-it'),
+        // Extra models tried in order after the primary on retryable errors.
+        'models' => array_values(array_filter(array_map(
+            static fn (string $value): string => trim($value),
+            explode(',', (string) env(
+                'CLOUDFLARE_AI_MODELS',
+                '@cf/zai-org/glm-4.7-flash,@cf/nvidia/nemotron-3-120b-a12b',
+            )),
+        ))),
+        'timeout' => (int) env('CLOUDFLARE_AI_TIMEOUT', 60),
+        'max_completion_tokens' => (int) env('CLOUDFLARE_AI_MAX_TOKENS', 1024),
+        'temperature' => (float) env('CLOUDFLARE_AI_TEMPERATURE', 0.2),
+    ],
 
     'openrouter' => [
         'api_key' => env('OPENROUTER_API_KEY'),
@@ -40,7 +102,7 @@ return [
     ],
 
     /*
-    | Gemini Interactions (kept for later — set AI_ASSISTANT_PROVIDER=gemini).
+    | Gemini Interactions (set AI_ASSISTANT_PROVIDER=gemini or include in failover).
     */
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),

@@ -128,8 +128,8 @@ it('gets an owned patient by id', function (): void {
         'name' => 'Ahmed Hassan',
         'phone' => '+96171111111',
         'email' => 'ahmed@example.com',
-        'date_of_birth' => '1990-01-15',
-        'status' => 'active',
+        'date_of_birth' => '15 Jan 1990',
+        'status' => 'Active',
     ]);
 });
 

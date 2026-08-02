@@ -84,6 +84,7 @@ it('lists today appointments mapped to catalog shape', function (): void {
         'appointments' => [
             MapAppointmentRow::map($appointment),
         ],
+        'date' => '2026-08-02',
     ])->and($result['appointments'][0])->toMatchArray([
         'id' => 1001,
         'date' => '2026-08-02',

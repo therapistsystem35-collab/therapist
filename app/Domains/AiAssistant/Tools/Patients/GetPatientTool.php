@@ -73,7 +73,7 @@ final class GetPatientTool implements IAiTool
 
         $dob = $patient->user?->date_of_birth;
         $dateOfBirth = $dob instanceof CarbonInterface
-            ? $dob->format('Y-m-d')
+            ? $dob->format('j M Y')
             : ($dob !== null ? (string) $dob : null);
 
         return ToolPayloadRedactor::redact([
@@ -83,7 +83,7 @@ final class GetPatientTool implements IAiTool
             'phone' => $patient->user?->phone,
             'email' => $patient->user?->email,
             'date_of_birth' => $dateOfBirth,
-            'status' => $patient->is_active ? 'active' : 'inactive',
+            'status' => $patient->is_active ? 'Active' : 'Inactive',
         ], ['id', 'file_no', 'name', 'phone', 'email', 'date_of_birth', 'status']);
     }
 }

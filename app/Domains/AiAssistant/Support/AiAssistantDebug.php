@@ -9,63 +9,41 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Opt-in Copilot flow tracer (AI_ASSISTANT_DEBUG=true → storage/logs/ai-assistant.log).
+ * Opt-in Copilot tracer (AI_ASSISTANT_DEBUG=true → storage/logs/ai-assistant.log).
+ * Only critical / helpful steps; multi-line human-readable messages.
  */
 final class AiAssistantDebug
 {
     private const CHANNEL = 'ai_assistant';
 
-    private const MAX_STRING = 2000;
-
     private static ?string $traceId = null;
 
     private static int $turnStartedNs = 0;
 
-    /** @var array<string, string> */
-    private const STEP_LABELS = [
-        'widget.send.start' => '💬 New message received',
-        'widget.send.reply' => '✅ Reply ready for the therapist',
-        'widget.send.done' => '🏁 Turn finished',
-        'widget.send.gemini_exception' => '💥 Provider exception',
-        'widget.send.exception' => '💥 Unexpected exception',
-        'orchestrator.route.start' => '🧭 Starting capability router',
-        'orchestrator.route.result' => '🎯 Router decision',
-        'orchestrator.route.low_confidence' => '⚠️ Low confidence → reject fallback',
-        'orchestrator.dispatch' => '📤 Dispatching to capability',
-        'orchestrator.done' => '📦 Orchestrator returned reply',
-        'gemini.route.request' => '📡 Gemini router request',
-        'gemini.route.response' => '📥 Gemini router response',
-        'gemini.route.parse_failed' => '🧩 Gemini router parse failed',
-        'gemini.tool_start.request' => '🛠️ Gemini tool-loop start request',
-        'gemini.tool_start.response' => '📥 Gemini tool-loop start response',
-        'gemini.tool_continue.request' => '🔁 Gemini tool-loop continue request',
-        'gemini.tool_continue.response' => '📥 Gemini tool-loop continue response',
-        'gemini.http.start' => '⏳ Gemini HTTP call started',
-        'gemini.http.ok' => '✅ Gemini HTTP OK',
-        'gemini.http.error' => '❌ Gemini HTTP error',
-        'gemini.http.connection_failed' => '🔌 Gemini connection failed',
-        'gemini.http.failed' => '❌ Gemini HTTP failed',
-        'openrouter.route.request' => '📡 OpenRouter router request',
-        'openrouter.route.response' => '📥 OpenRouter router response',
-        'openrouter.route.parse_failed' => '🧩 OpenRouter router parse failed',
-        'openrouter.tool_start.request' => '🛠️ OpenRouter tool-loop start request',
-        'openrouter.tool_start.response' => '📥 OpenRouter tool-loop start response',
-        'openrouter.tool_continue.request' => '🔁 OpenRouter tool-loop continue request',
-        'openrouter.tool_continue.response' => '📥 OpenRouter tool-loop continue response',
-        'openrouter.http.start' => '⏳ OpenRouter HTTP call started',
-        'openrouter.http.ok' => '✅ OpenRouter HTTP OK',
-        'openrouter.http.error' => '❌ OpenRouter HTTP error',
-        'openrouter.http.connection_failed' => '🔌 OpenRouter connection failed',
-        'openrouter.http.failed' => '❌ OpenRouter HTTP failed',
-        'database.handle.start' => '🗄️ Database capability started',
-        'database.handle.done' => '🗄️ Database capability finished',
-        'database.handle.gemini_exception' => '💥 Database provider exception',
-        'database.handle.exception' => '💥 Database unexpected exception',
-        'database.tool_loop.start' => '🔄 Tool loop starting',
-        'database.tool_loop.continue' => '🔁 Sending tool results back to the model',
-        'database.tool_loop.done' => '✔️ Tool loop finished',
-        'database.tool.call' => '🔧 Calling tool',
-        'database.tool.result' => '📄 Tool result',
+    /**
+     * Steps that are written to the log. Everything else is ignored.
+     *
+     * @var array<string, true>
+     */
+    private const ALLOWED = [
+        'widget.send.start' => true,
+        'widget.send.done' => true,
+        'widget.send.rate_limited' => true,
+        'widget.send.gemini_exception' => true,
+        'widget.send.exception' => true,
+        'orchestrator.route.result' => true,
+        'orchestrator.route.low_confidence' => true,
+        'orchestrator.jailbreak' => true,
+        'orchestrator.follow_up_expanded' => true,
+        'llm.failover.ok' => true,
+        'llm.failover.skip' => true,
+        'database.tool.call' => true,
+        'database.tool.result' => true,
+        'database.tool_loop.done' => true,
+        'database.handle.gemini_exception' => true,
+        'database.handle.exception' => true,
+        'reject.welcome' => true,
+        'reject.refuse' => true,
     ];
 
     public static function enabled(): bool
@@ -97,31 +75,15 @@ final class AiAssistantDebug
      */
     public static function step(string $step, array $context = []): void
     {
-        if (! self::enabled()) {
+        if (! self::enabled() || ! self::shouldLog($step)) {
             return;
         }
 
         try {
-            $elapsedMs = self::elapsedMs();
-            $elapsedLabel = $elapsedMs === null ? '?ms' : $elapsedMs.'ms';
-            $shortTrace = self::$traceId !== null ? substr(self::$traceId, 0, 8) : '--------';
-            $title = self::STEP_LABELS[$step] ?? ('📌 '.$step);
-            $summary = self::summarize($step, $context);
-            $message = sprintf(
-                '%s  |  ⏱ %s  |  🔗 %s%s',
-                $title,
-                $elapsedLabel,
-                $shortTrace,
-                $summary !== '' ? '  |  '.$summary : '',
-            );
-
-            Log::channel(self::CHANNEL)->debug($message, array_merge([
-                'step' => $step,
-                'trace' => self::$traceId,
-                'elapsed_ms' => $elapsedMs,
-            ], self::sanitize($context)));
+            $message = self::formatMessage($step, $context);
+            Log::channel(self::CHANNEL)->debug($message);
         } catch (Throwable) {
-            // Debug logging must never break Copilot requests (e.g. log file permissions).
+            // Debug logging must never break Copilot requests.
         }
     }
 
@@ -134,167 +96,245 @@ final class AiAssistantDebug
         return (int) ((hrtime(true) - self::$turnStartedNs) / 1_000_000);
     }
 
-    /**
-     * @param  array<string, mixed>  $context
-     */
-    private static function summarize(string $step, array $context): string
+    private static function shouldLog(string $step): bool
     {
-        $bits = [];
-
-        if (isset($context['prompt']) && is_string($context['prompt'])) {
-            $bits[] = 'prompt="'.self::short($context['prompt'], 80).'"';
+        if (isset(self::ALLOWED[$step])) {
+            return true;
         }
 
-        if (isset($context['capability'])) {
-            $bits[] = 'capability='.$context['capability'];
-        }
-
-        if (isset($context['confidence'])) {
-            $bits[] = 'confidence='.$context['confidence'];
-        }
-
-        if (isset($context['phase'])) {
-            $bits[] = 'phase='.$context['phase'];
-        }
-
-        if (isset($context['duration_ms'])) {
-            $bits[] = 'http='.$context['duration_ms'].'ms';
-        }
-
-        if (isset($context['http_status'])) {
-            $bits[] = 'status='.$context['http_status'];
-        }
-
-        if (isset($context['tool'])) {
-            $bits[] = 'tool='.$context['tool'];
-        }
-
-        if (isset($context['ok'])) {
-            $bits[] = $context['ok'] ? 'ok' : 'failed';
-        }
-
-        if (isset($context['history_count'])) {
-            $bits[] = 'history='.$context['history_count'].' msgs';
-        }
-
-        if (isset($context['history']) && is_array($context['history']) && $context['history'] !== []) {
-            $preview = [];
-
-            foreach ($context['history'] as $message) {
-                if (! is_array($message)) {
-                    continue;
-                }
-
-                $role = is_string($message['role'] ?? null) ? $message['role'] : '?';
-                $text = is_string($message['text'] ?? null) ? $message['text'] : '';
-                $preview[] = $role.': "'.self::short($text, 40).'"';
-            }
-
-            if ($preview !== []) {
-                $bits[] = 'session=['.implode(' → ', $preview).']';
-            }
-        }
-
-        if (isset($context['tools_count'])) {
-            $bits[] = 'tools='.$context['tools_count'];
-        }
-
-        if (isset($context['function_calls']) && is_array($context['function_calls'])) {
-            $names = [];
-
-            foreach ($context['function_calls'] as $call) {
-                if (is_array($call) && isset($call['name']) && is_string($call['name'])) {
-                    $names[] = $call['name'];
-                }
-            }
-
-            if ($names !== []) {
-                $bits[] = 'calls='.implode(',', $names);
-            }
-        }
-
-        if (isset($context['reply']) && is_string($context['reply'])) {
-            $bits[] = 'reply="'.self::short($context['reply'], 100).'"';
-        }
-
-        if (isset($context['final_text']) && is_string($context['final_text'])) {
-            $bits[] = 'text="'.self::short($context['final_text'], 100).'"';
-        }
-
-        if (isset($context['raw_text']) && is_string($context['raw_text'])) {
-            $bits[] = 'raw="'.self::short($context['raw_text'], 80).'"';
-        }
-
-        if (isset($context['message']) && is_string($context['message']) && str_contains($step, 'exception')) {
-            $bits[] = 'error="'.self::short($context['message'], 120).'"';
-        }
-
-        if (isset($context['result']) && is_array($context['result'])) {
-            $encoded = json_encode($context['result'], JSON_UNESCAPED_UNICODE);
-
-            if (is_string($encoded)) {
-                $bits[] = 'result='.self::short($encoded, 120);
-            }
-        }
-
-        return implode(' · ', $bits);
-    }
-
-    private static function short(string $value, int $max): string
-    {
-        $value = preg_replace('/\s+/', ' ', trim($value)) ?? $value;
-
-        if (strlen($value) <= $max) {
-            return $value;
-        }
-
-        return substr($value, 0, $max).'…';
+        // Provider-agnostic errors only (openrouter/gemini).
+        return (bool) preg_match(
+            '/^(cloudflare|openrouter|gemini)\.(http\.(error|connection_failed|failed)|route\.parse_failed)$/',
+            $step,
+        );
     }
 
     /**
      * @param  array<string, mixed>  $context
-     * @return array<string, mixed>
      */
-    private static function sanitize(array $context): array
+    private static function formatMessage(string $step, array $context): string
     {
-        $out = [];
+        $trace = self::$traceId !== null ? substr(self::$traceId, 0, 8) : '--------';
+        $ms = self::elapsedMs();
+        $timing = $ms === null ? '' : " · {$ms}ms";
+        $lines = [];
 
-        foreach ($context as $key => $value) {
-            $out[$key] = self::sanitizeValue($value);
+        $title = match (true) {
+            $step === 'widget.send.start' => '▶ Message',
+            $step === 'widget.send.done' => '■ Done',
+            $step === 'widget.send.rate_limited' => '⏱ Rate limited',
+            str_contains($step, 'exception') => '💥 Error',
+            $step === 'orchestrator.route.result' => '🎯 Route',
+            $step === 'orchestrator.route.low_confidence' => '⚠️ Low confidence → reject',
+            $step === 'orchestrator.jailbreak' => '🛡️ Jailbreak blocked',
+            $step === 'orchestrator.follow_up_expanded' => '↪️ Follow-up expanded',
+            $step === 'llm.failover.ok' => '✅ Provider',
+            $step === 'llm.failover.skip' => '⏭ Skip provider',
+            $step === 'database.tool.call' => '🔧 Tool',
+            $step === 'database.tool.result' => '📄 Tool result',
+            $step === 'database.tool_loop.done' => '✔️ Tools finished',
+            $step === 'reject.welcome' => '👋 Welcome',
+            $step === 'reject.refuse' => '🚫 Reject',
+            str_ends_with($step, '.http.error') => '❌ HTTP error',
+            str_ends_with($step, '.http.connection_failed') => '🔌 Connection failed',
+            str_ends_with($step, '.http.failed') => '❌ Request failed',
+            str_ends_with($step, '.route.parse_failed') => '🧩 Bad router JSON',
+            default => '• '.$step,
+        };
+
+        $lines[] = "{$title}  [{$trace}{$timing}]";
+
+        foreach (self::detailLines($step, $context) as $detail) {
+            $lines[] = '  '.$detail;
         }
 
-        return $out;
+        $lines[] = '';
+
+        return implode("\n", $lines);
     }
 
-    private static function sanitizeValue(mixed $value): mixed
+    /**
+     * @param  array<string, mixed>  $context
+     * @return list<string>
+     */
+    private static function detailLines(string $step, array $context): array
     {
-        if (is_string($value)) {
-            return self::truncate($value);
+        $lines = [];
+
+        if ($step === 'widget.send.start') {
+            if (isset($context['prompt']) && is_string($context['prompt'])) {
+                $lines[] = 'prompt: '.self::oneLine($context['prompt'], 120);
+            }
+            $mode = ! empty($context['patient_mode']) ? 'patient' : 'general';
+            $page = isset($context['page']) && is_string($context['page']) && $context['page'] !== ''
+                ? class_basename($context['page'])
+                : '-';
+            $hist = isset($context['history_count']) ? (int) $context['history_count'] : 0;
+            $lines[] = "mode: {$mode} · page: {$page} · history: {$hist}";
+
+            return $lines;
         }
 
-        if (is_array($value)) {
-            $encoded = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
-
-            if ($encoded === false) {
-                return '[unencodable]';
+        if ($step === 'widget.send.done') {
+            if (isset($context['reply']) && is_string($context['reply'])) {
+                $lines[] = 'reply: '.self::oneLine($context['reply'], 140);
             }
 
-            if (strlen($encoded) <= self::MAX_STRING) {
-                return $value;
-            }
-
-            return self::truncate($encoded);
+            return $lines;
         }
 
-        return $value;
+        if (str_contains($step, 'exception')) {
+            if (isset($context['message']) && is_string($context['message'])) {
+                $lines[] = self::oneLine($context['message'], 160);
+            }
+            if (isset($context['class']) && is_string($context['class'])) {
+                $lines[] = 'class: '.$context['class'];
+            }
+
+            return $lines;
+        }
+
+        if ($step === 'orchestrator.follow_up_expanded') {
+            if (isset($context['prompt']) && is_string($context['prompt'])) {
+                $lines[] = 'from: '.self::oneLine($context['prompt'], 40);
+            }
+            if (isset($context['expanded']) && is_string($context['expanded'])) {
+                $lines[] = 'to: '.self::oneLine($context['expanded'], 120);
+            }
+
+            return $lines;
+        }
+
+        if ($step === 'orchestrator.route.result' || $step === 'orchestrator.route.low_confidence') {
+            $cap = isset($context['capability']) ? (string) $context['capability'] : '?';
+            $conf = isset($context['confidence']) ? (string) $context['confidence'] : '?';
+            $lines[] = "capability: {$cap} · confidence: {$conf}";
+            if (isset($context['reject_code']) && $context['reject_code'] !== null) {
+                $lines[] = 'reject_code: '.(string) $context['reject_code'];
+            }
+
+            return $lines;
+        }
+
+        if ($step === 'llm.failover.ok' || $step === 'llm.failover.skip') {
+            $provider = isset($context['provider']) ? (string) $context['provider'] : '?';
+            $op = isset($context['operation']) ? (string) $context['operation'] : '';
+            $model = isset($context['model']) ? (string) $context['model'] : '';
+            $line = $provider.($op !== '' ? " · {$op}" : '');
+            if ($model !== '') {
+                $line .= ' · '.$model;
+            }
+            if (isset($context['http_status'])) {
+                $line .= ' · HTTP '.$context['http_status'];
+            }
+            $lines[] = $line;
+            if (isset($context['message']) && is_string($context['message'])) {
+                $lines[] = self::oneLine($context['message'], 120);
+            }
+
+            return $lines;
+        }
+
+        if ($step === 'database.tool.call') {
+            $tool = isset($context['tool']) ? (string) $context['tool'] : '?';
+            $lines[] = $tool;
+            if (isset($context['arguments']) && is_array($context['arguments']) && $context['arguments'] !== []) {
+                $encoded = json_encode($context['arguments'], JSON_UNESCAPED_UNICODE);
+                if (is_string($encoded)) {
+                    $lines[] = 'args: '.self::oneLine($encoded, 100);
+                }
+            }
+
+            return $lines;
+        }
+
+        if ($step === 'database.tool.result') {
+            $tool = isset($context['tool']) ? (string) $context['tool'] : '?';
+            $ok = array_key_exists('ok', $context) ? ($context['ok'] ? 'ok' : 'failed') : '';
+            $lines[] = trim($tool.' '.$ok);
+            if (isset($context['result']) && is_array($context['result'])) {
+                $encoded = json_encode($context['result'], JSON_UNESCAPED_UNICODE);
+                if (is_string($encoded)) {
+                    $lines[] = self::oneLine($encoded, 140);
+                }
+            }
+
+            return $lines;
+        }
+
+        if ($step === 'database.tool_loop.done') {
+            $exec = $context['tool_executions'] ?? '?';
+            $rounds = $context['round_trips'] ?? '?';
+            $lines[] = "executions: {$exec} · rounds: {$rounds}";
+            if (isset($context['final_text']) && is_string($context['final_text'])) {
+                $lines[] = 'answer: '.self::oneLine($context['final_text'], 140);
+            }
+
+            return $lines;
+        }
+
+        if ($step === 'reject.refuse' || $step === 'reject.welcome') {
+            if (isset($context['reject_code'])) {
+                $lines[] = 'code: '.(string) $context['reject_code'];
+            }
+            if (isset($context['capability_source'])) {
+                $lines[] = 'source: '.(string) $context['capability_source'];
+            }
+
+            return $lines;
+        }
+
+        if (str_ends_with($step, '.http.error') || str_ends_with($step, '.http.failed') || str_ends_with($step, '.http.connection_failed')) {
+            $provider = explode('.', $step)[0] ?? 'provider';
+            $status = isset($context['http_status']) ? 'HTTP '.$context['http_status'] : '';
+            $phase = isset($context['phase']) ? (string) $context['phase'] : '';
+            $lines[] = trim("{$provider} · {$phase} · {$status}", ' ·');
+            if (isset($context['body']) && is_string($context['body'])) {
+                $hint = self::httpErrorHint($context['body']);
+                if ($hint !== '') {
+                    $lines[] = $hint;
+                }
+            }
+            if (isset($context['message']) && is_string($context['message'])) {
+                $lines[] = self::oneLine($context['message'], 120);
+            }
+
+            return $lines;
+        }
+
+        if (str_ends_with($step, '.route.parse_failed')) {
+            if (isset($context['message']) && is_string($context['message'])) {
+                $lines[] = self::oneLine($context['message'], 120);
+            }
+
+            return $lines;
+        }
+
+        return $lines;
     }
 
-    private static function truncate(string $value): string
+    private static function httpErrorHint(string $body): string
     {
-        if (strlen($value) <= self::MAX_STRING) {
+        $decoded = json_decode($body, true);
+
+        if (is_array($decoded)) {
+            $message = $decoded['error']['message'] ?? $decoded['message'] ?? null;
+            if (is_string($message) && $message !== '') {
+                return self::oneLine($message, 140);
+            }
+        }
+
+        return self::oneLine($body, 140);
+    }
+
+    private static function oneLine(string $value, int $max): string
+    {
+        $value = preg_replace('/\s+/u', ' ', trim($value)) ?? $value;
+
+        if (mb_strlen($value) <= $max) {
             return $value;
         }
 
-        return substr($value, 0, self::MAX_STRING).'…[truncated]';
+        return mb_substr($value, 0, $max - 1).'…';
     }
 }

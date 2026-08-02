@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\AiAssistant\Capabilities\Database;
 
+use App\Domains\AiAssistant\Capabilities\RejectCapability;
 use App\Domains\AiAssistant\DTO\CapabilityRouteResult;
 use App\Domains\AiAssistant\DTO\CopilotMessageData;
 use App\Domains\AiAssistant\DTO\CopilotReplyData;
@@ -11,13 +12,22 @@ use App\Domains\AiAssistant\DTO\CopilotTurnData;
 use App\Domains\AiAssistant\DTO\ToolCallData;
 use App\Domains\AiAssistant\DTO\ToolExecutionContext;
 use App\Domains\AiAssistant\Enums\CopilotCapability;
+use App\Domains\AiAssistant\Enums\RejectCapabilitySource;
+use App\Domains\AiAssistant\Enums\RejectCode;
 use App\Domains\AiAssistant\Exceptions\GeminiInteractionException;
 use App\Domains\AiAssistant\Interface\Services\ICopilotCapability;
 use App\Domains\AiAssistant\Interface\Services\IGeminiInteractionsClient;
 use App\Domains\AiAssistant\Support\AiAssistantDebug;
 use App\Domains\AiAssistant\Support\AiAssistantToolProgress;
+use App\Domains\AiAssistant\Support\CapCopilotHistory;
+use App\Domains\AiAssistant\Support\CompactToolPayload;
+use App\Domains\AiAssistant\Support\CopilotChatText;
 use App\Domains\AiAssistant\Support\CopilotPageContext;
+use App\Domains\AiAssistant\Support\DetectBulkExportIntent;
+use App\Domains\AiAssistant\Support\DetectMutationIntent;
 use App\Domains\AiAssistant\Support\InjectPageContextHints;
+use App\Domains\AiAssistant\Support\ParsePseudoToolCalls;
+use App\Domains\AiAssistant\Support\ToolNameAlias;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Throwable;
@@ -46,6 +56,26 @@ final class DatabaseCapability implements ICopilotCapability
             'prompt' => $data->message,
             'confidence' => $route->confidence,
         ]);
+
+        if (DetectMutationIntent::matches($data->message)) {
+            return RejectCapability::refuse(
+                code: RejectCode::Mutation,
+                confidence: $route->confidence,
+                source: RejectCapabilitySource::Database,
+                therapistId: $data->therapistId,
+                message: $data->message,
+            );
+        }
+
+        if (DetectBulkExportIntent::matches($data->message)) {
+            return RejectCapability::refuse(
+                code: RejectCode::OtherOfftopic,
+                confidence: $route->confidence,
+                source: RejectCapabilitySource::Database,
+                therapistId: $data->therapistId,
+                message: $data->message,
+            );
+        }
 
         $turn = CopilotTurnData::fromMessageData($data);
 
@@ -92,10 +122,12 @@ final class DatabaseCapability implements ICopilotCapability
         $tools = $this->registry->geminiToolDeclarations();
         $system = DatabaseSystemPrompt::text();
         $userInput = $this->composeUserInput($turn);
+        $history = CapCopilotHistory::cap($turn->history);
 
         AiAssistantDebug::step('database.tool_loop.start', [
             'user_input' => $userInput,
             'tools_count' => count($tools),
+            'history_count' => count($history),
         ]);
 
         app(AiAssistantToolProgress::class)->checkpoint('Choosing what to look up…');
@@ -104,7 +136,7 @@ final class DatabaseCapability implements ICopilotCapability
             systemInstruction: $system,
             userInput: $userInput,
             tools: $tools,
-            history: $turn->history,
+            history: $history,
         );
 
         $toolExecutions = 0;
@@ -141,14 +173,29 @@ final class DatabaseCapability implements ICopilotCapability
 
             app(AiAssistantToolProgress::class)->checkpoint('Writing your answer…');
 
+            // Keep tools available while we still have budget — Workers AI models often
+            // invent text tool-calls when tools are omitted on continue.
+            $allowMoreTools = ($roundTrips + 1) < self::MAX_ROUND_TRIPS
+                && $toolExecutions < self::MAX_TOOL_EXECUTIONS;
+            $continueTools = ($allowMoreTools || config('ai-assistant.tool_continue_with_tools', false))
+                ? $tools
+                : [];
+
             $result = $this->gemini->continueWithToolResults(
                 previousInteractionId: $result->interactionId,
                 functionResults: $functionResults,
-                tools: $tools,
+                tools: $continueTools,
                 systemInstruction: $system,
             );
             $roundTrips++;
             $lastText = $result->text ?? $lastText;
+        }
+
+        // Safety: never show raw <|tool_call|> markup to the therapist.
+        if (is_string($lastText) && ParsePseudoToolCalls::isOnlyToolMarkup($lastText)) {
+            $lastText = null;
+        } elseif (is_string($lastText)) {
+            $lastText = ParsePseudoToolCalls::stripMarkup($lastText);
         }
 
         AiAssistantDebug::step('database.tool_loop.done', [
@@ -158,7 +205,7 @@ final class DatabaseCapability implements ICopilotCapability
         ]);
 
         if (is_string($lastText) && trim($lastText) !== '') {
-            return trim($lastText);
+            return CopilotChatText::normalize($lastText);
         }
 
         return self::UNAVAILABLE;
@@ -180,20 +227,23 @@ final class DatabaseCapability implements ICopilotCapability
         ]);
 
         try {
-            if (! $this->registry->has($call->name)) {
+            $toolName = ToolNameAlias::resolve($call->name);
+
+            if (! $this->registry->has($toolName)) {
                 $error = 'not_found_or_forbidden';
 
                 return ['error' => 'not_found_or_forbidden'];
             }
 
-            $tool = $this->registry->get($call->name);
-            app(AiAssistantToolProgress::class)->toolStarted($call->name);
+            $tool = $this->registry->get($toolName);
+            app(AiAssistantToolProgress::class)->toolStarted($toolName);
             $arguments = InjectPageContextHints::merge($call->arguments, $turn->pageContext);
             $ctx = new ToolExecutionContext(
                 therapistId: $turn->therapistId,
                 pageContext: $turn->pageContext,
             );
             $payload = $tool->execute($arguments, $ctx);
+            $payload = CompactToolPayload::compact($payload);
             $ok = ! isset($payload['error']);
 
             AiAssistantDebug::step('database.tool.result', [
@@ -228,6 +278,6 @@ final class DatabaseCapability implements ICopilotCapability
     private function composeUserInput(CopilotTurnData $turn): string
     {
         return CopilotPageContext::toPromptBlurb($turn->pageContext)
-            ."\n\nTherapist message:\n".$turn->message;
+            ."\nMsg:\n".$turn->message;
     }
 }

@@ -6,6 +6,7 @@ namespace App\Domains\AiAssistant\Tools\Appointments;
 
 use App\Domains\AiAssistant\DTO\ToolExecutionContext;
 use App\Domains\AiAssistant\Interface\Tools\IAiTool;
+use App\Domains\AiAssistant\Support\ClampToolLimit;
 use App\Domains\AiAssistant\Support\MapAppointmentRow;
 use App\Domains\AiAssistant\Support\ToolAuth;
 use App\Domains\AiAssistant\Support\ToolAuthorizationException;
@@ -40,6 +41,10 @@ final class GetTodayAppointmentsTool implements IAiTool
                     'type' => ['string', 'null'],
                     'description' => 'Optional override date (Y-m-d). Defaults to today.',
                 ],
+                'limit' => [
+                    'type' => ['integer', 'null'],
+                    'description' => 'Max appointments to return (default 8, max 20).',
+                ],
             ],
         ];
     }
@@ -56,14 +61,18 @@ final class GetTodayAppointmentsTool implements IAiTool
             ? trim($args['date'])
             : Carbon::today()->toDateString();
 
+        $limit = ClampToolLimit::clamp($args['limit'] ?? null, default: 8);
+
         $appointments = $this->appointmentRepository
             ->getForDate($ctx->therapistId, $date)
+            ->take($limit)
             ->map(fn (AppointmentSchedule $row): array => MapAppointmentRow::map($row))
             ->values()
             ->all();
 
         return ToolPayloadRedactor::redact([
             'appointments' => $appointments,
-        ], ['appointments']);
+            'date' => $date,
+        ], ['appointments', 'date']);
     }
 }

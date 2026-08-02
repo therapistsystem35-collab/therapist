@@ -249,21 +249,12 @@
             </div>
 
             <div
-                class="ai-chat-message ai-chat-message--assistant ai-chat-wait"
+                class="ai-chat-wait"
                 x-show="thinking"
                 x-cloak
                 aria-live="polite"
                 aria-label="Copilot is working"
-            >
-                <div class="ai-chat-typing ai-chat-wait__dots" aria-hidden="true">
-                    <span class="ai-chat-typing__dot"></span>
-                    <span class="ai-chat-typing__dot"></span>
-                    <span class="ai-chat-typing__dot"></span>
-                </div>
-                <div class="ai-chat-progress" aria-hidden="true">
-                    <div wire:stream="copilotToolStatus" class="ai-chat-progress__stream"></div>
-                </div>
-            </div>
+            ><div class="ai-chat-typing ai-chat-wait__dots" aria-hidden="true"><span class="ai-chat-typing__dot"></span><span class="ai-chat-typing__dot"></span><span class="ai-chat-typing__dot"></span></div><div class="ai-chat-progress" aria-hidden="true"><div wire:stream="copilotToolStatus" class="ai-chat-progress__stream"></div></div></div>
         </div>
 
         <form @submit.prevent="submit()" class="ai-chat-form">

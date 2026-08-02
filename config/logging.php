@@ -70,6 +70,14 @@ return [
             'path' => storage_path('logs/ai-assistant.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
+            'formatter' => Monolog\Formatter\LineFormatter::class,
+            'formatter_with' => [
+                // Keep newlines so Copilot traces stay human-readable in the file / tail -f.
+                'format' => "[%datetime%] %message%\n",
+                'dateFormat' => 'Y-m-d H:i:s',
+                'allowInlineLineBreaks' => true,
+                'ignoreEmptyContextAndExtra' => true,
+            ],
         ],
 
         'daily' => [

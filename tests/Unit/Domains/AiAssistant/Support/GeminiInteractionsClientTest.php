@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\AiAssistant\DTO\CopilotMessageData;
 use App\Domains\AiAssistant\Enums\CopilotCapability;
+use App\Domains\AiAssistant\Enums\RejectCode;
 use App\Domains\AiAssistant\Exceptions\GeminiInteractionException;
 use App\Domains\AiAssistant\Support\GeminiInteractionsClient;
 use Illuminate\Support\Facades\Http;
@@ -19,8 +20,14 @@ beforeEach(function (): void {
     ]);
 });
 
-function aiAssistantGeminiRouteBody(string $capability, float $confidence): array
+function aiAssistantGeminiRouteBody(string $capability, float $confidence, ?string $rejectCode = null): array
 {
+    $payload = [
+        'capability' => $capability,
+        'confidence' => $confidence,
+        'reject_code' => $rejectCode,
+    ];
+
     return [
         'id' => 'v1_test',
         'status' => 'completed',
@@ -32,10 +39,7 @@ function aiAssistantGeminiRouteBody(string $capability, float $confidence): arra
                 'content' => [
                     [
                         'type' => 'text',
-                        'text' => json_encode([
-                            'capability' => $capability,
-                            'confidence' => $confidence,
-                        ], JSON_THROW_ON_ERROR),
+                        'text' => json_encode($payload, JSON_THROW_ON_ERROR),
                     ],
                 ],
             ],
@@ -58,7 +62,16 @@ it('parses capability route results from interaction steps', function (): void {
     $result = $client->parseRouteResult(aiAssistantGeminiRouteBody('database', 0.98));
 
     expect($result->capability)->toBe(CopilotCapability::Database)
-        ->and($result->confidence)->toBe(0.98);
+        ->and($result->confidence)->toBe(0.98)
+        ->and($result->rejectCode)->toBeNull();
+});
+
+it('parses reject_code from interaction steps', function (): void {
+    $client = new GeminiInteractionsClient;
+    $result = $client->parseRouteResult(aiAssistantGeminiRouteBody('reject', 0.97, 'mutation'));
+
+    expect($result->capability)->toBe(CopilotCapability::Reject)
+        ->and($result->rejectCode)->toBe(RejectCode::Mutation);
 });
 
 it('parses output_text when present', function (): void {
@@ -113,7 +126,8 @@ it('falls back to reject when response JSON is malformed', function (): void {
     $result = $client->routeCapability(aiAssistantSampleMessage());
 
     expect($result->capability)->toBe(CopilotCapability::Reject)
-        ->and($result->confidence)->toBe(0.0);
+        ->and($result->confidence)->toBe(0.0)
+        ->and($result->rejectCode)->toBe(RejectCode::OtherOfftopic);
 });
 
 it('throws on HTTP 500', function (): void {
