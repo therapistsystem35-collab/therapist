@@ -148,6 +148,20 @@ class TemplateRepository implements ITemplateRepository
         return FormAnswer::query()->where('template_field_id', $fieldId)->exists();
     }
 
+    public function answeredFieldIds(array $fieldIds): array
+    {
+        if ($fieldIds === []) {
+            return [];
+        }
+
+        return FormAnswer::query()
+            ->whereIn('template_field_id', $fieldIds)
+            ->distinct()
+            ->pluck('template_field_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+    }
+
     public function deactivateTemplate(Template $template): Template
     {
         $template->update(['is_active' => false]);
@@ -165,6 +179,13 @@ class TemplateRepository implements ITemplateRepository
     public function archiveField(TemplateField $field): TemplateField
     {
         $field->update(['archived_at' => now()]);
+
+        return $field->fresh();
+    }
+
+    public function updateField(TemplateField $field, array $attributes): TemplateField
+    {
+        $field->update($attributes);
 
         return $field->fresh();
     }

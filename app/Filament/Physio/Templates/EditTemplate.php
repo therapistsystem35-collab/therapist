@@ -9,6 +9,7 @@ use App\Domains\Templates\Actions\UpdateCustomTemplateAction;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateCustomTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
+use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -47,20 +48,32 @@ class EditTemplate extends Page
     /** @var array<int, array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}> */
     public array $newTemplate_fields = [];
 
+    #[Locked]
+    public ?int $pendingRemoveFieldIndex = null;
+
+    public bool $showRemoveFieldModal = false;
+
+    /** @var list<int>|null */
+    private ?array $lockedFieldIdsCache = null;
+
     protected CreateCustomTemplateAction $createAction;
 
     protected UpdateCustomTemplateAction $updateAction;
 
     protected ITemplateService $templateService;
 
+    protected IFormEntryService $formEntryService;
+
     public function boot(
         CreateCustomTemplateAction $createAction,
         UpdateCustomTemplateAction $updateAction,
         ITemplateService $templateService,
+        IFormEntryService $formEntryService,
     ): void {
         $this->createAction = $createAction;
         $this->updateAction = $updateAction;
         $this->templateService = $templateService;
+        $this->formEntryService = $formEntryService;
     }
 
     public function mount(?int $template = null): void
@@ -128,6 +141,69 @@ class EditTemplate extends Page
 
         unset($this->newTemplate_fields[$index]);
         $this->newTemplate_fields = array_values($this->newTemplate_fields);
+    }
+
+    public function confirmRemoveField(int $index): void
+    {
+        if (! isset($this->newTemplate_fields[$index])) {
+            return;
+        }
+
+        $this->pendingRemoveFieldIndex = $index;
+        $this->showRemoveFieldModal = true;
+    }
+
+    public function closeRemoveFieldModal(): void
+    {
+        $this->pendingRemoveFieldIndex = null;
+        $this->showRemoveFieldModal = false;
+    }
+
+    public function performRemoveField(): void
+    {
+        if ($this->pendingRemoveFieldIndex === null) {
+            return;
+        }
+
+        $this->removeField($this->pendingRemoveFieldIndex);
+        $this->closeRemoveFieldModal();
+    }
+
+    public function pendingRemoveFieldLabel(): string
+    {
+        if ($this->pendingRemoveFieldIndex === null) {
+            return 'this question';
+        }
+
+        $label = trim((string) ($this->newTemplate_fields[$this->pendingRemoveFieldIndex]['label'] ?? ''));
+
+        return $label !== '' ? $label : 'Untitled question';
+    }
+
+    public function pendingRemoveFieldIsLocked(): bool
+    {
+        if ($this->pendingRemoveFieldIndex === null) {
+            return false;
+        }
+
+        return $this->fieldContentIsLocked($this->newTemplate_fields[$this->pendingRemoveFieldIndex] ?? []);
+    }
+
+    public function reorderField(int $fromIndex, int $toIndex): void
+    {
+        if ($fromIndex === $toIndex) {
+            return;
+        }
+
+        if (! isset($this->newTemplate_fields[$fromIndex]) || ! isset($this->newTemplate_fields[$toIndex])) {
+            return;
+        }
+
+        $fields = $this->newTemplate_fields;
+        $moved = array_splice($fields, $fromIndex, 1);
+        array_splice($fields, $toIndex, 0, $moved);
+
+        $this->newTemplate_fields = $fields;
     }
 
     public function addFieldOption(int $fieldIndex): void
@@ -288,6 +364,63 @@ class EditTemplate extends Page
         }
 
         return ! $this->templateService->canMutateCustomTemplateFields($template, (int) auth()->id());
+    }
+
+    public function lockedFieldsMessage(): string
+    {
+        $count = $this->lockedFieldsUsageCount();
+
+        $reference = match (true) {
+            $count === 1 => '1 existing patient entry references some of these questions',
+            $count > 1 => "{$count} existing patient entries reference some of these questions",
+            default => 'Existing filled patient entries reference some of these questions',
+        };
+
+        return "{$reference}, so their wording and type are locked to protect that data. "
+            ."You can still add new questions, reorder any question, and delete one — "
+            .'deleting a question that already has answers archives it instead of removing it, so its answer history is kept.';
+    }
+
+    public function fieldContentIsLocked(array $field): bool
+    {
+        $fieldId = $field['id'] ?? null;
+
+        if ($fieldId === null) {
+            return false;
+        }
+
+        return in_array((int) $fieldId, $this->lockedFieldIds(), true);
+    }
+
+    private function lockedFieldsUsageCount(): int
+    {
+        $template = $this->currentTemplate();
+
+        if ($template === null) {
+            return 0;
+        }
+
+        return $this->formEntryService
+            ->listCaseUsagesForTemplate((int) $template->id, (int) auth()->id())
+            ->count();
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function lockedFieldIds(): array
+    {
+        if ($this->lockedFieldIdsCache !== null) {
+            return $this->lockedFieldIdsCache;
+        }
+
+        $template = $this->currentTemplate();
+
+        if ($template === null) {
+            return $this->lockedFieldIdsCache = [];
+        }
+
+        return $this->lockedFieldIdsCache = $this->templateService->answeredFieldIds($template);
     }
 
     /**

@@ -151,6 +151,17 @@ class TemplatesList extends Page
         return $this->templateService->canEditCustomTemplateMetadata($template, (int) auth()->id());
     }
 
+    public function editDisabledReason(Template $template): ?string
+    {
+        if ($this->canEditTemplate($template)) {
+            return null;
+        }
+
+        return $template->type === TemplateType::System
+            ? "Shared templates are managed by the clinic and can't be edited."
+            : "You can only edit custom templates you created.";
+    }
+
     public function hasContextualAction(Template $template): bool
     {
         return $template->type === TemplateType::Custom;
@@ -158,12 +169,33 @@ class TemplatesList extends Page
 
     public function contextualActionLabel(Template $template): string
     {
+        if (! $this->hasContextualAction($template)) {
+            return 'Deactivate';
+        }
+
         return $this->canHardDelete($template) ? 'Delete' : 'Deactivate';
     }
 
     public function contextualActionDisabled(Template $template): bool
     {
+        if (! $this->hasContextualAction($template)) {
+            return true;
+        }
+
         return ! $this->canHardDelete($template) && ! $template->isActive();
+    }
+
+    public function contextualActionDisabledReason(Template $template): ?string
+    {
+        if (! $this->hasContextualAction($template)) {
+            return "Shared templates are managed by the clinic and can't be deleted or deactivated here.";
+        }
+
+        if ($this->contextualActionDisabled($template)) {
+            return 'This template is already inactive.';
+        }
+
+        return null;
     }
 
     public function contextualActionHeading(): string
@@ -194,19 +226,22 @@ class TemplatesList extends Page
         return 'Existing filled entries stay intact, but this template will no longer appear in future assessment pickers.';
     }
 
-    public function templateAppliesToLabel(Template $template): string
+    /**
+     * @return list<array{label: string, variant: string}>
+     */
+    public function templateCategoryBadges(Template $template): array
     {
-        $labels = [];
+        $badges = [];
 
         if ((bool) $template->applies_to_case) {
-            $labels[] = 'Case';
+            $badges[] = ['label' => 'Case', 'variant' => 'case'];
         }
 
         if ((bool) $template->applies_to_session) {
-            $labels[] = 'Session';
+            $badges[] = ['label' => 'Session', 'variant' => 'session'];
         }
 
-        return $labels !== [] ? implode(', ', $labels) : 'None';
+        return $badges !== [] ? $badges : [['label' => 'None', 'variant' => 'none']];
     }
 
     public function templateOwnerLabel(Template $template): string
@@ -219,6 +254,16 @@ class TemplatesList extends Page
     public function templateStatusLabel(Template $template): string
     {
         return $template->isActive() ? 'Active' : 'Inactive';
+    }
+
+    public function templateStatusVariant(Template $template): string
+    {
+        return $template->isActive() ? 'active' : 'inactive';
+    }
+
+    public function templateQuestionCount(Template $template): int
+    {
+        return (int) ($template->fields_count ?? $template->fields->count());
     }
 
     public function templateIcon(Template $template): string

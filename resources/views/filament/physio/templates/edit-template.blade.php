@@ -71,16 +71,14 @@
                             <p class="templates-eyebrow">Questions</p>
                             <h2 class="template-title">Questions Builder</h2>
                         </div>
-                        @unless ($this->fieldsAreLocked())
-                            <button type="button" class="add-question-btn" wire:click="addField">
-                                + Add Question
-                            </button>
-                        @endunless
+                        <button type="button" class="add-question-btn" wire:click="addField">
+                            + Add Question
+                        </button>
                     </div>
 
                     @if ($this->fieldsAreLocked())
                         <div class="builder-summary-note" style="margin-bottom: 18px;">
-                            This template already has filled entries, so its questions are locked. You can still update the template name and description.
+                            {{ $this->lockedFieldsMessage() }}
                         </div>
                     @endif
 
@@ -88,19 +86,31 @@
                         <div class="template-details-empty">
                             <p class="template-details-empty-title">No questions yet</p>
                             <p class="template-details-empty-copy">Start with a blank template and add only the questions you need.</p>
-                            @unless ($this->fieldsAreLocked())
-                                <button type="button" class="add-question-btn add-question-btn--empty" wire:click="addField">
-                                    + Add Question
-                                </button>
-                            @endunless
+                            <button type="button" class="add-question-btn add-question-btn--empty" wire:click="addField">
+                                + Add Question
+                            </button>
                         </div>
                     @else
-                        <div class="questions-builder-list">
+                        <div class="questions-builder-list" x-data="{ dragIndex: null, dragOverIndex: null }">
                             @foreach ($newTemplate_fields as $index => $field)
-                                <div class="question-card question-card-active" wire:key="builder-field-{{ $field['id'] ?? 'new-'.$index }}">
+                                @php $fieldContentLocked = $this->fieldContentIsLocked($field); @endphp
+                                <div
+                                    class="question-card question-card-active"
+                                    wire:key="builder-field-{{ $field['id'] ?? 'new-'.$index }}"
+                                    :class="{ 'question-card--drag-over': dragOverIndex === {{ $index }} }"
+                                    x-on:dragover.prevent="dragOverIndex = {{ $index }}"
+                                    x-on:dragleave="dragOverIndex = (dragOverIndex === {{ $index }} ? null : dragOverIndex)"
+                                    x-on:drop.prevent="if (dragIndex !== null && dragIndex !== {{ $index }}) { $wire.reorderField(dragIndex, {{ $index }}) }; dragIndex = null; dragOverIndex = null"
+                                >
                                     <div class="question-card-header">
                                         <div class="question-card-left">
-                                            <div class="drag-handle" aria-hidden="true">
+                                            <div
+                                                class="drag-handle"
+                                                aria-hidden="true"
+                                                draggable="true"
+                                                x-on:dragstart="dragIndex = {{ $index }}"
+                                                x-on:dragend="dragIndex = null; dragOverIndex = null"
+                                            >
                                                 <span></span><span></span><span></span>
                                                 <span></span><span></span><span></span>
                                             </div>
@@ -110,13 +120,16 @@
                                                     class="question-title-input"
                                                     wire:model="newTemplate_fields.{{ $index }}.label"
                                                     placeholder="Untitled question"
-                                                    @disabled($this->fieldsAreLocked())
+                                                    @disabled($fieldContentLocked)
                                                 >
                                                 <div class="question-card-meta">
                                                     <span class="question-type-badge">
                                                         {{ TemplateFieldType::tryFrom($field['type'])?->label() ?? 'Question' }}
                                                     </span>
                                                     <span class="question-card-order">Question {{ $loop->iteration }}</span>
+                                                    @if ($fieldContentLocked)
+                                                        <span class="question-type-badge question-type-badge--locked" title="This question has existing patient answers, so its wording and type can't change.">Locked</span>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </div>
@@ -124,7 +137,7 @@
                                             <input
                                                 type="checkbox"
                                                 wire:model="newTemplate_fields.{{ $index }}.required"
-                                                @disabled(($field['type'] ?? '') === TemplateFieldType::Section->value || $this->fieldsAreLocked())
+                                                @disabled(($field['type'] ?? '') === TemplateFieldType::Section->value || $fieldContentLocked)
                                             >
                                             <span class="toggle-track"></span>
                                             <span class="toggle-label">Required</span>
@@ -137,7 +150,7 @@
                                             <select
                                                 id="question-type-{{ $index }}"
                                                 wire:model.live="newTemplate_fields.{{ $index }}.type"
-                                                @disabled($this->fieldsAreLocked())
+                                                @disabled($fieldContentLocked)
                                             >
                                                 @foreach (TemplateFieldType::creatable() as $fieldType)
                                                     <option value="{{ $fieldType->value }}">{{ $fieldType->label() }}</option>
@@ -158,16 +171,16 @@
                                                             class="inline-option-input"
                                                             wire:model="newTemplate_fields.{{ $index }}.options.{{ $optionIndex }}"
                                                             placeholder="Option value"
-                                                            @disabled($this->fieldsAreLocked())
+                                                            @disabled($fieldContentLocked)
                                                         >
-                                                        @unless ($this->fieldsAreLocked())
+                                                        @unless ($fieldContentLocked)
                                                             <button type="button" class="secondary-btn" wire:click="removeFieldOption({{ $index }}, {{ $optionIndex }})">
                                                                 Remove
                                                             </button>
                                                         @endunless
                                                     </div>
                                                 @endforeach
-                                                @unless ($this->fieldsAreLocked())
+                                                @unless ($fieldContentLocked)
                                                     <button type="button" class="add-option-link" wire:click="addFieldOption({{ $index }})">
                                                         + Add option
                                                     </button>
@@ -182,37 +195,33 @@
                                             <div class="builder-form-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 16px;">
                                                 <div class="builder-field">
                                                     <label>Min</label>
-                                                    <input type="number" wire:model="newTemplate_fields.{{ $index }}.scale_min" @disabled($this->fieldsAreLocked())>
+                                                    <input type="number" wire:model="newTemplate_fields.{{ $index }}.scale_min" @disabled($fieldContentLocked)>
                                                 </div>
                                                 <div class="builder-field">
                                                     <label>Max</label>
-                                                    <input type="number" wire:model="newTemplate_fields.{{ $index }}.scale_max" @disabled($this->fieldsAreLocked())>
+                                                    <input type="number" wire:model="newTemplate_fields.{{ $index }}.scale_max" @disabled($fieldContentLocked)>
                                                 </div>
                                                 <div class="builder-field">
                                                     <label>Step</label>
-                                                    <input type="number" min="1" wire:model="newTemplate_fields.{{ $index }}.scale_step" @disabled($this->fieldsAreLocked())>
+                                                    <input type="number" min="1" wire:model="newTemplate_fields.{{ $index }}.scale_step" @disabled($fieldContentLocked)>
                                                 </div>
                                             </div>
                                         @endif
                                     </div>
 
                                     <div class="question-actions">
-                                        @unless ($this->fieldsAreLocked())
-                                            <button type="button" wire:click="removeField({{ $index }})">Delete</button>
-                                        @endunless
+                                        <button type="button" wire:click="confirmRemoveField({{ $index }})">Delete</button>
                                     </div>
 
-                                    @unless ($this->fieldsAreLocked())
-                                        <div class="question-insert-bar">
-                                            <button
-                                                type="button"
-                                                class="question-insert-btn"
-                                                wire:click="addFieldAfter({{ $index }})"
-                                            >
-                                                + Add question
-                                            </button>
-                                        </div>
-                                    @endunless
+                                    <div class="question-insert-bar">
+                                        <button
+                                            type="button"
+                                            class="question-insert-btn"
+                                            wire:click="addFieldAfter({{ $index }})"
+                                        >
+                                            + Add question
+                                        </button>
+                                    </div>
                                 </div>
                             @endforeach
                         </div>
@@ -238,22 +247,7 @@
                         <span>{{ $this->isEditing() ? 'Editing existing template' : 'Draft not saved yet' }}</span>
                     </div>
                     <div class="builder-summary-note">
-                        Preview the template before saving to check question order and wording.
-                    </div>
-                </div>
-
-                <div class="template-card builder-sidebar-card">
-                    <div class="builder-card-header">
-                        <div>
-                            <p class="templates-eyebrow">Actions</p>
-                            <h2 class="template-title">Save and Preview</h2>
-                        </div>
-                    </div>
-                    <div class="builder-footer-actions" style="flex-direction: column; align-items: stretch;">
-                        <button type="button" class="secondary-btn" wire:click="previewTemplate">Preview Template</button>
-                        <button type="button" class="create-template-btn" wire:click="saveTemplate">
-                            {{ $this->isEditing() ? 'Save Changes' : 'Save Template' }}
-                        </button>
+                        Preview the template before saving to check question order and wording. Use the actions bar at the bottom of the page to preview or save.
                     </div>
                 </div>
             </aside>
@@ -271,5 +265,41 @@
                 </button>
             </div>
         </div>
+
+        @if ($showRemoveFieldModal)
+            <template x-teleport="body">
+                <div
+                    class="template-action-modal-backdrop"
+                    wire:click.self="closeRemoveFieldModal"
+                >
+                    <div class="template-action-modal">
+                        <h2 class="template-action-modal__title">Delete this question?</h2>
+                        <p class="template-action-modal__body">
+                            @if ($this->pendingRemoveFieldIsLocked())
+                                "{{ $this->pendingRemoveFieldLabel() }}" has existing patient answers, so it will be archived instead of deleted once you save — its answer history is kept, but it will no longer appear on this template.
+                            @else
+                                "{{ $this->pendingRemoveFieldLabel() }}" will be removed from this template. This can't be undone once you save.
+                            @endif
+                        </p>
+                        <div class="template-action-modal__actions">
+                            <button
+                                type="button"
+                                wire:click="closeRemoveFieldModal"
+                                class="template-action-modal__btn template-action-modal__btn--cancel"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                wire:click="performRemoveField"
+                                class="template-action-modal__btn template-action-modal__btn--confirm"
+                            >
+                                Delete question
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        @endif
     </div>
 </x-filament::page>

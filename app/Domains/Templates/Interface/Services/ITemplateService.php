@@ -58,13 +58,18 @@ interface ITemplateService
 
     public function canMutateCustomTemplateFields(Template $template, int $actingUserId): bool;
 
+    /**
+     * @return list<int>
+     */
+    public function answeredFieldIds(Template $template): array;
+
     public function archiveField(TemplateField $field): TemplateField;
 
     public function removeFieldFromTemplate(TemplateField $field): void;
 
     /**
      * @param  array<int, array<string, mixed>>  $fields
-     * @return list<array{label: string, type: string, required: bool, option_json: array<string, mixed>|null}>
+     * @return list<array{id: int|null, label: string, type: string, required: bool, option_json: array<string, mixed>|null}>
      */
     public function normalizeCustomTemplateFields(array $fields): array;
 }
