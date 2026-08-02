@@ -142,9 +142,36 @@ class PhysioPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::CONTENT_END, fn (): string => view('filament.physio.content-shell-end')->render())
             ->renderHook(
                 PanelsRenderHook::CONTENT_START,
-                fn (array $scopes = []): string => view('filament.physio.ai-assistant-page-marker', [
-                    'pageClass' => $scopes[0] ?? null,
-                ])->render(),
+                function (array $scopes = []): string {
+                    $scope = $scopes[0] ?? null;
+                    $pageClass = null;
+                    $context = [];
+
+                    if (is_object($scope)) {
+                        $pageClass = $scope::class;
+
+                        if (isset($scope->patientId) && (int) $scope->patientId > 0) {
+                            $context['patient_id'] = (int) $scope->patientId;
+                        }
+
+                        if (isset($scope->caseId) && (int) $scope->caseId > 0) {
+                            $context['case_id'] = (int) $scope->caseId;
+                        }
+
+                        if (isset($scope->sessionId) && (int) $scope->sessionId > 0) {
+                            $context['session_id'] = (int) $scope->sessionId;
+                        }
+                    } elseif (is_string($scope) && $scope !== '') {
+                        $pageClass = $scope;
+                    }
+
+                    return view('filament.physio.ai-assistant-page-marker', [
+                        'pageClass' => $pageClass,
+                        'contextJson' => $context === []
+                            ? null
+                            : json_encode($context, JSON_THROW_ON_ERROR),
+                    ])->render();
+                },
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,

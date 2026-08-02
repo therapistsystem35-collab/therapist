@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "attendanceRate.input.json",
+  "title": "attendanceRate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["start_date", "end_date"],
+  "properties": {
+    "start_date": { "type": "string", "format": "date" },
+    "end_date": { "type": "string", "format": "date" }
+  }
+}

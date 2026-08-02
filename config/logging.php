@@ -65,6 +65,13 @@ return [
             'replace_placeholders' => true,
         ],
 
+        'ai_assistant' => [
+            'driver' => 'single',
+            'path' => storage_path('logs/ai-assistant.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'replace_placeholders' => true,
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

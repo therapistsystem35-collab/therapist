@@ -6,7 +6,10 @@ namespace App\Livewire;
 
 use App\Domains\AiAssistant\Actions\RouteCopilotMessageAction;
 use App\Domains\AiAssistant\DTO\CopilotMessageData;
+use App\Domains\AiAssistant\DTO\CopilotPageContextData;
 use App\Domains\AiAssistant\Exceptions\GeminiInteractionException;
+use App\Domains\AiAssistant\Support\AiAssistantDebug;
+use App\Domains\AiAssistant\Support\AiAssistantToolProgress;
 use App\Domains\Subscriptions\Addons\Interface\Services\IAddonAccessService;
 use App\Domains\Subscriptions\Services\ExpiryNoticeService;
 use App\Domains\Users\Models\User;
@@ -45,6 +48,13 @@ class AiAssistantWidget extends Component
     public string $draft = '';
 
     public string $currentPage = '';
+
+    /**
+     * Hint-only page ids from the Filament marker (patient / case / session).
+     *
+     * @var array{patient_id?: int|null, case_id?: int|null, session_id?: int|null}
+     */
+    public array $pageContext = [];
 
     /** @var array<int, array{role: string, text: string}> */
     public array $messages = [];
@@ -85,6 +95,20 @@ class AiAssistantWidget extends Component
         $this->currentPage = $pageClass;
     }
 
+    /**
+     * @param  array{patient_id?: mixed, case_id?: mixed, session_id?: mixed}  $context
+     */
+    public function setPageContext(array $context = []): void
+    {
+        $parsed = CopilotPageContextData::fromArray($context);
+
+        $this->pageContext = array_filter([
+            'patient_id' => $parsed->patientId,
+            'case_id' => $parsed->caseId,
+            'session_id' => $parsed->sessionId,
+        ], static fn (mixed $value): bool => $value !== null);
+    }
+
     public function getIsPatientModeProperty(): bool
     {
         return in_array($this->currentPage, self::PATIENT_SCOPED_PAGES, true);
@@ -112,6 +136,8 @@ class AiAssistantWidget extends Component
             return '';
         }
 
+        $history = array_slice($this->messages, -10);
+
         $this->messages[] = [
             'role' => 'user',
             'text' => $text,
@@ -119,23 +145,64 @@ class AiAssistantWidget extends Component
 
         $this->draft = '';
 
+        $progress = app(AiAssistantToolProgress::class);
+        $progress->clear();
+        $progress->listen(function (string $html): void {
+            $this->stream('copilotToolStatus', $html, true);
+        });
+        $progress->checkpoint('Understanding your question…');
+
+        $trace = AiAssistantDebug::beginTurn();
+        AiAssistantDebug::step('widget.send.start', [
+            'prompt' => $text,
+            'therapist_id' => (int) $user->id,
+            'page' => $this->currentPage,
+            'patient_mode' => $this->isPatientMode,
+            'page_context' => $this->pageContext,
+            'history_count' => count($history),
+            'trace' => $trace,
+        ]);
+
         try {
             $reply = $action->execute(new CopilotMessageData(
                 therapistId: (int) $user->id,
                 message: $text,
                 pageClass: $this->currentPage,
                 patientMode: $this->isPatientMode,
+                pageContext: CopilotPageContextData::fromArray($this->pageContext),
+                history: $history,
             ));
 
             $replyText = $reply->text;
+
+            AiAssistantDebug::step('widget.send.reply', [
+                'capability' => $reply->capability->value,
+                'confidence' => $reply->confidence,
+                'reply' => $replyText,
+            ]);
         } catch (GeminiInteractionException $e) {
             $replyText = self::UNAVAILABLE_REPLY;
+
+            AiAssistantDebug::step('widget.send.gemini_exception', [
+                'message' => $e->getMessage(),
+            ]);
 
             report($e);
         } catch (Throwable $e) {
             $replyText = self::UNAVAILABLE_REPLY;
 
+            AiAssistantDebug::step('widget.send.exception', [
+                'class' => $e::class,
+                'message' => $e->getMessage(),
+            ]);
+
             report($e);
+        } finally {
+            $progress->clear();
+            AiAssistantDebug::step('widget.send.done', [
+                'reply' => $replyText ?? self::UNAVAILABLE_REPLY,
+            ]);
+            AiAssistantDebug::endTurn();
         }
 
         $this->messages[] = [

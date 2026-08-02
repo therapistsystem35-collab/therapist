@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Http;
 
 beforeEach(function (): void {
     config([
+        'ai-assistant.provider' => 'gemini',
         'ai-assistant.gemini.api_key' => 'test-key',
         'ai-assistant.gemini.base_url' => 'https://generativelanguage.googleapis.com/v1beta',
         'ai-assistant.gemini.model' => 'gemini-3.6-flash',

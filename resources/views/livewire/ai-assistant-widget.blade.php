@@ -7,8 +7,9 @@
         thinking: false,
         streaming: false,
         busy: false,
-        async submit() {
-            const text = String(this.localDraft || '').trim();
+        patientMode: @js($this->isPatientMode),
+        async submit(prompt) {
+            const text = String(typeof prompt === 'string' ? prompt : (this.localDraft || '')).trim();
             if (text === '' || this.busy) {
                 return;
             }
@@ -22,10 +23,12 @@
             try {
                 const reply = await $wire.send(text);
                 this.thinking = false;
+                this.clearToolStatus();
                 await this.streamReply(typeof reply === 'string' ? reply : '');
                 this.messages = Array.isArray($wire.messages) ? [...$wire.messages] : this.messages;
             } catch (e) {
                 this.thinking = false;
+                this.clearToolStatus();
                 this.messages.push({
                     role: 'assistant',
                     text: 'Copilot is temporarily unavailable. Please try again in a moment.',
@@ -34,7 +37,14 @@
                 this.thinking = false;
                 this.streaming = false;
                 this.busy = false;
+                this.clearToolStatus();
                 this.$nextTick(() => this.scrollToBottom());
+            }
+        },
+        clearToolStatus() {
+            const stream = this.$root.querySelector('.ai-chat-progress__stream');
+            if (stream) {
+                stream.innerHTML = '';
             }
         },
         async streamReply(fullText) {
@@ -116,48 +126,146 @@
         <div
             class="ai-chat-messages"
             x-ref="messages"
-            wire:ignore
             aria-live="polite"
         >
-            <div
-                class="ai-chat-empty"
-                x-show="messages.length === 0 && !thinking"
-                x-cloak
-            >
-                <span class="ai-chat-empty__icon" aria-hidden="true">
-                    <x-heroicon-o-sparkles class="size-6" />
-                </span>
-                <p class="ai-chat-empty__title">How can I help?</p>
-                <p class="ai-chat-empty__hint">
-                    Ask about {{ $this->isPatientMode ? 'this patient' : 'your practice' }}, navigation, or clinical knowledge.
-                </p>
+            <div class="ai-chat-messages__thread" wire:ignore>
+                <div
+                    class="ai-chat-empty"
+                    x-show="messages.length === 0 && !thinking"
+                    x-cloak
+                >
+                    <span class="ai-chat-empty__icon" aria-hidden="true">
+                        <x-heroicon-o-sparkles class="size-6" />
+                    </span>
+                    <p class="ai-chat-empty__title">How can I help?</p>
+                    <p class="ai-chat-empty__hint">
+                        Ask about <span x-text="patientMode ? 'this patient' : 'your practice'"></span>, or pick a common question.
+                    </p>
+
+                    <div class="ai-chat-suggestions" role="group" aria-label="Common questions">
+                        <template x-if="!patientMode">
+                            <div class="ai-chat-suggestions__grid">
+                                <button
+                                    type="button"
+                                    class="ai-chat-suggestion"
+                                    :disabled="busy"
+                                    @click="submit('How many patients do I have?')"
+                                >
+                                    <x-heroicon-o-users class="ai-chat-suggestion__icon" />
+                                    <span class="ai-chat-suggestion__label">Patients</span>
+                                    <span class="ai-chat-suggestion__hint">Total count</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="ai-chat-suggestion"
+                                    :disabled="busy"
+                                    @click="submit('How many open cases do I have?')"
+                                >
+                                    <x-heroicon-o-folder-open class="ai-chat-suggestion__icon" />
+                                    <span class="ai-chat-suggestion__label">Open cases</span>
+                                    <span class="ai-chat-suggestion__hint">Active caseload</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="ai-chat-suggestion"
+                                    :disabled="busy"
+                                    @click="submit('What is on my schedule today?')"
+                                >
+                                    <x-heroicon-o-calendar-days class="ai-chat-suggestion__icon" />
+                                    <span class="ai-chat-suggestion__label">Today</span>
+                                    <span class="ai-chat-suggestion__hint">Today’s schedule</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="ai-chat-suggestion"
+                                    :disabled="busy"
+                                    @click="submit('Show my missed appointments')"
+                                >
+                                    <x-heroicon-o-exclamation-triangle class="ai-chat-suggestion__icon" />
+                                    <span class="ai-chat-suggestion__label">Missed</span>
+                                    <span class="ai-chat-suggestion__hint">No-shows</span>
+                                </button>
+                            </div>
+                        </template>
+                        <template x-if="patientMode">
+                            <div class="ai-chat-suggestions__grid">
+                                <button
+                                    type="button"
+                                    class="ai-chat-suggestion"
+                                    :disabled="busy"
+                                    @click="submit('Summarize this patient')"
+                                >
+                                    <x-heroicon-o-user class="ai-chat-suggestion__icon" />
+                                    <span class="ai-chat-suggestion__label">Summary</span>
+                                    <span class="ai-chat-suggestion__hint">Patient overview</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="ai-chat-suggestion"
+                                    :disabled="busy"
+                                    @click="submit('What is the diagnosis for this patient?')"
+                                >
+                                    <x-heroicon-o-clipboard-document-list class="ai-chat-suggestion__icon" />
+                                    <span class="ai-chat-suggestion__label">Diagnosis</span>
+                                    <span class="ai-chat-suggestion__hint">Current diagnosis</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="ai-chat-suggestion"
+                                    :disabled="busy"
+                                    @click="submit('What is on my schedule today?')"
+                                >
+                                    <x-heroicon-o-calendar-days class="ai-chat-suggestion__icon" />
+                                    <span class="ai-chat-suggestion__label">Today</span>
+                                    <span class="ai-chat-suggestion__hint">Today’s schedule</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="ai-chat-suggestion"
+                                    :disabled="busy"
+                                    @click="submit('Show the last session for this patient')"
+                                >
+                                    <x-heroicon-o-document-text class="ai-chat-suggestion__icon" />
+                                    <span class="ai-chat-suggestion__label">Last session</span>
+                                    <span class="ai-chat-suggestion__hint">Most recent visit</span>
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <template x-for="(message, index) in messages" :key="index">
+                    <div
+                        class="ai-chat-message"
+                        :class="{
+                            'ai-chat-message--user': message.role === 'user',
+                            'ai-chat-message--assistant': message.role === 'assistant',
+                            'ai-chat-message--streaming': streaming && index === messages.length - 1 && message.role === 'assistant',
+                        }"
+                        x-text="message.text"
+                    ></div>
+                </template>
             </div>
 
-            <template x-for="(message, index) in messages" :key="index">
-                <div
-                    class="ai-chat-message"
-                    :class="{
-                        'ai-chat-message--user': message.role === 'user',
-                        'ai-chat-message--assistant': message.role === 'assistant',
-                        'ai-chat-message--streaming': streaming && index === messages.length - 1 && message.role === 'assistant',
-                    }"
-                    x-text="message.text"
-                ></div>
-            </template>
-
             <div
-                class="ai-chat-message ai-chat-message--assistant ai-chat-typing"
+                class="ai-chat-message ai-chat-message--assistant ai-chat-wait"
                 x-show="thinking"
                 x-cloak
-                aria-label="Copilot is typing"
+                aria-live="polite"
+                aria-label="Copilot is working"
             >
-                <span class="ai-chat-typing__dot" aria-hidden="true"></span>
-                <span class="ai-chat-typing__dot" aria-hidden="true"></span>
-                <span class="ai-chat-typing__dot" aria-hidden="true"></span>
+                <div class="ai-chat-typing ai-chat-wait__dots" aria-hidden="true">
+                    <span class="ai-chat-typing__dot"></span>
+                    <span class="ai-chat-typing__dot"></span>
+                    <span class="ai-chat-typing__dot"></span>
+                </div>
+                <div class="ai-chat-progress" aria-hidden="true">
+                    <div wire:stream="copilotToolStatus" class="ai-chat-progress__stream"></div>
+                </div>
             </div>
         </div>
 
-        <form @submit.prevent="submit" class="ai-chat-form">
+        <form @submit.prevent="submit()" class="ai-chat-form">
             <input
                 type="text"
                 x-model="localDraft"
@@ -205,10 +313,36 @@
         @script
             <script nonce="{{ $cspNonce }}">
                 (function () {
+                    function syncPatientMode() {
+                        var root = document.querySelector('.ai-chat-root');
+                        if (!root || !window.Alpine || typeof Alpine.$data !== 'function') {
+                            return;
+                        }
+
+                        var data = Alpine.$data(root);
+                        if (data) {
+                            data.patientMode = !!$wire.isPatientMode;
+                        }
+                    }
+
                     function announceCurrentPage() {
                         var marker = document.querySelector('[data-ai-assistant-page]');
                         var page = marker ? marker.getAttribute('data-ai-assistant-page') : '';
-                        $wire.setCurrentPage(page || '');
+                        var raw = marker ? marker.getAttribute('data-ai-assistant-context') : null;
+                        var ctx = {};
+                        if (raw) {
+                            try {
+                                ctx = JSON.parse(raw);
+                            } catch (e) {
+                                ctx = {};
+                            }
+                        }
+
+                        Promise.resolve($wire.setCurrentPage(page || ''))
+                            .then(function () {
+                                return $wire.setPageContext(ctx || {});
+                            })
+                            .then(syncPatientMode);
                     }
 
                     document.addEventListener('livewire:navigated', announceCurrentPage);

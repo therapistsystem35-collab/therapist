@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\AiAssistant\Tools\Exercises;
+
+use App\Domains\AiAssistant\DTO\ToolExecutionContext;
+use App\Domains\AiAssistant\Interface\Tools\IAiTool;
+use App\Domains\AiAssistant\Support\ClampToolLimit;
+use App\Domains\AiAssistant\Support\ToolAuth;
+use App\Domains\AiAssistant\Support\ToolAuthorizationException;
+use App\Domains\AiAssistant\Support\ToolPayloadRedactor;
+use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
+use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
+use App\Domains\Exercises\Models\Exercise;
+
+final class SearchExercisesTool implements IAiTool
+{
+    public function __construct(
+        private readonly IExerciseRepository $exerciseRepository,
+    ) {}
+
+    public function name(): string
+    {
+        return 'searchExercises';
+    }
+
+    public function description(): string
+    {
+        return 'Find exercises in your library (shared defaults plus your customs) by name or filters.';
+    }
+
+    public function inputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['query'],
+            'properties' => [
+                'query' => [
+                    'type' => 'string',
+                    'description' => 'Search text for exercise name.',
+                ],
+                'body_area' => [
+                    'type' => ['string', 'null'],
+                    'description' => 'Optional body area filter.',
+                ],
+                'difficulty' => [
+                    'type' => ['string', 'null'],
+                    'description' => 'Optional difficulty filter.',
+                ],
+                'limit' => [
+                    'type' => ['integer', 'null'],
+                    'description' => 'Max results (1–20). Defaults to 10.',
+                ],
+            ],
+        ];
+    }
+
+    public function execute(array $args, ToolExecutionContext $ctx): array
+    {
+        try {
+            ToolAuth::assertActivePhysio($ctx->therapistId);
+        } catch (ToolAuthorizationException) {
+            return ['error' => 'not_found_or_forbidden'];
+        }
+
+        $query = isset($args['query']) ? trim((string) $args['query']) : '';
+        if ($query === '') {
+            return ToolPayloadRedactor::redact(['exercises' => []], ['exercises']);
+        }
+
+        $bodyArea = isset($args['body_area']) ? trim((string) $args['body_area']) : '';
+        $difficulty = isset($args['difficulty']) ? trim((string) $args['difficulty']) : '';
+        $limit = ClampToolLimit::clamp($args['limit'] ?? null);
+
+        $page = $this->exerciseRepository->paginateForPhysioTherapist(
+            $ctx->therapistId,
+            new ExerciseLibraryQueryData(
+                page: 1,
+                perPage: $limit,
+                search: $query,
+                bodyArea: $bodyArea,
+                difficulty: $difficulty,
+            ),
+        );
+
+        $exercises = collect($page->items())
+            ->map(fn (Exercise $exercise): array => [
+                'id' => (int) $exercise->id,
+                'name' => (string) $exercise->name,
+                'body_area' => $exercise->body_area,
+                'difficulty' => $exercise->difficulety_klevel,
+                'is_default' => (bool) $exercise->is_default,
+            ])
+            ->values()
+            ->all();
+
+        return ToolPayloadRedactor::redact([
+            'exercises' => $exercises,
+        ], ['exercises']);
+    }
+}

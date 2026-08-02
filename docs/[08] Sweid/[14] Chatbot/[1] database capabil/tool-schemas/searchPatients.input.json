@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "searchPatients.input.json",
+  "title": "searchPatients",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["query"],
+  "properties": {
+    "query": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Name or partial name to search in the therapist caseload." },
+    "status": { "type": ["string", "null"], "enum": ["active", "inactive", null], "description": "Optional caseload filter; active = has open case." },
+    "limit": { "type": ["integer", "null"], "minimum": 1, "maximum": 20, "default": 10 }
+  }
+}

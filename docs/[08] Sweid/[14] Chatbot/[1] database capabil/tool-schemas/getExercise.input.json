@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "getExercise.input.json",
+  "title": "getExercise",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["exercise_id"],
+  "properties": {
+    "exercise_id": { "type": "integer", "minimum": 1 }
+  }
+}

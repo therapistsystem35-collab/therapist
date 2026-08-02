@@ -11,6 +11,8 @@ use App\Domains\AiAssistant\Enums\CopilotCapability;
 use App\Domains\AiAssistant\Interface\Services\IAiOrchestrator;
 use App\Domains\AiAssistant\Interface\Services\ICopilotCapability;
 use App\Domains\AiAssistant\Interface\Services\IGeminiInteractionsClient;
+use App\Domains\AiAssistant\Support\AiAssistantDebug;
+use App\Domains\AiAssistant\Support\AiAssistantToolProgress;
 
 final class AiOrchestrator implements IAiOrchestrator
 {
@@ -24,15 +26,61 @@ final class AiOrchestrator implements IAiOrchestrator
 
     public function handle(CopilotMessageData $data): CopilotReplyData
     {
+        $progress = app(AiAssistantToolProgress::class);
+        $progress->checkpoint('Understanding your question…');
+
+        AiAssistantDebug::step('orchestrator.route.start', [
+            'prompt' => $data->message,
+            'therapist_id' => $data->therapistId,
+            'patient_mode' => $data->patientMode,
+            'page' => $data->pageClass,
+        ]);
+
+        $progress->checkpoint('Deciding how to help…');
         $route = $this->gemini->routeCapability($data);
 
         $minConfidence = (float) config('ai-assistant.min_route_confidence', 0.5);
+        $accepted = $route->confidence >= $minConfidence;
 
-        if ($route->confidence < $minConfidence) {
+        if (! $accepted) {
+            AiAssistantDebug::step('orchestrator.route.low_confidence', [
+                'capability' => $route->capability->value,
+                'confidence' => $route->confidence,
+                'min_confidence' => $minConfidence,
+            ]);
             $route = new CapabilityRouteResult(CopilotCapability::Reject, $route->confidence);
+        } else {
+            AiAssistantDebug::step('orchestrator.route.result', [
+                'capability' => $route->capability->value,
+                'confidence' => $route->confidence,
+            ]);
         }
 
-        return $this->dispatch($data, $route);
+        $progress->checkpoint($this->capabilityCheckpoint($route->capability));
+
+        AiAssistantDebug::step('orchestrator.dispatch', [
+            'capability' => $route->capability->value,
+        ]);
+
+        $reply = $this->dispatch($data, $route);
+
+        AiAssistantDebug::step('orchestrator.done', [
+            'capability' => $reply->capability->value,
+            'confidence' => $reply->confidence,
+            'reply' => $reply->text,
+        ]);
+
+        return $reply;
+    }
+
+    private function capabilityCheckpoint(CopilotCapability $capability): string
+    {
+        return match ($capability) {
+            CopilotCapability::Database => 'Checking your practice data…',
+            CopilotCapability::UiHelp => 'Looking up how to use TheraLink…',
+            CopilotCapability::Medical => 'Checking clinical knowledge…',
+            CopilotCapability::Reject => 'Preparing a reply…',
+        };
     }
 
     private function dispatch(CopilotMessageData $data, CapabilityRouteResult $route): CopilotReplyData

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "patientCount.input.json",
+  "title": "patientCount",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "type": ["string", "null"],
+      "enum": ["all", "active", "inactive", null],
+      "default": "all",
+      "description": "active = open-case caseload; inactive = closed-only; all = full caseload."
+    }
+  }
+}
