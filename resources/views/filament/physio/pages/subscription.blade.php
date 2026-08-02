@@ -148,8 +148,6 @@
                 </div>
             @endif
 
-            @include('filament.physio.pages.partials.subscription-ai-addon-section')
-
             <section
                 class="physio-subscription-history"
                 aria-labelledby="physio-subscription-history-heading"

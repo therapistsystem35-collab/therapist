@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Models\FileUsage;
-use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -391,61 +390,6 @@ it('does not expose another therapist subscription history on the subscription p
         ->assertSee('Subscription history')
         ->assertSee('No subscription history yet.')
         ->assertDontSee('$999');
-});
-
-it('shows ai assistant add-on self-service on the subscription page when enabled', function (): void {
-    config(['ai-assistant.enabled' => true]);
-
-    $user = physioSubscriptionTherapist();
-    $this->actingAs($user);
-
-    AddonCatalog::query()->updateOrCreate(
-        ['addon_key' => 'ai'],
-        ['name' => 'AI Assistant', 'price' => 15.00, 'is_active' => true],
-    );
-
-    Livewire::test(Subscription::class)
-        ->assertSuccessful()
-        ->assertSee('Add-ons')
-        ->assertSee('Subscribe')
-        ->call('purchaseAiAssistantAddon')
-        ->assertNotified('AI Assistant active')
-        ->assertDispatched('ai-assistant-access-changed')
-        ->assertSee('Active');
-
-    expect(app(\App\Domains\Subscriptions\Addons\Interface\Services\IAddonAccessService::class)
-        ->hasActiveAddon((int) $user->id, 'ai'))->toBeTrue();
-
-    expect(\App\Domains\Subscriptions\Addons\Models\TherapistAddon::query()
-        ->where('therapist_id', $user->id)
-        ->where('status', \App\Domains\Subscriptions\Addons\Enums\AddonStatus::Active)
-        ->exists())->toBeTrue();
-});
-
-it('cancels ai assistant add-on while keeping access until period end', function (): void {
-    config(['ai-assistant.enabled' => true]);
-
-    $user = physioSubscriptionTherapist();
-    $this->actingAs($user);
-
-    AddonCatalog::query()->updateOrCreate(
-        ['addon_key' => 'ai'],
-        ['name' => 'AI Assistant', 'price' => 15.00, 'is_active' => true],
-    );
-
-    Livewire::test(Subscription::class)
-        ->call('purchaseAiAssistantAddon')
-        ->call('cancelAiAssistantAddon')
-        ->assertNotified('AI Assistant cancelled');
-
-    $addon = \App\Domains\Subscriptions\Addons\Models\TherapistAddon::query()
-        ->where('therapist_id', $user->id)
-        ->firstOrFail();
-
-    expect($addon->auto_renew)->toBeFalse()
-        ->and($addon->cancelled_at)->not->toBeNull()
-        ->and(app(\App\Domains\Subscriptions\Addons\Interface\Services\IAddonAccessService::class)
-            ->hasActiveAddon((int) $user->id, 'ai'))->toBeTrue();
 });
 
 it('renders usage trend chart payload on the subscription page', function (): void {

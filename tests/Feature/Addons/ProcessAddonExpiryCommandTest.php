@@ -19,8 +19,8 @@ it('expires addons when renewal payment is not paid', function (): void {
         'subscription_ends_at' => now()->addMonth(),
     ]);
 
-    $catalog = AddonCatalog::query()->updateOrCreate(['addon_key' => 'ai'], [
-        'name' => 'AI Assistant',
+    $catalog = AddonCatalog::query()->updateOrCreate(['addon_key' => 'sample'], [
+        'name' => 'Sample Add-on',
         'price' => 15.00,
         'is_active' => true,
     ]);
@@ -59,8 +59,8 @@ it('renews addon when paid renewal payment exists', function (): void {
         'subscription_ends_at' => now()->addMonth(),
     ]);
 
-    $catalog = AddonCatalog::query()->updateOrCreate(['addon_key' => 'ai'], [
-        'name' => 'AI Assistant',
+    $catalog = AddonCatalog::query()->updateOrCreate(['addon_key' => 'sample'], [
+        'name' => 'Sample Add-on',
         'price' => 15.00,
         'is_active' => true,
     ]);

@@ -16,13 +16,7 @@
                         </span>
                         <div>
                             <h2 id="physio-expiry-notice-title" class="tm-modal__title">
-                                @if ($showPlanGrace && $showAiExpiry)
-                                    Subscription &amp; add-on notice
-                                @elseif ($showPlanGrace)
-                                    Plan expired
-                                @else
-                                    AI Assistant expired
-                                @endif
+                                Plan expired
                             </h2>
                             <p class="tm-modal__subtitle">Action required on your account</p>
                         </div>
@@ -45,12 +39,6 @@
                             Your plan has expired. Resubscribe within
                             <strong>{{ $planGraceDaysRemaining === 1 ? '1 day' : $planGraceDaysRemaining.' days' }}</strong>
                             to avoid losing access to the physio panel.
-                        </p>
-                    @endif
-
-                    @if ($showAiExpiry)
-                        <p class="tm-confirm-text {{ $showPlanGrace ? 'mt-3' : '' }}">
-                            Your AI chat has expired — renew to continue using it.
                         </p>
                     @endif
                 </div>

@@ -643,7 +643,6 @@
             @include('filament.admin.TherapistPage.partials.therapist-quota-limits-section')
 
             @include('filament.admin.TherapistPage.partials.therapist-subscription-actions-section')
-            @include('filament.admin.TherapistPage.partials.therapist-ai-addon-section')
             @include('filament.admin.TherapistPage.partials.therapist-subscriptions-section')
 
     {{-- Edit Therapist Modal --}}

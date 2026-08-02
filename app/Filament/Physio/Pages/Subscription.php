@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
-use App\Domains\Subscriptions\Addons\Actions\CancelTherapistAddonAction;
-use App\Domains\Subscriptions\Addons\Actions\PurchaseTherapistAddonAction;
-use App\Domains\Subscriptions\Addons\DTO\CancelTherapistAddonData;
-use App\Domains\Subscriptions\Addons\DTO\PurchaseTherapistAddonData;
-use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonCatalogRepository;
-use App\Domains\Subscriptions\Addons\Interface\Repositories\ITherapistAddonRepository;
 use App\Domains\Subscriptions\Actions\CancelTherapistSubscriptionAction;
 use App\Domains\Subscriptions\Actions\SubscribeTherapistToPlanAction;
 use App\Domains\Subscriptions\DTO\CancelTherapistSubscriptionData;
@@ -17,9 +11,7 @@ use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAccountService;
 use App\Domains\Subscriptions\Models\Subscription as SubscriptionModel;
-use App\Domains\Subscriptions\Services\ExpiryNoticeService;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
-use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Therapists\Interface\Services\ITherapistUsageService;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
@@ -52,10 +44,6 @@ class Subscription extends Page
 
     protected ISubscriptionRepository $subscriptionRepository;
 
-    protected IAddonCatalogRepository $addonCatalogRepository;
-
-    protected ITherapistAddonRepository $therapistAddonRepository;
-
     protected ITherapistUsageService $usageService;
 
     public bool $subscribeThankYouOpen = false;
@@ -83,15 +71,11 @@ class Subscription extends Page
         SubscriptionPlanPreviewService $previewService,
         ITherapistSubscriptionAccountService $accountService,
         ISubscriptionRepository $subscriptionRepository,
-        IAddonCatalogRepository $addonCatalogRepository,
-        ITherapistAddonRepository $therapistAddonRepository,
         ITherapistUsageService $usageService,
     ): void {
         $this->previewService = $previewService;
         $this->accountService = $accountService;
         $this->subscriptionRepository = $subscriptionRepository;
-        $this->addonCatalogRepository = $addonCatalogRepository;
-        $this->therapistAddonRepository = $therapistAddonRepository;
         $this->usageService = $usageService;
     }
 
@@ -333,149 +317,5 @@ class Subscription extends Page
     public function resetCancelSubscriptionModal(): void
     {
         // Pattern A hook — no server-side modal state required.
-    }
-
-    /**
-     * @return array{
-     *     enabled: bool,
-     *     is_active: bool,
-     *     can_cancel: bool,
-     *     auto_renew: bool,
-     *     price_formatted: string,
-     *     started_at: string|null,
-     *     period_ends_at: string|null,
-     * }
-     */
-    public function getAiAssistantAddonProperty(): array
-    {
-        if (! config('ai-assistant.enabled')) {
-            return [
-                'enabled' => false,
-                'is_active' => false,
-                'can_cancel' => false,
-                'auto_renew' => false,
-                'price_formatted' => '',
-                'started_at' => null,
-                'period_ends_at' => null,
-            ];
-        }
-
-        $userId = Auth::id();
-
-        if ($userId === null) {
-            return [
-                'enabled' => true,
-                'is_active' => false,
-                'can_cancel' => false,
-                'auto_renew' => false,
-                'price_formatted' => '',
-                'started_at' => null,
-                'period_ends_at' => null,
-            ];
-        }
-
-        $catalog = $this->addonCatalogRepository->findActiveByKey(ExpiryNoticeService::AI_ADDON_KEY);
-        $addon = $this->therapistAddonRepository->findActiveForTherapistAndKey(
-            (int) $userId,
-            ExpiryNoticeService::AI_ADDON_KEY,
-        );
-
-        $isActive = $addon !== null;
-
-        return [
-            'enabled' => true,
-            'is_active' => $isActive,
-            'can_cancel' => $isActive
-                && $addon !== null
-                && $addon->auto_renew
-                && $addon->cancelled_at === null,
-            'auto_renew' => $addon !== null && (bool) $addon->auto_renew,
-            'price_formatted' => PaymentTableRowFormatter::formatMoney((float) ($catalog?->price ?? 0)),
-            'started_at' => $addon?->started_at?->format('M j, Y'),
-            'period_ends_at' => $addon?->current_period_ends_at?->format('M j, Y'),
-        ];
-    }
-
-    public function purchaseAiAssistantAddon(PurchaseTherapistAddonAction $action): void
-    {
-        $userId = Auth::id();
-        $profile = Auth::user()?->therapistProfile;
-
-        if ($userId === null || $profile === null) {
-            return;
-        }
-
-        if ($this->aiAssistantAddon['is_active']) {
-            Notification::make()
-                ->title('AI Assistant is already active')
-                ->warning()
-                ->send();
-
-            return;
-        }
-
-        try {
-            $action->execute(new PurchaseTherapistAddonData(
-                therapistUserId: (int) $userId,
-                therapistProfileId: (int) $profile->id,
-                addonKey: ExpiryNoticeService::AI_ADDON_KEY,
-                activatedByUserId: (int) $userId,
-                markInitialPaymentPaid: false,
-            ));
-        } catch (DomainException $exception) {
-            Notification::make()
-                ->title($exception->getMessage())
-                ->danger()
-                ->send();
-
-            return;
-        } catch (Throwable $throwable) {
-            report($throwable);
-            Notification::make()
-                ->title('Could not activate AI Assistant')
-                ->body('Please try again or contact support.')
-                ->danger()
-                ->send();
-
-            return;
-        }
-
-        Notification::make()
-            ->title('AI Assistant active')
-            ->body('Your AI Assistant add-on is now active.')
-            ->success()
-            ->send();
-
-        $this->dispatch('ai-assistant-access-changed');
-    }
-
-    public function cancelAiAssistantAddon(CancelTherapistAddonAction $action): void
-    {
-        $userId = Auth::id();
-
-        if ($userId === null) {
-            abort(403);
-        }
-
-        try {
-            $addon = $action->execute(new CancelTherapistAddonData(
-                therapistUserId: (int) $userId,
-                addonKey: ExpiryNoticeService::AI_ADDON_KEY,
-            ));
-        } catch (DomainException $exception) {
-            Notification::make()
-                ->title('Unable to cancel AI Assistant')
-                ->body($exception->getMessage())
-                ->danger()
-                ->send();
-
-            return;
-        }
-
-        Notification::make()
-            ->title('AI Assistant cancelled')
-            ->body('Your access continues until '.$addon->current_period_ends_at?->format('M j, Y').'.')
-            ->success()
-            ->send();
     }
 }

@@ -24,5 +24,4 @@ return [
     App\Providers\FortifyServiceProvider::class,
     App\Providers\VoltServiceProvider::class,
     App\Domains\Automation\AutomationServiceProvider::class,
-    App\Domains\AiAssistant\AiAssistantServiceProvider::class,
 ];

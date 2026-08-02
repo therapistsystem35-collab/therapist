@@ -8,7 +8,6 @@ final readonly class ExpiryNoticeData
 {
     public function __construct(
         public bool $showPlanGrace,
-        public bool $showAiExpiry,
         public int $planGraceDaysRemaining,
         public string $subscriptionPath,
         public string $billingPath,
@@ -16,11 +15,6 @@ final readonly class ExpiryNoticeData
 
     public function shouldShowModal(): bool
     {
-        return $this->showPlanGrace || $this->showAiExpiry;
-    }
-
-    public function isCombined(): bool
-    {
-        return $this->showPlanGrace && $this->showAiExpiry;
+        return $this->showPlanGrace;
     }
 }

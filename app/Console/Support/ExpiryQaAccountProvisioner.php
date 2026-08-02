@@ -4,18 +4,12 @@ declare(strict_types=1);
 
 namespace App\Console\Support;
 
-use App\Domains\Subscriptions\Addons\Enums\AddonStatus;
-use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
-use App\Domains\Subscriptions\Addons\Models\AddonPayment;
-use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
 use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
 use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
-use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Services\ExpiryNoticeService;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -26,20 +20,17 @@ final class ExpiryQaAccountProvisioner
 {
     public const QA_PASSWORD = 'password';
 
-    public const EMAIL_AI_EXPIRED = 'qa-ai-expired@theralink.test';
-
     public const EMAIL_PLAN_GRACE = 'qa-plan-expired@theralink.test';
-
-    public const EMAIL_BOTH_EXPIRED = 'qa-both-expired@theralink.test';
 
     public const EMAIL_LOCKED = 'qa-locked@theralink.test';
 
     /** @var list<string> */
     public const QA_EMAILS = [
-        self::EMAIL_AI_EXPIRED,
         self::EMAIL_PLAN_GRACE,
-        self::EMAIL_BOTH_EXPIRED,
         self::EMAIL_LOCKED,
+        // Legacy emails from AI-expiry QA seeds — still cleaned by removeAll().
+        'qa-ai-expired@theralink.test',
+        'qa-both-expired@theralink.test',
     ];
 
     /**
@@ -48,22 +39,9 @@ final class ExpiryQaAccountProvisioner
     public function seedAll(): array
     {
         $plan = $this->resolvePlan();
-        $catalog = $this->resolveAiCatalog();
         $now = now();
 
         return [
-            $this->seedAccount(
-                email: self::EMAIL_AI_EXPIRED,
-                firstName: 'QA',
-                lastName: 'AI Expired',
-                licenseSuffix: 'AI-EXP',
-                plan: $plan,
-                subscriptionEndsAt: $now->copy()->addMonths(3),
-                addonMode: 'expired',
-                catalog: $catalog,
-                stateLabel: 'AI expired · plan active',
-                expectedBehavior: 'AI-expired popup only. Full panel access.',
-            ),
             $this->seedAccount(
                 email: self::EMAIL_PLAN_GRACE,
                 firstName: 'QA',
@@ -71,22 +49,8 @@ final class ExpiryQaAccountProvisioner
                 licenseSuffix: 'PLAN-GR',
                 plan: $plan,
                 subscriptionEndsAt: $now->copy()->subDay(),
-                addonMode: 'none',
-                catalog: $catalog,
                 stateLabel: 'Plan expired · post-expiry grace (day 1)',
                 expectedBehavior: 'Plan grace popup only. Full panel access — not locked.',
-            ),
-            $this->seedAccount(
-                email: self::EMAIL_BOTH_EXPIRED,
-                firstName: 'QA',
-                lastName: 'Both Expired',
-                licenseSuffix: 'BOTH-EX',
-                plan: $plan,
-                subscriptionEndsAt: $now->copy()->subDay(),
-                addonMode: 'expired',
-                catalog: $catalog,
-                stateLabel: 'Plan grace + AI expired',
-                expectedBehavior: 'One combined popup (plan grace + AI). Full panel access.',
             ),
             $this->seedAccount(
                 email: self::EMAIL_LOCKED,
@@ -95,8 +59,6 @@ final class ExpiryQaAccountProvisioner
                 licenseSuffix: 'LOCKED',
                 plan: $plan,
                 subscriptionEndsAt: $now->copy()->subDays(5),
-                addonMode: 'none',
-                catalog: $catalog,
                 stateLabel: 'Plan locked (grace window elapsed)',
                 expectedBehavior: 'Hard lockout — Subscription + Settings + logout only. No popup.',
             ),
@@ -131,8 +93,6 @@ final class ExpiryQaAccountProvisioner
         string $licenseSuffix,
         SubscriptionPlan $plan,
         Carbon $subscriptionEndsAt,
-        string $addonMode,
-        AddonCatalog $catalog,
         string $stateLabel,
         string $expectedBehavior,
     ): array {
@@ -174,8 +134,6 @@ final class ExpiryQaAccountProvisioner
             'plan_expiry_popup_acknowledged_at' => null,
         ])->save();
 
-        $this->applyAddonState((int) $user->id, $addonMode, $catalog, $subscriptionEndsAt);
-
         return [
             'email' => $email,
             'password' => self::QA_PASSWORD,
@@ -209,14 +167,6 @@ final class ExpiryQaAccountProvisioner
         ]);
     }
 
-    private function resolveAiCatalog(): AddonCatalog
-    {
-        return AddonCatalog::query()->updateOrCreate(
-            ['addon_key' => ExpiryNoticeService::AI_ADDON_KEY],
-            ['name' => 'AI Assistant', 'price' => 15.00, 'is_active' => true],
-        );
-    }
-
     private function ensurePlanSubscription(TherapistProfile $profile, User $user, SubscriptionPlan $plan): void
     {
         $repository = app(ISubscriptionRepository::class);
@@ -243,59 +193,6 @@ final class ExpiryQaAccountProvisioner
                 'status' => SubscriptionStatus::Active,
                 'cancelled_at' => null,
             ]);
-    }
-
-    private function applyAddonState(
-        int $therapistUserId,
-        string $mode,
-        AddonCatalog $catalog,
-        Carbon $planSubscriptionEndsAt,
-    ): void {
-        if ($mode === 'none') {
-            TherapistAddon::query()
-                ->where('therapist_id', $therapistUserId)
-                ->where('addon_catalog_id', $catalog->id)
-                ->each(function (TherapistAddon $addon): void {
-                    AddonPayment::query()->where('therapist_addon_id', $addon->id)->delete();
-                    $addon->delete();
-                });
-
-            return;
-        }
-
-        $periodEndsAt = $planSubscriptionEndsAt->copy()->isFuture()
-            ? now()->subDays(2)
-            : $planSubscriptionEndsAt->copy()->subDay();
-
-        TherapistAddon::query()
-            ->where('therapist_id', $therapistUserId)
-            ->where('addon_catalog_id', $catalog->id)
-            ->each(function (TherapistAddon $existing): void {
-                AddonPayment::query()->where('therapist_addon_id', $existing->id)->delete();
-                $existing->delete();
-            });
-
-        $addon = TherapistAddon::query()->create([
-            'therapist_id' => $therapistUserId,
-            'addon_catalog_id' => $catalog->id,
-            'status' => AddonStatus::Expired,
-            'auto_renew' => false,
-            'started_at' => $periodEndsAt->copy()->subMonth(),
-            'current_period_ends_at' => $periodEndsAt,
-            'cancelled_at' => null,
-            'activated_by' => $therapistUserId,
-            'expiry_popup_acknowledged_at' => null,
-        ]);
-
-        AddonPayment::query()->create([
-            'therapist_addon_id' => $addon->id,
-            'amount' => (float) $catalog->price,
-            'currency' => 'USD',
-            'payment_provider' => 'manual',
-            'status' => PaymentStatus::Paid,
-            'paid_at' => $periodEndsAt->copy()->subMonth(),
-            'notes' => 'QA expiry manual seed',
-        ]);
     }
 
     public static function assertEnvironmentAllowed(): bool

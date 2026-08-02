@@ -21,8 +21,6 @@ final class PhysioExpiryNoticeModal extends Component
 
     public bool $showPlanGrace = false;
 
-    public bool $showAiExpiry = false;
-
     public int $planGraceDaysRemaining = 0;
 
     public string $subscriptionPath = '';
@@ -81,19 +79,12 @@ final class PhysioExpiryNoticeModal extends Component
     {
         $user = Auth::user();
 
-        if ($user instanceof User) {
-            if ($this->showPlanGrace) {
-                $noticeService->acknowledgePlanGracePopup($user);
-            }
-
-            if ($this->showAiExpiry) {
-                $noticeService->acknowledgeAiExpiryPopup($user);
-            }
+        if ($user instanceof User && $this->showPlanGrace) {
+            $noticeService->acknowledgePlanGracePopup($user);
         }
 
         $this->open = false;
         $this->showPlanGrace = false;
-        $this->showAiExpiry = false;
     }
 
     public function goToSubscription(IExpiryNoticeService $noticeService): void
@@ -112,7 +103,6 @@ final class PhysioExpiryNoticeModal extends Component
     {
         $this->open = true;
         $this->showPlanGrace = $notice->showPlanGrace;
-        $this->showAiExpiry = $notice->showAiExpiry;
         $this->planGraceDaysRemaining = $notice->planGraceDaysRemaining;
         $this->subscriptionPath = $notice->subscriptionPath;
     }

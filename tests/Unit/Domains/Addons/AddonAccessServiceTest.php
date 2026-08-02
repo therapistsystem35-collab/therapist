@@ -26,8 +26,8 @@ function addonAccessTherapist(): User
 function addonCatalog(): AddonCatalog
 {
     return AddonCatalog::query()->updateOrCreate(
-        ['addon_key' => 'ai'],
-        ['name' => 'AI Assistant', 'price' => 15.00, 'is_active' => true],
+        ['addon_key' => 'sample'],
+        ['name' => 'Sample Add-on', 'price' => 15.00, 'is_active' => true],
     );
 }
 
@@ -38,7 +38,7 @@ it('grants access when addon is active and in period regardless of payment statu
     $catalog = addonCatalog();
     $service = app(AddonAccessService::class);
 
-    expect($service->hasActiveAddon((int) $user->id, 'ai'))->toBeFalse();
+    expect($service->hasActiveAddon((int) $user->id, 'sample'))->toBeFalse();
 
     TherapistAddon::query()->create([
         'therapist_id' => $user->id,
@@ -50,7 +50,7 @@ it('grants access when addon is active and in period regardless of payment statu
         'activated_by' => $user->id,
     ]);
 
-    expect($service->hasActiveAddon((int) $user->id, 'ai'))->toBeTrue();
+    expect($service->hasActiveAddon((int) $user->id, 'sample'))->toBeTrue();
 
     Carbon::setTestNow();
 });
@@ -80,7 +80,7 @@ it('denies access when addon period has ended', function (): void {
         'paid_at' => now()->subMonths(2),
     ]);
 
-    expect($service->hasActiveAddon((int) $user->id, 'ai'))->toBeFalse();
+    expect($service->hasActiveAddon((int) $user->id, 'sample'))->toBeFalse();
 
     Carbon::setTestNow();
 });

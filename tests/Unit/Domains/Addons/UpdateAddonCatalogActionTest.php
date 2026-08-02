@@ -7,8 +7,8 @@ use App\Domains\Subscriptions\Addons\DTO\UpdateAddonCatalogData;
 use App\Domains\Subscriptions\Addons\Models\AddonCatalog;
 
 it('updates addon catalog price and active flag', function (): void {
-    $addon = AddonCatalog::query()->updateOrCreate(['addon_key' => 'ai'], [
-        'name' => 'AI Assistant',
+    $addon = AddonCatalog::query()->updateOrCreate(['addon_key' => 'sample'], [
+        'name' => 'Sample Add-on',
         'price' => 10.00,
         'is_active' => true,
     ]);

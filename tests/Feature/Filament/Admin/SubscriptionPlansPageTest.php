@@ -653,13 +653,13 @@ it('lets an admin update add-on catalog pricing from the subscription plans page
     actingAsAdmin();
 
     $addon = AddonCatalog::query()->updateOrCreate(
-        ['addon_key' => 'ai'],
-        ['name' => 'AI Assistant', 'price' => 15.00, 'is_active' => true],
+        ['addon_key' => 'sample'],
+        ['name' => 'Sample Add-on', 'price' => 15.00, 'is_active' => true],
     );
 
     Livewire::test(SubscriptionPlans::class)
         ->assertSee('Add-ons')
-        ->assertSee('AI Assistant')
+        ->assertSee('Sample Add-on')
         ->call('submitEditAddonFromClient', (int) $addon->id, [
             'price' => '19.50',
             'is_active' => false,

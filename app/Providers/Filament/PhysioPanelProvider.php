@@ -5,7 +5,6 @@ namespace App\Providers\Filament;
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
-use App\Domains\Subscriptions\Addons\Interface\Services\IAddonAccessService;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
@@ -140,62 +139,6 @@ class PhysioPanelProvider extends PanelProvider
             )
             ->renderHook(PanelsRenderHook::CONTENT_START, fn (): string => view('filament.physio.content-shell-start')->render())
             ->renderHook(PanelsRenderHook::CONTENT_END, fn (): string => view('filament.physio.content-shell-end')->render())
-            ->renderHook(
-                PanelsRenderHook::CONTENT_START,
-                function (array $scopes = []): string {
-                    $scope = $scopes[0] ?? null;
-                    $pageClass = null;
-                    $context = [];
-
-                    if (is_object($scope)) {
-                        $pageClass = $scope::class;
-
-                        if (isset($scope->patientId) && (int) $scope->patientId > 0) {
-                            $context['patient_id'] = (int) $scope->patientId;
-                        }
-
-                        if (isset($scope->caseId) && (int) $scope->caseId > 0) {
-                            $context['case_id'] = (int) $scope->caseId;
-                        }
-
-                        if (isset($scope->sessionId) && (int) $scope->sessionId > 0) {
-                            $context['session_id'] = (int) $scope->sessionId;
-                        }
-                    } elseif (is_string($scope) && $scope !== '') {
-                        $pageClass = $scope;
-                    }
-
-                    return view('filament.physio.ai-assistant-page-marker', [
-                        'pageClass' => $pageClass,
-                        'contextJson' => $context === []
-                            ? null
-                            : json_encode($context, JSON_THROW_ON_ERROR),
-                    ])->render();
-                },
-            )
-            ->renderHook(
-                PanelsRenderHook::BODY_END,
-                function (): string {
-                    if (! config('ai-assistant.enabled')) {
-                        return '';
-                    }
-
-                    $user = auth()->user();
-
-                    if (! $user instanceof User || ! $user->isPhysioTherapist()) {
-                        return '';
-                    }
-
-                    if (
-                        config('ai-assistant.require_addon')
-                        && ! app(IAddonAccessService::class)->hasActiveAddon((int) $user->id, 'ai')
-                    ) {
-                        return '';
-                    }
-
-                    return view('filament.physio.ai-assistant-widget-mount')->render();
-                },
-            )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => view('filament.physio.referral-gift-mount')->render(),
