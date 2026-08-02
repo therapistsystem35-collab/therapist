@@ -10,9 +10,9 @@ use App\Domains\Patients\DTO\TransferGuardianPortalAccessData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Interface\Services\IPatientIdentityService;
 use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
-use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Users\Enums\UserRole;
@@ -451,13 +451,12 @@ class Profile extends Page
 
     private function applyPortalContactToForm(?string $nationality, ?string $bloodType, ?string $address): void
     {
-        $presets = NationalityPreset::storedValues();
-        $nat = $nationality;
+        $nat = NationalityHelper::normalizeForStorage($nationality);
 
         if ($nat === null || $nat === '') {
             $this->nationality = null;
             $this->nationalityOther = '';
-        } elseif (in_array($nat, $presets, true)) {
+        } elseif (NationalityHelper::isValid($nat)) {
             $this->nationality = $nat;
             $this->nationalityOther = '';
         } else {
@@ -597,7 +596,7 @@ class Profile extends Page
             return null;
         }
 
-        return $preset;
+        return NationalityHelper::normalizeForStorage($preset);
     }
 
     private function fieldChanged(?string $original, string $submitted): bool

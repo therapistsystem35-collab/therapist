@@ -219,16 +219,12 @@
 
                         <div class="pt-field">
                             <label for="profile-nationality" class="pt-label">Nationality</label>
-                            <select
+                            <x-nationality-select
                                 id="profile-nationality"
-                                wire:model.live="nationality"
-                                class="pt-input pt-input--plain @error('nationality') pt-input--error @enderror"
-                            >
-                                <option value="">— Select —</option>
-                                @foreach (\App\Domains\Patients\Enums\NationalityPreset::cases() as $nationalityPreset)
-                                    <option value="{{ $nationalityPreset->value }}">{{ $nationalityPreset->label() }}</option>
-                                @endforeach
-                            </select>
+                                model="nationality"
+                                :value="$nationality ?? ''"
+                                :button-class="'pt-input pt-input--plain'.($errors->has('nationality') ? ' pt-input--error' : '')"
+                            />
                             @error('nationality')<p class="pt-field-error">{{ $message }}</p>@enderror
                         </div>
 

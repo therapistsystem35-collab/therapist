@@ -37,8 +37,15 @@ class Reports extends Page
     {
         abort_unless(auth()->user()?->isPatient(), 403);
 
-        app(IPatientPortalService::class)
-            ->promoteNotApplicableReportsAccessForPortalViewer((int) auth()->id());
+        // Promote any NotApplicable rows for this claimed patient once per
+        // browser session. LoginResponse already handles this at login-time;
+        // the flag prevents a repeated write-on-read on every subsequent mount.
+        $sessionKey = 'patient_portal_promoted_'.auth()->id();
+        if (! session()->has($sessionKey)) {
+            session()->put($sessionKey, true);
+            app(IPatientPortalService::class)
+                ->promoteNotApplicableReportsAccessForPortalViewer((int) auth()->id());
+        }
     }
 
     public static function getRoutePath(Panel $panel): string
@@ -308,9 +315,43 @@ class Reports extends Page
         return "{$diffDays} day".($diffDays === 1 ? '' : 's').' remaining to approve';
     }
 
-    public function caseCountForPatient(Patient $patient): int
+    /**
+     * One grouped query for all visible patients instead of one per card.
+     *
+     * @return array<int, int>  keyed by patient id
+     */
+    #[Computed]
+    public function injuryCountsByPatientId(): array
     {
-        return $patient->injuries()->count();
+        $visible = $this->visiblePatients;
+
+        if ($visible->isEmpty()) {
+            return [];
+        }
+
+        $pairs = $visible->map(fn (Patient $p): array => [
+            'patient_id'   => (int) $p->id,
+            'user_id'      => (int) $p->user_id,
+            'therapist_id' => (int) $p->therapist_id,
+        ]);
+
+        $counts = Injury::query()
+            ->where(function ($q) use ($pairs): void {
+                foreach ($pairs as $pair) {
+                    $q->orWhere(function ($inner) use ($pair): void {
+                        $inner->where('user_id', $pair['user_id'])
+                            ->where('therapist_id', $pair['therapist_id']);
+                    });
+                }
+            })
+            ->groupBy('user_id', 'therapist_id')
+            ->selectRaw('user_id, therapist_id, COUNT(*) as cnt')
+            ->get()
+            ->keyBy(fn ($row): string => (int) $row->user_id.'|'.(int) $row->therapist_id);
+
+        return $pairs->mapWithKeys(fn (array $pair): array => [
+            $pair['patient_id'] => (int) ($counts->get($pair['user_id'].'|'.$pair['therapist_id'])?->cnt ?? 0),
+        ])->all();
     }
 
     public function approveAccess(int $patientId): void
@@ -364,6 +405,7 @@ class Reports extends Page
             $this->activeRelationshipPatientIds,
             $this->activeTherapistCount,
             $this->totalFilesCount,
+            $this->injuryCountsByPatientId,
         );
     }
 }

@@ -7,7 +7,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
+use App\Filament\Patient\Pages\Profile as PatientPortalProfile;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Vite;
@@ -132,6 +132,26 @@ it('renders the nationality flag select on admin patient detail edit', function 
         ->and($html)->toContain('x-on:error="onFlagError($event)"')
         ->and($html)->toContain('nationalitySelect')
         ->and($html)->toContain('id="edit-nationality"');
+});
+
+it('renders the nationality flag select on patient portal profile', function (): void {
+    $therapist = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
+    $patientUser = User::factory()->patient()->create(['nationality' => 'L']);
+    Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $therapist->id,
+    ]);
+
+    $this->actingAs($patientUser);
+
+    $html = Livewire::test(PatientPortalProfile::class)->html();
+
+    expect($html)->toContain('id="profile-nationality"')
+        ->and($html)->toContain('nationalitySelect')
+        ->and($html)->toContain('flagcdn.com')
+        ->and($html)->toContain('lb.png')
+        ->and($html)->toContain('Lebanese');
 });
 
 it('renders work phone, insurance phone, and nationality selects on physio profile', function (): void {

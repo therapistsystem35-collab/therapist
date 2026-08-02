@@ -85,7 +85,7 @@ describe('Profile save', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Profile::class)
-            ->set('nationality', 'L')
+            ->set('nationality', 'French')
             ->set('bloodType', 'A+')
             ->set('address', 'Tripoli, Mina District, Corniche St')
             ->call('saveProfile')
@@ -93,7 +93,7 @@ describe('Profile save', function (): void {
 
         $patientUser->refresh();
 
-        expect($patientUser->nationality)->toBe('L')
+        expect($patientUser->nationality)->toBe('French')
             ->and($patientUser->blood_type)->toBe('A+')
             ->and($patientUser->address)->toBe('Tripoli, Mina District, Corniche St');
 
@@ -143,7 +143,7 @@ describe('Profile save', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Profile::class)
-            ->assertSet('nationality', 'L')
+            ->assertSet('nationality', 'Lebanese')
             ->assertSet('bloodType', 'A+')
             ->assertSet('address', 'Tripoli, therapist filled');
     });

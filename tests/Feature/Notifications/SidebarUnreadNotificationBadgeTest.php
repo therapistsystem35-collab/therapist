@@ -156,7 +156,7 @@ it('renders the shared live notification badge with polling and refresh listener
 
     $component = Livewire::test(NotificationBadge::class, ['variant' => 'filament'])
         ->assertSet('count', 2)
-        ->assertSeeHtml('wire:poll.15s="refresh"')
+        ->assertSeeHtml('wire:poll.visible.15s="refresh"')
         ->assertSee('2');
 
     $notice->update([
@@ -178,7 +178,7 @@ it('renders the laralcn notification badge as a danger menu badge', function ():
 
     Livewire::test(NotificationBadge::class, ['variant' => 'laralcn'])
         ->assertSet('count', 1)
-        ->assertSeeHtml('wire:poll.15s="refresh"')
+        ->assertSeeHtml('wire:poll.visible.15s="refresh"')
         ->assertSeeHtml('data-sidebar="menu-badge"')
         ->assertSeeHtml('var(--admin-danger, var(--physio-danger, #dc2626))')
         ->assertSeeHtml('text-white')

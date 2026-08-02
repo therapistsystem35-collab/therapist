@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Requests;
 
 use App\Domains\Patients\Enums\BloodType;
-use App\Domains\Patients\Enums\NationalityPreset;
 use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Users\Support\PersonNameRules;
@@ -75,7 +74,7 @@ final class UpdatePhysioPatientProfileRequest
     public static function patientPortalContactRules(): array
     {
         return [
-            'nationality' => ['nullable', 'string', Rule::in(NationalityPreset::storedValues())],
+            'nationality' => ['nullable', 'string', NationalityHelper::validationRule()],
             'bloodType' => ['nullable', 'string', Rule::in(BloodType::values())],
             'address' => ['nullable', 'string', 'max:500'],
         ];

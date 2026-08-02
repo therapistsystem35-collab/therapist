@@ -3,7 +3,7 @@
 @endphp
 
 <span
-    wire:poll.15s="refresh"
+    wire:poll.visible.15s="refresh"
     @class([
         'fi-sidebar-item-badge-ctn',
         'hidden' => $count <= 0,

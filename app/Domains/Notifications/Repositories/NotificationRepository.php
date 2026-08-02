@@ -229,19 +229,24 @@ final class NotificationRepository implements INotificationRepository
     public function countsByTabForUsers(array $userIds, NotificationFilterData $filters): array
     {
         $systemTypes = $this->systemTypeValues();
+        $placeholders = implode(',', array_fill(0, count($systemTypes), '?'));
 
-        $makeBase = function () use ($userIds, $filters) {
-            $q = $this->baseQueryForUsers($userIds);
-            $this->applyDateRangeFilter($q, $filters);
+        $base = $this->baseQueryForUsers($userIds);
+        $this->applyDateRangeFilter($base, $filters);
 
-            return $q;
-        };
+        $row = $base->selectRaw(
+            "COUNT(*) as total,
+             SUM(CASE WHEN (read_at IS NULL OR status = 'unread') THEN 1 ELSE 0 END) as unread_count,
+             SUM(CASE WHEN type IN ({$placeholders}) THEN 1 ELSE 0 END) as system_count,
+             SUM(CASE WHEN type NOT IN ({$placeholders}) THEN 1 ELSE 0 END) as activity_count",
+            array_merge($systemTypes, $systemTypes),
+        )->first();
 
         return [
-            'total' => $makeBase()->count(),
-            'unread' => $makeBase()->unread()->count(),
-            'system' => $makeBase()->whereIn('type', $systemTypes)->count(),
-            'activity' => $makeBase()->whereNotIn('type', $systemTypes)->count(),
+            'total'    => (int) ($row?->total ?? 0),
+            'unread'   => (int) ($row?->unread_count ?? 0),
+            'system'   => (int) ($row?->system_count ?? 0),
+            'activity' => (int) ($row?->activity_count ?? 0),
         ];
     }
 

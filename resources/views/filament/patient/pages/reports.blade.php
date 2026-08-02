@@ -178,7 +178,7 @@
 
                                 @if ($status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::Approved)
                                     @php
-                                        $caseCount = $this->caseCountForPatient($relationship);
+                                        $caseCount = $this->injuryCountsByPatientId[$relationship->id] ?? 0;
                                     @endphp
 
                                     <div class="mf-case-count">

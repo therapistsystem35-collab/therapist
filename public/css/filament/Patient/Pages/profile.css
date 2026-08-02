@@ -285,6 +285,90 @@ select.pt-input {
     background-size: 1rem;
 }
 
+.pt-page .nationality-select .flag-select {
+    width: 100%;
+}
+
+.pt-page .nationality-select .flag-select__trigger.pt-input {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    height: 2.5rem;
+    min-height: 2.5rem;
+    padding: 0 2.25rem 0 0.85rem;
+    text-align: left;
+}
+
+.pt-page .nationality-select .flag-select__trigger.pt-input::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 0.75rem;
+    width: 1rem;
+    height: 1rem;
+    transform: translateY(-50%);
+    background-color: #64748b;
+    pointer-events: none;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='black'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='black'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.pt-page .nationality-select .flag-select__trigger.pt-input:focus,
+.pt-page .nationality-select .flag-select__trigger.pt-input:focus-visible {
+    border-color: #207fbf;
+    box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.12);
+    outline: none;
+}
+
+.pt-page .nationality-select .flag-select__trigger-inner {
+    min-width: 0;
+    width: 100%;
+}
+
+.pt-page .nationality-select .flag-select__flag {
+    width: 1.5rem;
+    height: 1.125rem;
+}
+
+.pt-page .nationality-select .flag-select__name,
+.pt-page .nationality-select .flag-select__placeholder {
+    min-width: 0;
+    overflow: hidden;
+    color: #111827;
+    font-size: 0.875rem;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+}
+
+.pt-page .nationality-select .flag-select__placeholder {
+    color: #94a3b8;
+}
+
+.pt-page .nationality-select .flag-select__panel {
+    right: 0;
+    left: auto;
+    width: 100%;
+    min-width: min(22rem, calc(100vw - 2rem));
+}
+
+.pt-page .nationality-select .flag-select__search {
+    height: 2.5rem;
+    padding: 0 0.85rem;
+    font-size: 0.875rem;
+}
+
+.pt-page .nationality-select .flag-select__options {
+    max-height: 16rem;
+}
+
+.pt-page .nationality-select .flag-select__option {
+    min-height: 2.5rem;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.875rem;
+}
+
 .pt-field-error {
     margin: 0;
     font-size: 0.75rem;
