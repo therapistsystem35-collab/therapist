@@ -37,13 +37,17 @@ final class AuditLogRepository implements IAuditLogRepository
     public function listDistinctActions(): array
     {
         /** @var list<string> */
-        return AuditLog::query()
-            ->distinct()
-            ->orderBy('action')
-            ->pluck('action')
-            ->map(fn (mixed $a): string => (string) $a)
-            ->values()
-            ->all();
+        return cache()->remember(
+            'audit_logs:distinct:actions',
+            60,
+            fn (): array => AuditLog::query()
+                ->distinct()
+                ->orderBy('action')
+                ->pluck('action')
+                ->map(fn (mixed $a): string => (string) $a)
+                ->values()
+                ->all(),
+        );
     }
 
     /**
@@ -51,13 +55,17 @@ final class AuditLogRepository implements IAuditLogRepository
      */
     public function countByAction(): array
     {
-        return AuditLog::query()
-            ->select('action')
-            ->selectRaw('COUNT(*) as aggregate')
-            ->groupBy('action')
-            ->pluck('aggregate', 'action')
-            ->map(fn (mixed $count): int => (int) $count)
-            ->all();
+        return cache()->remember(
+            'audit_logs:counts:action',
+            60,
+            fn (): array => AuditLog::query()
+                ->select('action')
+                ->selectRaw('COUNT(*) as aggregate')
+                ->groupBy('action')
+                ->pluck('aggregate', 'action')
+                ->map(fn (mixed $count): int => (int) $count)
+                ->all(),
+        );
     }
 
     /**
@@ -65,14 +73,18 @@ final class AuditLogRepository implements IAuditLogRepository
      */
     public function countByEntityType(): array
     {
-        return AuditLog::query()
-            ->whereNotNull('entity_type')
-            ->select('entity_type')
-            ->selectRaw('COUNT(*) as aggregate')
-            ->groupBy('entity_type')
-            ->pluck('aggregate', 'entity_type')
-            ->map(fn (mixed $count): int => (int) $count)
-            ->all();
+        return cache()->remember(
+            'audit_logs:counts:entity_type',
+            60,
+            fn (): array => AuditLog::query()
+                ->whereNotNull('entity_type')
+                ->select('entity_type')
+                ->selectRaw('COUNT(*) as aggregate')
+                ->groupBy('entity_type')
+                ->pluck('aggregate', 'entity_type')
+                ->map(fn (mixed $count): int => (int) $count)
+                ->all(),
+        );
     }
 
     public function paginateForAdminTable(

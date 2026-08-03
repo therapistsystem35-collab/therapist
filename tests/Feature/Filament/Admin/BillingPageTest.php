@@ -154,7 +154,7 @@ it('filters admin payments by status and plan', function (): void {
         ->assertDontSee('INV-STATUS-FAILED');
 });
 
-it('lists all matching admin payment rows without pagination', function (): void {
+it('paginates admin payments — page 1 shows first 25 rows, page 2 shows the remainder', function (): void {
     actingAsAdminUser();
 
     $therapist = adminBillingTherapist();
@@ -165,16 +165,24 @@ it('lists all matching admin payment rows without pagination', function (): void
         'plan_id' => $plan->id,
     ]);
 
-    foreach (range(1, 11) as $index) {
+    // Create 26 payments — one more than PER_PAGE — to force a second page.
+    // Stagger paid_at so the sort order (COALESCE(paid_at, created_at) DESC)
+    // is deterministic: INV-PAGE-26 is newest (page 1) and INV-PAGE-01 is
+    // oldest (page 2).
+    foreach (range(1, 26) as $index) {
         Payment::factory()->paid()->create([
             'subscription_id' => $subscription->id,
             'invoice_number' => 'INV-PAGE-'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
+            'paid_at' => now()->subSeconds(26 - $index),
         ]);
     }
 
     Livewire::test(AdminPaymentsTable::class)
+        ->assertSee('INV-PAGE-26')
+        ->assertDontSee('INV-PAGE-01')
+        ->call('gotoPage', 2)
         ->assertSee('INV-PAGE-01')
-        ->assertSee('INV-PAGE-11');
+        ->assertDontSee('INV-PAGE-26');
 });
 
 it('truncates long therapist and plan names in admin payment rows', function (): void {

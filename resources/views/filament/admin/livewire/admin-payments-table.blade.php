@@ -77,7 +77,7 @@
         </p>
     @endif
 
-    @if (count($paymentRows) === 0)
+    @if ($paginator->total() === 0)
         <p class="billing-page__empty">
             @if ($paymentsUnfilteredCount === 0)
                 No payments yet.
@@ -99,7 +99,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($paymentRows as $row)
+                    @foreach ($paginator as $row)
                         <tr wire:key="admin-payment-{{ $row['id'] }}">
                             <td>
                                 <div class="billing-page__therapist">
@@ -221,5 +221,18 @@
                 </tbody>
             </table>
         </div>
+
+        <x-ui.pagination-footer
+            :total="$paginator->total()"
+            :per-page="$paginator->perPage()"
+            :current-page="$paginator->currentPage()"
+            :has-more="$paginator->hasMorePages()"
+            :has-prev="$paginator->currentPage() > 1"
+            :next-cursor="(string) ($paginator->currentPage() + 1)"
+            :prev-cursor="(string) ($paginator->currentPage() - 1)"
+            on-next="gotoPage"
+            on-prev="gotoPage"
+            label="payments"
+        />
     @endif
 </div>

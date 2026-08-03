@@ -141,7 +141,18 @@ final class StorageService implements IStorageService
 
     public function listTherapistsWithUsage(string $search): Collection
     {
-        return $this->repository->listWithUsage($search);
+        // Cache only the no-search (empty string) case — it is the most expensive
+        // and most frequently hit path. Per-search-term caching is avoided: search
+        // terms are free text and would produce an unbounded number of cache keys.
+        if ($search !== '') {
+            return $this->repository->listWithUsage($search);
+        }
+
+        return cache()->remember(
+            'admin:storage:therapists_usage',
+            30,
+            fn (): Collection => $this->repository->listWithUsage(''),
+        );
     }
 
     public function getFileCount(int $therapistProfileId): int

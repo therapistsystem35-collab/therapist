@@ -385,7 +385,7 @@
                         <div
                             class="therapist-details__export-action"
                             wire:key="therapist-export-action"
-                            wire:poll.3s.keep-alive="refreshExportStatus"
+                            @if($exportInProgress) wire:poll.3s.keep-alive="refreshExportStatus" @endif
                         >
                             <button
                                 type="button"

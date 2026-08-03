@@ -774,10 +774,14 @@ class TherapistDetails extends Page
      */
     public function getPlansPayloadProperty(): array
     {
+        $plans = $this->selectableSubscriptionPlans;
+        $planIds = $plans->map(fn ($plan): int => (int) $plan->id)->values()->all();
+        $discountsByPlanId = $this->discountRepository->findActiveForPlanIds($planIds);
+
         $payload = [];
 
-        foreach ($this->selectableSubscriptionPlans as $plan) {
-            $discount = $this->discountRepository->findActiveForPlan((int) $plan->id);
+        foreach ($plans as $plan) {
+            $discount = $discountsByPlanId[(int) $plan->id] ?? null;
             $discountPayload = null;
 
             if ($discount !== null) {
