@@ -55,3 +55,17 @@ it('applies redaction and level filtering to the runtime LogBull channel', funct
         ->and($processorClasses)->toContain(LogBullRedactionProcessor::class)
         ->and($logger->getHandlers())->each->toBeInstanceOf(FilterHandler::class);
 });
+
+it('applies redaction to the runtime single log channel', function (): void {
+    Log::forgetChannel('single');
+
+    $logger = Log::channel('single')->getLogger();
+
+    $processorClasses = array_map(
+        static fn (object $processor): string => $processor::class,
+        $logger->getProcessors(),
+    );
+
+    expect($logger)->toBeInstanceOf(Logger::class)
+        ->and($processorClasses)->toContain(LogBullRedactionProcessor::class);
+});

@@ -11,6 +11,7 @@ use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\ContentDispositionFilename;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use Illuminate\Database\Eloquent\Collection;
 use InvalidArgumentException;
@@ -99,9 +100,8 @@ final class ExerciseDocumentService implements IExerciseDocumentService
             throw new RuntimeException('Exercise attachment file not found in storage.');
         }
 
-        $safeName = str_replace(['"', "\r", "\n"], '', (string) $document->file_name);
         $options = $download
-            ? ['ResponseContentDisposition' => 'attachment; filename="'.$safeName.'"']
+            ? ['ResponseContentDisposition' => ContentDispositionFilename::attachment((string) $document->file_name)]
             : [];
 
         return PatientDocumentStorage::disk()->temporaryUrl($path, now()->addMinutes(5), $options);

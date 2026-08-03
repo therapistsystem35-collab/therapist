@@ -12,6 +12,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Injuries\Support\CaseMutationGuard;
 use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\ContentDispositionFilename;
 use Illuminate\Database\Eloquent\Collection;
 
 class InjuryDocumentService implements IInjuryDocumentService
@@ -72,7 +73,7 @@ class InjuryDocumentService implements IInjuryDocumentService
             $path,
             now()->addMinutes(5),
             [
-                'ResponseContentDisposition' => 'attachment; filename="'.$document->file_name.'"',
+                'ResponseContentDisposition' => ContentDispositionFilename::attachment((string) $document->file_name),
             ],
         );
     }

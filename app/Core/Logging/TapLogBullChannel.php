@@ -14,6 +14,8 @@ final class TapLogBullChannel
 {
     public function __invoke(IlluminateLogger $logger): void
     {
+        (new TapRedactingLogChannel())($logger);
+
         $monolog = $logger->getLogger();
 
         if (! $monolog instanceof MonologLogger) {
@@ -23,8 +25,6 @@ final class TapLogBullChannel
                 is_object($monolog) ? $monolog::class : get_debug_type($monolog),
             ));
         }
-
-        $monolog->pushProcessor(new LogBullRedactionProcessor());
 
         $handlers = $monolog->getHandlers();
         $monolog->setHandlers(array_map(
