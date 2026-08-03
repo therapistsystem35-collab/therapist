@@ -29,7 +29,7 @@
         </div>
 
         <div class="tl-public-plans" id="tl-public-plans">
-            <div class="tl-public-plans__billing-bar" aria-label="Billing period">
+            <div class="tl-public-plans__billing-bar" aria-label="Billing period" data-reveal>
                 <span class="tl-public-plans__billing-label">Billing period</span>
                 <div
                     class="tl-public-plans__billing-toggle"
@@ -48,7 +48,7 @@
                 </div>
             </div>
 
-            <div class="tl-public-plans__grid tl-reveal">
+            <div class="tl-public-plans__grid">
                 @foreach ($plans as $plan)
                     @php
                         $planId = (int) $plan['id'];
@@ -61,6 +61,7 @@
                         class="tl-public-plans__card{{ $isRecommended ? ' tl-public-plans__card--recommended' : '' }}{{ $period !== null && ! $period['available'] && ! $isZeroPrice ? ' tl-public-plans__card--unavailable' : '' }}"
                         data-plan-id="{{ $planId }}"
                         aria-label="{{ $plan['name'] }} plan card"
+                        data-reveal
                     >
                         <header class="tl-public-plans__card-header">
                             @if ($isRecommended)

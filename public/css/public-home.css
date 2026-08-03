@@ -1,0 +1,1198 @@
+/* =============================================================
+   TheraLink — Public Homepage v2
+   public/css/public-home.css
+
+   Loads after:
+     fonts/filament/filament/inter/index.css
+     css/filament/public/home.css  (nav / footer / .tl-btn)
+
+   Covers (homepage-only scope):
+     • Design tokens
+     • Hero — blue → green CSS gradient
+     • Destinations strip
+     • Content sections: how-it-works, privacy, CTA
+     • Plan cards (replaces home-plans.css scope)
+     • Scroll-reveal progressive enhancement
+     • Responsive breakpoints
+   ============================================================= */
+
+/* =====================================================
+   1. DESIGN TOKENS
+   ===================================================== */
+:root {
+    /* Brand gradient stops */
+    --ph-blue-900:  #062d55;
+    --ph-blue-800:  #0B4F8A;
+    --ph-blue-600:  #0a6cb5;
+    --ph-blue-500:  #0EA5E9;
+    --ph-green-500: #10B981;
+    --ph-green-400: #34d399;
+
+    /* Text */
+    --ph-text-primary:   #111827;
+    --ph-text-secondary: #374151;
+    --ph-text-muted:     #6b7280;
+    --ph-text-hero:      #ffffff;
+
+    /* Surfaces */
+    --ph-surface:        #ffffff;
+    --ph-surface-alt:    #f9fafb;
+    --ph-surface-subtle: #f3f4f6;
+
+    /* Borders */
+    --ph-border:         #e5e7eb;
+    --ph-border-strong:  #d1d5db;
+
+    /* Radii */
+    --ph-radius-sm:  0.5rem;
+    --ph-radius:     1rem;
+    --ph-radius-lg:  1.5rem;
+    --ph-radius-xl:  2rem;
+    --ph-radius-pill: 9999px;
+
+    /* Shadows */
+    --ph-shadow-xs: 0 1px 2px rgba(0,0,0,.05);
+    --ph-shadow-sm: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+    --ph-shadow:    0 4px 6px -1px rgba(0,0,0,.08), 0 2px 4px -2px rgba(0,0,0,.06);
+    --ph-shadow-md: 0 10px 15px -3px rgba(0,0,0,.08), 0 4px 6px -4px rgba(0,0,0,.06);
+    --ph-shadow-lg: 0 20px 25px -5px rgba(0,0,0,.08), 0 8px 10px -6px rgba(0,0,0,.04);
+
+    /* Layout */
+    --ph-content-max:  72rem;
+    --ph-content-pad:  clamp(1.25rem, 5vw, 4rem);
+    --ph-section-gap:  6rem;
+}
+
+/* =====================================================
+   2. SVG SPRITE HELPER
+   ===================================================== */
+.tl-icon-sprite {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.tl-icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    vertical-align: middle;
+}
+
+/* =====================================================
+   3. SHARED CONTENT PRIMITIVES
+   ===================================================== */
+
+/* Kicker label — small uppercase tag above headings */
+.tl-kicker {
+    display: inline-block;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ph-blue-500);
+}
+
+/* Main content wrapper */
+.tl-ph-main {
+    overflow-x: hidden;
+}
+
+/* Section scaffold */
+.tl-section {
+    padding-block: var(--ph-section-gap);
+    padding-inline: var(--ph-content-pad);
+}
+
+.tl-section__heading {
+    max-width: 42rem;
+    margin-inline: auto;
+    text-align: center;
+    margin-bottom: 3.5rem;
+}
+
+.tl-section__heading .tl-kicker {
+    display: block;
+    margin-bottom: 0.75rem;
+}
+
+.tl-section__heading h2 {
+    margin: 0;
+    font-size: clamp(1.625rem, 3.5vw, 2.25rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    color: var(--ph-text-primary);
+}
+
+/* Alternate section backgrounds */
+.tl-section--workflow,
+.tl-section--plans {
+    background: var(--ph-surface-alt);
+}
+
+.tl-section--trust,
+.tl-section--cta {
+    background: var(--ph-surface);
+}
+
+/* =====================================================
+   4. SCROLL-REVEAL  (progressive enhancement)
+      JS adds .js-reveal to <html> then toggles
+      .tl-reveal--in when elements enter the viewport.
+   ===================================================== */
+.js-reveal .tl-reveal {
+    opacity: 0;
+    transform: translateY(1.125rem);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.js-reveal .tl-reveal--in {
+    opacity: 1;
+    transform: none;
+}
+
+/* Stagger children inside a reveal parent */
+.js-reveal .tl-reveal.tl-reveal--stagger-2 { transition-delay: 0.1s; }
+.js-reveal .tl-reveal.tl-reveal--stagger-3 { transition-delay: 0.2s; }
+
+@media (prefers-reduced-motion: reduce) {
+    .js-reveal .tl-reveal,
+    .js-reveal .tl-reveal--in {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}
+
+/* =====================================================
+   4b. DATA-REVEAL — scroll-triggered stagger
+       CSS gates on .js-ready (set synchronously by the
+       inline <script> in <head>). JS adds .is-revealed
+       via IntersectionObserver. The inline <script> also
+       registers a 2 s fallback that force-reveals any
+       element still hidden if public-home.js fails.
+       No-JS path: .js-ready never set → elements visible.
+   ===================================================== */
+@media (prefers-reduced-motion: no-preference) {
+    .js-ready [data-reveal] {
+        opacity: 0;
+        transform: translateY(1rem);
+        transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+    }
+
+    .js-ready [data-reveal].is-revealed {
+        opacity: 1;
+        transform: none;
+    }
+
+    /* Scoped sibling stagger — nth-child counts are relative to each container
+       so selectors from one section cannot bleed into another. */
+    .tl-steps > [data-reveal]:nth-child(2)              { transition-delay: 0.10s; }
+    .tl-steps > [data-reveal]:nth-child(3)              { transition-delay: 0.20s; }
+
+    .tl-split > [data-reveal]:nth-child(2)              { transition-delay: 0.10s; }
+
+    .tl-public-plans__grid > [data-reveal]:nth-child(2) { transition-delay: 0.10s; }
+    .tl-public-plans__grid > [data-reveal]:nth-child(3) { transition-delay: 0.20s; }
+    .tl-public-plans__grid > [data-reveal]:nth-child(4) { transition-delay: 0.30s; }
+    .tl-public-plans__grid > [data-reveal]:nth-child(n+5) { transition-delay: 0.40s; }
+}
+
+/* =====================================================
+   5. HERO — full-bleed gradient
+   ===================================================== */
+.tl-ph-hero {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    overflow: hidden;
+    /* Layered gradient: deep navy → mid-blue → sky → emerald */
+    background:
+        radial-gradient(ellipse at 85% 110%, rgba(16,185,129,0.32) 0%, transparent 52%),
+        radial-gradient(ellipse at 15% -5%,  rgba(14,165,233,0.28) 0%, transparent 52%),
+        linear-gradient(148deg, #062d55 0%, #0B4F8A 28%, #0a6cb5 55%, #0d8fd8 78%, #10B981 100%);
+    padding-block: clamp(7rem, 14vh, 10rem) clamp(4rem, 8vh, 7rem);
+    padding-inline: var(--ph-content-pad);
+}
+
+/* Subtle grain texture overlay */
+.tl-ph-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    /* Tiny dot grid pattern via radial-gradient */
+    background-image: radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 28px 28px;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* Glowing orb — bottom-right decorative accent */
+.tl-ph-hero::after {
+    content: '';
+    position: absolute;
+    bottom: -12rem;
+    right: -10rem;
+    width: 44rem;
+    height: 44rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(16,185,129,0.18) 0%, transparent 65%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.tl-ph-hero__inner {
+    position: relative;
+    z-index: 1;
+    max-width: var(--ph-content-max);
+    width: 100%;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.5rem;
+}
+
+.tl-ph-hero__kicker {
+    color: rgba(255,255,255,0.72);
+    font-size: 0.75rem;
+}
+
+.tl-ph-hero__heading {
+    margin: 0;
+    font-size: clamp(2.625rem, 7.5vw, 5rem);
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -0.04em;
+    color: var(--ph-text-hero);
+    max-width: 18ch;
+}
+
+.tl-ph-hero__headline-line {
+    display: block;
+}
+
+.tl-ph-hero__support {
+    margin: 0;
+    font-size: clamp(1rem, 2.2vw, 1.1875rem);
+    line-height: 1.7;
+    color: rgba(255,255,255,0.8);
+    max-width: 46ch;
+}
+
+.tl-ph-hero__body {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: rgba(255,255,255,0.58);
+    max-width: 50ch;
+}
+
+.tl-ph-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.875rem;
+    margin-top: 0.5rem;
+}
+
+/* Hero button overrides — white primary, ghost secondary */
+.tl-ph-hero .tl-btn {
+    /* Smooth micro-interaction transition for all hero buttons */
+    transition: transform 0.18s ease-out,
+                background 0.18s ease-out,
+                border-color 0.18s ease-out,
+                box-shadow 0.18s ease-out,
+                color 0.18s ease-out !important;
+}
+
+.tl-ph-hero .tl-btn--primary {
+    background:    #ffffff !important;
+    color:         var(--ph-blue-800) !important;
+    border-color:  #ffffff !important;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(0,0,0,.18) !important;
+}
+
+.tl-ph-hero .tl-btn--primary:hover {
+    background:    rgba(255,255,255,0.92) !important;
+    box-shadow: 0 8px 26px rgba(255,255,255,0.18), 0 4px 12px rgba(0,0,0,.22) !important;
+    transform: translateY(-2px);
+}
+
+.tl-ph-hero .tl-btn--secondary {
+    background:    transparent !important;
+    color:         rgba(255,255,255,0.9) !important;
+    border-color:  rgba(255,255,255,0.35) !important;
+}
+
+.tl-ph-hero .tl-btn--secondary:hover {
+    background:    rgba(255,255,255,0.1) !important;
+    border-color:  rgba(255,255,255,0.65) !important;
+    color:         #ffffff !important;
+    transform: translateY(-1px);
+}
+
+/* =====================================================
+   5b. HERO — animated background layers
+       Mesh: large translucent radial-gradient planes that drift
+         via transform: translate() — GPU composited, zero repaint.
+       Orbs: blurred soft glowing circles. filter: blur() is a
+         STATIC base style rasterised once onto a composited layer;
+         only transform animates at runtime.
+       All motion gated inside @media (prefers-reduced-motion: no-preference).
+   ===================================================== */
+
+/* BG wrapper — clips overflowing mesh/orb edges; never intercepts pointer events */
+.tl-ph-hero__bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* Mesh layers */
+.tl-ph-hero__mesh {
+    position: absolute;
+    width: 160%;
+    height: 160%;
+    top: -30%;
+    left: -30%;
+    pointer-events: none;
+    will-change: transform;   /* pre-promote to GPU layer */
+}
+
+.tl-ph-hero__mesh--1 {
+    background: radial-gradient(ellipse at 38% 45%, rgba(14,165,233,0.30) 0%, transparent 55%);
+}
+
+.tl-ph-hero__mesh--2 {
+    background: radial-gradient(ellipse at 65% 58%, rgba(16,185,129,0.22) 0%, transparent 50%);
+}
+
+/* Orb base */
+.tl-ph-hero__orb {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    mix-blend-mode: screen;   /* lightens, never muddies the gradient */
+}
+
+/* Orb 1 — emerald, bottom-right corner (well clear of left-aligned text) */
+.tl-ph-hero__orb--1 {
+    width: 560px;
+    height: 560px;
+    background: radial-gradient(circle, rgba(16,185,129,0.60) 0%, transparent 70%);
+    filter: blur(90px);
+    opacity: 0.18;
+    bottom: -8%;
+    right: -4%;
+}
+
+/* Orb 2 — sky-blue, upper-right (right: 8% keeps it away from left-aligned text) */
+.tl-ph-hero__orb--2 {
+    width: 380px;
+    height: 380px;
+    background: radial-gradient(circle, rgba(14,165,233,0.65) 0%, transparent 70%);
+    filter: blur(70px);
+    opacity: 0.14;
+    top: -4%;
+    right: 8%;
+}
+
+/* Orb 3 — teal, mid-left edge — partially off-screen (left: -8%), drifts inward gently */
+.tl-ph-hero__orb--3 {
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(52,211,153,0.55) 0%, transparent 70%);
+    filter: blur(65px);
+    opacity: 0.18;
+    bottom: 18%;
+    left: -8%;
+}
+
+/* ==================================================================
+   ALL MOTION below is gated on prefers-reduced-motion: no-preference.
+   Under "reduce": no animation, no stagger, all content immediately
+   visible at full opacity. filter: blur() base styles above are
+   unaffected (non-animated, paint-free at runtime).
+   ================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+
+    /* --- Mesh drift --- */
+    .tl-ph-hero__mesh--1 {
+        animation: tlMeshDrift1 26s ease-in-out infinite alternate;
+    }
+    .tl-ph-hero__mesh--2 {
+        animation: tlMeshDrift2 33s ease-in-out infinite alternate;
+        animation-delay: -14s;   /* offset so layers never sync */
+    }
+
+    @keyframes tlMeshDrift1 {
+        from { transform: translate(0,   0);  }
+        to   { transform: translate(5%,  3%); }
+    }
+    @keyframes tlMeshDrift2 {
+        from { transform: translate(0,   0);  }
+        to   { transform: translate(-4%, 5%); }
+    }
+
+    /* --- Orb drift — unique cadence + direction per orb --- */
+    .tl-ph-hero__orb--1 {
+        animation: tlOrbDrift1 23s ease-in-out infinite alternate;
+    }
+    .tl-ph-hero__orb--2 {
+        animation: tlOrbDrift2 29s ease-in-out infinite alternate;
+        animation-delay: -9s;
+    }
+    .tl-ph-hero__orb--3 {
+        animation: tlOrbDrift3 19s ease-in-out infinite alternate;
+        animation-delay: -6s;
+    }
+
+    @keyframes tlOrbDrift1 {
+        from { transform: translate(0,   0)   scale(1);    }
+        to   { transform: translate(-5%, 7%)  scale(1.07); }
+    }
+    @keyframes tlOrbDrift2 {
+        from { transform: translate(0,   0)   scale(1);    }
+        to   { transform: translate(7%,  -5%) scale(0.93); }
+    }
+    @keyframes tlOrbDrift3 {
+        from { transform: translate(0,   0)   scale(1);    }
+        to   { transform: translate(6%,  8%)  scale(1.10); }
+    }
+
+    /* -------------------------------------------------------------------
+       Staggered hero text reveal
+       Gate: .js-ready is added synchronously by an inline <script> in
+       <head> (see home.blade.php), so CSS rules activate immediately on
+       first paint without waiting for the deferred JS bundle.
+       .hero-ready is added to .tl-ph-hero by initHeroReveal() in
+       public-home.js via double-rAF for a clean transition trigger.
+       Fallback: the inline script's 2-second setTimeout adds .hero-ready
+       directly if public-home.js fails to load.
+    -------------------------------------------------------------------- */
+    .js-ready [data-hero-animate] {
+        opacity: 0;
+        transform: translateY(14px);
+        transition: opacity 0.65s ease-out, transform 0.65s ease-out;
+    }
+
+    .js-ready .hero-ready [data-hero-animate] {
+        opacity: 1;
+        transform: none;
+    }
+
+    /* Per-element stagger delays — in visual reading order */
+    .js-ready .hero-ready .tl-ph-hero__kicker                           { transition-delay: 0.05s; }
+    .js-ready .hero-ready .tl-ph-hero__heading .tl-ph-hero__headline-line:first-child { transition-delay: 0.17s; }
+    .js-ready .hero-ready .tl-ph-hero__heading .tl-ph-hero__headline-line:last-child  { transition-delay: 0.29s; }
+    .js-ready .hero-ready .tl-ph-hero__support                           { transition-delay: 0.41s; }
+    .js-ready .hero-ready .tl-ph-hero__body                              { transition-delay: 0.53s; }
+    .js-ready .hero-ready .tl-ph-hero__actions                           { transition-delay: 0.65s; }
+}
+
+/* =====================================================
+   6. DESTINATIONS STRIP
+   ===================================================== */
+.tl-ph-destinations {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--ph-border);
+    border-bottom: 1px solid var(--ph-border);
+    background: var(--ph-surface);
+}
+
+.tl-ph-destination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem var(--ph-content-pad);
+    text-decoration: none;
+    border-right: 1px solid var(--ph-border);
+    transition: background 0.18s ease;
+}
+
+.tl-ph-destination:last-child {
+    border-right: none;
+}
+
+.tl-ph-destination:hover {
+    background: var(--ph-surface-alt);
+}
+
+.tl-ph-destination:hover .tl-ph-destination__arrow {
+    transform: translateX(0.3rem);
+}
+
+.tl-ph-destination__kicker {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ph-blue-500);
+    margin-bottom: 0.2rem;
+}
+
+.tl-ph-destination__label {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ph-text-primary);
+    display: block;
+}
+
+.tl-ph-destination__content {
+    flex: 1;
+}
+
+.tl-ph-destination__arrow {
+    font-size: 1.125rem;
+    color: var(--ph-text-muted);
+    transition: transform 0.18s ease;
+    flex-shrink: 0;
+}
+
+/* =====================================================
+   7. HOW IT WORKS
+   ===================================================== */
+.tl-steps {
+    max-width: var(--ph-content-max);
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+}
+
+.tl-step {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 2rem;
+    background: var(--ph-surface);
+    border: 1px solid var(--ph-border);
+    border-radius: var(--ph-radius-lg);
+    box-shadow: var(--ph-shadow-xs);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .tl-step {
+        transition: box-shadow 0.18s ease-out, transform 0.18s ease-out;
+    }
+
+    .tl-step:hover {
+        box-shadow: var(--ph-shadow-md);
+        transform: translateY(-3px);
+    }
+
+    /* Step-number badge: soft ring glow on card hover — transition only, not looping */
+    .tl-step__num {
+        transition: box-shadow 0.18s ease-out;
+    }
+
+    .tl-step:hover .tl-step__num {
+        box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.18);
+    }
+}
+
+.tl-step__num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--ph-blue-800) 0%, var(--ph-blue-500) 100%);
+    color: #ffffff;
+    font-size: 0.9375rem;   /* 15 px — was 12 px, clearly legible at actual render size */
+    font-weight: 700;
+    letter-spacing: 0;      /* removed: letter-spacing spread two-digit numbers too wide */
+    line-height: 1;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.tl-step__body h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--ph-text-primary);
+    letter-spacing: -0.01em;
+}
+
+.tl-step__body p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    color: var(--ph-text-muted);
+}
+
+/* =====================================================
+   8. PRIVACY SPLIT
+   ===================================================== */
+.tl-split {
+    max-width: var(--ph-content-max);
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+}
+
+.tl-split__col {
+    padding: 2.5rem;
+    border-radius: var(--ph-radius-lg);
+    border: 1px solid var(--ph-border);
+    background: var(--ph-surface-alt);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .tl-split__col {
+        transition: box-shadow 0.18s ease-out, transform 0.18s ease-out;
+    }
+
+    .tl-split__col:hover {
+        box-shadow: var(--ph-shadow);
+        transform: translateY(-3px);
+    }
+}
+
+.tl-split__col--patients {
+    border-top: 4px solid var(--ph-blue-500);
+}
+
+.tl-split__col--therapists {
+    border-top: 4px solid var(--ph-green-500);
+}
+
+.tl-split__label {
+    margin: 0 0 0.875rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ph-text-primary);
+    letter-spacing: -0.01em;
+}
+
+.tl-split__col p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    color: var(--ph-text-muted);
+}
+
+/* =====================================================
+   9. PLANS SECTION — billing toggle + plan cards
+      Styles the .tl-public-plans__* classes used by
+      resources/views/partials/public-subscription-plans.blade.php
+   ===================================================== */
+
+/* Section wrapper inside the partial */
+.tl-section.tl-section--plans .tl-section__heading h2 {
+    /* "A plan for the size of your practice." */
+}
+
+.tl-public-plans {
+    max-width: var(--ph-content-max);
+    margin-inline: auto;
+}
+
+/* --- Billing period toggle --- */
+.tl-public-plans__billing-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+    flex-wrap: wrap;
+}
+
+.tl-public-plans__billing-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ph-text-secondary);
+    white-space: nowrap;
+}
+
+.tl-public-plans__billing-toggle {
+    display: inline-flex;
+    background: var(--ph-surface-subtle);
+    border: 1px solid var(--ph-border);
+    border-radius: var(--ph-radius-pill);
+    padding: 0.25rem;
+    gap: 0.25rem;
+}
+
+.tl-public-plans__billing-toggle-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 0.375rem 1rem;
+    border-radius: var(--ph-radius-pill);
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--ph-text-muted);
+    cursor: pointer;
+    line-height: 1;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    white-space: nowrap;
+}
+
+.tl-public-plans__billing-toggle-btn:hover {
+    color: var(--ph-text-primary);
+}
+
+.tl-public-plans__billing-toggle-btn--active {
+    background: var(--ph-surface);
+    color: var(--ph-text-primary);
+    font-weight: 600;
+    box-shadow: var(--ph-shadow-sm);
+}
+
+/* --- Plan card grid --- */
+.tl-public-plans__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: 1.5rem;
+    align-items: start;
+}
+
+/* --- Individual plan card --- */
+.tl-public-plans__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    background: var(--ph-surface);
+    border: 1px solid var(--ph-border);
+    border-radius: var(--ph-radius-lg);
+    padding: 1.875rem;
+    box-shadow: var(--ph-shadow-sm);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .tl-public-plans__card {
+        transition: box-shadow 0.22s ease, transform 0.22s ease;
+    }
+
+    .tl-public-plans__card:hover {
+        box-shadow: var(--ph-shadow-md);
+        transform: translateY(-3px);
+    }
+
+    .tl-public-plans__card--recommended:hover {
+        box-shadow:
+            0 0 0 2px var(--ph-blue-500),
+            var(--ph-shadow-lg);
+    }
+}
+
+/* Recommended card — gradient ring */
+.tl-public-plans__card--recommended {
+    border-color: transparent;
+    /* Outer gradient ring via box-shadow + inset border */
+    box-shadow:
+        0 0 0 2px var(--ph-blue-500),
+        var(--ph-shadow-md);
+}
+
+/* Unavailable period — dimmed */
+.tl-public-plans__card--unavailable {
+    opacity: 0.62;
+    pointer-events: none;
+}
+
+/* Card header */
+.tl-public-plans__card-header {
+    /* minimal wrapper — no extra spacing needed */
+}
+
+.tl-public-plans__recommendation {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ph-blue-500);
+    margin-bottom: 0.5rem;
+}
+
+.tl-public-plans__recommendation::before {
+    content: '';
+    display: inline-block;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--ph-blue-500), var(--ph-green-500));
+}
+
+.tl-public-plans__card-name {
+    margin: 0;
+    font-size: 1.1875rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--ph-text-primary);
+}
+
+/* Pricing area */
+.tl-public-plans__pricing {
+    min-height: 3rem;
+    display: flex;
+    align-items: flex-start;
+}
+
+.tl-public-plans__contact-price {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 700;
+    color: var(--ph-text-primary);
+}
+
+.tl-public-plans__pricing-unavailable {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.tl-public-plans__pricing-unavailable-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ph-text-muted);
+}
+
+.tl-public-plans__pricing-unavailable-copy {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--ph-text-muted);
+    line-height: 1.5;
+}
+
+.tl-public-plans__price {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    line-height: 1;
+}
+
+.tl-public-plans__price-original {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ph-text-muted);
+    text-decoration: line-through;
+    align-self: center;
+}
+
+.tl-public-plans__price-amount {
+    font-size: 1.875rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--ph-text-primary);
+}
+
+.tl-public-plans__price-qualifier {
+    font-size: 0.8125rem;
+    color: var(--ph-text-muted);
+    align-self: flex-end;
+    padding-bottom: 0.25rem;
+}
+
+/* Billing-period price crossfade
+   JS adds .is-fading to [data-pricing-root] and [data-discount-root] before the
+   innerHTML swap, then removes it on the next rAF so the browser renders the
+   opacity:0 state before restoring to 1. Under reduce: no transition, instant swap. */
+@media (prefers-reduced-motion: no-preference) {
+    [data-pricing-root],
+    [data-discount-root] {
+        transition: opacity 0.15s ease-out;
+    }
+
+    [data-pricing-root].is-fading,
+    [data-discount-root].is-fading {
+        opacity: 0;
+    }
+}
+
+/* Discount badge */
+[data-discount-root] {
+    /* empty state takes no height */
+}
+
+.tl-public-plans__discount-badge {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: rgba(14,165,233,0.06);
+    border: 1px solid rgba(14,165,233,0.2);
+    border-radius: var(--ph-radius-sm);
+}
+
+.tl-public-plans__discount-icon {
+    flex-shrink: 0;
+    width: 0.875rem;
+    height: 0.875rem;
+    color: var(--ph-blue-500);
+    margin-top: 0.1rem;
+}
+
+.tl-public-plans__discount-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.tl-public-plans__discount-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ph-blue-800);
+}
+
+.tl-public-plans__discount-expiry {
+    font-size: 0.75rem;
+    color: var(--ph-text-muted);
+    line-height: 1.4;
+}
+
+/* Feature list */
+.tl-public-plans__features {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    flex: 1;
+}
+
+.tl-public-plans__features li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--ph-text-secondary);
+}
+
+.tl-public-plans__feature-icon {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    color: var(--ph-green-500);
+    margin-top: 0.15rem;
+}
+
+.tl-public-plans__limits {
+    font-weight: 600;
+    color: var(--ph-text-primary) !important;
+}
+
+/* Plan CTA button */
+.tl-public-plans__cta {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    margin-top: 0.5rem;
+}
+
+/* =====================================================
+   10. FINAL CTA SECTION
+   ===================================================== */
+.tl-cta {
+    max-width: var(--ph-content-max);
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3rem;
+    padding: 3rem 3.5rem;
+    background: linear-gradient(
+        135deg,
+        rgba(11,79,138,.05) 0%,
+        rgba(14,165,233,.06) 50%,
+        rgba(16,185,129,.05) 100%
+    );
+    border: 1px solid rgba(14,165,233,0.18);
+    border-radius: var(--ph-radius-xl);
+}
+
+.tl-cta__copy {
+    max-width: 36rem;
+}
+
+.tl-cta__copy .tl-kicker {
+    display: block;
+    margin-bottom: 0.75rem;
+}
+
+.tl-cta__copy h2 {
+    margin: 0 0 0.875rem;
+    font-size: clamp(1.375rem, 2.8vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--ph-text-primary);
+}
+
+.tl-cta__copy p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    color: var(--ph-text-muted);
+}
+
+.tl-cta__actions {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.tl-cta__trust {
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--ph-text-muted);
+    margin-top: 2rem;
+    letter-spacing: 0.01em;
+}
+
+/* =====================================================
+   11. BTN ARROW HELPER
+   ===================================================== */
+.tl-btn__arrow {
+    margin-left: 0.375rem;
+}
+
+/* =====================================================
+   12. RESPONSIVE — tablet  (≤ 960px)
+   ===================================================== */
+@media (max-width: 960px) {
+    :root {
+        --ph-section-gap: 4.5rem;
+    }
+
+    .tl-ph-destinations {
+        grid-template-columns: 1fr;
+    }
+
+    .tl-ph-destination {
+        border-right: none;
+        border-bottom: 1px solid var(--ph-border);
+    }
+
+    .tl-ph-destination:last-child {
+        border-bottom: none;
+    }
+
+    .tl-steps {
+        grid-template-columns: 1fr;
+        max-width: 38rem;
+    }
+
+    .tl-split {
+        grid-template-columns: 1fr;
+    }
+
+    .tl-cta {
+        flex-direction: column;
+        text-align: center;
+        padding: 2.5rem;
+        gap: 2rem;
+    }
+
+    .tl-cta__copy {
+        max-width: none;
+    }
+
+    .tl-cta__copy .tl-kicker {
+        display: block;
+        text-align: center;
+    }
+}
+
+/* =====================================================
+   13. RESPONSIVE — mobile  (≤ 600px)
+   ===================================================== */
+@media (max-width: 600px) {
+    :root {
+        --ph-section-gap: 3.5rem;
+        --ph-content-pad: 1.25rem;
+    }
+
+    .tl-ph-hero {
+        padding-top: 7rem;
+        min-height: 100svh;
+    }
+
+    .tl-ph-hero__heading {
+        font-size: 2.375rem;
+        letter-spacing: -0.03em;
+    }
+
+    .tl-ph-hero__actions {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        max-width: 22rem;
+    }
+
+    .tl-ph-hero .tl-btn {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .tl-steps {
+        grid-template-columns: 1fr;
+    }
+
+    .tl-step {
+        padding: 1.5rem;
+    }
+
+    .tl-split__col {
+        padding: 1.75rem;
+    }
+
+    .tl-public-plans__billing-bar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .tl-public-plans__grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tl-cta {
+        flex-direction: column;
+        padding: 1.75rem 1.25rem;
+        gap: 1.5rem;
+        border-radius: var(--ph-radius-lg);
+    }
+
+    .tl-cta__actions {
+        width: 100%;
+    }
+
+    .tl-cta__actions .tl-btn {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+    }
+}

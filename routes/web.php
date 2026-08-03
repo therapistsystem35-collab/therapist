@@ -11,6 +11,7 @@ use App\Http\Controllers\CspViolationReportController;
 use App\Http\Controllers\Physio\ExerciseLibraryJsonController;
 use App\Http\Controllers\Physio\ExerciseSessionUsageJsonController;
 use App\Http\Controllers\PublicSite\ContactController;
+use App\Http\Controllers\PublicSite\HomeController;
 use App\Http\Middleware\ProtectContactForm;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
@@ -25,6 +26,7 @@ Route::post('/csp-violation-report', CspViolationReportController::class)
     ->name('csp.violation-report');
 
 Route::middleware('web')->group(function (): void {
+    Route::get('/home', HomeController::class)->name('public.home');
     Route::view('/about', 'public.about')->name('about');
     Route::view('/policies', 'public.policies')->name('policies');
 
