@@ -54,15 +54,25 @@
                             @foreach ($documents as $document)
                                 @php
                                     $fileName = (string) ($document['file_name'] ?? 'Attachment');
-                                    $category = strtoupper((string) ($document['category'] ?? ''));
+                                    $resolvedCategory = strtolower((string) ($document['category'] ?? 'document'));
+                                    $category = strtoupper($resolvedCategory);
                                     $fileSize = trim((string) ($document['file_size'] ?? ''));
                                     $metaLine = $category;
                                     if ($fileSize !== '') {
                                         $metaLine .= ($metaLine !== '' ? ' · ' : '').$fileSize;
                                     }
-                                    $isImage = ! empty($document['is_image']);
+                                    $isImage = $resolvedCategory === 'image';
+                                    $isPdf = $resolvedCategory === 'pdf';
                                 @endphp
-                                <article class="exercise-details-gallery__frame" wire:key="exercise-document-{{ $document['id'] }}">
+                                <article
+                                    class="exercise-details-gallery__frame"
+                                    @class([
+                                        'exercise-details-gallery__frame--image' => $isImage,
+                                        'exercise-details-gallery__frame--pdf' => $isPdf,
+                                        'exercise-details-gallery__frame--document' => ! $isImage && ! $isPdf,
+                                    ])
+                                    wire:key="exercise-document-{{ $document['id'] }}"
+                                >
                                     <button
                                         type="button"
                                         class="exercise-details-gallery__hit"
@@ -74,7 +84,14 @@
                                         })"
                                         aria-label="Preview {{ $fileName }}"
                                     >
-                                        <div class="exercise-details-gallery__stage">
+                                        <div
+                                            class="exercise-details-gallery__stage"
+                                            @class([
+                                                'exercise-details-gallery__stage--file' => ! $isImage,
+                                                'exercise-details-gallery__stage--pdf' => $isPdf,
+                                                'exercise-details-gallery__stage--document' => ! $isImage && ! $isPdf,
+                                            ])
+                                        >
                                             @if ($isImage)
                                                 <x-loading.image
                                                     wrapper-class="exercise-details-gallery__image-wrap"
@@ -84,8 +101,18 @@
                                                     loading="lazy"
                                                 />
                                             @else
-                                                <div class="exercise-details-gallery__file-icon" aria-hidden="true">
-                                                    <x-heroicon-o-document class="size-9 text-gray-400" />
+                                                <div class="exercise-details-gallery__file-panel" aria-hidden="true">
+                                                    <span class="exercise-details-gallery__file-badge">{{ $isPdf ? 'PDF' : 'DOC' }}</span>
+                                                    <div class="exercise-details-gallery__file-icon">
+                                                        @if ($isPdf)
+                                                            <x-heroicon-o-document-text class="size-8" />
+                                                        @else
+                                                            <x-heroicon-o-document class="size-8" />
+                                                        @endif
+                                                    </div>
+                                                    <span class="exercise-details-gallery__file-kind">
+                                                        {{ $isPdf ? 'PDF file' : 'Document' }}
+                                                    </span>
                                                 </div>
                                             @endif
                                         </div>

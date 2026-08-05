@@ -13,14 +13,6 @@
                 <p class="tm-section__title">Attachment</p>
                 <div class="tm-grid">
                     <div class="tm-field tm-field--full">
-                        <label for="physio-upload-exercise-category" class="tm-label">Category</label>
-                        <select id="physio-upload-exercise-category" wire:model="uploadCategory" class="tm-input" required>
-                            <option value="image">Image</option>
-                            <option value="pdf">PDF</option>
-                            <option value="document">Document</option>
-                        </select>
-                    </div>
-                    <div class="tm-field tm-field--full">
                         <x-loading.upload-progress>
                             <label for="physio-upload-exercise-image-input" class="tm-label">
                                 File <span class="tm-required">*</span>
@@ -36,7 +28,7 @@
                             @error('uploadDocument')
                                 <span class="tm-error">{{ $message }}</span>
                             @enderror
-                            <p class="tm-hint">PDF, JPEG, PNG, or WebP — max 25 MB</p>
+                            <p class="tm-hint">PDF, JPEG, PNG, or WebP — max 25 MB. Type is detected from the file.</p>
                         </x-loading.upload-progress>
                     </div>
                 </div>

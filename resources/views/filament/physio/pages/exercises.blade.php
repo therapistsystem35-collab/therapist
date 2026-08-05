@@ -72,14 +72,16 @@
                                 loading="lazy"
                             />
                         </template>
-                        <div class="exercise-card-image-placeholder" x-show="!exercise.cover_url">
-                            <div class="exercise-card-image-icon">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M12 2a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5Zm-4 18v-5.5l-2 1.5l-1.2-1.6l4.4-3.3A2 2 0 0 1 10.4 10h3.2a2 2 0 0 1 1.2.4l4.4 3.3l-1.2 1.6l-2-1.5V20h-2v-5h-4v5H8Z" />
-                                </svg>
+                        <template x-if="!exercise.cover_url">
+                            <div class="exercise-card-image-placeholder" aria-hidden="true">
+                                <div class="exercise-card-image-icon">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M12 2a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5Zm-4 18v-5.5l-2 1.5l-1.2-1.6l4.4-3.3A2 2 0 0 1 10.4 10h3.2a2 2 0 0 1 1.2.4l4.4 3.3l-1.2 1.6l-2-1.5V20h-2v-5h-4v5H8Z" />
+                                    </svg>
+                                </div>
+                                <span>Exercise Demo</span>
                             </div>
-                            <span>Exercise Demo</span>
-                        </div>
+                        </template>
                     </div>
 
                     <div class="exercise-card-content">

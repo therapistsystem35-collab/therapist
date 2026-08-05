@@ -77,7 +77,7 @@ final class ExerciseLibraryRowPresenter
         }
 
         $document = $exercise->coverImageDocument;
-        if (! $document instanceof ExerciseDocument) {
+        if (! $document instanceof ExerciseDocument || ! $document->isImage()) {
             return null;
         }
 

@@ -440,11 +440,15 @@
 }
 
 .exercise-card-image-placeholder {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 6px;
+    background: #f9fafb;
 }
 
 .exercise-card-image .exercise-card-watermark {

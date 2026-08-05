@@ -6,6 +6,7 @@ namespace App\Domains\Exercises\Models;
 
 use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -62,13 +63,22 @@ class Exercise extends Model
 
     /**
      * Newest image attachment used as the library card cover.
+     * Non-images (PDF/DOC) are excluded so cards fall back to the demo placeholder.
      */
     public function coverImageDocument(): HasOne
     {
+        $imageExtensions = ExerciseDocumentCategoryResolver::IMAGE_EXTENSIONS;
+
         return $this->hasOne(ExerciseDocument::class, 'exercise_id')
             ->ofMany(
                 ['id' => 'max'],
-                static fn ($query) => $query->where('category', 'image'),
+                static function ($query) use ($imageExtensions): void {
+                    $query->where(function ($inner) use ($imageExtensions): void {
+                        foreach ($imageExtensions as $extension) {
+                            $inner->orWhereRaw('LOWER(file_type) = ?', [$extension]);
+                        }
+                    });
+                },
             );
     }
 

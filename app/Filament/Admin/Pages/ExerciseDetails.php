@@ -18,6 +18,7 @@ use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
+use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
@@ -179,7 +180,6 @@ class ExerciseDetails extends Page
 
         $this->validate([
             'uploadDocument' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
-            'uploadCategory' => ['required', 'in:image,pdf,document'],
         ]);
 
         if (! $this->uploadDocument instanceof TemporaryUploadedFile) {
@@ -189,11 +189,16 @@ class ExerciseDetails extends Page
         }
 
         try {
+            $resolvedCategory = ExerciseDocumentCategoryResolver::resolve(
+                (string) $this->uploadDocument->getMimeType(),
+                (string) $this->uploadDocument->getClientOriginalExtension(),
+            );
+
             app(UploadExerciseDocumentFileAction::class)->execute(new UploadExerciseDocumentFileData(
                 exerciseId: $this->exerciseId,
                 uploadedBy: (int) auth()->id(),
                 file: $this->uploadDocument,
-                category: $this->uploadCategory,
+                category: $resolvedCategory,
                 uploaderIsAdmin: true,
             ));
 
@@ -445,14 +450,17 @@ class ExerciseDetails extends Page
     {
         $rows = [];
         foreach ($documents as $document) {
+            $resolvedCategory = $document->resolvedCategory();
+
             $rows[] = [
                 'id' => (int) $document->id,
-                'url' => app(IExerciseDocumentService::class)->temporaryUrl($document, ! $document->isImage()),
+                'url' => app(IExerciseDocumentService::class)->temporaryUrl($document, $resolvedCategory !== 'image'),
                 'file_name' => (string) ($document->file_name ?? 'Attachment'),
                 'file_type' => (string) $document->file_type,
                 'file_size' => (string) ($document->formatted_file_size ?? ''),
-                'category' => (string) $document->category,
-                'is_image' => $document->isImage(),
+                'category' => $resolvedCategory,
+                'is_image' => $resolvedCategory === 'image',
+                'is_pdf' => $resolvedCategory === 'pdf',
             ];
         }
 

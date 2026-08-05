@@ -253,18 +253,11 @@
             <form x-on:submit.prevent="submitUploadDocument($el)">
                 <fieldset class="tm-form-body" x-bind:disabled="documentUploadSubmitting">
                     <div class="tm-field">
-                        <label for="admin-exercise-document-category" class="tm-label">Category</label>
-                        <select id="admin-exercise-document-category" wire:model="uploadCategory" class="tm-input" required>
-                            <option value="image">Image</option>
-                            <option value="pdf">PDF</option>
-                            <option value="document">Document</option>
-                        </select>
-                    </div>
-                    <div class="tm-field">
                         <x-loading.upload-progress>
                             <label for="admin-exercise-document-file" class="tm-label">File</label>
                             <input id="admin-exercise-document-file" type="file" wire:model="uploadDocument" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" class="tm-input tm-input--file" required />
                             @error('uploadDocument') <span class="tm-error">{{ $message }}</span> @enderror
+                            <p class="tm-hint">PDF, JPEG, PNG, or WebP. Type is detected from the file.</p>
                         </x-loading.upload-progress>
                     </div>
                 </fieldset>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Models;
 
 use App\Domains\Users\Models\User;
+use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,8 +36,25 @@ class ExerciseDocument extends Model
         return $this->belongsTo(User::class, 'uploaded_by');
     }
 
+    /**
+     * Effective kind for UI/cover — based on file type first, then stored category.
+     */
+    public function resolvedCategory(): string
+    {
+        return ExerciseDocumentCategoryResolver::resolveFromStored(
+            (string) ($this->file_type ?? ''),
+            (string) ($this->file_name ?? ''),
+            $this->category !== null ? (string) $this->category : null,
+        );
+    }
+
     public function isImage(): bool
     {
-        return $this->category === 'image';
+        return $this->resolvedCategory() === 'image';
+    }
+
+    public function isPdf(): bool
+    {
+        return $this->resolvedCategory() === 'pdf';
     }
 }
