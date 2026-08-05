@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Finance\Actions;
 
+use App\Core\Support\Exceptions\DuplicatePaymentMutationException;
+use App\Core\Support\PaymentMutationDedupGuard;
 use App\Domains\Finance\DTO\CreateTransactionData;
 use App\Domains\Finance\DTO\RecordSessionPaymentData;
 use App\Domains\Finance\Enums\TransactionType;
@@ -18,10 +20,18 @@ class RecordSessionPaymentAction
     public function __construct(
         private readonly ITransactionCategoryService $categoryService,
         private readonly CreateTransactionAction $createTransactionAction,
+        private readonly PaymentMutationDedupGuard $paymentMutationDedupGuard,
     ) {}
 
     public function execute(RecordSessionPaymentData $data): Transaction
     {
+        $this->paymentMutationDedupGuard->guard(
+            mutationType: 'session-payment',
+            actorId: $data->therapistId,
+            targetKey: hash('sha256', $data->patientName.'|'.$data->sessionDate.'|'.$data->transactionDate),
+            amount: $data->amount,
+        );
+
         $category = $this->categoryService->findSystemCategory(
             self::SESSION_FEES_CATEGORY,
             TransactionType::Income,

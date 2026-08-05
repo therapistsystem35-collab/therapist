@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Patients\Concerns;
 
 use App\Core\Logging\LogRedactor;
+use App\Core\Support\Exceptions\DuplicatePaymentMutationException;
 use App\Domains\Finance\Actions\RecordSessionPaymentAction;
 use App\Domains\Finance\DTO\RecordSessionPaymentData;
 use App\Domains\Finance\Exceptions\SystemCategoryNotFoundException;
@@ -94,6 +95,10 @@ trait RecordsSessionPayment
             );
 
             return true;
+        } catch (DuplicatePaymentMutationException $e) {
+            $this->notifyError($failureTitle.': '.$e->getMessage());
+
+            return false;
         } catch (ValidationException $e) {
             $messages = collect($e->errors())->flatten()->take(3)->implode(' ');
             $this->notifyError(

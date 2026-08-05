@@ -48,23 +48,27 @@ final class SystemActivityAdminService implements ISystemActivityAdminService
 
     public function actorOptions(): array
     {
-        return AuditLog::query()
-            ->whereNotNull('user_id')
-            ->with(['user:id,first_name,middle_name,last_name,email,role'])
-            ->select('user_id')
-            ->distinct()
-            ->orderBy('user_id')
-            ->get()
-            ->mapWithKeys(function (AuditLog $log): array {
-                $user = $log->user;
+        return cache()->remember(
+            'audit_logs:actors',
+            60,
+            fn (): array => AuditLog::query()
+                ->whereNotNull('user_id')
+                ->with(['user:id,first_name,middle_name,last_name,email,role'])
+                ->select('user_id')
+                ->distinct()
+                ->orderBy('user_id')
+                ->get()
+                ->mapWithKeys(function (AuditLog $log): array {
+                    $user = $log->user;
 
-                if ($user === null) {
-                    return [];
-                }
+                    if ($user === null) {
+                        return [];
+                    }
 
-                return [(string) $user->id => $this->formatActor($user)];
-            })
-            ->all();
+                    return [(string) $user->id => $this->formatActor($user)];
+                })
+                ->all(),
+        );
     }
 
     public function entityTypeOptions(): array

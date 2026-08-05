@@ -1528,4 +1528,5 @@
 .templates-actions .pcd-btn {
     text-decoration: none;
     white-space: nowrap;
+    align-self: center;
 }

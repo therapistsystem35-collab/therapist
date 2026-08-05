@@ -34,5 +34,14 @@ interface IDiscountSubscriptionPlanRepository
 
     public function findActiveForPlan(int $planId): ?DiscountSubscriptionPlan;
 
+    /**
+     * Fetch the single active, non-expired discount for each of the given plan IDs
+     * in one query, avoiding N+1 when iterating over all active plans.
+     *
+     * @param  list<int>  $planIds
+     * @return array<int, DiscountSubscriptionPlan>  keyed by subscription_plan_id
+     */
+    public function findActiveForPlanIds(array $planIds): array;
+
     public function deleteAllForPlan(int $planId): void;
 }

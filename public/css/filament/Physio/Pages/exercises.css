@@ -979,6 +979,7 @@ a.exercise-card-btn {
 
 .exercises-page__header-row .pcd-btn {
     flex-shrink: 0;
+    align-self: center;
     width: 100%;
 }
 

@@ -1,5 +1,6 @@
 @php
     $pageMode = $pageMode ?? false;
+    $skipModals = $skipModals ?? false;
     $assignedTemplates = $this->assignedTemplates;
     $isCaseClosed = ($case->status ?? null) === 'closed';
 @endphp
@@ -132,5 +133,7 @@
     @endunless
 </section>
 
+@unless ($skipModals)
 @include('filament.physio.patients.partials.assign-template-modal')
 @include('filament.physio.patients.partials.remove-assigned-template-modal')
+@endunless

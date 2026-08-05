@@ -12,6 +12,448 @@ window.FullCalendarLib = {
 
 window.dispatchEvent(new CustomEvent('fullcalendar-lib-ready'));
 
-if (document.getElementById('appt-fullcalendar') && typeof window.__apptCalendarBoot === 'function') {
-    window.__apptCalendarBoot();
+/** @type {import('@fullcalendar/core').Calendar | null} */
+let calendar = null;
+
+/** @type {object | null} */
+let installedWire = null;
+
+function getLib() {
+    return window.FullCalendarLib || null;
+}
+
+function readConfig() {
+    const el = document.getElementById('appt-calendar-config');
+
+    if (!el || !el.textContent) {
+        return {};
+    }
+
+    try {
+        return JSON.parse(el.textContent);
+    } catch {
+        return {};
+    }
+}
+
+function destroyCalendar() {
+    if (calendar) {
+        calendar.destroy();
+        calendar = null;
+        window.__apptCalendar = null;
+    }
+}
+
+function isTimeGridView(view) {
+    return view === 'week' || view === 'day';
+}
+
+function computeTimeGridHeight() {
+    const card = document.querySelector('.appointments-page .cal-card');
+    const root = document.getElementById('appt-fullcalendar');
+
+    if (!card || !root) {
+        return 520;
+    }
+
+    const toolbar = card.querySelector('.cal-toolbar-sticky');
+    const toolbarH = toolbar ? toolbar.offsetHeight : 0;
+    const top = card.getBoundingClientRect().top;
+    const available = window.innerHeight - top - 24;
+
+    return Math.max(520, available - toolbarH);
+}
+
+function applyScrollMode(view) {
+    const isTimeGrid = isTimeGridView(view);
+    const root = document.getElementById('appt-fullcalendar');
+
+    if (!root) {
+        return;
+    }
+
+    if (!isTimeGrid) {
+        root.style.height = '';
+
+        if (calendar) {
+            calendar.setOption('height', 'auto');
+            calendar.setOption('expandRows', true);
+            calendar.updateSize();
+        }
+
+        return;
+    }
+
+    const height = computeTimeGridHeight();
+    root.style.height = `${height}px`;
+
+    if (calendar) {
+        calendar.setOption('height', height);
+        calendar.setOption('expandRows', false);
+        calendar.updateSize();
+    }
+}
+
+function refreshTimeGridLayout(view) {
+    applyScrollMode(view);
+    requestAnimationFrame(() => {
+        applyScrollMode(view);
+
+        if (calendar) {
+            calendar.updateSize();
+        }
+    });
+}
+
+function scheduleLayoutRefresh(view) {
+    refreshTimeGridLayout(view);
+    setTimeout(() => refreshTimeGridLayout(view), 50);
+    setTimeout(() => refreshTimeGridLayout(view), 250);
+}
+
+window.__apptApplyScrollMode = applyScrollMode;
+
+if (!window.__apptResizeBound) {
+    window.__apptResizeBound = true;
+    let resizeRaf = null;
+
+    window.addEventListener('resize', () => {
+        if (resizeRaf !== null) {
+            return;
+        }
+
+        resizeRaf = requestAnimationFrame(() => {
+            resizeRaf = null;
+
+            if (!document.getElementById('appt-fullcalendar')) {
+                return;
+            }
+
+            let view = 'day';
+            const configEl = document.getElementById('appt-calendar-config');
+
+            if (configEl && configEl.textContent) {
+                try {
+                    const cfg = JSON.parse(configEl.textContent);
+
+                    if (cfg && cfg.calendarView) {
+                        view = cfg.calendarView;
+                    }
+                } catch {
+                    // keep default view
+                }
+            }
+
+            if (typeof window.__apptApplyScrollMode === 'function') {
+                window.__apptApplyScrollMode(view);
+            }
+        });
+    });
+}
+
+/**
+ * @param {object} $wire Livewire component proxy from @script or Livewire.find()
+ */
+function buildCalendar($wire) {
+    const lib = getLib();
+
+    if (!lib) {
+        return;
+    }
+
+    const config = readConfig();
+    const view = config.calendarView || 'day';
+    const isTimeGrid = isTimeGridView(view);
+    const mountEl = document.getElementById('appt-fullcalendar');
+
+    if (!mountEl) {
+        return;
+    }
+
+    destroyCalendar();
+
+    const fcHeight = isTimeGrid ? computeTimeGridHeight() : 'auto';
+
+    if (isTimeGrid) {
+        mountEl.style.height = `${fcHeight}px`;
+    } else {
+        mountEl.style.height = '';
+    }
+
+    calendar = new lib.Calendar(mountEl, {
+        plugins: [lib.dayGridPlugin, lib.timeGridPlugin, lib.interactionPlugin],
+        initialView: config.initialView || 'timeGridDay',
+        initialDate: config.initialDate || undefined,
+        headerToolbar: false,
+        firstDay: 0,
+        nowIndicator: true,
+        allDaySlot: false,
+        height: fcHeight,
+        expandRows: !isTimeGrid,
+        slotEventOverlap: true,
+        eventTimeFormat: {
+            hour: 'numeric',
+            minute: '2-digit',
+            omitZeroMinute: true,
+            meridiem: 'short',
+        },
+        slotLabelFormat: {
+            hour: 'numeric',
+            minute: '2-digit',
+            omitZeroMinute: true,
+            meridiem: 'short',
+        },
+        eventBackgroundColor: 'transparent',
+        eventBorderColor: 'transparent',
+        eventTextColor: 'inherit',
+        dayMaxEvents: window.matchMedia('(max-width: 480px)').matches ? 1 : 3,
+        editable: true,
+        eventDurationEditable: true,
+        eventAllow: (_dropInfo, draggedEvent) => draggedEvent.extendedProps.status === 'scheduled',
+        events: (info) => $wire.getCalendarEvents(info.startStr, info.endStr),
+        dateClick: (info) => {
+            const dateStr = info.dateStr.slice(0, 10);
+
+            $wire.openSlideoverForDate(dateStr).then(() => {
+                window.dispatchEvent(new CustomEvent('open-appointment-modal'));
+            });
+        },
+        eventClick: (info) => {
+            info.jsEvent.preventDefault();
+            const appointmentId = info.event.extendedProps.appointment_id;
+
+            if (!appointmentId) {
+                return;
+            }
+
+            $wire.openDetail(appointmentId).then(() => {
+                window.dispatchEvent(new CustomEvent('open-appointment-detail'));
+            });
+        },
+        eventDrop: (info) => {
+            const id = info.event.extendedProps.appointment_id;
+            const start = info.event.start;
+
+            if (!id || !start) {
+                info.revert();
+
+                return;
+            }
+
+            const newDate = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+            const newTime = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`;
+
+            $wire.rescheduleFromCalendar(id, newDate, newTime).then((ok) => {
+                if (ok === false) {
+                    info.revert();
+                }
+            });
+        },
+        eventResize: (info) => {
+            const id = info.event.extendedProps.appointment_id;
+            const start = info.event.start;
+            const end = info.event.end;
+
+            if (!id || !start || !end) {
+                info.revert();
+
+                return;
+            }
+
+            const newDuration = Math.round((end - start) / 60000);
+
+            if (newDuration < 1) {
+                info.revert();
+
+                return;
+            }
+
+            const newDate = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+            const newTime = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`;
+
+            $wire.resizeFromCalendar(id, newDate, newTime, newDuration).then((ok) => {
+                if (ok === false) {
+                    info.revert();
+                }
+            });
+        },
+    });
+
+    calendar.render();
+    window.__apptCalendar = calendar;
+    scheduleLayoutRefresh(view);
+}
+
+function refetchEvents() {
+    if (calendar) {
+        calendar.refetchEvents();
+    }
+}
+
+function syncNavigation(payload) {
+    if (!calendar || !payload) {
+        return;
+    }
+
+    if (payload.date) {
+        calendar.gotoDate(payload.date);
+    }
+
+    if (payload.view) {
+        calendar.changeView(payload.view);
+        const viewMap = {
+            dayGridMonth: 'month',
+            timeGridWeek: 'week',
+            timeGridDay: 'day',
+        };
+        applyScrollMode(viewMap[payload.view] || 'day');
+    }
+}
+
+function initCalendar($wire) {
+    if (!document.getElementById('appt-fullcalendar')) {
+        return;
+    }
+
+    function boot() {
+        if (!document.getElementById('appt-fullcalendar')) {
+            return false;
+        }
+
+        if (getLib()) {
+            buildCalendar($wire);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    if (boot()) {
+        scheduleLayoutRefresh(readConfig().calendarView || 'day');
+
+        return;
+    }
+
+    const onLibReady = () => {
+        boot();
+    };
+
+    window.addEventListener('fullcalendar-lib-ready', onLibReady);
+
+    let attempts = 0;
+    const poll = setInterval(() => {
+        if (boot()) {
+            clearInterval(poll);
+            window.removeEventListener('fullcalendar-lib-ready', onLibReady);
+            scheduleLayoutRefresh(readConfig().calendarView || 'day');
+        } else if (++attempts >= 100) {
+            clearInterval(poll);
+            window.removeEventListener('fullcalendar-lib-ready', onLibReady);
+        }
+    }, 50);
+}
+
+function bindWireEvents($wire) {
+    $wire.on('appointments-updated', () => {
+        setTimeout(refetchEvents, 30);
+    });
+
+    $wire.on('appointments-calendar-sync', (...args) => {
+        let payload = args[0];
+
+        if (payload && payload.detail) {
+            payload = payload.detail;
+        }
+
+        if (Array.isArray(payload)) {
+            payload = payload[0] || {};
+        }
+
+        setTimeout(() => {
+            syncNavigation(payload || {});
+        }, 30);
+    });
+}
+
+function findAppointmentsWire() {
+    const mountEl = document.getElementById('appt-fullcalendar');
+
+    if (!mountEl) {
+        return null;
+    }
+
+    const componentEl = mountEl.closest('[wire\\:id]');
+
+    if (!componentEl) {
+        return null;
+    }
+
+    const wireId = componentEl.getAttribute('wire:id');
+
+    if (!wireId || !window.Livewire) {
+        return null;
+    }
+
+    const component = window.Livewire.find(wireId);
+
+    return component ? component.$wire : null;
+}
+
+/**
+ * Full calendar install — survives Filament SPA partial @script delivery.
+ *
+ * @param {object} $wire Livewire proxy from @script or Livewire.find()
+ */
+window.__apptCalendarInstall = function apptCalendarInstall($wire) {
+    if (!$wire || !document.getElementById('appt-fullcalendar')) {
+        return;
+    }
+
+    if (installedWire === $wire && window.__apptCalendar) {
+        return;
+    }
+
+    installedWire = $wire;
+    window.__apptCalendarBoot = () => initCalendar($wire);
+
+    bindWireEvents($wire);
+    initCalendar($wire);
+};
+
+window.__apptCalendarBoot = () => {
+    const $wire = findAppointmentsWire();
+
+    if ($wire) {
+        initCalendar($wire);
+    }
+};
+
+function onAppointmentsNavigated() {
+    if (!document.getElementById('appt-fullcalendar')) {
+        return;
+    }
+
+    const $wire = findAppointmentsWire();
+
+    if (!$wire) {
+        return;
+    }
+
+    if (typeof window.__apptCalendarInstall === 'function') {
+        window.__apptCalendarInstall($wire);
+    }
+}
+
+if (!window.__apptNavHandlerBound) {
+    window.__apptNavHandlerBound = true;
+    document.addEventListener('livewire:navigated', onAppointmentsNavigated);
+}
+
+if (document.getElementById('appt-fullcalendar')) {
+    const $wire = findAppointmentsWire();
+
+    if ($wire && typeof window.__apptCalendarInstall === 'function') {
+        window.__apptCalendarInstall($wire);
+    }
 }

@@ -69,8 +69,13 @@ class FortifyServiceProvider extends ServiceProvider
                 ? UserCredentialGuard::findAuthenticatableByPhone($input)
                 : UserCredentialGuard::findAuthenticatableByEmail($input);
 
+            $password = (string) $request->input('password');
+            $passwordHash = ($user !== null && ! $user->trashed())
+                ? (string) $user->password
+                : self::timingSafeDummyPasswordHash();
+
             // Soft-deleted accounts are excluded from authenticatable queries and cannot log in.
-            if ($user === null || $user->trashed() || ! Hash::check((string) $request->input('password'), (string) $user->password)) {
+            if ($user === null || $user->trashed() || ! Hash::check($password, $passwordHash)) {
                 return null;
             }
 
@@ -162,5 +167,20 @@ class FortifyServiceProvider extends ServiceProvider
                 }
             }
         );
+    }
+
+    /**
+     * Valid bcrypt-shaped hash used when no user exists so Hash::check() cost matches real accounts.
+     */
+    private static function timingSafeDummyPasswordHash(): string
+    {
+        static $hash = null;
+
+        if ($hash === null) {
+            $rounds = max(4, min(31, (int) env('BCRYPT_ROUNDS', 12)));
+            $hash = sprintf('$2y$%02d$', $rounds).str_repeat('a', 53);
+        }
+
+        return $hash;
     }
 }

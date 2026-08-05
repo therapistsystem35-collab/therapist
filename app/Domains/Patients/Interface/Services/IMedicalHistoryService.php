@@ -13,6 +13,18 @@ interface IMedicalHistoryService
 {
     public function listForPatient(int $patientUserId): Collection;
 
+    public function countChronicForPatient(int $patientUserId): int;
+
+    public function countAllergiesForPatient(int $patientUserId): int;
+
+    public function paginateChronicForPatient(int $patientUserId, int $page, int $perPage): Collection;
+
+    public function paginateAllergiesForPatient(int $patientUserId, int $page, int $perPage): Collection;
+
+    public function findChronicPageForPatient(int $patientUserId, int $recordId, int $perPage): int;
+
+    public function findAllergyPageForPatient(int $patientUserId, int $recordId, int $perPage): int;
+
     public function findById(int $id): ?MedicalHistory;
 
     public function create(CreateMedicalHistoryData $data): MedicalHistory;

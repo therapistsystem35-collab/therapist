@@ -45,10 +45,16 @@ final class AdminDashboardService implements IAdminDashboardService
 
     public function recentActivity(int $limit = 5): array
     {
-        return $this->auditLogRepository
-            ->listRecent(max(1, min($limit, 20)))
-            ->map(static fn ($log): array => AdminDashboardActivityPresenter::present($log))
-            ->values()
-            ->all();
+        return cache()->remember(
+            'admin:dashboard:recent_activity:'.$limit,
+            30,
+            function () use ($limit): array {
+                return $this->auditLogRepository
+                    ->listRecent(max(1, min($limit, 20)))
+                    ->map(static fn ($log): array => AdminDashboardActivityPresenter::present($log))
+                    ->values()
+                    ->all();
+            },
+        );
     }
 }

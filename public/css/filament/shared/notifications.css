@@ -622,6 +622,12 @@
     font-weight: 500;
 }
 
+/* Hide action buttons when nothing is selected — show only the hint text */
+.notif-bulk-bar--idle .notif-bulk-bar__btn,
+.notif-bulk-bar--idle .pcd-btn {
+    display: none;
+}
+
 .notif-bulk-bar__count {
     flex: 1 1 auto;
     font-size: 0.8125rem;

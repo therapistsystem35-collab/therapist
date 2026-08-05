@@ -40,42 +40,53 @@ final class AdminBillingService implements IAdminBillingService
 
     public function statsGlobal(): array
     {
-        return $this->paymentRepository->statsGlobal();
+        return cache()->remember(
+            'admin:billing:stats_global',
+            60,
+            fn (): array => $this->paymentRepository->statsGlobal(),
+        );
     }
 
     public function monthlyRevenueDashboardStats(): array
     {
         $now = now();
-        $prior = $now->copy()->subMonth();
 
-        $currentAmount = $this->paymentRepository->sumPaidRevenueForCalendarMonth(
-            (int) $now->year,
-            (int) $now->month,
+        return cache()->remember(
+            'admin:dashboard:monthly_revenue:'.$now->format('Y-m'),
+            60,
+            function () use ($now): array {
+                $prior = $now->copy()->subMonth();
+
+                $currentAmount = $this->paymentRepository->sumPaidRevenueForCalendarMonth(
+                    (int) $now->year,
+                    (int) $now->month,
+                );
+
+                $priorAmount = $this->paymentRepository->sumPaidRevenueForCalendarMonth(
+                    (int) $prior->year,
+                    (int) $prior->month,
+                );
+
+                $hasPriorData = $priorAmount > 0;
+                $changeLabel = null;
+                $changePositive = true;
+
+                if ($hasPriorData) {
+                    $changePercent = (($currentAmount - $priorAmount) / $priorAmount) * 100;
+                    $changeLabel = sprintf('%+.1f%%', $changePercent);
+                    $changePositive = $changePercent >= 0;
+                }
+
+                return [
+                    'current_amount' => $currentAmount,
+                    'prior_amount' => $priorAmount,
+                    'current_label' => AdminDashboardMetricFormatter::formatCompactCurrency($currentAmount),
+                    'prior_label' => AdminDashboardMetricFormatter::formatCompactCurrency($priorAmount),
+                    'has_prior_data' => $hasPriorData,
+                    'change_label' => $changeLabel,
+                    'change_positive' => $changePositive,
+                ];
+            },
         );
-
-        $priorAmount = $this->paymentRepository->sumPaidRevenueForCalendarMonth(
-            (int) $prior->year,
-            (int) $prior->month,
-        );
-
-        $hasPriorData = $priorAmount > 0;
-        $changeLabel = null;
-        $changePositive = true;
-
-        if ($hasPriorData) {
-            $changePercent = (($currentAmount - $priorAmount) / $priorAmount) * 100;
-            $changeLabel = sprintf('%+.1f%%', $changePercent);
-            $changePositive = $changePercent >= 0;
-        }
-
-        return [
-            'current_amount' => $currentAmount,
-            'prior_amount' => $priorAmount,
-            'current_label' => AdminDashboardMetricFormatter::formatCompactCurrency($currentAmount),
-            'prior_label' => AdminDashboardMetricFormatter::formatCompactCurrency($priorAmount),
-            'has_prior_data' => $hasPriorData,
-            'change_label' => $changeLabel,
-            'change_positive' => $changePositive,
-        ];
     }
 }

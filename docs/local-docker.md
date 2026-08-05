@@ -4,6 +4,14 @@ TheraLink splits Docker Compose into an environment-agnostic base and a local-on
 
 ## Start the stack
 
+Set `COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml` in `.env` (see `.env.example`) so a plain `docker compose up -d` merges the local override — required for LogBull UI on host port **4005**.
+
+```bash
+docker compose up -d
+```
+
+Or pass both files explicitly:
+
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
 ```

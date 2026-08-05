@@ -5,8 +5,7 @@
 @include('filament.shared.laralcn-sidebar-account-styles')
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/physio-panel.css') }}?v={{ filemtime(public_path('css/filament/Physio/physio-panel.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/dashboard.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/dashboard.css')) }}">
-<link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/template-details.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/template-details.css')) }}">
-{{-- Shared across many Physio pages — keep in head chrome (Task 14) --}}
+{{-- pcd-btn component system — used on Exercises, Templates, Analytics, Income Statement, and more --}}
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ filemtime(public_path('css/filament/shared/pagination-footer.css')) }}">

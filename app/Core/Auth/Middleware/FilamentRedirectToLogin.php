@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Middleware;
 
+use App\Core\Auth\Models\Session as AuthSession;
 use App\Core\Auth\Responses\LoginResponse;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -12,6 +13,7 @@ use Filament\Http\Middleware\Authenticate as FilamentAuthenticate;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Model;
+use Closure;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,6 +29,26 @@ use Illuminate\Support\Facades\Log;
  */
 class FilamentRedirectToLogin extends FilamentAuthenticate
 {
+    private const IDLE_EXPIRY_MESSAGE = 'Your session expired due to inactivity. Please log in again.';
+
+    /**
+     * @param  array<string>  $guards
+     */
+    public function handle($request, Closure $next, ...$guards)
+    {
+        if (
+            ! Filament::auth()->check()
+            && ! $request->expectsJson()
+            && $this->looksLikeIdleSessionExpiry($request)
+        ) {
+            $request->session()->flash('error', self::IDLE_EXPIRY_MESSAGE);
+
+            return redirect('/login');
+        }
+
+        return parent::handle($request, $next, ...$guards);
+    }
+
     protected function redirectTo($request): ?string
     {
         return url('/login');
@@ -106,6 +128,28 @@ class FilamentRedirectToLogin extends FilamentAuthenticate
         ]);
 
         abort_if(config('app.env') !== 'local', 403);
+    }
+
+    /**
+     * Indexed authenticated session (shadow row) present while the guard is
+     * guest — payload expired from idle timeout or Redis TTL, not a fresh visit.
+     */
+    private function looksLikeIdleSessionExpiry(Request $request): bool
+    {
+        if (! $request->hasSession()) {
+            return false;
+        }
+
+        $sessionId = $request->session()->getId();
+
+        if ($sessionId === '') {
+            return false;
+        }
+
+        return AuthSession::query()
+            ->where('id', $sessionId)
+            ->whereNotNull('user_id')
+            ->exists();
     }
 
     private function throwIfSuspendedUserShouldSeeLogin(Request $request, FilamentUser $user, Panel $panel): void

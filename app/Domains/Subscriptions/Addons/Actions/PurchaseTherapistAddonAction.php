@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Addons\Actions;
 
+use App\Core\Support\PaymentMutationDedupGuard;
 use App\Domains\Subscriptions\Addons\DTO\PurchaseTherapistAddonData;
 use App\Domains\Subscriptions\Addons\Enums\AddonStatus;
 use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonCatalogRepository;
@@ -20,6 +21,7 @@ final class PurchaseTherapistAddonAction
         private readonly IAddonCatalogRepository $catalogRepository,
         private readonly ITherapistAddonRepository $therapistAddonRepository,
         private readonly IAddonPaymentRepository $paymentRepository,
+        private readonly PaymentMutationDedupGuard $paymentMutationDedupGuard,
     ) {}
 
     public function execute(PurchaseTherapistAddonData $data): TherapistAddon
@@ -38,6 +40,13 @@ final class PurchaseTherapistAddonAction
         if ($existing !== null) {
             throw new DomainException('You already have an active subscription for this add-on.');
         }
+
+        $this->paymentMutationDedupGuard->guard(
+            mutationType: 'addon-purchase',
+            actorId: $data->therapistUserId,
+            targetKey: $data->addonKey,
+            amount: (float) $catalog->price,
+        );
 
         $startedAt = now();
         $periodEndsAt = $startedAt->copy()->addMonth();

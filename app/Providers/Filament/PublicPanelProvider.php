@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
-use App\Filament\Public\Pages\Home;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -25,9 +24,7 @@ final class PublicPanelProvider extends PanelProvider
         return $panel
             ->id('public')
             ->path('home')
-            ->pages([
-                Home::class,
-            ])
+            ->pages([])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

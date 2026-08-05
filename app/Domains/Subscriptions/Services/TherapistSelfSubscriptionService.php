@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Services;
 
+use App\Core\Support\PaymentMutationDedupGuard;
 use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
@@ -31,6 +32,7 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
         private readonly ISubscriptionPaymentGateway $paymentGateway,
         private readonly IAuditLogService $auditLogService,
         private readonly SubscriptionPlanUsageGuard $planUsageGuard,
+        private readonly PaymentMutationDedupGuard $paymentMutationDedupGuard,
     ) {}
 
     public function subscribeViaDemoPayment(SubscribeTherapistPlanData $data): Subscription
@@ -69,6 +71,13 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
             (float) $plan->price,
             $data->durationMonths,
             $discount,
+        );
+
+        $this->paymentMutationDedupGuard->guard(
+            mutationType: 'subscription-self-pay',
+            actorId: $data->therapistUserId,
+            targetKey: $data->planId.'|'.$data->durationMonths,
+            amount: $totalPrice,
         );
 
         $profileLimits = SubscriptionPlanUsageGuard::profileLimitsFromPlan($plan);

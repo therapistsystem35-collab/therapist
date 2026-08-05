@@ -10,6 +10,7 @@ use App\Domains\Patients\Interface\Repositories\IPatientDocumentRepository;
 use App\Domains\Patients\Interface\Services\IPatientDocumentService;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\ContentDispositionFilename;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -68,7 +69,7 @@ class PatientDocumentService implements IPatientDocumentService
             $path,
             $expiresAt,
             [
-                'ResponseContentDisposition' => 'attachment; filename="'.$document->file_name.'"',
+                'ResponseContentDisposition' => ContentDispositionFilename::attachment((string) $document->file_name),
             ],
         );
     }

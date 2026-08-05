@@ -721,11 +721,14 @@
 
     @include('filament.physio.patients.partials.edit-case-discharge-modal')
 
+    @unless ($isCaseClosed)
     @include('filament.physio.patients.partials.upload-case-document-modal')
+    @endunless
 
+    @unless ($isCaseClosed)
     @include('filament.physio.patients.partials.assign-template-modal')
-
     @include('filament.physio.patients.partials.remove-assigned-template-modal')
+    @endunless
 
     @include('filament.physio.patients.partials.case-text-preview-modal')
 

@@ -384,6 +384,12 @@
     position: relative;
     height: var(--is-chart-series-h);
 }
+/* Canvas fills the series wrapper immediately — prevents CLS before Chart.js paints */
+.is-chart-series-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
 .is-chart-donut-wrap {
     position: relative;
     height: var(--is-chart-donut-h);
@@ -391,6 +397,12 @@
 .is-chart-donut-canvas {
     position: absolute;
     inset: 0;
+}
+/* Canvas fills the absolute-positioned donut canvas layer immediately */
+.is-chart-donut-canvas canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
 }
 .is-chart-donut-empty {
     min-height: var(--is-chart-donut-h);

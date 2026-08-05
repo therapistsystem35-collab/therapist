@@ -93,6 +93,30 @@ class DiscountSubscriptionPlanRepository implements IDiscountSubscriptionPlanRep
             ->first();
     }
 
+    /**
+     * @param  list<int>  $planIds
+     * @return array<int, DiscountSubscriptionPlan>  keyed by subscription_plan_id
+     */
+    public function findActiveForPlanIds(array $planIds): array
+    {
+        if ($planIds === []) {
+            return [];
+        }
+
+        return DiscountSubscriptionPlan::query()
+            ->whereIn('subscription_plan_id', $planIds)
+            ->where('is_active', true)
+            ->where(function ($query): void {
+                $query->whereNull('expiry_date')
+                    ->orWhereDate('expiry_date', '>=', now()->toDateString());
+            })
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy('subscription_plan_id')
+            ->map(fn ($items) => $items->first())
+            ->all();
+    }
+
     public function deleteAllForPlan(int $planId): void
     {
         DiscountSubscriptionPlan::query()
