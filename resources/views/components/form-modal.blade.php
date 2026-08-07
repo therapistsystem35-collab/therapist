@@ -1,6 +1,8 @@
 @props([
     'title',
     'subtitle' => null,
+    /** Optional tap-to-reveal help copy shown beside the title (not hover-only). */
+    'titleHelp' => null,
     'dialogId' => 'form-modal',
     'alpineShow' => null,
     'wireResetMethod' => 'resetCreateForm',
@@ -42,9 +44,41 @@
 >
     <div @class(array_filter(['tm-modal', $modalClass])) wire:click.stop x-on:click.stop>
         <div class="tm-modal__header">
-            <div>
-                <h2 id="{{ $dialogId }}-title" class="tm-modal__title">{{ $title }}</h2>
-                @if ($subtitle)
+            <div
+                @class(['tm-modal__heading', 'tm-modal__heading--with-help' => filled($titleHelp)])
+                @if (filled($titleHelp))
+                    x-data="{ helpOpen: false }"
+                    x-on:click.outside="helpOpen = false"
+                    x-on:keydown.escape.stop="helpOpen = false"
+                @endif
+            >
+                <div class="tm-modal__title-row">
+                    <h2 id="{{ $dialogId }}-title" class="tm-modal__title">{{ $title }}</h2>
+                    @if (filled($titleHelp))
+                        <button
+                            type="button"
+                            class="tm-modal__help-btn"
+                            x-on:click="helpOpen = !helpOpen"
+                            x-bind:aria-expanded="helpOpen.toString()"
+                            aria-controls="{{ $dialogId }}-help"
+                            aria-label="About this form"
+                        >
+                            <span class="tm-modal__help-btn-glyph" aria-hidden="true">?</span>
+                        </button>
+                    @endif
+                </div>
+                @if (filled($titleHelp))
+                    <div
+                        id="{{ $dialogId }}-help"
+                        class="tm-modal__help-panel"
+                        x-show="helpOpen"
+                        x-cloak
+                        role="region"
+                        aria-label="Form guidance"
+                    >
+                        <p class="tm-modal__help-text">{{ $titleHelp }}</p>
+                    </div>
+                @elseif ($subtitle)
                     <p class="tm-modal__subtitle">{{ $subtitle }}</p>
                 @endif
             </div>

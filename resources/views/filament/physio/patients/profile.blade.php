@@ -196,6 +196,15 @@
                 'infoActionsMode' => 'interactive',
                 'recordFolders' => [
                     [
+                        'href' => $subjectiveInfoUrl,
+                        'variant' => 'subjective',
+                        'icon' => 'file-text',
+                        'title' => 'Subjective Info',
+                        'count' => 'Intake forms',
+                        'filled' => true,
+                        'desc' => 'Overview, clinical, insurance',
+                    ],
+                    [
                         'href' => $medicalHistoryUrl,
                         'variant' => 'medical',
                         'icon' => 'heart-monitor',
@@ -205,15 +214,6 @@
                             : 'Not filled',
                         'filled' => $medicalFolderCount > 0,
                         'desc' => 'Conditions, rehab, surgery, files',
-                    ],
-                    [
-                        'href' => $subjectiveInfoUrl,
-                        'variant' => 'subjective',
-                        'icon' => 'file-text',
-                        'title' => 'Subjective Info',
-                        'count' => 'Intake forms',
-                        'filled' => true,
-                        'desc' => 'Overview, clinical, insurance',
                     ],
                 ],
             ])

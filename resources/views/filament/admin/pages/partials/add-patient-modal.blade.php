@@ -1,6 +1,6 @@
 <x-form-modal
     title="Add patient"
-    subtitle="Search needs any 1 field. Create patient needs the fields marked with * (plus phone or a complete guardian set). Assign a therapist before creating."
+    title-help="Search needs any 1 field. Create patient needs the fields marked with * (plus phone or a complete guardian set). Assign a therapist before creating."
     alpine-show="createModalOpen"
     alpine-close-method="closeCreateModal"
     wire-reset-method="resetAddModal"
@@ -143,8 +143,8 @@
                     Practice setting <span class="tm-required">*</span>
                 </p>
                 <p class="tm-hint tm-hint--section">Select at least one. Patients can be both clinic and private.</p>
-                <div class="tm-grid" style="margin-top:0.5rem;">
-                    <label for="admin-ap-is-clinic-patient" class="tm-export-check">
+                <div class="tm-practice-check-group" role="group" aria-label="Practice setting">
+                    <label for="admin-ap-is-clinic-patient" class="tm-export-check tm-practice-check">
                         <input
                             id="admin-ap-is-clinic-patient"
                             name="is_clinic_patient"
@@ -153,7 +153,7 @@
                         />
                         <span>Clinic patient</span>
                     </label>
-                    <label for="admin-ap-is-private-patient" class="tm-export-check">
+                    <label for="admin-ap-is-private-patient" class="tm-export-check tm-practice-check">
                         <input
                             id="admin-ap-is-private-patient"
                             name="is_private_patient"

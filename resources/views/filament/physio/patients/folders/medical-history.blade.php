@@ -85,9 +85,6 @@
     aria-labelledby="mh-tab-chronic"
     x-show="activeTab === 'chronic'"
     x-cloak
-    x-transition:enter="mh-tab-anim"
-    x-transition:enter-start="mh-tab-anim--from"
-    x-transition:enter-end="mh-tab-anim--to"
   >
   <div class="mh-card">
     <div class="mh-card-head">
@@ -259,9 +256,6 @@
     aria-labelledby="mh-tab-allergy"
     x-show="activeTab === 'allergy'"
     x-cloak
-    x-transition:enter="mh-tab-anim"
-    x-transition:enter-start="mh-tab-anim--from"
-    x-transition:enter-end="mh-tab-anim--to"
   >
   <div class="mh-card">
     <div class="mh-card-head">
@@ -433,9 +427,6 @@
     aria-labelledby="mh-tab-rehab"
     x-show="activeTab === 'rehab'"
     x-cloak
-    x-transition:enter="mh-tab-anim"
-    x-transition:enter-start="mh-tab-anim--from"
-    x-transition:enter-end="mh-tab-anim--to"
   >
   <div class="mh-card">
     <div class="mh-card-head">
@@ -643,9 +634,6 @@
     aria-labelledby="mh-tab-surgical"
     x-show="activeTab === 'surgical'"
     x-cloak
-    x-transition:enter="mh-tab-anim"
-    x-transition:enter-start="mh-tab-anim--from"
-    x-transition:enter-end="mh-tab-anim--to"
   >
   <div class="mh-card">
     <div class="mh-card-head">
@@ -848,9 +836,6 @@
     aria-labelledby="mh-tab-medications"
     x-show="activeTab === 'medications'"
     x-cloak
-    x-transition:enter="mh-tab-anim"
-    x-transition:enter-start="mh-tab-anim--from"
-    x-transition:enter-end="mh-tab-anim--to"
   >
   @include('filament.physio.patients.partials.medications-section')
   </div>
@@ -876,9 +861,6 @@
     aria-labelledby="mh-tab-documents"
     x-show="activeTab === 'documents'"
     x-cloak
-    x-transition:enter="mh-tab-anim"
-    x-transition:enter-start="mh-tab-anim--from"
-    x-transition:enter-end="mh-tab-anim--to"
   >
   <div class="mh-card mh-card--documents">
     <div class="mh-card-head">

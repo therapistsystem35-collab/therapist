@@ -65,6 +65,7 @@
                             inputmode="decimal"
                             class="tm-input"
                             required
+                            placeholder="{{ ($displayCurrency ?? 'USD') === 'LBP' ? 'e.g. 100,000 L.L' : 'e.g. 100$' }}"
                             x-bind:value="editDraft.amount"
                             x-on:input="editDraft.amount = formatAmountDisplay(stripAmountInput($event.target.value))"
                         >

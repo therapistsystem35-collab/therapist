@@ -40,17 +40,6 @@
     flex-direction: column;
     gap: 0;
 }
-.mh-tab-anim {
-    transition: opacity 0.22s ease, transform 0.22s ease;
-}
-.mh-tab-anim--from {
-    opacity: 0;
-    transform: translateY(6px);
-}
-.mh-tab-anim--to {
-    opacity: 1;
-    transform: translateY(0);
-}
 
 .mh-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px; }
 .mh-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
