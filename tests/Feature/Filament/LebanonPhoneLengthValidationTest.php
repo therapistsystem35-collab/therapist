@@ -37,6 +37,7 @@ describe('Lebanon 8-digit phone validation across panels', function (): void {
             ->set('addForm_dob', '1990-01-01')
             ->set('addForm_gender', 'male')
             ->call('selectAddTherapist', (int) $profile->id, 'Therapist')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasNoErrors()
             ->assertDispatched('close-admin-add-patient-modal');
@@ -65,6 +66,7 @@ describe('Lebanon 8-digit phone validation across panels', function (): void {
                 ->set('addForm_dob', '1990-01-01')
                 ->set('addForm_gender', 'female')
                 ->call('selectAddTherapist', (int) $profile->id, 'Therapist')
+                ->set('addForm_isClinicPatient', true)
                 ->call('createPatientDirectly')
                 ->assertHasErrors(['addForm_phone'])
                 ->assertNotDispatched('close-admin-add-patient-modal');
@@ -86,6 +88,7 @@ describe('Lebanon 8-digit phone validation across panels', function (): void {
             ->set('addForm_dob', '1990-01-01')
             ->set('addForm_gender', 'male')
             ->call('selectAddTherapist', (int) $profile->id, 'Therapist')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasNoErrors()
             ->assertDispatched('close-admin-add-patient-modal');

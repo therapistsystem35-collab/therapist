@@ -15,9 +15,7 @@ function updatePlanPayload(array $overrides = []): array
         'desc' => 'Top tier',
         'is_active' => false,
         'has_1_month' => false,
-        'has_3_month' => true,
-        'has_6_month' => true,
-        'has_12_month' => false,
+        'has_12_month' => true,
     ], $overrides);
 }
 
@@ -32,9 +30,7 @@ it('builds an update DTO from an array', function () {
         ->desc->toBe('Top tier')
         ->isActive->toBeFalse()
         ->has1Month->toBeFalse()
-        ->has3Month->toBeTrue()
-        ->has6Month->toBeTrue()
-        ->has12Month->toBeFalse();
+        ->has12Month->toBeTrue();
 });
 
 it('round-trips desc=null when missing or empty', function () {
@@ -56,9 +52,7 @@ it('produces a persistable flat array', function () {
         'desc' => 'Top tier',
         'is_active' => false,
         'has_1_month' => false,
-        'has_3_month' => true,
-        'has_6_month' => true,
-        'has_12_month' => false,
+        'has_12_month' => true,
         'duration_days' => null,
     ]);
 });

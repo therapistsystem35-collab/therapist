@@ -41,8 +41,34 @@ class PatientFactory extends Factory
             'diagnosis' => null,
             'first_visit_date' => null,
             'note' => null,
+            'is_clinic_patient' => true,
+            'is_private_patient' => false,
             'is_active' => true,
         ];
+    }
+
+    public function clinicPatient(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'is_clinic_patient' => true,
+            'is_private_patient' => false,
+        ]);
+    }
+
+    public function privatePatient(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'is_clinic_patient' => false,
+            'is_private_patient' => true,
+        ]);
+    }
+
+    public function bothPracticeSettings(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'is_clinic_patient' => true,
+            'is_private_patient' => true,
+        ]);
     }
 
     public function inactive(): static

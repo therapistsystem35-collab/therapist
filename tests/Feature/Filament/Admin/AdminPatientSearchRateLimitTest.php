@@ -67,6 +67,7 @@ describe('admin add patient modal search — rate limiting', function (): void {
             $component
                 ->set('addForm_firstName', 'Rate')
                 ->set('addForm_lastName', "Limit{$i}")
+                ->set('addForm_isClinicPatient', true)
                 ->call('searchPatient')
                 ->assertHasNoErrors();
         }
@@ -96,6 +97,7 @@ describe('admin add patient modal search — rate limiting', function (): void {
             $component
                 ->set('addForm_firstName', 'Normal')
                 ->set('addForm_lastName', "Search{$i}")
+                ->set('addForm_isClinicPatient', true)
                 ->call('searchPatient')
                 ->assertHasNoErrors()
                 ->assertSet('searchState', 'notfound');
@@ -122,6 +124,7 @@ describe('admin add patient modal search — rate limiting', function (): void {
                 ->call('resetAddModal')
                 ->set('addForm_firstName', 'Shared')
                 ->set('addForm_lastName', "Modal{$i}")
+                ->set('addForm_isClinicPatient', true)
                 ->call('searchPatient')
                 ->assertHasNoErrors();
         }

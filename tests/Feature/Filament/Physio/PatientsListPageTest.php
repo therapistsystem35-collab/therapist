@@ -74,6 +74,7 @@ it('blocks searchPatient when no identifying fields are filled', function (): vo
 
     Livewire::test(PatientsList::class)
         ->call('openAddModal')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasErrors(['addForm_phone'])
         ->assertSet('searchState', 'idle');
@@ -102,6 +103,7 @@ it('blocks searchPatient when only one non-phone identifying field is filled', f
             $component->set($field, $value);
         }
 
+        $component->set('addForm_isClinicPatient', true);
         $component->call('searchPatient')
             ->assertHasErrors(['addForm_phone'])
             ->assertSet('searchState', 'idle');
@@ -119,6 +121,7 @@ it('allows searchPatient with phone number alone', function (): void {
     Livewire::test(PatientsList::class)
         ->call('openAddModal')
         ->set('addForm_phone', '+96170000001')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasNoErrors()
         ->assertSet('searchState', 'notfound');
@@ -141,6 +144,7 @@ it('does not count middle name or gender toward the at-least-2-fields guard', fu
         ->call('openAddModal')
         ->set('addForm_middleName', 'Hassan')
         ->set('addForm_gender', 'male')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasErrors(['addForm_phone'])
         ->assertSet('searchState', 'idle');
@@ -161,6 +165,7 @@ it('treats a phone with fewer than 4 digits as not counted toward the field tota
         ->call('openAddModal')
         ->set('addForm_phone', '+961')
         ->set('addForm_firstName', 'Sara')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasErrors(['addForm_phone'])
         ->assertSet('searchState', 'idle');
@@ -182,6 +187,7 @@ it('passes the at-least-2-fields guard with two non-name fields', function (): v
         ->call('openAddModal')
         ->set('addForm_phone', '+96170000000')
         ->set('addForm_email', 'somebody@example.com')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasNoErrors()
         ->assertSet('searchState', 'notfound');
@@ -190,6 +196,7 @@ it('passes the at-least-2-fields guard with two non-name fields', function (): v
         ->call('openAddModal')
         ->set('addForm_dob', '1990-01-01')
         ->set('addForm_email', 'somebody@example.com')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasNoErrors()
         ->assertSet('searchState', 'notfound');
@@ -225,6 +232,7 @@ it('finds a system user by name alone when phone is left blank', function (): vo
         ->call('openAddModal')
         ->set('addForm_firstName', 'mariam')
         ->set('addForm_lastName', 'khoury')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasNoErrors()
         ->assertSet('searchState', 'results');
@@ -277,6 +285,7 @@ it('disambiguates two same-name patients via DOB when phone is blank', function 
         ->set('addForm_firstName', 'Karim')
         ->set('addForm_lastName', 'Saad')
         ->set('addForm_dob', '1972-11-30')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasNoErrors()
         ->assertSet('searchState', 'results');
@@ -302,6 +311,7 @@ it('transitions searchState to notfound when no user matches the phone', functio
         // unidirectional substring match in searchPatient() cannot
         // produce a false positive against a real patient row.
         ->set('addForm_email', 'tiebreaker@example.com')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasNoErrors()
         ->assertSet('searchState', 'notfound')
@@ -353,6 +363,7 @@ it('matches the stored phone when the therapist types a different formatting', f
             // >= search), so it cannot resolve to any patient row and
             // therefore cannot mask a phone-formatting regression.
             ->set('addForm_email', 'tiebreaker@example.com')
+            ->set('addForm_isClinicPatient', true)
             ->call('searchPatient');
 
         $component->assertHasNoErrors();
@@ -397,6 +408,7 @@ it('exposes the matched user date of birth on the result card payload', function
         // queried, but the unidirectional substring rule and
         // factory-generated emails together guarantee no false hit.
         ->set('addForm_email', 'tiebreaker@example.com')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertSet('searchState', 'results')
         ->assertSet('searchResults.0.dob', 'Mar 22, 1985');
@@ -430,6 +442,7 @@ it('returns a result card with already_mine=false when the matched user belongs 
         ->call('openAddModal')
         ->set('addForm_phone', '+96181555111')
         ->set('addForm_email', 'tiebreaker@example.com')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasNoErrors()
         ->assertSet('searchState', 'results');
@@ -462,6 +475,7 @@ it('returns a result card with already_mine=true when the matched user is alread
         ->call('openAddModal')
         ->set('addForm_phone', '+96181555333')
         ->set('addForm_email', 'tiebreaker@example.com')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasNoErrors()
         ->assertSet('searchState', 'results');
@@ -500,6 +514,7 @@ it('still matches by name + DOB even when the supplied phone matches nothing', f
         ->set('addForm_firstName', 'Aurelia')
         ->set('addForm_lastName', 'Hawthorne')
         ->set('addForm_dob', '1990-06-15')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasNoErrors()
         ->assertSet('searchState', 'results');
@@ -542,6 +557,7 @@ it('links an existing system user to this therapist via addExistingPatient', fun
         ->call('openAddModal')
         ->set('addForm_phone', '+96181555222')
         ->set('addForm_email', 'tiebreaker@example.com')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertSet('searchState', 'results');
 
@@ -576,6 +592,7 @@ it('rejects a tampered encrypted user id passed to addExistingPatient', function
     $component = Livewire::test(PatientsList::class)->call('openAddModal');
 
     try {
+        $component->set('addForm_isClinicPatient', true);
         $component->call('addExistingPatient', 'not-a-real-ciphertext');
     } catch (\Throwable) {
         // EncryptedId::decode aborts on decrypt failure; either an
@@ -623,6 +640,7 @@ it('returns multiple result cards when several patients share the searched name'
         ->call('openAddModal')
         ->set('addForm_firstName', 'Khalil')
         ->set('addForm_lastName', 'Khoury')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasNoErrors()
         ->assertSet('searchState', 'results')
@@ -683,6 +701,7 @@ it('sorts results so the exact phone match scores higher and appears first', fun
         ->call('openAddModal')
         ->set('addForm_phone', '+96181995013')
         ->set('addForm_email', 'tiebreaker@example.com')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasNoErrors()
         ->assertSet('searchState', 'results');
@@ -723,6 +742,7 @@ it('switches to the toomany state when more than 20 candidates match', function 
         ->call('openAddModal')
         ->set('addForm_firstName', 'Common')
         ->set('addForm_lastName', 'Name')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasNoErrors()
         ->assertSet('searchState', 'toomany')
@@ -759,6 +779,7 @@ it('caps the result list at exactly 20 entries when the candidate count is right
         ->call('openAddModal')
         ->set('addForm_firstName', 'Cap')
         ->set('addForm_lastName', 'Boundary')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertHasNoErrors()
         ->assertSet('searchState', 'results')
@@ -780,6 +801,7 @@ it('creates a brand-new patient from the notfound branch', function (): void {
         ->set('addForm_lastName', 'Haddad')
         ->set('addForm_dob', '1991-04-12')
         ->set('addForm_gender', 'female')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertSet('searchState', 'notfound')
         ->call('createNewPatient')
@@ -810,6 +832,7 @@ it('validates required fields when creating from the notfound branch', function 
         ->set('addForm_lastName', 'Invalid')
         ->set('addForm_dob', '1991-04-12')
         ->set('addForm_gender', 'female')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertSet('searchState', 'notfound')
         ->call('createNewPatient')
@@ -838,6 +861,7 @@ it('refuses to createNewPatient outside the notfound state', function (): void {
         ->set('addForm_lastName', 'Guard')
         ->set('addForm_dob', '1990-01-01')
         ->set('addForm_gender', 'male')
+        ->set('addForm_isClinicPatient', true)
         ->call('createNewPatient')
         ->assertHasNoErrors();
 
@@ -857,6 +881,7 @@ it('redirects to patient profile after creating a brand-new patient', function (
         ->set('addForm_lastName', 'Patient')
         ->set('addForm_dob', '1988-01-01')
         ->set('addForm_gender', 'male')
+        ->set('addForm_isClinicPatient', true)
         ->call('searchPatient')
         ->assertSet('searchState', 'notfound')
         ->call('createNewPatient')
@@ -885,6 +910,7 @@ it('requires date of birth and gender on physio direct create', function (): voi
         ->set('addForm_phone', '+96170999111')
         ->set('addForm_firstName', 'Direct')
         ->set('addForm_lastName', 'Create')
+        ->set('addForm_isClinicPatient', true)
         ->call('createPatientDirectly')
         ->assertHasErrors(['addForm_dob', 'addForm_gender']);
 });
@@ -902,6 +928,7 @@ it('creates a patient directly when dob and gender are provided', function (): v
         ->set('addForm_lastName', 'Create')
         ->set('addForm_dob', '1990-01-01')
         ->set('addForm_gender', 'male')
+        ->set('addForm_isClinicPatient', true)
         ->call('createPatientDirectly')
         ->assertHasNoErrors()
         ->assertRedirect()
@@ -941,6 +968,7 @@ it('rejects direct patient create when therapist is at patient limit', function 
         ->set('addForm_lastName', 'Patient')
         ->set('addForm_dob', '1990-01-01')
         ->set('addForm_gender', 'male')
+        ->set('addForm_isClinicPatient', true)
         ->call('createPatientDirectly')
         ->assertNotDispatched('close-add-patient-modal');
 
@@ -960,6 +988,7 @@ it('redirects to patient profile after direct-create from the idle modal', funct
         ->set('addForm_lastName', 'Profile')
         ->set('addForm_dob', '1992-06-15')
         ->set('addForm_gender', 'female')
+        ->set('addForm_isClinicPatient', true)
         ->call('createPatientDirectly')
         ->assertHasNoErrors()
         ->assertRedirect();
@@ -1457,6 +1486,8 @@ describe('add patient modal - guardian capture', function (): void {
                 'gender' => 'male',
                 'email' => '',
                 'hasGuardian' => true,
+                'isClinicPatient' => true,
+                'isPrivatePatient' => false,
                 'guardianFirstName' => 'father',
                 'guardianLastName' => 'ali',
                 'guardianPhone' => '+96181992222',
@@ -1485,6 +1516,7 @@ describe('add patient modal - guardian capture', function (): void {
             ->set('addForm_lastName', 'Patient')
             ->set('addForm_dob', '2015-01-01')
             ->set('addForm_gender', 'male')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasErrors([
                 'addForm_guardianFirstName',
@@ -1511,6 +1543,7 @@ describe('add patient modal - guardian capture', function (): void {
             ->set('addForm_guardianLastName', 'Guardian')
             ->set('addForm_guardianPhone', '+96170111555')
             ->set('addForm_guardianRelationship', 'mother')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasNoErrors()
             ->assertRedirect()
@@ -1549,6 +1582,8 @@ describe('add patient modal - guardian capture', function (): void {
                 'gender' => 'male',
                 'email' => '',
                 'hasGuardian' => true,
+                'isClinicPatient' => true,
+                'isPrivatePatient' => false,
                 'guardianFirstName' => 'ali',
                 'guardianLastName' => 'dad',
                 'guardianPhone' => '+96181992222',
@@ -1570,6 +1605,7 @@ describe('add patient modal - guardian capture', function (): void {
             ->set('addForm_lastName', 'Contact')
             ->set('addForm_dob', '2015-01-01')
             ->set('addForm_gender', 'male')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasErrors(['addForm_phone'])
             ->assertNotDispatched('close-add-patient-modal');
@@ -1597,6 +1633,7 @@ describe('add patient modal - guardian capture', function (): void {
             ->set('addForm_dob', '1990-01-01')
             ->set('addForm_gender', 'male')
             ->set('addForm_hasGuardian', false)
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasNoErrors()
             ->assertRedirect();
@@ -1667,6 +1704,8 @@ describe('Add patient phone contact validation (+961 / 81999923)', function (): 
             'gender' => 'male',
             'email' => '',
             'hasGuardian' => false,
+            'isClinicPatient' => true,
+            'isPrivatePatient' => false,
             'guardianFirstName' => '',
             'guardianLastName' => '',
             'guardianPhone' => '',
@@ -1808,6 +1847,7 @@ describe('Add patient phone contact validation (+961 / 81999923)', function (): 
             ->assertHasNoErrors()
             ->assertSet('addForm_phone', '+96181999923')
             ->assertSet('searchState', 'notfound')
+            ->set('addForm_isClinicPatient', true)
             ->call('createNewPatient', $payload)
             ->assertHasNoErrors()
             ->assertRedirect();

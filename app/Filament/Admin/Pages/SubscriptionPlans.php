@@ -59,12 +59,10 @@ class SubscriptionPlans extends Page
         'name' => '',
         'price' => '',
         'max_patients' => 100,
-        'max_storage_mb' => 1024,
+        'max_storage_gb' => 1,
         'desc' => '',
         'is_active' => true,
         'has_1_month' => false,
-        'has_3_month' => false,
-        'has_6_month' => false,
         'has_12_month' => false,
         'duration_days' => null,
         'features' => [
@@ -89,12 +87,10 @@ class SubscriptionPlans extends Page
         'name' => '',
         'price' => '',
         'max_patients' => 0,
-        'max_storage_mb' => 0,
+        'max_storage_gb' => 0,
         'desc' => '',
         'is_active' => true,
         'has_1_month' => false,
-        'has_3_month' => false,
-        'has_6_month' => false,
         'has_12_month' => false,
         'duration_days' => null,
         'features' => [
@@ -143,8 +139,6 @@ class SubscriptionPlans extends Page
     {
         return [
             'has_1_month' => false,
-            'has_3_month' => false,
-            'has_6_month' => false,
             'has_12_month' => false,
         ];
     }
@@ -171,12 +165,10 @@ class SubscriptionPlans extends Page
             'name' => (string) $plan->name,
             'price' => (string) $plan->price,
             'max_patients' => (int) $plan->max_patients,
-            'max_storage_mb' => (int) $plan->max_storage_mb,
+            'max_storage_gb' => SubscriptionPlanFieldGuard::mbToFormGb((int) $plan->max_storage_mb),
             'desc' => (string) ($plan->desc ?? ''),
             'is_active' => (bool) $plan->is_active,
             'has_1_month' => (bool) $plan->has_1_month,
-            'has_3_month' => (bool) $plan->has_3_month,
-            'has_6_month' => (bool) $plan->has_6_month,
             'has_12_month' => (bool) $plan->has_12_month,
             'duration_days' => $plan->duration_days !== null ? (int) $plan->duration_days : null,
             'features' => self::featuresToEditFormData($plan->features),
@@ -195,16 +187,30 @@ class SubscriptionPlans extends Page
             'name' => $data['name'],
             'price' => $data['price'],
             'max_patients' => $data['max_patients'],
-            'max_storage_mb' => $data['max_storage_mb'],
+            'max_storage_gb' => $data['max_storage_gb'],
             'desc' => $data['desc'],
             'is_active' => $data['is_active'],
             'has_1_month' => $data['has_1_month'],
-            'has_3_month' => $data['has_3_month'],
-            'has_6_month' => $data['has_6_month'],
             'has_12_month' => $data['has_12_month'],
             'duration_days' => $data['duration_days'],
             'features' => $data['features'],
         ];
+    }
+
+    /**
+     * Convert form GB fields to persistence MB before DTO mapping.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function normalizeStorageFields(array $data): array
+    {
+        if (array_key_exists('max_storage_gb', $data)) {
+            $data['max_storage_mb'] = SubscriptionPlanFieldGuard::formGbToMb((int) $data['max_storage_gb']);
+            unset($data['max_storage_gb']);
+        }
+
+        return $data;
     }
 
     /**
@@ -327,7 +333,7 @@ class SubscriptionPlans extends Page
             'name' => ['required', 'string', 'min:'.$c['name_min'], 'max:'.$c['name_max']],
             'price' => ['required', 'numeric', 'min:'.$c['price_min'], 'lt:'.$c['price_lt']],
             'max_patients' => ['required', 'integer', 'min:0', 'lt:'.$c['max_patients_lt']],
-            'max_storage_mb' => ['required', 'integer', 'min:0', 'max:'.$c['max_storage_mb_max']],
+            'max_storage_gb' => ['required', 'integer', 'min:0', 'max:'.$c['max_storage_gb_max']],
             'desc' => ['nullable', 'string', 'max:'.$c['desc_max']],
             'is_active' => ['boolean'],
         ];
@@ -462,7 +468,7 @@ class SubscriptionPlans extends Page
             'name' => 'plan name',
             'price' => 'price',
             'max_patients' => 'max patients',
-            'max_storage_mb' => 'max storage (MB)',
+            'max_storage_gb' => 'max storage (GB)',
             'desc' => 'description',
             'is_active' => 'active flag',
         ];
@@ -520,7 +526,7 @@ class SubscriptionPlans extends Page
             throw $e;
         }
 
-        $dto = CreateSubscriptionPlanDTO::fromArray($this->createData);
+        $dto = CreateSubscriptionPlanDTO::fromArray(self::normalizeStorageFields($this->createData));
 
         $this->createPlanAction->execute($dto);
 
@@ -567,7 +573,7 @@ class SubscriptionPlans extends Page
             throw $e;
         }
 
-        $dto = UpdateSubscriptionPlanDTO::fromArray($this->editData);
+        $dto = UpdateSubscriptionPlanDTO::fromArray(self::normalizeStorageFields($this->editData));
 
         $this->updatePlanAction->execute($this->editingPlanId, $dto);
 
@@ -643,7 +649,7 @@ class SubscriptionPlans extends Page
         };
 
         $billingMonths = match ($this->billingPeriodFilter) {
-            '1', '3', '6', '12' => (int) $this->billingPeriodFilter,
+            '1', '12' => (int) $this->billingPeriodFilter,
             default => null,
         };
 
@@ -683,7 +689,7 @@ class SubscriptionPlans extends Page
             'name' => '',
             'price' => '',
             'max_patients' => 100,
-            'max_storage_mb' => 1024,
+            'max_storage_gb' => 1,
             'desc' => '',
             'is_active' => true,
         ], self::billingPeriodDefaults(), self::durationDaysFieldDefaults(), [
@@ -698,7 +704,7 @@ class SubscriptionPlans extends Page
             'name' => '',
             'price' => '',
             'max_patients' => 0,
-            'max_storage_mb' => 0,
+            'max_storage_gb' => 0,
             'desc' => '',
             'is_active' => true,
         ], self::billingPeriodDefaults(), self::durationDaysFieldDefaults(), [

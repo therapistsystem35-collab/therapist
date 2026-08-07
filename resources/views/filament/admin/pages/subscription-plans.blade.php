@@ -37,8 +37,6 @@
 
         $billingPeriodOptions = [
             ['key' => 'has_1_month', 'label' => '1 month'],
-            ['key' => 'has_3_month', 'label' => '3 months'],
-            ['key' => 'has_6_month', 'label' => '6 months'],
             ['key' => 'has_12_month', 'label' => '12 months'],
         ];
 
@@ -75,12 +73,10 @@
                 name: '',
                 price: '',
                 max_patients: 0,
-                max_storage_mb: 0,
+                max_storage_gb: 0,
                 desc: '',
                 is_active: true,
                 has_1_month: false,
-                has_3_month: false,
-                has_6_month: false,
                 has_12_month: false,
                 duration_days: '',
                 features: @js($defaultPlanFeatures),
@@ -103,12 +99,10 @@
                     name: String(row.name ?? ''),
                     price: String(row.price ?? ''),
                     max_patients: Number(row.max_patients ?? 0),
-                    max_storage_mb: Number(row.max_storage_mb ?? 0),
+                    max_storage_gb: Number(row.max_storage_gb ?? 0),
                     desc: String(row.desc ?? ''),
                     is_active: !!row.is_active,
                     has_1_month: !!row.has_1_month,
-                    has_3_month: !!row.has_3_month,
-                    has_6_month: !!row.has_6_month,
                     has_12_month: !!row.has_12_month,
                     duration_days: row.duration_days != null && row.duration_days !== '' ? Number(row.duration_days) : '',
                     features: this.normalizeFeatures(row.features),
@@ -155,12 +149,10 @@
                     name: '',
                     price: '',
                     max_patients: 0,
-                    max_storage_mb: 0,
+                    max_storage_gb: 0,
                     desc: '',
                     is_active: true,
                     has_1_month: false,
-                    has_3_month: false,
-                    has_6_month: false,
                     has_12_month: false,
                     duration_days: '',
                     features: this.defaultPlanFeatures(),
@@ -311,8 +303,6 @@
                             >
                                 <option value="all">All billing periods</option>
                                 <option value="1">1 month</option>
-                                <option value="3">3 months</option>
-                                <option value="6">6 months</option>
                                 <option value="12">12 months</option>
                             </select>
                         </div>
@@ -505,20 +495,6 @@
                             'feature' => '1 month',
                             'values' => $this->plans
                                 ->map(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): bool => (bool) $plan->has_1_month)
-                                ->values()
-                                ->all(),
-                        ],
-                        [
-                            'feature' => '3 months',
-                            'values' => $this->plans
-                                ->map(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): bool => (bool) $plan->has_3_month)
-                                ->values()
-                                ->all(),
-                        ],
-                        [
-                            'feature' => '6 months',
-                            'values' => $this->plans
-                                ->map(static fn (\App\Domains\Subscriptions\Models\SubscriptionPlan $plan): bool => (bool) $plan->has_6_month)
                                 ->values()
                                 ->all(),
                         ],

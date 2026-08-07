@@ -1,270 +1,238 @@
-# Homepage Redesign — Phase 1 Recon
-**Date:** 2026-08-03  
-**Status:** Read-only audit — no files modified  
-**Scope:** Public marketing homepage (`/home`) only
-
----
-
-## Critical Routing Note
-
-| URL | Behaviour |
-|-----|-----------|
-| `/` | `redirect('/login')` — named `home` — **not** the marketing page |
-| `/home` | Actual public marketing homepage (Filament Public panel) |
-| `/about` `/policies` `/contact` | Sibling public pages — not in scope for Phase 1 |
-
-The redesign target is **`GET /home`**.
+# Homepage Redesign Recon
+**Date:** 2026-08-07  
+**Phase:** 1 — Read-only recon  
+**Scope:** Public marketing pages only (`/home`, `/about`, `/policies`, `/contact`)
 
 ---
 
 ## 1. File Inventory
 
-### Rendering path
+### Public page templates
 
-| Path | Purpose |
-|------|---------|
-| `routes/web.php` L19–21 | `/` → redirect `/login` |
-| `app/Providers/Filament/PublicPanelProvider.php` | Registers Public panel at path `home`, registers `Home` page |
-| `app/Filament/Public/Pages/Home.php` | Filament page; declares `HomeController` as route handler |
-| `app/Http/Controllers/PublicSite/HomeController.php` | Invokable; calls `SubscriptionPlanPreviewService`; renders `public.home` |
-| `app/Domains/Subscriptions/Services/SubscriptionPlanPreviewService.php` | Builds plan preview payload |
-| `resources/views/public/home.blade.php` | Standalone full HTML document (no `@extends`) |
-| `resources/views/partials/public-nav.blade.php` | Shared nav — also used by about/policies/contact |
-| `resources/views/partials/public-footer.blade.php` | Shared footer — also used by about/policies/contact |
+| Page | Route | Blade file |
+|---|---|---|
+| Home | `GET /home` (name: `public.home`) | `resources/views/public/home.blade.php` |
+| About Us | `GET /about` (name: `about`) | `resources/views/public/about.blade.php` |
+| Policies | `GET /policies` (name: `policies`) | `resources/views/public/policies.blade.php` |
+| Contact Us | `GET /contact` (name: `contact.show`) | `resources/views/public/contact.blade.php` |
+
+### Shared partials (used by all four pages)
+
+| File | Purpose |
+|---|---|
+| `resources/views/partials/public-nav.blade.php` | Header nav — logo, desktop links, mobile menu toggle |
+| `resources/views/partials/public-footer.blade.php` | Footer — nav links, contact info, copyright |
 | `resources/views/partials/public-subscription-plans.blade.php` | Plans section — **homepage only** |
-| `resources/views/public/home/connection-graphic.blade.php` | **Orphan** — not `@include`d by any current page |
 
-### Static assets (public site — not Vite)
+### ⚠️ No shared layout file
 
-| Path | ~Lines | Purpose | Shared with |
-|------|--------|---------|-------------|
-| `public/css/filament/public/home.css` | 2067 | Global tokens, nav, hero/WebGL, footer, `.tl-btn` | about / policies / contact |
-| `public/css/filament/public/home-content-theme.css` | 428 | Below-hero content (`.tl-content-theme`) | homepage only |
-| `public/css/filament/public/home-plans.css` | 388 | Plan cards | homepage only |
-| `public/css/filament/public/home-connected.css` | 1758 | **Orphan** — not linked anywhere | — |
-| `public/css/filament/public/about.css` | 1072 | About page | about only |
-| `public/css/filament/public/policies.css` | 1096 | Policies page | policies only |
-| `public/css/filament/public/contact.css` | 499 | Contact page | contact only |
+Each of the four public pages is a **complete, standalone HTML document** — it has its own `<html>`, `<head>` (with title, meta tags, CSS `<link>` tags), and `<body>`. There is no shared Blade layout (`@extends`) for public pages. Changes to `<head>` content (font loading, meta tags, structured data) must be applied to each of the four files individually.
 
-### Homepage JS
-
-| Path | Purpose |
-|------|---------|
-| `public/js/filament/public/home-loader.js` | Loading screen |
-| `public/js/filament/public/home-hero-bootstrap.js` | Boots WebGL/Three.js scene |
-| `public/js/filament/public/home-plans.js` | Billing-period toggle on plan cards |
-| `public/js/filament/public/home-interactions.js` | Scroll/reveal interactions |
-| `public/js/filament/public/public-nav.js` | Mobile nav (loaded via nav partial) |
-| `public/js/vendor/three.js`, `gsap.js`, `ScrollTrigger.js`, etc. | Hero 3-D stack |
+`resources/views/partials/head.blade.php` is **not** used by any public marketing page — it belongs to the Livewire/Flux auth layout and loads Bunny Fonts (`instrument-sans`) for the auth pages only. It is out of scope.
 
 ---
 
-## 2. `SubscriptionPlanPreviewService` — Return Shape
+## 2. CSS / Token Setup
 
-**Method signature:**
-```php
-public function buildPreviewPayload(?bool $activeOnly = true, bool $excludeZeroPrice = false): array
+### Load order per page
+
+Every public page loads:
+1. `public/fonts/filament/filament/inter/index.css` — Inter Variable self-hosted, `font-display: swap`
+2. `public/css/filament/public/home.css` — **shared base** for all public pages
+
+Then a page-specific file:
+
+| Page | Page-specific CSS |
+|---|---|
+| Home | `public/css/public-home.css` |
+| About | `public/css/filament/public/about.css` |
+| Policies | `public/css/filament/public/policies.css` |
+| Contact | `public/css/filament/public/contact.css` |
+
+### File sizes
+
+| File | Lines | Role |
+|---|---|---|
+| `public/css/filament/public/home.css` | 2 093 | **Shared** — design tokens, `body` bg, nav, footer, `.tl-btn`, misc section layout |
+| `public/css/public-home.css` | 1 208 | Homepage-only — hero, section layout, plan cards, scroll-reveal |
+| `public/css/filament/public/about.css` | 1 072 | About page |
+| `public/css/filament/public/policies.css` | 1 096 | Policies page |
+| `public/css/filament/public/contact.css` | 499 | Contact page |
+
+### ⚠️ The `public/css/filament/public/` path is safe to edit
+
+Despite the `/filament/` segment in the path, this directory is **public marketing CSS**, not panel CSS. The Filament panel stylesheets that must not be touched live at:
+- `public/css/filament/Admin/…`
+- `public/css/filament/Physio/…`
+- `public/css/filament/Patient/…`
+
+### Design token sets in use
+
+**`home.css` (`:root`, shared across all public pages):**
+```css
+--tl-blue:           #207FBF   /* Physio primary — PRD-aligned */
+--tl-green:          #4CAF93   /* shared success green — PRD-aligned */
+--tl-navy:           #1F2A37
+--tl-surface:        #FFFFFF
+--tl-page-bg:        #EBF5EE   /* warm green-white, used as body bg bottom-stop */
+--tl-text:           #1F2A37
+--tl-text-secondary: #6B7280
+--tl-font:           "Inter Variable", "Inter", "Segoe UI", sans-serif
+--tl-display:        "Iowan Old Style", "Palatino Linotype", "URW Palladio L", serif
+                     ← system serif fallback stack; no webfont served
 ```
 
-HomeController calls it as `buildPreviewPayload(activeOnly: true)`.
-
-**Top-level structure:**
-```php
-[
-    'periods' => [1, 3, 6, 12],   // int[]  — always these four
-    'plans'   => [ /* plan cards */ ],  // sorted: paid low→high, then zero-price/contact
-]
+**`public-home.css` (`:root`, homepage only — diverges from PRD palette):**
+```css
+--ph-blue-800:  #0B4F8A    ← deep navy
+--ph-blue-500:  #0EA5E9    ← sky blue (≠ PRD --tl-blue #207FBF)
+--ph-green-500: #10B981    ← Tailwind emerald (≠ PRD --tl-green #4CAF93)
 ```
 
-**Each plan card:**
-```php
-[
-    'id'                  => int,
-    'name'                => string,
-    'desc'                => string,           // available but NOT rendered in current Blade
-    'monthly_price'       => float,
-    'monthly_price_label' => string,           // e.g. "$25"
-    'max_patients'        => int,
-    'max_storage_mb'      => int,
-    'max_storage_label'   => string,           // e.g. "2.0 GB" | "512 MB"
-    'is_active'           => bool,
-    'active_discount'     => ?array,           // see below
-    'periods'             => array<string,array>, // keys "1","3","6","12"
-]
+**Token conflict flag:** `public-home.css` introduces a parallel `--ph-*` token set with blue/green values that differ from the PRD palette in `home.css`. The redesign will need to resolve this under the new `--marketing-*` token set the task specifies, then remove the `--ph-*` tokens.
+
+### `body` background
+
+`home.css` applies a multi-stop radial + linear gradient to `body` (soft blue/green-tinted white → warm off-white). This is the background visible on About, Policies, and Contact. The Homepage hero overrides it with a full-bleed dark blue → green gradient via `.tl-ph-hero` in `public-home.css`.
+
+---
+
+## 3. Font Loading
+
+### Current state
+
+| Font | Source | Method | `font-display` | Preload? |
+|---|---|---|---|---|
+| **Inter Variable** (sans, body) | Self-hosted at `public/fonts/filament/filament/inter/` | `<link rel="stylesheet">` — **blocking** | `swap` ✓ | ✗ No `<link rel="preload">` |
+| **Display / serif** | System fonts only: `"Iowan Old Style"`, `"Palatino Linotype"`, `"URW Palladio L"` | CSS `font-family` fallback — no file fetched | N/A | N/A |
+| **Instrument Sans** | `https://fonts.bunny.net` | `<link rel="preconnect">` + `<link rel="stylesheet">` — **auth pages only** (`partials/head.blade.php`) | — | — |
+
+**No serif webfont is currently served for the public marketing site.** The `--tl-display` serif stack resolves entirely to system fonts; what renders depends on the visitor's OS.
+
+### Implications for Phase 3
+
+- A new serif webfont (for headlines) will need to be self-hosted or loaded from a performant CDN, with `font-display: swap` and `<link rel="preload">` for the critical headline subset.
+- Because there is no shared layout file, the `<link rel="preload">` and `<link rel="stylesheet">` tags for the new serif face must be added to all four page `<head>` blocks.
+- The Inter Variable load is already blocking. Preloading the latin subset WOFF2 file would improve LCP slightly; this is optional for Phase 3 but worth noting.
+
+---
+
+## 4. SEO Current State
+
+### Per-page summary
+
+| Page | `<title>` | Meta description | `<h1>` | Open Graph | Canonical | Structured data |
+|---|---|---|---|---|---|---|
+| `/home` | "TheraLink \| Connected care for therapy practices" | ✓ Present | "Run your practice. Keep care connected." | ✓ og:type, title, desc, url | ✓ | ✗ Absent |
+| `/about` | "About TheraLink \| Connected care for therapy practices" | ✓ Present | "Care works better when everything stays connected." | ✓ Present | ✓ | ✗ Absent |
+| `/policies` | "Policies & Legal \| TheraLink" | ✓ Present | "Clear information about privacy, platform use, and data handling." | ✓ Present | ✓ | ✗ Absent |
+| `/contact` | "Contact Us \| TheraLink" | ✓ Present | "Let's talk about your practice." | ✗ **Missing** | ✓ | ✗ Absent |
+
+### Heading structure
+
+All four pages follow correct H1 → H2 → H3 order with no skipped levels. Each page has exactly one `<h1>`. The H1 IDs are used as `aria-labelledby` targets on `<section>` elements.
+
+**Note on homepage H1:** The current H1 is "Run your practice. Keep care connected." — a brand positioning line, not a keyword phrase. The redesign task calls for "Connecting therapists and patients through organized care." — still not the SEO target phrase. The task specifies confirming the target keyword with Najdi (e.g. "Physiotherapy practice management software") before finalising. This must be done before Phase 3 copy is written.
+
+### Images and `alt` attributes
+
+- **Nav logo** (`Images/Logo-dashboards.png`): `alt="TheraLink"` ✓
+- **Connection map SVG** (About): `role="img"` + `aria-label` describing the diagram ✓; inner heroicons are `aria-hidden="true"` ✓
+- **Policies hero icon**: `<x-heroicon-o-shield-check>` with explicit `width`/`height`; icon is visually decorative here — `aria-hidden` not explicitly set on the wrapper `<div>`, though the heroicon component likely adds it. Worth verifying during Phase 3.
+- No other raster images on public pages.
+
+### Structured data
+
+None present on any public page. The redesign task calls for adding `schema.org` structured data. Recommendation:
+
+- **`SoftwareApplication`** is more accurate than `MedicalBusiness` for TheraLink: it is practice-management software, not a clinic or medical practice. Key properties: `name`, `applicationCategory: "MedicalApplication"` or `"BusinessApplication"`, `url`, `description`, `operatingSystem: "Web"`, `offers` (if pricing is public). The Policies page explicitly states TheraLink is "practice-management software, not a healthcare provider" — this confirms `SoftwareApplication` as the correct type.
+- Add to the homepage `<head>`. Other pages can reference the same entity as `{"@type": "WebPage"}` with `isPartOf`.
+
+### Sitemap and robots.txt
+
+- **`robots.txt`** — Present at `public/robots.txt`. Current content: `User-agent: *\nDisallow:` (allows all crawlers, all paths). No `Sitemap:` directive. ⚠️ Should add the sitemap URL once sitemap.xml is created.
+- **`sitemap.xml`** — **Absent**. No `public/sitemap.xml` and no sitemap-generating route or package found in the codebase. Creating a static `public/sitemap.xml` listing the four public URLs is the straightforward fix for Phase 3.
+
+---
+
+## 5. Public JavaScript Files
+
+### Active (currently loaded by pages)
+
+| File | Size | Loaded by | Responsibility |
+|---|---|---|---|
+| `public/js/public-home.js` | 317 lines | Homepage (`<script defer>`) | Hero staggered reveal; scroll-reveal IntersectionObserver (`.tl-reveal`, `[data-reveal]`); **billing-period toggle for plan cards** |
+| `public/js/filament/public/public-nav.js` | 65 lines | All pages (via `public-nav.blade.php` partial) | Mobile hamburger menu toggle |
+| `public/js/filament/public/contact.js` | 230 lines | Contact page (`<script defer>`) | Client-side form field validation, submit spinner |
+| `public/js/filament/public/policies.js` | 66 lines | Policies page | ToC sidebar scroll-position highlighting |
+
+**Billing-period toggle dependency note:** The plan card billing toggle is implemented in `public/js/public-home.js` (section 3, lines 106–301). This is the in-progress work from the prior billing-periods task. Phase 3 **must not re-implement or break this logic**. The JS file can be replaced wholesale only if the billing-period toggle is preserved with identical API (`#tl-plans-payload` JSON, `[data-billing-months]`, `[data-plan-id]`, `[data-pricing-root]`, `[data-discount-root]`).
+
+### Legacy / unused JS files in `public/js/filament/public/`
+
+These files exist on disk but are **not referenced by any current page**. They are artefacts of previous homepage iterations (WebGL workspace scene):
+
+```
+home-connected.js          home-interactions.js    home-plans.js
+home-hero-bootstrap.js     home-loader.js          home-reveal.js
+home-workspace-config.js   home-workspace-post.js  home-workspace-scene.js
+home-workspace.js
 ```
 
-**`active_discount` (nullable):**
-```php
-[
-    'label'         => string,   // e.g. "10% off" | "$5 off"
-    'expiry_date'   => ?string,  // "Y-m-d" | null
-    'expiry_label'  => string,   // "Valid until M j, Y" | "No expiry date"
-    'periods'       => int[],
-    'periods_label' => string,   // e.g. "1 month & 3 months"
-]
+No action required — but they could be cleaned up separately from this task.
+
+---
+
+## 6. Route List (confirmed)
+
+```
+GET  /home        → App\Http\Controllers\PublicSite\HomeController          name: public.home
+GET  /about       → view('public.about')                                    name: about
+GET  /policies    → view('public.policies')                                 name: policies
+GET  /contact     → App\Http\Controllers\PublicSite\ContactController@show  name: contact.show
+POST /contact     → App\Http\Controllers\PublicSite\ContactController@store name: contact.store
 ```
 
-**Each `periods["{months}"]` entry:**
-```php
-[
-    'available'              => bool,
-    'months'                 => int,
-    'period_label'           => string,   // "1 month" | "N months"
-    'base_total'             => float,
-    'base_total_label'       => string,
-    'discounted_total'       => float,
-    'discounted_total_label' => string,
-    'has_discount'           => bool,
-    'discount'               => ?[
-        'label'        => string,
-        'expiry_date'  => ?string,
-        'expiry_label' => string,
-    ],
-]
-```
-
-**Money format:** `$` + integer or 2-decimal. Storage: MB or GB label.
-
-> **Design binding note:** `desc` is available per plan but currently unused in Blade. The redesign may surface it safely. Do **not** invent a `features` array — it does not exist in the payload; feature bullets are hardcoded in `public-subscription-plans.blade.php`.
+Root `/` redirects to `/login`.
 
 ---
 
-## 3. Existing Brand Assets
+## 7. Risk Flags for Phase 3
 
-### Logo / images
+### High
 
-| Path | Format | Notes |
-|------|--------|-------|
-| `public/Images/Logo-dashboards.png` | PNG 3509×2481 | **Used on homepage** (loader + nav) |
-| `public/Images/Logo.png` | PNG 3509×2481 | Brand primary PNG |
-| `public/Images/icon.png` | PNG | Brand icon |
-| `public/Images/pain_image.png` | PNG | Clinical asset — not marketing |
+1. **`home.css` is shared across all four public pages.** Any change to nav styles, button tokens, `body` background, or shared utility classes in this file will visually affect About, Policies, and Contact simultaneously — not just the homepage. This is expected and acceptable for the redesign (the task asks for token consistency across all four pages), but every edit must be checked against all four pages, not just `/home`.
 
-> No SVG logo exists. The folder name is `Images` (capital I).
+2. **No shared Blade layout.** Font changes, structured-data `<script>` tags, and per-page meta tags must be applied file-by-file across four separate `<head>` blocks. This is a maintenance cost, not a blocker, but easy to miss one.
 
-### Favicon / touch icons
+3. **Token conflict between `home.css` (`--tl-*`) and `public-home.css` (`--ph-*`).** The homepage CSS already has a parallel token system with divergent color values. Phase 3 must consolidate to the new `--marketing-*` tokens specified in the task brief and remove the `--ph-*` layer. The `--tl-*` tokens in `home.css` are PRD-aligned and can serve as the bridge.
 
-| Path | Status |
-|------|--------|
-| `public/favicon.ico` | **Corrupt** — file body is git stash error text |
-| `public/favicon.svg` | **Corrupt** — same git stash error text |
-| `public/apple-touch-icon.png` | **Corrupt** — same |
+4. **Billing-period toggle in `public/js/public-home.js` must be preserved exactly.** The DOM contract (`#tl-plans-payload`, `[data-billing-months]`, `[data-plan-id]`, `[data-pricing-root]`, `[data-discount-root]`) must not change. Hero reveal and scroll-reveal logic in the same file can be reworked for the new design.
 
-Homepage HTML declares **no** favicon links. The browser may fall back to the corrupt `/favicon.ico`.
+### Medium
 
-### Fonts
+5. **SEO H1 target keyword not yet confirmed.** The current H1 is a brand line, not a keyword phrase. The redesign brief says "confirm target keyword with Najdi" — this is a blocker for finalising H1 and `<title>` copy. Work on the visual design can proceed, but copy cannot be considered final until the keyword decision is made.
 
-Inter Variable loaded via `asset('fonts/filament/filament/inter/index.css')` — a static asset, not Vite.
+6. **No sitemap.xml exists.** A static XML file listing the four public routes needs to be created and the `robots.txt` `Sitemap:` directive added.
 
-### Hardcoded marketing copy on homepage (must preserve / migrate)
+7. **No Open Graph tags on Contact page.** Minor; easy to add in Phase 3 alongside the other pages.
 
-**Meta / identity:**
-- Title: `TheraLink | Connected care for therapy practices`
-- Meta description: *"TheraLink helps therapy practices organize appointments, patient records, sessions, reports, and progress in one connected workspace. Launching first with physiotherapy."*
-- `theme-color`: `#EBF5EE`
+8. **No self-hosted serif webfont.** Introducing one requires: choosing the typeface, subsetting to latin + used weights, hosting the WOFF2 file in `public/fonts/`, writing `@font-face` declarations in a new or updated CSS file, and adding `<link rel="preload">` to each of the four page `<head>` blocks. This adds meaningful surface area vs. a system-font approach.
 
-**Hero:**
-- Kicker: *"For modern therapy practices"*
-- H1: *"Run your practice. / Keep care connected."*
-- Body: mentions appointments, records, sessions, reports, progress
-- Body (positioning): *"Launching first with physiotherapy, with more therapy disciplines to follow."*
-- CTA 1: **"Request access"** → `/contact`
-- CTA 2: **"Sign in"** → `/login`
+### Low
 
-**How it works (3 steps):**
-1. Invite — WhatsApp invite flow mentioned
-2. Organize
-3. Progress
+9. **`partials/head.blade.php`** (the Bunny Fonts auth layout head) does not touch any public page. No risk of cross-contamination.
 
-**Privacy split:** For patients / For therapists
-
-**Plans section:**
-- Heading: *"A plan for the size of your practice."*
-- Feature bullets hardcoded in partial (appointments/records, cases/notes, progress/reports)
-- Zero-price CTA: *"Contact us"*
-- Capacity/storage tailored line for zero-price: *"Capacity and storage tailored to your clinic."*
-- Recommended badge: triggered when plan name is `Basic`
-- Trust line: *"Encrypted records · Hosted in Frankfurt · Built for Lebanese practices"*
-
-**No testimonials** on the current homepage.
+10. **Legacy home JS files** in `public/js/filament/public/` are unused and present no risk.
 
 ---
 
-## 4. `HomepageTest` Assertions Summary
+## 8. What Is NOT Being Touched (confirmed scope boundary)
 
-**File:** `tests/Feature/Public/HomepageTest.php`  
-All requests use `GET /home`.
-
-| # | Test name | Key assertions |
-|---|-----------|---------------|
-| 1 | `shows only active plans in tier display order` | `assertSee('A plan for the size of your practice.')` · `assertSeeInOrder(['Alpha Practice Plan', 'Zulu Practice Plan', 'Conversation Plan'])` · `assertDontSee('Hidden Admin Plan')` |
-| 2 | `renders real pricing periods and public limits without exposing internal fields` | `assertSee('Active Care Plan')` · `'$25'` · `'Billing period'` · `'1 mo'` · `'3 mo'` · `'Up to 80 patients'` · `'2.0 GB'` · `assertDontSee('max_patients')` · `assertDontSee('max_storage_mb')` |
-| 3 | `uses contact us instead of invented pricing for a zero-price plan` | `assertSee('Conversation Plan')` · `'Contact us'` · `'Capacity and storage tailored to your clinic.'` · `assertDontSee('Up to 100 patients')` · `assertDontSee('$0')` |
-| 4 | `shows only the currently valid Admin-managed discount for a plan` | `assertSee('10% off')` · `'Valid until'` · `assertDontSee('90% off')` |
-| 5 | `omits the complete plans section when no active plans exist` | `assertDontSee('A plan for the size of your practice.')` · `assertDontSee('id="plans"', false)` · `assertSee('Run your practice.')` · `'Keep care connected.'` |
-| 6 | `escapes admin-entered plan names and does not render descriptions as html` | `assertSee('Plan &lt;b&gt;Bold&lt;/b&gt;', false)` · `assertDontSee('<b>Bold</b>', false)` · `assertDontSee('<script>alert(1)</script>', false)` |
-| 7 | `reflects plan activation changes on the next request without stale results` | First req sees `'Fresh Admin Plan'`; after deactivate, `assertDontSee('Fresh Admin Plan')` |
-| 8 | `loads public plan previews in a fixed number of queries` | Service call only; `expect($payload['plans'])->toHaveCount(3)` · `->and($queries)->toHaveCount(4)` |
-| 9 | `positions TheraLink for therapy practices with transparent physiotherapy-first availability` | `assertSee('For modern therapy practices')` · `'Launching first with physiotherapy, with more therapy disciplines to follow.'` · `assertDontSee('Practice use cases')` · `'Solo therapist'` · `'Start free trial'` · `'Register'` · `'Create account'` · `'Buy now'` |
-| 10 | `keeps public pages available without authentication` (dataset) | `GET /home` → `assertOk()` · `GET /about` → `assertOk()` · `GET /policies` → `assertOk()` · `GET /contact` → `assertOk()` |
-
-> **Design constraints derived from tests:**  
-> - The string `"A plan for the size of your practice."` must remain (or the test must be updated simultaneously)  
-> - `"Billing period"`, `"1 mo"`, `"3 mo"` must appear in the plans section  
-> - `"Up to N patients"` and storage labels must be rendered for paid plans  
-> - `id="plans"` element must exist when plans are present  
-> - Hero H1 words `"Run your practice."` and `"Keep care connected."` must be preserved  
-> - Kicker `"For modern therapy practices"` must be preserved  
-> - Physiotherapy positioning line must be preserved  
-> - No wording like `"Start free trial"`, `"Register"`, `"Create account"`, `"Buy now"` — invitation-only posture
-
----
-
-## 5. SEO / Meta — Current State
-
-### Homepage
-
-| Tag | Current value |
-|-----|--------------|
-| `<title>` | `TheraLink \| Connected care for therapy practices` |
-| `<meta name="description">` | *"TheraLink helps therapy practices organize appointments, patient records, sessions, reports, and progress in one connected workspace. Launching first with physiotherapy."* |
-| `<meta name="theme-color">` | `#EBF5EE` |
-| `<meta property="og:*">` | **None** |
-| `<link rel="canonical">` | **None** |
-| `<link rel="icon">` | **None** (corrupt files exist on disk; browser requests `/favicon.ico`) |
-
-### Sibling pages for comparison
-
-| Page | OG tags | Canonical |
-|------|---------|-----------|
-| `/about` | type, title, description, url | `url('/about')` |
-| `/policies` | type, title, description, url | `url('/policies')` |
-| `/contact` | None | `url('/contact')` |
-| `/home` | **None** | **None** |
-
-Homepage is the only public page missing both OG tags and a canonical. No public page sets `og:image`.
-
----
-
-## Risk Flags
-
-| # | Flag | Severity | Notes |
-|---|------|----------|-------|
-| R1 | **No shared layout Blade** | Medium | Each public page is a full HTML document. Any global change (nav, footer, head meta pattern) must be applied per-page or via the shared partials. |
-| R2 | **`home.css` is shared with all four public pages** | High | Nav, footer, button, and token styles in `home.css` affect about/policies/contact. Homepage-specific styles live in `home-content-theme.css` and `home-plans.css` — those are safe to rewrite. |
-| R3 | **Public site is NOT on Vite/Tailwind pipeline** | Medium | No Tailwind utility classes available on public pages. Prompt permits normal Tailwind responsive utilities (`md:`, `lg:`) but they won't compile unless wired into Vite. Design must use either: (a) handwritten CSS tokens (current pattern), or (b) a new Vite entry point for public pages. Decision needed before Phase 2. |
-| R4 | **Favicon files are corrupt** | Low | `public/favicon.ico`, `favicon.svg`, `apple-touch-icon.png` contain git stash error text. Homepage also declares no favicon links. Should be fixed alongside redesign. |
-| R5 | **Hardcoded feature bullets in plans partial** | Low | Feature bullets in `public-subscription-plans.blade.php` are not DB-driven — they're hardcoded HTML. Safe to redesign visually, but copy changes require Blade edits. |
-| R6 | **`desc` field unused** | Low | `SubscriptionPlanPreviewService` returns `desc` per plan but the current Blade ignores it. Available for surfacing in Phase 2 if desired. |
-| R7 | **`home-connected.css` and `connection-graphic.blade.php` are orphans** | Low | Neither is linked. Safe to delete in Phase 2 cleanup, but not blocking. |
-| R8 | **`HomepageTest` assertions tied to exact copy strings** | Medium | Several test strings are literal substring checks on the rendered HTML. Any copy change in Phase 2 that touches those strings must be accompanied by a matching test update. See §4 for the full list of pinned strings. |
-| R9 | **No OG tags or canonical on homepage** | Medium | Homepage is the most link-shared public URL. Phase 2 should add `og:title`, `og:description`, `og:url`, `og:type`, and `<link rel="canonical">`. Also need a real `og:image` asset (none exists yet for any public page). |
-| R10 | **Logo is PNG only, no SVG** | Low | `public/Images/Logo-dashboards.png` is the sole logo format on the public site. No SVG variant exists. HiDPI rendering will be lossy at small sizes unless an SVG is created or a 2× PNG is served. |
-| R11 | **`Recommended` badge is hardcoded to plan named `Basic`** | Low | The "Recommended" highlight in the plans partial triggers on `$plan['name'] === 'Basic'`. If plan names change, this logic breaks silently. Phase 2 should consider an explicit DB flag. |
-
----
-
-## STOP GATE
-
-This document is the complete Phase 1 output. **No files have been modified.**  
-Awaiting explicit approval before any Phase 2 design or implementation work begins.
+- Any `app/Filament/Admin/`, `app/Filament/Physio/`, or `app/Filament/Patient/` panel views or CSS
+- Auth pages: `/login`, `/forgot-password`, `/activate/{token}`, OTP flows
+- `public/css/filament/Admin/`, `public/css/filament/Physio/`, `public/css/filament/Patient/`
+- `public/js/filament/public/contact.js`, `policies.js`, `public-nav.js` — unless a minor update is unavoidable for consistency
+- The billing-period toggle logic in `public/js/public-home.js` (sections 3)
+- Any authenticated panel page, widget, or Livewire component
+- The six protected typo columns (`reffered_by`, `medicationm_name`, `eequipment`, `target_munscle`, `difficulety_klevel`, `diagnose`, `family_tel`)

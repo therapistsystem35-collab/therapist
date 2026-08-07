@@ -5,7 +5,7 @@ declare(strict_types=1);
 it('presents the complete connected-care story with physiotherapy-first availability', function (): void {
     $response = $this->get('/about')
         ->assertOk()
-        ->assertSee('About TheraLink | Connected care for therapy practices')
+        ->assertSee('About TheraLink | Physiotherapy Practice Management Software')
         ->assertSee('Care works better when everything stays connected.')
         ->assertSee('Important care should not depend on scattered paper and disconnected tools.')
         ->assertSee('The essentials of a practice, organized around continuous care.')

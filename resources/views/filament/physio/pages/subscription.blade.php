@@ -6,7 +6,7 @@
     @php
         $previewPayload = $this->previewPayload;
         $accountContext = $this->accountContext;
-        $periods = $previewPayload['periods'] ?? [1, 3, 6, 12];
+        $periods = $previewPayload['periods'] ?? [1, 12];
         $plans = $previewPayload['plans'] ?? [];
         $hasActiveSubscription = (bool) ($accountContext['has_active_subscription'] ?? false);
         $canCancelSubscription = (bool) ($accountContext['can_cancel_subscription'] ?? false);

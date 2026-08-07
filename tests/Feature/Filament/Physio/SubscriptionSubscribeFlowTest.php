@@ -32,9 +32,7 @@ it('completes demo subscribe checkout from the subscription page', function (): 
         'max_storage_mb' => 1024,
         'is_active' => true,
         'has_1_month' => true,
-        'has_3_month' => true,
-        'has_6_month' => false,
-        'has_12_month' => false,
+        'has_12_month' => true,
     ]);
 
     $previous = Subscription::factory()->create([
@@ -46,13 +44,13 @@ it('completes demo subscribe checkout from the subscription page', function (): 
     $this->actingAs($user);
 
     Livewire::test(SubscriptionPage::class)
-        ->call('confirmSubscribe', (int) $plan->id, 3)
+        ->call('confirmSubscribe', (int) $plan->id, 12)
         ->assertHasNoErrors()
         ->assertDispatched('therapist-subscriptions-changed')
         ->assertDispatched('close-subscribe-modal')
         ->assertSet('subscribeThankYouOpen', true)
         ->assertSet('subscribeThankYou.planName', 'Checkout Flow Plan')
-        ->assertSet('subscribeThankYou.periodLabel', '3 months')
+        ->assertSet('subscribeThankYou.periodLabel', '12 months')
         ->assertSee('Checkout Flow Plan')
         ->assertSeeHtml('physio-subscribe-thank-you-title')
         ->assertSee('Thank you!');
@@ -66,14 +64,14 @@ it('completes demo subscribe checkout from the subscription page', function (): 
     $user->therapistProfile?->refresh();
 
     $expectedEndsAt = SubscriptionDurationCalculator::fromNow(
-        SubscriptionDurationCalculator::daysFromMonths(3),
+        SubscriptionDurationCalculator::daysFromMonths(12),
     );
 
     $payment = Payment::query()->where('subscription_id', $latest?->id)->first();
 
     expect($latest)->not->toBeNull()
         ->and($latest?->status)->toBe(SubscriptionStatus::Active)
-        ->and($latest?->duration)->toBe(3)
+        ->and($latest?->duration)->toBe(12)
         ->and($previous->status)->toBe(SubscriptionStatus::Cancelled)
         ->and($user->therapistProfile?->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
         ->and($payment?->payment_provider)->toBe(DemoSubscriptionPaymentGateway::PROVIDER)

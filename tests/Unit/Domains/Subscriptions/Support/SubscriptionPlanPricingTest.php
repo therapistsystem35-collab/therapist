@@ -15,7 +15,7 @@ it('computes percentage discount on period total', function () {
         'is_active' => true,
     ]);
 
-    expect(SubscriptionPlanPricing::computeTotal(50.0, 3, $discount))->toBe(135.0);
+    expect(SubscriptionPlanPricing::computeTotal(50.0, 12, $discount))->toBe(540.0);
 });
 
 it('computes fixed discount on period total', function () {
@@ -25,7 +25,7 @@ it('computes fixed discount on period total', function () {
         'is_active' => true,
     ]);
 
-    expect(SubscriptionPlanPricing::computeTotal(40.0, 6, $discount))->toBe(215.0);
+    expect(SubscriptionPlanPricing::computeTotal(40.0, 12, $discount))->toBe(455.0);
 });
 
 it('never returns a negative total', function () {
@@ -41,14 +41,13 @@ it('never returns a negative total', function () {
 it('detects whether a plan supports a billing period', function () {
     $plan = new SubscriptionPlan([
         'has_1_month' => true,
-        'has_3_month' => false,
-        'has_6_month' => true,
-        'has_12_month' => false,
+        'has_12_month' => true,
     ]);
 
     expect(SubscriptionPlanPricing::planSupportsPeriod($plan, 1))->toBeTrue()
+        ->and(SubscriptionPlanPricing::planSupportsPeriod($plan, 12))->toBeTrue()
         ->and(SubscriptionPlanPricing::planSupportsPeriod($plan, 3))->toBeFalse()
-        ->and(SubscriptionPlanPricing::planSupportsPeriod($plan, 6))->toBeTrue();
+        ->and(SubscriptionPlanPricing::planSupportsPeriod($plan, 6))->toBeFalse();
 });
 
 it('detects active non-expired discounts', function () {
@@ -75,12 +74,14 @@ it('detects active non-expired discounts', function () {
 it('checks discount billing period flags', function () {
     $discount = new DiscountSubscriptionPlan([
         'has_1_month' => false,
-        'has_3_month' => true,
-        'has_6_month' => false,
         'has_12_month' => true,
     ]);
 
-    expect(SubscriptionPlanPricing::discountAppliesToPeriod($discount, 3))->toBeTrue()
+    expect(SubscriptionPlanPricing::discountAppliesToPeriod($discount, 12))->toBeTrue()
         ->and(SubscriptionPlanPricing::discountAppliesToPeriod($discount, 1))->toBeFalse()
-        ->and(SubscriptionPlanPricing::discountAppliesToPeriod($discount, 12))->toBeTrue();
+        ->and(SubscriptionPlanPricing::discountAppliesToPeriod($discount, 3))->toBeFalse();
+});
+
+it('lists only supported billing period months', function () {
+    expect(SubscriptionPlanPricing::billingPeriodMonths())->toBe([1, 12]);
 });

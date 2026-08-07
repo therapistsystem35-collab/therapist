@@ -1,6 +1,6 @@
 @php
     /** @var array{periods: list<int>, plans: list<array<string, mixed>>} $plansPreview */
-    $periods = $plansPreview['periods'] ?? [1, 3, 6, 12];
+    $periods = $plansPreview['periods'] ?? [1, 12];
     $plans = $plansPreview['plans'] ?? [];
     $defaultMonths = 1;
     $plansScriptPayload = [
@@ -140,6 +140,54 @@
                         </a>
                     </article>
                 @endforeach
+
+                {{-- Static clinic card: custom-built TheraLink systems (not a priced plan) --}}
+                <article
+                    class="tl-public-plans__card tl-public-plans__card--custom"
+                    aria-label="Custom clinic system card"
+                    data-reveal
+                >
+                    <header class="tl-public-plans__card-header">
+                        <p class="tl-public-plans__clinic-label">For clinics</p>
+                        <h3 class="tl-public-plans__card-name">Custom</h3>
+                    </header>
+
+                    <div class="tl-public-plans__pricing" aria-label="Custom pricing">
+                        <p class="tl-public-plans__contact-price"><strong>Contact us</strong></p>
+                    </div>
+
+                    <p class="tl-public-plans__custom-lede">
+                        We design and build a TheraLink system around how your clinic works.
+                    </p>
+
+                    <ul class="tl-public-plans__features" aria-label="Custom clinic features">
+                        <li class="tl-public-plans__limits">
+                            <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
+                            <span>Workflows tailored to your clinic</span>
+                        </li>
+                        <li>
+                            <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
+                            <span>Custom features and integrations</span>
+                        </li>
+                        <li>
+                            <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
+                            <span>Dedicated setup with your team</span>
+                        </li>
+                        <li>
+                            <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
+                            <span>Support as your practice grows</span>
+                        </li>
+                    </ul>
+
+                    <a
+                        href="{{ url('/contact') }}"
+                        class="tl-btn tl-btn--secondary tl-public-plans__cta"
+                        aria-label="Contact TheraLink about a custom clinic system"
+                    >
+                        <span>Contact us</span>
+                        <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
+                    </a>
+                </article>
             </div>
         </div>
 

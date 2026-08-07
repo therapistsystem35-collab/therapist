@@ -45,6 +45,7 @@ final class ActivityLabels
         'patient.monthly_neglected_cases_report_sent' => 'Monthly Neglected Cases Report Sent',
         'patient.portal_activation_resent' => 'Portal Activation Resent',
         'patient.portal_activation_sent' => 'Portal Activation Sent',
+        'patient.practice_setting.changed' => 'Patient Practice Setting Changed',
         'patient.reports_access_approved' => 'Reports Access Approved',
         'patient.reports_access_auto_approved' => 'Reports Access Auto-approved',
         'patient.reports_access_auto_declined' => 'Reports Access Auto-declined',

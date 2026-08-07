@@ -1,4 +1,9 @@
-<div class="turnstile-field">
+@php
+    $turnstileSiteKey = (string) config('services.turnstile.site_key');
+    $turnstileUsesDummyKey = (bool) preg_match('/^[123]x00000000000000000000/', $turnstileSiteKey);
+@endphp
+
+<div @class(['turnstile-field', 'turnstile-field--dummy-key' => $turnstileUsesDummyKey])>
     <div wire:ignore>
         <div
             class="cf-turnstile"

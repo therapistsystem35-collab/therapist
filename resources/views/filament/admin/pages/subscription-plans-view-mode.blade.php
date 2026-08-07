@@ -5,7 +5,7 @@
 
     @php
         $previewPayload = $this->previewPayload;
-        $periods = $previewPayload['periods'] ?? [1, 3, 6, 12];
+        $periods = $previewPayload['periods'] ?? [1, 12];
         $plans = $previewPayload['plans'] ?? [];
     @endphp
 

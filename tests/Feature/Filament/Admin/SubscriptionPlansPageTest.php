@@ -21,13 +21,11 @@ function validPlanEditPayload(int $planId, array $overrides = []): array
         'name' => 'Starter Plus',
         'price' => 14,
         'max_patients' => 50,
-        'max_storage_mb' => 1024,
+        'max_storage_gb' => 1,
         'desc' => 'Was Starter',
         'is_active' => false,
         'has_1_month' => true,
-        'has_3_month' => false,
-        'has_6_month' => true,
-        'has_12_month' => false,
+        'has_12_month' => true,
     ], $overrides);
 }
 
@@ -37,13 +35,11 @@ function validPlanCreatePayload(array $overrides = []): array
         'name' => 'Pro',
         'price' => 49,
         'max_patients' => 100,
-        'max_storage_mb' => 1024,
+        'max_storage_gb' => 1,
         'desc' => 'Pro tier',
         'is_active' => true,
         'has_1_month' => true,
-        'has_3_month' => true,
-        'has_6_month' => false,
-        'has_12_month' => false,
+        'has_12_month' => true,
     ], $overrides);
 }
 
@@ -79,8 +75,7 @@ it('lets an admin create a subscription plan', function () {
         ->and($plan->price)->toBe(49.0)
         ->and($plan->is_active)->toBeTrue()
         ->and($plan->has_1_month)->toBeTrue()
-        ->and($plan->has_3_month)->toBeTrue()
-        ->and($plan->has_6_month)->toBeFalse();
+        ->and($plan->has_12_month)->toBeTrue();
 });
 
 it('persists feature access when creating a subscription plan', function (): void {
@@ -165,8 +160,7 @@ it('lets an admin update an existing plan', function () {
         ->and($fresh->price)->toBe(14.0)
         ->and($fresh->is_active)->toBeFalse()
         ->and($fresh->has_1_month)->toBeTrue()
-        ->and($fresh->has_6_month)->toBeTrue()
-        ->and($fresh->has_12_month)->toBeFalse();
+        ->and($fresh->has_12_month)->toBeTrue();
 });
 
 it('allows an update that keeps the same name (unique-ignore-self)', function () {
@@ -183,14 +177,15 @@ it('allows an update that keeps the same name (unique-ignore-self)', function ()
             'name' => 'Original',
             'price' => 22,
             'max_patients' => 60,
-            'max_storage_mb' => 2048,
+            'max_storage_gb' => 2,
             'desc' => 'still original',
             'is_active' => true,
         ]))
         ->call('updatePlan')
         ->assertHasNoErrors();
 
-    expect($plan->fresh()->price)->toBe(22.0);
+    expect($plan->fresh()->price)->toBe(22.0)
+        ->and($plan->fresh()->max_storage_mb)->toBe(2048);
 });
 
 it('rejects an update that conflicts with another plan name', function () {
@@ -205,7 +200,7 @@ it('rejects an update that conflicts with another plan name', function () {
             'name' => 'Taken',
             'price' => 30,
             'max_patients' => 60,
-            'max_storage_mb' => 2048,
+            'max_storage_gb' => 2,
             'desc' => null,
             'is_active' => true,
         ]))
@@ -238,7 +233,7 @@ it('forbids non-admin users from updating a plan', function () {
             'name' => 'Hacked',
             'price' => 0,
             'max_patients' => 0,
-            'max_storage_mb' => 0,
+            'max_storage_gb' => 0,
             'desc' => null,
             'is_active' => true,
         ]))
@@ -302,13 +297,27 @@ it('rejects max_patients at or above 5000', function () {
         ->assertHasErrors(['createData.max_patients']);
 });
 
-it('rejects max_storage_mb above 102400', function () {
+it('rejects max_storage_gb above 100', function () {
     actingAsAdmin();
 
     Livewire::test(SubscriptionPlans::class)
-        ->set('createData', validPlanCreatePayload(['max_storage_mb' => 102401]))
+        ->set('createData', validPlanCreatePayload(['max_storage_gb' => 101]))
         ->call('createPlan')
-        ->assertHasErrors(['createData.max_storage_mb']);
+        ->assertHasErrors(['createData.max_storage_gb']);
+});
+
+it('persists max_storage_gb as megabytes', function () {
+    actingAsAdmin();
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('createData', validPlanCreatePayload(['max_storage_gb' => 3]))
+        ->call('createPlan')
+        ->assertHasNoErrors();
+
+    $plan = SubscriptionPlan::query()->where('name', 'Pro')->first();
+
+    expect($plan)->not->toBeNull()
+        ->and($plan->max_storage_mb)->toBe(3072);
 });
 
 it('rejects a description longer than 1000 characters', function () {
@@ -341,16 +350,12 @@ it('filters subscription plans by billing period through the repository', functi
     SubscriptionPlan::factory()->create([
         'name' => 'Monthly Only',
         'has_1_month' => true,
-        'has_3_month' => false,
-        'has_6_month' => false,
         'has_12_month' => false,
     ]);
 
     SubscriptionPlan::factory()->create([
         'name' => 'Annual Only',
         'has_1_month' => false,
-        'has_3_month' => false,
-        'has_6_month' => false,
         'has_12_month' => true,
     ]);
 
@@ -391,8 +396,6 @@ it('creates a plan with only duration in days and no billing months', function (
         ->set('createData', validPlanCreatePayload([
             'name' => 'Days Only Plan',
             'has_1_month' => false,
-            'has_3_month' => false,
-            'has_6_month' => false,
             'has_12_month' => false,
             'duration_days' => 3,
         ]))
@@ -405,8 +408,6 @@ it('creates a plan with only duration in days and no billing months', function (
     expect($plan)->not->toBeNull()
         ->and($plan->duration_days)->toBe(3)
         ->and($plan->has_1_month)->toBeFalse()
-        ->and($plan->has_3_month)->toBeFalse()
-        ->and($plan->has_6_month)->toBeFalse()
         ->and($plan->has_12_month)->toBeFalse();
 });
 
@@ -417,8 +418,6 @@ it('rejects a plan with neither billing months nor duration days', function (): 
         ->set('createData', validPlanCreatePayload([
             'name' => 'No Duration Plan',
             'has_1_month' => false,
-            'has_3_month' => false,
-            'has_6_month' => false,
             'has_12_month' => false,
             'duration_days' => null,
         ]))
@@ -435,8 +434,6 @@ it('rejects invalid duration days on plan create', function (): void {
         ->set('createData', validPlanCreatePayload([
             'name' => 'Bad Days Plan',
             'has_1_month' => false,
-            'has_3_month' => false,
-            'has_6_month' => false,
             'has_12_month' => false,
             'duration_days' => 1001,
         ]))
@@ -460,8 +457,6 @@ it('updates a plan with duration in days', function (): void {
         ->set('editData', validPlanEditPayload($plan->id, [
             'name' => 'Editable Days Plan Plus',
             'has_1_month' => false,
-            'has_3_month' => false,
-            'has_6_month' => false,
             'has_12_month' => false,
             'duration_days' => 14,
         ]))
@@ -483,8 +478,6 @@ function starterPlanForFeatureEditTests(): SubscriptionPlan
         'desc' => 'Starter plan',
         'is_active' => true,
         'has_1_month' => true,
-        'has_3_month' => true,
-        'has_6_month' => true,
         'has_12_month' => true,
         'features' => SubscriptionPlanFeatureCatalog::starterFeatures(),
     ]);
@@ -547,8 +540,6 @@ it('persists feature changes submitted from the edit plan client payload', funct
         'desc' => 'Starter plan',
         'is_active' => true,
         'has_1_month' => true,
-        'has_3_month' => true,
-        'has_6_month' => true,
         'has_12_month' => true,
         'features' => array_merge(
             SubscriptionPlanFeatureCatalog::starterFeatures(),

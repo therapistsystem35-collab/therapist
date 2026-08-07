@@ -36,8 +36,6 @@ function batch3ValidPlanCreatePayload(array $overrides = []): array
         'desc' => 'Pro tier',
         'is_active' => true,
         'has_1_month' => true,
-        'has_3_month' => true,
-        'has_6_month' => false,
         'has_12_month' => false,
     ], $overrides);
 }
@@ -283,8 +281,6 @@ describe('Batch 3 - subscription plan billing periods', function (): void {
             ->set('createData', array_merge(batch3ValidPlanCreatePayload(), [
                 'name' => 'No Periods',
                 'has_1_month' => false,
-                'has_3_month' => false,
-                'has_6_month' => false,
                 'has_12_month' => false,
             ]))
             ->call('createPlan')
@@ -302,8 +298,6 @@ describe('Batch 3 - subscription plan billing periods', function (): void {
             desc: null,
             isActive: true,
             has1Month: false,
-            has3Month: false,
-            has6Month: false,
             has12Month: false,
         )))->toThrow(InvalidSubscriptionPlanDataException::class, 'billing period');
     });
@@ -317,8 +311,6 @@ describe('Batch 3 - subscription plan billing periods', function (): void {
             'desc' => null,
             'is_active' => true,
             'has_1_month' => false,
-            'has_3_month' => false,
-            'has_6_month' => false,
             'has_12_month' => false,
             'extra_days' => 30,
         ]));

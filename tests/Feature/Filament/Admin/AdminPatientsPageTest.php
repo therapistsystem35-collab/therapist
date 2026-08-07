@@ -37,6 +37,7 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->set('addForm_dob', '2015-06-01')
             ->set('addForm_gender', 'male')
             ->set('addForm_hasGuardian', true)
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasErrors([
                 'addForm_guardianFirstName',
@@ -68,6 +69,7 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->set('addForm_guardianLastName', 'Guardian')
             ->set('addForm_guardianPhone', '+96170222333')
             ->set('addForm_guardianRelationship', 'mother')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasNoErrors()
             ->assertDispatched('close-admin-add-patient-modal');
@@ -115,6 +117,7 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->set('addForm_dob', '2010-01-01')
             ->set('addForm_gender', 'female')
             ->call('selectAddTherapist', (int) $therapistProfile->id, 'Capped Therapist')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertNotDispatched('close-admin-add-patient-modal');
 
@@ -131,6 +134,7 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->set('addForm_lastName', 'Contact')
             ->set('addForm_dob', '2010-01-01')
             ->set('addForm_gender', 'female')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasErrors(['addForm_phone'])
             ->assertNotDispatched('close-admin-add-patient-modal');
@@ -163,6 +167,7 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->set('addForm_gender', 'male')
             ->set('addForm_hasGuardian', false)
             ->call('selectAddTherapist', (int) $therapistProfile->id, 'Phone Therapist')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasNoErrors()
             ->assertDispatched('close-admin-add-patient-modal');
@@ -215,6 +220,7 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->set('addForm_guardianLastName', 'Guardian')
             ->set('addForm_guardianPhone', '+96170888666')
             ->set('addForm_guardianRelationship', 'mother')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasErrors(['addTherapistProfileId'])
             ->assertNotDispatched('close-admin-add-patient-modal');
@@ -236,6 +242,7 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->set('addForm_lastName', 'Therapist')
             ->set('addForm_dob', '1990-01-01')
             ->set('addForm_gender', 'male')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasErrors(['addTherapistProfileId'])
             ->assertNotDispatched('close-admin-add-patient-modal');
@@ -302,6 +309,7 @@ describe('admin add patient modal — guardian capture', function (): void {
             ->set('addForm_dob', '1990-01-01')
             ->set('addForm_gender', 'male')
             ->call('selectAddTherapist', (int) $therapistProfile->id, 'Therapist')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasErrors(['addForm_email'])
             ->assertNotDispatched('close-admin-add-patient-modal');
@@ -664,6 +672,7 @@ describe('admin add patient modal — search field minimum', function (): void {
 
         Livewire::test(Patients::class)
             ->call('resetAddModal')
+            ->set('addForm_isClinicPatient', true)
             ->call('searchPatient')
             ->assertHasErrors(['addForm_phone'])
             ->assertSet('searchState', 'idle');
@@ -677,6 +686,7 @@ describe('admin add patient modal — search field minimum', function (): void {
             ->call('resetAddModal')
             ->set('addForm_middleName', 'Hassan')
             ->set('addForm_gender', 'male')
+            ->set('addForm_isClinicPatient', true)
             ->call('searchPatient')
             ->assertHasErrors(['addForm_phone'])
             ->assertSet('searchState', 'idle');
@@ -701,6 +711,7 @@ describe('admin add patient modal — search field minimum', function (): void {
                 $component->set($field, $value);
             }
 
+            $component->set('addForm_isClinicPatient', true);
             $component->call('searchPatient')
                 ->assertHasNoErrors()
                 ->assertSet('searchState', 'notfound');
@@ -716,6 +727,7 @@ describe('admin add patient modal — search field minimum', function (): void {
         Livewire::test(Patients::class)
             ->call('resetAddModal')
             ->set('addForm_phone', '1-2-3')
+            ->set('addForm_isClinicPatient', true)
             ->call('searchPatient')
             ->assertHasErrors(['addForm_phone'])
             ->assertSet('searchState', 'idle');

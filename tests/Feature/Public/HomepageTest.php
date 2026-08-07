@@ -48,9 +48,7 @@ it('renders real pricing periods and public limits without exposing internal fie
         'desc' => 'A plan configured by the TheraLink team.',
         'is_active' => true,
         'has_1_month' => true,
-        'has_3_month' => true,
-        'has_6_month' => false,
-        'has_12_month' => false,
+        'has_12_month' => true,
     ]);
 
     $this->get('/home')
@@ -59,7 +57,7 @@ it('renders real pricing periods and public limits without exposing internal fie
         ->assertSee('$25')
         ->assertSee('Billing period')
         ->assertSee('1 mo')
-        ->assertSee('3 mo')
+        ->assertSee('12 mo')
         ->assertSee('Up to 80 patients')
         ->assertSee('2.0 GB')
         ->assertDontSee('max_patients')
@@ -84,13 +82,31 @@ it('uses contact us instead of invented pricing for a zero-price plan', function
         ->assertDontSee('$0');
 });
 
+it('shows a custom clinic contact card alongside active plans', function (): void {
+    SubscriptionPlan::factory()->create([
+        'name' => 'Starter',
+        'price' => 15,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    $this->get('/home')
+        ->assertOk()
+        ->assertSee('tl-public-plans__card--custom', false)
+        ->assertSee('For clinics')
+        ->assertSee('Custom')
+        ->assertSee('We design and build a TheraLink system around how your clinic works.')
+        ->assertSee('Workflows tailored to your clinic')
+        ->assertSee('Custom features and integrations')
+        ->assertSee('Contact TheraLink about a custom clinic system', false);
+});
+
 it('shows only the currently valid Admin-managed discount for a plan', function (): void {
     $plan = SubscriptionPlan::factory()->create([
         'name' => 'Discounted Care Plan',
         'price' => 40,
         'is_active' => true,
         'has_1_month' => true,
-        'has_3_month' => true,
     ]);
 
     DiscountSubscriptionPlan::query()->create([
@@ -100,9 +116,7 @@ it('shows only the currently valid Admin-managed discount for a plan', function 
         'is_active' => true,
         'expiry_date' => now()->addWeek(),
         'has_1_month' => false,
-        'has_3_month' => true,
-        'has_6_month' => false,
-        'has_12_month' => false,
+        'has_12_month' => true,
     ]);
 
     DiscountSubscriptionPlan::query()->create([
@@ -112,8 +126,6 @@ it('shows only the currently valid Admin-managed discount for a plan', function 
         'is_active' => false,
         'expiry_date' => now()->addWeek(),
         'has_1_month' => true,
-        'has_3_month' => false,
-        'has_6_month' => false,
         'has_12_month' => false,
     ]);
 
@@ -134,8 +146,8 @@ it('omits the complete plans section when no active plans exist', function (): v
         ->assertOk()
         ->assertDontSee('A plan for the size of your practice.')
         ->assertDontSee('id="plans"', false)
-        ->assertSee('Run your practice.')
-        ->assertSee('Keep care connected.');
+        ->assertSeeText('Connecting therapists and patients through organized care.')
+        ->assertSeeText('The organized way to run your practice.');
 });
 
 it('escapes admin-entered plan names and does not render descriptions as html', function (): void {
@@ -184,8 +196,6 @@ it('loads public plan previews in a fixed number of queries', function (): void 
             'discount_value' => 5,
             'is_active' => true,
             'has_1_month' => true,
-            'has_3_month' => false,
-            'has_6_month' => false,
             'has_12_month' => false,
         ]);
     }
@@ -207,8 +217,8 @@ it('loads public plan previews in a fixed number of queries', function (): void 
 it('positions TheraLink for therapy practices with transparent physiotherapy-first availability', function (): void {
     $this->get('/home')
         ->assertOk()
-        ->assertSee('For modern therapy practices')
-        ->assertSee('Launching first with physiotherapy, with more therapy disciplines to follow.')
+        ->assertSeeText('Connecting therapists and patients through organized care.')
+        ->assertSeeText('The organized way to run your practice.')
         ->assertDontSee('Practice use cases')
         ->assertDontSee('Solo therapist')
         ->assertDontSee('Start free trial')

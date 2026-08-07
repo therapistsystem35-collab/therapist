@@ -14,11 +14,11 @@
         ],
         [
             'id' => "{$idPrefix}-max-storage",
-            'name' => 'max_storage_mb',
-            'label' => 'Max storage (MB)',
-            'hint' => '0 – '.number_format($C['max_storage_mb_max']),
+            'name' => 'max_storage_gb',
+            'label' => 'Max storage (GB)',
+            'hint' => '0 – '.number_format($C['max_storage_gb_max']),
             'min' => 0,
-            'max' => $C['max_storage_mb_max'],
+            'max' => $C['max_storage_gb_max'],
         ],
     ];
 @endphp

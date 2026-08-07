@@ -15,12 +15,6 @@
             if ($p->has_1_month) {
                 $periods[] = '1 month';
             }
-            if ($p->has_3_month) {
-                $periods[] = '3 months';
-            }
-            if ($p->has_6_month) {
-                $periods[] = '6 months';
-            }
             if ($p->has_12_month) {
                 $periods[] = '12 months';
             }
@@ -209,12 +203,10 @@
                     name: String(row.name ?? ''),
                     price: String(row.price ?? ''),
                     max_patients: Number(row.max_patients ?? 0),
-                    max_storage_mb: Number(row.max_storage_mb ?? 0),
+                    max_storage_gb: Number(row.max_storage_gb ?? 0),
                     desc: String(row.desc ?? ''),
                     is_active: !!row.is_active,
                     has_1_month: !!row.has_1_month,
-                    has_3_month: !!row.has_3_month,
-                    has_6_month: !!row.has_6_month,
                     has_12_month: !!row.has_12_month,
                     duration_days: row.duration_days != null && row.duration_days !== '' ? Number(row.duration_days) : '',
                 };

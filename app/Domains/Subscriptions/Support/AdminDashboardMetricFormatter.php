@@ -19,12 +19,12 @@ final class AdminDashboardMetricFormatter
     public static function formatAverageStorageMbPerTherapist(int $totalBytes, int $therapistCount): string
     {
         if ($therapistCount <= 0) {
-            return '0.0 MB avg';
+            return '0.0 MB';
         }
 
         $averageBytes = (int) round($totalBytes / $therapistCount);
 
-        return self::formatStorageMb($averageBytes).' avg';
+        return self::formatStorageMb($averageBytes);
     }
 
     public static function formatCompactCurrency(float $amount): string

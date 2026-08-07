@@ -52,12 +52,10 @@ class PlanDetails extends Page
         'name' => '',
         'price' => '',
         'max_patients' => 0,
-        'max_storage_mb' => 0,
+        'max_storage_gb' => 0,
         'desc' => '',
         'is_active' => true,
         'has_1_month' => false,
-        'has_3_month' => false,
-        'has_6_month' => false,
         'has_12_month' => false,
         'duration_days' => null,
     ];
@@ -68,8 +66,6 @@ class PlanDetails extends Page
         'is_active' => true,
         'expiry_date' => '',
         'has_1_month' => false,
-        'has_3_month' => false,
-        'has_6_month' => false,
         'has_12_month' => false,
     ];
 
@@ -200,12 +196,6 @@ class PlanDetails extends Page
         if ($discount->has_1_month) {
             $periods[] = '1 month';
         }
-        if ($discount->has_3_month) {
-            $periods[] = '3 months';
-        }
-        if ($discount->has_6_month) {
-            $periods[] = '6 months';
-        }
         if ($discount->has_12_month) {
             $periods[] = '12 months';
         }
@@ -307,7 +297,7 @@ class PlanDetails extends Page
             throw $e;
         }
 
-        $dto = UpdateSubscriptionPlanDTO::fromArray($this->editData);
+        $dto = UpdateSubscriptionPlanDTO::fromArray(SubscriptionPlans::normalizeStorageFields($this->editData));
 
         $this->updatePlanAction->execute($this->editingPlanId, $dto);
 
@@ -360,7 +350,7 @@ class PlanDetails extends Page
             'name' => ['required', 'string', 'min:'.$c['name_min'], 'max:'.$c['name_max']],
             'price' => ['required', 'numeric', 'min:'.$c['price_min'], 'lt:'.$c['price_lt']],
             'max_patients' => ['required', 'integer', 'min:0', 'lt:'.$c['max_patients_lt']],
-            'max_storage_mb' => ['required', 'integer', 'min:0', 'max:'.$c['max_storage_mb_max']],
+            'max_storage_gb' => ['required', 'integer', 'min:0', 'max:'.$c['max_storage_gb_max']],
             'desc' => ['nullable', 'string', 'max:'.$c['desc_max']],
             'is_active' => ['boolean'],
         ];
@@ -477,7 +467,7 @@ class PlanDetails extends Page
             'name' => 'plan name',
             'price' => 'price',
             'max_patients' => 'max patients',
-            'max_storage_mb' => 'max storage (MB)',
+            'max_storage_gb' => 'max storage (GB)',
             'desc' => 'description',
             'is_active' => 'active flag',
         ];
@@ -549,7 +539,7 @@ class PlanDetails extends Page
             'name' => '',
             'price' => '',
             'max_patients' => 0,
-            'max_storage_mb' => 0,
+            'max_storage_gb' => 0,
             'desc' => '',
             'is_active' => true,
         ], SubscriptionPlans::billingPeriodDefaults(), SubscriptionPlans::durationDaysFieldDefaults());

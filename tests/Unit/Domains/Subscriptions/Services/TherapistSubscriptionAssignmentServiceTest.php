@@ -17,7 +17,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 
-function assignPlanData(TherapistProfile $profile, SubscriptionPlan $plan, int $durationMonths = 3): AssignPlanSubscriptionData
+function assignPlanData(TherapistProfile $profile, SubscriptionPlan $plan, int $durationMonths = 12): AssignPlanSubscriptionData
 {
     return new AssignPlanSubscriptionData(
         therapistProfileId: (int) $profile->id,
@@ -32,9 +32,7 @@ function planForAssignment(array $overrides = []): SubscriptionPlan
 {
     return SubscriptionPlan::factory()->create(array_merge([
         'has_1_month' => false,
-        'has_3_month' => true,
-        'has_6_month' => false,
-        'has_12_month' => false,
+        'has_12_month' => true,
         'price' => 15,
     ], $overrides));
 }
@@ -52,7 +50,7 @@ it('assigns a plan subscription and resets the window from now with the selected
     ]);
 
     $expectedEndsAt = SubscriptionDurationCalculator::fromNow(
-        SubscriptionDurationCalculator::daysFromMonths(3),
+        SubscriptionDurationCalculator::daysFromMonths(12),
     );
 
     /** @var TherapistSubscriptionAssignmentService $service */
@@ -65,9 +63,9 @@ it('assigns a plan subscription and resets the window from now with the selected
     expect($subscription)->toBeInstanceOf(Subscription::class)
         ->and((int) $subscription->therapist_id)->toBe((int) $profile->user_id)
         ->and((int) $subscription->plan_id)->toBe((int) $plan->id)
-        ->and($subscription->duration)->toBe(3)
+        ->and($subscription->duration)->toBe(12)
         ->and($subscription->status)->toBe(SubscriptionStatus::Active)
-        ->and((float) $subscription->total_price)->toBe(45.0)
+        ->and((float) $subscription->total_price)->toBe(180.0)
         ->and($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
         ->and($profile->max_patients)->toBe(50)
         ->and($profile->max_storage)->toBe(1024)
@@ -174,8 +172,6 @@ it('assigns a plan using duration_days and prices the plan once', function (): v
     ]);
     $plan = planForAssignment([
         'has_1_month' => false,
-        'has_3_month' => false,
-        'has_6_month' => false,
         'has_12_month' => false,
         'duration_days' => 3,
         'price' => 15,
@@ -214,8 +210,8 @@ it('cancels the previous active subscription when assigning a new plan', functio
 
     $service = app(TherapistSubscriptionAssignmentService::class);
 
-    $first = $service->assignPlan(assignPlanData($profile, $plan, 3));
-    $second = $service->assignPlan(assignPlanData($profile, $plan, 3));
+    $first = $service->assignPlan(assignPlanData($profile, $plan, 12));
+    $second = $service->assignPlan(assignPlanData($profile, $plan, 12));
 
     $first->refresh();
     $second->refresh();

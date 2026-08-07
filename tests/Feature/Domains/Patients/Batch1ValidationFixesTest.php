@@ -34,6 +34,7 @@ describe('Batch 1 — Quick Add validation', function (): void {
             ->set('addForm_firstName', 'Direct')
             ->set('addForm_lastName', 'Create')
             ->set('addForm_gender', 'male')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasErrors(['addForm_dob']);
     });
@@ -50,6 +51,7 @@ describe('Batch 1 — Quick Add validation', function (): void {
             ->set('addForm_firstName', 'Direct')
             ->set('addForm_lastName', 'Create')
             ->set('addForm_dob', '1990-01-01')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasErrors(['addForm_gender']);
     });
@@ -69,6 +71,7 @@ describe('Batch 1 — Quick Add validation', function (): void {
             ->set('addForm_dob', '1990-01-01')
             ->set('addForm_gender', 'male')
             ->set('addForm_email', 'taken@example.com')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasErrors(['addForm_email']);
     });
@@ -89,6 +92,7 @@ describe('Batch 1 — Quick Add validation', function (): void {
             ->set('addForm_lastName', 'Clear')
             ->set('addForm_dob', '1990-01-01')
             ->set('addForm_gender', 'male')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasNoErrors()
             ->assertRedirect();
@@ -116,6 +120,7 @@ describe('Batch 1 — phone normalization', function (): void {
             ->set('addForm_lastName', 'Norm')
             ->set('addForm_dob', '1990-01-01')
             ->set('addForm_gender', 'male')
+            ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
             ->assertHasNoErrors();
 

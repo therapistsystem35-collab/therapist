@@ -25,6 +25,12 @@ final class PatientProfileSectionAttributes
     ];
 
     /** @var list<string> */
+    public const PRACTICE_SETTING = [
+        'is_clinic_patient',
+        'is_private_patient',
+    ];
+
+    /** @var list<string> */
     public const INSURANCE = [
         'insurance_provider',
         'insurance_holder_name',
@@ -83,6 +89,8 @@ final class PatientProfileSectionAttributes
         'first_visit_date',
         'note',
         'clinical_note',
+        'is_clinic_patient',
+        'is_private_patient',
         'emergency_contact_name',
         'emergency_contact_relation',
         'workplace',

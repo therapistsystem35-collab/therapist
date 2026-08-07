@@ -137,6 +137,39 @@
                     <span class="tm-error">{{ $message }}</span>
                 @enderror
             </div>
+
+            <div class="tm-field tm-field--full">
+                <p class="tm-label">
+                    Practice setting <span class="tm-required">*</span>
+                </p>
+                <p class="tm-hint tm-hint--section">Select at least one. Patients can be both clinic and private.</p>
+                <div class="tm-grid" style="margin-top:0.5rem;">
+                    <label for="admin-ap-is-clinic-patient" class="tm-export-check">
+                        <input
+                            id="admin-ap-is-clinic-patient"
+                            name="is_clinic_patient"
+                            type="checkbox"
+                            wire:model="addForm_isClinicPatient"
+                        />
+                        <span>Clinic patient</span>
+                    </label>
+                    <label for="admin-ap-is-private-patient" class="tm-export-check">
+                        <input
+                            id="admin-ap-is-private-patient"
+                            name="is_private_patient"
+                            type="checkbox"
+                            wire:model="addForm_isPrivatePatient"
+                        />
+                        <span>Private patient</span>
+                    </label>
+                </div>
+                @error('addForm_isClinicPatient')
+                    <span class="tm-error">{{ $message }}</span>
+                @enderror
+                @error('addForm_isPrivatePatient')
+                    <span class="tm-error">{{ $message }}</span>
+                @enderror
+            </div>
         </div>
     </div>
 

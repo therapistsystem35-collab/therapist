@@ -20,9 +20,7 @@ it('updates a subscription plan through the action', function () {
         desc: 'Was Starter',
         isActive: false,
         has1Month: true,
-        has3Month: false,
-        has6Month: true,
-        has12Month: false,
+        has12Month: true,
     );
 
     $updated = app(UpdateSubscriptionPlanAction::class)->execute($existing->id, $dto);
@@ -32,5 +30,5 @@ it('updates a subscription plan through the action', function () {
         ->and($updated->price)->toBe(14.0)
         ->and($updated->is_active)->toBeFalse()
         ->and($updated->has_1_month)->toBeTrue()
-        ->and($updated->has_6_month)->toBeTrue();
+        ->and($updated->has_12_month)->toBeTrue();
 });

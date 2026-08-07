@@ -161,8 +161,6 @@ final class ExpiryQaAccountProvisioner
             'desc' => 'QA fallback plan',
             'is_active' => true,
             'has_1_month' => true,
-            'has_3_month' => false,
-            'has_6_month' => false,
             'has_12_month' => false,
         ]);
     }

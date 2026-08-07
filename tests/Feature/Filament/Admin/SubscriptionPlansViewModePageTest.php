@@ -37,7 +37,6 @@ it('lets an admin open the subscription plans view mode page', function () {
         'price' => 29.0,
         'is_active' => true,
         'has_1_month' => true,
-        'has_3_month' => true,
     ]);
 
     Livewire::test(SubscriptionPlansViewMode::class)
@@ -59,9 +58,7 @@ it('builds preview pricing with active period discounts', function () {
         'price' => 50.0,
         'is_active' => true,
         'has_1_month' => true,
-        'has_3_month' => true,
-        'has_6_month' => false,
-        'has_12_month' => false,
+        'has_12_month' => true,
     ]);
 
     DiscountSubscriptionPlan::query()->create([
@@ -71,23 +68,21 @@ it('builds preview pricing with active period discounts', function () {
         'is_active' => true,
         'expiry_date' => Carbon::tomorrow(),
         'has_1_month' => false,
-        'has_3_month' => true,
-        'has_6_month' => false,
-        'has_12_month' => false,
+        'has_12_month' => true,
     ]);
 
     $payload = app(SubscriptionPlanPreviewService::class)->buildPreviewPayload(activeOnly: true);
     $growth = collect($payload['plans'])->firstWhere('name', 'Growth');
 
     expect($growth)->not->toBeNull()
+        ->and($payload['periods'])->toBe([1, 12])
         ->and($growth['periods']['1']['base_total'])->toBe(50.0)
         ->and($growth['periods']['1']['has_discount'])->toBeFalse()
-        ->and($growth['periods']['3']['base_total'])->toBe(150.0)
-        ->and($growth['periods']['3']['discounted_total'])->toBe(135.0)
-        ->and($growth['periods']['3']['has_discount'])->toBeTrue()
+        ->and($growth['periods']['12']['base_total'])->toBe(600.0)
+        ->and($growth['periods']['12']['discounted_total'])->toBe(540.0)
+        ->and($growth['periods']['12']['has_discount'])->toBeTrue()
         ->and($growth['active_discount']['label'])->toBe('10% off')
-        ->and($growth['active_discount']['periods'])->toBe([3])
-        ->and($growth['periods']['6']['available'])->toBeFalse();
+        ->and($growth['active_discount']['periods'])->toBe([12]);
 });
 
 it('excludes inactive plans from the preview payload', function () {

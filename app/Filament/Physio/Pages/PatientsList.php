@@ -9,11 +9,13 @@ use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
+use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\PatientPortal\Enums\TherapistPortalStatus;
@@ -92,9 +94,17 @@ class PatientsList extends Page
     #[Url(as: 'account', history: false, keep: false)]
     public string $accountStatusFilter = 'all';
 
+    /**
+     * Applied practice-type filter (updated on Apply).
+     */
+    #[Url(as: 'practice', history: false, keep: false)]
+    public string $practiceTypeFilter = 'all';
+
     public string $draftCaseStatusFilter = 'all';
 
     public string $draftAccountStatusFilter = 'all';
+
+    public string $draftPracticeTypeFilter = 'all';
 
     protected IPhysioPatientListService $physioPatientListService;
 
@@ -167,6 +177,10 @@ class PatientsList extends Page
     public string $addForm_email = '';
 
     public bool $addForm_hasGuardian = false;
+
+    public bool $addForm_isClinicPatient = false;
+
+    public bool $addForm_isPrivatePatient = false;
 
     public string $addForm_guardianFirstName = '';
 
@@ -243,7 +257,7 @@ class PatientsList extends Page
 
     public function updated(string $property): void
     {
-        if (in_array($property, ['caseStatusFilter', 'accountStatusFilter', 'search'], true)) {
+        if (in_array($property, ['caseStatusFilter', 'accountStatusFilter', 'practiceTypeFilter', 'search'], true)) {
             $this->refreshFilteredList();
         }
 
@@ -311,6 +325,7 @@ class PatientsList extends Page
                         'search' => $this->effectiveSearchTerm() ?? '*',
                         'caseStatusFilter' => $filters->caseStatusFilter ?? '*',
                         'accountStatusFilter' => $filters->accountStatusFilter ?? '*',
+                        'practiceTypeFilter' => $filters->practiceTypeFilter ?? '*',
                         'logic' => 'AND between dimensions',
                         'page' => $this->currentPage,
                         'cursor' => $this->cursor,
@@ -324,6 +339,7 @@ class PatientsList extends Page
                     'search' => $result['search'] ?? '*',
                     'caseStatusFilter' => $filters?->caseStatusFilter ?? '*',
                     'accountStatusFilter' => $filters?->accountStatusFilter ?? '*',
+                    'practiceTypeFilter' => $filters?->practiceTypeFilter ?? '*',
                     'logic' => 'AND between dimensions',
                     'page' => $this->currentPage,
                     'cursor' => $this->cursor,
@@ -464,6 +480,9 @@ class PatientsList extends Page
             accountStatusFilter: in_array($this->accountStatusFilter, ['active', 'not_activated'], true)
                 ? $this->accountStatusFilter
                 : null,
+            practiceTypeFilter: in_array($this->practiceTypeFilter, ['clinic', 'private', 'both'], true)
+                ? $this->practiceTypeFilter
+                : null,
         );
     }
 
@@ -477,6 +496,10 @@ class PatientsList extends Page
             $this->accountStatusFilter = 'all';
         }
 
+        if ($this->practiceTypeFilter === '' || $this->practiceTypeFilter === '*') {
+            $this->practiceTypeFilter = 'all';
+        }
+
         if (! in_array($this->caseStatusFilter, ['all', 'open', 'closed'], true)) {
             $this->caseStatusFilter = 'all';
         }
@@ -484,12 +507,17 @@ class PatientsList extends Page
         if (! in_array($this->accountStatusFilter, ['all', 'active', 'not_activated'], true)) {
             $this->accountStatusFilter = 'all';
         }
+
+        if (! in_array($this->practiceTypeFilter, ['all', 'clinic', 'private', 'both'], true)) {
+            $this->practiceTypeFilter = 'all';
+        }
     }
 
     private function syncDraftsFromApplied(): void
     {
         $this->draftCaseStatusFilter = $this->caseStatusFilter;
         $this->draftAccountStatusFilter = $this->accountStatusFilter;
+        $this->draftPracticeTypeFilter = $this->practiceTypeFilter;
     }
 
     /**
@@ -557,11 +585,13 @@ class PatientsList extends Page
      * @param  string|null  $draftSearchOverride  Pass the input value on Apply/Enter.
      * @param  string|null  $draftCaseStatusOverride  Pass select value on Apply.
      * @param  string|null  $draftAccountStatusOverride  Pass select value on Apply.
+     * @param  string|null  $draftPracticeTypeOverride  Pass select value on Apply.
      */
     public function applyFilters(
         ?string $draftSearchOverride = null,
         ?string $draftCaseStatusOverride = null,
         ?string $draftAccountStatusOverride = null,
+        ?string $draftPracticeTypeOverride = null,
     ): void {
         if ($draftSearchOverride !== null) {
             $this->draftSearch = $draftSearchOverride;
@@ -573,6 +603,10 @@ class PatientsList extends Page
 
         if ($draftAccountStatusOverride !== null) {
             $this->draftAccountStatusFilter = $draftAccountStatusOverride;
+        }
+
+        if ($draftPracticeTypeOverride !== null) {
+            $this->draftPracticeTypeFilter = $draftPracticeTypeOverride;
         }
 
         $pendingSearch = trim($this->draftSearch);
@@ -590,10 +624,16 @@ class PatientsList extends Page
             $pendingAccountStatus = 'all';
         }
 
+        $pendingPracticeType = $this->draftPracticeTypeFilter;
+        if ($pendingPracticeType === '' || $pendingPracticeType === '*') {
+            $pendingPracticeType = 'all';
+        }
+
         if ($this->shouldSkipDuplicateFilterApply('apply', [
             'search' => $pendingSearch,
             'caseStatusFilter' => $pendingCaseStatus,
             'accountStatusFilter' => $pendingAccountStatus,
+            'practiceTypeFilter' => $pendingPracticeType,
         ])) {
             return;
         }
@@ -601,6 +641,7 @@ class PatientsList extends Page
         $this->search = $pendingSearch;
         $this->caseStatusFilter = $pendingCaseStatus;
         $this->accountStatusFilter = $pendingAccountStatus;
+        $this->practiceTypeFilter = $pendingPracticeType;
 
         $this->normalizeFilterDefaults();
         $this->syncDraftsFromApplied();
@@ -615,6 +656,7 @@ class PatientsList extends Page
             'search' => '',
             'caseStatusFilter' => 'all',
             'accountStatusFilter' => 'all',
+            'practiceTypeFilter' => 'all',
         ])) {
             return;
         }
@@ -623,8 +665,10 @@ class PatientsList extends Page
         $this->draftSearch = '';
         $this->caseStatusFilter = 'all';
         $this->accountStatusFilter = 'all';
+        $this->practiceTypeFilter = 'all';
         $this->draftCaseStatusFilter = 'all';
         $this->draftAccountStatusFilter = 'all';
+        $this->draftPracticeTypeFilter = 'all';
         $this->beginFilterApplyDebug();
         $this->refreshFilteredList();
     }
@@ -693,6 +737,8 @@ class PatientsList extends Page
         $this->addForm_gender = '';
         $this->addForm_email = '';
         $this->addForm_hasGuardian = false;
+        $this->addForm_isClinicPatient = false;
+        $this->addForm_isPrivatePatient = false;
         $this->addForm_guardianFirstName = '';
         $this->addForm_guardianLastName = '';
         $this->addForm_guardianPhone = '';
@@ -788,6 +834,8 @@ class PatientsList extends Page
             'addForm_phone' => ['nullable', 'string', 'min:4'],
             'addForm_firstName' => ['nullable', 'string', 'max:100'],
             'addForm_lastName' => ['nullable', 'string', 'max:100'],
+            'addForm_isClinicPatient' => ['boolean'],
+            'addForm_isPrivatePatient' => ['boolean'],
         ], [
             'addForm_phone.min' => 'Enter at least 4 digits of phone number to search.',
             'addForm_firstName.max' => 'First name must not exceed 100 characters.',
@@ -822,6 +870,10 @@ class PatientsList extends Page
 
                 return;
             }
+        }
+
+        if (! $this->assertAddFormPracticeSettingSelected()) {
+            return;
         }
 
         // All search rules (candidate set, score, 20-row cap,
@@ -874,6 +926,10 @@ class PatientsList extends Page
         // satisfy the DTO's non-null string types.
         $existingUser = User::query()->findOrFail($userId);
 
+        if (! $this->assertAddFormPracticeSettingSelected()) {
+            return;
+        }
+
         $data = new CreatePatientData(
             therapistUserId: (int) auth()->id(),
             firstName: (string) ($existingUser->first_name ?? 'Existing'),
@@ -883,6 +939,8 @@ class PatientsList extends Page
             gender: (string) ($existingUser->gender ?? 'male'),
             phone: (string) ($existingUser->phone ?? $this->addForm_phone),
             email: $existingUser->email !== null ? (string) $existingUser->email : null,
+            isClinicPatient: $this->addForm_isClinicPatient,
+            isPrivatePatient: $this->addForm_isPrivatePatient,
         );
 
         try {
@@ -891,6 +949,10 @@ class PatientsList extends Page
                 $therapistUserId > 0 ? $therapistUserId : null,
                 $userId,
             );
+        } catch (PatientPracticeSettingRequiredException $exception) {
+            $this->addError('addForm_isClinicPatient', $exception->getMessage());
+
+            return;
         } catch (PatientLimitExceededException $exception) {
             Notification::make()
                 ->title('Patient limit reached')
@@ -961,6 +1023,10 @@ class PatientsList extends Page
                 $therapistUserId > 0 ? $therapistUserId : null,
                 null,
             );
+        } catch (PatientPracticeSettingRequiredException $exception) {
+            $this->addError('addForm_isClinicPatient', $exception->getMessage());
+
+            return;
         } catch (PatientContactRequiredException) {
             $this->addError(
                 'addForm_phone',
@@ -1043,6 +1109,10 @@ class PatientsList extends Page
                 $therapistUserId > 0 ? $therapistUserId : null,
                 null,
             );
+        } catch (PatientPracticeSettingRequiredException $exception) {
+            $this->addError('addForm_isClinicPatient', $exception->getMessage());
+
+            return;
         } catch (PatientContactRequiredException) {
             $this->addError(
                 'addForm_phone',
@@ -1164,6 +1234,18 @@ class PatientsList extends Page
             'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
             'addForm_gender' => ['required', 'string', 'in:male,female'],
             'addForm_email' => ['nullable', 'email', 'max:255', UserCredentialGuard::uniqueEmailRule()],
+            'addForm_isClinicPatient' => ['boolean'],
+            'addForm_isPrivatePatient' => [
+                'boolean',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! PatientPracticeSettingGuard::hasAny(
+                        $this->addForm_isClinicPatient,
+                        $this->addForm_isPrivatePatient,
+                    )) {
+                        $fail(PatientPracticeSettingGuard::requiredMessage());
+                    }
+                },
+            ],
         ];
 
         if ($this->addForm_hasGuardian) {
@@ -1202,6 +1284,7 @@ class PatientsList extends Page
             'addForm_guardianPhone.regex' => 'Guardian phone must start with + followed by digits (e.g. +9613000001).',
             'addForm_guardianRelationship.required' => 'Guardian relationship is required.',
             'addForm_guardianRelationship.in' => 'Please select a valid guardian relationship.',
+            'addForm_isPrivatePatient' => PatientPracticeSettingGuard::requiredMessage(),
         ];
     }
 
@@ -1238,7 +1321,26 @@ class PatientsList extends Page
             guardianLastName: $guardianLastName,
             guardianPhone: $guardianPhone,
             guardianRelationship: $guardianRelationship,
+            isClinicPatient: $this->addForm_isClinicPatient,
+            isPrivatePatient: $this->addForm_isPrivatePatient,
         );
+    }
+
+    private function assertAddFormPracticeSettingSelected(): bool
+    {
+        if (PatientPracticeSettingGuard::hasAny(
+            $this->addForm_isClinicPatient,
+            $this->addForm_isPrivatePatient,
+        )) {
+            return true;
+        }
+
+        $this->addError(
+            'addForm_isClinicPatient',
+            PatientPracticeSettingGuard::requiredMessage(),
+        );
+
+        return false;
     }
 
     /**
@@ -1269,6 +1371,14 @@ class PatientsList extends Page
         $this->addForm_gender = (string) ($formPayload['gender'] ?? '');
         $this->addForm_email = (string) ($formPayload['email'] ?? '');
         $this->addForm_hasGuardian = (bool) ($formPayload['hasGuardian'] ?? false);
+
+        if (array_key_exists('isClinicPatient', $formPayload)) {
+            $this->addForm_isClinicPatient = (bool) $formPayload['isClinicPatient'];
+        }
+
+        if (array_key_exists('isPrivatePatient', $formPayload)) {
+            $this->addForm_isPrivatePatient = (bool) $formPayload['isPrivatePatient'];
+        }
 
         $payloadGuardianPhone = trim((string) ($formPayload['guardianPhone'] ?? ''));
 

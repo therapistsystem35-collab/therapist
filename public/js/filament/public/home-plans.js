@@ -14,7 +14,7 @@
     }
 
     var payload = JSON.parse(payloadEl.textContent || '{}');
-    var periods = payload.periods || [1, 3, 6, 12];
+    var periods = payload.periods || [1, 12];
     var plans = payload.plans || [];
     var selectedMonths = 1;
 

@@ -121,6 +121,8 @@ it('busts plan_features cache immediately when a plan is updated through UpdateS
         'price' => 25.0,
         'max_patients' => 50,
         'max_storage_mb' => 1024,
+        'has_1_month' => true,
+        'has_12_month' => false,
         'features' => SubscriptionPlanFeatureCatalog::starterFeatures(),
     ]);
     $therapist = therapistWithPlanSubscription($plan);
@@ -150,8 +152,6 @@ it('busts plan_features cache immediately when a plan is updated through UpdateS
             desc: $plan->desc,
             isActive: (bool) $plan->is_active,
             has1Month: (bool) $plan->has_1_month,
-            has3Month: (bool) $plan->has_3_month,
-            has6Month: (bool) $plan->has_6_month,
             has12Month: (bool) $plan->has_12_month,
             durationDays: $plan->duration_days,
             features: $updatedFeatures,

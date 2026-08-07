@@ -16,15 +16,13 @@ final class SubscriptionPlanPricing
      */
     public static function billingPeriodMonths(): array
     {
-        return [1, 3, 6, 12];
+        return [1, 12];
     }
 
     public static function billingPeriodFieldForMonths(int $months): ?string
     {
         return match ($months) {
             1 => 'has_1_month',
-            3 => 'has_3_month',
-            6 => 'has_6_month',
             12 => 'has_12_month',
             default => null,
         };

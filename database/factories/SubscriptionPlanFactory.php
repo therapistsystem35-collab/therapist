@@ -19,6 +19,11 @@ class SubscriptionPlanFactory extends Factory
      */
     public function definition(): array
     {
+        // Always enable at least one billing period — SubscriptionPlanFieldGuard
+        // rejects plans with neither period nor duration_days (flaky factory otherwise).
+        $has1Month = fake()->boolean(70);
+        $has12Month = $has1Month ? fake()->boolean(50) : true;
+
         return [
             'name' => fake()->unique()->words(2, true),
             'price' => fake()->randomFloat(2, 9, 199),
@@ -26,10 +31,8 @@ class SubscriptionPlanFactory extends Factory
             'max_storage_mb' => 1024,
             'desc' => fake()->boolean() ? fake()->sentence() : null,
             'is_active' => true,
-            'has_1_month' => fake()->boolean(),
-            'has_3_month' => fake()->boolean(),
-            'has_6_month' => fake()->boolean(),
-            'has_12_month' => fake()->boolean(),
+            'has_1_month' => $has1Month,
+            'has_12_month' => $has12Month,
         ];
     }
 

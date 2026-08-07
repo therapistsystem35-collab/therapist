@@ -13,8 +13,6 @@ final class CreateDiscountSubscriptionPlanDTO
         public readonly bool $isActive,
         public readonly ?string $expiryDate,
         public readonly bool $has1Month,
-        public readonly bool $has3Month,
-        public readonly bool $has6Month,
         public readonly bool $has12Month,
     ) {}
 
@@ -29,8 +27,6 @@ final class CreateDiscountSubscriptionPlanDTO
             isActive: (bool) ($data['is_active'] ?? true),
             expiryDate: is_string($expiry) && $expiry !== '' ? $expiry : null,
             has1Month: (bool) ($data['has_1_month'] ?? false),
-            has3Month: (bool) ($data['has_3_month'] ?? false),
-            has6Month: (bool) ($data['has_6_month'] ?? false),
             has12Month: (bool) ($data['has_12_month'] ?? false),
         );
     }
@@ -44,8 +40,6 @@ final class CreateDiscountSubscriptionPlanDTO
             'is_active' => $this->isActive,
             'expiry_date' => $this->expiryDate,
             'has_1_month' => $this->has1Month,
-            'has_3_month' => $this->has3Month,
-            'has_6_month' => $this->has6Month,
             'has_12_month' => $this->has12Month,
         ];
     }

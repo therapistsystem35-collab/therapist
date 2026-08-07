@@ -10,5 +10,6 @@ final readonly class PhysioPatientListFilterData
         public ?string $search = null,
         public ?string $caseStatusFilter = null,
         public ?string $accountStatusFilter = null,
+        public ?string $practiceTypeFilter = null,
     ) {}
 }
