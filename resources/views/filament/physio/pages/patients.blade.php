@@ -62,25 +62,50 @@
                     gender: value('ap-gender'),
                     email: value('ap-email'),
                     hasGuardian: checked('ap-has-guardian'),
+                    isClinicPatient: checked('ap-is-clinic-patient'),
+                    isPrivatePatient: checked('ap-is-private-patient'),
                     guardianFirstName: value('ap-guardian-first-name'),
                     guardianLastName: value('ap-guardian-last-name'),
                     guardianPhone: phoneValue('ap-guardian-phone'),
                     guardianRelationship: value('ap-guardian-relationship'),
                 };
             },
+            assertPracticeSettingSelected() {
+                const payload = this.collectAddPatientFormPayload();
+
+                if (payload.isClinicPatient || payload.isPrivatePatient) {
+                    return true;
+                }
+
+                window.alert('Select at least one practice setting: Clinic patient or Private patient.');
+
+                return false;
+            },
             submitPatientSearch() {
+                if (! this.assertPracticeSettingSelected()) {
+                    return Promise.resolve();
+                }
+
                 return this.runWire(
                     'patientSearchSubmitting',
                     () => $wire.searchPatient(this.collectAddPatientFormPayload()),
                 );
             },
             submitCreatePatient() {
+                if (! this.assertPracticeSettingSelected()) {
+                    return Promise.resolve();
+                }
+
                 return this.runWire(
                     'patientCreateSubmitting',
                     () => $wire.createNewPatient(this.collectAddPatientFormPayload()),
                 );
             },
             submitCreatePatientDirectly() {
+                if (! this.assertPracticeSettingSelected()) {
+                    return Promise.resolve();
+                }
+
                 return this.runWire(
                     'createPatientDirectlySubmitting',
                     () => $wire.createPatientDirectly(this.collectAddPatientFormPayload()),
@@ -104,6 +129,7 @@
                     document.getElementById('patient-filter')?.value ?? '',
                     document.getElementById('physio-patient-case-status-filter')?.value ?? '',
                     document.getElementById('physio-patient-account-status-filter')?.value ?? '',
+                    document.getElementById('physio-patient-practice-type-filter')?.value ?? '',
                 ));
             },
             submitClearFilters() {
@@ -134,7 +160,8 @@
         @php
             $filtersActive = strlen(trim($search)) >= 2
                 || ($caseStatusFilter !== 'all' && $caseStatusFilter !== '')
-                || ($accountStatusFilter !== 'all' && $accountStatusFilter !== '');
+                || ($accountStatusFilter !== 'all' && $accountStatusFilter !== '')
+                || ($practiceTypeFilter !== 'all' && $practiceTypeFilter !== '');
         @endphp
         {{--
             Filter toolbar: search + case/account status selects + Apply/Clear.
@@ -143,7 +170,7 @@
         <section class="physio-patients-toolbar" aria-label="Patient search and filters">
             <div
                 class="physio-patients-filterbar"
-                wire:key="physio-patients-filter-bar-{{ $caseStatusFilter }}-{{ $accountStatusFilter }}-{{ $search }}"
+                wire:key="physio-patients-filter-bar-{{ $caseStatusFilter }}-{{ $accountStatusFilter }}-{{ $practiceTypeFilter }}-{{ $search }}"
             >
                 <div class="physio-patients-filterbar__search">
                     <svg
@@ -201,6 +228,20 @@
                         <option value="all">All portals</option>
                         <option value="active">Active</option>
                         <option value="not_activated">Not activated</option>
+                    </select>
+                </div>
+
+                <div class="physio-patients-filterbar__select-wrap">
+                    <label class="physio-patients-filterbar__label" for="physio-patient-practice-type-filter">Practice type</label>
+                    <select
+                        id="physio-patient-practice-type-filter"
+                        class="physio-patients-filterbar__select"
+                        wire:model.live="draftPracticeTypeFilter"
+                    >
+                        <option value="all">All</option>
+                        <option value="clinic">Clinic</option>
+                        <option value="private">Private</option>
+                        <option value="both">Both</option>
                     </select>
                 </div>
 
@@ -442,7 +483,7 @@
             </div>
 
             <x-ui.pagination-footer
-                wire:key="physio-patients-pagination-{{ $caseStatusFilter }}-{{ $accountStatusFilter }}-{{ md5($search) }}-{{ $this->currentPage }}-{{ $this->cursor ?? 'start' }}"
+                wire:key="physio-patients-pagination-{{ $caseStatusFilter }}-{{ $accountStatusFilter }}-{{ $practiceTypeFilter }}-{{ md5($search) }}-{{ $this->currentPage }}-{{ $this->cursor ?? 'start' }}"
                 :total="$this->totalCount"
                 :per-page="20"
                 :current-page="$this->currentPage"

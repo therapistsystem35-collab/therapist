@@ -573,8 +573,6 @@ class TherapistService implements ITherapistService
             'max_patients' => (int) $plan->max_patients,
             'max_storage_mb' => (int) $plan->max_storage_mb,
             'has_1_month' => (bool) $plan->has_1_month,
-            'has_3_month' => (bool) $plan->has_3_month,
-            'has_6_month' => (bool) $plan->has_6_month,
             'has_12_month' => (bool) $plan->has_12_month,
             'duration_days' => $plan->duration_days !== null ? (int) $plan->duration_days : null,
         ];
@@ -594,8 +592,6 @@ class TherapistService implements ITherapistService
             'is_active' => (bool) $discount->is_active,
             'expiry_date' => $discount->expiry_date?->format('Y-m-d'),
             'has_1_month' => (bool) $discount->has_1_month,
-            'has_3_month' => (bool) $discount->has_3_month,
-            'has_6_month' => (bool) $discount->has_6_month,
             'has_12_month' => (bool) $discount->has_12_month,
         ];
     }

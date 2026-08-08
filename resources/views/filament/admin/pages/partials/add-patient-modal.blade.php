@@ -1,6 +1,6 @@
 <x-form-modal
     title="Add patient"
-    subtitle="Search needs any 1 field. Create patient needs the fields marked with * (plus phone or a complete guardian set). Assign a therapist before creating."
+    title-help="Search needs any 1 field. Create patient needs the fields marked with * (plus phone or a complete guardian set). Assign a therapist before creating."
     alpine-show="createModalOpen"
     alpine-close-method="closeCreateModal"
     wire-reset-method="resetAddModal"
@@ -134,6 +134,39 @@
                     @disabled($addExistingSelected)
                 />
                 @error('addForm_email')
+                    <span class="tm-error">{{ $message }}</span>
+                @enderror
+            </div>
+
+            <div class="tm-field tm-field--full">
+                <p class="tm-label">
+                    Practice setting <span class="tm-required">*</span>
+                </p>
+                <p class="tm-hint tm-hint--section">Select at least one. Patients can be both clinic and private.</p>
+                <div class="tm-practice-check-group" role="group" aria-label="Practice setting">
+                    <label for="admin-ap-is-clinic-patient" class="tm-export-check tm-practice-check">
+                        <input
+                            id="admin-ap-is-clinic-patient"
+                            name="is_clinic_patient"
+                            type="checkbox"
+                            wire:model="addForm_isClinicPatient"
+                        />
+                        <span>Clinic patient</span>
+                    </label>
+                    <label for="admin-ap-is-private-patient" class="tm-export-check tm-practice-check">
+                        <input
+                            id="admin-ap-is-private-patient"
+                            name="is_private_patient"
+                            type="checkbox"
+                            wire:model="addForm_isPrivatePatient"
+                        />
+                        <span>Private patient</span>
+                    </label>
+                </div>
+                @error('addForm_isClinicPatient')
+                    <span class="tm-error">{{ $message }}</span>
+                @enderror
+                @error('addForm_isPrivatePatient')
                     <span class="tm-error">{{ $message }}</span>
                 @enderror
             </div>

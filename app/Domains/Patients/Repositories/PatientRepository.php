@@ -206,6 +206,15 @@ class PatientRepository implements IPatientRepository
             'users.account_claimed_at',
         );
 
+        if ($filters->practiceTypeFilter === 'clinic') {
+            $query->where('patients.is_clinic_patient', true);
+        } elseif ($filters->practiceTypeFilter === 'private') {
+            $query->where('patients.is_private_patient', true);
+        } elseif ($filters->practiceTypeFilter === 'both') {
+            $query->where('patients.is_clinic_patient', true)
+                ->where('patients.is_private_patient', true);
+        }
+
         if (! blank($filters->search)) {
             $term = $filters->search;
             $like = '%'.$term.'%';

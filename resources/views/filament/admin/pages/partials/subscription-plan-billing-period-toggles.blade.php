@@ -6,8 +6,6 @@
 
     $billingPeriodFields = [
         ['name' => 'has_1_month', 'label' => '1 month'],
-        ['name' => 'has_3_month', 'label' => '3 months'],
-        ['name' => 'has_6_month', 'label' => '6 months'],
         ['name' => 'has_12_month', 'label' => '12 months'],
     ];
 @endphp

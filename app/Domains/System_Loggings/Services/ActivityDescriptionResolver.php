@@ -56,6 +56,7 @@ final class ActivityDescriptionResolver
             'patient.monthly_neglected_cases_report_sent' => "A monthly neglected-cases report was sent for {$target}.",
             'patient.portal_activation_resent' => "{$actor} resent the portal activation link to {$target}.",
             'patient.portal_activation_sent' => "{$actor} sent the portal activation link to {$target}.",
+            'patient.practice_setting.changed' => $this->practiceSettingDescription($actor, $target, $old, $new),
             'patient.reports_access_approved' => "{$actor} approved reports access for {$target}.",
             'patient.reports_access_auto_approved' => "Reports access was automatically approved for {$target}.",
             'patient.reports_access_auto_declined' => "Reports access was automatically declined for {$target}.",
@@ -173,6 +174,56 @@ final class ActivityDescriptionResolver
         }
 
         return "{$actor} set {$target}'s location".($to !== null ? " to {$to}" : '').'.';
+    }
+
+    /**
+     * @param array<string, mixed> $old
+     * @param array<string, mixed> $new
+     */
+    private function practiceSettingDescription(string $actor, string $target, array $old, array $new): string
+    {
+        $from = $this->practiceSettingLabel($old);
+        $to = $this->practiceSettingLabel($new);
+
+        if ($from !== null && $to !== null) {
+            return "{$actor} changed {$target}'s practice setting from {$from} to {$to}.";
+        }
+
+        return "{$actor} updated {$target}'s practice setting".($to !== null ? " to {$to}" : '').'.';
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    private function practiceSettingLabel(array $values): ?string
+    {
+        $clinic = array_key_exists('is_clinic_patient', $values)
+            ? (bool) $values['is_clinic_patient']
+            : null;
+        $private = array_key_exists('is_private_patient', $values)
+            ? (bool) $values['is_private_patient']
+            : null;
+
+        if ($clinic === null && $private === null) {
+            return null;
+        }
+
+        $clinic = (bool) $clinic;
+        $private = (bool) $private;
+
+        if ($clinic && $private) {
+            return 'clinic and private';
+        }
+
+        if ($clinic) {
+            return 'clinic';
+        }
+
+        if ($private) {
+            return 'private';
+        }
+
+        return 'none';
     }
 
     /**

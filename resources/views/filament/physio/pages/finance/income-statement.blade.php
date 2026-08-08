@@ -441,8 +441,6 @@
             </div>
         </div>
 
-        @include('filament.physio.pages.finance.partials.categories-section')
-
         {{-- ── Quick Entry card ───────────────────────────────────────────── --}}
         <div class="is-card is-entry-card">
             <h2 class="is-card-title" style="margin-bottom:16px;">Quick Entry</h2>
@@ -511,6 +509,7 @@
                             inputmode="decimal"
                             class="is-input @error('createData.amount') is-invalid @enderror"
                             required
+                            placeholder="{{ $displayCurrency === 'LBP' ? 'e.g. 100,000 L.L' : 'e.g. 100$' }}"
                             x-on:input="onCreateAmountInput($event)"
                             x-on:blur="onCreateAmountBlur($event)"
                             x-on:finance-create-amount-reset.window="$el.value = ''"
@@ -540,6 +539,8 @@
                 </fieldset>
             </form>
         </div>
+
+        @include('filament.physio.pages.finance.partials.categories-section')
 
         {{-- ── Charts row ────────────────────────────────────────────────── --}}
         <div class="is-two-col">

@@ -143,6 +143,7 @@ trait ManagesPatientCasesList
     public function resetCreateCaseForm(): void
     {
         $this->resetCaseForm();
+        $this->caseForm['injury_date'] = now()->toDateString();
         $this->resetErrorBag(array_keys(StoreCaseRequest::rules()));
     }
 

@@ -40,8 +40,6 @@ it('creates a plan with all attributes through the action pipeline', function ()
         desc: 'Pro tier',
         isActive: true,
         has1Month: true,
-        has3Month: false,
-        has6Month: false,
         has12Month: true,
     );
 
@@ -70,8 +68,6 @@ it('writes an audit log row when a subscription plan is created', function () {
         desc: 'audit create',
         isActive: true,
         has1Month: true,
-        has3Month: false,
-        has6Month: false,
         has12Month: true,
     );
 
@@ -104,8 +100,6 @@ it('updates an existing plan in place', function () {
         desc: 'Was Starter',
         isActive: true,
         has1Month: true,
-        has3Month: false,
-        has6Month: false,
         has12Month: true,
     );
 
@@ -140,8 +134,6 @@ it('writes an audit log row when a subscription plan is updated', function () {
         desc: 'audit update',
         isActive: false,
         has1Month: true,
-        has3Month: false,
-        has6Month: false,
         has12Month: false,
     ));
 
@@ -169,8 +161,6 @@ it('throws when updating a non-existent plan', function () {
         desc: null,
         isActive: false,
         has1Month: false,
-        has3Month: false,
-        has6Month: false,
         has12Month: false,
     );
 
@@ -265,7 +255,6 @@ it('deletes all related discounts before removing the plan', function () {
         'discount_type' => DiscountType::Fixed,
         'discount_value' => 5,
         'is_active' => false,
-        'has_3_month' => true,
     ]);
 
     app(DeleteSubscriptionPlanAction::class)->execute(new DeleteSubscriptionPlanDTO(planId: (int) $plan->id));

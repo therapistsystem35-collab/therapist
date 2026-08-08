@@ -606,12 +606,6 @@ class Therapists extends Page
         if ($plan->has_1_month) {
             $durations[] = 1;
         }
-        if ($plan->has_3_month) {
-            $durations[] = 3;
-        }
-        if ($plan->has_6_month) {
-            $durations[] = 6;
-        }
         if ($plan->has_12_month) {
             $durations[] = 12;
         }

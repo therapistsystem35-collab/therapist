@@ -23,8 +23,8 @@ it('reports active subscription when subscription_ends_at is in the future', fun
     Subscription::factory()->create([
         'therapist_id' => $user->id,
         'plan_id' => $plan->id,
-        'duration' => 3,
-        'total_price' => 147.00,
+        'duration' => 12,
+        'total_price' => 300.00,
         'plan_json' => [
             'id' => $plan->id,
             'name' => $plan->name,
@@ -37,8 +37,8 @@ it('reports active subscription when subscription_ends_at is in the future', fun
 
     expect($context['has_active_subscription'])->toBeTrue()
         ->and($context['current_plan']['plan_name'])->toBe('Professional')
-        ->and($context['current_plan']['duration_label'])->toBe('3 months')
-        ->and($context['current_plan']['total_price_label'])->toBe('$147')
+        ->and($context['current_plan']['duration_label'])->toBe('12 months')
+        ->and($context['current_plan']['total_price_label'])->toBe('$300')
         ->and($context['current_plan']['max_patients'])->toBe(100)
         ->and($context['days_remaining'])->toBe(20)
         ->and($context['can_cancel_subscription'])->toBeTrue()
@@ -96,13 +96,13 @@ it('uses the latest subscription record for the therapist user id', function ():
     Subscription::factory()->create([
         'therapist_id' => $user->id,
         'plan_id' => $growth->id,
-        'duration' => 6,
+        'duration' => 12,
     ]);
 
     $context = app(TherapistSubscriptionAccountService::class)->buildAccountContext($user);
 
     expect($context['current_plan']['plan_name'])->toBe('Growth')
-        ->and($context['current_plan']['duration_label'])->toBe('6 months');
+        ->and($context['current_plan']['duration_label'])->toBe('12 months');
 });
 
 it('prefers latest plan subscription over a newer manual extension row', function (): void {
@@ -120,7 +120,7 @@ it('prefers latest plan subscription over a newer manual extension row', functio
     Subscription::factory()->create([
         'therapist_id' => $user->id,
         'plan_id' => $plan->id,
-        'duration' => 3,
+        'duration' => 12,
         'total_price' => 99.00,
         'plan_json' => [
             'id' => $plan->id,
@@ -144,7 +144,7 @@ it('prefers latest plan subscription over a newer manual extension row', functio
     $context = app(TherapistSubscriptionAccountService::class)->buildAccountContext($user);
 
     expect($context['current_plan']['plan_name'])->toBe('Professional')
-        ->and($context['current_plan']['duration_label'])->toBe('3 months')
+        ->and($context['current_plan']['duration_label'])->toBe('12 months')
         ->and($context['current_plan']['total_price_label'])->toBe('$99');
 });
 

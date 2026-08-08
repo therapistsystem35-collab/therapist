@@ -59,8 +59,6 @@ class SubscriptionPlanRepository implements ISubscriptionPlanRepository
                 'desc',
                 'is_active',
                 'has_1_month',
-                'has_3_month',
-                'has_6_month',
                 'has_12_month',
             ])
             ->with([
@@ -69,8 +67,6 @@ class SubscriptionPlanRepository implements ISubscriptionPlanRepository
                         'id',
                         'subscription_plan_id',
                         'has_1_month',
-                        'has_3_month',
-                        'has_6_month',
                         'has_12_month',
                         'is_active',
                         'expiry_date',
@@ -103,8 +99,6 @@ class SubscriptionPlanRepository implements ISubscriptionPlanRepository
         if ($data->billingMonths !== null) {
             $column = match ($data->billingMonths) {
                 1 => 'has_1_month',
-                3 => 'has_3_month',
-                6 => 'has_6_month',
                 12 => 'has_12_month',
                 default => null,
             };

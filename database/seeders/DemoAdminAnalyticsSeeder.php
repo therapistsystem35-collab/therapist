@@ -51,8 +51,6 @@ class DemoAdminAnalyticsSeeder extends Seeder
                 'desc' => 'Seeded for admin analytics charts.',
                 'is_active' => true,
                 'has_1_month' => true,
-                'has_3_month' => true,
-                'has_6_month' => true,
                 'has_12_month' => true,
             ]);
 

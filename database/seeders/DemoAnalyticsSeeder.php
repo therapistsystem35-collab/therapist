@@ -19,7 +19,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Analytics + calendar volume for physio@example.com (Jan 1 → Jul 25).
+ * Analytics + calendar volume for physio@example.com (Jan 1 → Aug 6).
  *
  * Patients, cases, sessions, and appointments are spread across the window —
  * not clustered in the same weeks — so Analysis / Appointments / Dashboard charts
@@ -160,7 +160,7 @@ class DemoAnalyticsSeeder extends Seeder
                     'injury_date' => $caseOpen->toDateString(),
                     'end_date' => $caseEnd?->toDateString(),
                     'status' => $status,
-                    'notes' => 'Seeded for analytics dashboard (spread Jan–Jul).',
+                    'notes' => 'Seeded for analytics dashboard (spread Jan–Aug).',
                     'created_at' => $caseOpen,
                     'updated_at' => $caseEnd ?? $caseOpen,
                 ]);
@@ -254,8 +254,8 @@ class DemoAnalyticsSeeder extends Seeder
         }
 
         // A few guest / walk-in appointments in different months for calendar coverage.
-        foreach ([1, 3, 5, 7] as $month) {
-            $day = Carbon::create(2026, $month, min(12 + $month, 25));
+        foreach ([1, 3, 5, 7, 8] as $month) {
+            $day = Carbon::create(2026, $month, $month === 8 ? 4 : min(12 + $month, 28));
             if ($day->gt($rangeEnd)) {
                 continue;
             }

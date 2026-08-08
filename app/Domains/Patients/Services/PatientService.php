@@ -17,6 +17,7 @@ use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
+use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
@@ -56,6 +57,11 @@ class PatientService implements IPatientService
         if ($existingUserId === null) {
             $this->assertPatientContactPresent($data);
         }
+
+        PatientPracticeSettingGuard::assertAtLeastOne(
+            $data->isClinicPatient,
+            $data->isPrivatePatient,
+        );
 
         // Transaction boundary for patient onboarding (users + patients).
         // Ownership is expressed directly via patients.therapist_id; the
@@ -151,6 +157,8 @@ class PatientService implements IPatientService
                     'reffered_by' => null,
                     'first_visit_date' => null,
                     'note' => null,
+                    'is_clinic_patient' => $data->isClinicPatient,
+                    'is_private_patient' => $data->isPrivatePatient,
                 ]);
 
                 // Concurrent create raced past the pre-check; repository returned
@@ -184,6 +192,8 @@ class PatientService implements IPatientService
                     'file_no' => $fileNo,
                     'therapist_profile_id' => $this->therapistProfileIdForUser($resolvedTherapistUserId),
                     'reports_status' => $reportsStatus,
+                    'is_clinic_patient' => $data->isClinicPatient,
+                    'is_private_patient' => $data->isPrivatePatient,
                 ];
 
                 if ($existingUserId !== null && ! $isFirstRelationship) {
@@ -214,6 +224,8 @@ class PatientService implements IPatientService
                 [
                     'file_no' => $auditContext['file_no'],
                     'therapist_profile_id' => $auditContext['therapist_profile_id'],
+                    'is_clinic_patient' => $auditContext['is_clinic_patient'],
+                    'is_private_patient' => $auditContext['is_private_patient'],
                 ],
             );
 
@@ -279,6 +291,11 @@ class PatientService implements IPatientService
         UpdatePatientProfileDetailsData $data,
         bool $skipUserIdentity = false,
     ): Patient {
+        PatientPracticeSettingGuard::assertAtLeastOne(
+            $data->isClinicPatient,
+            $data->isPrivatePatient,
+        );
+
         $attributes = [
             'file_no' => $data->fileNo,
             'mother_name' => $data->motherName,
@@ -307,9 +324,25 @@ class PatientService implements IPatientService
             'activities_personal' => $data->activitiesPersonal,
             'activities_work' => $data->activitiesWork,
             'activities_devices' => $data->activitiesDevices,
+            'is_clinic_patient' => $data->isClinicPatient,
+            'is_private_patient' => $data->isPrivatePatient,
+        ];
+
+        $originalPractice = [
+            'is_clinic_patient' => (bool) $patient->is_clinic_patient,
+            'is_private_patient' => (bool) $patient->is_private_patient,
         ];
 
         $updated = $this->patientRepository->updateProfileDetails($patient, $attributes);
+
+        $this->auditPracticeSettingChangeIfNeeded(
+            $updated,
+            $originalPractice,
+            [
+                'is_clinic_patient' => $data->isClinicPatient,
+                'is_private_patient' => $data->isPrivatePatient,
+            ],
+        );
 
         $user = $updated->user;
         if ($skipUserIdentity || $user === null) {
@@ -372,9 +405,67 @@ class PatientService implements IPatientService
             return $patient->fresh(['user']) ?? $patient;
         }
 
+        $touchesPracticeSetting = array_key_exists('is_clinic_patient', $allowed)
+            || array_key_exists('is_private_patient', $allowed);
+
+        $originalPractice = [
+            'is_clinic_patient' => (bool) $patient->is_clinic_patient,
+            'is_private_patient' => (bool) $patient->is_private_patient,
+        ];
+
+        if ($touchesPracticeSetting) {
+            $nextClinic = array_key_exists('is_clinic_patient', $allowed)
+                ? (bool) $allowed['is_clinic_patient']
+                : $originalPractice['is_clinic_patient'];
+            $nextPrivate = array_key_exists('is_private_patient', $allowed)
+                ? (bool) $allowed['is_private_patient']
+                : $originalPractice['is_private_patient'];
+
+            PatientPracticeSettingGuard::assertAtLeastOne($nextClinic, $nextPrivate);
+
+            $allowed['is_clinic_patient'] = $nextClinic;
+            $allowed['is_private_patient'] = $nextPrivate;
+        }
+
         $updated = $this->patientRepository->updateProfileDetails($patient, $allowed);
 
+        if ($touchesPracticeSetting) {
+            $this->auditPracticeSettingChangeIfNeeded(
+                $updated,
+                $originalPractice,
+                [
+                    'is_clinic_patient' => (bool) $allowed['is_clinic_patient'],
+                    'is_private_patient' => (bool) $allowed['is_private_patient'],
+                ],
+            );
+        }
+
         return $updated->fresh(['user']);
+    }
+
+    /**
+     * @param  array{is_clinic_patient: bool, is_private_patient: bool}  $original
+     * @param  array{is_clinic_patient: bool, is_private_patient: bool}  $next
+     */
+    private function auditPracticeSettingChangeIfNeeded(
+        Patient $patient,
+        array $original,
+        array $next,
+    ): void {
+        if (
+            $original['is_clinic_patient'] === $next['is_clinic_patient']
+            && $original['is_private_patient'] === $next['is_private_patient']
+        ) {
+            return;
+        }
+
+        $this->auditLogService->log(
+            'patient.practice_setting.changed',
+            $patient,
+            auth()->id() !== null ? (int) auth()->id() : null,
+            $original,
+            $next,
+        );
     }
 
     /**

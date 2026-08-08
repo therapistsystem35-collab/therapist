@@ -229,7 +229,10 @@ trait ManagesAssignedTemplates
 
         $this->removeAssignedTemplateEntryId = (int) $entry->id;
         $this->removeAssignedTemplateName = $this->entryDisplayName($entry);
-        $this->dispatch('open-remove-assigned-template-modal');
+        $this->dispatch(
+            'open-remove-assigned-template-modal',
+            context: $this->templateAssignmentContext(),
+        );
     }
 
     public function resetRemoveAssignedTemplateModal(): void
@@ -258,7 +261,10 @@ trait ManagesAssignedTemplates
         }
 
         $this->resetRemoveAssignedTemplateModal();
-        $this->dispatch('close-remove-assigned-template-modal');
+        $this->dispatch(
+            'close-remove-assigned-template-modal',
+            context: $this->templateAssignmentContext(),
+        );
         $this->notifySuccess('Template unassigned.');
     }
 

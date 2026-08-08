@@ -124,8 +124,6 @@ class DemoAdminSeeder extends Seeder
             ['subscription_plan_id' => $plan->id],
             [
                 'has_1_month' => true,
-                'has_3_month' => true,
-                'has_6_month' => false,
                 'has_12_month' => true,
                 'is_active' => true,
                 'expiry_date' => now()->addMonths(3)->toDateString(),

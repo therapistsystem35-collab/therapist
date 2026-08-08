@@ -361,7 +361,7 @@ it('renders live attention metrics and audit-log recent activity', function (): 
     expect($html)
         ->toContain('Pending activations')
         ->toContain('0.00 GB')
-        ->toContain('0.0 MB avg')
+        ->toContain('0.0 MB')
         ->toContain('New therapist account created')
         ->not->toContain('Awaiting approval or credential verification');
 });

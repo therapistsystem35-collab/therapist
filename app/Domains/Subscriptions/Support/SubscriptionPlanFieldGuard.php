@@ -24,9 +24,28 @@ final class SubscriptionPlanFieldGuard
             'price_lt' => 5000,
             'max_patients_lt' => 5000,
             'max_storage_mb_max' => 102400,
+            'max_storage_gb_max' => 100,
             'duration_days_min' => 1,
             'duration_days_max' => 1000,
         ];
+    }
+
+    public static function mbToFormGb(int $mb): int
+    {
+        if ($mb <= 0) {
+            return 0;
+        }
+
+        return (int) round($mb / 1024);
+    }
+
+    public static function formGbToMb(int $gb): int
+    {
+        if ($gb <= 0) {
+            return 0;
+        }
+
+        return $gb * 1024;
     }
 
     /**
@@ -34,7 +53,7 @@ final class SubscriptionPlanFieldGuard
      */
     public static function billingPeriodFieldNames(): array
     {
-        return ['has_1_month', 'has_3_month', 'has_6_month', 'has_12_month'];
+        return ['has_1_month', 'has_12_month'];
     }
 
     public static function billingPeriodRequiredMessage(): string
@@ -44,11 +63,9 @@ final class SubscriptionPlanFieldGuard
 
     public static function hasAnyBillingPeriod(
         bool $has1Month,
-        bool $has3Month,
-        bool $has6Month,
         bool $has12Month,
     ): bool {
-        return $has1Month || $has3Month || $has6Month || $has12Month;
+        return $has1Month || $has12Month;
     }
 
     public static function hasDurationDays(?int $durationDays): bool
@@ -61,12 +78,10 @@ final class SubscriptionPlanFieldGuard
      */
     public static function hasDurationConfigured(
         bool $has1Month,
-        bool $has3Month,
-        bool $has6Month,
         bool $has12Month,
         ?int $durationDays = null,
     ): bool {
-        return self::hasAnyBillingPeriod($has1Month, $has3Month, $has6Month, $has12Month)
+        return self::hasAnyBillingPeriod($has1Month, $has12Month)
             || self::hasDurationDays($durationDays);
     }
 
@@ -77,8 +92,6 @@ final class SubscriptionPlanFieldGuard
     {
         return self::hasAnyBillingPeriod(
             self::payloadBool($payload, 'has_1_month'),
-            self::payloadBool($payload, 'has_3_month'),
-            self::payloadBool($payload, 'has_6_month'),
             self::payloadBool($payload, 'has_12_month'),
         );
     }
@@ -106,8 +119,6 @@ final class SubscriptionPlanFieldGuard
     {
         return self::hasDurationConfigured(
             self::payloadBool($payload, 'has_1_month'),
-            self::payloadBool($payload, 'has_3_month'),
-            self::payloadBool($payload, 'has_6_month'),
             self::payloadBool($payload, 'has_12_month'),
             self::payloadDurationDays($payload),
         );
@@ -122,8 +133,6 @@ final class SubscriptionPlanFieldGuard
             maxStorageMb: $dto->maxStorageMb,
             desc: $dto->desc,
             has1Month: $dto->has1Month,
-            has3Month: $dto->has3Month,
-            has6Month: $dto->has6Month,
             has12Month: $dto->has12Month,
             durationDays: $dto->durationDays,
         );
@@ -142,8 +151,6 @@ final class SubscriptionPlanFieldGuard
             maxStorageMb: $dto->maxStorageMb,
             desc: $dto->desc,
             has1Month: $dto->has1Month,
-            has3Month: $dto->has3Month,
-            has6Month: $dto->has6Month,
             has12Month: $dto->has12Month,
             durationDays: $dto->durationDays,
         );
@@ -163,8 +170,6 @@ final class SubscriptionPlanFieldGuard
         int $maxStorageMb,
         ?string $desc,
         bool $has1Month,
-        bool $has3Month,
-        bool $has6Month,
         bool $has12Month,
         ?int $durationDays = null,
     ): void {
@@ -203,7 +208,7 @@ final class SubscriptionPlanFieldGuard
             throw new InvalidSubscriptionPlanDataException('Duration in days must be between 1 and 1000.');
         }
 
-        if (! self::hasDurationConfigured($has1Month, $has3Month, $has6Month, $has12Month, $durationDays)) {
+        if (! self::hasDurationConfigured($has1Month, $has12Month, $durationDays)) {
             throw new InvalidSubscriptionPlanDataException(self::billingPeriodRequiredMessage());
         }
     }

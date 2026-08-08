@@ -1,3 +1,19 @@
+/* =====================================================
+   Fraunces — self-hosted serif display face.
+   Variable font, covers weight 500–700 for latin subset.
+   Preload the file via <link rel="preload"> in each page <head>.
+   ===================================================== */
+@font-face {
+    font-family: 'Fraunces';
+    font-style: normal;
+    font-weight: 500 700;
+    font-display: swap;
+    src: url('/fonts/fraunces/fraunces-latin-wght-normal.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+                   U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+                   U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
     /* PRD §8.1 public/shared entry palette (matches public/css/login.css tokens). */
     --tl-blue: #207FBF;
@@ -13,7 +29,12 @@
     --tl-ivory: color-mix(in srgb, var(--tl-surface) 82%, var(--tl-page-bg));
     --tl-surface: #FFFFFF;
     --tl-pale-blue: color-mix(in srgb, var(--tl-blue) 10%, var(--tl-surface));
-    --tl-pale-green: color-mix(in srgb, var(--tl-green) 12%, var(--tl-surface));
+    --tl-pale-green: color-mix(in srgb, var(--tl-green) 10%, var(--tl-surface));
+    --tl-section-tint-blue: color-mix(in srgb, var(--tl-blue) 8%, var(--tl-surface));
+    --tl-section-tint-green: color-mix(in srgb, var(--tl-green) 8%, var(--tl-surface));
+    --tl-footer-text: var(--tl-blue);
+    --tl-footer-link: var(--tl-blue);
+    --tl-footer-muted: color-mix(in srgb, var(--tl-blue) 68%, var(--hero-cream));
     --tl-soft-gray: color-mix(in srgb, var(--tl-text-secondary) 24%, var(--tl-surface));
     --tl-charcoal: color-mix(in srgb, var(--tl-text) 90%, var(--tl-surface));
     --tl-wood: #B78961;
@@ -30,7 +51,45 @@
     --tl-nav-height: 72px;
     --tl-hero-safe-top: calc(var(--tl-nav-height) + env(safe-area-inset-top) + 26px);
     --tl-font: "Inter Variable", "Inter", "Segoe UI", sans-serif;
-    --tl-display: "Iowan Old Style", "Palatino Linotype", "URW Palladio L", serif;
+    --tl-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", "URW Palladio L", serif;
+
+    /* ─── Marketing design tokens ─────────────────────────────────────────
+       Used by public-home.css and referenced on About / Policies / Contact
+       so all four public pages share a single consistent token layer. */
+    --marketing-ink:           #0F172A;
+    --marketing-accent:        #207FBF;
+    --marketing-accent-soft:   #4CAF93;
+    --marketing-surface:       #FAF9F6;
+    --marketing-muted:         #94A3B8;
+
+    /* ─── Hero gradient ("The Handoff") ─────────────────────────────────── */
+    --hero-grad-1:             #0A1F2E;
+    --hero-grad-2:             #0B4F8A;
+    --hero-grad-3:             #207FBF;
+    --hero-grad-4:             #4CAF93;
+    --hero-accent-green:       #5FD3AE;
+    --hero-cream:              #FAF9F6;
+    --hero-cream-muted:        rgba(250, 249, 246, 0.72);
+    --hero-gradient:           linear-gradient(
+        135deg,
+        var(--hero-grad-1) 0%,
+        var(--hero-grad-2) 45%,
+        var(--hero-grad-3) 72%,
+        var(--hero-grad-4) 100%
+    );
+
+    /* Footer navy = hero gradient dark end — one navy token site-wide. */
+    --tl-footer-bg:            var(--hero-grad-1);
+
+    /*
+     * Solid section fills — brand blue/green deepened just enough for cream
+     * text (≥4.5:1 body). Not pale tints; not the hero gradient.
+     */
+    /* Mix ratios chosen so cream / cream@88% meet ≥4.5:1 on the fill. */
+    --tl-section-solid-blue:   color-mix(in srgb, var(--tl-blue) 80%, var(--hero-grad-1));
+    --tl-section-solid-green:  color-mix(in srgb, var(--tl-green) 55%, var(--hero-grad-1));
+    --tl-on-solid:             var(--hero-cream);
+    --tl-on-solid-muted:       rgba(250, 249, 246, 0.88);
 }
 
 * {
@@ -52,16 +111,74 @@ body {
     overflow-x: clip;
     font-family: var(--tl-font);
     color: var(--tl-navy);
-    background:
-        radial-gradient(circle at top left, rgba(32, 127, 191, 0.08), transparent 30%),
-        radial-gradient(circle at top right, rgba(76, 175, 147, 0.08), transparent 28%),
-        linear-gradient(
-            180deg,
-            color-mix(in srgb, var(--tl-surface) 84%, var(--tl-page-bg)) 0%,
-            color-mix(in srgb, var(--tl-surface) 54%, var(--tl-page-bg)) 36%,
-            color-mix(in srgb, var(--tl-page-bg) 88%, var(--tl-surface)) 100%
-        );
+    background: var(--tl-surface);
     -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Sticky footer — all four public marketing pages. Footer pins to the viewport
+ * bottom when content is short; grows naturally when content is long.
+ */
+body.tl-home-page,
+body.tl-about-page,
+body.tl-policies-page,
+body.tl-contact-page {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+}
+
+body.tl-home-page .tl-ph-main,
+body.tl-about-page .tl-about-main,
+body.tl-policies-page .tl-policies-main,
+body.tl-contact-page .tl-contact-main {
+    flex: 1 0 auto;
+}
+
+body.tl-home-page .tl-footer,
+body.tl-about-page .tl-footer,
+body.tl-policies-page .tl-footer,
+body.tl-contact-page .tl-footer {
+    flex: 0 0 auto;
+    margin-top: auto;
+}
+
+/* Headline-level brand blue — body copy stays ink/gray for readability */
+.tl-main h1,
+.tl-main h2,
+.tl-ph-main h1,
+.tl-ph-main h2,
+.tl-section__heading h2,
+.tl-copy-card h1,
+.tl-panel h2,
+.tl-about-page h2,
+.tl-legal-section h2,
+.tl-contact-panel h2,
+.tl-contact-aside h2,
+.tl-policy-overview__heading h2,
+.tl-draft-notice h2,
+.tl-cta h2,
+.tl-cta__copy h2 {
+    color: var(--tl-blue);
+}
+
+/* Page-top dark bands (Home hero + About/Policies/Contact title bands)
+   use cream type — do not inherit brand-blue headings. */
+.tl-ph-hero__heading,
+.tl-about-hero h1,
+.tl-policies-hero h1,
+.tl-contact-hero h1 {
+    color: var(--hero-cream);
+}
+
+/* Inline body-copy links — scoped to main content only (never the shared footer). */
+.tl-main a:not(.tl-btn):not(.tl-policy-overview-card),
+.tl-ph-main a:not(.tl-btn),
+.tl-about-page .tl-about-main a:not(.tl-btn),
+.tl-policies-page .tl-policies-main a:not(.tl-btn):not(.tl-policy-overview-card),
+.tl-contact-page .tl-contact-main a:not(.tl-btn) {
+    color: var(--tl-blue);
 }
 
 a,
@@ -199,7 +316,7 @@ svg.tl-policies-icon--card {
     min-height: 50px;
     padding: 0 22px;
     border: 1px solid transparent;
-    border-radius: 999px;
+    border-radius: 12px;
     font: 700 0.95rem/1 var(--tl-font);
     text-decoration: none;
     cursor: pointer;
@@ -221,41 +338,58 @@ svg.tl-policies-icon--card {
 
 .tl-btn--primary {
     color: var(--tl-surface);
-    background: var(--tl-blue-dark);
-    box-shadow: 0 20px 34px rgba(27, 110, 165, 0.24);
+    background: var(--tl-blue);
+    box-shadow: 0 8px 20px rgba(32, 127, 191, 0.28);
 }
 
 .tl-btn--primary:hover {
-    background: var(--tl-blue-deep);
-    box-shadow: 0 22px 40px rgba(27, 110, 165, 0.32);
+    background: var(--tl-blue-dark);
+    box-shadow: 0 10px 24px rgba(32, 127, 191, 0.34);
 }
 
 .tl-btn--primary:active {
-    background: var(--tl-blue);
-    box-shadow: 0 12px 24px rgba(31, 42, 55, 0.16);
+    background: var(--tl-blue-deep);
+    box-shadow: 0 4px 12px rgba(32, 127, 191, 0.22);
 }
 
-.tl-btn--secondary,
+.tl-btn--secondary {
+    color: var(--tl-surface);
+    border-color: var(--tl-green);
+    background: var(--tl-green);
+    box-shadow: 0 8px 20px rgba(76, 175, 147, 0.24);
+}
+
+.tl-btn--secondary:hover {
+    background: var(--tl-green-dark);
+    border-color: var(--tl-green-dark);
+    box-shadow: 0 10px 24px rgba(76, 175, 147, 0.3);
+}
+
+.tl-btn--secondary:active {
+    background: color-mix(in srgb, var(--tl-green) 88%, var(--tl-text));
+    box-shadow: 0 4px 12px rgba(76, 175, 147, 0.18);
+}
+
 .tl-btn--ghost,
 .tl-btn--nav {
-    color: var(--tl-text);
-    border-color: var(--tl-input-border);
-    background: var(--tl-surface);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+    color: var(--tl-surface);
+    border-color: var(--tl-blue);
+    background: var(--tl-blue);
+    box-shadow: 0 8px 20px rgba(32, 127, 191, 0.24);
 }
 
-.tl-btn--secondary:hover,
 .tl-btn--ghost:hover,
 .tl-btn--nav:hover {
-    border-color: var(--tl-blue);
-    background: color-mix(in srgb, var(--tl-surface) 84%, var(--tl-page-bg));
+    border-color: var(--tl-blue-dark);
+    background: var(--tl-blue-dark);
+    box-shadow: 0 10px 24px rgba(32, 127, 191, 0.32);
 }
 
-.tl-btn--secondary:active,
 .tl-btn--ghost:active,
 .tl-btn--nav:active {
-    border-color: var(--tl-blue-dark);
-    background: var(--tl-pale-blue);
+    border-color: var(--tl-blue-deep);
+    background: var(--tl-blue-deep);
+    box-shadow: 0 4px 12px rgba(32, 127, 191, 0.18);
 }
 
 .tl-btn:is(:disabled, [aria-disabled="true"]) {
@@ -323,7 +457,7 @@ svg.tl-policies-icon--card {
     gap: 14px;
     flex-shrink: 0;
     max-width: min(190px, 52vw);
-    overflow: hidden;
+    overflow: visible;
     color: var(--tl-navy);
     text-decoration: none;
     font-size: 1.2rem;
@@ -346,22 +480,24 @@ svg.tl-policies-icon--card {
 }
 
 .tl-nav__logo-crop {
-    position: relative;
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
     flex: 0 0 auto;
-    width: 168px;
-    height: 38px;
+    width: 11.5rem;
+    height: 2.75rem;
     overflow: hidden;
 }
 
 .tl-nav__logo-img {
-    position: absolute;
-    top: -75px;
-    left: -50px;
+    position: static;
     display: block;
-    width: 268px;
+    width: auto;
+    height: 2.5rem;
     max-width: none;
-    height: auto;
+    object-fit: contain;
+    transform: scale(2.25);
+    transform-origin: left center;
 }
 
 .tl-nav__links {
@@ -393,8 +529,8 @@ svg.tl-policies-icon--card {
 }
 
 .tl-nav__links a:not(.tl-btn)[aria-current="page"] {
-    color: var(--tl-blue-dark);
-    background: var(--tl-pale-blue);
+    color: var(--tl-surface);
+    background: var(--tl-blue);
 }
 
 .tl-nav__menu-button,
@@ -462,6 +598,140 @@ svg.tl-policies-icon--card {
 
 .tl-nav__mobile-menu[hidden] {
     display: none !important;
+}
+
+/* =====================================================
+   Dark gradient page nav — Home hero + About / Policies /
+   Contact title bands. Cream links, green active underline,
+   solid cream Sign-in. Uses --hero-* tokens only.
+   ===================================================== */
+body.tl-home-page .tl-nav,
+body.tl-about-page .tl-nav,
+body.tl-policies-page .tl-nav,
+body.tl-contact-page .tl-nav {
+    background: linear-gradient(180deg, rgba(10, 31, 46, 0.72) 0%, rgba(10, 31, 46, 0) 100%);
+    border-bottom-color: rgba(250, 249, 246, 0.1);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+body.tl-home-page .tl-nav__links a:not(.tl-btn),
+body.tl-about-page .tl-nav__links a:not(.tl-btn),
+body.tl-policies-page .tl-nav__links a:not(.tl-btn),
+body.tl-contact-page .tl-nav__links a:not(.tl-btn) {
+    color: var(--hero-cream-muted);
+    background: transparent;
+}
+
+body.tl-home-page .tl-nav__links a:not(.tl-btn):hover,
+body.tl-about-page .tl-nav__links a:not(.tl-btn):hover,
+body.tl-policies-page .tl-nav__links a:not(.tl-btn):hover,
+body.tl-contact-page .tl-nav__links a:not(.tl-btn):hover {
+    color: var(--hero-cream);
+    background: rgba(250, 249, 246, 0.08);
+}
+
+body.tl-home-page .tl-nav__links a:not(.tl-btn)[aria-current="page"],
+body.tl-about-page .tl-nav__links a:not(.tl-btn)[aria-current="page"],
+body.tl-policies-page .tl-nav__links a:not(.tl-btn)[aria-current="page"],
+body.tl-contact-page .tl-nav__links a:not(.tl-btn)[aria-current="page"] {
+    color: var(--hero-cream);
+    background: transparent;
+    box-shadow: inset 0 -2px 0 var(--hero-accent-green);
+    border-radius: 0;
+}
+
+/* Sign in — brand-green CTA on the dark nav (not the cream pill). */
+body.tl-home-page .tl-btn--nav,
+body.tl-about-page .tl-btn--nav,
+body.tl-policies-page .tl-btn--nav,
+body.tl-contact-page .tl-btn--nav {
+    min-height: 42px;
+    padding-inline: 1.15rem;
+    border-radius: 999px;
+    color: var(--hero-grad-1);
+    background: var(--hero-accent-green);
+    border-color: var(--hero-accent-green);
+    box-shadow:
+        0 0 0 1px rgba(95, 211, 174, 0.22),
+        0 8px 22px rgba(10, 31, 46, 0.28);
+}
+
+body.tl-home-page .tl-btn--nav:hover,
+body.tl-about-page .tl-btn--nav:hover,
+body.tl-policies-page .tl-btn--nav:hover,
+body.tl-contact-page .tl-btn--nav:hover {
+    color: var(--hero-grad-1);
+    background: color-mix(in srgb, var(--hero-accent-green) 86%, var(--hero-cream));
+    border-color: color-mix(in srgb, var(--hero-accent-green) 86%, var(--hero-cream));
+    box-shadow:
+        0 0 0 1px rgba(95, 211, 174, 0.32),
+        0 12px 28px rgba(10, 31, 46, 0.34);
+}
+
+body.tl-home-page .tl-btn--nav:active,
+body.tl-about-page .tl-btn--nav:active,
+body.tl-policies-page .tl-btn--nav:active,
+body.tl-contact-page .tl-btn--nav:active {
+    color: var(--hero-grad-1);
+    background: color-mix(in srgb, var(--hero-accent-green) 78%, var(--hero-grad-1));
+    border-color: color-mix(in srgb, var(--hero-accent-green) 78%, var(--hero-grad-1));
+    box-shadow: 0 4px 12px rgba(10, 31, 46, 0.22);
+}
+
+body.tl-home-page .tl-nav__menu-button,
+body.tl-about-page .tl-nav__menu-button,
+body.tl-policies-page .tl-nav__menu-button,
+body.tl-contact-page .tl-nav__menu-button {
+    color: var(--hero-cream);
+    background: rgba(250, 249, 246, 0.12);
+    border-color: rgba(250, 249, 246, 0.22);
+}
+
+/*
+ * Thread divider — continuation of the hero connecting-thread motif.
+ * One endpoint dot + a short blue→green filament (not a full-width bar).
+ */
+.tl-thread-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0.25rem auto;
+    padding-inline: clamp(20px, 5vw, 72px);
+    gap: 0;
+}
+
+.tl-thread-divider__dot {
+    display: block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--tl-blue);
+    box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.14);
+    flex-shrink: 0;
+}
+
+.tl-thread-divider__line {
+    display: block;
+    width: clamp(3.5rem, 12vw, 5.5rem);
+    height: 1.5px;
+    background: linear-gradient(90deg, var(--tl-blue) 0%, var(--tl-green) 100%);
+    opacity: 0.72;
+    flex-shrink: 0;
+}
+
+svg.tl-home-icon {
+    display: block;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    max-width: 20px;
+    max-height: 20px;
+    min-width: 0;
+    overflow: hidden;
+    stroke-width: 1.75;
 }
 
 .tl-hero {
@@ -1509,28 +1779,196 @@ svg.tl-policies-icon--card {
 }
 
 .tl-footer {
-    padding: 28px 20px 42px;
-    text-align: center;
-    color: var(--tl-text-secondary);
-    font-size: 0.9rem;
+    position: relative;
+    color: var(--tl-footer-text);
+    background: var(--tl-footer-bg);
+    padding:
+        2.75rem clamp(1.25rem, 5vw, 4rem)
+        calc(1.75rem + env(safe-area-inset-bottom));
+    overflow: hidden;
 }
 
-.tl-footer__links {
+/* Brand thread accent — blue→green hairline across the top edge */
+.tl-footer::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: linear-gradient(
+        90deg,
+        var(--tl-blue) 0%,
+        var(--hero-accent-green, #5FD3AE) 100%
+    );
+}
+
+.tl-footer__inner {
+    position: relative;
+    z-index: 1;
+    max-width: 72rem;
+    margin-inline: auto;
+}
+
+.tl-footer__top {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px 18px;
-    margin-bottom: 18px;
+    align-items: flex-start;
+    gap: 2rem 3.5rem;
+    padding-bottom: 1.75rem;
+    border-bottom: 1px solid rgba(250, 249, 246, 0.12);
 }
 
-.tl-footer__links a {
-    color: var(--tl-text-secondary);
-    text-decoration: none;
+.tl-footer__brand {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex: 1 1 16rem;
+    max-width: 24rem;
+    min-width: 0;
+    margin-right: auto;
+}
+
+.tl-footer__brand-name {
+    font-family: var(--tl-display);
+    font-size: 1.375rem;
     font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--tl-footer-text);
+    text-decoration: none;
 }
 
-.tl-footer__links a:hover {
-    color: var(--tl-blue);
+.tl-footer__brand-name:hover {
+    color: var(--hero-accent-green, #5FD3AE);
+}
+
+.tl-footer__tagline {
+    margin: 0;
+    max-width: 26ch;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--tl-footer-muted);
+}
+
+.tl-footer__nav {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    flex: 0 0 auto;
+    min-width: 8rem;
+}
+
+.tl-footer__nav a {
+    color: var(--tl-footer-link);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.45;
+    padding-block: 0.1rem;
+}
+
+.tl-footer__nav a:hover {
+    color: var(--tl-blue-dark);
+}
+
+.tl-footer__contact {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 0 0 auto;
+    min-width: 10rem;
+}
+
+.tl-footer__contact a {
+    color: var(--tl-footer-link);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.45;
+    word-break: break-word;
+}
+
+.tl-footer__contact a:hover {
+    color: var(--tl-blue-dark);
+}
+
+.tl-footer__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding-top: 1.25rem;
+}
+
+.tl-footer__copy {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: color-mix(in srgb, var(--tl-footer-muted) 55%, var(--tl-footer-bg));
+}
+
+@media (max-width: 900px) {
+    .tl-footer__top {
+        gap: 1.5rem 2.5rem;
+    }
+
+    .tl-footer__brand {
+        flex: 1 1 100%;
+        max-width: 36rem;
+        margin-right: 0;
+        padding-bottom: 0.25rem;
+    }
+}
+
+@media (max-width: 600px) {
+    .tl-footer {
+        padding-block: 2.25rem calc(1.5rem + env(safe-area-inset-bottom));
+        text-align: center;
+    }
+
+    .tl-footer__top {
+        flex-direction: column;
+        align-items: center;
+        gap: 1.5rem;
+        padding-bottom: 1.5rem;
+    }
+
+    .tl-footer__brand {
+        align-items: center;
+        max-width: none;
+        margin-right: 0;
+    }
+
+    .tl-footer__tagline {
+        max-width: 28ch;
+    }
+
+    .tl-footer__nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 0.35rem 1rem;
+        max-width: 22rem;
+        min-width: 0;
+    }
+
+    .tl-footer__nav a {
+        padding: 0.2rem 0.15rem;
+    }
+
+    .tl-footer__contact {
+        align-items: center;
+        min-width: 0;
+    }
+
+    .tl-footer__bottom {
+        justify-content: center;
+        padding-top: 1.125rem;
+    }
 }
 
 body.tl-static .tl-webgl-note {
@@ -1889,20 +2327,18 @@ body.tl-static .tl-webgl-note {
     }
 
     .tl-nav__logo {
-        width: 150px;
         max-width: calc(100vw - 86px);
     }
 
     .tl-nav__logo-crop {
-        width: 150px;
-        height: 34px;
+        width: 10.5rem;
+        height: 2.5rem;
     }
 
     .tl-nav__logo-img {
-        top: -67px;
-        left: -45px;
-        width: 239px;
-        height: auto;
+        height: 2.25rem;
+        transform: scale(2.1);
+        transform-origin: left center;
     }
 
     .tl-home-loader__logo-crop {
@@ -1962,8 +2398,8 @@ body.tl-static .tl-webgl-note {
     }
 
     .tl-nav__mobile-menu a:not(.tl-btn)[aria-current="page"] {
-        color: var(--tl-blue-dark);
-        background: var(--tl-pale-blue);
+        color: var(--tl-surface);
+        background: var(--tl-blue);
         box-shadow: inset 3px 0 0 var(--tl-green);
     }
 
@@ -1971,9 +2407,67 @@ body.tl-static .tl-webgl-note {
         justify-content: center;
         min-height: 48px;
         color: var(--tl-surface);
-        border-color: var(--tl-blue-dark);
-        background: var(--tl-blue-dark);
-        box-shadow: 0 12px 24px rgba(27, 110, 165, 0.2);
+        border-color: var(--tl-blue);
+        background: var(--tl-blue);
+        box-shadow: 0 8px 20px rgba(32, 127, 191, 0.24);
+    }
+
+    body.tl-home-page .tl-nav__mobile-menu,
+    body.tl-about-page .tl-nav__mobile-menu,
+    body.tl-policies-page .tl-nav__mobile-menu,
+    body.tl-contact-page .tl-nav__mobile-menu {
+        background: rgba(10, 31, 46, 0.96);
+        border-color: rgba(250, 249, 246, 0.12);
+    }
+
+    body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn),
+    body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn),
+    body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn),
+    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn) {
+        color: var(--hero-cream-muted);
+    }
+
+    body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn):hover,
+    body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn):focus-visible,
+    body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn):hover,
+    body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn):focus-visible,
+    body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn):hover,
+    body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn):focus-visible,
+    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):hover,
+    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):focus-visible {
+        color: var(--hero-cream);
+        background: rgba(250, 249, 246, 0.08);
+    }
+
+    body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn)[aria-current="page"],
+    body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn)[aria-current="page"],
+    body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn)[aria-current="page"],
+    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn)[aria-current="page"] {
+        color: var(--hero-cream);
+        background: transparent;
+        box-shadow: inset 0 -2px 0 var(--hero-accent-green);
+    }
+
+    body.tl-home-page .tl-nav__mobile-menu .tl-btn--nav,
+    body.tl-about-page .tl-nav__mobile-menu .tl-btn--nav,
+    body.tl-policies-page .tl-nav__mobile-menu .tl-btn--nav,
+    body.tl-contact-page .tl-nav__mobile-menu .tl-btn--nav {
+        color: var(--hero-grad-1);
+        background: var(--hero-accent-green);
+        border-color: var(--hero-accent-green);
+        border-radius: 999px;
+        box-shadow:
+            0 0 0 1px rgba(95, 211, 174, 0.22),
+            0 8px 22px rgba(10, 31, 46, 0.28);
+    }
+
+    body.tl-home-page .tl-nav__mobile-menu .tl-btn--nav:hover,
+    body.tl-about-page .tl-nav__mobile-menu .tl-btn--nav:hover,
+    body.tl-policies-page .tl-nav__mobile-menu .tl-btn--nav:hover,
+    body.tl-contact-page .tl-nav__mobile-menu .tl-btn--nav:hover {
+        color: var(--hero-grad-1);
+        background: color-mix(in srgb, var(--hero-accent-green) 86%, var(--hero-cream));
+        border-color: color-mix(in srgb, var(--hero-accent-green) 86%, var(--hero-cream));
     }
 }
 

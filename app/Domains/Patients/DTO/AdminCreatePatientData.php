@@ -21,5 +21,7 @@ final readonly class AdminCreatePatientData
         public ?string $guardianPhone = null,
         public ?string $guardianRelationship = null,
         public ?string $password = null,
+        public bool $isClinicPatient = true,
+        public bool $isPrivatePatient = false,
     ) {}
 }

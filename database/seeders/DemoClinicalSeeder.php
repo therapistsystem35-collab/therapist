@@ -190,13 +190,14 @@ class DemoClinicalSeeder extends Seeder
         $sessionIds = [];
 
         if ($activeInjury !== null && ! WorkoutSession::query()->where('injury_id', $activeInjury->id)->exists()) {
-            // Spread across May → July so analysis monthly series is not a single cluster.
+            // Spread across May → August so analysis monthly series is not a single cluster.
             $sessionDates = [
                 ['date' => '2026-05-20', 'before' => 7, 'after' => 6],
                 ['date' => '2026-06-03', 'before' => 6, 'after' => 5],
                 ['date' => '2026-06-17', 'before' => 5, 'after' => 4],
                 ['date' => '2026-07-01', 'before' => 4, 'after' => 3],
                 ['date' => '2026-07-15', 'before' => 4, 'after' => 2],
+                ['date' => '2026-08-03', 'before' => 3, 'after' => 2],
             ];
 
             foreach ($sessionDates as $index => $row) {
@@ -360,17 +361,26 @@ class DemoClinicalSeeder extends Seeder
                 'time' => '10:00:00',
                 'duration' => 45,
                 'type' => AppointmentType::FollowUp,
-                'status' => AppointmentStatus::Scheduled,
+                'status' => AppointmentStatus::Completed,
                 'notes' => 'Follow-up for lower back progress.',
                 'injury' => $activeInjury,
             ],
             [
-                'date' => '2026-07-25',
+                'date' => '2026-08-04',
                 'time' => '14:30:00',
-                'duration' => 60,
+                'duration' => 45,
                 'type' => AppointmentType::FollowUp,
                 'status' => AppointmentStatus::Scheduled,
-                'notes' => 'Same-day follow-up slot for calendar demo.',
+                'notes' => 'August follow-up for lower back progress.',
+                'injury' => $activeInjury,
+            ],
+            [
+                'date' => '2026-08-06',
+                'time' => '09:00:00',
+                'duration' => 60,
+                'type' => AppointmentType::ReAssessment,
+                'status' => AppointmentStatus::Scheduled,
+                'notes' => 'End-of-window reassessment slot.',
                 'injury' => $activeInjury,
             ],
         ];
@@ -495,11 +505,11 @@ class DemoClinicalSeeder extends Seeder
                 'body_area' => 'Knee',
                 'severity' => 'mild',
                 'status' => 'active',
-                'sessions' => ['2026-02-24', '2026-03-24', '2026-05-12', '2026-07-07'],
+                'sessions' => ['2026-02-24', '2026-03-24', '2026-05-12', '2026-07-07', '2026-08-01'],
                 'appointments' => [
                     ['2026-02-10', '09:00:00', AppointmentType::Initial, AppointmentStatus::Completed],
                     ['2026-04-15', '11:00:00', AppointmentType::FollowUp, AppointmentStatus::Completed],
-                    ['2026-07-21', '15:00:00', AppointmentType::FollowUp, AppointmentStatus::Scheduled],
+                    ['2026-08-05', '15:00:00', AppointmentType::FollowUp, AppointmentStatus::Scheduled],
                 ],
             ],
             'patient3@example.com' => [
@@ -509,11 +519,11 @@ class DemoClinicalSeeder extends Seeder
                 'body_area' => 'Neck',
                 'severity' => 'moderate',
                 'status' => 'active',
-                'sessions' => ['2026-04-16', '2026-05-28', '2026-07-09'],
+                'sessions' => ['2026-04-16', '2026-05-28', '2026-07-09', '2026-08-02'],
                 'appointments' => [
                     ['2026-04-02', '13:00:00', AppointmentType::Initial, AppointmentStatus::Completed],
                     ['2026-06-05', '10:30:00', AppointmentType::FollowUp, AppointmentStatus::Missed],
-                    ['2026-07-23', '16:00:00', AppointmentType::ReAssessment, AppointmentStatus::Scheduled],
+                    ['2026-08-06', '16:00:00', AppointmentType::ReAssessment, AppointmentStatus::Scheduled],
                 ],
             ],
         ];

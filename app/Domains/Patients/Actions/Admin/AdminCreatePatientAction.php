@@ -16,6 +16,7 @@ use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
+use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -52,6 +53,11 @@ class AdminCreatePatientAction
         if ($data->existingUserId === null) {
             $this->assertPatientContactPresent($data);
         }
+
+        PatientPracticeSettingGuard::assertAtLeastOne(
+            $data->isClinicPatient,
+            $data->isPrivatePatient,
+        );
 
         $auditContext = null;
         $linkNotificationContext = null;
@@ -142,6 +148,8 @@ class AdminCreatePatientAction
                     'reffered_by' => null,
                     'first_visit_date' => null,
                     'note' => null,
+                    'is_clinic_patient' => $data->isClinicPatient,
+                    'is_private_patient' => $data->isPrivatePatient,
                 ]);
 
                 // Concurrent create raced past the pre-check; repository returned
@@ -190,6 +198,8 @@ class AdminCreatePatientAction
                     'file_no' => $fileNo,
                     'therapist_profile_id' => $therapistProfileId,
                     'reports_status' => $reportsStatus,
+                    'is_clinic_patient' => $data->isClinicPatient,
+                    'is_private_patient' => $data->isPrivatePatient,
                 ];
 
                 if ($data->existingUserId !== null && ! $isFirstRelationship) {
@@ -223,6 +233,8 @@ class AdminCreatePatientAction
                 [
                     'file_no' => $auditContext['file_no'],
                     'therapist_profile_id' => $auditContext['therapist_profile_id'],
+                    'is_clinic_patient' => $auditContext['is_clinic_patient'],
+                    'is_private_patient' => $auditContext['is_private_patient'],
                 ],
             );
 

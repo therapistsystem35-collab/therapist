@@ -949,12 +949,19 @@ class FullDemoDatasetSeeder extends Seeder
                 continue;
             }
 
-            for ($month = 1; $month <= 7; $month++) {
+            for ($month = 1; $month <= 8; $month++) {
                 $base = Carbon::create(2026, $month, 1);
+                $monthCap = $month === 8
+                    ? Carbon::parse(FullDemoScale::DATE_END)
+                    : $base->copy()->endOfMonth();
 
                 foreach ($incomeNames as $offset => $name) {
                     if (! isset($this->categories[$name])) {
                         continue;
+                    }
+                    $date = $base->copy()->addDays(3 + $offset * 4);
+                    if ($date->gt($monthCap)) {
+                        $date = $monthCap->copy();
                     }
                     Transaction::query()->create([
                         'therapist_id' => $therapist->id,
@@ -962,7 +969,7 @@ class FullDemoDatasetSeeder extends Seeder
                         'type' => TransactionType::Income->value,
                         'description' => 'Full demo '.$name.' M'.$month,
                         'amount' => number_format(80 + ($therapistIndex * 15) + ($month * 10) + ($offset * 5), 2, '.', ''),
-                        'transaction_date' => $base->copy()->addDays(3 + $offset * 4)->toDateString(),
+                        'transaction_date' => $date->toDateString(),
                     ]);
                     $this->transactionsCreated++;
                 }
@@ -971,13 +978,17 @@ class FullDemoDatasetSeeder extends Seeder
                     if (! isset($this->categories[$name])) {
                         continue;
                     }
+                    $date = $base->copy()->addDays(5 + $offset * 5);
+                    if ($date->gt($monthCap)) {
+                        $date = $monthCap->copy();
+                    }
                     Transaction::query()->create([
                         'therapist_id' => $therapist->id,
                         'transaction_category_id' => $this->categories[$name]->id,
                         'type' => TransactionType::Expense->value,
                         'description' => 'Full demo '.$name.' M'.$month,
                         'amount' => number_format(40 + ($month * 8) + ($offset * 12), 2, '.', ''),
-                        'transaction_date' => $base->copy()->addDays(5 + $offset * 5)->toDateString(),
+                        'transaction_date' => $date->toDateString(),
                     ]);
                     $this->transactionsCreated++;
                 }

@@ -23,17 +23,117 @@
                         <label for="session-exercise-select" class="tm-label">
                             Exercise <span class="tm-required">*</span>
                         </label>
-                        <select
-                            id="session-exercise-select"
-                            required
-                            wire:model.blur="exerciseForm_exercise_id"
-                            class="tm-input @error('exerciseForm_exercise_id') is-invalid @enderror"
+                        <div
+                            class="at-template-combobox"
+                            wire:key="session-exercise-combobox-{{ md5(json_encode($availableExercisesForCreate->pluck('id')->all())) }}"
+                            x-data="{
+                                open: false,
+                                query: '',
+                                selectedId: @entangle('exerciseForm_exercise_id').live,
+                                options: @js($availableExercisesForCreate->map(fn ($exercise) => [
+                                    'id' => (int) $exercise->id,
+                                    'name' => (string) $exercise->name,
+                                ])->values()->all()),
+                                get selected() {
+                                    return this.options.find((row) => Number(row.id) === Number(this.selectedId)) || null;
+                                },
+                                matches() {
+                                    const q = this.query.trim().toLowerCase();
+                                    if (q === '') {
+                                        return this.options;
+                                    }
+
+                                    return this.options.filter((row) => String(row.name || '').toLowerCase().includes(q));
+                                },
+                                select(row) {
+                                    this.selectedId = Number(row.id);
+                                    this.open = false;
+                                    this.query = '';
+                                },
+                                resetIfMissing() {
+                                    if (this.selectedId === null || this.selected !== null) {
+                                        return;
+                                    }
+
+                                    this.selectedId = null;
+                                },
+                            }"
+                            x-init="resetIfMissing()"
+                            x-on:keydown.escape.window="open = false"
+                            x-on:click.outside="open = false"
                         >
-                            <option value="">— Select exercise —</option>
-                            @foreach ($availableExercisesForCreate as $availEx)
-                                <option value="{{ $availEx->id }}">{{ $availEx->name }}</option>
-                            @endforeach
-                        </select>
+                            <input
+                                id="session-exercise-select"
+                                type="text"
+                                class="sr-only"
+                                tabindex="-1"
+                                required
+                                autocomplete="off"
+                                x-bind:value="selectedId ? String(selectedId) : ''"
+                                x-on:focus="open = true; $nextTick(() => $refs.exerciseQuery?.focus())"
+                            >
+
+                            <button
+                                type="button"
+                                class="at-template-combobox__trigger tm-input @error('exerciseForm_exercise_id') is-invalid @enderror"
+                                x-bind:class="{ 'at-template-combobox__trigger--open': open }"
+                                x-on:click="open = !open; if (open) { $nextTick(() => $refs.exerciseQuery?.focus()) }"
+                                x-bind:aria-expanded="open.toString()"
+                                aria-haspopup="listbox"
+                                aria-labelledby="session-exercise-select"
+                            >
+                                <span
+                                    class="at-template-combobox__value"
+                                    x-bind:class="{ 'at-template-combobox__value--placeholder': selected === null }"
+                                    x-text="selected ? selected.name : '— Select exercise —'"
+                                ></span>
+                                <x-ui.icon name="chevron-right" class="at-template-combobox__chevron" />
+                            </button>
+
+                            <div
+                                class="at-template-combobox__panel"
+                                x-show="open"
+                                x-cloak
+                                x-transition.opacity.duration.120ms
+                                role="listbox"
+                                aria-labelledby="session-exercise-select"
+                            >
+                                <div class="at-template-combobox__search">
+                                    <input
+                                        type="search"
+                                        class="tm-input at-template-combobox__search-input"
+                                        placeholder="Search exercises by name…"
+                                        autocomplete="off"
+                                        x-ref="exerciseQuery"
+                                        x-model="query"
+                                        x-on:keydown.escape.stop="open = false"
+                                    />
+                                </div>
+
+                                <ul class="at-template-combobox__list">
+                                    <template x-for="row in matches()" :key="row.id">
+                                        <li>
+                                            <button
+                                                type="button"
+                                                class="at-template-combobox__option"
+                                                role="option"
+                                                x-on:click="select(row)"
+                                            >
+                                                <span class="at-template-combobox__option-name" x-text="row.name"></span>
+                                            </button>
+                                        </li>
+                                    </template>
+                                </ul>
+
+                                <p
+                                    class="at-template-combobox__empty"
+                                    x-show="matches().length === 0"
+                                    x-cloak
+                                >
+                                    No exercises match that name.
+                                </p>
+                            </div>
+                        </div>
                         @error('exerciseForm_exercise_id')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror

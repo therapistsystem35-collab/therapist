@@ -2,27 +2,19 @@
     --policy-blue: var(--tl-blue);
     --policy-blue-dark: var(--tl-blue-dark);
     --policy-green: var(--tl-green);
-    --policy-bg: var(--tl-page-bg);
+    --policy-bg: var(--tl-surface);
     --policy-surface: var(--tl-surface);
     --policy-text: var(--tl-text);
     --policy-secondary: var(--tl-text-secondary);
     --policy-border: color-mix(in srgb, var(--tl-text-secondary) 18%, var(--tl-surface));
     --policy-radius: 12px;
-    min-height: 100vh;
-    min-height: 100svh;
-    display: flex;
-    flex-direction: column;
     color: var(--policy-text);
     background: var(--policy-bg);
 }
 
-.tl-policies-page .tl-nav {
-    background: rgba(255, 255, 255, 0.94);
-}
-
 .tl-policies-main {
-    flex: 1 0 auto;
-    padding-top: calc(var(--tl-nav-height) + env(safe-area-inset-top));
+    /* Title band extends under fixed nav (same pattern as homepage hero). */
+    padding-top: 0;
 }
 
 .tl-policies-container {
@@ -70,52 +62,56 @@
 }
 
 .tl-policies-hero {
-    min-height: 360px;
     display: flex;
     align-items: center;
-    padding: clamp(48px, 5vw, 58px) 0 clamp(58px, 5.5vw, 66px);
+    padding:
+        calc(var(--tl-nav-height) + env(safe-area-inset-top) + clamp(36px, 5vw, 52px))
+        0
+        clamp(40px, 5vw, 56px);
     overflow: hidden;
-    border-bottom: 1px solid rgba(32, 127, 191, 0.12);
-    background:
-        radial-gradient(circle at 84% 32%, rgba(76, 175, 147, 0.14), transparent 24%),
-        radial-gradient(circle at 14% 14%, rgba(32, 127, 191, 0.12), transparent 28%),
-        linear-gradient(
-            145deg,
-            color-mix(in srgb, var(--tl-surface) 88%, var(--tl-page-bg)) 0%,
-            var(--tl-pale-green) 50%,
-            var(--tl-pale-blue) 100%
-        );
+    background: var(--hero-gradient);
 }
 
 .tl-policies-hero__inner {
     display: grid;
-    grid-template-columns: minmax(0, 820px) 150px;
+    grid-template-columns: minmax(0, 820px) 160px;
     align-items: center;
     justify-content: space-between;
     gap: 56px;
+    /* Room for the lock badge overhang so hero overflow does not clip it. */
+    padding-right: 8px;
+    padding-bottom: 8px;
 }
 
 .tl-policies-hero__copy {
     max-width: 850px;
 }
 
+.tl-policies-hero .tl-policies-eyebrow {
+    margin: 0 0 1.25rem;
+    color: var(--hero-accent-green);
+    font: 600 0.8125rem/1.5 var(--tl-font);
+    letter-spacing: 0.08em;
+}
+
 .tl-policies-hero h1 {
-    max-width: 850px;
+    max-width: 22ch;
     margin: 0;
     font-family: var(--tl-display);
-    font-size: clamp(2.5rem, 5vw, 4.6rem);
-    font-weight: 700;
-    letter-spacing: -0.045em;
-    line-height: 1.02;
+    font-size: clamp(2rem, 4.2vw, 3.25rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.12;
     text-wrap: balance;
+    color: var(--hero-cream);
 }
 
 .tl-policies-hero__lead {
-    max-width: 740px;
-    margin: 24px 0 0;
-    color: color-mix(in srgb, var(--policy-secondary) 86%, var(--policy-text));
-    font-size: clamp(1rem, 1.4vw, 1.14rem);
-    line-height: 1.72;
+    max-width: 52ch;
+    margin: 1.5rem 0 0;
+    color: var(--hero-cream-muted);
+    font-size: clamp(0.9375rem, 1.6vw, 1.0625rem);
+    line-height: 1.82;
 }
 
 .tl-policies-hero__icon {
@@ -124,33 +120,79 @@
     place-items: center;
     width: 132px;
     height: 132px;
-    overflow: hidden;
-    border: 1px solid rgba(32, 127, 191, 0.16);
+    /* Visible so the lock badge can sit on the corner without being clipped. */
+    overflow: visible;
+    border: 1px solid rgba(250, 249, 246, 0.22);
     border-radius: 32px;
-    color: var(--policy-blue);
-    background: rgba(255, 255, 255, 0.76);
-    box-shadow: 0 18px 50px rgba(32, 127, 191, 0.12);
+    color: var(--hero-cream);
+    background: rgba(250, 249, 246, 0.1);
+    box-shadow: 0 18px 50px rgba(10, 31, 46, 0.28);
     transform: rotate(2deg);
 }
 
 .tl-policies-hero__icon-lock {
     position: absolute;
-    right: -10px;
-    bottom: -10px;
+    right: -8px;
+    bottom: -8px;
+    z-index: 1;
     display: grid;
     place-items: center;
     width: 48px;
     height: 48px;
-    border: 4px solid var(--tl-pale-green);
+    border: 3px solid color-mix(in srgb, var(--hero-grad-1) 55%, transparent);
     border-radius: 50%;
-    color: var(--policy-surface);
-    background: var(--policy-green);
+    color: var(--hero-grad-1);
+    background: var(--hero-accent-green);
+    box-shadow: 0 8px 18px rgba(10, 31, 46, 0.28);
 }
 
-.tl-policies-intro {
+/*
+ * Section bands — same white / blue-tint / green-tint rhythm as Home/About.
+ * Long-form legal text stays on plain white for readability.
+ */
+.tl-policies-band {
     position: relative;
+    z-index: 1;
+    padding: clamp(48px, 6vw, 72px) 0;
+}
+
+.tl-policies-band--notice {
     z-index: 2;
+    padding-top: clamp(32px, 4vw, 48px);
+    padding-bottom: clamp(48px, 6vw, 64px);
+    background: var(--tl-surface);
+}
+
+.tl-policies-band--glance {
+    background: var(--tl-section-tint-blue);
+}
+
+.tl-policies-band--overview {
+    background: var(--tl-section-tint-green);
+}
+
+.tl-policies-band--legal {
+    /* Plain white/cream — long-form legal readability over tinted rhythm. */
+    padding-top: clamp(40px, 5vw, 56px);
+    padding-bottom: clamp(56px, 7vw, 80px);
+    background: var(--tl-surface);
+}
+
+.tl-policies-band--contact {
+    padding-top: clamp(8px, 2vw, 16px);
     padding-bottom: clamp(72px, 8vw, 108px);
+    background: var(--tl-surface);
+}
+
+.tl-policies-page > .tl-thread-divider {
+    margin: 0 auto;
+    padding: 0.35rem 0;
+    background: var(--tl-surface);
+}
+
+.tl-policies-band--glance + .tl-thread-divider,
+.tl-policies-band--overview + .tl-thread-divider {
+    background: transparent;
 }
 
 /*
@@ -162,8 +204,8 @@
     grid-template-columns: 44px minmax(0, 1fr);
     gap: 18px;
     width: min(100%, 1080px);
-    margin: -34px auto 0;
-    padding: 22px 26px;
+    margin: 0 auto;
+    padding: 28px 32px;
     border: 1px solid rgba(76, 175, 147, 0.35);
     border-left: 4px solid var(--tl-blue);
     border-radius: var(--policy-radius);
@@ -213,7 +255,7 @@
 
 .tl-policy-meta {
     width: min(100%, 1080px);
-    margin: 18px auto 0;
+    margin: 28px auto 0;
     border: 1px solid var(--policy-border);
     border-radius: var(--policy-radius);
     background: var(--policy-surface);
@@ -269,21 +311,85 @@
     box-decoration-break: clone;
 }
 
-.tl-policy-overview {
-    padding: clamp(40px, 5vw, 56px) 0 clamp(48px, 6vw, 64px);
-}
-
+.tl-policy-glance__heading,
 .tl-policy-overview__heading {
     max-width: 760px;
     margin-bottom: 28px;
 }
 
+.tl-policy-glance__heading h2,
 .tl-policy-overview__heading h2 {
     margin: 0;
+    color: var(--tl-blue);
     font-family: var(--tl-display);
     font-size: clamp(1.8rem, 3vw, 2.7rem);
     letter-spacing: -0.03em;
     line-height: 1.15;
+}
+
+.tl-policy-glance__lead {
+    max-width: 56ch;
+    margin: 14px 0 0;
+    color: var(--policy-secondary);
+    font-size: 1.02rem;
+    line-height: 1.7;
+}
+
+.tl-policy-glance__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.tl-policy-glance-card {
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid var(--policy-border);
+    border-radius: var(--policy-radius);
+    background: var(--policy-surface);
+    box-shadow: 0 10px 28px rgba(31, 42, 55, 0.05);
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.tl-policy-icon-badge {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(32, 127, 191, 0.16);
+    border-radius: 12px;
+    color: var(--policy-blue);
+    background: var(--tl-pale-blue);
+}
+
+.tl-policy-icon-badge--green {
+    border-color: rgba(76, 175, 147, 0.22);
+    color: var(--tl-green-dark);
+    background: var(--tl-pale-green);
+}
+
+.tl-policy-glance-card h3 {
+    margin: 0 0 10px;
+    color: var(--policy-text);
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.tl-policy-glance-card p {
+    margin: 0;
+    color: var(--policy-secondary);
+    font-size: 0.94rem;
+    line-height: 1.62;
+}
+
+.tl-policy-glance-card a {
+    color: var(--tl-blue);
+    font-weight: 650;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
 }
 
 .tl-policy-overview__grid {
@@ -360,32 +466,42 @@
 .tl-policy-layout {
     display: grid;
     grid-template-columns: 260px minmax(0, 820px);
-    justify-content: center;
+    justify-content: start;
     align-items: start;
     gap: clamp(48px, 5vw, 68px);
 }
 
+/*
+ * Sticky on the aside (not fixed) so the ToC pins only while
+ * .tl-policies-band--legal is in view — releases above and below that section.
+ */
 .tl-policy-sidebar {
-    min-width: 0;
+    position: sticky;
+    top: calc(var(--tl-nav-height) + env(safe-area-inset-top) + 24px);
+    align-self: start;
+    width: 260px;
+    min-width: 260px;
+    max-height: calc(100vh - var(--tl-nav-height) - env(safe-area-inset-top) - 48px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    z-index: 2;
 }
 
 .tl-policy-toc {
-    position: sticky;
-    top: calc(var(--tl-nav-height) + env(safe-area-inset-top) + 24px);
-    max-height: calc(100vh - var(--tl-nav-height) - env(safe-area-inset-top) - 48px);
-    overflow-y: auto;
-    padding: 18px;
-    border: 1px solid rgba(32, 127, 191, 0.14);
+    position: relative;
+    width: 100%;
+    padding: 20px 16px;
+    border: 1px solid rgba(32, 127, 191, 0.16);
     border-radius: var(--policy-radius);
     background: var(--tl-pale-blue);
-    scrollbar-width: thin;
+    box-shadow: 0 10px 28px rgba(31, 42, 55, 0.04);
 }
 
 .tl-policy-toc__title {
-    margin: 0 0 12px;
-    padding: 0 8px 10px;
-    border-bottom: 1px solid rgba(32, 127, 191, 0.14);
-    color: var(--policy-blue-dark);
+    margin: 0 0 14px;
+    padding: 0 10px 12px;
+    border-bottom: 1px solid rgba(32, 127, 191, 0.16);
+    color: var(--tl-blue);
     font-size: 0.76rem;
     font-weight: 850;
     letter-spacing: 0.1em;
@@ -394,7 +510,7 @@
 
 .tl-policy-toc ol {
     display: grid;
-    gap: 2px;
+    gap: 3px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -403,20 +519,22 @@
 .tl-policy-toc a {
     display: flex;
     align-items: center;
-    min-height: 38px;
-    padding: 7px 9px;
+    min-height: 40px;
+    padding: 8px 10px;
     border-radius: 8px;
-    color: color-mix(in srgb, var(--policy-secondary) 86%, var(--policy-text));
-    font-size: 0.83rem;
+    color: color-mix(in srgb, var(--policy-secondary) 80%, var(--policy-text));
+    font-size: 0.84rem;
     font-weight: 650;
     line-height: 1.35;
     text-decoration: none;
+    transition: color 140ms ease, background-color 140ms ease;
 }
 
 .tl-policy-toc a[aria-current="location"] {
     color: var(--tl-blue-dark);
     background: var(--policy-surface);
-    box-shadow: inset 3px 0 0 var(--policy-blue);
+    box-shadow: inset 3px 0 0 var(--tl-blue);
+    font-weight: 750;
 }
 
 .tl-policy-mobile-toc {
@@ -446,7 +564,7 @@
 
 .tl-legal-section h2 {
     margin: 0 0 24px;
-    color: var(--policy-text);
+    color: var(--tl-blue);
     font-family: var(--tl-display);
     font-size: clamp(1.6rem, 2.6vw, 2.4rem);
     letter-spacing: -0.028em;
@@ -696,16 +814,20 @@
     justify-content: space-between;
     gap: 32px;
     width: min(100%, 1080px);
-    margin: clamp(56px, 7vw, 80px) auto 0;
+    margin: 0 auto;
     padding: clamp(26px, 4vw, 38px);
-    border: 1px solid rgba(32, 127, 191, 0.16);
+    border: 1px solid transparent;
     border-radius: var(--policy-radius);
-    background: linear-gradient(135deg, var(--tl-surface), var(--tl-pale-blue));
-    box-shadow: 0 12px 30px rgba(31, 42, 55, 0.06);
+    background: var(--tl-section-solid-blue);
+    box-shadow: 0 12px 30px rgba(10, 31, 46, 0.18);
 }
 
 .tl-policies-contact > div:first-child {
     max-width: 650px;
+}
+
+.tl-policies-contact .tl-policies-eyebrow {
+    color: var(--tl-on-solid-muted);
 }
 
 .tl-policies-contact h2 {
@@ -714,11 +836,12 @@
     font-size: clamp(1.65rem, 2.6vw, 2.3rem);
     letter-spacing: -0.025em;
     line-height: 1.18;
+    color: var(--tl-on-solid);
 }
 
 .tl-policies-contact p:not(.tl-policies-eyebrow) {
     margin: 0;
-    color: var(--policy-secondary);
+    color: var(--tl-on-solid-muted);
     line-height: 1.65;
 }
 
@@ -728,23 +851,30 @@
     gap: 10px;
 }
 
-.tl-policies-page .tl-footer {
-    flex: 0 0 auto;
-    margin-top: auto;
-    padding-bottom: calc(42px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--policy-border);
-    background: var(--policy-surface);
+/* Cream primary — blue-on-blue primary fill would disappear on this band. */
+.tl-policies-contact .tl-btn--primary {
+    color: var(--hero-grad-1);
+    background: var(--hero-cream);
+    border-color: var(--hero-cream);
+    box-shadow: 0 8px 20px rgba(10, 31, 46, 0.22);
+}
+
+.tl-policies-contact .tl-btn--primary:hover {
+    color: var(--hero-grad-1);
+    background: color-mix(in srgb, var(--hero-cream) 92%, var(--hero-accent-green));
+    border-color: var(--hero-cream);
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .tl-policy-overview-card:hover {
+    .tl-policy-overview-card:hover,
+    .tl-policy-glance-card:hover {
         border-color: rgba(32, 127, 191, 0.36);
         box-shadow: 0 12px 28px rgba(31, 42, 55, 0.08);
         transform: translateY(-2px);
     }
 
     .tl-policy-toc a:hover {
-        color: var(--policy-blue-dark);
+        color: var(--tl-blue-dark);
         background: var(--policy-surface);
     }
 }
@@ -758,12 +888,8 @@
         min-height: 112px;
     }
 
-    .tl-policies-hero {
-        min-height: 330px;
-    }
-
     .tl-policies-hero__inner {
-        grid-template-columns: minmax(0, 1fr) 112px;
+        grid-template-columns: minmax(0, 1fr) 120px;
         gap: 34px;
     }
 
@@ -771,6 +897,13 @@
         width: 104px;
         height: 104px;
         border-radius: 26px;
+    }
+
+    .tl-policies-hero__icon-lock {
+        width: 40px;
+        height: 40px;
+        right: -6px;
+        bottom: -6px;
     }
 
     .tl-policy-sidebar {
@@ -854,6 +987,10 @@
         width: min(100%, 820px);
         margin-inline: auto;
     }
+
+    .tl-policy-glance__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 768px) {
@@ -862,8 +999,10 @@
     }
 
     .tl-policies-hero {
-        min-height: 0;
-        padding: 54px 0 72px;
+        padding:
+            calc(var(--tl-nav-height) + env(safe-area-inset-top) + 28px)
+            0
+            48px;
     }
 
     .tl-policies-hero__inner {
@@ -871,12 +1010,13 @@
     }
 
     .tl-policies-hero h1 {
-        font-size: clamp(2.5rem, 11vw, 3.5rem);
-        line-height: 1.01;
+        font-size: clamp(1.85rem, 7vw, 2.35rem);
+        line-height: 1.12;
+        max-width: none;
     }
 
     .tl-policies-hero__lead {
-        margin-top: 18px;
+        margin-top: 1.25rem;
     }
 
     .tl-policies-hero__icon {
@@ -886,8 +1026,12 @@
     .tl-draft-notice {
         grid-template-columns: 36px minmax(0, 1fr);
         gap: 13px;
-        margin-top: -28px;
-        padding: 18px 17px;
+        margin-top: 0;
+        padding: 22px 20px;
+    }
+
+    .tl-policy-meta {
+        margin-top: 22px;
     }
 
     .tl-draft-notice__icon {
@@ -916,8 +1060,16 @@
         border-top: 1px solid var(--policy-border);
     }
 
-    .tl-policy-overview {
-        padding: 36px 0 44px;
+    .tl-policies-band {
+        padding: clamp(36px, 7vw, 52px) 0;
+    }
+
+    .tl-policies-band--notice {
+        padding-bottom: 36px;
+    }
+
+    .tl-policy-glance__grid {
+        grid-template-columns: 1fr;
     }
 
     .tl-policy-overview__grid--pair {
@@ -989,7 +1141,7 @@
     }
 
     .tl-policies-hero h1 {
-        font-size: clamp(2.42rem, 12.3vw, 3.15rem);
+        font-size: clamp(1.75rem, 8vw, 2.2rem);
     }
 
     .tl-draft-notice {
@@ -1038,11 +1190,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .tl-policy-overview-card {
+    .tl-policy-overview-card,
+    .tl-policy-glance-card {
         transition: none;
     }
 
-    .tl-policy-overview-card:hover {
+    .tl-policy-overview-card:hover,
+    .tl-policy-glance-card:hover {
         transform: none;
     }
 }
@@ -1055,8 +1209,10 @@
     .tl-policies-page .tl-nav,
     .tl-policy-sidebar,
     .tl-policy-mobile-toc,
-    .tl-policy-overview,
-    .tl-policies-contact,
+    .tl-policies-band--glance,
+    .tl-policies-band--overview,
+    .tl-policies-band--contact,
+    .tl-policies-page > .tl-thread-divider,
     .tl-policies-page .tl-footer {
         display: none !important;
     }
@@ -1069,6 +1225,18 @@
         min-height: 0;
         padding: 30px 0;
         background: var(--policy-surface);
+    }
+
+    .tl-policies-hero .tl-policies-eyebrow {
+        color: var(--policy-blue-dark);
+    }
+
+    .tl-policies-hero h1 {
+        color: var(--policy-text);
+    }
+
+    .tl-policies-hero__lead {
+        color: var(--policy-secondary);
     }
 
     .tl-draft-notice {

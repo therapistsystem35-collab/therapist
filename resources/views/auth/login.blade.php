@@ -8,7 +8,7 @@
     <x-csp-bootstrap />
     <x-turnstile-scripts />
 </head>
-<body>
+<body class="auth-theme-gradient">
     @php
         $loginLockout = session('login_lockout');
         $loginIdentifier = old('email', '');
@@ -68,7 +68,10 @@
 
                 <div class="form-group">
                     <label class="form-label" for="email">Email or Phone Number</label>
-                    <div class="form-input-wrap">
+                    <div class="form-input-wrap form-input-wrap--icon">
+                        <svg class="form-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/>
+                        </svg>
                         <input
                             type="text"
                             id="email"
@@ -86,7 +89,10 @@
 
                 <div class="form-group">
                     <label class="form-label" for="password">Password</label>
-                    <div class="form-input-wrap form-input-wrap--password">
+                    <div class="form-input-wrap form-input-wrap--password form-input-wrap--icon">
+                        <svg class="form-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/>
+                        </svg>
                         <input
                             type="password"
                             id="password"
@@ -187,7 +193,7 @@
                 </button>
             </form>
 
-            <p class="login-footer">Accounts are created by clinic administrators. Contact your administrator for access.</p>
+            <p class="login-footer">Accounts are created by clinic administrators. <a href="{{ route('contact.show') }}" class="login-footer__link">Contact</a> your administrator for access.</p>
         </div>
     </div>
 

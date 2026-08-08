@@ -84,45 +84,6 @@ describe('Closed case read-only — case detail', function (): void {
             ->assertDontSee('export-record-modal', false);
     });
 
-    it('hides assigned template fill and edit actions on a closed case', function (): void {
-        ['user' => $user, 'patient' => $patient, 'case' => $case] = closedCaseFixture();
-
-        $template = Template::query()->create([
-            'user_id' => $user->id,
-            'name' => 'Closed case follow-up',
-            'desc' => null,
-            'type' => 'custom',
-            'applies_to_case' => true,
-            'applies_to_session' => false,
-            'is_default' => false,
-            'is_active' => true,
-        ]);
-
-        FormEntry::query()->create([
-            'template_id' => $template->id,
-            'patient_user_id' => $patient->user_id,
-            'injury_id' => $case->id,
-            'session_id' => null,
-            'therapist_id' => $user->id,
-            'assigned_at' => now()->subDay(),
-            'filled_at' => now(),
-            'is_active' => true,
-        ]);
-
-        $this->actingAs($user);
-
-        Livewire::withQueryParams([
-            'patient_id' => EncryptedId::encode((int) $patient->id),
-            'case_id' => EncryptedId::encode((int) $case->id),
-        ])
-            ->test(PatientCaseDetail::class)
-            ->assertSuccessful()
-            ->assertSee('Closed case follow-up')
-            ->assertSee('wire:click="openViewTemplateModal', false)
-            ->assertDontSee('wire:click="openFillTemplateModal', false)
-            ->assertDontSee('wire:click="confirmRemoveAssignedTemplate', false);
-    });
-
     it('still allows reopening a closed case', function (): void {
         ['user' => $user, 'patient' => $patient, 'case' => $case] = closedCaseFixture();
 
@@ -174,6 +135,46 @@ describe('Closed case read-only — case templates page', function (): void {
             ->set('assignPickerTemplateId', 1)
             ->call('assignSelectedTemplate')
             ->assertNotified();
+    });
+
+    it('hides assigned template fill and edit actions on a closed case', function (): void {
+        ['user' => $user, 'patient' => $patient, 'case' => $case] = closedCaseFixture();
+
+        $template = Template::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Closed case follow-up',
+            'desc' => null,
+            'type' => 'custom',
+            'applies_to_case' => true,
+            'applies_to_session' => false,
+            'is_default' => false,
+            'is_active' => true,
+        ]);
+
+        FormEntry::query()->create([
+            'template_id' => $template->id,
+            'patient_user_id' => $patient->user_id,
+            'injury_id' => $case->id,
+            'session_id' => null,
+            'therapist_id' => $user->id,
+            'assigned_at' => now()->subDay(),
+            'filled_at' => now(),
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user);
+
+        // Assigned-template list lives on PatientCaseTemplates (not case detail).
+        Livewire::withQueryParams([
+            'patient_id' => EncryptedId::encode((int) $patient->id),
+            'case_id' => EncryptedId::encode((int) $case->id),
+        ])
+            ->test(PatientCaseTemplates::class)
+            ->assertSuccessful()
+            ->assertSee('Closed case follow-up')
+            ->assertSee('wire:click="openViewTemplateModal', false)
+            ->assertDontSee('wire:click="openFillTemplateModal', false)
+            ->assertDontSee('wire:click="confirmRemoveAssignedTemplate', false);
     });
 });
 

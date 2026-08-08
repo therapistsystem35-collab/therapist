@@ -64,6 +64,18 @@
     background: #f8fafc;
 }
 
+.tm-modal__heading {
+    min-width: 0;
+    flex: 1;
+}
+
+.tm-modal__title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
 .tm-modal__title {
     margin: 0;
     font-size: 1.05rem;
@@ -75,6 +87,83 @@
     margin: 0.2rem 0 0;
     font-size: 0.82rem;
     color: #6b7280;
+}
+
+/* Tap-to-reveal title help (touch-friendly; never hover-only). */
+.tm-modal__help-btn {
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 1px solid #d1d5db;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #4b5563;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tm-modal__help-btn:hover,
+.tm-modal__help-btn:focus-visible,
+.tm-modal__help-btn[aria-expanded='true'] {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+    outline: none;
+}
+
+.tm-modal__help-btn-glyph {
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.tm-modal__help-panel {
+    margin-top: 0.55rem;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.65rem;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.tm-modal__help-text {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: #4b5563;
+}
+
+/* Paired practice-setting checkboxes (not a 2-col grid stretch). */
+.tm-practice-check-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem 1rem;
+    margin-top: 0.45rem;
+}
+
+.tm-practice-check {
+    width: auto;
+    margin: 0;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.65rem;
+    background: #ffffff;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.tm-practice-check:has(input:checked) {
+    border-color: #93c5fd;
+    background: #eff6ff;
+}
+
+.tm-practice-check:has(input:focus-visible) {
+    outline: 2px solid #93c5fd;
+    outline-offset: 1px;
 }
 
 .tm-modal__close {

@@ -14,7 +14,7 @@ use Database\Seeders\FullDemo\FullDemoScale;
 use Illuminate\Database\Seeder;
 
 /**
- * Income statement demo data for physio@example.com — Jan 1 through Jul 25.
+ * Income statement demo data for physio@example.com — Jan 1 through Aug 6.
  */
 class TransactionTestSeeder extends Seeder
 {
@@ -126,11 +126,24 @@ class TransactionTestSeeder extends Seeder
                     ['Supplies', 'July supplies', 62.00],
                 ],
             ],
+            8 => [
+                'income' => [
+                    ['Session Fees', 'August sessions early month', 390.00],
+                    ['Session Fees', 'August sessions mid month', 310.00],
+                    ['Consultation', 'August initial consultations', 95.00],
+                    ['Other Income', 'August workshop fee', 80.00],
+                ],
+                'expense' => [
+                    ['Rent', 'August rent', 300.00],
+                    ['Electricity', 'August utilities', 52.00],
+                    ['Supplies', 'August supplies', 48.00],
+                ],
+            ],
         ];
 
         foreach ($byMonth as $month => $profile) {
             $monthStart = Carbon::create($year, $month, 1)->startOfMonth();
-            $monthCap = $month === 7
+            $monthCap = $month === 8
                 ? Carbon::parse(FullDemoScale::DATE_END)
                 : $monthStart->copy()->endOfMonth();
 
@@ -175,11 +188,11 @@ class TransactionTestSeeder extends Seeder
             }
         }
 
-        // Pin a few July rows to the current week for Weekly chart demo (when viewing in July 2026).
+        // Pin a few rows to the current week for Weekly chart demo (when viewing in July/August 2026).
         $now = Carbon::now();
         $thisWeekStart = $now->copy()->startOfWeek(Carbon::MONDAY);
 
-        if ((int) $now->year === $year && (int) $now->month === 7) {
+        if ((int) $now->year === $year && in_array((int) $now->month, [7, 8], true)) {
             $lastWeekStart = $now->copy()->subWeek()->startOfWeek(Carbon::MONDAY);
             $cap = Carbon::parse(FullDemoScale::DATE_END);
 
@@ -191,11 +204,20 @@ class TransactionTestSeeder extends Seeder
                     ->update(['transaction_date' => $safe->toDateString()]);
             };
 
-            $pin('Today session payment', $now->copy());
-            $pin('Initial consultation', $thisWeekStart->copy()->addDays(1));
+            if ((int) $now->month === 7) {
+                $pin('Today session payment', $now->copy());
+                $pin('Initial consultation', $thisWeekStart->copy()->addDays(1));
+                $pin('Last week group session', $lastWeekStart->copy()->addDays(2));
+                $pin('July sessions mid month', Carbon::parse('2026-07-14'));
+            }
+
+            if ((int) $now->month === 8) {
+                $pin('August sessions early month', $now->copy());
+                $pin('August initial consultations', $thisWeekStart->copy()->addDays(1));
+                $pin('August sessions mid month', $lastWeekStart->copy()->addDays(2));
+            }
+
             $pin('Resistance bands', Carbon::parse('2026-06-12'));
-            $pin('Last week group session', $lastWeekStart->copy()->addDays(2));
-            $pin('July sessions mid month', Carbon::parse('2026-07-14'));
         }
 
         $this->command?->info(sprintf(

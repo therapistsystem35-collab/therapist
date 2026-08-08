@@ -44,9 +44,7 @@ it('subscribes via demo payment and cancels prior active rows', function (): voi
         'max_storage_mb' => 2048,
         'is_active' => true,
         'has_1_month' => false,
-        'has_3_month' => true,
-        'has_6_month' => false,
-        'has_12_month' => false,
+        'has_12_month' => true,
     ]);
 
     $previous = Subscription::factory()->create([
@@ -56,7 +54,7 @@ it('subscribes via demo payment and cancels prior active rows', function (): voi
     ]);
 
     $expectedEndsAt = SubscriptionDurationCalculator::fromNow(
-        SubscriptionDurationCalculator::daysFromMonths(3),
+        SubscriptionDurationCalculator::daysFromMonths(12),
     );
 
     $subscription = app(TherapistSelfSubscriptionService::class)->subscribeViaDemoPayment(
@@ -64,7 +62,7 @@ it('subscribes via demo payment and cancels prior active rows', function (): voi
             therapistProfileId: (int) $profile->id,
             therapistUserId: (int) $user->id,
             planId: (int) $plan->id,
-            durationMonths: 3,
+            durationMonths: 12,
         ),
     );
 
@@ -75,8 +73,8 @@ it('subscribes via demo payment and cancels prior active rows', function (): voi
 
     expect($subscription->status)->toBe(SubscriptionStatus::Active)
         ->and((int) $subscription->plan_id)->toBe((int) $plan->id)
-        ->and($subscription->duration)->toBe(3)
-        ->and((float) $subscription->total_price)->toBe(75.0)
+        ->and($subscription->duration)->toBe(12)
+        ->and((float) $subscription->total_price)->toBe(300.0)
         ->and($previous->status)->toBe(SubscriptionStatus::Cancelled)
         ->and($previous->cancelled_at)->not->toBeNull()
         ->and($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())

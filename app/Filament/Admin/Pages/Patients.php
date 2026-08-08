@@ -7,6 +7,8 @@ namespace App\Filament\Admin\Pages;
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
+use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
+use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\PatientHasClaimedAccountException;
@@ -127,6 +129,10 @@ class Patients extends Page
     public string $addForm_email = '';
 
     public bool $addForm_hasGuardian = false;
+
+    public bool $addForm_isClinicPatient = false;
+
+    public bool $addForm_isPrivatePatient = false;
 
     public string $addForm_guardianFirstName = '';
 
@@ -397,6 +403,8 @@ class Patients extends Page
         $this->addForm_gender = '';
         $this->addForm_email = '';
         $this->addForm_hasGuardian = false;
+        $this->addForm_isClinicPatient = false;
+        $this->addForm_isPrivatePatient = false;
         $this->addForm_guardianFirstName = '';
         $this->addForm_guardianLastName = '';
         $this->addForm_guardianPhone = '';
@@ -452,6 +460,8 @@ class Patients extends Page
             'addForm_phone' => ['nullable', 'string', 'min:4'],
             'addForm_firstName' => ['nullable', 'string', 'max:100'],
             'addForm_lastName' => ['nullable', 'string', 'max:100'],
+            'addForm_isClinicPatient' => ['boolean'],
+            'addForm_isPrivatePatient' => ['boolean'],
         ], [
             'addForm_phone.min' => 'Enter at least 4 digits of phone number to search.',
         ]);
@@ -470,6 +480,10 @@ class Patients extends Page
                 $this->service->insufficientSearchCriteriaMessage(),
             );
 
+            return;
+        }
+
+        if (! $this->assertAddFormPracticeSettingSelected()) {
             return;
         }
 
@@ -550,12 +564,20 @@ class Patients extends Page
             );
         }
 
+        if (! $this->assertAddFormPracticeSettingSelected()) {
+            return;
+        }
+
         $this->validateTherapistSelectedIfContactPresent();
 
         try {
             app(AdminCreatePatientAction::class)->execute(
                 $this->buildAdminCreatePatientData(existingUserId: $isExisting ? $this->addExistingUserId : null),
             );
+        } catch (PatientPracticeSettingRequiredException $exception) {
+            $this->addError('addForm_isClinicPatient', $exception->getMessage());
+
+            return;
         } catch (PatientContactRequiredException) {
             $this->addError(
                 'addForm_phone',
@@ -609,6 +631,10 @@ class Patients extends Page
             app(AdminCreatePatientAction::class)->execute(
                 $this->buildAdminCreatePatientData(existingUserId: null),
             );
+        } catch (PatientPracticeSettingRequiredException $exception) {
+            $this->addError('addForm_isClinicPatient', $exception->getMessage());
+
+            return;
         } catch (PatientContactRequiredException) {
             $this->addError(
                 'addForm_phone',
@@ -662,6 +688,18 @@ class Patients extends Page
             'addForm_gender' => ['required', 'string', 'in:male,female'],
             'addForm_email' => $emailRules,
             'addForm_password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'addForm_isClinicPatient' => ['boolean'],
+            'addForm_isPrivatePatient' => [
+                'boolean',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! PatientPracticeSettingGuard::hasAny(
+                        $this->addForm_isClinicPatient,
+                        $this->addForm_isPrivatePatient,
+                    )) {
+                        $fail(PatientPracticeSettingGuard::requiredMessage());
+                    }
+                },
+            ],
         ];
 
         if ($this->addForm_hasGuardian) {
@@ -733,6 +771,7 @@ class Patients extends Page
             'addForm_password.confirmed' => 'Password confirmation does not match.',
             'addTherapistProfileId.required' => 'Select a therapist to assign this patient.',
             'addTherapistProfileId.min' => 'Select a therapist to assign this patient.',
+            'addForm_isPrivatePatient' => PatientPracticeSettingGuard::requiredMessage(),
         ];
     }
 
@@ -771,7 +810,26 @@ class Patients extends Page
             guardianPhone: $guardianPhone,
             guardianRelationship: $guardianRelationship,
             password: trim($this->addForm_password) !== '' ? trim($this->addForm_password) : null,
+            isClinicPatient: $this->addForm_isClinicPatient,
+            isPrivatePatient: $this->addForm_isPrivatePatient,
         );
+    }
+
+    private function assertAddFormPracticeSettingSelected(): bool
+    {
+        if (PatientPracticeSettingGuard::hasAny(
+            $this->addForm_isClinicPatient,
+            $this->addForm_isPrivatePatient,
+        )) {
+            return true;
+        }
+
+        $this->addError(
+            'addForm_isClinicPatient',
+            PatientPracticeSettingGuard::requiredMessage(),
+        );
+
+        return false;
     }
 
     private function checkPhoneDuplicate(bool $forDirectCreate): bool

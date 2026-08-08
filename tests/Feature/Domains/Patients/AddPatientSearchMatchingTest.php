@@ -55,6 +55,7 @@ describe('physio add patient search — guardian-only accounts', function (): vo
             ->call('openAddModal')
             ->set('addForm_firstName', 'guardain')
             ->set('addForm_lastName', 'test')
+            ->set('addForm_isClinicPatient', true)
             ->call('searchPatient')
             ->assertHasNoErrors()
             ->assertSet('searchState', 'results');
@@ -74,6 +75,7 @@ describe('physio add patient search — guardian-only accounts', function (): vo
             ->call('openAddModal')
             ->set('addForm_email', 'guardain.test@example.com')
             ->set('addForm_dob', '1990-03-15')
+            ->set('addForm_isClinicPatient', true)
             ->call('searchPatient')
             ->assertHasNoErrors()
             ->assertSet('searchState', 'results');
@@ -93,6 +95,7 @@ describe('physio add patient search — guardian-only accounts', function (): vo
             ->call('openAddModal')
             ->set('addForm_firstName', 'guardain')
             ->set('addForm_dob', '1990-03-15')
+            ->set('addForm_isClinicPatient', true)
             ->call('searchPatient')
             ->assertHasNoErrors()
             ->assertSet('searchState', 'results');
@@ -111,6 +114,7 @@ describe('physio add patient search — guardian-only accounts', function (): vo
         $component = Livewire::test(PatientsList::class)
             ->call('openAddModal')
             ->set('addForm_phone', '+96181995013')
+            ->set('addForm_isClinicPatient', true)
             ->call('searchPatient')
             ->assertHasNoErrors()
             ->assertSet('searchState', 'results');
@@ -136,6 +140,7 @@ describe('admin add patient search — guardian-only accounts', function (): voi
             ->call('resetAddModal')
             ->set('addForm_firstName', 'Admin')
             ->set('addForm_lastName', 'Guardian')
+            ->set('addForm_isClinicPatient', true)
             ->call('searchPatient')
             ->assertHasNoErrors()
             ->assertSet('searchState', 'results');
@@ -160,6 +165,7 @@ describe('admin add patient search — guardian-only accounts', function (): voi
             ->call('resetAddModal')
             ->set('addForm_email', 'email.only@example.com')
             ->set('addForm_dob', '1985-07-22')
+            ->set('addForm_isClinicPatient', true)
             ->call('searchPatient')
             ->assertHasNoErrors()
             ->assertSet('searchState', 'results');
@@ -184,6 +190,7 @@ describe('admin add patient search — guardian-only accounts', function (): voi
             ->call('resetAddModal')
             ->set('addForm_firstName', 'Dob')
             ->set('addForm_dob', '1978-11-30')
+            ->set('addForm_isClinicPatient', true)
             ->call('searchPatient')
             ->assertHasNoErrors()
             ->assertSet('searchState', 'results');
@@ -207,6 +214,7 @@ describe('admin add patient search — guardian-only accounts', function (): voi
             ->call('resetAddModal')
             ->set('addForm_phone', '+96170001234')
             ->set('addForm_firstName', 'Phone')
+            ->set('addForm_isClinicPatient', true)
             ->call('searchPatient')
             ->assertHasNoErrors()
             ->assertSet('searchState', 'results');
@@ -240,6 +248,7 @@ describe('physio add patient search — accounts with patients rows', function (
             ->call('openAddModal')
             ->set('addForm_firstName', 'mariam')
             ->set('addForm_lastName', 'khoury')
+            ->set('addForm_isClinicPatient', true)
             ->call('searchPatient')
             ->assertHasNoErrors()
             ->assertSet('searchState', 'results');

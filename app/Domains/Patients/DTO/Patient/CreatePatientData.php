@@ -19,5 +19,7 @@ final readonly class CreatePatientData
         public ?string $guardianLastName = null,
         public ?string $guardianPhone = null,
         public ?string $guardianRelationship = null,
+        public bool $isClinicPatient = true,
+        public bool $isPrivatePatient = false,
     ) {}
 }

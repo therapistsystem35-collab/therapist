@@ -3,10 +3,18 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#EBF5EE">
+    <meta name="theme-color" content="#0A1F2E">
     <title>Contact Us | TheraLink</title>
     <meta name="description" content="Contact TheraLink about platform access, plans, account help, product questions, privacy, security, or feedback.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Contact Us | TheraLink">
+    <meta property="og:description" content="Contact TheraLink about platform access, plans, account help, product questions, privacy, security, or feedback.">
+    <meta property="og:url" content="{{ url('/contact') }}">
     <link rel="canonical" href="{{ url('/contact') }}">
+    <link rel="preload" href="{{ asset('fonts/fraunces/fraunces-latin-wght-normal.woff2') }}"
+          as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ asset('fonts/filament/filament/inter/inter-latin-wght-normal-NRMW37G5.woff2') }}"
+          as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ asset('fonts/filament/filament/inter/index.css') }}">
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">
     <link rel="stylesheet" href="{{ asset('css/filament/public/contact.css') }}">
@@ -25,7 +33,7 @@
             <div class="tl-contact-container">
                 <p class="tl-contact-eyebrow">CONTACT THERALINK</p>
                 <h1 id="contact-hero-heading">Let’s talk about your practice.</h1>
-                <p class="tl-contact-hero__copy">Ask about access, plans, or the platform — our team reads every message and aims to reply within two business days.</p>
+                <p class="tl-contact-hero__copy">Ask about access, plans, or the platform — our team reads every message.</p>
             </div>
         </section>
 

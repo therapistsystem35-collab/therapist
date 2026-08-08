@@ -29,7 +29,6 @@ it('allows a physio therapist to view paid subscription plans', function (): voi
         'price' => 49.0,
         'is_active' => true,
         'has_1_month' => true,
-        'has_3_month' => true,
     ]);
 
     SubscriptionPlan::factory()->create([
@@ -61,7 +60,6 @@ it('embeds plans and periods in alpine x-data for spa-safe pricing', function ()
         'price' => 49.0,
         'is_active' => true,
         'has_1_month' => true,
-        'has_3_month' => true,
     ]);
 
     $html = Livewire::test(Subscription::class)
@@ -161,7 +159,7 @@ it('shows registered plan name instead of manual extension in the banner', funct
     \App\Domains\Subscriptions\Models\Subscription::factory()->create([
         'therapist_id' => $user->id,
         'plan_id' => $plan->id,
-        'duration' => 3,
+        'duration' => 12,
         'total_price' => 99.00,
     ]);
 
@@ -182,7 +180,7 @@ it('shows registered plan name instead of manual extension in the banner', funct
         ->assertSuccessful()
         ->assertSee('Your registered plan')
         ->assertSee('Professional')
-        ->assertSee('3 months')
+        ->assertSee('12 months')
         ->assertSee('$99');
 });
 
@@ -195,7 +193,6 @@ it('shows active discount on plan cards when discount is valid and not expired',
         'price' => 50.0,
         'is_active' => true,
         'has_1_month' => true,
-        'has_3_month' => true,
     ]);
 
     \App\Domains\Subscriptions\Models\DiscountSubscriptionPlan::query()->create([
@@ -205,9 +202,7 @@ it('shows active discount on plan cards when discount is valid and not expired',
         'is_active' => true,
         'expiry_date' => now()->addWeek(),
         'has_1_month' => false,
-        'has_3_month' => true,
-        'has_6_month' => false,
-        'has_12_month' => false,
+        'has_12_month' => true,
     ]);
 
     Livewire::test(Subscription::class)
@@ -223,7 +218,7 @@ it('shows active discount on plan cards when discount is valid and not expired',
 
     $growth = collect($payload['plans'])->firstWhere('name', 'Growth');
 
-    expect($growth['active_discount']['periods_label'])->toBe('3 months');
+    expect($growth['active_discount']['periods_label'])->toBe('12 months');
 });
 
 it('does not show discount when discount is expired', function (): void {
@@ -293,8 +288,6 @@ it('shows not offered state when plan does not support the default billing perio
         'price' => 39.0,
         'is_active' => true,
         'has_1_month' => false,
-        'has_3_month' => true,
-        'has_6_month' => false,
         'has_12_month' => false,
     ]);
 

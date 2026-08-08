@@ -8,6 +8,7 @@ use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Users\Models\User;
+use Database\Seeders\FullDemo\FullDemoScale;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -34,7 +35,7 @@ class TransactionFactory extends Factory
             'type' => $type->value,
             'description' => fake()->sentence(4),
             'amount' => number_format(fake()->randomFloat(2, 20, 800), 2, '.', ''),
-            'transaction_date' => fake()->dateTimeBetween('2026-01-01', '2026-07-18')->format('Y-m-d'),
+            'transaction_date' => fake()->dateTimeBetween(FullDemoScale::DATE_START, FullDemoScale::DATE_END)->format('Y-m-d'),
         ];
     }
 

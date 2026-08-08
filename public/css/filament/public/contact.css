@@ -6,17 +6,13 @@ body.tl-contact-page {
     --tl-contact-error-tint: #FFF7F6;
     --tl-contact-error-border: rgba(180, 35, 24, 0.3);
     --tl-contact-error-ring: rgba(180, 35, 24, 0.35);
-    min-height: 100vh;
-    min-height: 100svh;
-    display: flex;
-    flex-direction: column;
-    background: var(--tl-page-bg);
+    background: var(--tl-surface);
     color: var(--tl-text);
 }
 
 .tl-contact-main {
-    flex: 1 0 auto;
-    padding-top: calc(var(--tl-nav-height) + env(safe-area-inset-top));
+    /* Title band extends under fixed nav (same pattern as homepage hero). */
+    padding-top: 0;
     overflow: clip;
 }
 
@@ -30,11 +26,13 @@ body.tl-contact-page {
 }
 
 .tl-contact-hero {
-    padding: clamp(52px, 7vw, 80px) clamp(20px, 5vw, 72px) clamp(36px, 5vw, 56px);
-    background:
-        radial-gradient(ellipse 620px 420px at 18% 12%, var(--tl-blue-tint), transparent 68%),
-        radial-gradient(ellipse 560px 400px at 84% 72%, var(--tl-green-tint), transparent 70%),
-        var(--tl-page-bg);
+    padding:
+        calc(var(--tl-nav-height) + env(safe-area-inset-top) + clamp(36px, 5vw, 56px))
+        clamp(20px, 5vw, 72px)
+        clamp(40px, 5vw, 56px);
+    /* Same dark title band as Home / About / Policies so the shared nav reads correctly. */
+    background: var(--hero-gradient);
+    overflow: hidden;
 }
 
 .tl-contact-hero .tl-contact-container {
@@ -52,32 +50,52 @@ body.tl-contact-page {
     text-transform: uppercase;
 }
 
-.tl-contact-hero h1,
+.tl-contact-hero .tl-contact-eyebrow {
+    margin: 0 0 1.25rem;
+    color: var(--hero-accent-green);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    line-height: 1.5;
+}
+
 .tl-contact-panel h2,
 .tl-contact-aside h2 {
     margin: 0;
     font-family: var(--tl-display);
-    color: var(--tl-text);
+    color: var(--tl-blue);
     font-weight: 700;
     letter-spacing: -0.045em;
     text-wrap: balance;
 }
 
-.tl-contact-hero h1 {
-    font-size: clamp(2.45rem, 5vw, 4.25rem);
-    line-height: 1;
+/*
+ * Dark-band cream H1 — matches Home / About / Policies (and home.css
+ * `.tl-contact-hero h1 { color: var(--hero-cream) }`).
+ */
+body.tl-contact-page .tl-contact-hero h1 {
+    margin: 0;
+    font-family: var(--tl-display);
+    font-size: clamp(2rem, 4.2vw, 3.25rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+    color: var(--hero-cream);
+    text-wrap: balance;
 }
 
 .tl-contact-hero__copy {
-    max-width: 680px;
-    margin: 20px auto 0;
-    color: color-mix(in srgb, var(--tl-text-secondary) 84%, var(--tl-text));
-    font-size: clamp(1rem, 1.4vw, 1.125rem);
-    line-height: 1.7;
+    max-width: 52ch;
+    margin: 1.5rem auto 0;
+    color: var(--hero-cream-muted);
+    font-size: clamp(0.9375rem, 1.6vw, 1.0625rem);
+    line-height: 1.82;
 }
 
 .tl-contact-section {
-    padding: 0 clamp(20px, 5vw, 72px) clamp(64px, 8vw, 96px);
+    padding: clamp(28px, 4vw, 40px) clamp(20px, 5vw, 72px) clamp(64px, 8vw, 96px);
+    /* Shared solid green token (Home CTA / About) — not a one-off shade. */
+    background: var(--tl-section-solid-green);
 }
 
 .tl-contact-grid {
@@ -247,8 +265,8 @@ body.tl-contact-page {
     line-height: 1.6;
 }
 
-.tl-contact-page a:not(.tl-btn) {
-    color: var(--tl-blue-dark);
+.tl-contact-page .tl-contact-main a:not(.tl-btn) {
+    color: var(--tl-blue);
     text-underline-offset: 3px;
 }
 
@@ -434,13 +452,6 @@ body.tl-contact-page {
     font-weight: 700;
 }
 
-.tl-contact-page .tl-footer {
-    flex: 0 0 auto;
-    padding-bottom: calc(42px + env(safe-area-inset-bottom));
-    background: var(--tl-surface);
-    border-top: 1px solid var(--tl-border);
-}
-
 @media (max-width: 1080px) {
     .tl-contact-grid {
         grid-template-columns: 1fr;
@@ -455,15 +466,18 @@ body.tl-contact-page {
 
 @media (max-width: 480px) {
     .tl-contact-hero {
-        padding: 44px 16px 32px;
+        padding:
+            calc(var(--tl-nav-height) + env(safe-area-inset-top) + 28px)
+            16px
+            32px;
     }
 
     .tl-contact-hero h1 {
-        font-size: clamp(2.2rem, 11vw, 3rem);
+        font-size: clamp(1.85rem, 7vw, 2.35rem);
     }
 
     .tl-contact-section {
-        padding: 0 16px 56px;
+        padding: 24px 16px 56px;
     }
 
     .tl-contact-panel,

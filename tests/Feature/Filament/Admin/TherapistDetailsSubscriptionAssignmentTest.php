@@ -25,8 +25,6 @@ it('assigns a plan subscription and resets subscription_ends_at from now', funct
         'max_patients' => 75,
         'max_storage_mb' => 2048,
         'has_1_month' => true,
-        'has_3_month' => false,
-        'has_6_month' => false,
         'has_12_month' => false,
     ]);
 
@@ -80,8 +78,6 @@ it('assigns a plan with optional extra days via the existing manual-days flow', 
         'max_patients' => 50,
         'max_storage_mb' => 1024,
         'has_1_month' => true,
-        'has_3_month' => false,
-        'has_6_month' => false,
         'has_12_month' => false,
     ]);
 
@@ -143,8 +139,6 @@ it('assigns a plan when extra_days is omitted or blank without creating manual d
     $profile = TherapistProfile::factory()->create();
     $plan = SubscriptionPlan::factory()->create([
         'has_1_month' => true,
-        'has_3_month' => false,
-        'has_6_month' => false,
         'has_12_month' => false,
     ]);
 
@@ -186,8 +180,6 @@ it('rejects plan assignment when therapist has more patients than the plan allow
         'max_patients' => 2,
         'max_storage_mb' => 10240,
         'has_1_month' => true,
-        'has_3_month' => false,
-        'has_6_month' => false,
         'has_12_month' => false,
     ]);
 
@@ -226,8 +218,6 @@ it('rejects plan assignment when therapist storage usage exceeds the plan max_st
         'max_patients' => 100,
         'max_storage_mb' => 10,
         'has_1_month' => true,
-        'has_3_month' => false,
-        'has_6_month' => false,
         'has_12_month' => false,
     ]);
 
