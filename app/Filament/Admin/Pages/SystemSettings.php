@@ -12,11 +12,14 @@ use App\Domains\Settings\Actions\UpdateNotificationSettingsAction;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
 use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\Users\Actions\UpdateAdminProfileAction;
 use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
+use App\Domains\Users\DTO\UpdateAdminProfileDTO;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
 use App\Domains\Users\Exceptions\PasswordChangeRateLimitException;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PasswordChangeGuard;
+use App\Domains\Users\Support\UserCredentialGuard;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -66,6 +69,12 @@ class SystemSettings extends Page
         'expiry_reminders' => true,
     ];
 
+    /** @var array{email: string, phone: string} */
+    public array $formProfile = [
+        'email' => '',
+        'phone' => '',
+    ];
+
     /** @var array{password: string, confirm_password: string} */
     public array $formPassword = [
         'password' => '',
@@ -85,6 +94,14 @@ class SystemSettings extends Page
         $this->formNotifications = [
             'payment_reminder' => (bool) $row->payment_reminder,
             'expiry_reminders' => (bool) $row->expiry_reminders,
+        ];
+
+        /** @var User|null $user */
+        $user = Auth::user();
+
+        $this->formProfile = [
+            'email' => (string) ($user?->email ?? ''),
+            'phone' => (string) ($user?->phone ?? ''),
         ];
     }
 
@@ -109,6 +126,7 @@ class SystemSettings extends Page
         return [
             ...$this->generalValidationRules(),
             ...$this->notificationsValidationRules(),
+            ...$this->profileValidationRules(),
             ...$this->passwordValidationRules(),
         ];
     }
@@ -122,6 +140,7 @@ class SystemSettings extends Page
             'formGeneral.maintenance_mode' => 'maintenance mode',
             'formNotifications.payment_reminder' => 'payment reminders',
             'formNotifications.expiry_reminders' => 'expiry reminders',
+            ...$this->profileValidationAttributes(),
             ...$this->passwordValidationAttributes(),
         ];
     }
@@ -188,6 +207,28 @@ class SystemSettings extends Page
             'password' => '',
             'confirm_password' => '',
         ];
+    }
+
+    public function saveProfile(UpdateAdminProfileAction $action): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        $this->authorize('update', $user);
+
+        try {
+            $this->validate($this->profileValidationRules(), [], $this->validationAttributes());
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailure($e);
+            throw $e;
+        }
+
+        try {
+            $action->execute($user, UpdateAdminProfileDTO::fromArray($this->formProfile));
+            $this->notifySaved('Profile');
+        } catch (Throwable $e) {
+            $this->notifySaveFailed($e);
+        }
     }
 
     public function saveNotifications(UpdateNotificationSettingsAction $action, IAdminSettingService $service): void
@@ -262,6 +303,28 @@ class SystemSettings extends Page
         return [
             'formNotifications.payment_reminder' => ['boolean'],
             'formNotifications.expiry_reminders' => ['boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function profileValidationRules(): array
+    {
+        return [
+            'formProfile.email' => ['required', 'email', 'max:255', UserCredentialGuard::uniqueEmailRule(Auth::id())],
+            'formProfile.phone' => ['required', 'string', 'max:20', UserCredentialGuard::uniquePhoneRule(Auth::id())],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function profileValidationAttributes(): array
+    {
+        return [
+            'formProfile.email' => 'email',
+            'formProfile.phone' => 'phone number',
         ];
     }
 

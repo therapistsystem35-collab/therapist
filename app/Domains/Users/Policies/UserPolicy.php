@@ -8,6 +8,15 @@ use App\Domains\Users\Models\User;
 
 class UserPolicy
 {
+    public function update(User $actor, User $target): bool
+    {
+        if ($actor->id !== $target->id) {
+            return false;
+        }
+
+        return $actor->isAdmin();
+    }
+
     public function updatePassword(User $actor, User $target): bool
     {
         if ($actor->id !== $target->id) {

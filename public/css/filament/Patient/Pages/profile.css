@@ -228,6 +228,20 @@
     .pt-prof-grid {
         grid-template-columns: 1fr;
     }
+
+    .pt-input,
+    .pt-page .nationality-select .flag-select__trigger.pt-input,
+    .pt-page .nationality-select .flag-select__search,
+    .pt-page .nationality-select .flag-select__option {
+        min-height: 44px;
+    }
+
+    .pt-eye-btn {
+        width: 44px;
+        height: 44px;
+        right: 0.25rem;
+        padding: 0;
+    }
 }
 
 .pt-field {
@@ -248,7 +262,8 @@
 
 .pt-input {
     width: 100%;
-    height: 2.5rem;
+    height: 2.75rem;
+    min-height: 44px;
     padding: 0 0.85rem;
     font-size: 0.875rem;
     color: #111827;
@@ -295,8 +310,8 @@ select.pt-input {
     align-items: center;
     justify-content: flex-start;
     gap: 0.5rem;
-    height: 2.5rem;
-    min-height: 2.5rem;
+    height: 2.75rem;
+    min-height: 44px;
     padding: 0 2.25rem 0 0.85rem;
     text-align: left;
 }
@@ -354,7 +369,8 @@ select.pt-input {
 }
 
 .pt-page .nationality-select .flag-select__search {
-    height: 2.5rem;
+    height: 2.75rem;
+    min-height: 44px;
     padding: 0 0.85rem;
     font-size: 0.875rem;
 }
@@ -364,7 +380,7 @@ select.pt-input {
 }
 
 .pt-page .nationality-select .flag-select__option {
-    min-height: 2.5rem;
+    min-height: 44px;
     padding: 0.55rem 0.85rem;
     font-size: 0.875rem;
 }
@@ -507,11 +523,13 @@ select.pt-input {
 .pt-eye-btn {
     position: absolute;
     top: 50%;
-    right: 0.75rem;
+    right: 0.25rem;
     transform: translateY(-50%);
     background: none;
     border: none;
-    padding: 4px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     cursor: pointer;
     color: #94A3B8;
     display: flex;

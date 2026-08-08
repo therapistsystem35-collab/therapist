@@ -28,7 +28,7 @@
     aria-label="{{ $isUnread ? 'Unread notification: ' : 'Notification: ' }}{{ $notification->title }}"
 >
     <div class="notif-item__controls" wire:click.stop>
-        <div class="notif-checkbox">
+        <label class="notif-checkbox">
             <input
                 type="checkbox"
                 wire:model.live="selectedIds"
@@ -36,7 +36,8 @@
                 wire:click.stop
                 aria-label="Select notification"
             >
-        </div>
+            <span class="notif-checkbox__box" aria-hidden="true"></span>
+        </label>
 
         @if ($isUnread)
             <button

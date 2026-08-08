@@ -103,6 +103,13 @@
     height: 1.5rem;
 }
 
+.patient-laralcn-shell .patient-laralcn-shell__header button[aria-label="Toggle Sidebar"],
+.patient-laralcn-shell .patient-laralcn-shell__header-account > [data-slot="dropdown-menu-trigger"],
+.patient-laralcn-shell .patient-laralcn-shell__header-account button[aria-label="Account menu"] {
+    min-width: 44px;
+    min-height: 44px;
+}
+
 .patient-laralcn-shell__header .panel-page-search__shortcut {
     display: none !important;
 }
@@ -253,6 +260,26 @@
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
+}
+
+.patient-laralcn-shell [data-sidebar='menu-button'] {
+    min-height: 44px;
+}
+
+.patient-laralcn-shell .laralcn-sidebar-logout-btn {
+    min-height: 44px;
+}
+
+.patient-laralcn-shell .group[data-collapsible='icon'] [data-sidebar='menu-button'] {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.patient-laralcn-shell button[title="Toggle Sidebar"][tabindex="-1"] {
+    width: 44px;
+    min-width: 44px;
 }
 
 /* Lock page scroll while mobile sidebar is open */
