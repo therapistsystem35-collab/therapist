@@ -8,6 +8,8 @@ services:
     image: therapist-system-app:latest
     restart: unless-stopped
     working_dir: /var/www/html
+    env_file:
+      - .env.production
     depends_on:
       postgres:
         condition: service_healthy
@@ -68,6 +70,8 @@ services:
     image: therapist-system-app:latest
     restart: unless-stopped
     working_dir: /var/www/html
+    env_file:
+      - .env.production
     # Two queue:work processes in this one container — see docker/queue-workers.sh
     # for why a single worker can't safely cover both queues (RedisQueue's
     # retry_after is bound per connection instance, not per queue name).
@@ -88,6 +92,8 @@ services:
     image: therapist-system-app:latest
     restart: unless-stopped
     working_dir: /var/www/html
+    env_file:
+      - .env.production
     command: php artisan schedule:work
     depends_on:
       postgres:
