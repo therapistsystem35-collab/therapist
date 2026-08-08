@@ -262,6 +262,7 @@
                 if (hidden) {
                     hidden.value = value;
                     hidden.dataset.lebanonPhoneE164 = value;
+                    hidden.dispatchEvent(new Event('input', { bubbles: true }));
                 }
 
                 if (force || !this.blurSync) {

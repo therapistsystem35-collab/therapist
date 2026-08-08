@@ -2,6 +2,7 @@
     'id',
     'model',
     'value' => '',
+    'name' => null,
     'class' => '',
     'placeholder' => '81 234 567',
     'blur' => false,
@@ -10,6 +11,7 @@
 @php
     $split = \App\Domains\Patients\Support\PhoneCountryHelper::split($value);
     $options = \App\Domains\Patients\Support\PhoneCountryHelper::options();
+    $inputName = $name ?? \Illuminate\Support\Str::afterLast($model, '.');
 @endphp
 
 <div
@@ -42,10 +44,12 @@
     </div>
     <input
         id="{{ $id }}"
+        name="{{ $inputName }}"
         type="hidden"
         x-ref="hidden"
         value="{{ $value }}"
         :value="e164"
+        wire:model.live="{{ $model }}"
         data-wire-model="{{ $model }}"
         @if($blur) data-wire-model-blur @endif
     >
