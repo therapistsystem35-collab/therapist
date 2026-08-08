@@ -182,8 +182,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     border-radius: 8px;
     border: 1px solid var(--pt-border, #E2E8F0);
     background: var(--pt-surface, #fff);
@@ -202,6 +204,79 @@
 .cd-download-icon-btn:disabled {
     opacity: 0.4;
     cursor: not-allowed;
+}
+
+.cd-session-cards {
+    display: none;
+}
+
+.cd-session-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    padding: 0.875rem;
+    border: 1px solid var(--pt-border, #E2E8F0);
+    border-radius: 12px;
+    background: var(--pt-surface, #fff);
+    box-shadow: var(--pt-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.04));
+}
+
+.cd-session-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.cd-session-card__label,
+.cd-session-card__detail dt {
+    display: block;
+    margin: 0 0 0.2rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--pt-text-muted, #94A3B8);
+}
+
+.cd-session-card__title {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    color: #0F172A;
+    line-height: 1.35;
+}
+
+.cd-session-card__details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+}
+
+.cd-session-card__detail {
+    min-width: 0;
+}
+
+.cd-session-card__detail--full {
+    grid-column: 1 / -1;
+}
+
+.cd-session-card__detail dd {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: #334155;
+    overflow-wrap: anywhere;
+}
+
+.cd-session-card__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #F1F5F9;
 }
 
 .cd-sessions-empty {
@@ -428,6 +503,19 @@
     color: #3d9a7f;
 }
 
+@media (max-width: 900px) {
+    .cd-table-wrap {
+        display: none;
+    }
+
+    .cd-session-cards {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+}
+
 @media (max-width: 640px) {
     .cd-report-banner {
         flex-direction: column;
@@ -448,5 +536,9 @@
 
     .cd-cell-action {
         width: auto;
+    }
+
+    .cd-session-card__details {
+        grid-template-columns: 1fr;
     }
 }

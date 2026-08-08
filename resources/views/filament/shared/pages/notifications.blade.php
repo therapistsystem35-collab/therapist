@@ -261,12 +261,15 @@
                     <div class="notif-list notif-card">
                         @if ($loop->first && $notifications->isNotEmpty())
                             <div class="notif-select-all-row" wire:click="$toggle('selectAll')">
-                                <input
-                                    type="checkbox"
-                                    wire:model.live="selectAll"
-                                    wire:click.stop
-                                    id="notif-select-all"
-                                >
+                                <label class="notif-checkbox notif-checkbox--select-all" wire:click.stop>
+                                    <input
+                                        type="checkbox"
+                                        wire:model.live="selectAll"
+                                        id="notif-select-all"
+                                        aria-label="Select all notifications"
+                                    >
+                                    <span class="notif-checkbox__box" aria-hidden="true"></span>
+                                </label>
                                 <label for="notif-select-all" class="notif-select-all-row__label">
                                     @if ($selectAll)
                                         All {{ $totalFilteredCount }} selected

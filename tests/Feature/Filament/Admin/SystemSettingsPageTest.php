@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\SystemSettings;
 use Illuminate\Support\Facades\Hash;
@@ -18,7 +19,9 @@ it('creates the singleton settings row on first mount with seeded defaults', fun
         ->assertSuccessful()
         ->assertSet('formGeneral.maintenance_mode', false)
         ->assertSet('formNotifications.payment_reminder', true)
-        ->assertSet('formNotifications.expiry_reminders', true);
+        ->assertSet('formNotifications.expiry_reminders', true)
+        ->assertSet('formProfile.email', $admin->email)
+        ->assertSet('formProfile.phone', $admin->phone);
 
     expect(AdminSetting::query()->count())->toBe(1);
 });
@@ -53,6 +56,63 @@ it('persists Notifications save', function () {
 
     expect($row->payment_reminder)->toBeFalse();
     expect($row->expiry_reminders)->toBeTrue();
+});
+
+it('updates the logged-in admin profile and audits changed email and phone values', function () {
+    $admin = User::factory()->admin()->create([
+        'email' => 'old-admin@example.test',
+        'phone' => '+96170000001',
+    ]);
+    $this->actingAs($admin);
+
+    Livewire::test(SystemSettings::class)
+        ->set('formProfile.email', 'new-admin@example.test')
+        ->set('formProfile.phone', '+96170000002')
+        ->call('saveProfile')
+        ->assertHasNoErrors()
+        ->assertNotified();
+
+    $admin->refresh();
+
+    expect($admin->email)->toBe('new-admin@example.test')
+        ->and($admin->phone)->toBe('+96170000002');
+
+    $audit = AuditLog::query()->where('action', 'admin.profile_updated')->sole();
+
+    expect($audit->user_id)->toBe($admin->id)
+        ->and($audit->entity_id)->toBe($admin->id)
+        ->and($audit->old_values)->toMatchArray([
+            'email' => 'old-admin@example.test',
+            'phone' => '+96170000001',
+        ])
+        ->and($audit->new_values)->toMatchArray([
+            'email' => 'new-admin@example.test',
+            'phone' => '+96170000002',
+        ]);
+});
+
+it('rejects profile email and phone values used by another user', function () {
+    $admin = User::factory()->admin()->create([
+        'email' => 'admin@example.test',
+        'phone' => '+96170000001',
+    ]);
+    $other = User::factory()->create([
+        'email' => 'taken@example.test',
+        'phone' => '+96170000002',
+    ]);
+    $this->actingAs($admin);
+
+    Livewire::test(SystemSettings::class)
+        ->set('formProfile.email', $other->email)
+        ->set('formProfile.phone', $other->phone)
+        ->call('saveProfile')
+        ->assertHasErrors(['formProfile.email', 'formProfile.phone']);
+
+    $admin->refresh();
+
+    expect($admin->email)->toBe('admin@example.test')
+        ->and($admin->phone)->toBe('+96170000001')
+        ->and(AuditLog::query()->where('action', 'admin.profile_updated')->exists())->toBeFalse();
 });
 
 it('forbids non-admin users from accessing the settings page', function () {

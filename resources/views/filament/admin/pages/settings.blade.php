@@ -127,11 +127,60 @@
                         </form>
                     </article>
 
-                    {{-- Account password --}}
+                    {{-- Profile --}}
                     <article class="tm-settings-card">
                         <header class="tm-settings-card__head">
-                            <h2 class="tm-settings-card__title">Account password</h2>
+                            <h2 class="tm-settings-card__title">Profile</h2>
                         </header>
+
+                        <form
+                            class="tm-settings-card__body"
+                            x-on:submit.prevent="requestSettingsSave('saveProfile', 'Profile', $el)"
+                        >
+                            <div class="tm-grid">
+                                <div class="tm-field">
+                                    <label for="admin-profile-email" class="tm-label">
+                                        Email <span class="tm-required">*</span>
+                                    </label>
+                                    <input
+                                        id="admin-profile-email"
+                                        type="email"
+                                        class="tm-input @error('formProfile.email') is-invalid @enderror"
+                                        required
+                                        maxlength="255"
+                                        autocomplete="email"
+                                        wire:model.blur="formProfile.email"
+                                    />
+                                    @error('formProfile.email')
+                                        <span class="tm-error">{{ $message }}</span>
+                                    @enderror
+                                </div>
+
+                                <div class="tm-field">
+                                    <label for="admin-profile-phone" class="tm-label">
+                                        Phone Number <span class="tm-required">*</span>
+                                    </label>
+                                    <input
+                                        id="admin-profile-phone"
+                                        type="tel"
+                                        class="tm-input @error('formProfile.phone') is-invalid @enderror"
+                                        required
+                                        maxlength="20"
+                                        autocomplete="tel"
+                                        wire:model.blur="formProfile.phone"
+                                    />
+                                    @error('formProfile.phone')
+                                        <span class="tm-error">{{ $message }}</span>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <div class="tm-settings-card__actions">
+                                <button type="submit" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
+                                    <span class="pcd-btn__label">Save</span>
+                                </button>
+                            </div>
+                        </form>
 
                         <form
                             class="tm-settings-card__body"
