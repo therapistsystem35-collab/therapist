@@ -9,58 +9,71 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+// Clear device_fingerprints.session_id when the session store no longer holds that session (idle expiry cleanup).
 Schedule::command('theralink:clear-stale-device-sessions')
     ->everyFifteenMinutes()
     ->name('clear-stale-device-sessions')
     ->withoutOverlapping();
 
 // Ordering intent: backup (01:00) → reconcile-storage (02:00) → livewire-tmp (03:00) → clean-therapist-exports (04:00)
+// Create an encrypted PostgreSQL dump and upload it to R2 (scheduled backups only).
 Schedule::command('theralink:backup-database')
     ->dailyAt('01:00')
     ->name('backup-database')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Recalculate storage_used_bytes for all therapists from the file_usage ledger.
 Schedule::command('theralink:reconcile-storage')->dailyAt('02:00');
 
+// Delete R2 objects and expire therapist export requests past their expires_at.
 Schedule::command('theralink:clean-therapist-exports')
     ->dailyAt('04:00') // after reconcile-storage (02:00) and livewire-tmp clean (03:00)
     ->withoutOverlapping()
     ->onOneServer();
 
+// Fail therapist export requests stuck in pending/generating past the job timeout.
 Schedule::command('theralink:reconcile-stuck-therapist-exports')
     ->everyFifteenMinutes()
     ->name('reconcile-stuck-therapist-exports')
     ->withoutOverlapping();
 
+// Grant 3-day subscription grace and renewal notice when expiry is today or tomorrow.
 Schedule::command('theralink:grant-subscription-expiry-grace')->dailyAt('06:00');
 
+// Send in-app notifications for subscription expiry at 7d, 1d, and past-due.
 Schedule::command('theralink:check-subscription-expiry')->dailyAt('08:00');
 
+// Process AI and other therapist add-on renewals, expiry, and 1-day reminders.
 Schedule::command('theralink:process-addon-expiry')->dailyAt('07:00');
 
+// Queue therapist WhatsApp alerts for subscriptions expiring in less than 24 hours.
 Schedule::command('theralink:send-subscription-expiry-whatsapp')
     ->hourly()
     ->name('send-subscription-expiry-whatsapp')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Email therapists their monthly workbook of overdue open cases.
 Schedule::command('theralink:send-monthly-neglected-cases-report')
     ->monthlyOn(1, '09:00')
     ->name('send-monthly-neglected-cases-report')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Auto-decline patient portal report-access requests left pending too long.
 Schedule::job(new \App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReportsAccessJob)
     ->everyThirtyMinutes()
     ->name('auto-decline-stale-pending-reports')
     ->withoutOverlapping();
 
+// Resend patient activation links that are due for a follow-up.
 Schedule::job(new \App\Domains\PatientPortal\Jobs\ResendDuePatientActivationLinksJob)
     ->hourly()
     ->name('resend-due-patient-activation-links')
     ->withoutOverlapping();
 
+// Delete Livewire temporary upload files older than 24 hours.
 Schedule::call(function (): void {
     $disk = (string) config('livewire.temporary_file_upload.disk', 'local');
     $files = Storage::disk($disk)->allFiles('livewire-tmp');
