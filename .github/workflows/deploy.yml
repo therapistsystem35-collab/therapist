@@ -10,14 +10,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Decode SSH key
-        run: echo "${{ secrets.VPS_SSH_KEY }}" | base64 -d > /tmp/deploy_key
+        id: decode
+        run: |
+          echo "key<<EOF" >> $GITHUB_OUTPUT
+          echo "${{ secrets.VPS_SSH_KEY }}" | base64 -d >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
 
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
-          key_path: /tmp/deploy_key
+          key: ${{ steps.decode.outputs.key }}
           script: |
             set -e
             cd /root/therapist
