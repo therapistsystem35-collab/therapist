@@ -1066,20 +1066,9 @@
     max-width: 72ch;
 }
 
-.exercise-details-session-usage .exercises-stats--session-usage {
-    margin-top: 0;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@media (min-width: 900px) {
-    .exercise-details-session-usage .exercises-stats--session-usage {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
 .exercise-details-session-usage .exercises-filters,
 .physio-exercise-details__usage-filters {
-    margin-top: 16px;
+    margin-top: 0;
     padding: 0;
     border: none;
     border-radius: 0;
@@ -1087,8 +1076,20 @@
     box-shadow: none;
 }
 
-.physio-exercise-details__usage-filters-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+.physio-exercise-details__usage-filters-row {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1.4fr) repeat(3, minmax(9rem, 1fr));
+    gap: 0.75rem 0.85rem;
+    align-items: end;
+}
+
+.physio-exercise-details__usage-search {
+    min-width: 0;
+    width: 100%;
+}
+
+.physio-exercise-details__usage-filters-row .exercises-filters__field {
+    min-width: 0;
 }
 
 .physio-exercise-details__usage-custom-dates {
@@ -1096,8 +1097,18 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-@media (max-width: 768px) {
-    .physio-exercise-details__usage-filters-grid {
+@media (max-width: 1024px) {
+    .physio-exercise-details__usage-filters-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .physio-exercise-details__usage-search {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 640px) {
+    .physio-exercise-details__usage-filters-row {
         grid-template-columns: 1fr;
     }
 
@@ -1106,14 +1117,10 @@
     }
 }
 
-.exercise-details-session-usage .physio-exercise-details__usage-date-range {
-    font-size: 18px;
-    line-height: 1.3;
-}
-
 .physio-exercise-details__usage-table-area {
     position: relative;
     min-height: 3rem;
+    margin-top: 1rem;
 }
 
 .physio-exercise-details__usage-empty {

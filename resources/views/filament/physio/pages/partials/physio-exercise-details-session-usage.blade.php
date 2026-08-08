@@ -1,37 +1,12 @@
-<section class="exercises-stats exercises-stats--session-usage" aria-label="Session usage statistics">
-    <article class="exercise-stat-card exercise-stat-card--highlight">
-        <p class="exercise-stat-label">Matching records</p>
-        <p class="exercise-stat-value" x-text="formatCount(sessionUsageStats.total)"></p>
-        <p class="exercise-stat-meta">Rows matching current filters</p>
-    </article>
-    <article class="exercise-stat-card">
-        <p class="exercise-stat-label">Unique patients</p>
-        <p class="exercise-stat-value" x-text="formatCount(sessionUsageStats.unique_patients)"></p>
-        <p class="exercise-stat-meta">Distinct patient accounts</p>
-    </article>
-    <article class="exercise-stat-card">
-        <p class="exercise-stat-label">Unique sessions</p>
-        <p class="exercise-stat-value" x-text="formatCount(sessionUsageStats.unique_sessions)"></p>
-        <p class="exercise-stat-meta">Distinct workout sessions</p>
-    </article>
-    <article class="exercise-stat-card">
-        <p class="exercise-stat-label">Date range</p>
-        <p class="exercise-stat-value exercise-stat-value--compact physio-exercise-details__usage-date-range" x-text="sessionUsageDateRangeLabel()"></p>
-        <p class="exercise-stat-meta">Earliest to latest session date</p>
-    </article>
-</section>
-
 <section class="exercises-filters physio-exercise-details__usage-filters" aria-label="Filter session usage">
-    <div class="exercises-filters__search-row">
-        <div class="filter-search">
+    <div class="physio-exercise-details__usage-filters-row">
+        <div class="filter-search physio-exercise-details__usage-search">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13Zm0-2a8.5 8.5 0 1 0 5.33 15.13l4.02 4.02l1.41-1.41l-4.02-4.02A8.5 8.5 0 0 0 10.5 2Z" />
             </svg>
             <input type="search" placeholder="Search patient or case name…" x-model.debounce.200ms="sessionUsage.filters.search" autocomplete="off" />
         </div>
-    </div>
 
-    <div class="exercises-filters__grid physio-exercise-details__usage-filters-grid">
         <label class="exercises-filters__field">
             <span class="exercises-filters__label">Patient</span>
             <select class="filter-select" x-model="sessionUsage.filters.patient_user_id">
@@ -41,6 +16,7 @@
                 </template>
             </select>
         </label>
+
         <label class="exercises-filters__field">
             <span class="exercises-filters__label">Case</span>
             <select class="filter-select" x-model="sessionUsage.filters.injury_id">
@@ -50,6 +26,7 @@
                 </template>
             </select>
         </label>
+
         <label class="exercises-filters__field">
             <span class="exercises-filters__label">Date</span>
             <select

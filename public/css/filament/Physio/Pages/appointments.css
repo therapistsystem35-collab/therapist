@@ -100,7 +100,40 @@
     margin-bottom: 20px;
 }
 .cal-toolbar-left  { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 0; }
-.cal-toolbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.cal-toolbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; }
+
+.appt-legends-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    border: 1px solid var(--appt-border-soft, #e5e7eb);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--appt-heading, #101828);
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.appt-legends-btn:hover {
+    border-color: rgba(32, 127, 191, 0.35);
+    background: #f8fafc;
+    color: var(--appt-primary, #207fbf);
+}
+
+.dark .appt-legends-btn {
+    background: rgba(15, 23, 42, 0.65);
+    border-color: rgba(148, 163, 184, 0.2);
+    color: #e2e8f0;
+}
+
+.dark .appt-legends-btn:hover {
+    background: rgba(30, 41, 59, 0.9);
+    border-color: rgba(32, 127, 191, 0.4);
+}
 
 .btn-add {
     background: var(--appt-primary); color: #ffffff;
@@ -253,10 +286,6 @@
     background: var(--appt-surface);
 }
 
-.cal-card--timegrid .cal-toolbar-sticky .legend-bar:last-child {
-    border-bottom: 1px solid var(--appt-border-soft);
-}
-
 .cal-card--timegrid .appt-fc-root {
     flex: 1 1 auto;
     min-height: 520px;
@@ -298,7 +327,7 @@
     border: 1px solid var(--appt-border);
 }
 
-/* ── Status legend ───────────────────────────────────────────── */
+/* ── Status / type / location legend tokens (dialog + legacy) ── */
 .legend-bar {
     display: flex !important;
     flex-direction: row;
@@ -331,6 +360,84 @@
     font-size: 10px;
     letter-spacing: 0.04em;
     flex-shrink: 0;
+}
+
+.appt-legends-modal {
+    max-width: 22rem;
+}
+
+.appt-legends-modal .tm-modal__header {
+    padding: 1rem 1.15rem 0.75rem;
+}
+
+.appt-legends-modal .tm-modal__title {
+    font-size: 1rem;
+}
+
+.appt-legends-modal .tm-modal__subtitle {
+    margin-top: 0.2rem;
+    font-size: 0.8125rem;
+}
+
+.appt-legends-modal .tm-modal__body {
+    padding: 0.85rem 1.15rem 1.1rem;
+}
+
+.appt-legends-dialog {
+    display: grid;
+    gap: 0.85rem;
+    padding: 0;
+}
+
+.appt-legends-dialog__group {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--appt-border-soft, #eef2f7);
+    border-radius: 0.75rem;
+    background: var(--appt-surface-muted, #f8fafc);
+}
+
+.dark .appt-legends-dialog__group {
+    border-color: rgba(148, 163, 184, 0.15);
+    background: rgba(15, 23, 42, 0.45);
+}
+
+.appt-legends-dialog__title {
+    margin: 0;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--appt-muted, #6b7280);
+}
+
+.appt-legends-dialog__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.85rem;
+}
+
+.appt-legends-dialog .leg {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--appt-heading, #101828);
+}
+
+.dark .appt-legends-dialog .leg {
+    color: #e2e8f0;
+}
+
+.appt-legends-modal .tm-footer {
+    margin-top: 0.85rem;
+    padding-top: 0;
+    justify-content: flex-end;
+}
+
+.appt-legends-modal .tm-footer .tm-btn {
+    min-height: 2.25rem;
+    padding: 0.45rem 0.95rem;
+    font-size: 0.8125rem;
 }
 
 .leg {

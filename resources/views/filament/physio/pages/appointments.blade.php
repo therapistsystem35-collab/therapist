@@ -32,6 +32,10 @@
         pendingDeleteAppointmentId: null,
         pendingDeleteAppointmentName: '',
         appointmentDeleteSubmitting: false,
+        legendsModalOpen: false,
+        closeLegendsModal() {
+            this.legendsModalOpen = false;
+        },
         safeDay() {
             var daysInMonth = new Date(this.currentYear, this.currentMonth, 0).getDate();
             return Math.min(Math.max(1, this.currentDay || 1), daysInMonth);
@@ -139,7 +143,7 @@
     x-on:open-appointment-modal.window="appointmentModalOpen = true"
     x-on:open-appointment-detail.window="showDetail = true"
     x-on:close-appointment-modal.window="appointmentModalOpen = false; saveAppointmentSubmitting = false"
-    x-effect="document.body.style.overflow = (appointmentModalOpen || showDetail || deleteAppointmentModalOpen) ? 'hidden' : ''"
+    x-effect="document.body.style.overflow = (appointmentModalOpen || showDetail || deleteAppointmentModalOpen || legendsModalOpen) ? 'hidden' : ''"
 >
     <header class="appointments-page__header">
         <div>
@@ -310,6 +314,17 @@
                 <option value="private">Private</option>
             </select>
         </div>
+
+        <div class="cal-toolbar-right">
+            <button
+                type="button"
+                class="appt-legends-btn"
+                x-on:click="legendsModalOpen = true"
+            >
+                <x-physio.icon name="info-circle" class="appt-icon appt-icon--sm" aria-hidden="true" />
+                View legends
+            </button>
+        </div>
     </div>
 
     {{-- ── CALENDAR CARD ───────────────────────────────────────────── --}}
@@ -420,44 +435,6 @@
                 </a>
             </div>
         </div>
-
-        {{-- Status legend — four dots, one per enum case. Inline colors keep
-             this self-contained even if the page-level CSS forgets a class. --}}
-        <div class="legend-bar" aria-hidden="true">
-            <span class="legend-bar__label">STATUS:</span>
-            <div class="leg"><div class="leg-dot leg-dot--scheduled"></div> Scheduled</div>
-            <div class="leg"><div class="leg-dot leg-dot--completed"></div> Completed</div>
-            <div class="leg"><div class="leg-dot leg-dot--missed"></div> Missed</div>
-            <div class="leg"><div class="leg-dot leg-dot--cancelled"></div> Cancelled</div>
-        </div>
-
-        {{-- Type legend — colour key for appointment type (detail / filters).
-             Event cards use status fill + left border only. --}}
-        <div
-            class="legend-bar legend-bar--types"
-            x-show="calView !== 'month'"
-            x-cloak
-            aria-hidden="true"
-        >
-            <span class="legend-bar__label">TYPE:</span>
-            <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-initial"></div> Initial</div>
-            <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-followup"></div> Follow-up</div>
-            <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-reassessment"></div> Re-assessment</div>
-            <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-discharge"></div> Discharge</div>
-        </div>
-
-        {{-- Location legend — icon-based (no colored dots; avoids STATUS/TYPE hue collision). --}}
-        <div class="legend-bar legend-bar--locations" aria-hidden="true">
-            <span class="legend-bar__label">LOCATION:</span>
-            <div class="leg">
-                <x-physio.icon name="building" class="appt-icon appt-icon--xs appt-icon--muted appt-loc-legend-icon" aria-hidden="true" />
-                Clinic
-            </div>
-            <div class="leg">
-                <x-physio.icon name="home" class="appt-icon appt-icon--xs appt-icon--muted appt-loc-legend-icon" aria-hidden="true" />
-                Private
-            </div>
-        </div>
         </div>{{-- /cal-toolbar-sticky --}}
 
         @php
@@ -486,6 +463,61 @@
     </div>{{-- /cal-card --}}
 
     @include('filament.physio.pages.partials.appointment-form-modal')
+
+    <x-form-modal
+        title="Appointment legends"
+        subtitle="Calendar status, type, and location keys."
+        alpine-show="legendsModalOpen"
+        alpine-close-method="closeLegendsModal"
+        dialog-id="appointment-legends"
+        modal-class="appt-legends-modal"
+    >
+        <div class="appt-legends-dialog">
+            <section class="appt-legends-dialog__group" aria-labelledby="appt-legends-status-heading">
+                <h3 id="appt-legends-status-heading" class="appt-legends-dialog__title">Status</h3>
+                <div class="appt-legends-dialog__items">
+                    <div class="leg"><div class="leg-dot leg-dot--scheduled"></div> Scheduled</div>
+                    <div class="leg"><div class="leg-dot leg-dot--completed"></div> Completed</div>
+                    <div class="leg"><div class="leg-dot leg-dot--missed"></div> Missed</div>
+                    <div class="leg"><div class="leg-dot leg-dot--cancelled"></div> Cancelled</div>
+                </div>
+            </section>
+
+            <section class="appt-legends-dialog__group" aria-labelledby="appt-legends-type-heading">
+                <h3 id="appt-legends-type-heading" class="appt-legends-dialog__title">Type</h3>
+                <div class="appt-legends-dialog__items">
+                    <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-initial"></div> Initial</div>
+                    <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-followup"></div> Follow-up</div>
+                    <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-reassessment"></div> Re-assessment</div>
+                    <div class="leg"><div class="leg-dot leg-dot--square leg-dot--type-discharge"></div> Discharge</div>
+                </div>
+            </section>
+
+            <section class="appt-legends-dialog__group" aria-labelledby="appt-legends-location-heading">
+                <h3 id="appt-legends-location-heading" class="appt-legends-dialog__title">Location</h3>
+                <div class="appt-legends-dialog__items">
+                    <div class="leg">
+                        <x-physio.icon name="building" class="appt-icon appt-icon--xs appt-icon--muted appt-loc-legend-icon" aria-hidden="true" />
+                        Clinic
+                    </div>
+                    <div class="leg">
+                        <x-physio.icon name="home" class="appt-icon appt-icon--xs appt-icon--muted appt-loc-legend-icon" aria-hidden="true" />
+                        Private
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="tm-footer">
+            <button
+                type="button"
+                class="tm-btn tm-btn--cancel"
+                x-on:click="closeLegendsModal()"
+            >
+                Close
+            </button>
+        </div>
+    </x-form-modal>
 
     <x-confirm-modal
         title="Delete appointment"

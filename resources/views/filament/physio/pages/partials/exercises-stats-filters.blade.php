@@ -25,16 +25,14 @@
 </section>
 
 <section class="exercises-filters" aria-label="Filter exercises">
-    <div class="exercises-filters__search-row">
-        <div class="filter-search">
+    <div class="exercises-filters__row">
+        <div class="filter-search exercises-filters__search">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13Zm0-2a8.5 8.5 0 1 0 5.33 15.13l4.02 4.02l1.41-1.41l-4.02-4.02A8.5 8.5 0 0 0 10.5 2Z" />
             </svg>
             <input type="search" placeholder="Search exercises…" x-model.debounce.200ms="search" autocomplete="off" />
         </div>
-    </div>
 
-    <div class="exercises-filters__grid">
         <label class="exercises-filters__field">
             <span class="exercises-filters__label">Library source</span>
             <select class="filter-select" x-model="librarySource">
