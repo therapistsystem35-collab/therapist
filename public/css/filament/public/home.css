@@ -48,7 +48,7 @@
     --tl-border: rgba(31, 42, 55, 0.1);
     --tl-shadow: 0 28px 80px rgba(31, 42, 55, 0.14);
     --tl-shadow-soft: 0 18px 40px rgba(31, 42, 55, 0.1);
-    --tl-nav-height: 72px;
+    --tl-nav-height: 56px;
     --tl-hero-safe-top: calc(var(--tl-nav-height) + env(safe-area-inset-top) + 26px);
     --tl-font: "Inter Variable", "Inter", "Segoe UI", sans-serif;
     --tl-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", "URW Palladio L", serif;
@@ -123,6 +123,7 @@ body.tl-home-page,
 body.tl-about-page,
 body.tl-policies-page,
 body.tl-contact-page {
+    position: relative;
     min-height: 100vh;
     min-height: 100svh;
     display: flex;
@@ -437,30 +438,53 @@ svg.tl-policies-icon--card {
 
 .tl-nav {
     position: fixed;
-    inset: 0 0 auto 0;
+    top: calc(12px + env(safe-area-inset-top));
+    left: 10%;
     z-index: 100;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    min-height: calc(var(--tl-nav-height) + env(safe-area-inset-top));
-    padding: calc(10px + env(safe-area-inset-top)) 28px 10px;
-    background: linear-gradient(180deg, rgba(246, 248, 247, 0.96), rgba(246, 248, 247, 0.84));
-    border-bottom: 1px solid rgba(31, 42, 55, 0.08);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    justify-content: flex-start;
+    gap: 16px;
+    width: 80%;
+    min-height: var(--tl-nav-height);
+    padding: 6px 22px;
+    overflow: hidden;
+    isolation: isolate;
+    background: #ffffff;
+    border-radius: 9999px;
+    box-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        0 10px 28px rgba(15, 23, 42, 0.1);
+}
+
+/* Soft teal curvy filaments on the white surface — 1 horizontal + 2 vertical. */
+.tl-nav::before {
+    content: "";
+    position: absolute;
+    inset: -30% -8%;
+    z-index: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 120' preserveAspectRatio='none'%3E%3Cpath d='M-20 78C180 28 360 108 540 52S780 18 940 70' fill='none' stroke='rgba(76,175,147,0.2)' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M220-20C160 30 300 55 190 90S280 130 240 160' fill='none' stroke='rgba(76,175,147,0.16)' stroke-width='1.25' stroke-linecap='round'/%3E%3Cpath d='M710-10C780 35 640 60 760 95S680 140 730 165' fill='none' stroke='rgba(32,127,191,0.12)' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 100% 100%;
+}
+
+.tl-nav > * {
+    position: relative;
+    z-index: 1;
 }
 
 .tl-nav__logo {
     display: inline-flex;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
     flex-shrink: 0;
-    max-width: min(190px, 52vw);
+    max-width: min(150px, 48vw);
     overflow: visible;
     color: var(--tl-navy);
     text-decoration: none;
-    font-size: 1.2rem;
+    font-size: 1rem;
     font-weight: 800;
     letter-spacing: -0.03em;
 }
@@ -484,8 +508,8 @@ svg.tl-policies-icon--card {
     align-items: center;
     justify-content: flex-start;
     flex: 0 0 auto;
-    width: 11.5rem;
-    height: 2.75rem;
+    width: 9rem;
+    height: 2rem;
     overflow: hidden;
 }
 
@@ -493,10 +517,10 @@ svg.tl-policies-icon--card {
     position: static;
     display: block;
     width: auto;
-    height: 2.5rem;
+    height: 1.85rem;
     max-width: none;
     object-fit: contain;
-    transform: scale(2.25);
+    transform: scale(2.1);
     transform-origin: left center;
 }
 
@@ -504,7 +528,16 @@ svg.tl-policies-icon--card {
     display: flex;
     align-items: center;
     flex-wrap: nowrap;
-    gap: 10px;
+    gap: 4px;
+    margin-left: 0;
+}
+
+.tl-nav__links--desktop {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
 }
 
 .tl-nav__links a {
@@ -514,12 +547,12 @@ svg.tl-policies-icon--card {
 .tl-nav__links a {
     color: var(--tl-text-secondary);
     text-decoration: none;
-    font-size: 0.95rem;
+    font-size: 0.82rem;
     font-weight: 600;
 }
 
 .tl-nav__links a:not(.tl-btn) {
-    padding: 10px 14px;
+    padding: 6px 10px;
     border-radius: 999px;
 }
 
@@ -533,6 +566,11 @@ svg.tl-policies-icon--card {
     background: var(--tl-blue);
 }
 
+.tl-nav__signin {
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
 .tl-nav__menu-button,
 .tl-nav__mobile-menu {
     display: none;
@@ -543,11 +581,11 @@ svg.tl-policies-icon--card {
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    width: 48px;
-    height: 48px;
+    width: 40px;
+    height: 40px;
     padding: 0;
     border: 1px solid rgba(31, 42, 55, 0.14);
-    border-radius: 14px;
+    border-radius: 12px;
     color: var(--tl-navy);
     background: rgba(255, 255, 255, 0.88);
     box-shadow: 0 8px 20px rgba(31, 42, 55, 0.08);
@@ -557,14 +595,14 @@ svg.tl-policies-icon--card {
 .tl-nav__menu-icon {
     position: relative;
     display: block;
-    width: 22px;
-    height: 18px;
+    width: 18px;
+    height: 14px;
 }
 
 .tl-nav__menu-icon span {
     position: absolute;
     left: 0;
-    width: 22px;
+    width: 18px;
     height: 2px;
     border-radius: 999px;
     background: currentColor;
@@ -573,19 +611,19 @@ svg.tl-policies-icon--card {
 }
 
 .tl-nav__menu-icon span:nth-child(1) {
-    top: 1px;
+    top: 0;
 }
 
 .tl-nav__menu-icon span:nth-child(2) {
-    top: 8px;
+    top: 6px;
 }
 
 .tl-nav__menu-icon span:nth-child(3) {
-    top: 15px;
+    top: 12px;
 }
 
 .tl-nav.is-menu-open .tl-nav__menu-icon span:nth-child(1) {
-    transform: translateY(7px) rotate(45deg);
+    transform: translateY(6px) rotate(45deg);
 }
 
 .tl-nav.is-menu-open .tl-nav__menu-icon span:nth-child(2) {
@@ -593,7 +631,7 @@ svg.tl-policies-icon--card {
 }
 
 .tl-nav.is-menu-open .tl-nav__menu-icon span:nth-child(3) {
-    transform: translateY(-7px) rotate(-45deg);
+    transform: translateY(-6px) rotate(-45deg);
 }
 
 .tl-nav__mobile-menu[hidden] {
@@ -601,60 +639,58 @@ svg.tl-policies-icon--card {
 }
 
 /* =====================================================
-   Dark gradient page nav — Home hero + About / Policies /
-   Contact title bands. Cream links, green active underline,
-   solid cream Sign-in. Uses --hero-* tokens only.
+   Floating white pill nav — Home / About / Policies / Contact.
+   Light teal filament pattern on white; stays fixed.
    ===================================================== */
 body.tl-home-page .tl-nav,
 body.tl-about-page .tl-nav,
 body.tl-policies-page .tl-nav,
 body.tl-contact-page .tl-nav {
-    background: linear-gradient(180deg, rgba(10, 31, 46, 0.72) 0%, rgba(10, 31, 46, 0) 100%);
-    border-bottom-color: rgba(250, 249, 246, 0.1);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: #ffffff;
 }
 
 body.tl-home-page .tl-nav__links a:not(.tl-btn),
 body.tl-about-page .tl-nav__links a:not(.tl-btn),
 body.tl-policies-page .tl-nav__links a:not(.tl-btn),
 body.tl-contact-page .tl-nav__links a:not(.tl-btn) {
-    color: var(--hero-cream-muted);
+    color: var(--tl-text-secondary);
     background: transparent;
+    box-shadow: none;
+    border-radius: 999px;
 }
 
 body.tl-home-page .tl-nav__links a:not(.tl-btn):hover,
 body.tl-about-page .tl-nav__links a:not(.tl-btn):hover,
 body.tl-policies-page .tl-nav__links a:not(.tl-btn):hover,
 body.tl-contact-page .tl-nav__links a:not(.tl-btn):hover {
-    color: var(--hero-cream);
-    background: rgba(250, 249, 246, 0.08);
+    color: var(--tl-blue);
+    background: rgba(32, 127, 191, 0.08);
 }
 
 body.tl-home-page .tl-nav__links a:not(.tl-btn)[aria-current="page"],
 body.tl-about-page .tl-nav__links a:not(.tl-btn)[aria-current="page"],
 body.tl-policies-page .tl-nav__links a:not(.tl-btn)[aria-current="page"],
 body.tl-contact-page .tl-nav__links a:not(.tl-btn)[aria-current="page"] {
-    color: var(--hero-cream);
-    background: transparent;
-    box-shadow: inset 0 -2px 0 var(--hero-accent-green);
-    border-radius: 0;
+    color: var(--tl-surface);
+    background: var(--tl-blue);
+    box-shadow: none;
 }
 
-/* Sign in — brand-green CTA on the dark nav (not the cream pill). */
+/* Sign in — brand-green CTA on the white pill nav. */
 body.tl-home-page .tl-btn--nav,
 body.tl-about-page .tl-btn--nav,
 body.tl-policies-page .tl-btn--nav,
 body.tl-contact-page .tl-btn--nav {
-    min-height: 42px;
-    padding-inline: 1.15rem;
+    min-height: 32px;
+    padding-inline: 0.9rem;
+    font-size: 0.82rem;
     border-radius: 999px;
     color: var(--hero-grad-1);
     background: var(--hero-accent-green);
     border-color: var(--hero-accent-green);
     box-shadow:
         0 0 0 1px rgba(95, 211, 174, 0.22),
-        0 8px 22px rgba(10, 31, 46, 0.28);
+        0 6px 16px rgba(10, 31, 46, 0.12);
 }
 
 body.tl-home-page .tl-btn--nav:hover,
@@ -666,7 +702,7 @@ body.tl-contact-page .tl-btn--nav:hover {
     border-color: color-mix(in srgb, var(--hero-accent-green) 86%, var(--hero-cream));
     box-shadow:
         0 0 0 1px rgba(95, 211, 174, 0.32),
-        0 12px 28px rgba(10, 31, 46, 0.34);
+        0 10px 22px rgba(10, 31, 46, 0.14);
 }
 
 body.tl-home-page .tl-btn--nav:active,
@@ -676,16 +712,16 @@ body.tl-contact-page .tl-btn--nav:active {
     color: var(--hero-grad-1);
     background: color-mix(in srgb, var(--hero-accent-green) 78%, var(--hero-grad-1));
     border-color: color-mix(in srgb, var(--hero-accent-green) 78%, var(--hero-grad-1));
-    box-shadow: 0 4px 12px rgba(10, 31, 46, 0.22);
+    box-shadow: 0 4px 12px rgba(10, 31, 46, 0.12);
 }
 
 body.tl-home-page .tl-nav__menu-button,
 body.tl-about-page .tl-nav__menu-button,
 body.tl-policies-page .tl-nav__menu-button,
 body.tl-contact-page .tl-nav__menu-button {
-    color: var(--hero-cream);
-    background: rgba(250, 249, 246, 0.12);
-    border-color: rgba(250, 249, 246, 0.22);
+    color: var(--tl-navy);
+    background: rgba(31, 42, 55, 0.05);
+    border-color: rgba(31, 42, 55, 0.12);
 }
 
 /*
@@ -2313,7 +2349,7 @@ body.tl-static .tl-webgl-note {
 /* Switch to a single-row compact header before the desktop links can wrap. */
 @media (max-width: 1080px) {
     :root {
-        --tl-nav-height: 68px;
+        --tl-nav-height: 52px;
         --tl-hero-safe-top: calc(var(--tl-nav-height) + env(safe-area-inset-top) + 18px);
     }
 
@@ -2321,23 +2357,23 @@ body.tl-static .tl-webgl-note {
         flex-direction: row;
         align-items: center;
         justify-content: space-between;
-        gap: 16px;
-        min-height: calc(var(--tl-nav-height) + env(safe-area-inset-top));
-        padding: calc(6px + env(safe-area-inset-top)) 18px 6px;
+        gap: 12px;
+        min-height: var(--tl-nav-height);
+        padding: 4px 14px 4px 16px;
     }
 
     .tl-nav__logo {
-        max-width: calc(100vw - 86px);
+        max-width: calc(100vw - 72px);
     }
 
     .tl-nav__logo-crop {
-        width: 10.5rem;
-        height: 2.5rem;
+        width: 8.25rem;
+        height: 1.85rem;
     }
 
     .tl-nav__logo-img {
-        height: 2.25rem;
-        transform: scale(2.1);
+        height: 1.7rem;
+        transform: scale(2);
         transform-origin: left center;
     }
 
@@ -2352,31 +2388,31 @@ body.tl-static .tl-webgl-note {
         width: 239px;
     }
 
-    html.tl-nav-enhanced .tl-nav__links--desktop {
+    html.tl-nav-enhanced .tl-nav__links--desktop,
+    html.tl-nav-enhanced .tl-nav__signin {
         display: none;
     }
 
     html.tl-nav-enhanced .tl-nav__menu-button {
         display: inline-flex;
+        margin-left: auto;
     }
 
     .tl-nav__mobile-menu {
         position: absolute;
-        top: 100%;
-        right: 12px;
-        left: 12px;
+        top: calc(100% + 8px);
+        right: 0;
+        left: 0;
         display: grid;
         gap: 6px;
-        max-height: calc(100dvh - var(--tl-nav-height) - env(safe-area-inset-top) - 24px);
+        max-height: calc(100dvh - var(--tl-nav-height) - env(safe-area-inset-top) - 48px);
         padding: 12px;
         overflow-y: auto;
         overscroll-behavior: contain;
-        border: 1px solid rgba(31, 42, 55, 0.12);
-        border-radius: 0 0 16px 16px;
-        background: rgba(246, 248, 247, 0.985);
-        box-shadow: 0 20px 44px rgba(31, 42, 55, 0.16);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid rgba(31, 42, 55, 0.1);
+        border-radius: 1.25rem;
+        background: #ffffff;
+        box-shadow: 0 16px 40px rgba(31, 42, 55, 0.14);
     }
 
     .tl-nav__mobile-menu a {
@@ -2416,15 +2452,15 @@ body.tl-static .tl-webgl-note {
     body.tl-about-page .tl-nav__mobile-menu,
     body.tl-policies-page .tl-nav__mobile-menu,
     body.tl-contact-page .tl-nav__mobile-menu {
-        background: rgba(10, 31, 46, 0.96);
-        border-color: rgba(250, 249, 246, 0.12);
+        background: #ffffff;
+        border-color: rgba(31, 42, 55, 0.1);
     }
 
     body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn),
     body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn),
     body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn),
     body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn) {
-        color: var(--hero-cream-muted);
+        color: var(--tl-text);
     }
 
     body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn):hover,
@@ -2435,17 +2471,17 @@ body.tl-static .tl-webgl-note {
     body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn):focus-visible,
     body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):hover,
     body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):focus-visible {
-        color: var(--hero-cream);
-        background: rgba(250, 249, 246, 0.08);
+        color: var(--tl-blue-dark);
+        background: var(--tl-pale-blue);
     }
 
     body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn)[aria-current="page"],
     body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn)[aria-current="page"],
     body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn)[aria-current="page"],
     body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn)[aria-current="page"] {
-        color: var(--hero-cream);
-        background: transparent;
-        box-shadow: inset 0 -2px 0 var(--hero-accent-green);
+        color: var(--tl-surface);
+        background: var(--tl-blue);
+        box-shadow: inset 3px 0 0 var(--tl-green);
     }
 
     body.tl-home-page .tl-nav__mobile-menu .tl-btn--nav,
@@ -2458,7 +2494,7 @@ body.tl-static .tl-webgl-note {
         border-radius: 999px;
         box-shadow:
             0 0 0 1px rgba(95, 211, 174, 0.22),
-            0 8px 22px rgba(10, 31, 46, 0.28);
+            0 8px 22px rgba(10, 31, 46, 0.12);
     }
 
     body.tl-home-page .tl-nav__mobile-menu .tl-btn--nav:hover,

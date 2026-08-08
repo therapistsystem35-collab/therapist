@@ -235,33 +235,54 @@
     </section>
 
     {{-- ========================================================
-         PRIVACY SPLIT
+         TESTIMONIALS — infinite auto carousel (no names)
          ======================================================== --}}
     <div class="tl-thread-divider" aria-hidden="true">
         <span class="tl-thread-divider__dot"></span>
         <span class="tl-thread-divider__line"></span>
     </div>
 
-    <section class="tl-section tl-section--trust" id="privacy-and-trust">
+    @php
+        $homeTestimonials = [
+            'Appointments, notes, and progress finally live in one place. Less chasing files, more time with patients.',
+            'Patient invites over WhatsApp just work. The portal stays simple — they see what they need, nothing extra.',
+            'Session history is easy to find when I write reports. I stop digging through folders every week.',
+            'The calendar and clinical record stay connected. Fewer no-shows, clearer follow-ups.',
+            'We onboarded quickly and the workspace feels built for physiotherapy, not a generic clinic tool.',
+            'Plans and exercises stay with the patient record. Handoffs between therapists are much cleaner.',
+        ];
+    @endphp
+
+    <section class="tl-section tl-section--trust" id="testimonials" aria-labelledby="tl-testimonials-heading">
         <div class="tl-section__heading tl-reveal">
-            <p class="tl-kicker">Privacy and trust</p>
-            <h2>Each side sees exactly what serves their care.</h2>
+            <p class="tl-kicker">Testimonials</p>
+            <h2 id="tl-testimonials-heading">What practices say about TheraLink.</h2>
         </div>
 
-        <div class="tl-split">
-            <div class="tl-split__col tl-split__col--patients" data-reveal>
-                <span class="tl-split__icon" aria-hidden="true">
-                    <x-heroicon-o-user class="tl-home-icon" width="20" height="20" />
-                </span>
-                <h3 class="tl-split__label">For patients</h3>
-                <p>A private portal with the reports and progress prepared for them. Nothing more, by design.</p>
-            </div>
-            <div class="tl-split__col tl-split__col--therapists" data-reveal>
-                <span class="tl-split__icon tl-split__icon--green" aria-hidden="true">
-                    <x-heroicon-o-clipboard-document-list class="tl-home-icon" width="20" height="20" />
-                </span>
-                <h3 class="tl-split__label">For therapists</h3>
-                <p>The complete working record &mdash; every appointment, case, session, and report in one place.</p>
+        <div
+            class="tl-testimonials"
+            data-testimonials-carousel
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="Practice testimonials"
+        >
+            <div class="tl-testimonials__viewport">
+                <div class="tl-testimonials__track">
+                    @foreach ([1, 2] as $set)
+                        <div class="tl-testimonials__set" @if ($set === 2) aria-hidden="true" @endif>
+                            @foreach ($homeTestimonials as $quote)
+                                <blockquote class="tl-testimonial-card">
+                                    <div class="tl-testimonial-card__stars" aria-label="5 out of 5 stars">
+                                        @for ($i = 0; $i < 5; $i++)
+                                            <x-heroicon-s-star class="tl-testimonial-card__star" width="16" height="16" aria-hidden="true" />
+                                        @endfor
+                                    </div>
+                                    <p class="tl-testimonial-card__quote">{{ $quote }}</p>
+                                </blockquote>
+                            @endforeach
+                        </div>
+                    @endforeach
+                </div>
             </div>
         </div>
     </section>
@@ -284,22 +305,25 @@
         <span class="tl-thread-divider__line"></span>
     </div>
 
-    <section class="tl-section tl-section--cta">
+    <section class="tl-section tl-section--cta" aria-labelledby="tl-cta-heading">
         <div class="tl-cta tl-reveal">
-            <div class="tl-cta__copy">
+            <div class="tl-cta__inner">
                 <p class="tl-kicker">By invitation</p>
-                <h2>TheraLink is joined by invitation.</h2>
-                <p>We onboard a small number of practices at a time and set each workspace up personally. Tell us about yours.</p>
-            </div>
-            <div class="tl-cta__actions">
-                <a href="{{ url('/contact') }}" class="tl-btn tl-btn--primary">
-                    <span>Request access</span>
-                    <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
-                </a>
-                <a href="{{ url('/login') }}" class="tl-btn tl-btn--secondary">Sign in</a>
+                <h2 id="tl-cta-heading">Set up your practice workspace.</h2>
+                <p class="tl-cta__lead">
+                    We onboard a small number of practices at a time and configure each workspace personally.
+                    Tell us about yours — we&rsquo;ll take it from there.
+                </p>
+                <div class="tl-cta__actions">
+                    <a href="{{ url('/contact') }}" class="tl-btn tl-btn--primary">
+                        <span>Request access</span>
+                        <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
+                    </a>
+                    <a href="{{ url('/login') }}" class="tl-btn tl-btn--secondary">Sign in</a>
+                </div>
+                <p class="tl-cta__trust">Encrypted records &middot; Built for therapists worldwide</p>
             </div>
         </div>
-        <p class="tl-cta__trust tl-reveal">Encrypted records &middot; Built for all therapists around the world</p>
     </section>
 
 </main>

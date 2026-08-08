@@ -1,0 +1,152 @@
+# ============================================================
+# Stage 1: PHP dependencies (needed by Vite / Tailwind @source)
+# Installed once here, then reused by the final PHP image.
+# ============================================================
+
+FROM composer:2 AS vendor
+
+WORKDIR /app
+
+# Large GitHub dist downloads (e.g. ar-php ~64MB) often hit the default 300s curl timeout.
+RUN echo 'default_socket_timeout=1200' > /usr/local/etc/php/conf.d/zz-timeout.ini
+
+ENV COMPOSER_PROCESS_TIMEOUT=0 \
+    COMPOSER_MAX_PARALLEL_HTTP=4
+
+COPY composer.json composer.lock ./
+
+# Platform PHP extensions are validated in the final image stage.
+# Retry on transient network timeouts (common with codeload.github.com).
+RUN composer config -g process-timeout 0 \
+    && i=1 \
+    && until composer install \
+        --no-dev \
+        --no-interaction \
+        --prefer-dist \
+        --no-scripts \
+        --ignore-platform-reqs; do \
+        if [ "$i" -ge 5 ]; then exit 1; fi; \
+        echo "composer install failed (attempt $i/5), retrying..."; \
+        i=$((i + 1)); \
+        sleep $((i * 20)); \
+    done \
+    && test -f vendor/livewire/flux/dist/flux.css
+
+
+# ============================================================
+# Stage 2: Build frontend assets
+# ============================================================
+
+FROM node:20-bookworm-slim AS frontend
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+
+RUN npm ci
+
+COPY resources ./resources
+COPY public ./public
+COPY vite.config.js ./
+COPY --from=vendor /app/vendor ./vendor
+
+RUN npm run build
+
+
+# ============================================================
+# Stage 3: Production PHP application
+# ============================================================
+
+FROM php:8.4-fpm-bookworm
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    ca-certificates \
+    gnupg \
+    git \
+    unzip \
+    zip \
+    libicu-dev \
+    libpng-dev \
+    libpq-dev \
+    libzip-dev \
+    libonig-dev \
+    libxml2-dev \
+    $PHPIZE_DEPS \
+    && docker-php-ext-configure intl \
+    && docker-php-ext-install -j$(nproc) \
+        pdo_pgsql \
+        mbstring \
+        exif \
+        pcntl \
+        bcmath \
+        calendar \
+        gd \
+        zip \
+        intl \
+        opcache \
+    && pecl install redis \
+    && docker-php-ext-enable redis \
+    && apt-get purge -y --auto-remove $PHPIZE_DEPS \
+    && rm -rf /var/lib/apt/lists/*
+
+
+# Composer (for dump-autoload after source copy)
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+
+# PHP configuration
+COPY docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
+COPY docker/php/uploads.ini /usr/local/etc/php/conf.d/uploads.ini
+
+
+WORKDIR /var/www/html
+
+
+# Reuse vendor from stage 1 — avoids a second full Packagist/GitHub download.
+COPY composer.json composer.lock ./
+COPY --from=vendor /app/vendor ./vendor
+
+
+# Copy application source (vendor/ is dockerignored, so the layer above is kept)
+COPY . .
+
+
+# Copy Vite production build
+COPY --from=frontend /app/public/build ./public/build
+
+
+# Run Laravel/Composer package discovery now that
+# the application source exists.
+RUN composer dump-autoload --optimize
+
+
+# Laravel writable directories
+RUN mkdir -p \
+    storage/framework/cache/data \
+    storage/framework/sessions \
+    storage/framework/views \
+    storage/logs \
+    storage/app/private/livewire-tmp \
+    bootstrap/cache
+
+
+# www-data
+RUN usermod -u 1000 www-data && \
+    groupmod -g 1000 www-data || true
+
+
+RUN chown -R www-data:www-data \
+    storage \
+    bootstrap/cache
+
+
+# Entrypoint
+COPY docker/entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
+
+ENTRYPOINT ["docker-entrypoint.sh"]
+
+CMD ["php-fpm"]

@@ -6,6 +6,7 @@
  *   1. Hero staggered reveal — adds .hero-ready to .tl-ph-hero via double-rAF
  *   2. Scroll-reveal via IntersectionObserver (.tl-reveal → .tl-reveal--in)
  *   3. Billing-period toggle on plan cards (re-implements home-plans.js logic)
+ *   4. Testimonials marquee — enable animation + pause when off-screen
  *
  * Mobile nav toggle is handled by public-nav.js (loaded by the nav partial).
  * Animated mesh + orb drift is pure CSS (@keyframes in public-home.css).
@@ -301,6 +302,41 @@
     }
 
     /* ==========================================================
+       4. TESTIMONIALS MARQUEE
+       Adds .is-animated when motion is allowed. Pauses with
+       .is-paused while the carousel is off-screen (saves work;
+       hover/focus pause is CSS-only).
+       ========================================================== */
+    function initTestimonialsCarousel() {
+        var root = document.querySelector('[data-testimonials-carousel]');
+
+        if (!root) {
+            return;
+        }
+
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+
+        root.classList.add('is-animated');
+
+        if (!('IntersectionObserver' in window)) {
+            return;
+        }
+
+        var observer = new IntersectionObserver(
+            function (entries) {
+                entries.forEach(function (entry) {
+                    root.classList.toggle('is-paused', !entry.isIntersecting);
+                });
+            },
+            { threshold: 0.05 }
+        );
+
+        observer.observe(root);
+    }
+
+    /* ==========================================================
        INIT on DOMContentLoaded
        ========================================================== */
     if (document.readyState === 'loading') {
@@ -308,10 +344,12 @@
             initHeroReveal();
             initReveal();
             initBillingToggle();
+            initTestimonialsCarousel();
         });
     } else {
         initHeroReveal();
         initReveal();
         initBillingToggle();
+        initTestimonialsCarousel();
     }
 })();

@@ -12,8 +12,13 @@
         <a href="{{ url('/about') }}" @if (request()->is('about')) aria-current="page" @endif>About Us</a>
         <a href="{{ url('/policies') }}" @if (request()->is('policies')) aria-current="page" @endif>Policies</a>
         <a href="{{ url('/contact') }}" @if (request()->is('contact')) aria-current="page" @endif>Contact Us</a>
-        <a href="{{ url('/login') }}" class="tl-btn tl-btn--nav" @if (request()->is('login')) aria-current="page" @endif>Sign in</a>
     </nav>
+
+    <a
+        href="{{ url('/login') }}"
+        class="tl-btn tl-btn--nav tl-nav__signin"
+        @if (request()->is('login')) aria-current="page" @endif
+    >Sign in</a>
 
     <button
         type="button"
@@ -53,7 +58,8 @@
                 flex-wrap: wrap;
             }
 
-            .tl-nav .tl-nav__links--desktop {
+            .tl-nav .tl-nav__links--desktop,
+            .tl-nav .tl-nav__signin {
                 display: none;
             }
 

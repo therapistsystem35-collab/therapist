@@ -39,7 +39,7 @@
 }
 
 .tl-about-section {
-    padding: clamp(72px, 9vw, 112px) clamp(20px, 5vw, 72px);
+    padding: clamp(2.5rem, 5vw, 3.5rem) clamp(20px, 5vw, 72px);
 }
 
 .tl-about-eyebrow {
@@ -83,7 +83,7 @@
 
 .tl-about-section-heading {
     max-width: 800px;
-    margin: 0 auto clamp(36px, 5vw, 56px);
+    margin: 0 auto clamp(1.5rem, 3vw, 2rem);
     text-align: center;
 }
 
@@ -106,9 +106,9 @@
 
 .tl-about-hero {
     padding:
-        calc(var(--tl-nav-height) + env(safe-area-inset-top) + clamp(36px, 5vw, 56px))
+        calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 1.25rem)
         clamp(20px, 5vw, 72px)
-        clamp(48px, 7vw, 72px);
+        2rem;
     background: var(--hero-gradient);
     overflow: hidden;
 }
@@ -531,8 +531,8 @@ body.tl-about-page .tl-about-hero h1 {
    ===================================================== */
 
 .tl-about-final {
-    padding-top: clamp(56px, 7vw, 84px);
-    padding-bottom: clamp(56px, 7vw, 84px);
+    padding-top: clamp(2.5rem, 5vw, 3.5rem);
+    padding-bottom: clamp(2.5rem, 5vw, 3.5rem);
     background: var(--tl-surface);
 }
 
@@ -821,7 +821,8 @@ body.tl-about-page .tl-about-hero h1 {
 
 @media (max-width: 480px) {
     .tl-about-hero {
-        padding-top: calc(var(--tl-nav-height) + env(safe-area-inset-top) + 28px);
+        padding-top: calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 0.75rem);
+        padding-bottom: 1.25rem;
     }
 
     body.tl-about-page .tl-about-hero h1 {

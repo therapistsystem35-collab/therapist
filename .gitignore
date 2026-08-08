@@ -4,7 +4,10 @@
 /.claude
 
 .env
+.env.production
 .env.*
+!.env.example
+!.env.production.example
 !.env.testing.example
 
 /storage/*.key
