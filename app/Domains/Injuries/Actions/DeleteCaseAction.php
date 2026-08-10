@@ -6,6 +6,7 @@ namespace App\Domains\Injuries\Actions;
 
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Actions\FinalizeDocumentDeletionAction;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use Illuminate\Support\Facades\DB;
 
@@ -13,6 +14,7 @@ final class DeleteCaseAction
 {
     public function __construct(
         private readonly R2ObjectCleanupService $objectCleanupService,
+        private readonly FinalizeDocumentDeletionAction $finalizeDocumentDeletionAction,
     ) {}
 
     public function execute(int $caseId): void
@@ -30,6 +32,15 @@ final class DeleteCaseAction
             : null;
 
         $documents = $injury->documents()->get(['id', 'file_path', 'file_size']);
+        $finalizeRows = $documents
+            ->map(static fn ($document): array => [
+                'sourceType' => 'injury_document',
+                'sourceId' => (int) $document->id,
+                'therapistProfileId' => $therapistProfileId,
+                'bytes' => (int) ($document->file_size ?? 0),
+            ])
+            ->values()
+            ->all();
         $sessionDocuments = DB::table('session_documents')
             ->join('workout_sessions', 'session_documents.session_id', '=', 'workout_sessions.id')
             ->where('workout_sessions.injury_id', $injury->id)
@@ -65,27 +76,18 @@ final class DeleteCaseAction
         }
 
         foreach ($cleanupPaths as $cleanupPath) {
-            $objectDeleted = $this->objectCleanupService->deleteIfUnreferenced(
+            $this->objectCleanupService->deleteIfUnreferenced(
                 storedPath: $cleanupPath['stored_path'],
                 pendingDeleteIds: $pendingDeleteIds,
                 sourceType: $injury->getMorphClass(),
                 sourceId: (int) $injury->id,
                 actorId: auth()->id() !== null ? (int) auth()->id() : null,
             );
-
-            if ($objectDeleted && $therapistProfileId !== null && $therapistProfileId > 0 && $cleanupPath['file_size'] > 0) {
-                DB::table('therapist_profiles')
-                    ->where('id', $therapistProfileId)
-                    ->decrement('storage_used_bytes', $cleanupPath['file_size']);
-            }
-        }
-
-        if ($therapistProfileId !== null && $therapistProfileId > 0) {
-            cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
-            cache()->forget('admin:storage:stats');
         }
 
         $injury->documents()->delete();
+
+        $this->finalizeDocumentDeletionAction->executeMany($finalizeRows);
 
         $injury->workoutSessions()->each(function ($session): void {
             $session->exercises()->detach();
