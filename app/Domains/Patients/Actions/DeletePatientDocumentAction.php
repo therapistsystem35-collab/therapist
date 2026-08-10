@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Actions;
 
 use App\Domains\Patients\Interface\Services\IPatientDocumentService;
 use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Storage\Actions\FinalizeDocumentDeletionAction;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,7 @@ final class DeletePatientDocumentAction
     public function __construct(
         private readonly IPatientDocumentService $documentService,
         private readonly R2ObjectCleanupService $objectCleanupService,
+        private readonly FinalizeDocumentDeletionAction $finalizeDocumentDeletionAction,
     ) {}
 
     public function execute(int $documentId, int $therapistProfileId): void
@@ -29,7 +31,7 @@ final class DeletePatientDocumentAction
             throw new ModelNotFoundException;
         }
 
-        $objectDeleted = $this->objectCleanupService->deleteIfUnreferenced(
+        $this->objectCleanupService->deleteIfUnreferenced(
             storedPath: (string) $document->file_path,
             pendingDeleteIds: ['patient_document' => [(int) $document->id]],
             sourceType: $document->getMorphClass(),
@@ -37,24 +39,13 @@ final class DeletePatientDocumentAction
             actorId: $therapistUserId > 0 ? $therapistUserId : null,
         );
 
-        if ($objectDeleted) {
-            $this->decrementStorageUsed($therapistProfileId, (int) ($document->file_size ?? 0));
-        }
-
         $this->documentService->delete($document);
-    }
 
-    private function decrementStorageUsed(int $therapistProfileId, int $bytes): void
-    {
-        if ($bytes <= 0) {
-            return;
-        }
-
-        DB::table('therapist_profiles')
-            ->where('id', $therapistProfileId)
-            ->decrement('storage_used_bytes', max(0, $bytes));
-
-        cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
-        cache()->forget('admin:storage:stats');
+        $this->finalizeDocumentDeletionAction->execute(
+            'patient_document',
+            (int) $document->id,
+            $therapistProfileId,
+            (int) ($document->file_size ?? 0),
+        );
     }
 }

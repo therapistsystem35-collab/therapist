@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Actions\DeletePatientDocumentAction;
 use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Storage\Models\FileUsage;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -36,6 +38,18 @@ it('deletes the R2 file when no other document shares the file_path', function (
         'file_hash' => hash('sha256', 'content'),
         'category' => null,
     ]);
+    FileUsage::query()->create([
+        'user_id' => $patient->user_id,
+        'uploaded_by' => $therapist->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => (int) $document->id,
+        'file_name' => 'unique.pdf',
+        'file_size' => 1024,
+        'file_path' => $path,
+    ]);
+    Cache::put("therapist:{$therapist->id}:storage_used_bytes", 1024, 60);
+    Cache::put('admin:storage:stats', ['total_used_bytes' => 1024], 60);
+    Cache::put('admin:storage:therapists_usage', collect([]), 60);
 
     app(DeletePatientDocumentAction::class)->execute(
         documentId: (int) $document->id,
@@ -43,7 +57,12 @@ it('deletes the R2 file when no other document shares the file_path', function (
     );
 
     Storage::disk('r2')->assertMissing($path);
-    expect(PatientDocument::query()->find($document->id))->toBeNull();
+    expect(PatientDocument::query()->find($document->id))->toBeNull()
+        ->and(FileUsage::query()->where('source_type', 'patient_document')->where('source_id', $document->id)->exists())->toBeFalse()
+        ->and((int) TherapistProfile::query()->where('id', $therapist->id)->value('storage_used_bytes'))->toBe(0)
+        ->and(Cache::has("therapist:{$therapist->id}:storage_used_bytes"))->toBeFalse()
+        ->and(Cache::has('admin:storage:stats'))->toBeFalse()
+        ->and(Cache::has('admin:storage:therapists_usage'))->toBeFalse();
 });
 
 it('does not delete the R2 file when another therapists document shares the file_path', function (): void {
@@ -103,6 +122,21 @@ it('continues deleting the row and records an R2 deletion failure', function ():
         'file_size' => 128,
         'category' => null,
     ]);
+    TherapistProfile::query()
+        ->where('id', $therapist->id)
+        ->update(['storage_used_bytes' => 512]);
+    FileUsage::query()->create([
+        'user_id' => $patient->user_id,
+        'uploaded_by' => $therapist->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => (int) $document->id,
+        'file_name' => 'delete-me.pdf',
+        'file_size' => 128,
+        'file_path' => $path,
+    ]);
+    Cache::put("therapist:{$therapist->id}:storage_used_bytes", 512, 60);
+    Cache::put('admin:storage:stats', ['total_used_bytes' => 512], 60);
+    Cache::put('admin:storage:therapists_usage', collect([]), 60);
 
     $disk = Mockery::mock(Filesystem::class);
     $disk->shouldReceive('exists')->once()->with($path)->andReturnTrue();
@@ -126,6 +160,11 @@ it('continues deleting the row and records an R2 deletion failure', function ():
     );
 
     expect(PatientDocument::query()->find($document->id))->toBeNull()
+        ->and(FileUsage::query()->where('source_type', 'patient_document')->where('source_id', $document->id)->exists())->toBeFalse()
+        ->and((int) TherapistProfile::query()->where('id', $therapist->id)->value('storage_used_bytes'))->toBe(384)
+        ->and(Cache::has("therapist:{$therapist->id}:storage_used_bytes"))->toBeFalse()
+        ->and(Cache::has('admin:storage:stats'))->toBeFalse()
+        ->and(Cache::has('admin:storage:therapists_usage'))->toBeFalse()
         ->and(AuditLog::query()
             ->where('action', 'storage.r2_delete_failed')
             ->where('entity_id', $document->id)
@@ -156,6 +195,18 @@ it('decrements storage_used_bytes after deleting the R2 file', function (): void
         'file_hash' => hash('sha256', 'quota-content'),
         'category' => null,
     ]);
+    FileUsage::query()->create([
+        'user_id' => $patient->user_id,
+        'uploaded_by' => $therapist->user_id,
+        'source_type' => 'patient_document',
+        'source_id' => (int) $document->id,
+        'file_name' => 'quota.pdf',
+        'file_size' => 1024,
+        'file_path' => $path,
+    ]);
+    Cache::put("therapist:{$therapist->id}:storage_used_bytes", 2048, 60);
+    Cache::put('admin:storage:stats', ['total_used_bytes' => 2048], 60);
+    Cache::put('admin:storage:therapists_usage', collect([]), 60);
 
     app(DeletePatientDocumentAction::class)->execute(
         documentId: (int) $document->id,
@@ -163,5 +214,9 @@ it('decrements storage_used_bytes after deleting the R2 file', function (): void
     );
 
     expect((int) TherapistProfile::query()->where('id', $therapist->id)->value('storage_used_bytes'))
-        ->toBe(1024);
+        ->toBe(1024)
+        ->and(FileUsage::query()->where('source_type', 'patient_document')->where('source_id', $document->id)->exists())->toBeFalse()
+        ->and(Cache::has("therapist:{$therapist->id}:storage_used_bytes"))->toBeFalse()
+        ->and(Cache::has('admin:storage:stats'))->toBeFalse()
+        ->and(Cache::has('admin:storage:therapists_usage'))->toBeFalse();
 });
