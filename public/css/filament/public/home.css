@@ -87,7 +87,7 @@
      */
     /* Mix ratios chosen so cream / cream@88% meet ≥4.5:1 on the fill. */
     --tl-section-solid-blue:   color-mix(in srgb, var(--tl-blue) 80%, var(--hero-grad-1));
-    --tl-section-solid-green:  color-mix(in srgb, var(--tl-green) 55%, var(--hero-grad-1));
+    --tl-section-solid-green:  var(--tl-green);
     --tl-on-solid:             var(--hero-cream);
     --tl-on-solid-muted:       rgba(250, 249, 246, 0.88);
 }
@@ -508,8 +508,8 @@ svg.tl-policies-icon--card {
     align-items: center;
     justify-content: flex-start;
     flex: 0 0 auto;
-    width: 9rem;
-    height: 2rem;
+    width: 10.75rem;
+    height: 2.45rem;
     overflow: hidden;
 }
 
@@ -517,7 +517,7 @@ svg.tl-policies-icon--card {
     position: static;
     display: block;
     width: auto;
-    height: 1.85rem;
+    height: 2.3rem;
     max-width: none;
     object-fit: contain;
     transform: scale(2.1);
@@ -2368,12 +2368,12 @@ body.tl-static .tl-webgl-note {
     }
 
     .tl-nav__logo-crop {
-        width: 8.25rem;
-        height: 1.85rem;
+        width: 9.65rem;
+        height: 2.2rem;
     }
 
     .tl-nav__logo-img {
-        height: 1.7rem;
+        height: 2rem;
         transform: scale(2);
         transform-origin: left center;
     }
