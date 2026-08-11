@@ -69,6 +69,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libicu-dev \
     libpng-dev \
     libpq-dev \
+    postgresql-client \
     libzip-dev \
     libonig-dev \
     libxml2-dev \
