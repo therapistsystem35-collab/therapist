@@ -59,6 +59,9 @@ RUN npm run build
 
 FROM php:8.4-fpm-bookworm
 
+RUN curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/postgresql.gpg \
+    && echo "deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     ca-certificates \
@@ -69,7 +72,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libicu-dev \
     libpng-dev \
     libpq-dev \
-    postgresql-client \
+    postgresql-client-16 \
     libzip-dev \
     libonig-dev \
     libxml2-dev \
@@ -90,7 +93,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && docker-php-ext-enable redis \
     && apt-get purge -y --auto-remove $PHPIZE_DEPS \
     && rm -rf /var/lib/apt/lists/*
-
 
 # Composer (for dump-autoload after source copy)
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
