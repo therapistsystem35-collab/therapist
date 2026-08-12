@@ -298,15 +298,28 @@ html.tl-plans-interactive .tl-content-theme .tl-public-plans__billing-bar {
 }
 
 .tl-content-theme .tl-public-plans__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
     min-height: 46px;
     gap: 8px;
     margin-top: clamp(24px, 2.4vw, 28px);
+    padding: 0 16px;
     border-radius: 10px;
+    line-height: 1;
+    text-align: center;
+}
+
+.tl-content-theme .tl-public-plans__cta > span {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
 }
 
 .tl-content-theme .tl-btn__arrow {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     line-height: 1;
     transition: transform 250ms cubic-bezier(0.2, 0.75, 0.25, 1);
 }

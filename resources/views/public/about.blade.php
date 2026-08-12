@@ -43,7 +43,7 @@
                         Launching first with physiotherapy, with additional therapy disciplines to follow as dedicated modules become available.
                     </p>
                     <div class="tl-about-actions">
-                        <a href="{{ url('/home') }}#how-it-works" class="tl-btn tl-btn--primary">Explore the platform</a>
+                        <a href="{{ url('/home') }}#problem-solution" class="tl-btn tl-btn--primary">Explore the platform</a>
                         <a href="{{ url('/contact') }}" class="tl-btn tl-btn--secondary">Contact Us</a>
                     </div>
                 </div>

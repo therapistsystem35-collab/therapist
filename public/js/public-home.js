@@ -7,6 +7,7 @@
  *   2. Scroll-reveal via IntersectionObserver (.tl-reveal → .tl-reveal--in)
  *   3. Billing-period toggle on plan cards (re-implements home-plans.js logic)
  *   4. Testimonials marquee — enable animation + pause when off-screen
+ *   5. Feature wheel spinner — JS-positioned spokes + preview stage
  *
  * Mobile nav toggle is handled by public-nav.js (loaded by the nav partial).
  * Animated mesh + orb drift is pure CSS (@keyframes in public-home.css).
@@ -337,6 +338,305 @@
     }
 
     /* ==========================================================
+       5. FEATURE WHEEL SPINNER
+       Decorative disc + spokes positioned in JS (siblings of the
+       disc). Click / drag / Spin updates rotation + right preview.
+       ========================================================== */
+    function initFeatureShowcase() {
+        var root = document.querySelector('[data-feature-showcase]');
+
+        if (!root) {
+            return;
+        }
+
+        var wheel = root.querySelector('.tl-wheel');
+        var viewport = root.querySelector('[data-wheel-viewport]');
+        var disc = root.querySelector('[data-wheel-disc]');
+        var hubTitle = root.querySelector('[data-wheel-hub-title]');
+        var spinBtn = root.querySelector('[data-wheel-spin]');
+        var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-feature-tab]'));
+        var panels = Array.prototype.slice.call(root.querySelectorAll('[data-feature-panel]'));
+
+        if (!wheel || !viewport || !disc || !tabs.length || tabs.length !== panels.length) {
+            return;
+        }
+
+        var count = tabs.length;
+        var step = 360 / count;
+        var activeIndex = 0;
+        var rotation = 0;
+        var radiusPx = 0;
+        var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        var dragging = false;
+        var dragMoved = false;
+        var lastAngle = 0;
+        var lastTime = 0;
+        var velocity = 0;
+        var inertiaRaf = null;
+        var animTimer = null;
+
+        function normalize(deg) {
+            var value = deg % 360;
+            return value < 0 ? value + 360 : value;
+        }
+
+        function shortestDelta(from, to) {
+            var delta = normalize(to - from);
+            if (delta > 180) {
+                delta -= 360;
+            }
+            return delta;
+        }
+
+        function rotationForIndex(index) {
+            return -index * step;
+        }
+
+        function nearestIndex(rot) {
+            var raw = Math.round((-rot) / step);
+            return ((raw % count) + count) % count;
+        }
+
+        function measureRadius() {
+            radiusPx = Math.max(96, viewport.clientWidth * 0.335);
+        }
+
+        function paint(rot) {
+            rotation = rot;
+            disc.style.transform = 'rotate(' + rotation + 'deg)';
+
+            tabs.forEach(function (tab, i) {
+                var angle = i * step + rotation;
+                tab.style.transform =
+                    'translate(-50%, -50%) rotate(' + angle + 'deg) translateX(' + radiusPx + 'px) rotate(' + (-angle) + 'deg)';
+            });
+        }
+
+        function setAnimating(on) {
+            wheel.classList.toggle('is-animating', !!on && !prefersReduced);
+            if (animTimer) {
+                window.clearTimeout(animTimer);
+                animTimer = null;
+            }
+            if (on && !prefersReduced) {
+                animTimer = window.setTimeout(function () {
+                    wheel.classList.remove('is-animating');
+                    animTimer = null;
+                }, 750);
+            }
+        }
+
+        function setActive(index, options) {
+            options = options || {};
+            var next = ((index % count) + count) % count;
+            activeIndex = next;
+
+            var target = rotationForIndex(activeIndex);
+            if (options.spins) {
+                target = rotation + shortestDelta(rotation, target) + (options.spins * 360 * (options.spinsDir || 1));
+            } else if (options.animate !== false) {
+                target = rotation + shortestDelta(rotation, target);
+            }
+
+            setAnimating(options.animate !== false && !prefersReduced);
+            paint(target);
+
+            tabs.forEach(function (tab, i) {
+                var selected = i === activeIndex;
+                tab.classList.toggle('is-active', selected);
+                tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+            });
+
+            panels.forEach(function (panel, i) {
+                var selected = i === activeIndex;
+                panel.classList.toggle('is-active', selected);
+                if (selected) {
+                    panel.removeAttribute('hidden');
+                } else {
+                    panel.setAttribute('hidden', '');
+                }
+            });
+
+            if (hubTitle) {
+                hubTitle.textContent = panels[activeIndex].getAttribute('data-feature-title') || '';
+            }
+        }
+
+        function pointerAngle(event) {
+            var rect = viewport.getBoundingClientRect();
+            var cx = rect.left + rect.width / 2;
+            var cy = rect.top + rect.height / 2;
+            var clientX = event.clientX;
+            var clientY = event.clientY;
+
+            if (event.touches && event.touches[0]) {
+                clientX = event.touches[0].clientX;
+                clientY = event.touches[0].clientY;
+            }
+
+            return Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI);
+        }
+
+        function stopInertia() {
+            if (inertiaRaf) {
+                window.cancelAnimationFrame(inertiaRaf);
+                inertiaRaf = null;
+            }
+        }
+
+        function settleToNearest() {
+            setActive(nearestIndex(rotation), { animate: true });
+        }
+
+        function runInertia() {
+            stopInertia();
+
+            if (prefersReduced || Math.abs(velocity) < 0.08) {
+                settleToNearest();
+                return;
+            }
+
+            var frame = function () {
+                velocity *= 0.95;
+                setAnimating(false);
+                paint(rotation + velocity);
+
+                if (Math.abs(velocity) < 0.08) {
+                    settleToNearest();
+                    return;
+                }
+
+                inertiaRaf = window.requestAnimationFrame(frame);
+            };
+
+            inertiaRaf = window.requestAnimationFrame(frame);
+        }
+
+        function onPointerDown(event) {
+            if (event.button != null && event.button !== 0) {
+                return;
+            }
+
+            var tab = event.target.closest ? event.target.closest('[data-feature-tab]') : null;
+            if (tab && viewport.contains(tab)) {
+                var index = parseInt(tab.getAttribute('data-feature-index'), 10);
+                if (!isNaN(index)) {
+                    stopInertia();
+                    setActive(index, { animate: true });
+                }
+                event.preventDefault();
+                return;
+            }
+
+            if (event.target.closest && event.target.closest('[data-wheel-spin]')) {
+                return;
+            }
+
+            stopInertia();
+            dragging = true;
+            dragMoved = false;
+            velocity = 0;
+            lastAngle = pointerAngle(event);
+            lastTime = performance.now();
+            setAnimating(false);
+
+            if (event.pointerId != null && viewport.setPointerCapture) {
+                try { viewport.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
+            }
+
+            event.preventDefault();
+        }
+
+        function onPointerMove(event) {
+            if (!dragging) {
+                return;
+            }
+
+            var angle = pointerAngle(event);
+            var delta = shortestDelta(lastAngle, angle);
+            var now = performance.now();
+            var dt = Math.max(16, now - lastTime);
+
+            if (Math.abs(delta) > 0.35) {
+                dragMoved = true;
+            }
+
+            paint(rotation + delta);
+            velocity = delta / (dt / 16);
+            lastAngle = angle;
+            lastTime = now;
+        }
+
+        function onPointerUp() {
+            if (!dragging) {
+                return;
+            }
+
+            dragging = false;
+
+            if (dragMoved) {
+                runInertia();
+            } else {
+                settleToNearest();
+            }
+        }
+
+        if (spinBtn) {
+            spinBtn.addEventListener('click', function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                stopInertia();
+                var hops = 2 + Math.floor(Math.random() * (count - 1));
+                setActive(activeIndex + hops, { animate: true, spins: 2, spinsDir: 1 });
+            });
+        }
+
+        viewport.addEventListener('pointerdown', onPointerDown);
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointercancel', onPointerUp);
+
+        root.addEventListener('keydown', function (event) {
+            if (!root.contains(document.activeElement)) {
+                return;
+            }
+
+            var handled = true;
+
+            if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+                stopInertia();
+                setActive(activeIndex + 1);
+            } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                stopInertia();
+                setActive(activeIndex - 1);
+            } else if (event.key === 'Home') {
+                stopInertia();
+                setActive(0);
+            } else if (event.key === 'End') {
+                stopInertia();
+                setActive(count - 1);
+            } else {
+                handled = false;
+            }
+
+            if (handled) {
+                event.preventDefault();
+            }
+        });
+
+        measureRadius();
+        paint(0);
+        setActive(0, { animate: false });
+        root.setAttribute('data-wheel-ready', '1');
+
+        window.addEventListener('resize', function () {
+            measureRadius();
+            paint(rotation);
+        });
+    }
+
+    /* ==========================================================
        INIT on DOMContentLoaded
        ========================================================== */
     if (document.readyState === 'loading') {
@@ -345,11 +645,13 @@
             initReveal();
             initBillingToggle();
             initTestimonialsCarousel();
+            initFeatureShowcase();
         });
     } else {
         initHeroReveal();
         initReveal();
         initBillingToggle();
         initTestimonialsCarousel();
+        initFeatureShowcase();
     }
 })();

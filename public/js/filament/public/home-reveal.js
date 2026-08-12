@@ -21,10 +21,7 @@
     mm.add('(prefers-reduced-motion: no-preference)', function () {
         document.documentElement.classList.add('tl-motion');
 
-        var steps = window.gsap.utils.toArray('.tl-content-theme .tl-step.tl-reveal');
-        var singles = window.gsap.utils.toArray('.tl-content-theme .tl-reveal').filter(function (el) {
-            return steps.indexOf(el) === -1;
-        });
+        var singles = window.gsap.utils.toArray('.tl-content-theme .tl-reveal');
 
         singles.forEach(function (el) {
             window.gsap.to(el, {
@@ -39,21 +36,6 @@
                 },
             });
         });
-
-        if (steps.length) {
-            window.gsap.to(steps, {
-                opacity: 1,
-                y: 0,
-                duration: 0.7,
-                ease: 'power2.out',
-                stagger: 0.08,
-                scrollTrigger: {
-                    trigger: '.tl-content-theme .tl-steps',
-                    start: 'top 82%',
-                    once: true,
-                },
-            });
-        }
 
         return function () {
             document.documentElement.classList.remove('tl-motion');

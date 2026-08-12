@@ -64,7 +64,7 @@
     scroll-margin-top: calc(var(--tl-nav-height, 88px) + 24px);
 }
 
-.tl-content-theme > .tl-section--workflow,
+.tl-content-theme > .tl-section--bridge,
 .tl-content-theme > .tl-section--trust {
     background: var(--tl-content-card);
 }
@@ -73,7 +73,7 @@
     background: var(--tl-content-background);
 }
 
-.tl-content-theme > .tl-section--workflow,
+.tl-content-theme > .tl-section--bridge,
 .tl-content-theme > .tl-section--trust,
 .tl-content-theme > .tl-section--plans {
     border-top: 1px solid var(--tl-hairline);
@@ -87,7 +87,7 @@
 }
 
 .tl-content-theme .tl-section__heading,
-.tl-content-theme .tl-steps,
+.tl-content-theme .tl-swap,
 .tl-content-theme .tl-split,
 .tl-content-theme .tl-cta,
 .tl-content-theme .tl-cta__trust {
@@ -141,42 +141,13 @@
     stroke-width: 1.8;
 }
 
-/* How it works — editorial hairline rows, no cards. */
-.tl-content-theme .tl-steps {
-    border-top: 1px solid var(--tl-hairline);
-}
-
-.tl-content-theme .tl-step {
-    display: grid;
-    grid-template-columns: clamp(64px, 8vw, 110px) minmax(0, 1fr);
-    gap: clamp(18px, 3vw, 40px);
-    align-items: baseline;
-    padding: clamp(26px, 3.4vw, 44px) 0;
-    border-bottom: 1px solid var(--tl-hairline);
-}
-
-.tl-content-theme .tl-step__num {
-    font-family: var(--tl-display);
-    font-size: var(--tl-type-h2);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-    color: var(--tl-content-accent-dark);
-}
-
-.tl-content-theme .tl-step__body h3 {
-    margin: 0 0 8px;
-    color: var(--tl-content-text);
-    font-size: var(--tl-type-h3);
-    line-height: 1.25;
-}
-
-.tl-content-theme .tl-step__body p {
-    max-width: 56ch;
-    margin: 0;
+/* Problem → Solution — swap rows (shared styles live in public-home.css). */
+.tl-content-theme .tl-swap__legend-from {
     color: var(--tl-content-secondary);
-    font-size: var(--tl-type-lead);
-    line-height: 1.6;
+}
+
+.tl-content-theme .tl-swap__legend-to {
+    color: var(--tl-content-accent-dark);
 }
 
 /* Privacy and trust — two columns split by a vertical hairline, no cards. */
@@ -215,15 +186,23 @@
     line-height: 1.65;
 }
 
-/* Closing invitation — V-DARK band. Flat ink, ivory serif, hairline rules. */
+/* Closing invitation — simple one-row CTA card. */
 .tl-content-theme .tl-cta {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: clamp(28px, 5vw, 64px);
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.tl-content-theme .tl-cta__row {
+    display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: clamp(1.5rem, 4vw, 3rem);
 }
 
 .tl-content-theme .tl-cta__copy {
+    flex: 1 1 auto;
+    min-width: 0;
     max-width: 720px;
 }
 
@@ -231,12 +210,13 @@
     color: var(--tl-content-accent);
 }
 
+.tl-content-theme .tl-cta__copy h2,
 .tl-content-theme .tl-cta h2 {
-    margin-bottom: 16px;
+    margin-bottom: 12px;
     color: var(--tl-ivory);
 }
 
-.tl-content-theme .tl-cta p:not(.tl-kicker) {
+.tl-content-theme .tl-cta__lead {
     max-width: 56ch;
     margin: 0;
     color: var(--tl-ink-secondary);
@@ -249,11 +229,19 @@
     flex-wrap: wrap;
     gap: 12px;
     justify-content: flex-end;
+    flex: 0 0 auto;
 }
 
-.tl-content-theme .tl-cta .tl-btn {
+.tl-content-theme .tl-cta__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-height: 46px;
+    padding: 0 16px;
     border-radius: 10px;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
 }
 
 .tl-content-theme .tl-cta .tl-btn--primary {
@@ -281,7 +269,7 @@
 }
 
 .tl-content-theme .tl-cta__trust {
-    margin-top: clamp(40px, 5vw, 64px);
+    margin-top: 0;
     padding-top: 22px;
     border-top: 1px solid var(--tl-ink-hairline);
     color: var(--tl-ink-secondary);
@@ -320,45 +308,12 @@ html.tl-motion .tl-content-theme .tl-reveal {
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .tl-content-theme .tl-step {
-        transition: border-color 250ms cubic-bezier(0.2, 0.75, 0.25, 1);
-    }
-
-    .tl-content-theme .tl-step__num {
-        transition: color 250ms ease, transform 250ms cubic-bezier(0.2, 0.75, 0.25, 1);
-    }
-
-    .tl-content-theme .tl-step:hover {
-        border-bottom-color: rgba(32, 127, 191, 0.16);
-    }
-
-    .tl-content-theme .tl-step:hover .tl-step__num {
-        color: var(--tl-content-primary);
-        transform: translateX(3px);
-    }
-
     .tl-content-theme .tl-btn:hover .tl-btn__arrow {
         transform: translateX(3px);
     }
 
     .tl-content-theme .tl-cta .tl-btn--primary:hover {
         box-shadow: 0 16px 34px rgba(27, 110, 165, 0.24);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .tl-content-theme .tl-step,
-    .tl-content-theme .tl-step__num {
-        transition-duration: 0.01ms;
-    }
-
-    .tl-content-theme .tl-step:hover {
-        border-bottom-color: var(--tl-hairline);
-    }
-
-    .tl-content-theme .tl-step:hover .tl-step__num {
-        color: var(--tl-content-accent-dark);
-        transform: none;
     }
 }
 
@@ -385,12 +340,17 @@ html.tl-motion .tl-content-theme .tl-reveal {
         border-top: 1px solid var(--tl-hairline);
     }
 
-    .tl-content-theme .tl-cta {
-        grid-template-columns: 1fr;
+    .tl-content-theme .tl-cta__row {
+        flex-direction: column;
+        align-items: stretch;
     }
 
     .tl-content-theme .tl-cta__actions {
         justify-content: flex-start;
+    }
+
+    .tl-content-theme .tl-cta__btn {
+        width: auto;
     }
 }
 
@@ -416,13 +376,8 @@ html.tl-motion .tl-content-theme .tl-reveal {
         margin-left: 0;
     }
 
-    .tl-content-theme .tl-step {
-        grid-template-columns: 48px minmax(0, 1fr);
-        gap: 14px;
-    }
-
     .tl-content-theme .tl-cta__actions,
-    .tl-content-theme .tl-cta__actions .tl-btn {
+    .tl-content-theme .tl-cta__btn {
         width: 100%;
     }
 }

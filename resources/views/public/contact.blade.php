@@ -29,33 +29,26 @@
     @endphp
 
     <main id="main-content" class="tl-main tl-contact-main" tabindex="-1">
-        <section class="tl-contact-hero" aria-labelledby="contact-hero-heading">
-            <div class="tl-contact-container">
-                <p class="tl-contact-eyebrow">CONTACT THERALINK</p>
-                <h1 id="contact-hero-heading">Let’s talk about your practice.</h1>
-                <p class="tl-contact-hero__copy">Ask about access, plans, or the platform — our team reads every message.</p>
-            </div>
-        </section>
-
         <section class="tl-contact-section" aria-labelledby="contact-form-heading">
-            <div class="tl-contact-container tl-contact-grid">
-                <div class="tl-contact-panel">
-                    <div class="tl-contact-panel__heading">
-                        <p class="tl-contact-eyebrow">SEND AN ENQUIRY</p>
-                        <h2 id="contact-form-heading">How can we help?</h2>
-                        <p>Complete the form below and the TheraLink team will receive your message by email.</p>
-                    </div>
+            <div class="tl-contact-container">
+                <header class="tl-contact-header">
+                    <p class="tl-contact-eyebrow">Contact</p>
+                    <h1 id="contact-form-heading" class="tl-contact-page-title">How can we help?</h1>
+                    <p class="tl-contact-header__lead">Send a message about access, plans, or the platform. We read every enquiry.</p>
+                </header>
 
+                <div class="tl-contact-grid">
+                <div class="tl-contact-panel">
                     @if (session('contact_success'))
                         <div class="tl-contact-alert tl-contact-alert--success" role="status" aria-live="polite" tabindex="-1" data-contact-feedback>
-                            <x-heroicon-o-check-circle class="tl-contact-icon" width="22" height="22" aria-hidden="true" />
+                            <x-heroicon-o-check-circle class="tl-contact-icon" width="20" height="20" aria-hidden="true" />
                             <p>{{ session('contact_success') }}</p>
                         </div>
                     @endif
 
                     @if ($visibleContactError)
                         <div class="tl-contact-alert tl-contact-alert--error" role="alert" aria-live="assertive" tabindex="-1" data-contact-feedback>
-                            <x-heroicon-o-exclamation-triangle class="tl-contact-icon" width="22" height="22" aria-hidden="true" />
+                            <x-heroicon-o-exclamation-triangle class="tl-contact-icon" width="20" height="20" aria-hidden="true" />
                             <p>
                                 {{ $visibleContactError }}
                                 <a href="mailto:{{ $contactEmail }}">Email {{ $contactEmail }}</a>
@@ -72,7 +65,7 @@
                             tabindex="-1"
                             data-validation-summary
                         >
-                            <x-heroicon-o-exclamation-triangle class="tl-contact-icon" width="22" height="22" aria-hidden="true" />
+                            <x-heroicon-o-exclamation-triangle class="tl-contact-icon" width="20" height="20" aria-hidden="true" />
                             <div>
                                 <h3 id="contact-validation-heading">Please check the highlighted fields.</h3>
                                 <ul>
@@ -118,10 +111,9 @@
                                     required
                                     aria-required="true"
                                     autocomplete="name"
-                                    aria-describedby="{{ $errors->has('name') ? 'contact-name-error' : 'contact-name-hint' }}"
+                                    @if ($errors->has('name')) aria-describedby="contact-name-error" @endif
                                     @error('name') aria-invalid="true" @enderror
                                 >
-                                <p id="contact-name-hint" class="tl-contact-field__hint">Enter the name you would like us to reply to.</p>
                                 <p
                                     id="contact-name-error"
                                     class="tl-contact-field__feedback"
@@ -131,7 +123,7 @@
                             </div>
 
                             <div class="tl-contact-field">
-                                <label for="contact-email">Email address <span aria-hidden="true">*</span></label>
+                                <label for="contact-email">Email <span aria-hidden="true">*</span></label>
                                 <input
                                     id="contact-email"
                                     type="email"
@@ -142,10 +134,9 @@
                                     aria-required="true"
                                     autocomplete="email"
                                     inputmode="email"
-                                    aria-describedby="{{ $errors->has('email') ? 'contact-email-error' : 'contact-email-hint' }}"
+                                    @if ($errors->has('email')) aria-describedby="contact-email-error" @endif
                                     @error('email') aria-invalid="true" @enderror
                                 >
-                                <p id="contact-email-hint" class="tl-contact-field__hint">Use an address where your practice can receive follow-up.</p>
                                 <p
                                     id="contact-email-error"
                                     class="tl-contact-field__feedback"
@@ -157,7 +148,7 @@
 
                         <div class="tl-contact-field-row">
                             <div class="tl-contact-field">
-                                <label for="contact-phone">Phone number <span class="tl-contact-optional">Optional</span></label>
+                                <label for="contact-phone">Phone <span class="tl-contact-optional">Optional</span></label>
                                 <input
                                     id="contact-phone"
                                     type="tel"
@@ -166,10 +157,9 @@
                                     maxlength="30"
                                     autocomplete="tel"
                                     inputmode="tel"
-                                    aria-describedby="{{ $errors->has('phone') ? 'contact-phone-error' : 'contact-phone-hint' }}"
+                                    @if ($errors->has('phone')) aria-describedby="contact-phone-error" @endif
                                     @error('phone') aria-invalid="true" @enderror
                                 >
-                                <p id="contact-phone-hint" class="tl-contact-field__hint">Optional. Include a country code if you expect a call back.</p>
                                 <p
                                     id="contact-phone-error"
                                     class="tl-contact-field__feedback"
@@ -185,7 +175,7 @@
                                     name="enquiry_type"
                                     required
                                     aria-required="true"
-                                    aria-describedby="{{ $errors->has('enquiry_type') ? 'contact-enquiry-type-error' : 'contact-enquiry-type-hint' }}"
+                                    @if ($errors->has('enquiry_type')) aria-describedby="contact-enquiry-type-error" @endif
                                     @error('enquiry_type') aria-invalid="true" @enderror
                                 >
                                     <option value="">Choose an enquiry type</option>
@@ -193,7 +183,6 @@
                                         <option value="{{ $value }}" @selected(old('enquiry_type', $values['enquiry_type'] ?? '') === $value)>{{ $label }}</option>
                                     @endforeach
                                 </select>
-                                <p id="contact-enquiry-type-hint" class="tl-contact-field__hint">Choose the closest match so the right team can reply.</p>
                                 <p
                                     id="contact-enquiry-type-error"
                                     class="tl-contact-field__feedback"
@@ -214,10 +203,9 @@
                                 maxlength="150"
                                 required
                                 aria-required="true"
-                                aria-describedby="{{ $errors->has('subject') ? 'contact-subject-error' : 'contact-subject-hint' }}"
+                                @if ($errors->has('subject')) aria-describedby="contact-subject-error" @endif
                                 @error('subject') aria-invalid="true" @enderror
                             >
-                            <p id="contact-subject-hint" class="tl-contact-field__hint">Keep it short and specific so we can route it quickly.</p>
                             <p
                                 id="contact-subject-error"
                                 class="tl-contact-field__feedback"
@@ -231,15 +219,14 @@
                             <textarea
                                 id="contact-message"
                                 name="message"
-                                rows="7"
+                                rows="5"
                                 minlength="20"
                                 maxlength="5000"
                                 required
                                 aria-required="true"
-                                aria-describedby="{{ $errors->has('message') ? 'contact-message-error contact-privacy-note' : 'contact-message-hint contact-privacy-note' }}"
+                                aria-describedby="{{ $errors->has('message') ? 'contact-message-error contact-privacy-note' : 'contact-privacy-note' }}"
                                 @error('message') aria-invalid="true" @enderror
                             >{{ old('message', $values['message'] ?? '') }}</textarea>
-                            <p id="contact-message-hint" class="tl-contact-field__hint">Include enough context for a useful reply. Minimum 20 characters.</p>
                             <p
                                 id="contact-message-error"
                                 class="tl-contact-field__feedback"
@@ -249,8 +236,8 @@
                         </div>
 
                         <p id="contact-privacy-note" class="tl-contact-privacy-note">
-                            Please do not include urgent medical information or sensitive clinical records. This form is intended for general enquiries.
-                            <a href="{{ url('/policies') }}#privacy">Privacy information</a>
+                            Do not include urgent medical details or clinical records.
+                            <a href="{{ url('/policies') }}#privacy">Privacy</a>
                         </p>
 
                         <button type="submit" class="tl-btn tl-btn--primary tl-contact-submit" data-contact-submit>
@@ -269,14 +256,14 @@
                 </div>
 
                 <aside class="tl-contact-aside" aria-labelledby="contact-details-heading">
-                    <div>
-                        <p class="tl-contact-eyebrow">CONTACT DETAILS</p>
-                        <h2 id="contact-details-heading">Useful information</h2>
+                    <div class="tl-contact-aside__intro">
+                        <p class="tl-contact-eyebrow">Details</p>
+                        <h2 id="contact-details-heading">Also useful</h2>
                     </div>
 
                     <div class="tl-contact-info-block">
                         <span class="tl-contact-info-block__icon" aria-hidden="true">
-                            <x-heroicon-o-envelope class="tl-contact-icon" width="22" height="22" />
+                            <x-heroicon-o-envelope class="tl-contact-icon" width="18" height="18" />
                         </span>
                         <div>
                             <h3>Email</h3>
@@ -286,35 +273,25 @@
 
                     <div class="tl-contact-info-block">
                         <span class="tl-contact-info-block__icon" aria-hidden="true">
-                            <x-heroicon-o-user-plus class="tl-contact-icon" width="22" height="22" />
+                            <x-heroicon-o-user-plus class="tl-contact-icon" width="18" height="18" />
                         </span>
                         <div>
                             <h3>Account access</h3>
-                            <p>Therapist accounts are created through approved onboarding. There is no public account registration.</p>
+                            <p>Therapist accounts are created through approved onboarding — no public signup.</p>
                         </div>
                     </div>
 
                     <div class="tl-contact-info-block">
                         <span class="tl-contact-info-block__icon" aria-hidden="true">
-                            <x-heroicon-o-shield-exclamation class="tl-contact-icon" width="22" height="22" />
-                        </span>
-                        <div>
-                            <h3>Safety and privacy</h3>
-                            <p>Please do not send urgent medical information, passwords, payment information, or sensitive clinical records through this form.</p>
-                            <a href="{{ url('/policies') }}#privacy">Privacy information</a>
-                        </div>
-                    </div>
-
-                    <div class="tl-contact-info-block">
-                        <span class="tl-contact-info-block__icon" aria-hidden="true">
-                            <x-heroicon-o-clock class="tl-contact-icon" width="22" height="22" />
+                            <x-heroicon-o-clock class="tl-contact-icon" width="18" height="18" />
                         </span>
                         <div>
                             <h3>Response time</h3>
-                            <p>We aim to reply within two business days. If your enquiry is urgent and relates to an existing account, email us directly.</p>
+                            <p>We aim to reply within two business days.</p>
                         </div>
                     </div>
                 </aside>
+                </div>
             </div>
         </section>
     </main>

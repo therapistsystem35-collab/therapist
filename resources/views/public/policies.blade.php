@@ -29,31 +29,9 @@
     @include('partials.public-nav')
 
     <main id="main-content" class="tl-main tl-policies-main" tabindex="-1">
-        <header class="tl-policies-hero" aria-labelledby="policies-title">
-            <div class="tl-policies-container tl-policies-hero__inner">
-                <div class="tl-policies-hero__copy">
-                    <p class="tl-policies-eyebrow">Policies &amp; Legal</p>
-                    <h1 id="policies-title">Clear information about privacy, platform use, and data handling.</h1>
-                    <p class="tl-policies-hero__lead">
-                        This page covers TheraLink’s privacy policy and terms of service in plain language.
-                    </p>
-                </div>
+        <h1 id="policies-title" class="tl-visually-hidden">Policies &amp; Legal</h1>
 
-                <div class="tl-policies-hero__icon" aria-hidden="true">
-                    <x-heroicon-o-shield-check class="tl-policies-icon tl-policies-icon--hero" width="70" height="70" focusable="false" />
-                    <span class="tl-policies-hero__icon-lock">
-                        <x-heroicon-o-lock-closed class="tl-policies-icon tl-policies-icon--hero-lock" width="22" height="22" focusable="false" />
-                    </span>
-                </div>
-            </div>
-        </header>
-
-        <div class="tl-thread-divider" aria-hidden="true">
-            <span class="tl-thread-divider__dot"></span>
-            <span class="tl-thread-divider__line"></span>
-        </div>
-
-        {{-- At a glance — blue-tint band; scannable summary only; full legal text unchanged below --}}
+{{-- At a glance — scannable summary; full legal text unchanged below --}}
         <section class="tl-policies-band tl-policies-band--glance" aria-labelledby="policy-glance-title">
             <div class="tl-policies-container">
                 <div class="tl-policy-glance__heading">
@@ -96,13 +74,7 @@
                 </div>
             </div>
         </section>
-
-        <div class="tl-thread-divider" aria-hidden="true">
-            <span class="tl-thread-divider__dot"></span>
-            <span class="tl-thread-divider__line"></span>
-        </div>
-
-        {{-- Document guide — green-tint band --}}
+{{-- Document guide --}}
         <section class="tl-policies-band tl-policies-band--overview" aria-labelledby="policy-overview-title">
             <div class="tl-policies-container">
                 <div class="tl-policy-overview__heading">
@@ -131,13 +103,7 @@
                 </div>
             </div>
         </section>
-
-        <div class="tl-thread-divider" aria-hidden="true">
-            <span class="tl-thread-divider__dot"></span>
-            <span class="tl-thread-divider__line"></span>
-        </div>
-
-        {{-- Full legal text — plain white/cream for long-form readability --}}
+{{-- Full legal text — plain white/cream for long-form readability --}}
         <section class="tl-policies-band tl-policies-band--legal" aria-label="Full privacy policy and terms">
             <div class="tl-policies-container">
                 <details class="tl-policy-mobile-toc">
@@ -386,13 +352,7 @@
                 </div>
             </div>
         </section>
-
-        <div class="tl-thread-divider" aria-hidden="true">
-            <span class="tl-thread-divider__dot"></span>
-            <span class="tl-thread-divider__line"></span>
-        </div>
-
-        <section class="tl-policies-band tl-policies-band--contact" aria-labelledby="policies-contact-title">
+<section class="tl-policies-band tl-policies-band--contact" aria-labelledby="policies-contact-title">
             <div class="tl-policies-container">
                 <div class="tl-policies-contact">
                     <div>

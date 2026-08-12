@@ -167,9 +167,7 @@ body.tl-contact-page .tl-footer {
 /* Page-top dark bands (Home hero + About/Policies/Contact title bands)
    use cream type — do not inherit brand-blue headings. */
 .tl-ph-hero__heading,
-.tl-about-hero h1,
-.tl-policies-hero h1,
-.tl-contact-hero h1 {
+.tl-about-hero h1 {
     color: var(--hero-cream);
 }
 
