@@ -72,8 +72,8 @@
 }
 
 .tl-policies-band--glance {
-    /* First visible section — clear fixed floating nav. */
-    padding: calc(12px + env(safe-area-inset-top) + var(--tl-nav-height, 56px) + 4rem) 0 1.5rem;
+    /* Clear fixed pill; section bg shows through left/right nav gaps. */
+    padding: calc(var(--tl-nav-clearance) + 4rem) 0 1.5rem;
     background: #ffffff;
 }
 

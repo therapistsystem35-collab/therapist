@@ -13,6 +13,7 @@ use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAccountSe
 use App\Domains\Subscriptions\Models\Subscription as SubscriptionModel;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Therapists\Interface\Services\ITherapistUsageService;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Therapists\Support\TherapistUsageTrendBuilder;
@@ -46,6 +47,8 @@ class Subscription extends Page
 
     protected ITherapistUsageService $usageService;
 
+    protected IAdminSettingService $adminSettingService;
+
     public bool $subscribeThankYouOpen = false;
 
     /**
@@ -72,11 +75,13 @@ class Subscription extends Page
         ITherapistSubscriptionAccountService $accountService,
         ISubscriptionRepository $subscriptionRepository,
         ITherapistUsageService $usageService,
+        IAdminSettingService $adminSettingService,
     ): void {
         $this->previewService = $previewService;
         $this->accountService = $accountService;
         $this->subscriptionRepository = $subscriptionRepository;
         $this->usageService = $usageService;
+        $this->adminSettingService = $adminSettingService;
     }
 
     public function getTitle(): string
@@ -167,6 +172,11 @@ class Subscription extends Page
         }
 
         return $this->usageService->trendsForTherapist((int) $userId, 30);
+    }
+
+    public function getPlansPurchaseEnabledProperty(): bool
+    {
+        return $this->adminSettingService->isPlansPurchaseEnabled();
     }
 
     public function cancelSubscription(CancelTherapistSubscriptionAction $action): void

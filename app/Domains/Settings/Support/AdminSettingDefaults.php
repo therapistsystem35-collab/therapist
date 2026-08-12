@@ -17,6 +17,7 @@ final class AdminSettingDefaults
     {
         return [
             'maintenance_mode' => false,
+            'plans_purchase_enabled' => true,
             'payment_reminder' => true,
             'expiry_reminders' => true,
         ];

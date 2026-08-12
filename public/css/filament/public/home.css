@@ -49,7 +49,10 @@
     --tl-shadow: 0 28px 80px rgba(31, 42, 55, 0.14);
     --tl-shadow-soft: 0 18px 40px rgba(31, 42, 55, 0.1);
     --tl-nav-height: 56px;
-    --tl-hero-safe-top: calc(var(--tl-nav-height) + env(safe-area-inset-top) + 26px);
+    --tl-nav-top-offset: calc(12px + env(safe-area-inset-top));
+    --tl-nav-clearance: calc(var(--tl-nav-top-offset) + var(--tl-nav-height));
+    --tl-nav-scroll-clearance: calc(var(--tl-nav-clearance) + 16px);
+    --tl-hero-safe-top: calc(var(--tl-nav-clearance) + 26px);
     --tl-font: "Inter Variable", "Inter", "Segoe UI", sans-serif;
     --tl-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", "URW Palladio L", serif;
 
@@ -87,7 +90,7 @@
      */
     /* Mix ratios chosen so cream / cream@88% meet ≥4.5:1 on the fill. */
     --tl-section-solid-blue:   color-mix(in srgb, var(--tl-blue) 80%, var(--hero-grad-1));
-    --tl-section-solid-green:  color-mix(in srgb, var(--tl-green) 55%, var(--hero-grad-1));
+    --tl-section-solid-green:  var(--tl-green);
     --tl-on-solid:             var(--hero-cream);
     --tl-on-solid-muted:       rgba(250, 249, 246, 0.88);
 }
@@ -98,6 +101,7 @@
 
 html {
     overflow-x: clip;
+    scroll-padding-top: var(--tl-nav-scroll-clearance);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -118,6 +122,12 @@ body {
 /*
  * Sticky footer — all four public marketing pages. Footer pins to the viewport
  * bottom when content is short; grows naturally when content is long.
+ */
+/*
+ * Floating pill nav is ~80% width and fixed — do NOT paint a full-width
+ * clearance band (padding / ::before). Left/right gaps must stay transparent
+ * so page sections show through while scrolling.
+ * First-section padding on each page clears the pill for readable content.
  */
 body.tl-home-page,
 body.tl-about-page,
@@ -436,7 +446,7 @@ svg.tl-policies-icon--card {
 
 .tl-nav {
     position: fixed;
-    top: calc(12px + env(safe-area-inset-top));
+    top: var(--tl-nav-top-offset);
     left: 10%;
     z-index: 100;
     display: flex;
@@ -506,8 +516,8 @@ svg.tl-policies-icon--card {
     align-items: center;
     justify-content: flex-start;
     flex: 0 0 auto;
-    width: 9rem;
-    height: 2rem;
+    width: 10.75rem;
+    height: 2.45rem;
     overflow: hidden;
 }
 
@@ -515,7 +525,7 @@ svg.tl-policies-icon--card {
     position: static;
     display: block;
     width: auto;
-    height: 1.85rem;
+    height: 2.3rem;
     max-width: none;
     object-fit: contain;
     transform: scale(2.1);
@@ -2348,7 +2358,8 @@ body.tl-static .tl-webgl-note {
 @media (max-width: 1080px) {
     :root {
         --tl-nav-height: 52px;
-        --tl-hero-safe-top: calc(var(--tl-nav-height) + env(safe-area-inset-top) + 18px);
+        --tl-nav-scroll-clearance: calc(var(--tl-nav-clearance) + 14px);
+        --tl-hero-safe-top: calc(var(--tl-nav-clearance) + 18px);
     }
 
     .tl-nav {
@@ -2366,12 +2377,12 @@ body.tl-static .tl-webgl-note {
     }
 
     .tl-nav__logo-crop {
-        width: 8.25rem;
-        height: 1.85rem;
+        width: 9.65rem;
+        height: 2.2rem;
     }
 
     .tl-nav__logo-img {
-        height: 1.7rem;
+        height: 2rem;
         transform: scale(2);
         transform-origin: left center;
     }

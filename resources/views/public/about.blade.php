@@ -73,6 +73,12 @@
                         <path class="tl-connection-map__connector" d="M372 332.2 C404.3 387.8 443.5 422.7 502.4 448.4" />
                         <path class="tl-connection-map__connector" d="M310 360 C290 393.6 290 422.4 310 456" />
                         <path class="tl-connection-map__connector" d="M227 277 C188.1 257 154.7 257 115.8 277" />
+                        <circle class="tl-connection-map__endpoint" cx="117.6" cy="105.6" r="4.5" />
+                        <circle class="tl-connection-map__endpoint" cx="310" cy="107.6" r="4.5" />
+                        <circle class="tl-connection-map__endpoint" cx="504.2" cy="277" r="4.5" />
+                        <circle class="tl-connection-map__endpoint" cx="502.4" cy="448.4" r="4.5" />
+                        <circle class="tl-connection-map__endpoint" cx="310" cy="456" r="4.5" />
+                        <circle class="tl-connection-map__endpoint" cx="115.8" cy="277" r="4.5" />
                     </svg>
 
                     <div class="tl-connection-map__node tl-connection-map__node--person tl-connection-map__node--patient" aria-hidden="true">
@@ -84,9 +90,7 @@
                         <span>Therapist</span>
                     </div>
                     <div class="tl-connection-map__hub" aria-hidden="true">
-                        <span class="tl-connection-map__hub-mark">TL</span>
-                        <strong>TheraLink</strong>
-                        <small>Connected care</small>
+                        <img class="tl-connection-map__hub-logo" src="{{ asset('Images/Logo-dashboards.png') }}" alt="TheraLink" decoding="async">
                     </div>
                     <div class="tl-connection-map__node tl-connection-map__node--support tl-connection-map__node--appointments" aria-hidden="true">
                         <x-heroicon-o-calendar-days class="tl-about-icon" width="24" height="24" />

@@ -1,5 +1,6 @@
 @php
     $storage = $this->usageStats['storage'] ?? null;
+    $plansPurchaseEnabled = $plansPurchaseEnabled ?? true;
 @endphp
 
 @if ($accountContext['current_plan'] !== null)
@@ -110,7 +111,13 @@
     <article class="physio-subscription-usage__card physio-subscription-usage__card--plan-empty">
         <p class="physio-subscription-usage__label">Your plan</p>
         <p class="physio-subscription-usage__value">No active plan</p>
-        <p class="physio-subscription-usage__caption">Choose a plan below to unlock full account access.</p>
+        <p class="physio-subscription-usage__caption">
+            @if ($plansPurchaseEnabled)
+                Choose a plan below to unlock full account access.
+            @else
+                Plan purchasing is temporarily unavailable — check back soon.
+            @endif
+        </p>
 
         @if (is_array($storage))
             <div class="physio-subscription-current__storage physio-subscription-current__storage--empty-plan">

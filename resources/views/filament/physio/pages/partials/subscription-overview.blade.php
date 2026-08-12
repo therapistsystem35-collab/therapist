@@ -13,6 +13,7 @@
 <div class="physio-subscription-overview" aria-label="Subscription overview">
     @include('filament.physio.pages.partials.current-subscription-banner', [
         'accountContext' => $accountContext,
+        'plansPurchaseEnabled' => $plansPurchaseEnabled ?? true,
     ])
 
     <article class="physio-subscription-usage__card physio-subscription-usage__card--patients">

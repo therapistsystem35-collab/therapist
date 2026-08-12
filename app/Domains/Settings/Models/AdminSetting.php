@@ -15,6 +15,7 @@ class AdminSetting extends Model
 
     protected $fillable = [
         'maintenance_mode',
+        'plans_purchase_enabled',
         'payment_reminder',
         'expiry_reminders',
     ];
@@ -23,6 +24,7 @@ class AdminSetting extends Model
     {
         return [
             'maintenance_mode' => 'boolean',
+            'plans_purchase_enabled' => 'boolean',
             'payment_reminder' => 'boolean',
             'expiry_reminders' => 'boolean',
         ];

@@ -18,6 +18,7 @@ it('creates the singleton settings row on first mount with seeded defaults', fun
     Livewire::test(SystemSettings::class)
         ->assertSuccessful()
         ->assertSet('formGeneral.maintenance_mode', false)
+        ->assertSet('formGeneral.plans_purchase_enabled', true)
         ->assertSet('formNotifications.payment_reminder', true)
         ->assertSet('formNotifications.expiry_reminders', true)
         ->assertSet('formProfile.email', $admin->email)
@@ -32,6 +33,7 @@ it('persists General Settings on saveGeneral and remains a singleton', function 
 
     Livewire::test(SystemSettings::class)
         ->set('formGeneral.maintenance_mode', true)
+        ->set('formGeneral.plans_purchase_enabled', false)
         ->call('saveGeneral')
         ->assertHasNoErrors();
 
@@ -39,7 +41,30 @@ it('persists General Settings on saveGeneral and remains a singleton', function 
 
     expect($row)->not->toBeNull();
     expect($row->maintenance_mode)->toBeTrue();
+    expect($row->plans_purchase_enabled)->toBeFalse();
     expect(AdminSetting::query()->count())->toBe(1);
+
+    Livewire::test(SystemSettings::class)
+        ->assertSet('formGeneral.maintenance_mode', true)
+        ->assertSet('formGeneral.plans_purchase_enabled', false)
+        ->set('formGeneral.plans_purchase_enabled', true)
+        ->call('saveGeneral')
+        ->assertHasNoErrors();
+
+    $row->refresh();
+
+    expect($row->plans_purchase_enabled)->toBeTrue();
+    expect(AdminSetting::query()->count())->toBe(1);
+});
+
+it('rejects non-boolean general settings values', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(SystemSettings::class)
+        ->set('formGeneral.plans_purchase_enabled', 'not-a-boolean')
+        ->call('saveGeneral')
+        ->assertHasErrors(['formGeneral.plans_purchase_enabled']);
 });
 
 it('persists Notifications save', function () {

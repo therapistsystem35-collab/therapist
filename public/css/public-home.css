@@ -212,8 +212,8 @@
     position: relative;
     min-height: 0;
     background: var(--hero-gradient);
-    /* Clear fixed pill nav (12px offset + bar) — keep hero compact below it. */
-    padding-top: calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 2rem);
+    /* Clear fixed pill; section bg fills left/right gaps under the nav. */
+    padding-top: calc(var(--tl-nav-clearance) + 2rem);
     padding-bottom: 2rem;
     padding-inline: var(--hp-content-pad);
     display: flex;
@@ -1623,7 +1623,7 @@
 
     .tl-ph-hero {
         min-height: 0;
-        padding-top: calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 1.5rem);
+        padding-top: calc(var(--tl-nav-clearance) + 1.5rem);
         padding-bottom: 1.5rem;
         align-items: flex-start;
     }
@@ -1671,6 +1671,36 @@
         display: none;
     }
 
+    .tl-ph-handoff::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: calc(50% - 2rem);
+        z-index: 1;
+        width: 4rem;
+        height: 2px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--tl-blue), var(--tl-green));
+        transform: translateY(-50%);
+        pointer-events: none;
+    }
+
+    .tl-ph-handoff::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 1;
+        width: 0.625rem;
+        height: 0.625rem;
+        border: 2px solid var(--hero-cream);
+        border-radius: 50%;
+        background: var(--hero-accent-green);
+        box-shadow: 0 0 0 2px rgba(95, 211, 174, 0.28);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+    }
+
     .tl-ph-handoff__card {
         position: relative;
         inset: auto;
@@ -1678,7 +1708,7 @@
         left: auto;
         right: auto;
         bottom: auto;
-        z-index: auto;
+        z-index: 2;
         width: 100%;
         max-width: none;
         animation: none !important;
@@ -1773,7 +1803,7 @@
     }
 
     .tl-ph-hero {
-        padding-top: calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 1.25rem);
+        padding-top: calc(var(--tl-nav-clearance) + 1.25rem);
         padding-bottom: 1.25rem;
         min-height: 0;
     }
@@ -1963,6 +1993,11 @@
     .tl-ph-handoff {
         grid-template-columns: 1fr;
         gap: 0.5rem;
+    }
+
+    .tl-ph-handoff::before,
+    .tl-ph-handoff::after {
+        display: none;
     }
 
     .tl-ph-handoff__card {
