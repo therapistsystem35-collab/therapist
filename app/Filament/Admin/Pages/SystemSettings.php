@@ -58,9 +58,10 @@ class SystemSettings extends Page
         return null;
     }
 
-    /** @var array{maintenance_mode: bool} */
+    /** @var array{maintenance_mode: bool, plans_purchase_enabled: bool} */
     public array $formGeneral = [
         'maintenance_mode' => false,
+        'plans_purchase_enabled' => true,
     ];
 
     /** @var array{payment_reminder: bool, expiry_reminders: bool} */
@@ -89,6 +90,7 @@ class SystemSettings extends Page
 
         $this->formGeneral = [
             'maintenance_mode' => (bool) $row->maintenance_mode,
+            'plans_purchase_enabled' => (bool) $row->plans_purchase_enabled,
         ];
 
         $this->formNotifications = [
@@ -138,6 +140,7 @@ class SystemSettings extends Page
     {
         return [
             'formGeneral.maintenance_mode' => 'maintenance mode',
+            'formGeneral.plans_purchase_enabled' => 'plans purchasing',
             'formNotifications.payment_reminder' => 'payment reminders',
             'formNotifications.expiry_reminders' => 'expiry reminders',
             ...$this->profileValidationAttributes(),
@@ -292,6 +295,7 @@ class SystemSettings extends Page
     {
         return [
             'formGeneral.maintenance_mode' => ['boolean'],
+            'formGeneral.plans_purchase_enabled' => ['boolean'],
         ];
     }
 

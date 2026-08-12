@@ -24,6 +24,11 @@ class AdminSettingService implements IAdminSettingService
         return $this->repository->getOrCreateDefaults(AdminSettingDefaults::defaults());
     }
 
+    public function isPlansPurchaseEnabled(): bool
+    {
+        return (bool) $this->getOrCreate()->plans_purchase_enabled;
+    }
+
     public function updateGeneral(UpdateGeneralSettingsDTO $dto): AdminSetting
     {
         $setting = $this->getOrCreate();

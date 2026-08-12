@@ -10,6 +10,7 @@
         $plans = $previewPayload['plans'] ?? [];
         $hasActiveSubscription = (bool) ($accountContext['has_active_subscription'] ?? false);
         $canCancelSubscription = (bool) ($accountContext['can_cancel_subscription'] ?? false);
+        $plansPurchaseEnabled = $this->plansPurchaseEnabled;
         $cancellationGraceEndsAtLabel = $accountContext['cancellation_grace_ends_at_label']
             ?? now()->addDays(7)->format('M j, Y');
     @endphp
@@ -19,7 +20,7 @@
         x-data="{
             selectedMonths: 1,
             periods: @js($periods),
-            plans: @js($plans),
+            plans: @js($plansPurchaseEnabled ? $plans : []),
             hasActiveSubscription: @js($hasActiveSubscription),
             subscribeModalOpen: false,
             cancelModalOpen: false,
@@ -94,43 +95,46 @@
         <div class="plans-view-mode__shell">
             @include('filament.physio.pages.partials.subscription-overview', [
                 'accountContext' => $accountContext,
+                'plansPurchaseEnabled' => $plansPurchaseEnabled,
             ])
 
-            <div class="plans-view-mode__billing-bar" aria-label="Billing period">
-                <span class="plans-view-mode__billing-label">Billing period</span>
-                <div class="plans-view-mode__billing-toggle" role="tablist" aria-label="Select billing months">
-                    <template x-for="months in periods" :key="months">
-                        <button
-                            type="button"
-                            class="plans-view-mode__billing-toggle-btn"
-                            x-bind:class="{ 'plans-view-mode__billing-toggle-btn--active': selectedMonths === months }"
-                            x-on:click="selectedMonths = months"
-                            x-bind:aria-selected="selectedMonths === months"
-                            role="tab"
-                            x-text="formatPeriodTab(months)"
-                        ></button>
-                    </template>
-                </div>
-            </div>
-
-            @if ($plans === [])
-                <div class="plans-view-mode__empty" role="status">
-                    <div class="plans-view-mode__empty-icon-wrap">
-                        <x-heroicon-o-rectangle-stack class="plans-view-mode__empty-icon" />
+            @if ($plansPurchaseEnabled)
+                <div class="plans-view-mode__billing-bar" aria-label="Billing period">
+                    <span class="plans-view-mode__billing-label">Billing period</span>
+                    <div class="plans-view-mode__billing-toggle" role="tablist" aria-label="Select billing months">
+                        <template x-for="months in periods" :key="months">
+                            <button
+                                type="button"
+                                class="plans-view-mode__billing-toggle-btn"
+                                x-bind:class="{ 'plans-view-mode__billing-toggle-btn--active': selectedMonths === months }"
+                                x-on:click="selectedMonths = months"
+                                x-bind:aria-selected="selectedMonths === months"
+                                role="tab"
+                                x-text="formatPeriodTab(months)"
+                            ></button>
+                        </template>
                     </div>
-                    <h3 class="plans-view-mode__empty-title">No plans available</h3>
-                    <p class="plans-view-mode__empty-copy">
-                        Paid subscription plans will appear here when they are available.
-                    </p>
                 </div>
-            @else
-                <div class="plans-view-mode__grid" aria-live="polite">
-                    @foreach ($plans as $plan)
-                        @include('filament.physio.pages.partials.subscription-plan-card', [
-                            'plan' => $plan,
-                        ])
-                    @endforeach
-                </div>
+
+                @if ($plans === [])
+                    <div class="plans-view-mode__empty" role="status">
+                        <div class="plans-view-mode__empty-icon-wrap">
+                            <x-heroicon-o-rectangle-stack class="plans-view-mode__empty-icon" />
+                        </div>
+                        <h3 class="plans-view-mode__empty-title">No plans available</h3>
+                        <p class="plans-view-mode__empty-copy">
+                            Paid subscription plans will appear here when they are available.
+                        </p>
+                    </div>
+                @else
+                    <div class="plans-view-mode__grid" aria-live="polite">
+                        @foreach ($plans as $plan)
+                            @include('filament.physio.pages.partials.subscription-plan-card', [
+                                'plan' => $plan,
+                            ])
+                        @endforeach
+                    </div>
+                @endif
             @endif
 
             @if ($canCancelSubscription)
@@ -167,11 +171,13 @@
             </section>
         </div>
 
-        @include('filament.physio.pages.partials.subscribe-confirmation-modal', [
-            'hasActiveSubscription' => $hasActiveSubscription,
-            'accountContext' => $accountContext,
-        ])
-        @include('filament.physio.pages.partials.subscribe-thank-you-modal')
+        @if ($plansPurchaseEnabled)
+            @include('filament.physio.pages.partials.subscribe-confirmation-modal', [
+                'hasActiveSubscription' => $hasActiveSubscription,
+                'accountContext' => $accountContext,
+            ])
+            @include('filament.physio.pages.partials.subscribe-thank-you-modal')
+        @endif
         @include('filament.physio.pages.partials.cancel-subscription-modal', [
             'graceEndsAtLabel' => $cancellationGraceEndsAtLabel,
         ])

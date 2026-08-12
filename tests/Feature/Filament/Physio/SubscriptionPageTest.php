@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\Settings\Support\AdminSettingDefaults;
 use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
@@ -18,6 +20,20 @@ function physioSubscriptionTherapist(): User
     TherapistProfile::factory()->physicalTherapist()->for($user)->create();
 
     return $user;
+}
+
+function setPhysioPlansPurchaseEnabled(bool $enabled): void
+{
+    $setting = AdminSetting::query()->find(1);
+
+    if ($setting === null) {
+        $setting = new AdminSetting;
+        $setting->id = 1;
+        $setting->fill(AdminSettingDefaults::defaults());
+    }
+
+    $setting->plans_purchase_enabled = $enabled;
+    $setting->save();
 }
 
 it('allows a physio therapist to view paid subscription plans', function (): void {
@@ -49,6 +65,78 @@ it('allows a physio therapist to view paid subscription plans', function (): voi
         ->assertSee('Demo checkout completes instantly')
         ->assertDontSee('cancelled immediately')
         ->assertDontSee('Free Tier');
+});
+
+it('hides only the purchase storefront when plans purchasing is disabled', function (): void {
+    setPhysioPlansPurchaseEnabled(false);
+
+    $user = physioSubscriptionTherapist();
+    $user->therapistProfile?->update([
+        'subscription_ends_at' => now()->addDays(25),
+    ]);
+
+    $currentPlan = SubscriptionPlan::factory()->create([
+        'name' => 'Current Banner Plan',
+        'price' => 0.0,
+        'is_active' => false,
+        'has_1_month' => true,
+    ]);
+
+    SubscriptionPlan::factory()->create([
+        'name' => 'Hidden Storefront Plan',
+        'price' => 49.0,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    \App\Domains\Subscriptions\Models\Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $currentPlan->id,
+        'duration' => 1,
+        'total_price' => 0.00,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(Subscription::class)
+        ->assertSuccessful()
+        ->assertSee('Your registered plan')
+        ->assertSee('Current Banner Plan')
+        ->assertSee('Storage usage')
+        ->assertSee('Patients')
+        ->assertSee('Subscription history')
+        ->assertSee('Cancel subscription')
+        ->assertSee('Confirm cancellation')
+        ->assertDontSeeHtml('plans-view-mode__billing-bar')
+        ->assertDontSee('Select billing months')
+        ->assertDontSee('Hidden Storefront Plan')
+        ->assertDontSeeHtml('plans-view-mode__subscribe-btn')
+        ->assertDontSee('Confirm subscription')
+        ->assertDontSee('Thank you!');
+});
+
+it('shows unavailable copy instead of choose-a-plan copy when purchasing is disabled and no plan is active', function (): void {
+    setPhysioPlansPurchaseEnabled(false);
+
+    $user = physioSubscriptionTherapist();
+    $this->actingAs($user);
+
+    SubscriptionPlan::factory()->create([
+        'name' => 'Unavailable Copy Plan',
+        'price' => 49.0,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    Livewire::test(Subscription::class)
+        ->assertSuccessful()
+        ->assertSee('No active plan')
+        ->assertSee('Plan purchasing is temporarily unavailable')
+        ->assertDontSee('Choose a plan below')
+        ->assertDontSee('Unavailable Copy Plan')
+        ->assertDontSeeHtml('plans-view-mode__billing-bar')
+        ->assertDontSee('Select billing months')
+        ->assertDontSeeHtml('plans-view-mode__subscribe-btn');
 });
 
 it('embeds plans and periods in alpine x-data for spa-safe pricing', function (): void {

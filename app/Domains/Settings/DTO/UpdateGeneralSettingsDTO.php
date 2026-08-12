@@ -8,6 +8,7 @@ final class UpdateGeneralSettingsDTO
 {
     public function __construct(
         public readonly bool $maintenanceMode,
+        public readonly bool $plansPurchaseEnabled,
     ) {}
 
     /**
@@ -17,6 +18,7 @@ final class UpdateGeneralSettingsDTO
     {
         return new self(
             maintenanceMode: (bool) ($data['maintenance_mode'] ?? false),
+            plansPurchaseEnabled: (bool) ($data['plans_purchase_enabled'] ?? true),
         );
     }
 
@@ -27,6 +29,7 @@ final class UpdateGeneralSettingsDTO
     {
         return [
             'maintenance_mode' => $this->maintenanceMode,
+            'plans_purchase_enabled' => $this->plansPurchaseEnabled,
         ];
     }
 }

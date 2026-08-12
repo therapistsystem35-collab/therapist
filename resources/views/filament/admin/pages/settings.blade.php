@@ -117,6 +117,15 @@
                                         <span class="tm-toggle__text">Enable</span>
                                     </label>
                                 </div>
+
+                                <div class="tm-field">
+                                    <span class="tm-label">Plans purchasing</span>
+                                    <label class="tm-toggle" for="plans-purchase-enabled">
+                                        <input id="plans-purchase-enabled" type="checkbox" wire:model.live="formGeneral.plans_purchase_enabled" />
+                                        <span class="tm-toggle__track" aria-hidden="true"></span>
+                                        <span class="tm-toggle__text">Enable</span>
+                                    </label>
+                                </div>
                             </div>
 
                             <div class="tm-settings-card__actions">

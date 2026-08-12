@@ -9,6 +9,8 @@ use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\Settings\Support\AdminSettingDefaults;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -16,6 +18,15 @@ use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Subscription as SubscriptionPage;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
+
+function disablePlansPurchaseForSubscribeFlow(): void
+{
+    $setting = new AdminSetting;
+    $setting->id = 1;
+    $setting->fill(AdminSettingDefaults::defaults());
+    $setting->plans_purchase_enabled = false;
+    $setting->save();
+}
 
 it('completes demo subscribe checkout from the subscription page', function (): void {
     Carbon::setTestNow('2026-07-04 12:00:00');
@@ -79,6 +90,45 @@ it('completes demo subscribe checkout from the subscription page', function (): 
         ->and($payment?->invoice_number)->toStartWith('INV-')
         ->and($payment?->notes)->toContain('Demo payment')
         ->and($payment?->provider_response['plan_name'] ?? null)->toBe('Checkout Flow Plan');
+
+    Carbon::setTestNow();
+});
+
+it('keeps confirmSubscribe functional when plans purchasing is disabled', function (): void {
+    Carbon::setTestNow('2026-07-04 12:00:00');
+    disablePlansPurchaseForSubscribeFlow();
+
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => now()->subDay(),
+    ]);
+
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Backend Still Works Plan',
+        'price' => 40.0,
+        'max_patients' => 50,
+        'max_storage_mb' => 1024,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(SubscriptionPage::class)
+        ->call('confirmSubscribe', (int) $plan->id, 1)
+        ->assertHasNoErrors()
+        ->assertDispatched('therapist-subscriptions-changed')
+        ->assertDispatched('close-subscribe-modal')
+        ->assertSet('subscribeThankYouOpen', true);
+
+    $latest = Subscription::query()
+        ->where('therapist_id', $user->id)
+        ->orderByDesc('id')
+        ->first();
+
+    expect($latest)->not->toBeNull()
+        ->and($latest?->status)->toBe(SubscriptionStatus::Active)
+        ->and($latest?->plan_id)->toBe($plan->id);
 
     Carbon::setTestNow();
 });

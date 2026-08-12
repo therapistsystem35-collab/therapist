@@ -12,6 +12,8 @@ interface IAdminSettingService
 {
     public function getOrCreate(): AdminSetting;
 
+    public function isPlansPurchaseEnabled(): bool;
+
     public function updateGeneral(UpdateGeneralSettingsDTO $dto): AdminSetting;
 
     public function updateNotifications(UpdateNotificationSettingsDTO $dto): AdminSetting;
