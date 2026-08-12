@@ -233,6 +233,16 @@
     padding: 0 !important;
 }
 
+.fi-panel-patient .tm-btn,
+.patient-laralcn-shell .tm-btn,
+.fi-panel-patient .contact-link,
+.patient-laralcn-shell .contact-link,
+.fi-panel-patient .tl-pagination__btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
 /* Project shared controls (tm-*) — patient primary blue */
 .fi-panel-patient .tm-btn--primary,
 .patient-laralcn-shell .tm-btn--primary {

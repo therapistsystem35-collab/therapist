@@ -6,7 +6,7 @@ namespace App\Domains\Exercises\Actions;
 
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
 use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
-use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;
+use App\Domains\Storage\Actions\FinalizeDocumentDeletionAction;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -16,9 +16,9 @@ final class DeleteExerciseDocumentFileAction
 {
     public function __construct(
         private readonly IExerciseDocumentService $documentService,
-        private readonly IFileUsageRepository $fileUsageRepository,
         private readonly IAuditLogService $auditLogService,
         private readonly R2ObjectCleanupService $objectCleanupService,
+        private readonly FinalizeDocumentDeletionAction $finalizeDocumentDeletionAction,
     ) {}
 
     public function execute(DeleteExerciseDocumentData $data): void
@@ -32,7 +32,7 @@ final class DeleteExerciseDocumentFileAction
             ->where('user_id', (int) $document->uploaded_by)
             ->value('id');
 
-        $objectDeleted = $this->objectCleanupService->deleteIfUnreferenced(
+        $this->objectCleanupService->deleteIfUnreferenced(
             storedPath: (string) $document->file_path,
             pendingDeleteIds: ['exercise_documents' => [(int) $document->id]],
             sourceType: $document->getMorphClass(),
@@ -40,20 +40,16 @@ final class DeleteExerciseDocumentFileAction
             actorId: $data->deletedBy,
         );
 
-        if ($objectDeleted) {
-            if ($therapistProfileId > 0 && (int) ($document->file_size ?? 0) > 0) {
-                DB::table('therapist_profiles')
-                    ->where('id', $therapistProfileId)
-                    ->decrement('storage_used_bytes', (int) $document->file_size);
-                cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
-                cache()->forget('admin:storage:stats');
-            }
-        }
-
         DB::transaction(function () use ($document): void {
-            $this->fileUsageRepository->deleteForSource('exercise_document', (int) $document->id);
             $this->documentService->delete($document);
         });
+
+        $this->finalizeDocumentDeletionAction->execute(
+            'exercise_document',
+            (int) $document->id,
+            $therapistProfileId > 0 ? $therapistProfileId : null,
+            (int) ($document->file_size ?? 0),
+        );
 
         $this->auditLogService->log(
             'exercise.document_deleted',

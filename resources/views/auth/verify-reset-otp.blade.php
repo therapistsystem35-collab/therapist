@@ -6,7 +6,7 @@
     <title>Verify Code — TheraLink</title>
     <link rel="stylesheet" href="{{ asset('css/login.css') }}?v={{ @filemtime(public_path('css/login.css')) ?: time() }}">
 </head>
-<body>
+<body class="auth-theme-gradient">
     <div class="login-page">
         <div class="login-card">
             <header class="login-card__header">
@@ -67,8 +67,9 @@
                 </button>
             </form>
 
-            <p class="login-footer">
-                Didn't receive a code?
+            <div class="login-footer login-footer--stacked">
+                <a href="{{ route('password.request') }}" class="forgot-link">&larr; Back to forgot password</a>
+                <span>Didn't receive a code?</span>
                 <form
                     action="{{ route('password.otp.resend') }}"
                     method="POST"
@@ -79,7 +80,7 @@
                         Resend
                     </button>
                 </form>
-            </p>
+            </div>
         </div>
     </div>
 </body>

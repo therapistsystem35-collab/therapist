@@ -2360,6 +2360,7 @@ body.tl-static .tl-webgl-note {
         gap: 12px;
         min-height: var(--tl-nav-height);
         padding: 4px 14px 4px 16px;
+        overflow: visible;
     }
 
     .tl-nav__logo {

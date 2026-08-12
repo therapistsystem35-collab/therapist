@@ -8,6 +8,10 @@
 }
 
 .tl-breadcrumb__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
     color: #207fbf;
     font-weight: 600;
     text-decoration: none;
