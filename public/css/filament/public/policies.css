@@ -13,7 +13,6 @@
 }
 
 .tl-policies-main {
-    /* Title band extends under fixed nav (same pattern as homepage hero). */
     padding-top: 0;
 }
 
@@ -64,10 +63,7 @@
 .tl-policies-hero {
     display: flex;
     align-items: center;
-    padding:
-        calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 1.25rem)
-        0
-        2rem;
+    padding: 1.25rem 0 2rem;
     overflow: hidden;
     background: var(--hero-gradient);
 }
@@ -551,7 +547,7 @@
 
 .tl-legal-section {
     padding: clamp(1.75rem, 3vw, 2.5rem) clamp(1.75rem, 4vw, 2.75rem);
-    scroll-margin-top: calc(var(--tl-nav-height) + env(safe-area-inset-top) + 28px);
+    scroll-margin-top: var(--tl-nav-scroll-clearance);
 }
 
 .tl-legal-section + .tl-legal-section {
@@ -999,10 +995,7 @@
     }
 
     .tl-policies-hero {
-        padding:
-            calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 0.75rem)
-            0
-            1.25rem;
+        padding: 0.75rem 0 1.25rem;
     }
 
     .tl-policies-hero__inner {

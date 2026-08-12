@@ -11,7 +11,6 @@ body.tl-contact-page {
 }
 
 .tl-contact-main {
-    /* Title band extends under fixed nav (same pattern as homepage hero). */
     padding-top: 0;
     overflow: clip;
 }
@@ -26,10 +25,7 @@ body.tl-contact-page {
 }
 
 .tl-contact-hero {
-    padding:
-        calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 1.25rem)
-        clamp(20px, 5vw, 72px)
-        2rem;
+    padding: 1.25rem clamp(20px, 5vw, 72px) 2rem;
     /* Same dark title band as Home / About / Policies so the shared nav reads correctly. */
     background: var(--hero-gradient);
     overflow: hidden;
@@ -171,7 +167,7 @@ body.tl-contact-page .tl-contact-hero h1 {
 .tl-contact-field textarea {
     width: 100%;
     min-height: 48px;
-    scroll-margin-top: calc(var(--tl-nav-height) + 16px);
+    scroll-margin-top: var(--tl-nav-scroll-clearance);
     padding: 11px 13px;
     border: 1px solid var(--tl-input-border);
     border-radius: 12px;
@@ -330,7 +326,7 @@ body.tl-contact-page .tl-contact-hero h1 {
     display: flex;
     align-items: flex-start;
     gap: 12px;
-    scroll-margin-top: calc(var(--tl-nav-height) + 16px);
+    scroll-margin-top: var(--tl-nav-scroll-clearance);
     margin: 0 0 24px;
     padding: 15px 16px;
     border: 1px solid;
@@ -466,10 +462,7 @@ body.tl-contact-page .tl-contact-hero h1 {
 
 @media (max-width: 480px) {
     .tl-contact-hero {
-        padding:
-            calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 0.75rem)
-            16px
-            1.25rem;
+        padding: 0.75rem 16px 1.25rem;
     }
 
     .tl-contact-hero h1 {
