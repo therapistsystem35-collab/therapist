@@ -32,9 +32,9 @@
     --tl-pale-green: color-mix(in srgb, var(--tl-green) 10%, var(--tl-surface));
     --tl-section-tint-blue: color-mix(in srgb, var(--tl-blue) 8%, var(--tl-surface));
     --tl-section-tint-green: color-mix(in srgb, var(--tl-green) 8%, var(--tl-surface));
-    --tl-footer-text: var(--tl-blue);
-    --tl-footer-link: var(--tl-blue);
-    --tl-footer-muted: color-mix(in srgb, var(--tl-blue) 68%, var(--hero-cream));
+    --tl-footer-text: #FFFFFF;
+    --tl-footer-link: #FFFFFF;
+    --tl-footer-muted: color-mix(in srgb, #FFFFFF 72%, var(--hero-cream));
     --tl-soft-gray: color-mix(in srgb, var(--tl-text-secondary) 24%, var(--tl-surface));
     --tl-charcoal: color-mix(in srgb, var(--tl-text) 90%, var(--tl-surface));
     --tl-wood: #B78961;
@@ -1912,7 +1912,7 @@ svg.tl-home-icon {
 }
 
 .tl-footer__nav a:hover {
-    color: var(--tl-blue-dark);
+    color: var(--hero-accent-green, #5FD3AE);
 }
 
 .tl-footer__contact {
@@ -1936,7 +1936,7 @@ svg.tl-home-icon {
 }
 
 .tl-footer__contact a:hover {
-    color: var(--tl-blue-dark);
+    color: var(--hero-accent-green, #5FD3AE);
 }
 
 .tl-footer__bottom {
@@ -1951,7 +1951,7 @@ svg.tl-home-icon {
 .tl-footer__copy {
     margin: 0;
     font-size: 0.8125rem;
-    color: color-mix(in srgb, var(--tl-footer-muted) 55%, var(--tl-footer-bg));
+    color: color-mix(in srgb, #FFFFFF 58%, transparent);
 }
 
 @media (max-width: 900px) {
