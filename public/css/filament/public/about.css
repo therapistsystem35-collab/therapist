@@ -463,40 +463,130 @@ body.tl-about-page .tl-about-hero h1 {
 }
 
 /* =====================================================
-   2. FEATURES (white)
+   2. FEATURES — sticky notes (white band)
    ===================================================== */
 
 .tl-about-capabilities {
     background: var(--tl-surface);
 }
 
+.tl-about-sticky-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.25rem, 2.5vw, 1.75rem) clamp(1rem, 2vw, 1.5rem);
+    align-items: start;
+    justify-items: center;
+}
+
+.tl-about-sticky {
+    position: relative;
+    width: min(100%, 17.5rem);
+    min-height: 11.5rem;
+    padding: 1.6rem 1.25rem 1.35rem;
+    border: none;
+    border-radius: 0.15rem;
+    color: var(--tl-about-text);
+    box-shadow:
+        0 1px 1px rgba(15, 23, 42, 0.04),
+        0 10px 22px rgba(15, 23, 42, 0.1);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+/* Paper tape strip */
+.tl-about-sticky::before {
+    content: "";
+    position: absolute;
+    top: -0.45rem;
+    left: 50%;
+    width: 3.25rem;
+    height: 0.9rem;
+    border-radius: 0.15rem;
+    background: color-mix(in srgb, #ffffff 55%, rgba(15, 23, 42, 0.12));
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    transform: translateX(-50%) rotate(-2deg);
+}
+
+.tl-about-sticky h3 {
+    margin: 0 0 0.55rem;
+    font-family: var(--tl-display);
+    font-size: 1.15rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    color: var(--tl-about-text);
+}
+
+.tl-about-sticky p {
+    margin: 0;
+    color: color-mix(in srgb, var(--tl-about-text) 72%, var(--tl-about-muted));
+    font-size: 0.9375rem;
+    line-height: 1.55;
+}
+
+.tl-about-sticky--1 {
+    background: color-mix(in srgb, var(--tl-blue) 14%, #fffdf7);
+    transform: rotate(-2.2deg);
+}
+
+.tl-about-sticky--2 {
+    background: color-mix(in srgb, var(--tl-green) 16%, #fffdf7);
+    transform: rotate(1.8deg);
+}
+
+.tl-about-sticky--3 {
+    background: color-mix(in srgb, var(--tl-blue) 10%, #f7fbff);
+    transform: rotate(2.4deg);
+}
+
+.tl-about-sticky--4 {
+    background: color-mix(in srgb, var(--tl-green) 12%, #f6fffb);
+    transform: rotate(-1.6deg);
+}
+
+.tl-about-sticky--5 {
+    background: color-mix(in srgb, var(--tl-blue) 12%, #fffdf7);
+    transform: rotate(1.2deg);
+}
+
+.tl-about-sticky--6 {
+    background: color-mix(in srgb, var(--tl-green) 14%, #fffdf7);
+    transform: rotate(-2deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .tl-about-sticky--1:hover { transform: rotate(-2.2deg) translateY(-4px) scale(1.02); }
+    .tl-about-sticky--2:hover { transform: rotate(1.8deg) translateY(-4px) scale(1.02); }
+    .tl-about-sticky--3:hover { transform: rotate(2.4deg) translateY(-4px) scale(1.02); }
+    .tl-about-sticky--4:hover { transform: rotate(-1.6deg) translateY(-4px) scale(1.02); }
+    .tl-about-sticky--5:hover { transform: rotate(1.2deg) translateY(-4px) scale(1.02); }
+    .tl-about-sticky--6:hover { transform: rotate(-2deg) translateY(-4px) scale(1.02); }
+
+    .tl-about-sticky:hover {
+        box-shadow:
+            0 2px 4px rgba(15, 23, 42, 0.06),
+            0 16px 32px rgba(15, 23, 42, 0.12);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tl-about-sticky,
+    .tl-about-sticky:hover {
+        transition: none;
+    }
+}
+
 /* =====================================================
-   3. TRUST (solid blue)
+   3. TRUST (light blue tint)
    ===================================================== */
 
 .tl-about-trust {
-    background: var(--tl-section-solid-blue);
-}
-
-.tl-about-trust .tl-about-eyebrow {
-    color: var(--tl-on-solid-muted);
-}
-
-.tl-about-trust .tl-about-section-heading h2 {
-    color: var(--tl-on-solid);
-}
-
-.tl-about-trust .tl-about-section-heading__lead {
-    color: var(--tl-on-solid-muted);
+    background: var(--tl-section-tint-blue);
 }
 
 .tl-about-trust__cards .tl-about-card {
-    box-shadow: 0 12px 28px rgba(10, 31, 46, 0.18);
-}
-
-/* Cream ring so blue badges stay distinct on solid blue canvas */
-.tl-about-trust .tl-about-icon-badge {
-    box-shadow: 0 0 0 2px rgba(250, 249, 246, 0.92);
+    box-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
 /* =====================================================
@@ -688,6 +778,10 @@ body.tl-about-page .tl-about-hero h1 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .tl-about-sticky-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .tl-about-final__panel {
         grid-template-columns: 1fr;
     }
@@ -705,6 +799,26 @@ body.tl-about-page .tl-about-hero h1 {
 
     .tl-about-card-grid--three {
         grid-template-columns: 1fr;
+    }
+
+    .tl-about-sticky-grid {
+        grid-template-columns: 1fr;
+        max-width: 22rem;
+        margin-inline: auto;
+    }
+
+    .tl-about-sticky {
+        width: 100%;
+        transform: none;
+    }
+
+    .tl-about-sticky--1,
+    .tl-about-sticky--2,
+    .tl-about-sticky--3,
+    .tl-about-sticky--4,
+    .tl-about-sticky--5,
+    .tl-about-sticky--6 {
+        transform: none;
     }
 
     .tl-about-audience__note {

@@ -112,58 +112,36 @@
             </div>
         </section>
 
-        {{-- 2. Features — white; 6-card workspace grid + why-we-exist intro --}}
+        {{-- 2. Features — sticky-note grid --}}
         <section id="capabilities" class="tl-about-section tl-about-capabilities" aria-labelledby="about-capabilities-heading">
             <div class="tl-about-container">
                 <div class="tl-about-section-heading">
                     <p class="tl-about-eyebrow">What TheraLink organizes</p>
                     <h2 id="about-capabilities-heading">The essentials of a practice, organized around continuous care.</h2>
-                    <p class="tl-about-section-heading__lead">
-                        Important care should not depend on scattered paper and disconnected tools.
-                        TheraLink replaces fragmented schedules and files with one structured workspace—so appointments, records, sessions, reports, and progress tell one coherent care story.
-                    </p>
                 </div>
 
-                <div class="tl-about-card-grid tl-about-card-grid--three">
-                    <article class="tl-about-card">
-                        <div class="tl-about-icon-badge" aria-hidden="true">
-                            <x-heroicon-o-calendar-days class="tl-about-icon" width="20" height="20" />
-                        </div>
+                <div class="tl-about-sticky-grid">
+                    <article class="tl-about-sticky tl-about-sticky--1">
                         <h3>Appointments</h3>
                         <p>Keep the practice schedule clear through organized appointment views and workflows.</p>
                     </article>
-                    <article class="tl-about-card">
-                        <div class="tl-about-icon-badge tl-about-icon-badge--green" aria-hidden="true">
-                            <x-heroicon-o-identification class="tl-about-icon" width="20" height="20" />
-                        </div>
+                    <article class="tl-about-sticky tl-about-sticky--2">
                         <h3>Patient records</h3>
                         <p>Replace scattered paper files with structured, accessible patient information.</p>
                     </article>
-                    <article class="tl-about-card">
-                        <div class="tl-about-icon-badge" aria-hidden="true">
-                            <x-heroicon-o-clipboard-document-list class="tl-about-icon" width="20" height="20" />
-                        </div>
+                    <article class="tl-about-sticky tl-about-sticky--3">
                         <h3>Cases and sessions</h3>
                         <p>Follow each course of care through documented cases, sessions, and clinical details.</p>
                     </article>
-                    <article class="tl-about-card">
-                        <div class="tl-about-icon-badge tl-about-icon-badge--green" aria-hidden="true">
-                            <x-heroicon-o-document-chart-bar class="tl-about-icon" width="20" height="20" />
-                        </div>
+                    <article class="tl-about-sticky tl-about-sticky--4">
                         <h3>Reports</h3>
                         <p>Create clear case and session reports for appropriate patient access.</p>
                     </article>
-                    <article class="tl-about-card">
-                        <div class="tl-about-icon-badge" aria-hidden="true">
-                            <x-heroicon-o-arrow-trending-up class="tl-about-icon" width="20" height="20" />
-                        </div>
+                    <article class="tl-about-sticky tl-about-sticky--5">
                         <h3>Progress</h3>
                         <p>Maintain a dependable history of care and progress across visits.</p>
                     </article>
-                    <article class="tl-about-card">
-                        <div class="tl-about-icon-badge tl-about-icon-badge--green" aria-hidden="true">
-                            <x-heroicon-o-user-circle class="tl-about-icon" width="20" height="20" />
-                        </div>
+                    <article class="tl-about-sticky tl-about-sticky--6">
                         <h3>Patient access</h3>
                         <p>Give approved patients limited access to their files and available reports.</p>
                     </article>
@@ -171,7 +149,7 @@
             </div>
         </section>
 
-        {{-- 3. Trust — solid blue; consolidated privacy / responsibility --}}
+        {{-- 3. Trust — light blue tint; consolidated privacy / responsibility --}}
         <section class="tl-about-section tl-about-trust" aria-labelledby="about-trust-heading">
             <div class="tl-about-container">
                 <div class="tl-about-section-heading">
