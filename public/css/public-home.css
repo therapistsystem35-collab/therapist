@@ -214,7 +214,7 @@
     min-height: 0;
     background: var(--hero-gradient);
     /* Clear fixed pill nav (12px offset + bar) — keep hero compact below it. */
-    padding-top: calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 1.25rem);
+    padding-top: calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 2rem);
     padding-bottom: 2rem;
     padding-inline: var(--hp-content-pad);
     display: flex;
@@ -1197,7 +1197,7 @@
 
     .tl-ph-hero {
         min-height: 0;
-        padding-top: calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 1rem);
+        padding-top: calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 1.5rem);
         padding-bottom: 1.5rem;
         align-items: flex-start;
     }
@@ -1335,7 +1335,7 @@
     }
 
     .tl-ph-hero {
-        padding-top: calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 0.75rem);
+        padding-top: calc(12px + env(safe-area-inset-top) + var(--tl-nav-height) + 1.25rem);
         padding-bottom: 1.25rem;
         min-height: 0;
     }
