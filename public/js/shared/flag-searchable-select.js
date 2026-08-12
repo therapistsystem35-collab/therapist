@@ -272,6 +272,240 @@
         };
     }
 
+    function optionByIso(options, iso) {
+        return normalizeOptions(options).find(function (option) {
+            return option.iso === iso;
+        }) || normalizeOptions(options)[0] || null;
+    }
+
+    function localMaxLengthFor(option, iso) {
+        if (iso === 'LB') {
+            return 8;
+        }
+
+        var dial = String((option && option.dial) || '');
+
+        return Math.max(1, 15 - dial.length);
+    }
+
+    function e164For(option, local) {
+        var digits = String(local || '').replace(/\D/g, '');
+
+        return option && digits ? '+' + option.dial + digits : '';
+    }
+
+    function initStaticPhoneInput(root, config) {
+        if (!root || root.dataset.phoneCountryStaticInitialized === '1') {
+            return;
+        }
+
+        root.dataset.phoneCountryStaticInitialized = '1';
+
+        var trigger = root.querySelector('[data-static-flag-trigger]');
+        var panel = root.querySelector('[data-static-flag-panel]');
+        var search = root.querySelector('[data-static-flag-search]');
+        var localInput = root.querySelector('[data-static-local]');
+        var hidden = root.querySelector('[data-static-hidden]');
+        var error = root.querySelector('[data-static-local-error]');
+        var optionButtons = Array.from(root.querySelectorAll('[data-static-flag-option]'));
+        var options = normalizeOptions(config.options);
+
+        if (options.length === 0) {
+            options = optionButtons.map(function (button) {
+                return {
+                    iso: button.dataset.iso || '',
+                    name: button.dataset.name || '',
+                    dial: button.dataset.dial || '',
+                    label: button.dataset.label || '',
+                    flag: button.dataset.flag || '',
+                };
+            }).filter(function (option) {
+                return option.iso !== '';
+            });
+        }
+
+        var selectedIso = config.selectedIso || 'LB';
+        var selected = optionByIso(options, selectedIso);
+        var local = String(config.local || '').replace(/\D/g, '');
+
+        function setOpen(open) {
+            if (!panel || !trigger) {
+                return;
+            }
+
+            panel.hidden = !open;
+            trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+            if (open && search) {
+                search.focus();
+            }
+        }
+
+        function syncFlagUi() {
+            var flag = root.querySelector('[data-static-flag-trigger] [data-static-flag]');
+            var dial = root.querySelector('[data-static-dial]');
+
+            if (flag && selected) {
+                flag.src = selected.flag;
+                flag.alt = selected.name;
+                flag.dataset.flagFallbackApplied = '';
+            }
+
+            if (dial && selected) {
+                dial.textContent = '+' + selected.dial;
+            }
+
+            optionButtons.forEach(function (button) {
+                button.setAttribute('aria-selected', button.dataset.iso === selectedIso ? 'true' : 'false');
+            });
+        }
+
+        function clampLocal() {
+            var max = localMaxLengthFor(selected, selectedIso);
+
+            if (local.length > max) {
+                local = local.slice(0, max);
+            }
+
+            if (localInput) {
+                localInput.maxLength = max;
+                localInput.value = local;
+            }
+        }
+
+        function syncHidden() {
+            var value = e164For(selected, local);
+
+            if (!hidden) {
+                return;
+            }
+
+            hidden.value = value;
+            hidden.dataset.lebanonPhoneE164 = value;
+            hidden.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        function validateLocal() {
+            var invalid = selectedIso === 'LB' && local.length > 0 && local.length < 8;
+
+            if (error) {
+                error.textContent = invalid ? 'Lebanese numbers need exactly 8 digits.' : '';
+                error.hidden = !invalid;
+            }
+
+            if (localInput) {
+                if (invalid) {
+                    localInput.setAttribute('aria-invalid', 'true');
+                } else if (!hidden || hidden.getAttribute('aria-invalid') !== 'true') {
+                    localInput.removeAttribute('aria-invalid');
+                }
+            }
+
+            return !invalid;
+        }
+
+        function syncAll(validate) {
+            clampLocal();
+
+            if (validate) {
+                validateLocal();
+            }
+
+            syncHidden();
+        }
+
+        if (trigger) {
+            trigger.addEventListener('click', function () {
+                setOpen(panel ? panel.hidden : false);
+            });
+        }
+
+        if (search) {
+            search.addEventListener('input', function () {
+                var query = search.value.trim().toLowerCase();
+
+                optionButtons.forEach(function (button) {
+                    var haystack = [
+                        button.dataset.name || '',
+                        button.dataset.label || '',
+                        button.dataset.dial || '',
+                    ].join(' ').toLowerCase();
+
+                    button.hidden = query !== '' && !haystack.includes(query.replace(/^\+/, ''));
+                });
+            });
+        }
+
+        optionButtons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                selectedIso = button.dataset.iso || selectedIso;
+                selected = optionByIso(options, selectedIso);
+                setOpen(false);
+                syncFlagUi();
+                syncAll(false);
+            });
+        });
+
+        if (localInput) {
+            localInput.addEventListener('input', function () {
+                var digits = String(localInput.value || '').replace(/\D/g, '');
+
+                if (selectedIso === 'LB' && digits.charAt(0) === '0') {
+                    digits = digits.replace(/^0+/, '');
+                }
+
+                local = digits;
+                syncAll(false);
+            });
+
+            localInput.addEventListener('blur', function () {
+                syncAll(true);
+            });
+        }
+
+        document.addEventListener('click', function (event) {
+            if (!root.contains(event.target)) {
+                setOpen(false);
+            }
+        });
+
+        root.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                setOpen(false);
+            }
+        });
+
+        root.querySelectorAll('[data-static-flag]').forEach(function (flag) {
+            flag.addEventListener('error', onFlagError);
+        });
+
+        syncFlagUi();
+        syncAll(false);
+    }
+
+    function phoneInputStatic(config) {
+        return {
+            init() {
+                var resolved = config || {};
+
+                initStaticPhoneInput(this.$el, {
+                    options: resolved.options || [],
+                    selectedIso: resolved.selectedIso || this.$el.getAttribute('data-selected-iso') || 'LB',
+                    local: resolved.local || this.$el.getAttribute('data-local') || '',
+                });
+            },
+        };
+    }
+
+    function bootStaticPhoneInputs() {
+        document.querySelectorAll('[data-phone-country-static]').forEach(function (root) {
+            initStaticPhoneInput(root, {
+                selectedIso: root.getAttribute('data-selected-iso') || 'LB',
+                local: root.getAttribute('data-local') || '',
+            });
+        });
+    }
+
     function nationalitySelect(config) {
         return {
             wireModel: config.wireModel || '',
@@ -289,6 +523,7 @@
 
         window.Alpine.data('flagSearchableSelect', flagSearchableSelect);
         window.Alpine.data('phoneCountryInput', phoneInput);
+        window.Alpine.data('phoneCountryInputStatic', phoneInputStatic);
         window.Alpine.data('nationalitySelect', nationalitySelect);
         window.__theralinkFlagFallbackSrc = FLAG_FALLBACK_SRC;
         window.__theralinkOnFlagError = onFlagError;
@@ -299,5 +534,11 @@
         register();
     } else {
         document.addEventListener('alpine:init', register);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootStaticPhoneInputs);
+    } else {
+        bootStaticPhoneInputs();
     }
 }());

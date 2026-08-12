@@ -18,6 +18,8 @@
     <link rel="stylesheet" href="{{ asset('fonts/filament/filament/inter/index.css') }}">
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">
     <link rel="stylesheet" href="{{ asset('css/filament/public/contact.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/public/contact-phone-picker.css') }}">
+    <script src="{{ asset('js/shared/flag-searchable-select.js') }}" defer></script>
     <script src="{{ asset('js/filament/public/contact.js') }}" defer></script>
 </head>
 <body class="tl-contact-page">
@@ -158,17 +160,14 @@
                         <div class="tl-contact-field-row">
                             <div class="tl-contact-field">
                                 <label for="contact-phone">Phone number <span class="tl-contact-optional">Optional</span></label>
-                                <input
+                                <x-phone-country-input-static
                                     id="contact-phone"
-                                    type="tel"
                                     name="phone"
-                                    value="{{ old('phone', $values['phone'] ?? '') }}"
-                                    maxlength="30"
-                                    autocomplete="tel"
-                                    inputmode="tel"
-                                    aria-describedby="{{ $errors->has('phone') ? 'contact-phone-error' : 'contact-phone-hint' }}"
-                                    @error('phone') aria-invalid="true" @enderror
-                                >
+                                    :value="old('phone', $values['phone'] ?? '')"
+                                    class=""
+                                    describedby="{{ $errors->has('phone') ? 'contact-phone-error' : 'contact-phone-hint' }}"
+                                    :invalid="$errors->has('phone')"
+                                />
                                 <p id="contact-phone-hint" class="tl-contact-field__hint">Optional. Include a country code if you expect a call back.</p>
                                 <p
                                     id="contact-phone-error"
