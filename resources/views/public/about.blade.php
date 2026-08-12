@@ -108,11 +108,6 @@
             </div>
         </section>
 
-        <div class="tl-thread-divider" aria-hidden="true">
-            <span class="tl-thread-divider__dot"></span>
-            <span class="tl-thread-divider__line"></span>
-        </div>
-
         {{-- 2. Features — white; 6-card workspace grid + why-we-exist intro --}}
         <section id="capabilities" class="tl-about-section tl-about-capabilities" aria-labelledby="about-capabilities-heading">
             <div class="tl-about-container">
@@ -172,11 +167,6 @@
             </div>
         </section>
 
-        <div class="tl-thread-divider" aria-hidden="true">
-            <span class="tl-thread-divider__dot"></span>
-            <span class="tl-thread-divider__line"></span>
-        </div>
-
         {{-- 3. Trust — solid blue; consolidated privacy / responsibility --}}
         <section class="tl-about-section tl-about-trust" aria-labelledby="about-trust-heading">
             <div class="tl-about-container">
@@ -213,11 +203,6 @@
                 </div>
             </div>
         </section>
-
-        <div class="tl-thread-divider" aria-hidden="true">
-            <span class="tl-thread-divider__dot"></span>
-            <span class="tl-thread-divider__line"></span>
-        </div>
 
         {{-- 4. Who it's for — white; audience + availability --}}
         <section class="tl-about-section tl-about-audience" aria-labelledby="about-audience-heading">
@@ -257,11 +242,6 @@
                 </p>
             </div>
         </section>
-
-        <div class="tl-thread-divider" aria-hidden="true">
-            <span class="tl-thread-divider__dot"></span>
-            <span class="tl-thread-divider__line"></span>
-        </div>
 
         {{-- 5. CTA — kept as-is --}}
         <section class="tl-about-section tl-about-final" aria-labelledby="about-final-heading">

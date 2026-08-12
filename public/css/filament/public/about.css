@@ -313,7 +313,7 @@ body.tl-about-page .tl-about-hero h1 {
 }
 
 .tl-connection-map__node--appointments {
-    top: 4%;
+    top: 9.5%;
     left: 50%;
     transform: translateX(-50%);
 }
@@ -325,7 +325,7 @@ body.tl-about-page .tl-about-hero h1 {
 }
 
 .tl-connection-map__node--sessions {
-    bottom: 4%;
+    bottom: 7.5%;
     left: 50%;
     transform: translateX(-50%);
 }
