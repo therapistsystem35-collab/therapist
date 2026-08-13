@@ -34,61 +34,63 @@
                 @enderror
             </div>
 
-            <div class="tm-field">
-                <label for="ap-first-name" class="tm-label">
-                    First name <span class="tm-required">*</span>
-                </label>
-                <input
-                    id="ap-first-name"
-                    name="first_name"
-                    type="text"
-                    wire:model.blur="addForm_firstName"
-                    placeholder="First name"
-                    autocomplete="off"
-                    maxlength="100"
-                    class="tm-input @error('addForm_firstName') is-invalid @enderror"
-                />
-                @error('addForm_firstName')
-                    <span class="tm-error">{{ $message }}</span>
-                @enderror
-            </div>
+            <div class="tm-grid tm-grid--names">
+                <div class="tm-field">
+                    <label for="ap-first-name" class="tm-label">
+                        First name <span class="tm-required">*</span>
+                    </label>
+                    <input
+                        id="ap-first-name"
+                        name="first_name"
+                        type="text"
+                        wire:model.blur="addForm_firstName"
+                        placeholder="First name"
+                        autocomplete="off"
+                        maxlength="100"
+                        class="tm-input @error('addForm_firstName') is-invalid @enderror"
+                    />
+                    @error('addForm_firstName')
+                        <span class="tm-error">{{ $message }}</span>
+                    @enderror
+                </div>
 
-            <div class="tm-field">
-                <label for="ap-last-name" class="tm-label">
-                    Last name <span class="tm-required">*</span>
-                </label>
-                <input
-                    id="ap-last-name"
-                    name="last_name"
-                    type="text"
-                    wire:model.blur="addForm_lastName"
-                    placeholder="Last name"
-                    autocomplete="off"
-                    maxlength="100"
-                    class="tm-input @error('addForm_lastName') is-invalid @enderror"
-                />
-                @error('addForm_lastName')
-                    <span class="tm-error">{{ $message }}</span>
-                @enderror
-            </div>
+                <div class="tm-field">
+                    <label for="ap-middle-name" class="tm-label">
+                        Middle name <span class="tm-hint">(optional)</span>
+                    </label>
+                    <input
+                        id="ap-middle-name"
+                        name="middle_name"
+                        type="text"
+                        wire:model.blur="addForm_middleName"
+                        placeholder="Middle name"
+                        autocomplete="off"
+                        maxlength="100"
+                        class="tm-input @error('addForm_middleName') is-invalid @enderror"
+                    />
+                    @error('addForm_middleName')
+                        <span class="tm-error">{{ $message }}</span>
+                    @enderror
+                </div>
 
-            <div class="tm-field tm-field--full">
-                <label for="ap-middle-name" class="tm-label">
-                    Middle name <span class="tm-hint">(optional)</span>
-                </label>
-                <input
-                    id="ap-middle-name"
-                    name="middle_name"
-                    type="text"
-                    wire:model.blur="addForm_middleName"
-                    placeholder="Middle name"
-                    autocomplete="off"
-                    maxlength="100"
-                    class="tm-input @error('addForm_middleName') is-invalid @enderror"
-                />
-                @error('addForm_middleName')
-                    <span class="tm-error">{{ $message }}</span>
-                @enderror
+                <div class="tm-field">
+                    <label for="ap-last-name" class="tm-label">
+                        Last name <span class="tm-required">*</span>
+                    </label>
+                    <input
+                        id="ap-last-name"
+                        name="last_name"
+                        type="text"
+                        wire:model.blur="addForm_lastName"
+                        placeholder="Last name"
+                        autocomplete="off"
+                        maxlength="100"
+                        class="tm-input @error('addForm_lastName') is-invalid @enderror"
+                    />
+                    @error('addForm_lastName')
+                        <span class="tm-error">{{ $message }}</span>
+                    @enderror
+                </div>
             </div>
 
             <div class="tm-field">
@@ -152,7 +154,11 @@
                     Practice setting <span class="tm-required">*</span>
                 </p>
                 <p class="tm-hint tm-hint--section">Select at least one. Patients can be both clinic and private.</p>
-                <div class="tm-practice-check-group" role="group" aria-label="Practice setting">
+                <div
+                    class="tm-practice-check-group @if ($errors->has('addForm_isClinicPatient') || $errors->has('addForm_isPrivatePatient')) is-invalid @endif"
+                    role="group"
+                    aria-label="Practice setting"
+                >
                     <label for="ap-is-clinic-patient" class="tm-export-check tm-practice-check">
                         <input
                             id="ap-is-clinic-patient"
@@ -172,35 +178,34 @@
                         <span>Private patient</span>
                     </label>
                 </div>
-                @error('addForm_isClinicPatient')
-                    <span class="tm-error">{{ $message }}</span>
-                @enderror
-                @error('addForm_isPrivatePatient')
-                    <span class="tm-error">{{ $message }}</span>
-                @enderror
+                @if ($errors->has('addForm_isClinicPatient') || $errors->has('addForm_isPrivatePatient'))
+                    <span class="tm-error">{{ $errors->first('addForm_isClinicPatient') ?: $errors->first('addForm_isPrivatePatient') }}</span>
+                @endif
             </div>
         </div>
     </div>
 
     <div class="tm-section" x-data="{ hasGuardian: @entangle('addForm_hasGuardian').defer }">
-        <div class="tm-field tm-field--full">
-            <label for="ap-has-guardian" class="tm-label" style="display:flex; align-items:flex-start; gap:0.5rem; font-weight:400; cursor:pointer;">
+        <div class="tm-guardian-toggle">
+            <label class="tm-toggle" for="ap-has-guardian">
+                <span class="tm-guardian-toggle__title">Has a guardian</span>
                 <input
                     id="ap-has-guardian"
                     name="has_guardian"
                     type="checkbox"
                     x-model="hasGuardian"
-                    style="margin-top:0.2rem; flex-shrink:0;"
+                    x-bind:aria-checked="hasGuardian.toString()"
                 />
-                <span>This patient has a guardian or someone responsible for them</span>
+                <span class="tm-toggle__track" aria-hidden="true"></span>
+                <span class="tm-toggle__text" x-text="hasGuardian ? 'On' : 'Off'"></span>
             </label>
         </div>
 
-        <p class="tm-hint tm-hint--section" x-show="hasGuardian" x-cloak>
+        <p class="tm-hint tm-hint--section tm-guardian-toggle__hint" x-show="hasGuardian" x-cloak>
             All four guardian fields are required together — a partial set is not enough.
         </p>
 
-        <div class="tm-grid" style="margin-top:0.75rem;" x-show="hasGuardian" x-cloak>
+        <div class="tm-grid" x-show="hasGuardian" x-cloak>
                 <div class="tm-field">
                     <label for="ap-guardian-first-name" class="tm-label">
                         Guardian first name <span class="tm-required">*</span>

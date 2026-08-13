@@ -6,6 +6,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -439,5 +440,62 @@ describe('Physio PatientSubjectiveInfo - reports file access status', function (
             ->test(PatientSubjectiveInfo::class)
             ->assertSee('Files access: Accepted')
             ->assertDontSee('Resend access request');
+    });
+});
+
+describe('Physio PatientProfile - unlink blocked reasons', function (): void {
+    it('lists case and session counts when unlink is blocked by clinical data', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $injury = Injury::factory()->forPatient($patient)->create();
+        WorkoutSession::factory()->create([
+            'injury_id' => $injury->id,
+            'therapist_id' => $user->id,
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->call('prepareDeletePatientModal')
+            ->assertSet('showUnlinkBlockedModal', true)
+            ->assertSet('unlinkBlockedReasons', [
+                'You have 1 case',
+                'You have 1 session',
+            ]);
+    });
+
+    it('lists the active account and clinical records together when both block unlink', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        Injury::factory()->forPatient($patient)->create();
+        $patient->user->forceFill(['account_claimed_at' => now()])->save();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->call('prepareDeletePatientModal')
+            ->assertSet('showUnlinkBlockedModal', true)
+            ->assertSet('unlinkBlockedReasons', [
+                'You have 1 case',
+                'They have an active portal account',
+            ]);
+    });
+
+    it('lists the active portal account when that is the only unlink block', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->user->forceFill(['account_claimed_at' => now()])->save();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->call('prepareDeletePatientModal')
+            ->assertSet('showUnlinkBlockedModal', true)
+            ->assertSet('unlinkBlockedReasons', [
+                'They have an active portal account',
+            ]);
     });
 });

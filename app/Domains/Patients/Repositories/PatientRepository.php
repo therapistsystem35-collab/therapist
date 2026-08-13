@@ -841,14 +841,19 @@ class PatientRepository implements IPatientRepository
 
         $user = User::query()->find($patient->user_id);
 
-        if ($user?->hasClaimedAccount()) {
+        $hasClaimedAccount = (bool) $user?->hasClaimedAccount();
+        $clinicalCounts = $this->describeRelationshipClinicalData($patientId);
+
+        if ($hasClaimedAccount && $clinicalCounts->isEmpty()) {
             throw new PatientHasClaimedAccountException;
         }
 
-        $clinicalCounts = $this->describeRelationshipClinicalData($patientId);
-
         if (! $clinicalCounts->isEmpty()) {
-            throw new PatientHasClinicalDataException($clinicalCounts);
+            throw new PatientHasClinicalDataException(new RelationshipClinicalDataCounts(
+                cases: $clinicalCounts->cases,
+                sessions: $clinicalCounts->sessions,
+                hasClaimedAccount: $hasClaimedAccount,
+            ));
         }
     }
 

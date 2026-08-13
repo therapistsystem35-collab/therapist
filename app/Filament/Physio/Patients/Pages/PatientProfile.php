@@ -50,6 +50,9 @@ class PatientProfile extends Page
 
     public string $unlinkBlockedMessage = '';
 
+    /** @var list<string> */
+    public array $unlinkBlockedReasons = [];
+
     // ─── Appointment booking modal (Pattern A — Alpine open state) ─────────────
     public string $bookingDate = '';
 
@@ -156,8 +159,7 @@ class PatientProfile extends Page
         try {
             app(UnlinkPatientFromTherapistAction::class)->execute($patientId, $this->therapistUserId());
         } catch (PatientHasClinicalDataException|PatientHasClaimedAccountException $exception) {
-            $this->unlinkBlockedMessage = $exception->getMessage();
-            $this->showUnlinkBlockedModal = true;
+            $this->captureUnlinkBlocked($exception);
 
             return;
         }
@@ -175,20 +177,36 @@ class PatientProfile extends Page
         try {
             app(IPatientRepository::class)->assertUnlinkAllowed($patientId);
         } catch (PatientHasClinicalDataException|PatientHasClaimedAccountException $exception) {
-            $this->unlinkBlockedMessage = $exception->getMessage();
-            $this->showUnlinkBlockedModal = true;
+            $this->captureUnlinkBlocked($exception);
 
             return;
         }
 
         $this->showUnlinkBlockedModal = false;
         $this->unlinkBlockedMessage = '';
+        $this->unlinkBlockedReasons = [];
     }
 
     public function closeUnlinkBlockedModal(): void
     {
         $this->showUnlinkBlockedModal = false;
         $this->unlinkBlockedMessage = '';
+        $this->unlinkBlockedReasons = [];
+    }
+
+    private function captureUnlinkBlocked(
+        PatientHasClinicalDataException|PatientHasClaimedAccountException $exception,
+    ): void {
+        $this->unlinkBlockedMessage = $exception->getMessage();
+        $this->unlinkBlockedReasons = $exception instanceof PatientHasClinicalDataException
+            ? ($exception->counts?->toReasonItems() ?? [])
+            : ['They have an active portal account'];
+
+        if ($this->unlinkBlockedReasons === []) {
+            $this->unlinkBlockedReasons = [$this->unlinkBlockedMessage];
+        }
+
+        $this->showUnlinkBlockedModal = true;
     }
 
     // ─── Appointment booking ─────────────────────────────────────────────────

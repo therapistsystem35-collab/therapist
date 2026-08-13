@@ -114,6 +114,9 @@ class Patients extends Page
 
     public string $unlinkBlockedMessage = '';
 
+    /** @var list<string> */
+    public array $unlinkBlockedReasons = [];
+
     public string $addForm_phone = '';
 
     public string $addForm_firstName = '';
@@ -331,6 +334,7 @@ class Patients extends Page
         $this->deletingRelationshipCount = max(1, $relationshipCount);
         $this->deleteConfirmText = '';
         $this->unlinkBlockedMessage = '';
+        $this->unlinkBlockedReasons = [];
         $this->showDeleteModal = true;
     }
 
@@ -366,6 +370,7 @@ class Patients extends Page
             $this->showDeleteModal = false;
             $this->deleteConfirmText = '';
             $this->unlinkBlockedMessage = $exception->getMessage();
+            $this->unlinkBlockedReasons = $exception->counts?->toReasonItems() ?? [];
             $this->deletingEncryptedPatientId = '';
             $this->deletingPatientName = '';
             $this->deletingTherapistName = '';
@@ -375,6 +380,7 @@ class Patients extends Page
             $this->showDeleteModal = false;
             $this->deleteConfirmText = '';
             $this->unlinkBlockedMessage = $exception->getMessage();
+            $this->unlinkBlockedReasons = ['They have an active portal account'];
             $this->deletingEncryptedPatientId = '';
             $this->deletingPatientName = '';
             $this->deletingTherapistName = '';

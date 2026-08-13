@@ -4,6 +4,7 @@
     'dialogId' => 'confirm-modal',
     'alpineShow' => 'confirmModalOpen',
     'lockWhen' => null,
+    'variant' => 'confirm',
 ])
 
 @php
@@ -11,6 +12,7 @@
     // Alpine attributes must be single expressions (no `if` / block statements).
     $closeAction = "{$lockGuard} && ({$alpineShow} = false)";
     $escapeAction = "{$alpineShow} && {$closeAction}";
+    $isAlert = $variant === 'alert';
 @endphp
 
 <div
@@ -25,13 +27,20 @@
     x-on:click.self="{{ $escapeAction }}"
     x-on:keydown.escape.window="{{ $escapeAction }}"
 >
-    <div class="tm-modal tm-modal--confirm" wire:click.stop x-on:click.stop>
+    <div @class(['tm-modal tm-modal--confirm', 'tm-modal--alert' => $isAlert]) wire:click.stop x-on:click.stop>
         <div class="tm-modal__header">
-            <div>
-                <h2 id="{{ $dialogId }}-title" class="tm-modal__title">{{ $title }}</h2>
-                @if ($subtitle)
-                    <p class="tm-modal__subtitle">{{ $subtitle }}</p>
+            <div @class(['tm-modal__header-main' => $isAlert])>
+                @if ($isAlert)
+                    <span class="tm-modal__alert-icon" aria-hidden="true">
+                        <x-heroicon-o-no-symbol class="size-5" />
+                    </span>
                 @endif
+                <div>
+                    <h2 id="{{ $dialogId }}-title" class="tm-modal__title">{{ $title }}</h2>
+                    @if ($subtitle)
+                        <p class="tm-modal__subtitle">{{ $subtitle }}</p>
+                    @endif
+                </div>
             </div>
             <button
                 type="button"

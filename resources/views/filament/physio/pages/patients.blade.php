@@ -70,42 +70,19 @@
                     guardianRelationship: value('ap-guardian-relationship'),
                 };
             },
-            assertPracticeSettingSelected() {
-                const payload = this.collectAddPatientFormPayload();
-
-                if (payload.isClinicPatient || payload.isPrivatePatient) {
-                    return true;
-                }
-
-                window.alert('Select at least one practice setting: Clinic patient or Private patient.');
-
-                return false;
-            },
             submitPatientSearch() {
-                if (! this.assertPracticeSettingSelected()) {
-                    return Promise.resolve();
-                }
-
                 return this.runWire(
                     'patientSearchSubmitting',
                     () => $wire.searchPatient(this.collectAddPatientFormPayload()),
                 );
             },
             submitCreatePatient() {
-                if (! this.assertPracticeSettingSelected()) {
-                    return Promise.resolve();
-                }
-
                 return this.runWire(
                     'patientCreateSubmitting',
                     () => $wire.createNewPatient(this.collectAddPatientFormPayload()),
                 );
             },
             submitCreatePatientDirectly() {
-                if (! this.assertPracticeSettingSelected()) {
-                    return Promise.resolve();
-                }
-
                 return this.runWire(
                     'createPatientDirectlySubmitting',
                     () => $wire.createPatientDirectly(this.collectAddPatientFormPayload()),

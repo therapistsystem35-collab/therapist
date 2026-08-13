@@ -264,6 +264,14 @@ class PatientsList extends Page
         if ($property === 'addForm_phone') {
             $this->clearContactDetailsRequiredErrorWhenPhoneValid();
         }
+
+        if (in_array($property, ['addForm_isClinicPatient', 'addForm_isPrivatePatient'], true)
+            && PatientPracticeSettingGuard::hasAny(
+                $this->addForm_isClinicPatient,
+                $this->addForm_isPrivatePatient,
+            )) {
+            $this->resetErrorBag(['addForm_isClinicPatient', 'addForm_isPrivatePatient']);
+        }
     }
 
     /**

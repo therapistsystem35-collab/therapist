@@ -600,9 +600,7 @@
                     <div class="tm-modal__header">
                         <div>
                             <h2 id="blocked-delete-patient-admin-title" class="tm-modal__title">Cannot unlink patient</h2>
-                            <p class="tm-modal__subtitle">
-                                {{ $unlinkBlockedMessage !== '' ? $unlinkBlockedMessage : 'This patient has clinical records linked to this therapist relationship and cannot be removed.' }}
-                            </p>
+                            <p class="tm-modal__subtitle">This patient stays on the therapist list</p>
                         </div>
                         <button type="button" class="tm-modal__close" wire:click="$set('showBlockedModal', false)" aria-label="Close">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -611,7 +609,26 @@
                         </button>
                     </div>
                     <div class="tm-confirm-body">
-                        <p class="tm-confirm-text">
+                        <div class="tm-confirm-notice tm-confirm-notice--warn">
+                            <span class="tm-confirm-notice__icon" aria-hidden="true">
+                                <x-heroicon-o-exclamation-triangle class="size-5" />
+                            </span>
+                            <div class="tm-confirm-notice__body">
+                                <p class="tm-confirm-text">This patient cannot be removed because:</p>
+                                @if ($unlinkBlockedReasons !== [])
+                                    <ul class="tm-confirm-notice__list">
+                                        @foreach ($unlinkBlockedReasons as $reason)
+                                            <li>{{ $reason }}</li>
+                                        @endforeach
+                                    </ul>
+                                @else
+                                    <p class="tm-confirm-text">
+                                        {{ $unlinkBlockedMessage !== '' ? $unlinkBlockedMessage : 'This patient has clinical records linked to this therapist relationship and cannot be removed.' }}
+                                    </p>
+                                @endif
+                            </div>
+                        </div>
+                        <p class="tm-confirm-hint">
                             To remove this patient's access, disable their account instead.
                             The therapist's records remain intact.
                         </p>
