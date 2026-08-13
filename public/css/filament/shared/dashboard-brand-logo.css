@@ -61,12 +61,7 @@
     transform-origin: left center;
 }
 
-.group[data-collapsible='icon'] .laralcn-sidebar-brand-mark {
-    width: 100%;
-    justify-content: center;
-}
-
-.group[data-collapsible='icon'] .laralcn-sidebar-brand-logo {
-    transform: scale(var(--laralcn-sidebar-brand-logo-scale-icon, 1.85));
-    transform-origin: center center;
+/* Wordmark is too wide for the icon rail — hide it when the sidebar is collapsed. */
+.group[data-collapsible='icon'] [data-sidebar='header'] {
+    display: none;
 }
