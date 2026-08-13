@@ -1,17 +1,142 @@
 @props(['idPrefix' => 'case'])
 
+@once
+    <script>
+        window.theralinkCatalogTypeahead = function (items, wirePath) {
+            return {
+                items: Array.isArray(items) ? items : [],
+                wirePath: String(wirePath || ''),
+                q: '',
+                open: false,
+                active: 0,
+                get matches() {
+                    const q = this.q.trim().toLowerCase();
+                    if (q.length < 1) {
+                        return [];
+                    }
+
+                    const starts = [];
+                    const contains = [];
+
+                    for (const item of this.items) {
+                        const lower = String(item).toLowerCase();
+                        if (lower.startsWith(q)) {
+                            starts.push(item);
+                        } else if (lower.includes(q)) {
+                            contains.push(item);
+                        }
+                    }
+
+                    return starts.concat(contains).slice(0, 8);
+                },
+                init() {
+                    this.q = this.$refs.catalogInput ? this.$refs.catalogInput.value : '';
+                },
+                onInput(event) {
+                    this.q = event.target.value;
+                    this.open = this.q.trim().length > 0;
+                    this.active = 0;
+                },
+                onFocus() {
+                    this.open = this.q.trim().length > 0;
+                },
+                closeIfLeft(event) {
+                    if (! this.$el.contains(event.relatedTarget)) {
+                        this.open = false;
+                    }
+                },
+                select(value) {
+                    this.q = value;
+                    this.open = false;
+                    if (this.$refs.catalogInput) {
+                        this.$refs.catalogInput.value = value;
+                    }
+                    this.$wire.set(this.wirePath, value);
+                },
+                move(delta) {
+                    const count = this.matches.length;
+                    if (! count) {
+                        return;
+                    }
+                    this.active = (this.active + delta + count) % count;
+                },
+                pickActive(event) {
+                    if (! this.open || this.matches.length === 0) {
+                        return;
+                    }
+                    event.preventDefault();
+                    this.select(this.matches[this.active] ?? this.matches[0]);
+                },
+            };
+        };
+    </script>
+@endonce
+
 <div class="tm-grid">
-    <div class="tm-field tm-field--full">
+    <div class="tm-field">
         <label for="{{ $idPrefix }}-title" class="tm-label">Case title <span class="tm-required">*</span></label>
-        <input
-            id="{{ $idPrefix }}-title"
-            type="text"
-            required
-            wire:model.blur="caseForm.title"
-            class="tm-input @error('caseForm.title') is-invalid @enderror"
-            placeholder="e.g. Left knee rehabilitation"
-        />
+        <div
+            class="tm-typeahead"
+            x-data="theralinkCatalogTypeahead({{ \Illuminate\Support\Js::from(\App\Domains\Injuries\Support\PhysiotherapyCaseTitles::values()) }}, {{ \Illuminate\Support\Js::from('caseForm.title') }})"
+            x-on:mousedown.outside="open = false"
+            x-on:focusout="closeIfLeft($event)"
+        >
+            <input
+                id="{{ $idPrefix }}-title"
+                type="text"
+                required
+                autocomplete="off"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-controls="{{ $idPrefix }}-title-suggestions"
+                x-ref="catalogInput"
+                x-bind:aria-expanded="Boolean(open && matches.length)"
+                wire:model.blur="caseForm.title"
+                class="tm-input @error('caseForm.title') is-invalid @enderror"
+                placeholder="e.g. Left knee rehabilitation"
+                x-on:input="onInput($event)"
+                x-on:focus="onFocus()"
+                x-on:keydown.arrow-down.prevent="move(1)"
+                x-on:keydown.arrow-up.prevent="move(-1)"
+                x-on:keydown.enter="pickActive($event)"
+                x-on:keydown.escape.stop="open = false"
+            />
+            <ul
+                id="{{ $idPrefix }}-title-suggestions"
+                class="tm-typeahead__list"
+                role="listbox"
+                wire:ignore
+                x-cloak
+                x-show="open && matches.length"
+            >
+                <template x-for="(title, index) in matches" :key="title">
+                    <li role="presentation">
+                        <button
+                            type="button"
+                            class="tm-typeahead__option"
+                            role="option"
+                            x-bind:class="{ 'is-active': index === active }"
+                            x-bind:aria-selected="index === active"
+                            x-on:mousedown.prevent="select(title)"
+                            x-text="title"
+                        ></button>
+                    </li>
+                </template>
+            </ul>
+        </div>
         @error('caseForm.title') <span class="tm-error">{{ $message }}</span> @enderror
+    </div>
+
+    <div class="tm-field">
+        <label for="{{ $idPrefix }}-cause" class="tm-label">Cause</label>
+        <input
+            id="{{ $idPrefix }}-cause"
+            type="text"
+            wire:model.blur="caseForm.cause"
+            class="tm-input @error('caseForm.cause') is-invalid @enderror"
+            placeholder="e.g. Sports injury"
+        />
+        @error('caseForm.cause') <span class="tm-error">{{ $message }}</span> @enderror
     </div>
 
     <div class="tm-field">
@@ -47,13 +172,54 @@
 
     <div class="tm-field">
         <label for="{{ $idPrefix }}-injury-type" class="tm-label">Case type / injury type</label>
-        <input
-            id="{{ $idPrefix }}-injury-type"
-            type="text"
-            wire:model.blur="caseForm.injury_type"
-            class="tm-input @error('caseForm.injury_type') is-invalid @enderror"
-            placeholder="e.g. ACL tear"
-        />
+        <div
+            class="tm-typeahead"
+            x-data="theralinkCatalogTypeahead({{ \Illuminate\Support\Js::from(\App\Domains\Injuries\Support\PhysiotherapyInjuryTypes::values()) }}, {{ \Illuminate\Support\Js::from('caseForm.injury_type') }})"
+            x-on:mousedown.outside="open = false"
+            x-on:focusout="closeIfLeft($event)"
+        >
+            <input
+                id="{{ $idPrefix }}-injury-type"
+                type="text"
+                autocomplete="off"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-controls="{{ $idPrefix }}-injury-type-suggestions"
+                x-ref="catalogInput"
+                x-bind:aria-expanded="Boolean(open && matches.length)"
+                wire:model.blur="caseForm.injury_type"
+                class="tm-input @error('caseForm.injury_type') is-invalid @enderror"
+                placeholder="e.g. ACL tear"
+                x-on:input="onInput($event)"
+                x-on:focus="onFocus()"
+                x-on:keydown.arrow-down.prevent="move(1)"
+                x-on:keydown.arrow-up.prevent="move(-1)"
+                x-on:keydown.enter="pickActive($event)"
+                x-on:keydown.escape.stop="open = false"
+            />
+            <ul
+                id="{{ $idPrefix }}-injury-type-suggestions"
+                class="tm-typeahead__list"
+                role="listbox"
+                wire:ignore
+                x-cloak
+                x-show="open && matches.length"
+            >
+                <template x-for="(item, index) in matches" :key="item">
+                    <li role="presentation">
+                        <button
+                            type="button"
+                            class="tm-typeahead__option"
+                            role="option"
+                            x-bind:class="{ 'is-active': index === active }"
+                            x-bind:aria-selected="index === active"
+                            x-on:mousedown.prevent="select(item)"
+                            x-text="item"
+                        ></button>
+                    </li>
+                </template>
+            </ul>
+        </div>
         @error('caseForm.injury_type') <span class="tm-error">{{ $message }}</span> @enderror
     </div>
 
@@ -68,18 +234,6 @@
             class="tm-input @error('caseForm.injury_date') is-invalid @enderror"
         />
         @error('caseForm.injury_date') <span class="tm-error">{{ $message }}</span> @enderror
-    </div>
-
-    <div class="tm-field">
-        <label for="{{ $idPrefix }}-cause" class="tm-label">Cause</label>
-        <input
-            id="{{ $idPrefix }}-cause"
-            type="text"
-            wire:model.blur="caseForm.cause"
-            class="tm-input @error('caseForm.cause') is-invalid @enderror"
-            placeholder="e.g. Sports injury"
-        />
-        @error('caseForm.cause') <span class="tm-error">{{ $message }}</span> @enderror
     </div>
 
     @if ($showStatus ?? false)

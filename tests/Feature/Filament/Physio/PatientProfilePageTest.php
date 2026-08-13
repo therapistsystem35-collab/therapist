@@ -124,6 +124,24 @@ it('adds a medication from the medical history page', function (): void {
         ->and($medication->dosage)->toBe('400mg');
 });
 
+it('embeds physiotherapy case title suggestions on the create case form', function (): void {
+    $user = physioTherapistWithProfile();
+    $patient = makePatient((int) $user->id);
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientProfile::class)
+        ->assertSuccessful()
+        ->assertSeeHtml('id="case-create-title"')
+        ->assertSeeHtml('id="case-create-injury-type"')
+        ->assertSeeHtml('tm-typeahead')
+        ->assertSee('Left Neck Pain', false)
+        ->assertSee('Left Postoperative Knee Rehabilitation', false)
+        ->assertSee('Tendinopathy', false)
+        ->assertSee('Post-Surgical Rehabilitation', false);
+});
+
 it('creates a case from the patient profile page', function (): void {
     $user = physioTherapistWithProfile();
     $patient = makePatient((int) $user->id);
