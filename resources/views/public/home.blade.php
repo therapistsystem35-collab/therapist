@@ -190,8 +190,7 @@
 
     {{-- ========================================================
          KEY FEATURES — product modules with screenshot slots
-         Drop PNGs/WebPs into public/images/marketing/features/
-         using the filenames noted on each placeholder.
+         Screenshots live in public/Images/spin-images/.
          ======================================================== --}}
     @php
         $homeFeatures = [
@@ -200,48 +199,56 @@
                 'title' => 'Patient records',
                 'copy' => 'Identity, history, medications, notes, and documents in one clinical folder per patient.',
                 'icon' => 'heroicon-o-user-group',
+                'image' => 'patient records.png',
             ],
             [
                 'slug' => 'appointments',
                 'title' => 'Appointment calendar',
                 'copy' => 'Month, week, and day views linked to patients and cases — including walk-ins and reschedules.',
                 'icon' => 'heroicon-o-calendar-days',
+                'image' => 'appointment.png',
             ],
             [
                 'slug' => 'cases-sessions',
                 'title' => 'Cases & sessions',
                 'copy' => 'Track each rehab episode with visit notes, pain scores, exercises, and a body pain map.',
                 'icon' => 'heroicon-o-clipboard-document-list',
+                'image' => 'cases and sessions.png',
             ],
             [
                 'slug' => 'exercises',
                 'title' => 'Exercise library',
                 'copy' => 'Shared catalog plus your private exercises — attach sets and reps straight to the session.',
                 'icon' => 'heroicon-o-heart',
+                'image' => 'exercises.png',
             ],
             [
                 'slug' => 'templates',
                 'title' => 'Clinical templates',
                 'copy' => 'Reusable assessment forms filled against the patient or case — less reinventing paperwork.',
                 'icon' => 'heroicon-o-document-text',
+                'image' => 'patient-file.png',
             ],
             [
                 'slug' => 'reminders',
                 'title' => 'WhatsApp reminders',
                 'copy' => 'Automatic patient reminders before visits so follow-ups do not slip through.',
                 'icon' => 'heroicon-o-bell-alert',
+                'image' => 'whatsapp.png',
             ],
             [
                 'slug' => 'analytics',
                 'title' => 'Practice analytics',
                 'copy' => 'Sessions, cases, peak hours, body areas, and inactive patients — scoped to your practice.',
                 'icon' => 'heroicon-o-chart-bar',
+                'image' => 'analysis.png',
             ],
             [
                 'slug' => 'income',
                 'title' => 'Income tracking',
                 'copy' => 'Log session fees and expenses, see net profit, and export statements when you need them.',
                 'icon' => 'heroicon-o-banknotes',
+                'image' => 'income.png',
             ],
         ];
     @endphp
@@ -309,27 +316,28 @@
                         data-feature-title="{{ $feature['title'] }}"
                     >
                         <figure class="tl-feature-showcase__media">
-                            {{-- Replace the placeholder with:
-                                 <img
-                                     src="{{ asset('images/marketing/features/'.$feature['slug'].'.webp') }}"
-                                     alt="{{ $feature['title'] }} in TheraLink"
-                                     width="960"
-                                     height="640"
-                                     loading="lazy"
-                                     decoding="async"
-                                 >
-                            --}}
-                            <div
-                                class="tl-feature-showcase__placeholder"
-                                role="img"
-                                aria-label="{{ $feature['title'] }} screenshot placeholder"
-                            >
-                                <span class="tl-feature-showcase__placeholder-icon" aria-hidden="true">
-                                    <x-dynamic-component :component="$feature['icon']" class="tl-home-icon" width="28" height="28" />
-                                </span>
-                                <span class="tl-feature-showcase__placeholder-label">Add screenshot</span>
-                                <span class="tl-feature-showcase__placeholder-file">{{ $feature['slug'] }}.webp</span>
-                            </div>
+                            @if (! empty($feature['image']))
+                                <img
+                                    src="{{ asset('Images/spin-images/'.$feature['image']) }}"
+                                    alt="{{ $feature['title'] }} in TheraLink"
+                                    width="1254"
+                                    height="1254"
+                                    loading="lazy"
+                                    decoding="async"
+                                >
+                            @else
+                                <div
+                                    class="tl-feature-showcase__placeholder"
+                                    role="img"
+                                    aria-label="{{ $feature['title'] }} screenshot placeholder"
+                                >
+                                    <span class="tl-feature-showcase__placeholder-icon" aria-hidden="true">
+                                        <x-dynamic-component :component="$feature['icon']" class="tl-home-icon" width="28" height="28" />
+                                    </span>
+                                    <span class="tl-feature-showcase__placeholder-label">Add screenshot</span>
+                                    <span class="tl-feature-showcase__placeholder-file">{{ $feature['slug'] }}.png</span>
+                                </div>
+                            @endif
                         </figure>
                         <div class="tl-feature-showcase__caption">
                             <h3 class="tl-feature-showcase__caption-title">{{ $feature['title'] }}</h3>
