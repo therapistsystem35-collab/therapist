@@ -67,8 +67,9 @@ it('writes an audit log row when a subscription plan is created', function () {
         maxStorageMb: 512,
         desc: 'audit create',
         isActive: true,
-        has1Month: true,
-        has12Month: true,
+        has1Month: false,
+        has12Month: false,
+        durationDays: 3,
     );
 
     $plan = app(CreateSubscriptionPlanAction::class)->execute($dto);
@@ -83,7 +84,9 @@ it('writes an audit log row when a subscription plan is created', function () {
         ->and($log->old_values)->toBeNull()
         ->and($log->new_values)->toBeArray()
         ->and($log->new_values['name'] ?? null)->toBe('Audit Create')
-        ->and($log->new_values['max_storage_mb'] ?? null)->toBe(512);
+        ->and($log->new_values['max_storage_mb'] ?? null)->toBe(512)
+        ->and($log->new_values['duration_days'] ?? null)->toBe(3)
+        ->and($log->new_values['is_free_trial'] ?? null)->toBeFalse();
 });
 
 it('updates an existing plan in place', function () {
@@ -124,6 +127,10 @@ it('writes an audit log row when a subscription plan is updated', function () {
     $existing = SubscriptionPlan::factory()->create([
         'name' => 'Audit Before',
         'price' => 10.0,
+        'has_1_month' => false,
+        'has_12_month' => false,
+        'duration_days' => 3,
+        'is_free_trial' => true,
     ]);
 
     app(UpdateSubscriptionPlanAction::class)->execute($existing->id, new UpdateSubscriptionPlanDTO(
@@ -133,8 +140,9 @@ it('writes an audit log row when a subscription plan is updated', function () {
         maxStorageMb: 640,
         desc: 'audit update',
         isActive: false,
-        has1Month: true,
+        has1Month: false,
         has12Month: false,
+        durationDays: 3,
     ));
 
     $log = AuditLog::query()
@@ -149,7 +157,11 @@ it('writes an audit log row when a subscription plan is updated', function () {
         ->and($log->new_values)->toBeArray()
         ->and($log->old_values['name'] ?? null)->toBe('Audit Before')
         ->and($log->new_values['name'] ?? null)->toBe('Audit After')
-        ->and($log->new_values['is_active'] ?? null)->toBeFalse();
+        ->and($log->new_values['is_active'] ?? null)->toBeFalse()
+        ->and($log->old_values['duration_days'] ?? null)->toBe(3)
+        ->and($log->new_values['duration_days'] ?? null)->toBe(3)
+        ->and($log->old_values['is_free_trial'] ?? null)->toBeTrue()
+        ->and($log->new_values['is_free_trial'] ?? null)->toBeTrue();
 });
 
 it('throws when updating a non-existent plan', function () {

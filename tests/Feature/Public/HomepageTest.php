@@ -82,6 +82,35 @@ it('uses contact us instead of invented pricing for a zero-price plan', function
         ->assertDontSee('$0');
 });
 
+it('excludes the admin-assigned free trial from public plan previews', function (): void {
+    SubscriptionPlan::factory()->create([
+        'name' => 'Visible Care Plan',
+        'price' => 25,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    SubscriptionPlan::factory()->create([
+        'name' => 'Free Trial',
+        'price' => 0,
+        'is_active' => true,
+        'has_1_month' => false,
+        'has_12_month' => false,
+        'duration_days' => 3,
+        'is_free_trial' => true,
+    ]);
+
+    $payload = app(SubscriptionPlanPreviewService::class)->buildPreviewPayload(activeOnly: true);
+
+    expect(collect($payload['plans'])->pluck('name')->all())
+        ->toBe(['Visible Care Plan']);
+
+    $this->get('/home')
+        ->assertOk()
+        ->assertSee('Visible Care Plan')
+        ->assertDontSee('Free Trial');
+});
+
 it('shows a custom clinic contact card alongside active plans', function (): void {
     SubscriptionPlan::factory()->create([
         'name' => 'Starter',
