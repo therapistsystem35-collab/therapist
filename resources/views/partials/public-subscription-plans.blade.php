@@ -105,6 +105,16 @@
                             @endif
                         </div>
 
+                        @if (trim((string) ($plan['desc'] ?? '')) !== '')
+                            <details class="tl-public-plans__details">
+                                <summary class="tl-public-plans__details-summary">
+                                    <span class="tl-public-plans__details-label">View more</span>
+                                    <span class="tl-public-plans__details-icon" aria-hidden="true">&darr;</span>
+                                </summary>
+                                <p class="tl-public-plans__details-copy">{{ $plan['desc'] }}</p>
+                            </details>
+                        @endif
+
                         <ul class="tl-public-plans__features" aria-label="{{ $plan['name'] }} plan features">
                             <li class="tl-public-plans__limits">
                                 <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>

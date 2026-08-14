@@ -64,6 +64,22 @@ it('renders real pricing periods and public limits without exposing internal fie
         ->assertDontSee('max_storage_mb');
 });
 
+it('renders plan descriptions behind a view more disclosure', function (): void {
+    SubscriptionPlan::factory()->create([
+        'name' => 'Detailed Care Plan',
+        'price' => 25,
+        'desc' => 'Detailed setup support for growing physiotherapy teams.',
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    $this->get('/home')
+        ->assertOk()
+        ->assertSee('Detailed Care Plan')
+        ->assertSee('View more')
+        ->assertSee('Detailed setup support for growing physiotherapy teams.');
+});
+
 it('uses contact us instead of invented pricing for a zero-price plan', function (): void {
     SubscriptionPlan::factory()->create([
         'name' => 'Conversation Plan',
