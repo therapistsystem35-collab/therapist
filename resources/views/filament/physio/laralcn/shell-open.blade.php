@@ -79,7 +79,7 @@
         }"
     >
         <x-laralcn.sidebar side="left" collapsible="icon">
-            <x-laralcn.sidebar.header class="group-data-[collapsible=icon]:hidden">
+            <x-laralcn.sidebar.header>
                 <x-laralcn.sidebar.menu>
                     @include('filament.shared.laralcn.sidebar-brand-button', [
                         'dashboardUrl' => $dashboardUrl,
