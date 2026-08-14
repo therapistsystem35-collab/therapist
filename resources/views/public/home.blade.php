@@ -31,6 +31,16 @@
     <link rel="preload" href="{{ asset('fonts/filament/filament/inter/inter-latin-wght-normal-NRMW37G5.woff2') }}"
           as="font" type="font/woff2" crossorigin>
 
+    {{-- Feature wheel previews — above-the-fold showcase screenshots. --}}
+    <link rel="preload" href="{{ asset('Images/spin-images/patient records.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/spin-images/appointment.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/spin-images/cases and sessions.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/spin-images/exercises.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/spin-images/patient-file.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/spin-images/whatsapp.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/spin-images/analysis.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/spin-images/income.png') }}" as="image" type="image/png">
+
     {{-- Fonts --}}
     <link rel="stylesheet" href="{{ asset('fonts/filament/filament/inter/index.css') }}">
 
@@ -38,7 +48,7 @@
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">
 
     {{-- Homepage-specific: hero, sections, plan cards --}}
-    <link rel="stylesheet" href="{{ asset('css/public-home.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/public-home.css') }}?v={{ filemtime(public_path('css/public-home.css')) }}">
 
     {{-- Structured data — SoftwareApplication (TheraLink is practice-management
          software, not a healthcare provider; per the Policies page's own wording). --}}
@@ -322,8 +332,8 @@
                                     alt="{{ $feature['title'] }} in TheraLink"
                                     width="1254"
                                     height="1254"
-                                    loading="lazy"
-                                    decoding="async"
+                                    loading="eager"
+                                    decoding="sync"
                                 >
                             @else
                                 <div
@@ -525,6 +535,52 @@
          PLANS — rendered by the plans partial; id="plans" lives there
          ======================================================== --}}
     @include('partials.public-subscription-plans', ['plansPreview' => $plansPreview ?? ['periods' => [], 'plans' => []]])
+
+    {{-- ========================================================
+         GETTING STARTED — provisioned onboarding sequence
+         ======================================================== --}}
+    <section class="tl-section tl-section--getting-started" id="getting-started" aria-labelledby="tl-getting-started-heading">
+        <div class="tl-section__heading tl-reveal">
+            <p class="tl-kicker">Getting started</p>
+            <h2 id="tl-getting-started-heading">Start with a guided setup.</h2>
+            <p class="tl-section__lead">
+                Tell us about your practice, and we will provision the workspace before your first login.
+            </p>
+        </div>
+
+        <div class="tl-start-steps">
+            <article class="tl-start-step" data-reveal>
+                <span class="tl-start-step__badge" aria-hidden="true">1</span>
+                <div class="tl-start-step__copy">
+                    <h3>Contact Us</h3>
+                    <p>Send a short enquiry so our team can confirm fit and prepare your clinic account.</p>
+                </div>
+            </article>
+
+            <article class="tl-start-step" data-reveal>
+                <span class="tl-start-step__badge tl-start-step__badge--green" aria-hidden="true">2</span>
+                <div class="tl-start-step__copy">
+                    <h3>Activate Your Account</h3>
+                    <p>When setup is ready, use your activation link to set a password and sign in.</p>
+                </div>
+            </article>
+
+            <article class="tl-start-step" data-reveal>
+                <span class="tl-start-step__badge" aria-hidden="true">3</span>
+                <div class="tl-start-step__copy">
+                    <h3>Manage Your Patients</h3>
+                    <p>Add patients, schedule sessions, and keep daily practice work in one workspace.</p>
+                </div>
+            </article>
+        </div>
+
+        <div class="tl-start-actions tl-reveal tl-reveal--stagger-2">
+            <a href="{{ url('/contact') }}" class="tl-btn tl-btn--primary">
+                <span>Contact Us</span>
+                <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
+            </a>
+        </div>
+    </section>
 
     {{-- ========================================================
          FINAL CTA
