@@ -12,6 +12,8 @@ final class ActivityLabels
     private const ACTION_LABELS = [
         'admin.analytics_exported' => 'Analytics Exported',
         'admin.broadcast_notification_sent' => 'Broadcast Notification Sent',
+        'admin.user_created' => 'Admin User Created',
+        'admin.user_updated' => 'Admin User Updated',
         'appointment.location_type.changed' => 'Appointment Location Changed',
         'appointment.location_type.set' => 'Appointment Location Set',
         'auth.login.blocked' => 'Login Blocked',
@@ -134,4 +136,3 @@ final class ActivityLabels
             ->all();
     }
 }
-
