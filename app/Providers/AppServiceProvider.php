@@ -15,11 +15,14 @@ use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
 use App\Domains\Subscriptions\Listeners\BustPlanFeaturesCacheListener;
 use App\Domains\System_Loggings\Events\LoginAccountBlocked;
 use App\Domains\System_Loggings\Events\LoginAccountLocked;
+use App\Domains\System_Loggings\Listeners\RecordAdminUserAuditLogs;
 use App\Domains\System_Loggings\Listeners\RecordLoginAuditLogs;
 use App\Domains\System_Loggings\Listeners\RecordSubscriptionPlanAuditLogs;
 use App\Domains\System_Loggings\Listeners\UpdateLastLoginAt;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
+use App\Domains\Users\Events\AdminUserCreated;
+use App\Domains\Users\Events\AdminUserUpdated;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Foundation\Events\DiagnosingHealth;
@@ -42,6 +45,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             \App\Domains\Users\Interface\Services\INameSearchService::class,
             \App\Domains\Users\Services\NameSearchService::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Users\Interface\Repositories\IAdminUserRepository::class,
+            \App\Domains\Users\Repositories\AdminUserRepository::class,
         );
 
         $this->app->bind(
@@ -340,6 +348,9 @@ class AppServiceProvider extends ServiceProvider
                 $view->with('cspNonce', Vite::cspNonce() ?? Vite::useCspNonce());
             }
         });
+
+        Event::listen(AdminUserCreated::class, [RecordAdminUserAuditLogs::class, 'handleCreated']);
+        Event::listen(AdminUserUpdated::class, [RecordAdminUserAuditLogs::class, 'handleUpdated']);
 
         Event::listen(SubscriptionPlanCreated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleCreated']);
         Event::listen(SubscriptionPlanUpdated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleUpdated']);

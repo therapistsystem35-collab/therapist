@@ -24,6 +24,8 @@ final class ActivityDescriptionResolver
         return match ($action) {
             'admin.analytics_exported' => "{$actor} exported admin analytics".($this->value($new, 'format') !== null ? ' as '.$this->value($new, 'format') : '').'.',
             'admin.broadcast_notification_sent' => $this->broadcastDescription($actor, $new),
+            'admin.user_created' => "{$actor} created admin {$target}.",
+            'admin.user_updated' => "{$actor} updated admin {$target}".$this->changedFieldsSuffix($old, $new).'.',
             'appointment.location_type.changed', 'appointment.location_type.set' => $this->locationDescription($actor, $target, $old, $new),
             'auth.login.blocked' => 'A login attempt was blocked for '.$this->loginTarget($new, $target).'.',
             'auth.login.failed' => 'A login attempt failed for '.$this->loginTarget($new, $target).'.',
