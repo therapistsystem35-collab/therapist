@@ -11,6 +11,7 @@ use App\Domains\PatientPortal\Exceptions\ActivationTokenExpiredException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenInvalidException;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneNumberRules;
@@ -26,15 +27,26 @@ use RuntimeException;
 
 final class AccountActivationService implements IAccountActivationService
 {
-    public const int MAX_SENDS_PER_HOUR = 1;
+    public const string SENDER_RATE_LIMIT_MESSAGE = 'You have sent the maximum number of activation links for this hour. Please wait before sending more.';
 
-    public const int RATE_LIMIT_WINDOW_SECONDS = 3600;
+    public const string PATIENT_RATE_LIMIT_MESSAGE = 'This patient has received the maximum number of activation links for now. Please wait before sending another.';
 
-    public const string RATE_LIMIT_MESSAGE = 'Activation link already sent recently. Please wait before resending.';
+    /** @deprecated Use PATIENT_RATE_LIMIT_MESSAGE or SENDER_RATE_LIMIT_MESSAGE. */
+    public const string RATE_LIMIT_MESSAGE = self::PATIENT_RATE_LIMIT_MESSAGE;
+
+    private const int SENDER_WINDOW_SECONDS = 3600;
+
+    private const int LEGACY_TARGET_WINDOW_SECONDS = 3600;
+
+    private const int TARGET_WINDOW_SECONDS = 900;
 
     private const int TOKEN_BYTES = 32;
 
     private const int EXPIRY_HOURS = 48;
+
+    public function __construct(
+        private readonly IAdminSettingService $adminSettingService,
+    ) {}
 
     public function resolveActivationTargetUser(User $patientUser): User
     {
@@ -160,14 +172,39 @@ final class AccountActivationService implements IAccountActivationService
         return $phoneUser;
     }
 
-    public function assertActivationSendAllowed(User $targetUser): void
+    public function assertActivationSendAllowed(User $targetUser, ?int $actorUserId = null): void
     {
-        $rateLimitKey = 'portal-activation:'.$targetUser->id;
+        $settings = $this->adminSettingService->getOrCreate();
 
-        // Atomic set-if-absent: Redis (Lua) and database (insertOrIgnore) both
-        // serialize concurrent misses so only one send wins the hour window.
-        if (! Cache::add($rateLimitKey, true, self::RATE_LIMIT_WINDOW_SECONDS)) {
-            throw new ActivationRateLimitException(self::RATE_LIMIT_MESSAGE);
+        if ($actorUserId === null || $actorUserId <= 0) {
+            $targetCount = $this->incrementFixedWindowCounter(
+                'portal-activation:'.$targetUser->id,
+                self::LEGACY_TARGET_WINDOW_SECONDS,
+            );
+
+            if ($targetCount > 1) {
+                throw ActivationRateLimitException::patient(self::PATIENT_RATE_LIMIT_MESSAGE);
+            }
+
+            return;
+        }
+
+        $senderCount = $this->incrementFixedWindowCounter(
+            'portal-activation-sender:'.$actorUserId,
+            self::SENDER_WINDOW_SECONDS,
+        );
+
+        if ($senderCount > max(1, (int) $settings->activation_sends_per_therapist_per_hour)) {
+            throw ActivationRateLimitException::sender(self::SENDER_RATE_LIMIT_MESSAGE);
+        }
+
+        $targetCount = $this->incrementFixedWindowCounter(
+            'portal-activation:'.$targetUser->id,
+            self::TARGET_WINDOW_SECONDS,
+        );
+
+        if ($targetCount > max(1, (int) $settings->activation_sends_per_patient_per_15min)) {
+            throw ActivationRateLimitException::patient(self::PATIENT_RATE_LIMIT_MESSAGE);
         }
     }
 
@@ -177,7 +214,33 @@ final class AccountActivationService implements IAccountActivationService
      */
     public function releaseActivationSendSlot(User $targetUser): void
     {
-        Cache::forget('portal-activation:'.$targetUser->id);
+        Cache::forget($this->fixedWindowKey('portal-activation:'.$targetUser->id, self::LEGACY_TARGET_WINDOW_SECONDS));
+        Cache::forget($this->fixedWindowKey('portal-activation:'.$targetUser->id, self::TARGET_WINDOW_SECONDS));
+    }
+
+    private function incrementFixedWindowCounter(string $baseKey, int $windowSeconds): int
+    {
+        $key = $this->fixedWindowKey($baseKey, $windowSeconds);
+        $ttl = $this->fixedWindowTtl($windowSeconds);
+
+        Cache::add($key, 0, $ttl);
+
+        return (int) Cache::increment($key);
+    }
+
+    private function fixedWindowKey(string $baseKey, int $windowSeconds): string
+    {
+        $windowStart = intdiv(now()->timestamp, $windowSeconds) * $windowSeconds;
+
+        return $baseKey.':'.$windowStart;
+    }
+
+    private function fixedWindowTtl(int $windowSeconds): int
+    {
+        $windowStart = intdiv(now()->timestamp, $windowSeconds) * $windowSeconds;
+        $windowEnd = $windowStart + $windowSeconds;
+
+        return max(1, $windowEnd - now()->timestamp + 1);
     }
 
     public function markPortalEnabled(User $patientUser): void

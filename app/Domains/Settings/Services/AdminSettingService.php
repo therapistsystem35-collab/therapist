@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Settings\Services;
 
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
+use App\Domains\Settings\DTO\UpdateActivationLimitSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
 use App\Domains\Settings\Interface\Repositories\IAdminSettingRepository;
 use App\Domains\Settings\Interface\Services\IAdminSettingService;
@@ -38,6 +39,14 @@ class AdminSettingService implements IAdminSettingService
     }
 
     public function updateNotifications(UpdateNotificationSettingsDTO $dto): AdminSetting
+    {
+        $setting = $this->getOrCreate();
+        $incoming = $dto->toArray();
+
+        return $this->applyUpdateWithAudit($setting, $incoming);
+    }
+
+    public function updateActivationLimits(UpdateActivationLimitSettingsDTO $dto): AdminSetting
     {
         $setting = $this->getOrCreate();
         $incoming = $dto->toArray();

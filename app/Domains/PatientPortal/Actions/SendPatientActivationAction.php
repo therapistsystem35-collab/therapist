@@ -43,12 +43,12 @@ final class SendPatientActivationAction
         $this->activationService->recordActivationPhone($patientUser, $data->phone);
 
         $targetUser = $this->activationService->resolveActivationTargetUser($patientUser->fresh());
-        $this->activationService->assertActivationSendAllowed($targetUser);
+        $this->activationService->assertActivationSendAllowed($targetUser, $data->actorUserId);
         $this->activationService->markPortalEnabled($patientUser);
 
         $hadPriorSend = $this->activationService->hadPriorActivationSend($patientUser);
 
-        PatientPortalAccountCreated::dispatch($patientUser->fresh());
+        PatientPortalAccountCreated::dispatch($patientUser->fresh(), $data->actorUserId);
 
         if ($hadPriorSend) {
             $this->auditLogService->log(

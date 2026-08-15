@@ -14,14 +14,24 @@
         <header class="portal-activation__head">
             <div class="portal-activation__head-text">
                 <p class="portal-activation__eyebrow">Patient portal</p>
-                <h3 class="portal-activation__title">Activate guardian portal access</h3>
+                <h3 class="portal-activation__title">
+                    @if ($portalActivation->usesGuardianPhone)
+                        Activate guardian portal access
+                    @elseif ($portalActivation->hasPriorSend)
+                        Portal activation pending
+                    @else
+                        Send portal activation link
+                    @endif
+                </h3>
             </div>
             <p class="portal-activation__desc">
-                @if ($portalActivation->usesGuardianPhone)
-                    Confirm the guardian phone number, then send a one-time activation link by WhatsApp.
-                @else
-                    Confirm the patient phone number, then send a one-time activation link by WhatsApp.
-                @endif
+                    @if ($portalActivation->usesGuardianPhone)
+                        Confirm the guardian phone number, then send a one-time activation link by WhatsApp.
+                    @elseif ($portalActivation->hasPriorSend)
+                        Confirm the patient phone number, then send another activation link by WhatsApp.
+                    @else
+                        Confirm the patient phone number, then send their first activation link by WhatsApp.
+                    @endif
             </p>
         </header>
 

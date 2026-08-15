@@ -53,7 +53,7 @@ class TransactionTestSeeder extends Seeder
                 ],
                 'expense' => [
                     ['Rent', 'January rent', 250.00],
-                    ['Electricity', 'January utilities', 55.00],
+                    ['Utilities', 'January utilities', 55.00],
                 ],
             ],
             2 => [
@@ -83,8 +83,8 @@ class TransactionTestSeeder extends Seeder
                 ],
                 'expense' => [
                     ['Rent', 'April rent', 250.00],
-                    ['Electricity', 'April utilities', 60.00],
-                    ['Software & Subscriptions', 'EMR subscription', 45.00],
+                    ['Utilities', 'April utilities', 60.00],
+                    ['Other Expense', 'EMR subscription', 45.00],
                 ],
             ],
             5 => [
@@ -105,7 +105,7 @@ class TransactionTestSeeder extends Seeder
                 ],
                 'expense' => [
                     ['Rent', 'June rent', 300.00],
-                    ['Electricity', 'June utilities', 50.00],
+                    ['Utilities', 'June utilities', 50.00],
                     ['Equipment', 'Resistance bands', 45.00],
                     ['Supplies', 'Supplies restock', 75.00],
                 ],
@@ -121,8 +121,8 @@ class TransactionTestSeeder extends Seeder
                 ],
                 'expense' => [
                     ['Rent', 'July rent', 300.00],
-                    ['Electricity', 'July utilities', 58.00],
-                    ['Software & Subscriptions', 'July software', 45.00],
+                    ['Utilities', 'July utilities', 58.00],
+                    ['Other Expense', 'July software', 45.00],
                     ['Supplies', 'July supplies', 62.00],
                 ],
             ],
@@ -135,7 +135,7 @@ class TransactionTestSeeder extends Seeder
                 ],
                 'expense' => [
                     ['Rent', 'August rent', 300.00],
-                    ['Electricity', 'August utilities', 52.00],
+                    ['Utilities', 'August utilities', 52.00],
                     ['Supplies', 'August supplies', 48.00],
                 ],
             ],
@@ -237,10 +237,10 @@ class TransactionTestSeeder extends Seeder
             'Consultation',
             'Other Income',
             'Rent',
-            'Electricity',
+            'Utilities',
             'Equipment',
             'Supplies',
-            'Software & Subscriptions',
+            'Other Expense',
         ];
 
         $resolved = [];

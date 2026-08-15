@@ -396,7 +396,7 @@ it('expense breakdown rolls long tail into Other on the page', function (): void
     $amounts = [
         'Rent'          => 500.0,
         'Supplies'      => 400.0,
-        'Electricity'   => 300.0,
+        'Utilities'     => 300.0,
         'Equipment'     => 200.0,
         'Salaries'      => 100.0,
         'Other Expense' => 50.0,
@@ -860,6 +860,21 @@ it('keeps custom categories visible and outside the locked-category collapse', f
 it('uses independent Show all keys per Income and Expense tab', function (): void {
     $user = incomeStatementUser('manage-toggle-keys@example.com');
     $this->actingAs($user);
+
+    foreach (['income', 'expense'] as $type) {
+        $systemCount = TransactionCategory::query()
+            ->whereNull('therapist_id')
+            ->where('type', $type)
+            ->count();
+
+        for ($i = $systemCount; $i <= IncomeStatement::lockedCategoryPreviewCount(); $i++) {
+            TransactionCategory::query()->create([
+                'therapist_id' => null,
+                'type'         => $type,
+                'name'         => 'Overflow '.ucfirst($type).' '.$i,
+            ]);
+        }
+    }
 
     $incomeHtml = Livewire::test(IncomeStatement::class)
         ->call('setCategoryFilterType', 'income')

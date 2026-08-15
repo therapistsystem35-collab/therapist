@@ -18,6 +18,8 @@ class AdminSetting extends Model
         'plans_purchase_enabled',
         'payment_reminder',
         'expiry_reminders',
+        'activation_sends_per_therapist_per_hour',
+        'activation_sends_per_patient_per_15min',
     ];
 
     protected function casts(): array
@@ -27,6 +29,8 @@ class AdminSetting extends Model
             'plans_purchase_enabled' => 'boolean',
             'payment_reminder' => 'boolean',
             'expiry_reminders' => 'boolean',
+            'activation_sends_per_therapist_per_hour' => 'integer',
+            'activation_sends_per_patient_per_15min' => 'integer',
         ];
     }
 }

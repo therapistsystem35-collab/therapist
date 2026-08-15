@@ -54,12 +54,13 @@ final class PatientPortalActivationService
             $lastSent = $this->activationService->lastActivationSentAt($patientUser);
 
             return new PatientPortalActivationContextData(
-                showSection: false,
+                showSection: true,
                 patientDisplayName: $displayName !== '' ? $displayName : 'Patient',
                 phone: $phone,
                 recipientLabel: 'Patient',
                 usesGuardianPhone: false,
                 lastSentAtIso: $lastSent?->toIso8601String(),
+                hasPriorSend: $patientUser->hasPendingActivationToken() || $lastSent !== null,
             );
         }
 
@@ -84,6 +85,7 @@ final class PatientPortalActivationService
             recipientLabel: $usesGuardianPhone ? 'Guardian' : 'Patient',
             usesGuardianPhone: $usesGuardianPhone,
             lastSentAtIso: $lastSent?->toIso8601String(),
+            hasPriorSend: $activationTarget->hasPendingActivationToken() || $lastSent !== null,
             guardianName: $guardianName !== '' ? $guardianName : null,
             guardianRelationship: $guardianLink?->relationship,
             guardianPhone: $guardianUser?->phone,

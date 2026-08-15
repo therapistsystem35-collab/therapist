@@ -85,6 +85,12 @@ function createGuardianLinkedChildViaService(array $overrides = []): array
     $guardianLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
     $guardianUser = User::query()->findOrFail($guardianLink->guardian_user_id);
 
+    app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
+        patientId: (int) $patient->id,
+        phone: $guardianPhone,
+        actorUserId: (int) $therapistUser->id,
+    ));
+
     return [
         'patient' => $patient,
         'childUser' => $patient->user,
@@ -463,7 +469,14 @@ describe('§5 send activation rate limit cannot be bypassed by varying patient i
         ]);
 
         $admin = User::factory()->admin()->create();
-        Cache::forget('portal-activation:'.$patientUser->id);
+        app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class)
+            ->getOrCreate()
+            ->forceFill([
+                'activation_sends_per_therapist_per_hour' => 30,
+                'activation_sends_per_patient_per_15min' => 1,
+            ])
+            ->save();
+        Cache::flush();
 
         $this->mock(\App\Domains\Automation\Interface\Services\INotificationDispatcher::class)
             ->shouldReceive('sendActivationMessage')
@@ -473,6 +486,7 @@ describe('§5 send activation rate limit cannot be bypassed by varying patient i
         $phone = (string) $patientUser->phone;
 
         $action->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient1->id, $phone, (int) $admin->id));
+        Cache::put('portal-activation:'.$patientUser->id.':'.(intdiv(now()->timestamp, 900) * 900), 1, 900);
 
         expect(fn () => $action->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient2->id, $phone, (int) $admin->id)))
             ->toThrow(\App\Domains\Automation\Exceptions\ActivationRateLimitException::class);

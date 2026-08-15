@@ -43,11 +43,11 @@ interface IAccountActivationService
     public function recordActivationPhone(User $patientUser, string $phone): User;
 
     /**
-     * Enforce the per-target-user activation send rate limit and record the attempt.
+     * Enforce activation send rate limits and record the attempt.
      *
      * @throws \App\Domains\Automation\Exceptions\ActivationRateLimitException
      */
-    public function assertActivationSendAllowed(User $targetUser): void;
+    public function assertActivationSendAllowed(User $targetUser, ?int $actorUserId = null): void;
 
     /**
      * Release a previously claimed activation send slot (failed delivery retry path).

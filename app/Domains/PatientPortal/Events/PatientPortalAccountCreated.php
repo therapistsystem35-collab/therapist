@@ -19,5 +19,6 @@ final class PatientPortalAccountCreated
 
     public function __construct(
         public readonly User $patientUser,
+        public readonly ?int $actorUserId = null,
     ) {}
 }

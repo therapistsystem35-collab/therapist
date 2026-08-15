@@ -362,7 +362,7 @@ it('rolls expense breakdown into top 4 plus Other when more than 4 categories ha
     $amounts = [
         'Rent'          => 500.0,
         'Supplies'      => 400.0,
-        'Electricity'   => 300.0,
+        'Utilities'     => 300.0,
         'Equipment'     => 200.0,
         'Salaries'      => 100.0,
         'Other Expense' => 50.0,
@@ -386,7 +386,7 @@ it('rolls expense breakdown into top 4 plus Other when more than 4 categories ha
     $breakdown = collect($service->getChartDataForPeriod($user->id, $from, $to, 'week')['expenseBreakdown']);
 
     expect($breakdown)->toHaveCount(5)
-        ->and($breakdown->pluck('category')->take(4)->all())->toBe(['Rent', 'Supplies', 'Electricity', 'Equipment'])
+        ->and($breakdown->pluck('category')->take(4)->all())->toBe(['Rent', 'Supplies', 'Utilities', 'Equipment'])
         ->and($breakdown->last()['category'])->toBe('Other')
         ->and($breakdown->last()['total'])->toBe(150.0);
 
@@ -402,7 +402,7 @@ it('shows only real categories in expense breakdown when four or fewer have spen
     $from    = Carbon::parse('2026-06-01');
     $to      = Carbon::parse('2026-06-30');
 
-    foreach (['Rent' => 500.0, 'Supplies' => 300.0, 'Electricity' => 100.0] as $name => $amount) {
+    foreach (['Rent' => 500.0, 'Supplies' => 300.0, 'Utilities' => 100.0] as $name => $amount) {
         $cat = TransactionCategory::query()
             ->whereNull('therapist_id')
             ->where('name', $name)
@@ -420,7 +420,7 @@ it('shows only real categories in expense breakdown when four or fewer have spen
     $breakdown = collect($service->getChartDataForPeriod($user->id, $from, $to, 'week')['expenseBreakdown']);
 
     expect($breakdown)->toHaveCount(3)
-        ->and($breakdown->pluck('category')->all())->toBe(['Rent', 'Supplies', 'Electricity'])
+        ->and($breakdown->pluck('category')->all())->toBe(['Rent', 'Supplies', 'Utilities'])
         ->and($breakdown->pluck('category')->contains('Other'))->toBeFalse();
 
     Carbon::setTestNow();

@@ -280,16 +280,6 @@ class AdminCreatePatientAction
                 );
 
                 app(SendLoginReadyMessageAction::class)->execute($patientUser);
-            } else {
-                $activationPhone = $this->resolveActivationPhoneForCreation($data);
-
-                if ($activationPhone !== null) {
-                    $this->patientPortalService->sendActivationLink(
-                        (int) $auditContext['patient']->id,
-                        $activationPhone,
-                        (int) (auth()->id() ?? 0),
-                    );
-                }
             }
         }
 

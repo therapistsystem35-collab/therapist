@@ -33,7 +33,13 @@ final class SendActivationMessageListener
             ->first();
 
         if ($patient !== null) {
-            $this->auditLogService->log('patient.portal_activation_sent', $patient);
+            $this->auditLogService->log(
+                'patient.portal_activation_sent',
+                $patient,
+                $event->actorUserId,
+                [],
+                ['patient_id' => (int) $patient->id, 'actor_user_id' => $event->actorUserId],
+            );
         }
     }
 }
