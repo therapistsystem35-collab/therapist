@@ -5,8 +5,7 @@
     use Illuminate\Support\Str;
 
     $user = $patient->user;
-    $auth = auth()->user();
-    $generatedBy = trim(($auth?->first_name ?? '').' '.($auth?->last_name ?? '')) ?: ($auth?->email ?? '—');
+    $generatedBy = $therapist?->fullName() ?: ($therapist?->email ?? '—');
 
     $fullName = trim(implode(' ', array_filter([
         $user?->first_name,
@@ -76,7 +75,7 @@
     .header { width: 100%; border-bottom: 1.5px solid #1a56db; padding-bottom: 12px; margin-bottom: 16px; }
     .header-table { width: 100%; }
     .header-table td { vertical-align: top; }
-    .logo { width: 90px; height: auto; }
+    .logo { width: 180px; height: auto; }
     .clinic-info { text-align: right; font-size: 11px; color: #6b7280; line-height: 1.6; }
     .clinic-info .clinic-name { font-weight: bold; color: #111; font-size: 13px; }
 
@@ -299,7 +298,12 @@
     <table class="footer">
         <tr>
             <td>TheraLink &middot; Confidential &middot; Not for redistribution</td>
-            <td style="text-align: right">Generated {{ now()->format('M d, Y \a\t H:i') }}</td>
+            <td style="text-align: right">
+                Generated {{ now()->format('M d, Y \a\t H:i') }}
+                @if ($therapist?->email)
+                    <br>{{ $therapist->email }}
+                @endif
+            </td>
         </tr>
     </table>
 

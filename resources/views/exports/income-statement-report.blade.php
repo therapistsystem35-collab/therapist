@@ -13,7 +13,7 @@
     .header { width: 100%; border-bottom: 1.5px solid #1a7abf; padding-bottom: 10px; margin-bottom: 14px; }
     .header-table { width: 100%; }
     .header-table td { vertical-align: top; }
-    .logo { width: 80px; height: auto; }
+    .logo { width: 160px; height: auto; }
     .header-right { text-align: right; font-size: 10px; color: #6b7280; line-height: 1.5; }
     .header-right .title { font-size: 16px; font-weight: bold; color: #111827; }
     .header-right .therapist { font-size: 12px; color: #374151; font-weight: 600; margin-top: 4px; }

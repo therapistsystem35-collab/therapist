@@ -14,12 +14,12 @@
       <thead>
         <tr>
           <th style="width:40px;">#</th>
-          <th>Medicine</th>
-          <th style="width:130px;">Start date</th>
-          <th style="width:130px;">End date</th>
-          <th>Dose / freq.</th>
+          <th style="width:160px;">Medicine</th>
+          <th style="width:120px;">Start date</th>
+          <th style="width:120px;">End date</th>
+          <th style="width:160px;">Dose / freq.</th>
           <th class="hidden md:table-cell">Comments</th>
-          <th style="width:160px;"></th>
+          <th style="width:190px;"></th>
         </tr>
       </thead>
       <tbody>

@@ -1217,18 +1217,6 @@ class PatientMedicalHistory extends Page
         return $record->since?->format('d M Y') ?? '—';
     }
 
-    public function formatNotesPreview(?string $notes): string
-    {
-        if (! filled($notes)) {
-            return '—';
-        }
-
-        return Str::limit(
-            (string) $notes,
-            StoreMedicalHistoryRecordRequest::TABLE_NOTES_PREVIEW_LENGTH,
-        );
-    }
-
     public function gotoChronicPage(int $page): void
     {
         $this->chronicPage = max(1, min($page, $this->chronicLastPage));
