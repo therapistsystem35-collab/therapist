@@ -36,8 +36,10 @@
         editCaseDischargeSubmitting: false,
         uploadDocModalOpen: false,
         uploadDocSubmitting: false,
+        uploadDocSuccessModalOpen: false,
         assignTemplateModalOpen: false,
         assignTemplateSubmitting: false,
+        assignTemplateSuccessModalOpen: false,
         removeAssignedTemplateModalOpen: false,
         removeAssignedTemplateSubmitting: false,
         caseTextPreviewOpen: false,
@@ -78,12 +80,14 @@
     x-on:close-edit-case-notes-modal.window="editCaseNotesModalOpen = false; editCaseNotesSubmitting = false"
     x-on:close-edit-case-discharge-modal.window="editCaseDischargeModalOpen = false; editCaseDischargeSubmitting = false"
     x-on:close-upload-case-document-modal.window="uploadDocModalOpen = false; uploadDocSubmitting = false"
+    x-on:upload-case-document-succeeded.window="uploadDocSuccessModalOpen = true"
     x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; assignTemplateSubmitting = false"
+    x-on:assign-template-succeeded.window="assignTemplateSuccessModalOpen = true"
     x-on:open-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'case') removeAssignedTemplateModalOpen = true"
     x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'case') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
     x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
     x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
-    x-effect="document.body.style.overflow = (closeCaseModalOpen || editCaseModalOpen || editCaseNotesModalOpen || editCaseDischargeModalOpen || uploadDocModalOpen || assignTemplateModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''"
+    x-effect="document.body.style.overflow = ($wire.showSessionModal || $wire.showDeleteCaseModal || closeCaseModalOpen || editCaseModalOpen || editCaseNotesModalOpen || editCaseDischargeModalOpen || uploadDocModalOpen || uploadDocSuccessModalOpen || assignTemplateModalOpen || assignTemplateSuccessModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''"
     @scroll-to-case-info.window="$nextTick(() => { document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })"
 >
 
@@ -375,7 +379,7 @@
 
     @include('filament.physio.patients.partials.discharge-summary-card', ['case' => $case])
 
-    <div class="pcd-card pcd-card--table pcd-section-card" aria-labelledby="pcd-sessions-heading">
+    <div class="pcd-card pcd-card--table pcd-section-card pcd-sessions-shell" aria-labelledby="pcd-sessions-heading">
         <div class="pcd-section__head pcd-section__toolbar-row">
             <button
                 type="button"
@@ -425,97 +429,188 @@
                         <p class="pcd-empty-sub">Add the first session to start tracking progress.</p>
                     </div>
                 @else
+                    @once
+                        <script>
+                            window.pcdSessionsInteractive = function (initiallyOpen) {
+                                const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                                const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reduceMotion() ? 0 : ms));
+
+                                return {
+                                    panelVisible: Boolean(initiallyOpen),
+                                    busy: false,
+                                    scrollByCards(dir) {
+                                        const track = this.$refs.track;
+                                        if (! track) {
+                                            return;
+                                        }
+                                        const card = track.querySelector('.pcd-session-card');
+                                        const step = card ? card.offsetWidth + 12 : 200;
+                                        track.scrollBy({ left: dir * step, behavior: reduceMotion() ? 'auto' : 'smooth' });
+                                    },
+                                    scrollToSession(id) {
+                                        this.$nextTick(() => {
+                                            const el = this.$refs.track?.querySelector('[data-session-id="' + id + '"]');
+                                            el?.scrollIntoView({
+                                                behavior: reduceMotion() ? 'auto' : 'smooth',
+                                                inline: 'nearest',
+                                                block: 'nearest',
+                                            });
+                                        });
+                                    },
+                                    async toggleSession(id) {
+                                        if (this.busy || ! id) {
+                                            return;
+                                        }
+
+                                        this.busy = true;
+                                        const current = Number(this.$wire.selectedSessionId || 0);
+
+                                        try {
+                                            if (current === id) {
+                                                this.panelVisible = false;
+                                                await wait(200);
+                                                await this.$wire.selectSession(id);
+
+                                                return;
+                                            }
+
+                                            if (current) {
+                                                this.panelVisible = false;
+                                                await wait(200);
+                                            }
+
+                                            await this.$wire.selectSession(id);
+                                            await this.$nextTick();
+                                            this.panelVisible = true;
+                                            this.scrollToSession(id);
+                                        } finally {
+                                            this.busy = false;
+                                        }
+                                    },
+                                    init() {
+                                        this.$wire.$watch('selectedSessionId', async (id, oldId) => {
+                                            if (this.busy) {
+                                                return;
+                                            }
+
+                                            const next = id ? Number(id) : 0;
+                                            const prev = oldId ? Number(oldId) : 0;
+
+                                            if (! next) {
+                                                this.panelVisible = false;
+
+                                                return;
+                                            }
+
+                                            if (next === prev) {
+                                                return;
+                                            }
+
+                                            if (prev) {
+                                                this.panelVisible = false;
+                                                await wait(180);
+                                                await this.$nextTick();
+                                                this.panelVisible = true;
+                                            } else {
+                                                await this.$nextTick();
+                                                this.panelVisible = true;
+                                            }
+
+                                            this.scrollToSession(next);
+                                        });
+                                    },
+                                };
+                            };
+                        </script>
+                    @endonce
+
                     <div
-                        class="pcd-session-carousel"
-                        x-data="{
-                            scrollByCards(dir) {
-                                const track = this.$refs.track;
-                                if (! track) return;
-                                const card = track.querySelector('.pcd-session-card');
-                                const step = card ? card.offsetWidth + 12 : 200;
-                                track.scrollBy({ left: dir * step, behavior: 'smooth' });
-                            },
-                            scrollToSession(id) {
-                                this.$nextTick(() => {
-                                    const el = this.$refs.track?.querySelector('[data-session-id=\"' + id + '\"]');
-                                    el?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
-                                });
-                            },
-                        }"
+                        class="pcd-sessions-interactive"
+                        x-data="pcdSessionsInteractive({{ $selectedSessionId ? 'true' : 'false' }})"
                         x-on:session-carousel-scroll-to.window="scrollToSession($event.detail.sessionId ?? $event.detail[0])"
                     >
-                        <button
-                            type="button"
-                            class="pcd-session-carousel__nav pcd-session-carousel__nav--prev"
-                            x-on:click="scrollByCards(-1)"
-                            aria-label="Scroll sessions left"
-                        >
-                            <x-physio.icon name="chevron-left" class="pcd-icon pcd-icon--sm" />
-                        </button>
+                        <div class="pcd-session-carousel">
+                            <button
+                                type="button"
+                                class="pcd-session-carousel__nav pcd-session-carousel__nav--prev"
+                                x-on:click="scrollByCards(-1)"
+                                aria-label="Scroll sessions left"
+                            >
+                                <x-physio.icon name="chevron-left" class="pcd-icon pcd-icon--sm" />
+                            </button>
 
-                        <div
-                            class="pcd-session-carousel__track"
-                            x-ref="track"
-                            role="tablist"
-                            aria-label="Case sessions"
-                        >
-                            @foreach ($sessions as $session)
-                                <button
-                                    type="button"
-                                    wire:key="session-card-{{ $session->id }}"
-                                    data-session-id="{{ $session->id }}"
-                                    role="tab"
-                                    aria-selected="{{ $selectedSessionId === (int) $session->id ? 'true' : 'false' }}"
-                                    class="pcd-session-card{{ $selectedSessionId === (int) $session->id ? ' pcd-session-card--active' : '' }}"
-                                    wire:click="selectSession({{ (int) $session->id }})"
-                                >
-                                    <span class="pcd-session-card__ordinal">#{{ $session->case_ordinal }}</span>
-                                    <span class="pcd-session-card__date">{{ $session->session_date?->format('M d, Y') ?? '—' }}</span>
-                                    <span class="pcd-session-card__meta">
-                                        @if ($session->duration_minutes)
-                                            {{ $session->duration_minutes }} min
-                                        @else
-                                            —
-                                        @endif
-                                        @if ($session->pain_level_before !== null || $session->pain_level_after !== null)
-                                            · Pain {{ $session->pain_level_before ?? '—' }}→{{ $session->pain_level_after ?? '—' }}
-                                        @endif
-                                    </span>
-                                </button>
-                            @endforeach
+                            <div
+                                class="pcd-session-carousel__track"
+                                x-ref="track"
+                                role="tablist"
+                                aria-label="Case sessions"
+                            >
+                                @foreach ($sessions as $session)
+                                    <button
+                                        type="button"
+                                        wire:key="session-card-{{ $session->id }}"
+                                        data-session-id="{{ $session->id }}"
+                                        role="tab"
+                                        aria-selected="{{ $selectedSessionId === (int) $session->id ? 'true' : 'false' }}"
+                                        class="pcd-session-card{{ $selectedSessionId === (int) $session->id ? ' pcd-session-card--active' : '' }}"
+                                        x-bind:disabled="busy"
+                                        x-on:click="toggleSession({{ (int) $session->id }})"
+                                    >
+                                        <span class="pcd-session-card__ordinal">#{{ $session->case_ordinal }}</span>
+                                        <span class="pcd-session-card__date">{{ $session->session_date?->format('M d, Y') ?? '—' }}</span>
+                                        <span class="pcd-session-card__meta">
+                                            @if ($session->duration_minutes)
+                                                {{ $session->duration_minutes }} min
+                                            @else
+                                                —
+                                            @endif
+                                            @if ($session->pain_level_before !== null || $session->pain_level_after !== null)
+                                                · Pain {{ $session->pain_level_before ?? '—' }}→{{ $session->pain_level_after ?? '—' }}
+                                            @endif
+                                        </span>
+                                    </button>
+                                @endforeach
+                            </div>
+
+                            <button
+                                type="button"
+                                class="pcd-session-carousel__nav pcd-session-carousel__nav--next"
+                                x-on:click="scrollByCards(1)"
+                                aria-label="Scroll sessions right"
+                            >
+                                <x-physio.icon name="chevron-right" class="pcd-icon pcd-icon--sm" />
+                            </button>
                         </div>
 
-                        <button
-                            type="button"
-                            class="pcd-session-carousel__nav pcd-session-carousel__nav--next"
-                            x-on:click="scrollByCards(1)"
-                            aria-label="Scroll sessions right"
+                        <div
+                            class="pcd-session-panel-frame"
+                            x-show="panelVisible"
+                            x-cloak
+                            x-transition:enter="pcd-sp-enter"
+                            x-transition:enter-start="pcd-sp-enter-start"
+                            x-transition:enter-end="pcd-sp-enter-end"
+                            x-transition:leave="pcd-sp-leave"
+                            x-transition:leave-start="pcd-sp-leave-start"
+                            x-transition:leave-end="pcd-sp-leave-end"
                         >
-                            <x-physio.icon name="chevron-right" class="pcd-icon pcd-icon--sm" />
-                        </button>
-                    </div>
+                            @if ($selectedSessionId)
+                                <div class="pcd-session-panel-body tl-loading-section-anchor tl-loading-section-anchor--min">
+                                    <x-loading.section-overlay
+                                        variant="spinner"
+                                        message="Loading session…"
+                                        wire:loading.flex
+                                        wire:target="selectSession"
+                                    />
 
-                    <div class="pcd-session-panel-body tl-loading-section-anchor tl-loading-section-anchor--min">
-                        <x-loading.section-overlay
-                            variant="spinner"
-                            message="Loading session…"
-                            wire:loading.flex
-                            wire:target="selectSession"
-                        />
-
-                        @if ($selectedSessionId)
-                            <livewire:app.filament.physio.patients.livewire.case-session-panel
-                                :patient-id="$patientId"
-                                :case-id="$caseId"
-                                :session-id="$selectedSessionId"
-                                :key="'session-'.$selectedSessionId"
-                            />
-                        @else
-                            <div class="pcd-session-panel-empty">
-                                <p class="pcd-empty-title">No session selected</p>
-                                <p class="pcd-empty-sub">Choose a session card above to view its details.</p>
-                            </div>
-                        @endif
+                                    <livewire:app.filament.physio.patients.livewire.case-session-panel
+                                        :patient-id="$patientId"
+                                        :case-id="$caseId"
+                                        :session-id="$selectedSessionId"
+                                        :key="'session-'.$selectedSessionId"
+                                    />
+                                </div>
+                            @endif
+                        </div>
                     </div>
                 @endif
             </div>
@@ -545,7 +640,12 @@
 
                 <div class="pcd-modal-field">
                     <label class="pcd-label" for="pcd-session-date">Session date <span class="pcd-req">*</span></label>
-                    <input id="pcd-session-date" class="pcd-input" type="date" wire:model="sessionForm_date">
+                    <input
+                        id="pcd-session-date"
+                        class="pcd-input @error('sessionForm_date') is-invalid @enderror"
+                        type="date"
+                        wire:model="sessionForm_date"
+                    >
                     @error('sessionForm_date')
                         <p class="pcd-field-error">{{ $message }}</p>
                     @enderror
@@ -554,28 +654,108 @@
                 <div class="pcd-modal-row2">
                     <div>
                         <label class="pcd-label" for="pcd-session-duration">Duration (minutes)</label>
-                        <input id="pcd-session-duration" class="pcd-input" type="number" wire:model="sessionForm_duration" min="1" max="480" placeholder="e.g. 45">
-                    </div>
-                    <div>
-                        <label class="pcd-label" for="pcd-session-pain-before">Pain level before (0-10)</label>
-                        <input id="pcd-session-pain-before" class="pcd-input" type="number" wire:model="sessionForm_pain_before" min="0" max="10" placeholder="0-10">
-                    </div>
-                </div>
-
-                <div class="pcd-modal-row2">
-                    <div>
-                        <label class="pcd-label" for="pcd-session-pain-after">Pain level after (0-10)</label>
-                        <input id="pcd-session-pain-after" class="pcd-input" type="number" wire:model="sessionForm_pain_after" min="0" max="10" placeholder="0-10">
+                        <input
+                            id="pcd-session-duration"
+                            class="pcd-input @error('sessionForm_duration') is-invalid @enderror"
+                            type="number"
+                            wire:model="sessionForm_duration"
+                            min="1"
+                            max="480"
+                            placeholder="e.g. 45"
+                        >
+                        @error('sessionForm_duration')
+                            <p class="pcd-field-error">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div>
                         <label class="pcd-label" for="pcd-session-progression">Progression evaluation</label>
-                        <input id="pcd-session-progression" class="pcd-input" type="text" wire:model="sessionForm_progression" placeholder="e.g. Improving, stable...">
+                        <select
+                            id="pcd-session-progression"
+                            class="pcd-input @error('sessionForm_progression') is-invalid @enderror"
+                            wire:model="sessionForm_progression"
+                        >
+                            <option value="">Select progression</option>
+                            @foreach (\App\Domains\Sessions\Support\SessionProgressionEvaluations::values() as $progression)
+                                <option value="{{ $progression }}">{{ $progression }}</option>
+                            @endforeach
+                        </select>
+                        @error('sessionForm_progression')
+                            <p class="pcd-field-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="pcd-modal-field">
+                    <div class="pcd-pain-slider">
+                        <div class="pcd-pain-slider__head">
+                            <label class="pcd-label" for="pcd-session-pain-before">Pain level before</label>
+                            <span class="pcd-pain-slider__value" aria-live="polite">{{ $sessionForm_pain_before ?? 0 }}</span>
+                        </div>
+                        <input
+                            id="pcd-session-pain-before"
+                            class="pcd-pain-slider__input @error('sessionForm_pain_before') is-invalid @enderror"
+                            type="range"
+                            wire:model.live="sessionForm_pain_before"
+                            min="0"
+                            max="10"
+                            step="1"
+                            aria-valuemin="0"
+                            aria-valuemax="10"
+                            aria-valuenow="{{ $sessionForm_pain_before ?? 0 }}"
+                        >
+                        <div class="pcd-pain-slider__ticks" aria-hidden="true">
+                            @foreach (range(0, 10) as $tick)
+                                <span @class(['is-active' => (int) ($sessionForm_pain_before ?? 0) === $tick])>{{ $tick }}</span>
+                            @endforeach
+                        </div>
+                        @error('sessionForm_pain_before')
+                            <p class="pcd-field-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="pcd-modal-field">
+                    <div class="pcd-pain-slider">
+                        <div class="pcd-pain-slider__head">
+                            <label class="pcd-label" for="pcd-session-pain-after">Pain level after</label>
+                            <span class="pcd-pain-slider__value" aria-live="polite">{{ $sessionForm_pain_after ?? 0 }}</span>
+                        </div>
+                        <input
+                            id="pcd-session-pain-after"
+                            class="pcd-pain-slider__input @error('sessionForm_pain_after') is-invalid @enderror"
+                            type="range"
+                            wire:model.live="sessionForm_pain_after"
+                            min="0"
+                            max="10"
+                            step="1"
+                            aria-valuemin="0"
+                            aria-valuemax="10"
+                            aria-valuenow="{{ $sessionForm_pain_after ?? 0 }}"
+                        >
+                        <div class="pcd-pain-slider__ticks" aria-hidden="true">
+                            @foreach (range(0, 10) as $tick)
+                                <span @class(['is-active' => (int) ($sessionForm_pain_after ?? 0) === $tick])>{{ $tick }}</span>
+                            @endforeach
+                        </div>
+                        @error('sessionForm_pain_after')
+                            <p class="pcd-field-error">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
 
                 <div class="pcd-modal-field">
                     <label class="pcd-label" for="pcd-session-notes">Notes</label>
-                    <textarea id="pcd-session-notes" class="pcd-textarea pcd-textarea--tall" wire:model="sessionForm_notes" rows="4" placeholder="Session notes, observations..."></textarea>
+                    <textarea
+                        id="pcd-session-notes"
+                        class="pcd-textarea pcd-textarea--tall @error('sessionForm_notes') is-invalid @enderror"
+                        wire:model="sessionForm_notes"
+                        rows="4"
+                        maxlength="5000"
+                        placeholder="Session notes, observations..."
+                    ></textarea>
+                    @error('sessionForm_notes')
+                        <p class="pcd-field-error">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="pcd-modal-field pcd-session-payment">
@@ -597,7 +777,7 @@
                                     </label>
                                     <input
                                         id="pcd-session-payment-amount"
-                                        class="pcd-input"
+                                        class="pcd-input @error('sessionForm_paymentAmount') is-invalid @enderror"
                                         type="number"
                                         step="0.01"
                                         min="0.01"
@@ -614,9 +794,9 @@
                                     </label>
                                     <input
                                         id="pcd-session-payment-date"
-                                        class="pcd-input"
+                                        class="pcd-input @error('sessionForm_paymentDate') is-invalid @enderror"
                                         type="date"
-                                        wire:model="sessionForm_paymentDate"
+                                        wire:model.live="sessionForm_paymentDate"
                                     >
                                     @error('sessionForm_paymentDate')
                                         <p class="pcd-field-error">{{ $message }}</p>
@@ -723,10 +903,12 @@
 
     @unless ($isCaseClosed)
     @include('filament.physio.patients.partials.upload-case-document-modal')
+    @include('filament.physio.patients.partials.upload-case-document-success-modal')
     @endunless
 
     @unless ($isCaseClosed)
     @include('filament.physio.patients.partials.assign-template-modal')
+    @include('filament.physio.patients.partials.assign-template-success-modal')
     @include('filament.physio.patients.partials.remove-assigned-template-modal')
     @endunless
 

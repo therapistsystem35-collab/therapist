@@ -45,6 +45,8 @@
      x-data="{
          activeTab: null,
          infoOpen: true,
+         bookingModalOpen: false,
+         bookingSubmitting: false,
          guardianHandoffModalOpen: @entangle('showGuardianHandoffConfirmModal'),
          guardianHandoffSubmitting: false,
          goToTab(tab, sectionId = null) {
@@ -57,6 +59,12 @@
              }
              this.activeTab = this.activeTab === tab ? null : tab;
          },
+         openBookingModal() {
+             if (this.bookingSubmitting) return;
+             $wire.openBookingPanel().then(() => {
+                 this.bookingModalOpen = true;
+             });
+         },
          confirmGuardianHandoffSave() {
              if (this.guardianHandoffSubmitting) return;
              this.guardianHandoffSubmitting = true;
@@ -68,7 +76,8 @@
              $wire.cancelGuardianHandoffSave();
          },
      }"
-     x-effect="document.body.style.overflow = guardianHandoffModalOpen ? 'hidden' : ''">
+     x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false"
+     x-effect="document.body.style.overflow = (guardianHandoffModalOpen || bookingModalOpen) ? 'hidden' : ''">
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
   <p class="si-title">Subjective Info</p>
@@ -354,16 +363,21 @@
                                 </div>
                                 <div>
                                     <label class="pp-inp-label" for="so-email">Patient email</label>
-                                    <input
-                                        id="so-email"
-                                        type="text"
-                                        class="pp-inp pp-inp--readonly"
-                                        value="{{ $patient->user?->email ?: '' }}"
-                                        placeholder="—"
-                                        readonly
-                                        tabindex="-1"
-                                        aria-readonly="true"
-                                    >
+                                    <div class="si-locked-input">
+                                        <input
+                                            id="so-email"
+                                            type="text"
+                                            class="pp-inp pp-inp--readonly"
+                                            value="{{ $patient->user?->email ?: '' }}"
+                                            placeholder="—"
+                                            readonly
+                                            tabindex="-1"
+                                            aria-readonly="true"
+                                        >
+                                        <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
+                                            <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
+                                        </span>
+                                    </div>
                                     <p class="pp-notice" style="margin-top:6px;">Email can only be changed by the patient or admin.</p>
                                 </div>
                             </div>
@@ -521,23 +535,23 @@
                             <div class="si-clinical-block__head si-clinical-block__head--nested">
                                 <p class="si-clinical-block__title">Reason for referral</p>
                             </div>
-                            <div class="si-overview-grid">
-                                <div class="si-overview-grid__full">
+                            <div class="si-overview-grid si-overview-grid--two">
+                                <div>
                                     <label class="pp-inp-label" for="rf-cc">CC — Chief complaint (current condition)</label>
                                     <textarea id="rf-cc" rows="3" class="pp-inp" wire:model="profileForm_note" placeholder="Describe the patient's main complaint…"></textarea>
                                     @error('profileForm.note')<p class="si-field-error">{{ $message }}</p>@enderror
                                 </div>
-                                <div class="si-overview-grid__full">
+                                <div>
                                     <label class="pp-inp-label" for="rf-pmh">PMH — Past medical history</label>
                                     <textarea id="rf-pmh" rows="3" class="pp-inp" wire:model="profileForm_pmh" placeholder="Previous conditions, illnesses, hospitalizations…"></textarea>
                                     @error('profileForm.pmh')<p class="si-field-error">{{ $message }}</p>@enderror
                                 </div>
-                                <div class="si-overview-grid__full">
+                                <div>
                                     <label class="pp-inp-label" for="rf-fh">FH — Family history</label>
                                     <textarea id="rf-fh" rows="2" class="pp-inp" wire:model="profileForm_family_history" placeholder="Relevant family medical history…"></textarea>
                                     @error('profileForm.family_history')<p class="si-field-error">{{ $message }}</p>@enderror
                                 </div>
-                                <div class="si-overview-grid__full">
+                                <div>
                                     <label class="pp-inp-label" for="rf-ghs">GHS — General health status</label>
                                     <textarea id="rf-ghs" rows="2" class="pp-inp" wire:model="profileForm_general_health_status" placeholder="Smoking, alcohol use, chronic conditions summary…"></textarea>
                                     @error('profileForm.general_health_status')<p class="si-field-error">{{ $message }}</p>@enderror
@@ -578,6 +592,7 @@
             </div>{{-- /insurance tab --}}
 
   @include('filament.physio.patients.partials.guardian-handoff-confirm-modal')
+  @include('filament.physio.patients.partials.booking-appointment-form-modal')
 </div>
 @endif
 </x-filament::page>

@@ -129,13 +129,54 @@
 
     <div class="tm-field">
         <label for="{{ $idPrefix }}-cause" class="tm-label">Cause</label>
-        <input
-            id="{{ $idPrefix }}-cause"
-            type="text"
-            wire:model.blur="caseForm.cause"
-            class="tm-input @error('caseForm.cause') is-invalid @enderror"
-            placeholder="e.g. Sports injury"
-        />
+        <div
+            class="tm-typeahead"
+            x-data="theralinkCatalogTypeahead({{ \Illuminate\Support\Js::from(\App\Domains\Injuries\Support\PhysiotherapyCaseCauses::values()) }}, {{ \Illuminate\Support\Js::from('caseForm.cause') }})"
+            x-on:mousedown.outside="open = false"
+            x-on:focusout="closeIfLeft($event)"
+        >
+            <input
+                id="{{ $idPrefix }}-cause"
+                type="text"
+                autocomplete="off"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-controls="{{ $idPrefix }}-cause-suggestions"
+                x-ref="catalogInput"
+                x-bind:aria-expanded="Boolean(open && matches.length)"
+                wire:model.blur="caseForm.cause"
+                class="tm-input @error('caseForm.cause') is-invalid @enderror"
+                placeholder="e.g. Sports injury"
+                x-on:input="onInput($event)"
+                x-on:focus="onFocus()"
+                x-on:keydown.arrow-down.prevent="move(1)"
+                x-on:keydown.arrow-up.prevent="move(-1)"
+                x-on:keydown.enter="pickActive($event)"
+                x-on:keydown.escape.stop="open = false"
+            />
+            <ul
+                id="{{ $idPrefix }}-cause-suggestions"
+                class="tm-typeahead__list"
+                role="listbox"
+                wire:ignore
+                x-cloak
+                x-show="open && matches.length"
+            >
+                <template x-for="(item, index) in matches" :key="item">
+                    <li role="presentation">
+                        <button
+                            type="button"
+                            class="tm-typeahead__option"
+                            role="option"
+                            x-bind:class="{ 'is-active': index === active }"
+                            x-bind:aria-selected="index === active"
+                            x-on:mousedown.prevent="select(item)"
+                            x-text="item"
+                        ></button>
+                    </li>
+                </template>
+            </ul>
+        </div>
         @error('caseForm.cause') <span class="tm-error">{{ $message }}</span> @enderror
     </div>
 
@@ -156,17 +197,29 @@
     </div>
 
     <div class="tm-field">
-        <label for="{{ $idPrefix }}-severity" class="tm-label">Severity</label>
-        <select
-            id="{{ $idPrefix }}-severity"
-            wire:model.blur="caseForm.severity"
-            class="tm-input @error('caseForm.severity') is-invalid @enderror"
+        <span class="tm-label" id="{{ $idPrefix }}-severity-label">Severity</span>
+        <div
+            class="tm-type-grid case-sev-toggle @error('caseForm.severity') is-invalid @enderror"
+            role="radiogroup"
+            aria-labelledby="{{ $idPrefix }}-severity-label"
         >
-            <option value="">—</option>
-            <option value="mild">Mild</option>
-            <option value="moderate">Moderate</option>
-            <option value="severe">Severe</option>
-        </select>
+            @foreach (['mild' => 'Mild', 'moderate' => 'Moderate', 'severe' => 'Severe'] as $value => $label)
+                @php
+                    $isSelected = ($this->caseForm['severity'] ?? null) === $value;
+                @endphp
+                <button
+                    type="button"
+                    class="tm-choice-btn case-sev-toggle__btn case-sev-toggle__btn--{{ $value }} {{ $isSelected ? 'is-selected' : '' }}"
+                    @if ($isSelected)
+                        wire:click="$set('caseForm.severity', null)"
+                    @else
+                        wire:click="$set('caseForm.severity', '{{ $value }}')"
+                    @endif
+                    role="radio"
+                    aria-checked="{{ $isSelected ? 'true' : 'false' }}"
+                >{{ $label }}</button>
+            @endforeach
+        </div>
         @error('caseForm.severity') <span class="tm-error">{{ $message }}</span> @enderror
     </div>
 
@@ -276,7 +329,7 @@
         </div>
     @endif
 
-    <div class="tm-field tm-field--full">
+    <div class="tm-field">
         <label for="{{ $idPrefix }}-diagnose" class="tm-label">Diagnosis</label>
         <textarea
             id="{{ $idPrefix }}-diagnose"
@@ -288,7 +341,7 @@
         @error('caseForm.diagnose') <span class="tm-error">{{ $message }}</span> @enderror
     </div>
 
-    <div class="tm-field tm-field--full">
+    <div class="tm-field">
         <label for="{{ $idPrefix }}-notes" class="tm-label">Notes</label>
         <textarea
             id="{{ $idPrefix }}-notes"

@@ -5,6 +5,7 @@
     wire-reset-method="resetEditCaseForm"
     lock-when="editCaseSubmitting"
     dialog-id="edit-patient-case"
+    modal-class="tm-modal--case"
 >
     <form
         x-on:submit.prevent="

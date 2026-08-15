@@ -29,6 +29,8 @@
     align-items: center;
     justify-content: center;
     background: rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+    overscroll-behavior: none;
 }
 
 .tl-modal-overlay.is-open {
@@ -37,4 +39,20 @@
 
 .tl-modal-overlay[x-cloak] {
     display: none !important;
+}
+
+/* Lock page scroll while any teleported Livewire/Alpine tl-modal is open
+   (e.g. Log Session). Mirrors .tm-overlay lock in form-modal.css. */
+html:has(.tl-modal-overlay.is-open),
+html:has(.tl-modal-overlay.is-open) body {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+}
+
+html:has(.tl-modal-overlay.is-open) .fi-main-ctn,
+html:has(.tl-modal-overlay.is-open) .fi-main,
+html:has(.tl-modal-overlay.is-open) .fi-page,
+html:has(.tl-modal-overlay.is-open) .fi-body {
+    overflow: hidden !important;
+    overscroll-behavior: none;
 }

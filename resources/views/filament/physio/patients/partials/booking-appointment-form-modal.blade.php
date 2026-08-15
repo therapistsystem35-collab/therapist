@@ -34,7 +34,7 @@
                         </div>
                     </div>
                     <p class="tm-hint" style="margin:0.35rem 0 0;font-size:0.75rem;">
-                        Patient is pre-filled from this profile.
+                        Patient is pre-filled for this visit.
                     </p>
                 </div>
             </div>
@@ -121,7 +121,7 @@
                         @enderror
                     </div>
 
-                    <div class="tm-field tm-field--full">
+                    <div class="tm-field">
                         <label for="booking-dur" class="tm-label">
                             Duration <span class="tm-required">*</span>
                         </label>
@@ -136,6 +136,30 @@
                             @endforeach
                         </select>
                         @error('bookingDuration')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="tm-field">
+                        <span class="tm-label">
+                            Location <span class="tm-required">*</span>
+                        </span>
+                        <div
+                            class="tm-type-grid appt-loc-toggle @error('bookingLocationType') is-invalid @enderror"
+                            role="radiogroup"
+                            aria-label="Appointment location"
+                        >
+                            @foreach (\App\Domains\Appointments\Enums\AppointmentLocationType::cases() as $locationCase)
+                                <button
+                                    type="button"
+                                    class="tm-choice-btn appt-loc-toggle__btn appt-loc-toggle__btn--{{ $locationCase->value }} {{ $bookingLocationType === $locationCase->value ? 'is-selected' : '' }}"
+                                    wire:click="$set('bookingLocationType', '{{ $locationCase->value }}')"
+                                    role="radio"
+                                    aria-checked="{{ $bookingLocationType === $locationCase->value ? 'true' : 'false' }}"
+                                >{{ $locationCase->label() }}</button>
+                            @endforeach
+                        </div>
+                        @error('bookingLocationType')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
@@ -163,32 +187,6 @@
                         @endforeach
                     </div>
                     @error('bookingType')
-                        <span class="tm-error">{{ $message }}</span>
-                    @enderror
-                </div>
-            </div>
-
-            <div class="tm-divider"></div>
-
-            <div class="tm-section">
-                <p class="tm-section__title">Location</p>
-                <div class="tm-field tm-field--full">
-                    <div
-                        class="tm-type-grid appt-loc-toggle @error('bookingLocationType') is-invalid @enderror"
-                        role="radiogroup"
-                        aria-label="Appointment location"
-                    >
-                        @foreach (\App\Domains\Appointments\Enums\AppointmentLocationType::cases() as $locationCase)
-                            <button
-                                type="button"
-                                class="tm-choice-btn appt-loc-toggle__btn appt-loc-toggle__btn--{{ $locationCase->value }} {{ $bookingLocationType === $locationCase->value ? 'is-selected' : '' }}"
-                                wire:click="$set('bookingLocationType', '{{ $locationCase->value }}')"
-                                role="radio"
-                                aria-checked="{{ $bookingLocationType === $locationCase->value ? 'true' : 'false' }}"
-                            >{{ $locationCase->label() }}</button>
-                        @endforeach
-                    </div>
-                    @error('bookingLocationType')
                         <span class="tm-error">{{ $message }}</span>
                     @enderror
                 </div>

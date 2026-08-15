@@ -1,0 +1,60 @@
+/* TheraLink — global themed scrollbars
+   Thin, non-intrusive thumbs using the product blue. Panel pages override
+   the token via :has() so Admin / Physio / Patient keep their primary. */
+
+:root {
+    --tl-scrollbar-thumb: #207fbf;
+    --tl-scrollbar-thumb-hover: color-mix(in srgb, #207fbf 82%, #0f172a);
+    --tl-scrollbar-track: transparent;
+}
+
+html:has(.fi-panel-admin) {
+    --tl-scrollbar-thumb: #3e6ab3;
+    --tl-scrollbar-thumb-hover: color-mix(in srgb, #3e6ab3 82%, #0f172a);
+}
+
+html:has(.fi-panel-physio) {
+    --tl-scrollbar-thumb: #207fbf;
+    --tl-scrollbar-thumb-hover: color-mix(in srgb, #207fbf 82%, #0f172a);
+}
+
+html:has(.fi-panel-patient) {
+    --tl-scrollbar-thumb: #207fbf;
+    --tl-scrollbar-thumb-hover: #1a6fa8;
+}
+
+html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--tl-scrollbar-thumb) var(--tl-scrollbar-track);
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--tl-scrollbar-thumb) var(--tl-scrollbar-track);
+}
+
+*::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+    background: var(--tl-scrollbar-track);
+}
+
+*::-webkit-scrollbar-thumb {
+    background: var(--tl-scrollbar-thumb);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: var(--tl-scrollbar-thumb-hover);
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+*::-webkit-scrollbar-corner {
+    background: transparent;
+}

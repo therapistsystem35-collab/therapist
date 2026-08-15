@@ -38,6 +38,10 @@ it('shows upload and assign shortcuts on an open case detail page', function ():
         ->assertSee('Documents')
         ->assertSeeHtml('uploadDocModalOpen = true')
         ->assertSeeHtml('assignTemplateModalOpen = true')
+        ->assertSeeHtml('uploadDocSuccessModalOpen')
+        ->assertSeeHtml('assignTemplateSuccessModalOpen')
+        ->assertSee('No thank you')
+        ->assertSee('View it now')
         ->assertDontSee('Assigned Templates')
         ->assertDontSee('Files attached to this case')
         ->call('openDocumentUpload')
@@ -45,6 +49,35 @@ it('shows upload and assign shortcuts on an open case detail page', function ():
         ->call('cancelDocumentUpload')
         ->assertSet('showDocumentUpload', false)
         ->call('openAssignTemplateModal');
+});
+
+it('dispatches a success follow-up event after assigning a template from case detail', function (): void {
+    $user = caseDocsTemplatesTherapist();
+    $patient = makePatient((int) $user->id);
+    $case = Injury::factory()->forPatient($patient)->create(['status' => 'active']);
+    $template = \App\Domains\Templates\Models\Template::query()->create([
+        'user_id' => $user->id,
+        'name' => 'ROM checklist',
+        'desc' => null,
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->call('openAssignTemplateModal')
+        ->set('assignPickerTemplateId', $template->id)
+        ->call('assignSelectedTemplate')
+        ->assertDispatched('close-assign-template-modal')
+        ->assertDispatched('assign-template-succeeded');
 });
 
 it('opens the upload panel when visiting documents with action=upload', function (): void {

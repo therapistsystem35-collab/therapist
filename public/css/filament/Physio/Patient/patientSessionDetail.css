@@ -132,8 +132,59 @@
 }
 
 /* —— Session info (collapsible section card) —— */
+.pcd-session-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.pcd-session-panel > .pcd-section-card,
+.pcd-session-panel > .at-section.pcd-section-card {
+    margin-bottom: 0;
+    border-left: 3px solid var(--pcd-section-accent, #207fbf);
+    box-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        0 4px 12px rgba(15, 23, 42, 0.04);
+    transition:
+        box-shadow 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.pcd-session-panel > .pcd-section-card:hover,
+.pcd-session-panel > .at-section.pcd-section-card:hover {
+    box-shadow:
+        0 2px 4px rgba(15, 23, 42, 0.05),
+        0 8px 18px rgba(15, 23, 42, 0.06);
+}
+
+.pcd-session-panel > .pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__head,
+.pcd-session-panel > .pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__toolbar-row,
+.pcd-session-panel > .at-section.pcd-section-card:has(.pcd-section-collapse--open) > .at-section__toolbar,
+.pcd-session-panel > .at-section.pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__head {
+    border-bottom-color: var(--pcd-section-head-border);
+    background: linear-gradient(
+        180deg,
+        var(--pcd-section-head-bg) 0%,
+        #ffffff 100%
+    );
+}
+
+.pcd-session-panel > .pcd-section-card > .pcd-section__head,
+.pcd-session-panel > .pcd-section-card > .pcd-section__toolbar-row,
+.pcd-session-panel > .at-section.pcd-section-card > .at-section__toolbar,
+.pcd-session-panel > .at-section.pcd-section-card > .pcd-section__head {
+    background: var(--pcd-section-head-bg);
+}
+
+.pcd-session-panel .pcd-section-label {
+    color: var(--pcd-section-accent, #207fbf);
+}
+
 .psd-session-info-card {
-    margin-bottom: 0.75rem;
+    --pcd-section-accent: #207fbf;
+    --pcd-section-head-bg: #eef6fb;
+    --pcd-section-head-border: #cfe4f4;
 }
 
 .psd-session-info-card .pcd-section__actions .psd-payment-badge {
@@ -141,7 +192,35 @@
 }
 
 .psd-exercises-card {
-    margin-bottom: 0.75rem;
+    --pcd-section-accent: #4caf93;
+    --pcd-section-head-bg: #eef8f4;
+    --pcd-section-head-border: #cdeadf;
+}
+
+.psd-templates-card {
+    --pcd-section-accent: #6366f1;
+    --pcd-section-head-bg: #eef2ff;
+    --pcd-section-head-border: #d9defe;
+}
+
+.dark .psd-session-info-card {
+    --pcd-section-head-bg: rgba(32, 127, 191, 0.14);
+    --pcd-section-head-border: rgba(32, 127, 191, 0.28);
+}
+
+.dark .psd-exercises-card {
+    --pcd-section-head-bg: rgba(76, 175, 147, 0.14);
+    --pcd-section-head-border: rgba(76, 175, 147, 0.28);
+}
+
+.dark .psd-templates-card {
+    --pcd-section-head-bg: rgba(99, 102, 241, 0.16);
+    --pcd-section-head-border: rgba(99, 102, 241, 0.3);
+}
+
+.dark .pcd-session-panel > .pcd-section-card,
+.dark .pcd-session-panel > .at-section.pcd-section-card {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 /* Session panel actions: primary fill, keep danger/red untouched */

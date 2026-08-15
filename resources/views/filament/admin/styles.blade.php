@@ -12,4 +12,5 @@
 {{-- LaralCN-UI (sidebar-01): Vite Tailwind + theme tokens --}}
 @vite(['resources/css/app.css'])
 <link rel="stylesheet" href="{{ asset('css/filament/Admin/laralcn-sidebar.css') }}?v={{ filemtime(public_path('css/filament/Admin/laralcn-sidebar.css')) }}">
+@include('filament.shared.scrollbar-styles')
 @include('filament.shared.loading-styles')

@@ -208,6 +208,12 @@ class PatientCaseDetail extends Page
             return;
         }
 
+        if ($this->selectedSessionId === $sessionId) {
+            $this->selectedSessionId = null;
+
+            return;
+        }
+
         $session = app(ISessionService::class)->findById($sessionId);
 
         if ($session === null || (int) $session->injury_id !== $this->caseId) {
@@ -371,9 +377,9 @@ class PatientCaseDetail extends Page
 
         $this->showSessionModal = true;
         $this->sessionForm_date = now()->format('Y-m-d');
-        $this->sessionForm_duration = null;
-        $this->sessionForm_pain_before = null;
-        $this->sessionForm_pain_after = null;
+        $this->sessionForm_duration = 45;
+        $this->sessionForm_pain_before = 0;
+        $this->sessionForm_pain_after = 0;
         $this->sessionForm_progression = null;
         $this->sessionForm_notes = null;
         $this->sessionForm_paymentEnabled = false;
@@ -386,10 +392,10 @@ class PatientCaseDetail extends Page
         $this->showSessionModal = false;
     }
 
-    public function updatedSessionForm_paymentEnabled(mixed $value): void
+    public function updatedSessionFormPaymentEnabled(mixed $value): void
     {
         if (filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
-            $this->sessionForm_paymentDate = $this->sessionForm_date;
+            $this->sessionForm_paymentDate = now()->format('Y-m-d');
         }
     }
 
@@ -417,6 +423,14 @@ class PatientCaseDetail extends Page
         }
 
         $this->validate($rules, [
+            'sessionForm_date.required' => 'Session date is required.',
+            'sessionForm_duration.min' => 'Duration must be at least 1 minute.',
+            'sessionForm_duration.max' => 'Duration may not be greater than 480 minutes.',
+            'sessionForm_pain_before.min' => 'Pain before must be between 0 and 10.',
+            'sessionForm_pain_before.max' => 'Pain before must be between 0 and 10.',
+            'sessionForm_pain_after.min' => 'Pain after must be between 0 and 10.',
+            'sessionForm_pain_after.max' => 'Pain after must be between 0 and 10.',
+            'sessionForm_progression.in' => 'Select a valid progression evaluation.',
             'sessionForm_paymentAmount.required' => 'Amount is required when recording a payment.',
             'sessionForm_paymentAmount.min' => 'Amount must be greater than zero.',
             'sessionForm_paymentDate.required' => 'Payment date is required when recording a payment.',

@@ -55,17 +55,29 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="edit-case-severity" class="tm-label">Severity</label>
-                        <select
-                            id="edit-case-severity"
-                            wire:model.blur="caseEdit_severity"
-                            class="tm-input @error('caseEdit_severity') is-invalid @enderror"
+                        <span class="tm-label" id="edit-case-severity-label">Severity</span>
+                        <div
+                            class="tm-type-grid case-sev-toggle @error('caseEdit_severity') is-invalid @enderror"
+                            role="radiogroup"
+                            aria-labelledby="edit-case-severity-label"
                         >
-                            <option value="">—</option>
-                            <option value="mild">Mild</option>
-                            <option value="moderate">Moderate</option>
-                            <option value="severe">Severe</option>
-                        </select>
+                            @foreach (['mild' => 'Mild', 'moderate' => 'Moderate', 'severe' => 'Severe'] as $value => $label)
+                                @php
+                                    $isSelected = $caseEdit_severity === $value;
+                                @endphp
+                                <button
+                                    type="button"
+                                    class="tm-choice-btn case-sev-toggle__btn case-sev-toggle__btn--{{ $value }} {{ $isSelected ? 'is-selected' : '' }}"
+                                    @if ($isSelected)
+                                        wire:click="$set('caseEdit_severity', null)"
+                                    @else
+                                        wire:click="$set('caseEdit_severity', '{{ $value }}')"
+                                    @endif
+                                    role="radio"
+                                    aria-checked="{{ $isSelected ? 'true' : 'false' }}"
+                                >{{ $label }}</button>
+                            @endforeach
+                        </div>
                         @error('caseEdit_severity')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror

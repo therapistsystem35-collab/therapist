@@ -109,12 +109,12 @@
     color: #ffffff;
 }
 
-/* Page scrollbar — brand green, thin, non-intrusive. */
+/* Page scrollbar — brand blue, thin, non-intrusive. */
 html {
     overflow-x: clip;
     scroll-padding-top: var(--tl-nav-scroll-clearance);
     scrollbar-width: thin;
-    scrollbar-color: #4CAF93 transparent;
+    scrollbar-color: var(--tl-blue) transparent;
 }
 
 html::-webkit-scrollbar {
@@ -127,14 +127,14 @@ html::-webkit-scrollbar-track {
 }
 
 html::-webkit-scrollbar-thumb {
-    background: #4CAF93;
+    background: var(--tl-blue);
     border-radius: 9999px;
     border: 2px solid transparent;
     background-clip: content-box;
 }
 
 html::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, #4CAF93 85%, #1F2A37);
+    background: var(--tl-blue-dark);
     background-clip: content-box;
     border: 2px solid transparent;
 }

@@ -17,6 +17,7 @@ it('injects shared loading assets on admin panel pages', function () {
         ->toContain('admin-dashboard.css')
         ->toContain('subscription-plans-page')
         ->toContain('loading.css')
+        ->toContain('scrollbar.css')
         ->toContain('id="tl-nav-progress"')
         ->toContain('loading-actions.js')
         ->toContain('wire:navigate');

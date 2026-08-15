@@ -16,63 +16,58 @@
         {{-- First name --}}
         @php $editable = $this->canTherapistEditIdentityField('first_name'); @endphp
         <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->first_name) }}">
-            <label class="pp-inp-label" for="pi-first-name">
-                First name
-                @unless ($editable)
-                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                @endunless
-            </label>
+            <label class="pp-inp-label" for="pi-first-name">First name</label>
             @if ($editable)
                 <input id="pi-first-name" type="text" class="pp-inp" wire:model="profileForm_first_name" placeholder="First name" autocomplete="given-name">
                 @error('profileForm.first_name')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <input id="pi-first-name" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->first_name ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                <div class="si-locked-input">
+                    <input id="pi-first-name" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->first_name ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
+                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
+                    </span>
+                </div>
             @endif
         </div>
 
         {{-- Last name --}}
         @php $editable = $this->canTherapistEditIdentityField('last_name'); @endphp
         <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->last_name) }}">
-            <label class="pp-inp-label" for="pi-last-name">
-                Last name
-                @unless ($editable)
-                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                @endunless
-            </label>
+            <label class="pp-inp-label" for="pi-last-name">Last name</label>
             @if ($editable)
                 <input id="pi-last-name" type="text" class="pp-inp" wire:model="profileForm_last_name" placeholder="Last name" autocomplete="family-name">
                 @error('profileForm.last_name')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <input id="pi-last-name" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->last_name ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                <div class="si-locked-input">
+                    <input id="pi-last-name" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->last_name ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
+                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
+                    </span>
+                </div>
             @endif
         </div>
 
         {{-- Middle name --}}
         @php $editable = $this->canTherapistEditIdentityField('middle_name'); @endphp
         <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->middle_name) }}">
-            <label class="pp-inp-label" for="pi-middle-name">
-                Middle name
-                @unless ($editable)
-                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                @endunless
-            </label>
+            <label class="pp-inp-label" for="pi-middle-name">Middle name</label>
             @if ($editable)
                 <input id="pi-middle-name" type="text" class="pp-inp" wire:model="profileForm_middle_name" placeholder="Middle name" autocomplete="additional-name">
                 @error('profileForm.middle_name')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <input id="pi-middle-name" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->middle_name ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                <div class="si-locked-input">
+                    <input id="pi-middle-name" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->middle_name ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
+                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
+                    </span>
+                </div>
             @endif
         </div>
 
         {{-- Nationality --}}
         @php $editable = $this->canTherapistEditIdentityField('nationality'); @endphp
         <div class="{{ $fieldCellClass($editable, ($natDisplay ?? '') !== '') }}">
-            <label class="pp-inp-label" for="pi-nationality">
-                Nationality
-                @unless ($editable)
-                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                @endunless
-            </label>
+            <label class="pp-inp-label" for="pi-nationality">Nationality</label>
             @if ($editable)
                 <x-nationality-select
                     id="pi-nationality"
@@ -83,19 +78,19 @@
                 @error('profileForm.nationality')<p class="si-field-error">{{ $message }}</p>@enderror
                 @error('profileForm.nationality_other')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <input id="pi-nationality" type="text" class="pp-inp pp-inp--readonly" value="{{ ($natDisplay ?? '') !== '' ? $natDisplay : '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                <div class="si-locked-input">
+                    <input id="pi-nationality" type="text" class="pp-inp pp-inp--readonly" value="{{ ($natDisplay ?? '') !== '' ? $natDisplay : '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
+                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
+                    </span>
+                </div>
             @endif
         </div>
 
         {{-- Gender --}}
         @php $editable = $this->canTherapistEditIdentityField('gender'); @endphp
         <div class="{{ $fieldCellClass($editable, (bool) $genderFull) }}">
-            <label class="pp-inp-label" for="pi-gender">
-                Gender
-                @unless ($editable)
-                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                @endunless
-            </label>
+            <label class="pp-inp-label" for="pi-gender">Gender</label>
             @if ($editable)
                 <select id="pi-gender" class="pp-inp" wire:model="profileForm_gender">
                     <option value="">Select…</option>
@@ -104,19 +99,19 @@
                 </select>
                 @error('profileForm.gender')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <input id="pi-gender" type="text" class="pp-inp pp-inp--readonly" value="{{ $genderFull ?? '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                <div class="si-locked-input">
+                    <input id="pi-gender" type="text" class="pp-inp pp-inp--readonly" value="{{ $genderFull ?? '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
+                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
+                    </span>
+                </div>
             @endif
         </div>
 
         {{-- Blood type --}}
         @php $editable = $this->canTherapistEditIdentityField('blood_type'); @endphp
         <div class="{{ $fieldCellClass($editable, ($portalContact['blood_type'] ?? '') !== '') }}">
-            <label class="pp-inp-label" for="pi-blood-type">
-                Blood type
-                @unless ($editable)
-                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                @endunless
-            </label>
+            <label class="pp-inp-label" for="pi-blood-type">Blood type</label>
             @if ($editable)
                 <select id="pi-blood-type" class="pp-inp" wire:model="form_blood_type">
                     <option value="">Select…</option>
@@ -126,62 +121,62 @@
                 </select>
                 @error('form_blood_type')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <input id="pi-blood-type" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalContact['blood_type'] ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                <div class="si-locked-input">
+                    <input id="pi-blood-type" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalContact['blood_type'] ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
+                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
+                    </span>
+                </div>
             @endif
         </div>
 
         {{-- Date of birth --}}
         @php $editable = $this->canTherapistEditIdentityField('date_of_birth'); @endphp
         <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->date_of_birth) }}">
-            <label class="pp-inp-label" for="pi-dob">
-                Date of birth
-                @unless ($editable)
-                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                @endunless
-            </label>
+            <label class="pp-inp-label" for="pi-dob">Date of birth</label>
             @if ($editable)
                 <input id="pi-dob" type="date" class="pp-inp" wire:model="profileForm_date_of_birth" max="{{ now()->toDateString() }}">
                 @error('profileForm.date_of_birth')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <input
-                    id="pi-dob"
-                    type="text"
-                    class="pp-inp pp-inp--readonly"
-                    value="@if ($portalUser?->date_of_birth){{ $portalUser->date_of_birth->format('M d, Y') }}@if($ageYrs) · {{ $ageYrs }}@endif @endif"
-                    placeholder="—"
-                    readonly
-                    tabindex="-1"
-                    aria-readonly="true"
-                >
+                <div class="si-locked-input">
+                    <input
+                        id="pi-dob"
+                        type="text"
+                        class="pp-inp pp-inp--readonly"
+                        value="@if ($portalUser?->date_of_birth){{ $portalUser->date_of_birth->format('M d, Y') }}@if($ageYrs) · {{ $ageYrs }}@endif @endif"
+                        placeholder="—"
+                        readonly
+                        tabindex="-1"
+                        aria-readonly="true"
+                    >
+                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
+                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
+                    </span>
+                </div>
             @endif
         </div>
 
         {{-- Email --}}
         @php $editable = $this->canTherapistEditIdentityField('email'); @endphp
         <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->email) }}">
-            <label class="pp-inp-label" for="pi-email">
-                Email
-                @unless ($editable)
-                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                @endunless
-            </label>
+            <label class="pp-inp-label" for="pi-email">Email</label>
             @if ($editable)
                 <input id="pi-email" type="email" class="pp-inp" wire:model="profileForm_email" placeholder="email@example.com" autocomplete="email">
                 @error('profileForm.email')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <input id="pi-email" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->email ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                <div class="si-locked-input">
+                    <input id="pi-email" type="text" class="pp-inp pp-inp--readonly" value="{{ $portalUser?->email ?: '' }}" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
+                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
+                    </span>
+                </div>
             @endif
         </div>
 
         {{-- Phone --}}
         @php $editable = $this->canTherapistEditIdentityField('phone'); @endphp
         <div class="{{ $fieldCellClass($editable, (bool) $patient->phone) }}">
-            <label class="pp-inp-label" for="pi-phone">
-                Tel.
-                @unless ($editable)
-                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                @endunless
-            </label>
+            <label class="pp-inp-label" for="pi-phone">Tel.</label>
             @if ($editable)
                 <x-phone-country-input id="pi-phone" model="profileForm_phone" :value="$profileForm_phone ?? ''" class="pp-inp" />
                 @if ($hasLinkedGuardian)
@@ -189,7 +184,12 @@
                 @endif
                 @error('profileForm.phone')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <input id="pi-phone" type="text" class="pp-inp pp-inp--readonly" value="@phoneDisplay($patient->phone, '')" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                <div class="si-locked-input">
+                    <input id="pi-phone" type="text" class="pp-inp pp-inp--readonly" value="@phoneDisplay($patient->phone, '')" placeholder="—" readonly tabindex="-1" aria-readonly="true">
+                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
+                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
+                    </span>
+                </div>
             @endif
         </div>
 
@@ -199,15 +199,17 @@
             <label class="pp-inp-label" for="pi-address">
                 Address
                 <span class="si-field-hint-inline">(Town · District / Caza · Street · Building · Floor)</span>
-                @unless ($editable)
-                    <span class="pp-field-lock-icon" title="Locked"><x-physio.icon name="lock" class="pp-icon pp-icon--lock" aria-hidden="true" /></span>
-                @endunless
             </label>
             @if ($editable)
                 <textarea id="pi-address" class="pp-inp" rows="3" wire:model="profileForm_address" placeholder="Town · District · Street · Building · Floor"></textarea>
                 @error('profileForm.address')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
-                <textarea id="pi-address" class="pp-inp pp-inp--readonly" rows="3" readonly tabindex="-1" aria-readonly="true" placeholder="—">{{ $portalContact['address'] ?: '' }}</textarea>
+                <div class="si-locked-input si-locked-input--textarea">
+                    <textarea id="pi-address" class="pp-inp pp-inp--readonly" rows="3" readonly tabindex="-1" aria-readonly="true" placeholder="—">{{ $portalContact['address'] ?: '' }}</textarea>
+                    <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
+                        <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
+                    </span>
+                </div>
             @endif
         </div>
     </div>

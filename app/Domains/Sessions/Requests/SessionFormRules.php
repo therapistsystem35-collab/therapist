@@ -7,7 +7,9 @@ namespace App\Domains\Sessions\Requests;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Exceptions\InvalidSessionStateException;
 use App\Domains\Sessions\Support\SessionFieldGuard;
+use App\Domains\Sessions\Support\SessionProgressionEvaluations;
 use Closure;
+use Illuminate\Validation\Rule;
 
 final class SessionFormRules
 {
@@ -36,13 +38,15 @@ final class SessionFormRules
     /**
      * @return array<string, list<mixed>>
      */
-    public static function sharedSessionFieldRules(string $prefix): array
+    public static function sharedSessionFieldRules(string $prefix, ?string $currentProgression = null): array
     {
+        $progressionOptions = SessionProgressionEvaluations::optionsFor($currentProgression);
+
         return [
             "{$prefix}_duration" => ['nullable', 'integer', 'min:1', 'max:480'],
             "{$prefix}_pain_before" => ['nullable', 'integer', 'min:0', 'max:10'],
             "{$prefix}_pain_after" => ['nullable', 'integer', 'min:0', 'max:10'],
-            "{$prefix}_progression" => ['nullable', 'string', 'max:500'],
+            "{$prefix}_progression" => ['nullable', 'string', 'max:500', Rule::in($progressionOptions)],
             "{$prefix}_notes" => ['nullable', 'string', 'max:5000'],
         ];
     }

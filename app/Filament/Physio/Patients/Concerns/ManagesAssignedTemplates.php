@@ -148,6 +148,7 @@ trait ManagesAssignedTemplates
         $this->assignPickerTemplateId = null;
         unset($this->assignedTemplates, $this->assignedTemplatesForAssessment);
         $this->dispatch('close-assign-template-modal');
+        $this->dispatch('assign-template-succeeded');
         $this->notifySuccess('Template assigned.');
     }
 
