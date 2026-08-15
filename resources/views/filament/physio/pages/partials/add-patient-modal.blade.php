@@ -19,6 +19,7 @@
     title-help="Search needs a phone or any 2 fields. Create patient needs the fields marked with * (plus phone or a complete guardian set)."
     alpine-show="createModalOpen"
     wire-reset-method="resetAddModal"
+    lock-when="(patientSearchSubmitting || patientCreateSubmitting || createPatientDirectlySubmitting || addExistingPatientSubmitting || forceCreateStateSubmitting || patientStateSubmitting)"
     dialog-id="ap"
 >
     <div class="tm-section">
@@ -383,12 +384,9 @@
 
                             <button
                                 type="button"
+                                class="physio-add-patient-result__add-btn"
                                 x-bind:disabled="addExistingPatientSubmitting"
                                 x-on:click="runWire('addExistingPatientSubmitting', () => $wire.addExistingPatient('{{ $result['encrypted_user_id'] }}'))"
-                                style="font-size:11px; font-weight:500; padding:5px 12px;
-                                       border:none; border-radius:6px; background:#1d4ed8;
-                                       color:#ffffff; cursor:pointer; white-space:nowrap;
-                                       flex-shrink:0;"
                             >
                                 <x-loading.busy-button alpine-busy="addExistingPatientSubmitting" idle-label="Add" busy-label="Adding…" />
                             </button>
@@ -415,7 +413,7 @@
                            display:flex; align-items:center;
                            justify-content:center; gap:6px;"
                 >
-                    <i class="ti ti-plus" aria-hidden="true"></i>
+                    <i class="ti ti-plus" aria-hidden="true" x-show="!forceCreateStateSubmitting"></i>
                     <x-loading.busy-button alpine-busy="forceCreateStateSubmitting" idle-label="None of these — create new patient" busy-label="Switching…" />
                 </button>
             </div>
@@ -524,6 +522,7 @@
             <button
                 type="button"
                 class="tm-btn tm-btn--cancel"
+                x-bind:disabled="patientSearchSubmitting || createPatientDirectlySubmitting"
                 x-on:click="createModalOpen = false; clearPatientModalBusyState(); $wire.resetAddModal()"
             >
                 Cancel
@@ -533,14 +532,14 @@
                 class="tm-btn"
                 x-bind:disabled="createPatientDirectlySubmitting || patientSearchSubmitting"
                 x-on:click="submitCreatePatientDirectly()"
-                style="background:#ffffff;color:#3e6ab3;border:1px solid #3e6ab3;padding:0 1.25rem;"
+                style="background:#ffffff;color:#207fbf;border:1px solid #207fbf;padding:0 1.25rem;"
             >
                 <x-loading.busy-button alpine-busy="createPatientDirectlySubmitting" idle-label="+ Create patient" busy-label="Creating…" />
             </button>
             <button
                 type="button"
                 class="tm-btn tm-btn--primary"
-                x-bind:disabled="patientSearchSubmitting"
+                x-bind:disabled="patientSearchSubmitting || createPatientDirectlySubmitting"
                 x-on:click="submitPatientSearch()"
             >
                 <x-loading.busy-button alpine-busy="patientSearchSubmitting" idle-label="Search" busy-label="Searching…" />
@@ -552,27 +551,24 @@
                 x-bind:disabled="patientStateSubmitting"
                 x-on:click="resetPatientSearchState()"
             >
-                <span x-show="!patientStateSubmitting">← Search again</span>
-                <span x-show="patientStateSubmitting" x-cloak>Resetting…</span>
+                <x-loading.busy-button alpine-busy="patientStateSubmitting" idle-label="← Search again" busy-label="Resetting…" />
             </button>
         @elseif ($searchState === 'notfound')
             <button
                 type="button"
                 class="tm-btn tm-btn--cancel"
-                x-bind:disabled="patientStateSubmitting"
+                x-bind:disabled="patientStateSubmitting || patientCreateSubmitting"
                 x-on:click="resetPatientSearchState()"
             >
-                <span x-show="!patientStateSubmitting">← Search again</span>
-                <span x-show="patientStateSubmitting" x-cloak>Resetting…</span>
+                <x-loading.busy-button alpine-busy="patientStateSubmitting" idle-label="← Search again" busy-label="Resetting…" />
             </button>
             <button
                 type="button"
                 class="tm-btn tm-btn--primary"
-                x-bind:disabled="patientCreateSubmitting"
+                x-bind:disabled="patientCreateSubmitting || patientStateSubmitting"
                 x-on:click="submitCreatePatient()"
             >
-                <span x-show="!patientCreateSubmitting">Create new patient</span>
-                <span x-show="patientCreateSubmitting" x-cloak>Creating…</span>
+                <x-loading.busy-button alpine-busy="patientCreateSubmitting" idle-label="Create new patient" busy-label="Creating…" />
             </button>
         @endif
     </div>

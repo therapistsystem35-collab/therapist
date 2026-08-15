@@ -18,16 +18,23 @@
     z-index: 9999;
     background: rgba(15, 23, 42, 0.55);
     backdrop-filter: blur(4px);
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
     padding: 2rem 1rem;
-    overflow-y: auto;
+    overflow: hidden;
+    overscroll-behavior: none;
     pointer-events: none;
 }
 
 .tm-overlay.is-open {
     display: flex;
     pointer-events: auto;
+}
+
+html:has(.tm-overlay.is-open),
+html:has(.tm-overlay.is-open) body {
+    overflow: hidden !important;
+    overscroll-behavior: none;
 }
 
 .tm-modal {
@@ -39,9 +46,10 @@
     box-shadow: 0 24px 60px rgba(15, 23, 42, 0.15);
     overflow: hidden;
     animation: tmSlideIn 0.2s ease;
-    margin: auto;
+    margin: 0;
     display: flex;
     flex-direction: column;
+    min-height: 0;
     max-height: calc(100dvh - 4rem);
     container-type: inline-size;
     container-name: tm-modal;
@@ -52,6 +60,8 @@
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
+    overflow-anchor: none;
+    overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
 }
 
@@ -234,6 +244,10 @@
 .tm-grid--names {
     grid-column: 1 / -1;
     grid-template-columns: 1fr 1fr 1fr;
+}
+
+.tm-grid--names > .tm-field {
+    min-width: 0;
 }
 
 .tm-label {
@@ -520,7 +534,7 @@ form:has(.tm-form-footer) .tm-section {
 .tm-form-body {
     border: none;
     margin: 0;
-    padding: 0;
+    padding: 0 0 1.5rem;
     min-width: 0;
 }
 
@@ -743,12 +757,14 @@ form:has(.tm-form-footer) .tm-section {
     .tm-overlay {
         align-items: stretch;
         padding: 0.75rem;
+        overflow: hidden;
     }
 
     .tm-modal {
         max-width: 100%;
         max-height: calc(100dvh - 1.5rem);
-        margin: 0 auto;
+        min-height: 0;
+        margin: 0;
         border-radius: 1rem;
     }
 
@@ -1440,10 +1456,12 @@ form:has(.tm-form-footer) .tm-section {
 @media (max-width: 480px) {
     .tm-overlay {
         padding: 0.75rem 0.5rem;
+        overflow: hidden;
     }
 
     .tm-modal {
         max-height: calc(100dvh - 1.5rem);
+        min-height: 0;
     }
 
     .tm-settings-page {

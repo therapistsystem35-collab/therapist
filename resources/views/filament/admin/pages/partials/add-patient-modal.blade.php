@@ -140,7 +140,7 @@
                 @enderror
             </div>
 
-            <div class="tm-field tm-field--full">
+            <div class="tm-field">
                 <p class="tm-label">
                     Practice setting <span class="tm-required">*</span>
                 </p>
@@ -172,6 +172,117 @@
                 @if ($errors->has('addForm_isClinicPatient') || $errors->has('addForm_isPrivatePatient'))
                     <span class="tm-error">{{ $errors->first('addForm_isClinicPatient') ?: $errors->first('addForm_isPrivatePatient') }}</span>
                 @endif
+            </div>
+
+            <div class="tm-field">
+                <label id="admin-ap-therapist-label" class="tm-label" for="admin-ap-therapist-trigger">
+                    Therapist <span class="tm-required">*</span>
+                </label>
+                <div
+                    class="tm-therapist-combobox"
+                    x-data="{
+                        open: false,
+                        query: '',
+                        options: @js($therapistOptions ?? []),
+                        matches() {
+                            const q = this.query.trim().toLowerCase();
+                            if (q === '') {
+                                return this.options;
+                            }
+                            return this.options.filter((row) => {
+                                const haystack = [
+                                    row.name || '',
+                                    row.email || '',
+                                    row.phone || '',
+                                    row.type || '',
+                                ].join(' ').toLowerCase();
+                                return haystack.includes(q);
+                            });
+                        },
+                        select(row) {
+                            $wire.selectAddTherapist(Number(row.profile_id), String(row.name || ''));
+                            this.open = false;
+                            this.query = '';
+                        },
+                    }"
+                    x-on:keydown.escape.window="open = false"
+                    x-on:click.outside="open = false"
+                >
+                    <button
+                        id="admin-ap-therapist-trigger"
+                        type="button"
+                        class="tm-therapist-combobox__trigger tm-input @error('addTherapistProfileId') is-invalid @enderror"
+                        x-bind:class="{ 'tm-therapist-combobox__trigger--open': open }"
+                        x-on:click="open = !open; if (open) { $nextTick(() => $refs.therapistQuery?.focus()) }"
+                        x-bind:aria-expanded="open.toString()"
+                        aria-haspopup="listbox"
+                        aria-labelledby="admin-ap-therapist-label"
+                    >
+                        <span
+                            class="tm-therapist-combobox__value"
+                            x-bind:class="{ 'tm-therapist-combobox__value--placeholder': {{ $addTherapistProfileId > 0 ? 'false' : 'true' }} }"
+                        >
+                            @if ($addTherapistProfileId > 0 && $addTherapistSearch !== '')
+                                {{ $addTherapistSearch }}
+                            @else
+                                Select therapist…
+                            @endif
+                        </span>
+                        <x-ui.icon name="chevron-right" class="tm-therapist-combobox__chevron" />
+                    </button>
+
+                    <div
+                        class="tm-therapist-combobox__panel"
+                        x-show="open"
+                        x-cloak
+                        x-transition.opacity.duration.120ms
+                        role="listbox"
+                        aria-labelledby="admin-ap-therapist-label"
+                    >
+                        <div class="tm-therapist-combobox__search">
+                            <input
+                                type="search"
+                                class="tm-input tm-therapist-combobox__search-input"
+                                placeholder="Search by name, phone or email…"
+                                autocomplete="off"
+                                x-ref="therapistQuery"
+                                x-model="query"
+                                x-on:keydown.escape.stop="open = false"
+                            />
+                        </div>
+
+                        <ul class="tm-therapist-combobox__list">
+                            <template x-for="row in matches()" :key="row.profile_id">
+                                <li>
+                                    <button
+                                        type="button"
+                                        class="tm-therapist-combobox__option"
+                                        role="option"
+                                        x-on:click="select(row)"
+                                    >
+                                        <span class="tm-therapist-combobox__option-name" x-text="row.name"></span>
+                                        <span
+                                            class="tm-therapist-combobox__option-meta"
+                                            x-show="row.type"
+                                            x-text="row.type"
+                                        ></span>
+                                    </button>
+                                </li>
+                            </template>
+                        </ul>
+
+                        <p
+                            class="tm-therapist-combobox__empty"
+                            x-show="matches().length === 0"
+                            x-cloak
+                        >
+                            No therapists match.
+                        </p>
+                    </div>
+                </div>
+                @error('addTherapistProfileId')
+                    <span class="tm-error">{{ $message }}</span>
+                @enderror
             </div>
         </div>
     </div>
@@ -386,119 +497,6 @@
                 </div>
         </div>
     @endif
-
-    <div class="tm-divider"></div>
-    <div class="tm-section">
-        <p class="tm-section__title">Assign to therapist <span class="tm-required">*</span></p>
-        <div class="tm-field tm-field--full">
-            <label id="admin-ap-therapist-label" class="tm-label" for="admin-ap-therapist-trigger">Therapist</label>
-            <div
-                class="tm-therapist-combobox"
-                x-data="{
-                    open: false,
-                    query: '',
-                    options: @js($therapistOptions ?? []),
-                    matches() {
-                        const q = this.query.trim().toLowerCase();
-                        if (q === '') {
-                            return this.options;
-                        }
-                        return this.options.filter((row) => {
-                            const haystack = [
-                                row.name || '',
-                                row.email || '',
-                                row.phone || '',
-                                row.type || '',
-                            ].join(' ').toLowerCase();
-                            return haystack.includes(q);
-                        });
-                    },
-                    select(row) {
-                        $wire.selectAddTherapist(Number(row.profile_id), String(row.name || ''));
-                        this.open = false;
-                        this.query = '';
-                    },
-                }"
-                x-on:keydown.escape.window="open = false"
-                x-on:click.outside="open = false"
-            >
-                <button
-                    id="admin-ap-therapist-trigger"
-                    type="button"
-                    class="tm-therapist-combobox__trigger tm-input @error('addTherapistProfileId') is-invalid @enderror"
-                    x-bind:class="{ 'tm-therapist-combobox__trigger--open': open }"
-                    x-on:click="open = !open; if (open) { $nextTick(() => $refs.therapistQuery?.focus()) }"
-                    x-bind:aria-expanded="open.toString()"
-                    aria-haspopup="listbox"
-                    aria-labelledby="admin-ap-therapist-label"
-                >
-                    <span
-                        class="tm-therapist-combobox__value"
-                        x-bind:class="{ 'tm-therapist-combobox__value--placeholder': {{ $addTherapistProfileId > 0 ? 'false' : 'true' }} }"
-                    >
-                        @if ($addTherapistProfileId > 0 && $addTherapistSearch !== '')
-                            {{ $addTherapistSearch }}
-                        @else
-                            Select therapist…
-                        @endif
-                    </span>
-                    <x-ui.icon name="chevron-right" class="tm-therapist-combobox__chevron" />
-                </button>
-
-                <div
-                    class="tm-therapist-combobox__panel"
-                    x-show="open"
-                    x-cloak
-                    x-transition.opacity.duration.120ms
-                    role="listbox"
-                    aria-labelledby="admin-ap-therapist-label"
-                >
-                    <div class="tm-therapist-combobox__search">
-                        <input
-                            type="search"
-                            class="tm-input tm-therapist-combobox__search-input"
-                            placeholder="Search by name, phone or email…"
-                            autocomplete="off"
-                            x-ref="therapistQuery"
-                            x-model="query"
-                            x-on:keydown.escape.stop="open = false"
-                        />
-                    </div>
-
-                    <ul class="tm-therapist-combobox__list">
-                        <template x-for="row in matches()" :key="row.profile_id">
-                            <li>
-                                <button
-                                    type="button"
-                                    class="tm-therapist-combobox__option"
-                                    role="option"
-                                    x-on:click="select(row)"
-                                >
-                                    <span class="tm-therapist-combobox__option-name" x-text="row.name"></span>
-                                    <span
-                                        class="tm-therapist-combobox__option-meta"
-                                        x-show="row.type"
-                                        x-text="row.type"
-                                    ></span>
-                                </button>
-                            </li>
-                        </template>
-                    </ul>
-
-                    <p
-                        class="tm-therapist-combobox__empty"
-                        x-show="matches().length === 0"
-                        x-cloak
-                    >
-                        No therapists match.
-                    </p>
-                </div>
-            </div>
-            @error('addTherapistProfileId')
-                <span class="tm-error">{{ $message }}</span>
-            @enderror
-        </div>
-    </div>
 
     @if ($searchState === 'results' && count($searchResults) > 0)
         <div class="tm-divider"></div>

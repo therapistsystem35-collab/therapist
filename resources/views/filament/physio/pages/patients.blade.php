@@ -227,13 +227,13 @@
                     <div class="physio-patients-filterbar__action-buttons">
                         <button
                             type="button"
-                            class="physio-patients-filterbar__btn physio-patients-filterbar__btn--primary"
+                            class="physio-patients-filterbar__btn physio-patients-filterbar__btn--secondary-blue"
                             x-on:click="submitApplyFilters()"
                             x-bind:disabled="filterApplySubmitting"
                             wire:loading.attr="disabled"
                             wire:target="applyFilters,clearFilters"
                         >
-                            Apply filters
+                            Apply
                         </button>
                         <button
                             type="button"
