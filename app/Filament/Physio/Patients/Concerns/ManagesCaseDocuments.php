@@ -129,6 +129,7 @@ trait ManagesCaseDocuments
 
         $this->notifySuccess('Document uploaded successfully.');
         $this->dispatch('close-upload-case-document-modal');
+        $this->dispatch('upload-case-document-succeeded');
     }
 
     public function downloadCaseDocument(string $encryptedDocId): mixed

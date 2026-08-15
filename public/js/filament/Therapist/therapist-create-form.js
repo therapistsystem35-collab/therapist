@@ -161,23 +161,58 @@
             includeDiscount: false,
 
             onPlanChange(value) {
-                this.selectedPlanId = value || '';
-                const plan = this.plans[String(this.selectedPlanId)];
-                this.availableDurations = this.buildDurationOptions(plan);
-                this.planDiscount = plan ? (plan.discount || null) : null;
-                this.durationValue = '';
-                this.includeDiscount = false;
-
-                if (this.availableDurations.length === 1) {
-                    this.durationValue = this.availableDurations[0].value;
-                }
-
-                if (this.isDaysDuration(this.durationValue)) {
+                this.preserveModalScroll(() => {
+                    this.selectedPlanId = value || '';
+                    const plan = this.plans[String(this.selectedPlanId)];
+                    this.availableDurations = this.buildDurationOptions(plan);
+                    this.planDiscount = plan ? (plan.discount || null) : null;
+                    this.durationValue = '';
                     this.includeDiscount = false;
-                }
 
-                validator.clearFieldError('duration_months');
-                this.syncErrors();
+                    if (this.availableDurations.length === 1) {
+                        this.durationValue = this.availableDurations[0].value;
+                    }
+
+                    if (this.isDaysDuration(this.durationValue)) {
+                        this.includeDiscount = false;
+                    }
+
+                    validator.clearFieldError('duration_months');
+                    this.syncErrors();
+                });
+            },
+
+            preserveModalScroll(update) {
+                const modalBody = this.$el?.closest('.tm-modal__body');
+                const overlay = this.$el?.closest('.tm-overlay');
+                const bodyTop = modalBody ? modalBody.scrollTop : 0;
+                const overlayTop = overlay ? overlay.scrollTop : 0;
+                const pageX = window.scrollX;
+                const pageY = window.scrollY;
+
+                update();
+
+                this.$nextTick(() => {
+                    if (modalBody) {
+                        modalBody.scrollTop = bodyTop;
+                    }
+                    if (overlay) {
+                        overlay.scrollTop = overlayTop;
+                    }
+                    window.scrollTo(pageX, pageY);
+                });
+            },
+
+            resetCreateModalScroll() {
+                const modalBody = this.$el?.closest('.tm-modal__body');
+                const overlay = this.$el?.closest('.tm-overlay');
+
+                if (modalBody) {
+                    modalBody.scrollTop = 0;
+                }
+                if (overlay) {
+                    overlay.scrollTop = 0;
+                }
             },
 
             resetSubscription() {

@@ -9,10 +9,10 @@ final class ExportLogoHelper
     public const LOGO_RELATIVE_PATH = 'Images/Logo-dashboards.png';
 
     /** Display width in PDF headers (px at 96 DPI). */
-    public const DISPLAY_WIDTH = 90;
+    public const DISPLAY_WIDTH = 180;
 
     /** Matching height for 3509×2481 source aspect ratio. */
-    public const DISPLAY_HEIGHT = 64;
+    public const DISPLAY_HEIGHT = 128;
 
     public static function logoPath(): string
     {

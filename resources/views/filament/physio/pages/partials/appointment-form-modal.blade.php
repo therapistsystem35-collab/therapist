@@ -263,7 +263,7 @@
                         @enderror
                     </div>
 
-                    <div class="tm-field tm-field--full">
+                    <div class="tm-field">
                         <label for="appt-dur" class="tm-label">
                             Duration (minutes) <span class="tm-required">*</span>
                         </label>
@@ -283,6 +283,30 @@
                             Enter any duration between {{ $this->getDurationMin() }} and {{ $this->getDurationMax() }} minutes.
                         </p>
                         @error('newDuration')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="tm-field">
+                        <span class="tm-label">
+                            Location <span class="tm-required">*</span>
+                        </span>
+                        <div
+                            class="tm-type-grid appt-loc-toggle @error('newLocationType') is-invalid @enderror"
+                            role="radiogroup"
+                            aria-label="Appointment location"
+                        >
+                            @foreach (\App\Domains\Appointments\Enums\AppointmentLocationType::cases() as $locationCase)
+                                <button
+                                    type="button"
+                                    class="tm-choice-btn appt-loc-toggle__btn appt-loc-toggle__btn--{{ $locationCase->value }} {{ $newLocationType === $locationCase->value ? 'is-selected' : '' }}"
+                                    wire:click="$set('newLocationType', '{{ $locationCase->value }}')"
+                                    role="radio"
+                                    aria-checked="{{ $newLocationType === $locationCase->value ? 'true' : 'false' }}"
+                                >{{ $locationCase->label() }}</button>
+                            @endforeach
+                        </div>
+                        @error('newLocationType')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
@@ -310,32 +334,6 @@
                         @endforeach
                     </div>
                     @error('newType')
-                        <span class="tm-error">{{ $message }}</span>
-                    @enderror
-                </div>
-            </div>
-
-            <div class="tm-divider"></div>
-
-            <div class="tm-section">
-                <p class="tm-section__title">Location</p>
-                <div class="tm-field tm-field--full">
-                    <div
-                        class="tm-type-grid appt-loc-toggle @error('newLocationType') is-invalid @enderror"
-                        role="radiogroup"
-                        aria-label="Appointment location"
-                    >
-                        @foreach (\App\Domains\Appointments\Enums\AppointmentLocationType::cases() as $locationCase)
-                            <button
-                                type="button"
-                                class="tm-choice-btn appt-loc-toggle__btn appt-loc-toggle__btn--{{ $locationCase->value }} {{ $newLocationType === $locationCase->value ? 'is-selected' : '' }}"
-                                wire:click="$set('newLocationType', '{{ $locationCase->value }}')"
-                                role="radio"
-                                aria-checked="{{ $newLocationType === $locationCase->value ? 'true' : 'false' }}"
-                            >{{ $locationCase->label() }}</button>
-                        @endforeach
-                    </div>
-                    @error('newLocationType')
                         <span class="tm-error">{{ $message }}</span>
                     @enderror
                 </div>

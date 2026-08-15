@@ -79,6 +79,21 @@ it('applies search, status, and plan filters together on submit', function (): v
     expect($ids)->toBe([$match->id]);
 });
 
+it('renders a copy control beside each therapist email', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+    $profile->user->update([
+        'email' => 'copy.me@example.test',
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::test(Therapists::class)
+        ->assertSee('copy.me@example.test')
+        ->assertSeeHtml('therapists-page__copy-btn')
+        ->assertSeeHtml('Copy copy.me@example.test');
+});
+
 it('creates a therapist with the admin free trial from the add-therapist plan payload', function (): void {
     $this->freezeTime();
 

@@ -372,8 +372,8 @@ class CaseSessionPanel extends Component
 
         $this->sessionEdit_date = $session->session_date->format('Y-m-d');
         $this->sessionEdit_duration = $session->duration_minutes;
-        $this->sessionEdit_pain_before = $session->pain_level_before;
-        $this->sessionEdit_pain_after = $session->pain_level_after;
+        $this->sessionEdit_pain_before = $session->pain_level_before ?? 0;
+        $this->sessionEdit_pain_after = $session->pain_level_after ?? 0;
         $this->sessionEdit_progression = $session->progression_evaluation;
         $this->sessionEdit_notes = $session->notes;
     }
@@ -435,10 +435,22 @@ class CaseSessionPanel extends Component
             $this->sessionEdit_duration = null;
         }
 
-        $this->validate(array_merge(
-            ['sessionEdit_date' => SessionFormRules::sessionDateRules($case)],
-            SessionFormRules::sharedSessionFieldRules('sessionEdit'),
-        ));
+        $this->validate(
+            array_merge(
+                ['sessionEdit_date' => SessionFormRules::sessionDateRules($case)],
+                SessionFormRules::sharedSessionFieldRules('sessionEdit', $this->sessionEdit_progression),
+            ),
+            [
+                'sessionEdit_date.required' => 'Session date is required.',
+                'sessionEdit_duration.min' => 'Duration must be at least 1 minute.',
+                'sessionEdit_duration.max' => 'Duration may not be greater than 480 minutes.',
+                'sessionEdit_pain_before.min' => 'Pain before must be between 0 and 10.',
+                'sessionEdit_pain_before.max' => 'Pain before must be between 0 and 10.',
+                'sessionEdit_pain_after.min' => 'Pain after must be between 0 and 10.',
+                'sessionEdit_pain_after.max' => 'Pain after must be between 0 and 10.',
+                'sessionEdit_progression.in' => 'Select a valid progression evaluation.',
+            ],
+        );
 
         $data = new UpdateSessionData(
             sessionDate: $this->sessionEdit_date,

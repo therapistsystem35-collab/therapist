@@ -10,101 +10,74 @@
     <form
         id="at-form"
         x-data="therapistCreateFormValidator(@js($this->plansPayload))"
-        x-on:close-create-therapist-modal.window="clearErrors(); resetSubscription()"
-        x-on:reset-therapist-create-client-errors.window="clearErrors(); resetSubscription()"
+        x-on:close-create-therapist-modal.window="clearErrors(); resetSubscription(); resetCreateModalScroll()"
+        x-on:reset-therapist-create-client-errors.window="clearErrors(); resetSubscription(); resetCreateModalScroll()"
     >
         <fieldset class="tm-form-body" x-bind:disabled="submitting">
         <div class="tm-section">
-            <p class="tm-section__title">Account credentials</p>
-            <div class="tm-grid">
-                <div class="tm-field">
-                    <label for="at-email" class="tm-label">
-                        Email address <span class="tm-required">*</span>
-                    </label>
-                    <input
-                        id="at-email"
-                        name="email"
-                        type="email"
-                        wire:model="createData.email"
-                        placeholder="doctor@clinic.com"
-                        required
-                        maxlength="255"
-                        autocomplete="off"
-                        x-on:blur="onFieldBlur('email', $event)"
-                        x-on:input="onFieldInput('email', $event)"
-                        class="tm-input @error('createData.email') is-invalid @enderror"
-                        x-bind:class="{ 'is-invalid': fieldInvalid('email') }"
-                    />
-                    <x-form-field-error field="email" wire-key="createData.email" />
-                </div>
-            </div>
-            <p class="tm-hint">A WhatsApp activation link will be sent so the therapist can set their password.</p>
-        </div>
-
-        <div class="tm-divider"></div>
-
-        <div class="tm-section">
             <p class="tm-section__title">Personal information</p>
             <div class="tm-grid">
-                <div class="tm-field">
-                    <label for="at-first-name" class="tm-label">
-                        First name <span class="tm-required">*</span>
-                    </label>
-                    <input
-                        id="at-first-name"
-                        name="first_name"
-                        type="text"
-                        wire:model="createData.first_name"
-                        placeholder="Jane"
-                        required
-                        minlength="1"
-                        maxlength="100"
-                        x-on:blur="onFieldBlur('first_name', $event)"
-                        x-on:input="onFieldInput('first_name', $event)"
-                        class="tm-input @error('createData.first_name') is-invalid @enderror"
-                        x-bind:class="{ 'is-invalid': fieldInvalid('first_name') }"
-                    />
-                    <x-form-field-error field="first_name" wire-key="createData.first_name" />
-                </div>
+                <div class="tm-grid tm-grid--names">
+                    <div class="tm-field">
+                        <label for="at-first-name" class="tm-label">
+                            First name <span class="tm-required">*</span>
+                        </label>
+                        <input
+                            id="at-first-name"
+                            name="first_name"
+                            type="text"
+                            wire:model="createData.first_name"
+                            placeholder="Jane"
+                            required
+                            minlength="1"
+                            maxlength="100"
+                            x-on:blur="onFieldBlur('first_name', $event)"
+                            x-on:input="onFieldInput('first_name', $event)"
+                            class="tm-input @error('createData.first_name') is-invalid @enderror"
+                            x-bind:class="{ 'is-invalid': fieldInvalid('first_name') }"
+                        />
+                        <x-form-field-error field="first_name" wire-key="createData.first_name" />
+                    </div>
 
-                <div class="tm-field">
-                    <label for="at-last-name" class="tm-label">
-                        Last name <span class="tm-required">*</span>
-                    </label>
-                    <input
-                        id="at-last-name"
-                        name="last_name"
-                        type="text"
-                        wire:model="createData.last_name"
-                        placeholder="Doe"
-                        required
-                        minlength="1"
-                        maxlength="100"
-                        x-on:blur="onFieldBlur('last_name', $event)"
-                        x-on:input="onFieldInput('last_name', $event)"
-                        class="tm-input @error('createData.last_name') is-invalid @enderror"
-                        x-bind:class="{ 'is-invalid': fieldInvalid('last_name') }"
-                    />
-                    <x-form-field-error field="last_name" wire-key="createData.last_name" />
-                </div>
+                    <div class="tm-field">
+                        <label for="at-middle-name" class="tm-label">
+                            Middle name <span class="tm-hint">(optional)</span>
+                        </label>
+                        <input
+                            id="at-middle-name"
+                            name="middle_name"
+                            type="text"
+                            wire:model="createData.middle_name"
+                            placeholder="Middle name"
+                            maxlength="100"
+                            x-on:blur="onFieldBlur('middle_name', $event)"
+                            x-on:input="onFieldInput('middle_name', $event)"
+                            class="tm-input @error('createData.middle_name') is-invalid @enderror"
+                            x-bind:class="{ 'is-invalid': fieldInvalid('middle_name') }"
+                        />
+                        <x-form-field-error field="middle_name" wire-key="createData.middle_name" />
+                    </div>
 
-                <div class="tm-field tm-field--full">
-                    <label for="at-middle-name" class="tm-label">
-                        Middle name <span class="tm-hint">(optional)</span>
-                    </label>
-                    <input
-                        id="at-middle-name"
-                        name="middle_name"
-                        type="text"
-                        wire:model="createData.middle_name"
-                        placeholder="Middle name"
-                        maxlength="100"
-                        x-on:blur="onFieldBlur('middle_name', $event)"
-                        x-on:input="onFieldInput('middle_name', $event)"
-                        class="tm-input @error('createData.middle_name') is-invalid @enderror"
-                        x-bind:class="{ 'is-invalid': fieldInvalid('middle_name') }"
-                    />
-                    <x-form-field-error field="middle_name" wire-key="createData.middle_name" />
+                    <div class="tm-field">
+                        <label for="at-last-name" class="tm-label">
+                            Last name <span class="tm-required">*</span>
+                        </label>
+                        <input
+                            id="at-last-name"
+                            name="last_name"
+                            type="text"
+                            wire:model="createData.last_name"
+                            placeholder="Doe"
+                            required
+                            minlength="1"
+                            maxlength="100"
+                            x-on:blur="onFieldBlur('last_name', $event)"
+                            x-on:input="onFieldInput('last_name', $event)"
+                            class="tm-input @error('createData.last_name') is-invalid @enderror"
+                            x-bind:class="{ 'is-invalid': fieldInvalid('last_name') }"
+                        />
+                        <x-form-field-error field="last_name" wire-key="createData.last_name" />
+                    </div>
                 </div>
 
                 <div class="tm-field">
@@ -183,7 +156,28 @@
                     <x-form-field-error field="license_nb" wire-key="createData.license_nb" />
                 </div>
 
-                <div class="tm-field tm-field--full">
+                <div class="tm-field">
+                    <label for="at-email" class="tm-label">
+                        Email address <span class="tm-required">*</span>
+                    </label>
+                    <input
+                        id="at-email"
+                        name="email"
+                        type="email"
+                        wire:model="createData.email"
+                        placeholder="doctor@clinic.com"
+                        required
+                        maxlength="255"
+                        autocomplete="off"
+                        x-on:blur="onFieldBlur('email', $event)"
+                        x-on:input="onFieldInput('email', $event)"
+                        class="tm-input @error('createData.email') is-invalid @enderror"
+                        x-bind:class="{ 'is-invalid': fieldInvalid('email') }"
+                    />
+                    <x-form-field-error field="email" wire-key="createData.email" />
+                </div>
+
+                <div class="tm-field">
                     <label for="at-clinic-address" class="tm-label">Clinic address</label>
                     <input
                         id="at-clinic-address"
@@ -200,6 +194,7 @@
                     <x-form-field-error field="clinic_address" wire-key="createData.clinic_address" />
                 </div>
             </div>
+            <p class="tm-hint tm-hint--section">A WhatsApp activation link will be sent so the therapist can set their password.</p>
         </div>
 
         <div class="tm-divider"></div>
@@ -316,10 +311,6 @@
                     <x-form-field-error field="password_confirmation" wire-key="createData.password_confirmation" />
                 </div>
             </div>
-            <p class="tm-hint" style="margin-top: 0.5rem;">
-                Leave blank to send an activation link. If set, you must share the password with
-                the therapist directly — they will receive a login link instead. Use the key icon to generate one.
-            </p>
         </div>
 
         <div class="tm-divider"></div>

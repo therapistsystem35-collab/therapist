@@ -1,12 +1,18 @@
 @php
     $pageMode = $pageMode ?? false;
     $skipModals = $skipModals ?? false;
+    $sectionThemeClass = $sectionThemeClass ?? null;
     $assignedTemplates = $this->assignedTemplates;
     $isCaseClosed = ($case->status ?? null) === 'closed';
 @endphp
 
 <section
-    @class(['at-section', 'pcd-section-card' => ! $pageMode, 'at-section--page' => $pageMode])
+    @class([
+        'at-section',
+        'pcd-section-card' => ! $pageMode,
+        'at-section--page' => $pageMode,
+        $sectionThemeClass => filled($sectionThemeClass),
+    ])
     wire:key="assigned-templates-section"
     aria-labelledby="pcd-templates-heading"
     @unless ($pageMode)

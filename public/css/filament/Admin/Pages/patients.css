@@ -200,6 +200,18 @@
     white-space: nowrap;
 }
 
+.patients-page__filter-actions .pcd-btn--secondary-blue {
+    color: #3e6ab3;
+    background: #eff4fb;
+    border-color: rgba(62, 106, 179, 0.5);
+}
+
+.patients-page__filter-actions .pcd-btn--secondary-blue:hover {
+    color: #2f55a0;
+    background: #e4ecf7;
+    border-color: #3e6ab3;
+}
+
 .patients-page__label--spacer {
     visibility: hidden;
     user-select: none;

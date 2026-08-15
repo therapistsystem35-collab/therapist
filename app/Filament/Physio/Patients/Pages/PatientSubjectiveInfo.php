@@ -12,6 +12,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
+use App\Filament\Physio\Patients\Concerns\ManagesPatientAppointmentBooking;
 use App\Filament\Physio\Patients\Concerns\ManagesPatientSubjectiveSections;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
@@ -22,6 +23,7 @@ class PatientSubjectiveInfo extends Page
     use AuthorizesPhysioPatientAccess;
     use BuildsPhysioPatientBreadcrumbs;
     use DecryptsRouteIds;
+    use ManagesPatientAppointmentBooking;
     use ManagesPatientPortalActivation;
     use ManagesPatientSubjectiveSections;
     use NotifiesWithFilament;

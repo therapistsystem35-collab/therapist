@@ -61,7 +61,7 @@
     .header { width: 100%; border-bottom: 1.5px solid #1a56db; padding-bottom: 12px; margin-bottom: 16px; }
     .header-table { width: 100%; }
     .header-table td { vertical-align: top; }
-    .logo { width: 90px; height: auto; }
+    .logo { width: 180px; height: auto; }
     .clinic-info { text-align: right; font-size: 11px; color: #6b7280; line-height: 1.6; }
     .clinic-info .clinic-name { font-weight: bold; color: #111; font-size: 13px; }
 

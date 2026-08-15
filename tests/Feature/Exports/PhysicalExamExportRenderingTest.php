@@ -113,11 +113,13 @@ it('renders the case detail sections only in the case report export', function (
         'workoutSessions',
         'formEntries.template',
         'formEntries.answers.templateField',
+        'therapist',
     ]);
 
     $html = view('exports.case-report', [
         'patient' => $patient,
         'case' => $case,
+        'therapist' => $case->therapist,
         'sessions' => $case->workoutSessions,
         'sections' => ['cases'],
         'logoDataUri' => null,

@@ -237,13 +237,13 @@
                             <div class="patients-page__filter-actions">
                                 <button
                                     type="button"
-                                    class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
                                     x-on:click="submitApplyFilters()"
                                     x-bind:disabled="filterApplySubmitting"
                                     wire:loading.attr="disabled"
                                     wire:target="applyFilters,clearFilters"
                                 >
-                                    <span class="pcd-btn__label">Apply filters</span>
+                                    <span class="pcd-btn__label">Apply</span>
                                 </button>
                                 <button
                                     type="button"

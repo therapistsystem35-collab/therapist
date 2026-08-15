@@ -531,7 +531,11 @@ trait ManagesPatientSubjectiveSections
 
             if (! $this->portalIdentityDataIsEmpty($identityData)) {
                 $this->validate(
-                    $this->portalIdentityValidationRules($user, ! $this->patientHasLinkedGuardian()),
+                    $this->portalIdentityValidationRules(
+                        $user,
+                        ! $this->patientHasLinkedGuardian(),
+                        $identityData,
+                    ),
                     UpdatePhysioPatientProfileRequest::messages(),
                 );
 
@@ -614,7 +618,11 @@ trait ManagesPatientSubjectiveSections
         }
 
         $this->validate(
-            $this->portalIdentityValidationRules($user, ! $this->patientHasLinkedGuardian()),
+            $this->portalIdentityValidationRules(
+                $user,
+                ! $this->patientHasLinkedGuardian(),
+                $data,
+            ),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
@@ -1140,12 +1148,25 @@ trait ManagesPatientSubjectiveSections
         return $this->guardianLinks->isNotEmpty();
     }
 
-    private function portalIdentityValidationRules(User $user, bool $phoneRequired = true): array
-    {
+    /**
+     * Validate only identity fields included in this save payload.
+     * Unchanged blank editable fields must not block a partial overview save.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    private function portalIdentityValidationRules(
+        User $user,
+        bool $phoneRequired = true,
+        ?UpdateSharedPatientIdentityData $changing = null,
+    ): array {
         $allRules = array_merge(
             UpdatePhysioPatientProfileRequest::userIdentityRules($phoneRequired),
             UpdatePhysioPatientProfileRequest::portalPatientIdentityRules(),
         );
+
+        $changingFields = $changing !== null
+            ? $this->portalIdentityChangingFields($changing)
+            : null;
 
         $rules = [];
 
@@ -1165,12 +1186,21 @@ trait ManagesPatientSubjectiveSections
                 default => null,
             };
 
-            if ($field !== null && $this->canTherapistEditIdentityField($field)) {
-                $rules[$key] = $rule;
+            if ($field === null || ! $this->canTherapistEditIdentityField($field)) {
+                continue;
             }
+
+            if ($changingFields !== null && ! in_array($field, $changingFields, true)) {
+                continue;
+            }
+
+            $rules[$key] = $rule;
         }
 
-        if ($this->canTherapistEditIdentityField('email')) {
+        if (
+            $this->canTherapistEditIdentityField('email')
+            && ($changingFields === null || in_array('email', $changingFields, true))
+        ) {
             $rules['profileForm.email'] = [
                 'nullable',
                 'email:rfc',
@@ -1180,6 +1210,47 @@ trait ManagesPatientSubjectiveSections
         }
 
         return $rules;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function portalIdentityChangingFields(UpdateSharedPatientIdentityData $data): array
+    {
+        $fields = [];
+
+        if ($data->firstName !== null) {
+            $fields[] = 'first_name';
+        }
+        if ($data->lastName !== null) {
+            $fields[] = 'last_name';
+        }
+        if ($data->middleName !== null) {
+            $fields[] = 'middle_name';
+        }
+        if ($data->dateOfBirth !== null) {
+            $fields[] = 'date_of_birth';
+        }
+        if ($data->gender !== null) {
+            $fields[] = 'gender';
+        }
+        if ($data->phone !== null) {
+            $fields[] = 'phone';
+        }
+        if ($data->email !== null) {
+            $fields[] = 'email';
+        }
+        if ($data->nationality !== null) {
+            $fields[] = 'nationality';
+        }
+        if ($data->bloodType !== null) {
+            $fields[] = 'blood_type';
+        }
+        if ($data->address !== null) {
+            $fields[] = 'address';
+        }
+
+        return $fields;
     }
 
     private function sharedFieldChanged(?string $original, string $submitted): bool

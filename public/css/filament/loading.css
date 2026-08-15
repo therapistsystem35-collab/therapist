@@ -301,6 +301,14 @@
     border-width: 2px;
 }
 
+.tm-btn--primary .tl-loading-spinner--btn,
+.pcd-btn--primary .tl-loading-spinner--btn,
+.physio-patients-btn--primary .tl-loading-spinner--btn,
+.physio-add-patient-result__add-btn .tl-loading-spinner--btn {
+    border-color: rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+}
+
 .tl-loading-busy-label[hidden] {
     display: none !important;
 }

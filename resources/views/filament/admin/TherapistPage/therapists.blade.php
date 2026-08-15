@@ -16,6 +16,42 @@
             deleteConfirming: false,
             pendingDeleteTherapistId: null,
             pendingDeleteTherapistName: '',
+            copiedEmail: '',
+            copyEmailTimer: null,
+            lockPageScroll(lock) {
+                document.documentElement.style.overflow = lock ? 'hidden' : '';
+                document.body.style.overflow = lock ? 'hidden' : '';
+            },
+            async copyTherapistEmail(email) {
+                const value = String(email || '').trim();
+                if (!value) {
+                    return;
+                }
+
+                try {
+                    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                        await navigator.clipboard.writeText(value);
+                    } else {
+                        const input = document.createElement('textarea');
+                        input.value = value;
+                        input.setAttribute('readonly', '');
+                        input.style.position = 'fixed';
+                        input.style.top = '-1000px';
+                        document.body.appendChild(input);
+                        input.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(input);
+                    }
+
+                    this.copiedEmail = value;
+                    clearTimeout(this.copyEmailTimer);
+                    this.copyEmailTimer = setTimeout(() => {
+                        this.copiedEmail = '';
+                    }, 1600);
+                } catch (error) {
+                    this.copiedEmail = '';
+                }
+            },
             closeCreateTherapistModal() {
                 if (this.therapistCreateSubmitting) {
                     return;
@@ -67,7 +103,7 @@
         }"
         x-on:close-create-therapist-modal.window="closeCreateTherapistModalFromServer()"
         x-on:close-delete-therapist-modal.window="closeDeleteModal()"
-        x-effect="document.body.style.overflow = (createModalOpen || deleteModalOpen) ? 'hidden' : ''"
+        x-effect="lockPageScroll(createModalOpen || deleteModalOpen)"
     >
             <x-ui.admin-page-header
                 title="Therapists"
@@ -159,13 +195,13 @@
                             <div class="therapists-page__filter-actions">
                                 <button
                                     type="button"
-                                    class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
                                     x-on:click="submitApplyFilters()"
                                     x-bind:disabled="filterApplySubmitting"
                                     wire:loading.attr="disabled"
                                     wire:target="applyFilters,clearFilters"
                                 >
-                                    <span class="pcd-btn__label">Apply filters</span>
+                                    <span class="pcd-btn__label">Apply</span>
                                 </button>
                                 <button
                                     type="button"
@@ -238,7 +274,7 @@
                                         title="View {{ $user->fullName() }}"
                                         aria-label="View {{ $user->fullName() }}"
                                         x-on:click="
-                                            if ($event.target.closest('a, button, input, label, summary, .therapists-page__row-actions, .therapist-active-toggle-wrap, .pcd-icon-btn, .at-switch')) {
+                                            if ($event.target.closest('a, button, input, label, summary, .therapists-page__row-actions, .therapists-page__email, .therapist-active-toggle-wrap, .pcd-icon-btn, .at-switch')) {
                                                 return;
                                             }
                                             window.location.href = $el.dataset.href;
@@ -263,7 +299,29 @@
                                             </div>
                                         </td>
                                         <td><span class="therapists-page__phone">@phoneDisplay($profile->phone)</span></td>
-                                        <td>{{ $user->email }}</td>
+                                        <td>
+                                            <div class="therapists-page__email">
+                                                <span class="therapists-page__email-text" title="{{ $user->email }}">{{ $user->email }}</span>
+                                                <button
+                                                    type="button"
+                                                    class="pcd-icon-btn therapists-page__copy-btn"
+                                                    data-email="{{ $user->email }}"
+                                                    title="Copy email"
+                                                    aria-label="Copy {{ $user->email }}"
+                                                    x-bind:class="{ 'is-copied': copiedEmail === $el.dataset.email }"
+                                                    x-on:click.stop="copyTherapistEmail($el.dataset.email)"
+                                                    x-bind:title="copiedEmail === $el.dataset.email ? 'Copied' : 'Copy email'"
+                                                    x-bind:aria-label="copiedEmail === $el.dataset.email ? ('Copied ' + $el.dataset.email) : ('Copy ' + $el.dataset.email)"
+                                                >
+                                                    <span x-show="copiedEmail !== $el.closest('[data-email]').dataset.email">
+                                                        <x-heroicon-o-clipboard class="pcd-icon" aria-hidden="true" />
+                                                    </span>
+                                                    <span x-show="copiedEmail === $el.closest('[data-email]').dataset.email" x-cloak>
+                                                        <x-heroicon-o-check class="pcd-icon" aria-hidden="true" />
+                                                    </span>
+                                                </button>
+                                            </div>
+                                        </td>
                                         <td>
                                             @php $sub = $user->subscriptions->first(); @endphp
                                             @if ($sub)

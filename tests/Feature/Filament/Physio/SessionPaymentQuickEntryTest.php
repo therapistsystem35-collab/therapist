@@ -14,6 +14,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
@@ -65,6 +66,8 @@ describe('Log Session optional payment', function (): void {
         ])
             ->test(PatientCaseDetail::class)
             ->call('openSessionModal')
+            ->assertSet('sessionForm_duration', 45)
+            ->assertSet('sessionForm_date', now()->format('Y-m-d'))
             ->set('sessionForm_date', now()->format('Y-m-d'))
             ->set('sessionForm_duration', 45)
             ->set('sessionForm_paymentEnabled', false)
@@ -74,6 +77,26 @@ describe('Log Session optional payment', function (): void {
 
         expect(WorkoutSession::query()->where('injury_id', $case->id)->count())->toBe(2)
             ->and(Transaction::query()->where('therapist_id', $user->id)->count())->toBe($before);
+    });
+
+    it('defaults payment date to today when patient paid is enabled', function (): void {
+        Carbon::setTestNow('2026-08-15 10:00:00');
+
+        $user = sessionPaymentTherapist('pay-date-default@example.com');
+        ['patient' => $patient, 'case' => $case] = sessionPaymentFixture($user);
+        $this->actingAs($user);
+
+        Livewire::withQueryParams([
+            'patient_id' => EncryptedId::encode((int) $patient->id),
+            'case_id' => EncryptedId::encode((int) $case->id),
+        ])
+            ->test(PatientCaseDetail::class)
+            ->call('openSessionModal')
+            ->set('sessionForm_date', '2026-08-10')
+            ->set('sessionForm_paymentEnabled', true)
+            ->assertSet('sessionForm_paymentDate', '2026-08-15');
+
+        Carbon::setTestNow();
     });
 
     it('creates a Session Fees income transaction when payment is on', function (): void {
@@ -145,6 +168,34 @@ describe('Log Session optional payment', function (): void {
 
         expect(WorkoutSession::query()->where('injury_id', $case->id)->count())->toBe($sessionsBefore)
             ->and(Transaction::query()->where('therapist_id', $user->id)->count())->toBe($txBefore);
+    });
+
+    it('rejects negative duration and out-of-range pain without creating a session', function (): void {
+        $user = sessionPaymentTherapist('pay-invalid-fields@example.com');
+        ['patient' => $patient, 'case' => $case] = sessionPaymentFixture($user);
+        $this->actingAs($user);
+
+        $sessionsBefore = WorkoutSession::query()->where('injury_id', $case->id)->count();
+
+        Livewire::withQueryParams([
+            'patient_id' => EncryptedId::encode((int) $patient->id),
+            'case_id' => EncryptedId::encode((int) $case->id),
+        ])
+            ->test(PatientCaseDetail::class)
+            ->call('openSessionModal')
+            ->set('sessionForm_date', now()->format('Y-m-d'))
+            ->set('sessionForm_duration', -5)
+            ->set('sessionForm_pain_before', 11)
+            ->set('sessionForm_pain_after', -1)
+            ->call('createSession')
+            ->assertHasErrors([
+                'sessionForm_duration',
+                'sessionForm_pain_before',
+                'sessionForm_pain_after',
+            ])
+            ->assertSet('showSessionModal', true);
+
+        expect(WorkoutSession::query()->where('injury_id', $case->id)->count())->toBe($sessionsBefore);
     });
 
     it('keeps the session when payment recording fails after save', function (): void {

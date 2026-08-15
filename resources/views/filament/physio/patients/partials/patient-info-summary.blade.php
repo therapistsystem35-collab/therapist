@@ -3,7 +3,8 @@
   Expected locals: $patient, $ageYrs, $genderFull,
   $nextAppointment, $nextApptTime, $activeCasesCount, $totalCasesCount.
   Optional: $infoActionsMode = 'interactive' | 'profile-links' (default interactive).
-  Optional: $patientProfileUrl for profile-links mode.
+  Optional: $patientProfileUrl for profile-links mode (Cases chip).
+  Book now always opens the in-page booking modal via Alpine `openBookingModal()`.
   Optional: $recordFolders — compact folder links shown at the right of the peek row.
   Optional extended (subjective): $natDisplay, $bloodType, $address,
   $emergencyContactName, $emergencyContactRelation, $familyTel.
@@ -133,11 +134,11 @@
                                 {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}
                             </span>
                         </span>
-                    @elseif ($patientProfileUrl)
-                        <a href="{{ $patientProfileUrl }}" class="pp-info-chip pp-info-chip--action">
+                    @else
+                        <button type="button" class="pp-info-chip pp-info-chip--action" x-on:click="openBookingModal()">
                             <span class="pp-info-chip__k">Next visit</span>
                             <span class="pp-info-chip__v">Book now</span>
-                        </a>
+                        </button>
                     @endif
                 @endif
             </div>

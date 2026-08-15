@@ -18,16 +18,23 @@
     z-index: 9999;
     background: rgba(15, 23, 42, 0.55);
     backdrop-filter: blur(4px);
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
     padding: 2rem 1rem;
-    overflow-y: auto;
+    overflow: hidden;
+    overscroll-behavior: none;
     pointer-events: none;
 }
 
 .tm-overlay.is-open {
     display: flex;
     pointer-events: auto;
+}
+
+html:has(.tm-overlay.is-open),
+html:has(.tm-overlay.is-open) body {
+    overflow: hidden !important;
+    overscroll-behavior: none;
 }
 
 .tm-modal {
@@ -39,9 +46,10 @@
     box-shadow: 0 24px 60px rgba(15, 23, 42, 0.15);
     overflow: hidden;
     animation: tmSlideIn 0.2s ease;
-    margin: auto;
+    margin: 0;
     display: flex;
     flex-direction: column;
+    min-height: 0;
     max-height: calc(100dvh - 4rem);
     container-type: inline-size;
     container-name: tm-modal;
@@ -52,6 +60,8 @@
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
+    overflow-anchor: none;
+    overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
 }
 
@@ -217,8 +227,13 @@
 
 .tm-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.85rem 1.1rem;
+    width: 100%;
+}
+
+.tm-grid > .tm-field {
+    min-width: 0;
 }
 
 .tm-field {
@@ -234,6 +249,10 @@
 .tm-grid--names {
     grid-column: 1 / -1;
     grid-template-columns: 1fr 1fr 1fr;
+}
+
+.tm-grid--names > .tm-field {
+    min-width: 0;
 }
 
 .tm-label {
@@ -350,6 +369,43 @@ select.tm-input {
     background-size: 1rem;
 }
 
+input[type="file"].tm-input {
+    display: flex;
+    align-items: center;
+    padding-block: 0;
+    line-height: 1.25;
+}
+
+input[type="file"].tm-input::file-selector-button {
+    height: calc(2.5rem - 2px);
+    margin: 0 0.75rem 0 0;
+    padding: 0 0.85rem;
+    border: 0;
+    border-inline-end: 1px solid #e5e7eb;
+    border-radius: 0.55rem 0 0 0.55rem;
+    background: #f8fafc;
+    color: #374151;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+input[type="file"].tm-input::-webkit-file-upload-button {
+    height: calc(2.5rem - 2px);
+    margin: 0 0.75rem 0 0;
+    padding: 0 0.85rem;
+    border: 0;
+    border-inline-end: 1px solid #e5e7eb;
+    border-radius: 0.55rem 0 0 0.55rem;
+    background: #f8fafc;
+    color: #374151;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
 textarea.tm-input,
 .tm-input--textarea {
     height: auto;
@@ -378,6 +434,7 @@ textarea.tm-input,
     --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.12);
     position: relative;
     width: 100%;
+    min-width: 0;
 }
 
 .dark .tm-typeahead {
@@ -471,6 +528,7 @@ form:has(.tm-form-footer) .tm-section {
     min-width: max-content;
     flex-shrink: 0;
     white-space: nowrap;
+    text-decoration: none;
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
@@ -520,8 +578,15 @@ form:has(.tm-form-footer) .tm-section {
 .tm-form-body {
     border: none;
     margin: 0;
-    padding: 0;
+    padding: 0 0 1.5rem;
     min-width: 0;
+    min-inline-size: 0;
+    width: 100%;
+}
+
+/* Case create/edit list modal — room for two-column fields on desktop */
+.tm-modal--case {
+    max-width: 44rem;
 }
 
 .tm-form-body:disabled {
@@ -605,6 +670,8 @@ form:has(.tm-form-footer) .tm-section {
     border-radius: 0.75rem;
     background: #dcfce7;
     color: #16a34a;
+    font-size: 1.05rem;
+    line-height: 1;
 }
 
 .tm-modal--celebration .tm-modal__title {
@@ -743,12 +810,14 @@ form:has(.tm-form-footer) .tm-section {
     .tm-overlay {
         align-items: stretch;
         padding: 0.75rem;
+        overflow: hidden;
     }
 
     .tm-modal {
         max-width: 100%;
         max-height: calc(100dvh - 1.5rem);
-        margin: 0 auto;
+        min-height: 0;
+        margin: 0;
         border-radius: 1rem;
     }
 
@@ -1182,14 +1251,21 @@ form:has(.tm-form-footer) .tm-section {
     font-size: 0.8125rem;
 }
 
-/* Four-option grids (e.g. appointment type) — always 2×2, never 3+1 */
+/* Four-option grids (e.g. appointment type) — compact 2×2 on narrow, 1×4 on desktop */
 .tm-type-grid.tm-type-grid--quad {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
 }
 
 @container tm-modal (min-width: 25rem) {
-    .tm-type-grid:not(.tm-type-grid--quad) {
+    .tm-type-grid:not(.tm-type-grid--quad):not(.appt-loc-toggle):not(.case-sev-toggle) {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@container tm-modal (min-width: 32rem) {
+    .tm-type-grid.tm-type-grid--quad {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 
@@ -1294,6 +1370,14 @@ form:has(.tm-form-footer) .tm-section {
     outline-offset: 2px;
 }
 
+.tm-modal .tm-type-grid.tm-type-grid--quad .tm-choice-btn {
+    padding: 0.32rem 0.25rem;
+    font-size: 0.72rem;
+    min-height: 2.25rem;
+    border-radius: 0.5rem;
+    line-height: 1.2;
+}
+
 /* ── Location toggle (Clinic / Private) ──────────────────────────────
    Two-option segmented pill, reusing the tm-type-grid (2-col) / tm-choice-btn
    base chrome from the appointment-type control above — this is a distinct,
@@ -1306,6 +1390,16 @@ form:has(.tm-form-footer) .tm-section {
 .appt-loc-toggle {
     --appt-loc-clinic: var(--appt-fc-brand-blue, #207fbf);
     --appt-loc-private: var(--appt-fc-brand-teal, #4caf93);
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+}
+
+.tm-modal .appt-loc-toggle .tm-choice-btn {
+    min-height: 2.5rem;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.8125rem;
+    width: 100%;
 }
 
 .tm-modal .appt-loc-toggle .appt-loc-toggle__btn--clinic.is-selected {
@@ -1326,6 +1420,55 @@ form:has(.tm-form-footer) .tm-section {
 
 .tm-modal .appt-loc-toggle .appt-loc-toggle__btn--private:focus-visible {
     outline-color: var(--appt-loc-private);
+}
+
+/* ── Severity toggle (Mild / Moderate / Severe) ─────────────────────
+   Three equal cards in one row. Selected colors match case badges /
+   pain-map markers (mild green, moderate amber, severe red). */
+.case-sev-toggle {
+    --case-sev-mild: #639922;
+    --case-sev-moderate: #ef9f27;
+    --case-sev-severe: #dc2626;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+}
+
+.tm-modal .case-sev-toggle .tm-choice-btn {
+    min-height: 2.5rem;
+    padding: 0.35rem 0.35rem;
+    font-size: 0.75rem;
+    width: 100%;
+}
+
+.tm-modal .case-sev-toggle .case-sev-toggle__btn--mild.is-selected {
+    border-color: var(--case-sev-mild);
+    background: #eaf3de;
+    color: #3b6d11;
+}
+
+.tm-modal .case-sev-toggle .case-sev-toggle__btn--moderate.is-selected {
+    border-color: var(--case-sev-moderate);
+    background: #faeeda;
+    color: #854f0b;
+}
+
+.tm-modal .case-sev-toggle .case-sev-toggle__btn--severe.is-selected {
+    border-color: var(--case-sev-severe);
+    background: #fcebeb;
+    color: #a32d2d;
+}
+
+.tm-modal .case-sev-toggle .case-sev-toggle__btn--mild:focus-visible {
+    outline-color: var(--case-sev-mild);
+}
+
+.tm-modal .case-sev-toggle .case-sev-toggle__btn--moderate:focus-visible {
+    outline-color: var(--case-sev-moderate);
+}
+
+.tm-modal .case-sev-toggle .case-sev-toggle__btn--severe:focus-visible {
+    outline-color: var(--case-sev-severe);
 }
 
 .tm-prefill-card {
@@ -1440,10 +1583,12 @@ form:has(.tm-form-footer) .tm-section {
 @media (max-width: 480px) {
     .tm-overlay {
         padding: 0.75rem 0.5rem;
+        overflow: hidden;
     }
 
     .tm-modal {
         max-height: calc(100dvh - 1.5rem);
+        min-height: 0;
     }
 
     .tm-settings-page {

@@ -59,7 +59,7 @@ it('loads with no session selected and lists carousel newest-first', function ()
     $component->assertSet('selectedSessionId', null)
         ->assertSeeHtml('pcd-session-carousel')
         ->assertDontSeeHtml('pcd-session-card--active')
-        ->assertSee('No session selected');
+        ->assertDontSeeHtml('pcd-session-panel-body');
 
     $html = $component->html();
     $newestPos = strpos($html, 'data-session-id="'.$newest->id.'"');
@@ -104,6 +104,27 @@ it('swaps the selected session via selectSession', function (): void {
         ->assertSet('selectedSessionId', (int) $newest->id)
         ->call('selectSession', (int) $older->id)
         ->assertSet('selectedSessionId', (int) $older->id);
+});
+
+it('deselects the active session when its card is clicked again', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user);
+    $this->actingAs($user);
+
+    $session = $sessions->last();
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->call('selectSession', (int) $session->id)
+        ->assertSet('selectedSessionId', (int) $session->id)
+        ->assertSeeHtml('pcd-session-panel-body')
+        ->call('selectSession', (int) $session->id)
+        ->assertSet('selectedSessionId', null)
+        ->assertDontSeeHtml('pcd-session-card--active')
+        ->assertDontSeeHtml('pcd-session-panel-body');
 });
 
 it('keeps the session panel read-only on a closed case', function (): void {

@@ -548,7 +548,9 @@
     </div>
   </section>
 
-  @include('filament.physio.patients.partials.assigned-templates-section')
+  @include('filament.physio.patients.partials.assigned-templates-section', [
+      'sectionThemeClass' => 'psd-templates-card',
+  ])
 
   @include('filament.physio.patients.sessions.partials.add-session-exercise-modal')
   @unless ($isCaseClosed)
