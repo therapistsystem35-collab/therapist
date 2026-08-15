@@ -28,6 +28,7 @@ class SubscriptionPlan extends Model
         'has_1_month',
         'has_12_month',
         'duration_days',
+        'is_free_trial',
         'features',
     ];
 
@@ -41,6 +42,7 @@ class SubscriptionPlan extends Model
             'has_1_month' => 'boolean',
             'has_12_month' => 'boolean',
             'duration_days' => 'integer',
+            'is_free_trial' => 'boolean',
             'features' => 'array',
         ];
     }

@@ -26,7 +26,8 @@ class SubscriptionPlanPreviewService
      */
     public function buildPreviewPayload(?bool $activeOnly = true, bool $excludeZeroPrice = false): array
     {
-        $plans = $this->planRepository->listAll($activeOnly);
+        $plans = $this->planRepository->listAll($activeOnly)
+            ->reject(fn (SubscriptionPlan $plan): bool => (bool) $plan->is_free_trial);
 
         if ($excludeZeroPrice) {
             $plans = $plans->filter(

@@ -31,6 +31,16 @@
     <link rel="preload" href="{{ asset('fonts/filament/filament/inter/inter-latin-wght-normal-NRMW37G5.woff2') }}"
           as="font" type="font/woff2" crossorigin>
 
+    {{-- Feature wheel previews — above-the-fold showcase screenshots. --}}
+    <link rel="preload" href="{{ asset('Images/spin-images/patient records.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/spin-images/appointment.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/spin-images/cases and sessions.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/spin-images/exercises.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/spin-images/patient-file.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/spin-images/whatsapp.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/spin-images/analysis.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/spin-images/income.png') }}" as="image" type="image/png">
+
     {{-- Fonts --}}
     <link rel="stylesheet" href="{{ asset('fonts/filament/filament/inter/index.css') }}">
 
@@ -38,7 +48,7 @@
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">
 
     {{-- Homepage-specific: hero, sections, plan cards --}}
-    <link rel="stylesheet" href="{{ asset('css/public-home.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/public-home.css') }}?v={{ filemtime(public_path('css/public-home.css')) }}">
 
     {{-- Structured data — SoftwareApplication (TheraLink is practice-management
          software, not a healthcare provider; per the Policies page's own wording). --}}
@@ -190,8 +200,7 @@
 
     {{-- ========================================================
          KEY FEATURES — product modules with screenshot slots
-         Drop PNGs/WebPs into public/images/marketing/features/
-         using the filenames noted on each placeholder.
+         Screenshots live in public/Images/spin-images/.
          ======================================================== --}}
     @php
         $homeFeatures = [
@@ -200,48 +209,56 @@
                 'title' => 'Patient records',
                 'copy' => 'Identity, history, medications, notes, and documents in one clinical folder per patient.',
                 'icon' => 'heroicon-o-user-group',
+                'image' => 'patient records.png',
             ],
             [
                 'slug' => 'appointments',
                 'title' => 'Appointment calendar',
                 'copy' => 'Month, week, and day views linked to patients and cases — including walk-ins and reschedules.',
                 'icon' => 'heroicon-o-calendar-days',
+                'image' => 'appointment.png',
             ],
             [
                 'slug' => 'cases-sessions',
                 'title' => 'Cases & sessions',
                 'copy' => 'Track each rehab episode with visit notes, pain scores, exercises, and a body pain map.',
                 'icon' => 'heroicon-o-clipboard-document-list',
+                'image' => 'cases and sessions.png',
             ],
             [
                 'slug' => 'exercises',
                 'title' => 'Exercise library',
                 'copy' => 'Shared catalog plus your private exercises — attach sets and reps straight to the session.',
                 'icon' => 'heroicon-o-heart',
+                'image' => 'exercises.png',
             ],
             [
                 'slug' => 'templates',
                 'title' => 'Clinical templates',
                 'copy' => 'Reusable assessment forms filled against the patient or case — less reinventing paperwork.',
                 'icon' => 'heroicon-o-document-text',
+                'image' => 'patient-file.png',
             ],
             [
                 'slug' => 'reminders',
                 'title' => 'WhatsApp reminders',
                 'copy' => 'Automatic patient reminders before visits so follow-ups do not slip through.',
                 'icon' => 'heroicon-o-bell-alert',
+                'image' => 'whatsapp.png',
             ],
             [
                 'slug' => 'analytics',
                 'title' => 'Practice analytics',
                 'copy' => 'Sessions, cases, peak hours, body areas, and inactive patients — scoped to your practice.',
                 'icon' => 'heroicon-o-chart-bar',
+                'image' => 'analysis.png',
             ],
             [
                 'slug' => 'income',
                 'title' => 'Income tracking',
                 'copy' => 'Log session fees and expenses, see net profit, and export statements when you need them.',
                 'icon' => 'heroicon-o-banknotes',
+                'image' => 'income.png',
             ],
         ];
     @endphp
@@ -309,27 +326,28 @@
                         data-feature-title="{{ $feature['title'] }}"
                     >
                         <figure class="tl-feature-showcase__media">
-                            {{-- Replace the placeholder with:
-                                 <img
-                                     src="{{ asset('images/marketing/features/'.$feature['slug'].'.webp') }}"
-                                     alt="{{ $feature['title'] }} in TheraLink"
-                                     width="960"
-                                     height="640"
-                                     loading="lazy"
-                                     decoding="async"
-                                 >
-                            --}}
-                            <div
-                                class="tl-feature-showcase__placeholder"
-                                role="img"
-                                aria-label="{{ $feature['title'] }} screenshot placeholder"
-                            >
-                                <span class="tl-feature-showcase__placeholder-icon" aria-hidden="true">
-                                    <x-dynamic-component :component="$feature['icon']" class="tl-home-icon" width="28" height="28" />
-                                </span>
-                                <span class="tl-feature-showcase__placeholder-label">Add screenshot</span>
-                                <span class="tl-feature-showcase__placeholder-file">{{ $feature['slug'] }}.webp</span>
-                            </div>
+                            @if (! empty($feature['image']))
+                                <img
+                                    src="{{ asset('Images/spin-images/'.$feature['image']) }}"
+                                    alt="{{ $feature['title'] }} in TheraLink"
+                                    width="1254"
+                                    height="1254"
+                                    loading="eager"
+                                    decoding="sync"
+                                >
+                            @else
+                                <div
+                                    class="tl-feature-showcase__placeholder"
+                                    role="img"
+                                    aria-label="{{ $feature['title'] }} screenshot placeholder"
+                                >
+                                    <span class="tl-feature-showcase__placeholder-icon" aria-hidden="true">
+                                        <x-dynamic-component :component="$feature['icon']" class="tl-home-icon" width="28" height="28" />
+                                    </span>
+                                    <span class="tl-feature-showcase__placeholder-label">Add screenshot</span>
+                                    <span class="tl-feature-showcase__placeholder-file">{{ $feature['slug'] }}.png</span>
+                                </div>
+                            @endif
                         </figure>
                         <div class="tl-feature-showcase__caption">
                             <h3 class="tl-feature-showcase__caption-title">{{ $feature['title'] }}</h3>
@@ -517,6 +535,52 @@
          PLANS — rendered by the plans partial; id="plans" lives there
          ======================================================== --}}
     @include('partials.public-subscription-plans', ['plansPreview' => $plansPreview ?? ['periods' => [], 'plans' => []]])
+
+    {{-- ========================================================
+         GETTING STARTED — provisioned onboarding sequence
+         ======================================================== --}}
+    <section class="tl-section tl-section--getting-started" id="getting-started" aria-labelledby="tl-getting-started-heading">
+        <div class="tl-section__heading tl-reveal">
+            <p class="tl-kicker">Getting started</p>
+            <h2 id="tl-getting-started-heading">Start with a guided setup.</h2>
+            <p class="tl-section__lead">
+                Tell us about your practice, and we will provision the workspace before your first login.
+            </p>
+        </div>
+
+        <div class="tl-start-steps">
+            <article class="tl-start-step" data-reveal>
+                <span class="tl-start-step__badge" aria-hidden="true">1</span>
+                <div class="tl-start-step__copy">
+                    <h3>Contact Us</h3>
+                    <p>Send a short enquiry so our team can confirm fit and prepare your clinic account.</p>
+                </div>
+            </article>
+
+            <article class="tl-start-step" data-reveal>
+                <span class="tl-start-step__badge tl-start-step__badge--green" aria-hidden="true">2</span>
+                <div class="tl-start-step__copy">
+                    <h3>Activate Your Account</h3>
+                    <p>When setup is ready, use your activation link to set a password and sign in.</p>
+                </div>
+            </article>
+
+            <article class="tl-start-step" data-reveal>
+                <span class="tl-start-step__badge" aria-hidden="true">3</span>
+                <div class="tl-start-step__copy">
+                    <h3>Manage Your Patients</h3>
+                    <p>Add patients, schedule sessions, and keep daily practice work in one workspace.</p>
+                </div>
+            </article>
+        </div>
+
+        <div class="tl-start-actions tl-reveal tl-reveal--stagger-2">
+            <a href="{{ url('/contact') }}" class="tl-btn tl-btn--primary">
+                <span>Contact Us</span>
+                <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
+            </a>
+        </div>
+    </section>
 
     {{-- ========================================================
          FINAL CTA

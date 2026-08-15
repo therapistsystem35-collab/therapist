@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Therapist\Therapists;
@@ -75,6 +77,64 @@ it('applies search, status, and plan filters together on submit', function (): v
     $ids = collect($component->get('therapists')->items())->pluck('id')->all();
 
     expect($ids)->toBe([$match->id]);
+});
+
+it('creates a therapist with the admin free trial from the add-therapist plan payload', function (): void {
+    $this->freezeTime();
+
+    $admin = User::factory()->admin()->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Free Trial',
+        'price' => 0.0,
+        'max_patients' => 50,
+        'max_storage_mb' => 1024,
+        'is_active' => true,
+        'has_1_month' => false,
+        'has_12_month' => false,
+        'duration_days' => 3,
+        'is_free_trial' => true,
+    ]);
+    $expectedEndsAt = SubscriptionDurationCalculator::fromNow(3);
+
+    $this->actingAs($admin);
+
+    $component = Livewire::test(Therapists::class);
+
+    expect($component->get('selectableSubscriptionPlans')->pluck('id')->all())->toContain($plan->id);
+    expect($component->get('plansPayload')[(string) $plan->id]['duration_days'] ?? null)->toBe(3);
+
+    $component
+        ->call('submitNewTherapist', [
+            'email' => 'trial.therapist@example.test',
+            'first_name' => 'Trial',
+            'middle_name' => '',
+            'last_name' => 'Therapist',
+            'phone' => '+96170123456',
+            'date_of_birth' => '1990-01-01',
+            'type' => TherapistType::PhysicalTherapist->value,
+            'license_nb' => 'TRIAL-123',
+            'clinic_address' => 'Demo clinic',
+            'plan_id' => (string) $plan->id,
+            'duration_months' => 'd:3',
+            'include_discount' => '0',
+            'discount_id' => '',
+            'password' => 'trial-password',
+            'password_confirmation' => 'trial-password',
+        ])
+        ->assertHasNoErrors();
+
+    $profile = TherapistProfile::query()
+        ->whereHas('user', static fn ($query) => $query->where('email', 'trial.therapist@example.test'))
+        ->first();
+    $subscription = Subscription::query()->where('therapist_id', $profile?->user_id)->first();
+
+    expect($profile)->not->toBeNull()
+        ->and($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
+        ->and($subscription)->not->toBeNull()
+        ->and($subscription->duration)->toBeNull()
+        ->and((float) $subscription->total_price)->toBe(0.0)
+        ->and(data_get($subscription->plan_json, 'duration_days'))->toBe(3)
+        ->and(data_get($subscription->plan_json, 'is_free_trial'))->toBeTrue();
 });
 
 it('clears all four filters and resets to page one', function (): void {

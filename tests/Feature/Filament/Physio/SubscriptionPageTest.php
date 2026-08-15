@@ -67,6 +67,41 @@ it('allows a physio therapist to view paid subscription plans', function (): voi
         ->assertDontSee('Free Tier');
 });
 
+it('explicitly excludes the admin-assigned free trial from physio subscription previews', function (): void {
+    $user = physioSubscriptionTherapist();
+    $this->actingAs($user);
+
+    SubscriptionPlan::factory()->create([
+        'name' => 'Professional Trial Guard Plan',
+        'price' => 49.0,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    SubscriptionPlan::factory()->create([
+        'name' => 'Free Trial',
+        'price' => 0.0,
+        'is_active' => true,
+        'has_1_month' => false,
+        'has_12_month' => false,
+        'duration_days' => 3,
+        'is_free_trial' => true,
+    ]);
+
+    $payload = app(SubscriptionPlanPreviewService::class)->buildPreviewPayload(
+        activeOnly: true,
+        excludeZeroPrice: false,
+    );
+
+    expect(collect($payload['plans'])->pluck('name')->all())
+        ->toBe(['Professional Trial Guard Plan']);
+
+    Livewire::test(Subscription::class)
+        ->assertSuccessful()
+        ->assertSee('Professional Trial Guard Plan')
+        ->assertDontSee('Free Trial');
+});
+
 it('hides only the purchase storefront when plans purchasing is disabled', function (): void {
     setPhysioPlansPurchaseEnabled(false);
 

@@ -132,6 +132,7 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
                 'plan_id' => $data->planId,
                 'duration_months' => $data->durationMonths,
                 'duration_days' => $data->durationDays,
+                'is_free_trial' => (bool) $plan->is_free_trial,
                 'subscription_ends_at' => $newEndsAt->toIso8601String(),
             ],
         );
@@ -231,6 +232,7 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
             'has_1_month' => (bool) $plan->has_1_month,
             'has_12_month' => (bool) $plan->has_12_month,
             'duration_days' => $plan->duration_days !== null ? (int) $plan->duration_days : null,
+            'is_free_trial' => (bool) $plan->is_free_trial,
         ];
     }
 

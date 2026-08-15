@@ -25,6 +25,8 @@ final class SubscriptionPlanAuditSerializer
             'is_active' => (bool) $plan->is_active,
             'has_1_month' => (bool) $plan->has_1_month,
             'has_12_month' => (bool) $plan->has_12_month,
+            'duration_days' => $plan->duration_days !== null ? (int) $plan->duration_days : null,
+            'is_free_trial' => (bool) $plan->is_free_trial,
             'created_at' => $plan->created_at?->toAtomString(),
             'updated_at' => $plan->updated_at?->toAtomString(),
         ];

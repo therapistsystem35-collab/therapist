@@ -7,6 +7,7 @@ use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Therapist\TherapistDetails;
@@ -64,6 +65,62 @@ it('assigns a plan subscription and resets subscription_ends_at from now', funct
     expect($payment)->not->toBeNull()
         ->and($payment?->invoice_number)->toStartWith('INV-')
         ->and($payment?->provider_response)->toBeArray();
+});
+
+it('assigns the admin free trial from therapist details as a three-day zero-price subscription', function (): void {
+    $this->freezeTime();
+
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Free Trial',
+        'price' => 0.0,
+        'max_patients' => 50,
+        'max_storage_mb' => 1024,
+        'is_active' => true,
+        'has_1_month' => false,
+        'has_12_month' => false,
+        'duration_days' => 3,
+        'is_free_trial' => true,
+    ]);
+
+    $expectedEndsAt = SubscriptionDurationCalculator::fromNow(3);
+
+    $this->actingAs($admin);
+
+    $component = Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class);
+
+    expect($component->get('selectableSubscriptionPlans')->pluck('id')->all())->toContain($plan->id);
+    expect($component->get('plansPayload')[(string) $plan->id]['duration_days'] ?? null)->toBe(3);
+
+    $component
+        ->call('submitPlanSubscription', [
+            'plan_id' => (string) $plan->id,
+            'duration_months' => 'd:3',
+            'include_discount' => '0',
+            'discount_id' => '',
+        ])
+        ->assertHasNoErrors()
+        ->assertDispatched('therapist-subscriptions-changed');
+
+    $profile->refresh();
+    $subscription = Subscription::query()->where('therapist_id', $profile->user_id)->first();
+    $log = AuditLog::query()
+        ->where('action', 'therapist.subscription_assigned')
+        ->where('entity_type', TherapistProfile::class)
+        ->where('entity_id', $profile->id)
+        ->first();
+
+    expect($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
+        ->and($subscription)->not->toBeNull()
+        ->and($subscription->duration)->toBeNull()
+        ->and((float) $subscription->total_price)->toBe(0.0)
+        ->and(data_get($subscription->plan_json, 'duration_days'))->toBe(3)
+        ->and(data_get($subscription->plan_json, 'is_free_trial'))->toBeTrue()
+        ->and($log)->not->toBeNull()
+        ->and($log->new_values['duration_days'] ?? null)->toBe(3)
+        ->and($log->new_values['is_free_trial'] ?? null)->toBeTrue();
 });
 
 it('assigns a plan with optional extra days via the existing manual-days flow', function (): void {

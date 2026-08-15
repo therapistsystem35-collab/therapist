@@ -33,6 +33,7 @@ class SubscriptionPlanFactory extends Factory
             'is_active' => true,
             'has_1_month' => $has1Month,
             'has_12_month' => $has12Month,
+            'is_free_trial' => false,
         ];
     }
 

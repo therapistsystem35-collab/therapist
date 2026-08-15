@@ -23,6 +23,19 @@ class SubscriptionPlanSeeder extends Seeder
     {
         $plans = [
             [
+                'name' => 'Free Trial',
+                'price' => 0.00,
+                'max_patients' => 50,
+                'max_storage_mb' => 1024,
+                'desc' => '3-day free demo access — admin-assigned only',
+                'is_active' => true,
+                'has_1_month' => false,
+                'has_12_month' => false,
+                'duration_days' => 3,
+                'is_free_trial' => true,
+                'features' => SubscriptionPlanFeatureCatalog::starterFeatures(),
+            ],
+            [
                 'name' => 'Starter',
                 'price' => 15.00,
                 'max_patients' => 50,
@@ -31,6 +44,7 @@ class SubscriptionPlanSeeder extends Seeder
                 'is_active' => true,
                 'has_1_month' => true,
                 'has_12_month' => true,
+                'is_free_trial' => false,
                 'features' => SubscriptionPlanFeatureCatalog::starterFeatures(),
             ],
             [
@@ -42,6 +56,7 @@ class SubscriptionPlanSeeder extends Seeder
                 'is_active' => true,
                 'has_1_month' => true,
                 'has_12_month' => true,
+                'is_free_trial' => false,
                 'features' => SubscriptionPlanFeatureCatalog::basicFeatures(),
             ],
         ];

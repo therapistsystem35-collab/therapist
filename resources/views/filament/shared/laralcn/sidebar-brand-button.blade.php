@@ -6,6 +6,7 @@
 
 @php
     $logoUrl = asset('Images/Logo-dashboards.png').'?v='.filemtime(public_path('Images/Logo-dashboards.png'));
+    $iconUrl = asset('Images/icon.png').'?v='.filemtime(public_path('Images/icon.png'));
     $tooltipLabel = $tooltip ?? 'TheraLink · '.$panelLabel;
 @endphp
 
@@ -21,6 +22,13 @@
                 src="{{ $logoUrl }}"
                 alt="TheraLink"
                 class="laralcn-sidebar-brand-logo"
+                loading="eager"
+            >
+            <img
+                src="{{ $iconUrl }}"
+                alt=""
+                aria-hidden="true"
+                class="laralcn-sidebar-brand-icon"
                 loading="eager"
             >
         </div>

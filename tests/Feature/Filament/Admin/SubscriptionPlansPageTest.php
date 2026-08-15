@@ -163,6 +163,74 @@ it('lets an admin update an existing plan', function () {
         ->and($fresh->has_12_month)->toBeTrue();
 });
 
+it('shows the admin-assigned free trial in the subscription plans list', function (): void {
+    actingAsAdmin();
+
+    SubscriptionPlan::factory()->create([
+        'name' => 'Free Trial',
+        'price' => 0.0,
+        'is_active' => true,
+        'has_1_month' => false,
+        'has_12_month' => false,
+        'duration_days' => 3,
+        'is_free_trial' => true,
+    ]);
+
+    Livewire::test(SubscriptionPlans::class)
+        ->assertSuccessful()
+        ->assertSee('Free Trial')
+        ->assertSee('$0');
+});
+
+it('does not allow admin CRUD update payloads to set or reset the free trial flag', function (): void {
+    actingAsAdmin();
+
+    $trial = SubscriptionPlan::factory()->create([
+        'name' => 'Free Trial',
+        'price' => 0.0,
+        'is_active' => true,
+        'has_1_month' => false,
+        'has_12_month' => false,
+        'duration_days' => 3,
+        'is_free_trial' => true,
+    ]);
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('editingPlanId', $trial->id)
+        ->set('editData', validPlanEditPayload($trial->id, [
+            'name' => 'Free Trial',
+            'price' => 0,
+            'max_patients' => 50,
+            'max_storage_gb' => 1,
+            'desc' => 'Still a trial',
+            'is_active' => true,
+            'has_1_month' => false,
+            'has_12_month' => false,
+            'duration_days' => 3,
+            'is_free_trial' => false,
+        ]))
+        ->call('updatePlan')
+        ->assertHasNoErrors();
+
+    expect($trial->fresh()->is_free_trial)->toBeTrue();
+
+    $regular = SubscriptionPlan::factory()->create([
+        'name' => 'Regular Guard Plan',
+        'is_free_trial' => false,
+    ]);
+
+    Livewire::test(SubscriptionPlans::class)
+        ->set('editingPlanId', $regular->id)
+        ->set('editData', validPlanEditPayload($regular->id, [
+            'name' => 'Regular Guard Plan',
+            'is_free_trial' => true,
+        ]))
+        ->call('updatePlan')
+        ->assertHasNoErrors();
+
+    expect($regular->fresh()->is_free_trial)->toBeFalse();
+});
+
 it('allows an update that keeps the same name (unique-ignore-self)', function () {
     actingAsAdmin();
 

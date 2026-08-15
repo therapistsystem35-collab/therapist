@@ -575,6 +575,7 @@ class TherapistService implements ITherapistService
             'has_1_month' => (bool) $plan->has_1_month,
             'has_12_month' => (bool) $plan->has_12_month,
             'duration_days' => $plan->duration_days !== null ? (int) $plan->duration_days : null,
+            'is_free_trial' => (bool) $plan->is_free_trial,
         ];
     }
 

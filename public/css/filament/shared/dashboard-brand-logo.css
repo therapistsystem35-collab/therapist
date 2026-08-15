@@ -61,7 +61,35 @@
     transform-origin: left center;
 }
 
-/* Wordmark is too wide for the icon rail — hide it when the sidebar is collapsed. */
-.group[data-collapsible='icon'] [data-sidebar='header'] {
+.laralcn-sidebar-brand-icon {
     display: none;
+    height: 1.75rem;
+    width: 1.75rem;
+    object-fit: contain;
+}
+
+/* Wordmark is too wide for the icon rail; show the compact mark there. */
+.group[data-collapsible='icon'] [data-sidebar='header'] {
+    display: flex;
+    justify-content: center;
+}
+
+.group[data-collapsible='icon'] .laralcn-sidebar-brand-button {
+    width: 2.75rem !important;
+    height: 2.75rem !important;
+    justify-content: center;
+    padding: 0 !important;
+}
+
+.group[data-collapsible='icon'] .laralcn-sidebar-brand-mark {
+    min-height: 2.75rem;
+    justify-content: center;
+}
+
+.group[data-collapsible='icon'] .laralcn-sidebar-brand-logo {
+    display: none;
+}
+
+.group[data-collapsible='icon'] .laralcn-sidebar-brand-icon {
+    display: block;
 }
