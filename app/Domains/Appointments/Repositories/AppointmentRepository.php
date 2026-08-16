@@ -112,8 +112,9 @@ class AppointmentRepository implements IAppointmentRepository
             ->with(['injury:id,title'])
             ->where('appointment_schedules.therapist_id', $therapistId)
             ->where('appointment_schedules.patient_id', $patientId)
-            ->orderBy('appointment_schedules.date')
-            ->orderBy('appointment_schedules.time')
+            ->orderByDesc('appointment_schedules.date')
+            ->orderByDesc('appointment_schedules.time')
+            ->orderByDesc('appointment_schedules.id')
             ->get();
     }
 

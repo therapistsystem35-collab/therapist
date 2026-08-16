@@ -53,8 +53,8 @@ interface IAppointmentRepository
     ): Collection;
 
     /**
-     * All appointments for one patient under a therapist, oldest first
-     * (patient appointment chain / timeline).
+     * All appointments for one patient under a therapist, newest first
+     * (chronological descending by date/time).
      *
      * @return Collection<int, AppointmentSchedule>
      */
