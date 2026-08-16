@@ -48,6 +48,10 @@ return [
             'TWILIO_WHATSAPP_APPOINTMENT_REMINDER_TEMPLATE_SID',
             '',
         ),
+        'whatsapp_appointment_reminder_private_template' => env(
+            'TWILIO_WHATSAPP_APPOINTMENT_REMINDER_PRIVATE_TEMPLATE_SID',
+            '',
+        ),
         'whatsapp_subscription_expiry_template' => env(
             'TWILIO_WHATSAPP_SUBSCRIPTION_EXPIRY_TEMPLATE_SID',
             '',
