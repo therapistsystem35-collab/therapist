@@ -137,7 +137,7 @@
 | `TransactionCategory` | `app/Domains/Finance/Models/TransactionCategory.php` |
 | `Transaction` | `app/Domains/Finance/Models/Transaction.php` |
 
-> `transaction_categories.therapist_id` nullable — `null` = system default category shared by all therapists; non-null = therapist-owned custom category. System expense defaults include **Utilities** (replaces legacy Water / Internet & Phone / Generator-Fuel rows via migration `2026_06_16_000002`). Income defaults: Session Fees, Consultation, Package / Bundle Sales, Insurance Reimbursement, Other Income. Expense defaults: Rent, Electricity, Utilities, Supplies, Equipment, Salaries, Software & Subscriptions, Other Expense. Seeder: `App/Domains/Finance/Database/Seeders/TransactionCategorySeeder`.
+> `transaction_categories.therapist_id` nullable — `null` = system default category shared by all therapists; non-null = therapist-owned custom category. System expense defaults include **Utilities** (consolidated through category cleanup migrations). Income defaults: Session Fees, Consultation, Insurance Reimbursement, Other Income. Expense defaults: Rent, Utilities, Supplies, Equipment, Salaries, Other Expense. Seeder: `App/Domains/Finance/Database/Seeders/TransactionCategorySeeder`.
 >
 > `transactions.therapist_id` → `therapist_profiles.id`. `type` is denormalized (`income` | `expense`) for fast period SUM queries. `amount` is `decimal(10,2)`.
 

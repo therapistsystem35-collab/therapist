@@ -21,6 +21,8 @@ it('creates the singleton settings row on first mount with seeded defaults', fun
         ->assertSet('formGeneral.plans_purchase_enabled', true)
         ->assertSet('formNotifications.payment_reminder', true)
         ->assertSet('formNotifications.expiry_reminders', true)
+        ->assertSet('formActivationLimits.activation_sends_per_therapist_per_hour', 30)
+        ->assertSet('formActivationLimits.activation_sends_per_patient_per_15min', 3)
         ->assertSet('formProfile.email', $admin->email)
         ->assertSet('formProfile.phone', $admin->phone);
 
@@ -81,6 +83,43 @@ it('persists Notifications save', function () {
 
     expect($row->payment_reminder)->toBeFalse();
     expect($row->expiry_reminders)->toBeTrue();
+});
+
+it('persists Activation limits save and remains a singleton', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(SystemSettings::class)
+        ->set('formActivationLimits.activation_sends_per_therapist_per_hour', 12)
+        ->set('formActivationLimits.activation_sends_per_patient_per_15min', 2)
+        ->call('saveActivationLimits')
+        ->assertHasNoErrors()
+        ->assertNotified();
+
+    $row = AdminSetting::query()->find(1);
+
+    expect($row)->not->toBeNull()
+        ->and($row->activation_sends_per_therapist_per_hour)->toBe(12)
+        ->and($row->activation_sends_per_patient_per_15min)->toBe(2)
+        ->and(AdminSetting::query()->count())->toBe(1);
+
+    Livewire::test(SystemSettings::class)
+        ->assertSet('formActivationLimits.activation_sends_per_therapist_per_hour', 12)
+        ->assertSet('formActivationLimits.activation_sends_per_patient_per_15min', 2);
+});
+
+it('rejects invalid Activation limit values', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(SystemSettings::class)
+        ->set('formActivationLimits.activation_sends_per_therapist_per_hour', 0)
+        ->set('formActivationLimits.activation_sends_per_patient_per_15min', 'not-a-number')
+        ->call('saveActivationLimits')
+        ->assertHasErrors([
+            'formActivationLimits.activation_sends_per_therapist_per_hour',
+            'formActivationLimits.activation_sends_per_patient_per_15min',
+        ]);
 });
 
 it('updates the logged-in admin profile and audits changed email and phone values', function () {

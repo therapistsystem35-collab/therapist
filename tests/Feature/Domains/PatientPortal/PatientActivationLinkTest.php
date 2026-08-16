@@ -93,6 +93,8 @@ function createPhoneLessChildWithGuardian(array $overrides = []): array
     $guardianLink = GuardianPatient::query()->where('patient_id', $patient->id)->sole();
     $guardianUser = User::query()->findOrFail($guardianLink->guardian_user_id);
 
+    sendActivationForPatient($patient, $guardianPhone, (int) $therapistUser->id);
+
     return [
         'patient' => $patient,
         'guardianUser' => $guardianUser,
@@ -124,6 +126,8 @@ describe('Manual activation send — activation link WhatsApp (B2)', function ()
 
         $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
         $user = $patient->user->fresh();
+
+        sendActivationForPatient($patient, (string) $user->phone, (int) $therapistUser->id);
 
         expect($messageCapture->url)->not->toBeNull()
             ->and($messageCapture->url)->toContain('/activate/');
@@ -362,6 +366,8 @@ describe('Activation link — phone-less child with guardian-only', function ():
 
         $patient = app(IPatientService::class)->createForTherapist($data, (int) $profile->user_id);
         $childUser = $patient->user->fresh();
+
+        sendActivationForPatient($patient, '+96178777777', (int) $therapistUser->id);
 
         expect($messageCapture->url)->not->toBeNull();
 

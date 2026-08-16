@@ -69,7 +69,7 @@ trait ManagesPatientPortalActivation
                 ->send();
         } catch (ActivationRateLimitException $exception) {
             $this->portalActivationRateLimitError = $exception->getMessage();
-            $this->notifyActivationRateLimitExceeded();
+            $this->notifyActivationRateLimitExceeded($exception);
         } catch (ValidationException $exception) {
             foreach ($exception->errors() as $field => $messages) {
                 $this->addError('activationSendPhone', $messages[0] ?? 'Invalid phone number.');
@@ -128,7 +128,7 @@ trait ManagesPatientPortalActivation
                 ->send();
         } catch (ActivationRateLimitException $exception) {
             $this->portalActivationRateLimitError = $exception->getMessage();
-            $this->notifyActivationRateLimitExceeded();
+            $this->notifyActivationRateLimitExceeded($exception);
         } catch (ValidationException $exception) {
             Notification::make()
                 ->title('Invalid phone number')
@@ -148,11 +148,15 @@ trait ManagesPatientPortalActivation
             ->send();
     }
 
-    protected function notifyActivationRateLimitExceeded(): void
+    protected function notifyActivationRateLimitExceeded(ActivationRateLimitException $exception): void
     {
+        $title = $exception->isSenderLimit()
+            ? 'Activation send limit reached'
+            : 'Patient activation limit reached';
+
         Notification::make()
-            ->title('Activation link already sent recently')
-            ->body('Please wait before resending.')
+            ->title($title)
+            ->body($exception->getMessage())
             ->warning()
             ->duration(5000)
             ->send();

@@ -942,7 +942,7 @@ class FullDemoDatasetSeeder extends Seeder
         ));
 
         $incomeNames = ['Session Fees', 'Consultation', 'Other Income'];
-        $expenseNames = ['Rent', 'Electricity', 'Supplies', 'Equipment', 'Software & Subscriptions'];
+        $expenseNames = ['Rent', 'Utilities', 'Supplies', 'Equipment', 'Other Expense'];
 
         foreach ($sample as $therapistIndex => $therapist) {
             if (Transaction::query()->where('therapist_id', $therapist->id)->where('description', 'like', 'Full demo%')->exists()) {
@@ -1248,7 +1248,7 @@ class FullDemoDatasetSeeder extends Seeder
     {
         $names = [
             'Session Fees', 'Consultation', 'Other Income',
-            'Rent', 'Electricity', 'Equipment', 'Supplies', 'Software & Subscriptions',
+            'Rent', 'Utilities', 'Equipment', 'Supplies', 'Other Expense',
         ];
 
         $resolved = [];

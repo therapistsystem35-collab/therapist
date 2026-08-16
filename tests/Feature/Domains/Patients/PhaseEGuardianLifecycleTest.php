@@ -134,7 +134,7 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
             ->assertSet('showGuardianHandoffConfirmModal', false);
 
         expect($patient->user?->fresh()->phone)->toBeNull()
-            ->and($messageCapture->count)->toBe(1)
+            ->and($messageCapture->count)->toBe(0)
             ->and(GuardianPatient::query()->where('patient_id', $patient->id)->exists())->toBeTrue();
     });
 
