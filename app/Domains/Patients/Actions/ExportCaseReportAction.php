@@ -33,11 +33,13 @@ class ExportCaseReportAction
             'workoutSessions',
             'formEntries.template',
             'formEntries.answers.templateField',
+            'therapist',
         ]);
 
         $pdf = Pdf::loadView('exports.case-report', [
             'patient' => $patient,
             'case' => $case,
+            'therapist' => $case->therapist,
             'sessions' => $case->workoutSessions,
             'sections' => $sections,
             'logoDataUri' => ExportLogoHelper::logoDataUri(),

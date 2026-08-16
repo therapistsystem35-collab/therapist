@@ -68,7 +68,7 @@
                 </div>
                 <div class="cd-report-banner-actions">
                     <a
-                        href="{{ route('filament.patient.report.case.view', $injury->id) }}"
+                        href="{{ route('filament.patient.report.case.view', \App\Core\Support\EncryptedId::encode((int) $injury->id)) }}"
                         target="_blank"
                         class="tm-btn tm-btn--ghost"
                     >
@@ -79,7 +79,7 @@
                         View
                     </a>
                     <a
-                        href="{{ route('filament.patient.exports.case', $injury->id) }}"
+                        href="{{ route('filament.patient.exports.case', \App\Core\Support\EncryptedId::encode((int) $injury->id)) }}"
                         class="tm-btn tm-btn--primary"
                     >
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -140,7 +140,7 @@
                                                 </svg>
                                             </a>
                                             <a
-                                                href="{{ route('filament.patient.exports.session', $session->id) }}"
+                                                href="{{ route('filament.patient.exports.session', \App\Core\Support\EncryptedId::encode((int) $session->id)) }}"
                                                 class="cd-download-icon-btn"
                                                 title="Download session report"
                                             >
@@ -215,7 +215,7 @@
                                     </svg>
                                 </a>
                                 <a
-                                    href="{{ route('filament.patient.exports.session', $session->id) }}"
+                                    href="{{ route('filament.patient.exports.session', \App\Core\Support\EncryptedId::encode((int) $session->id)) }}"
                                     class="cd-download-icon-btn"
                                     title="Download session report"
                                     aria-label="Download session report"

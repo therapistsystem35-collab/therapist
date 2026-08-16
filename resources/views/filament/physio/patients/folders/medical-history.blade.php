@@ -101,10 +101,10 @@
         <thead>
           <tr>
             <th style="width:40px;">#</th>
-            <th>Condition name</th>
+            <th style="width:180px;">Condition name</th>
             <th style="width:140px;">Since</th>
             <th>Notes</th>
-            <th style="width:180px;"></th>
+            <th style="width:190px;"></th>
           </tr>
         </thead>
         <tbody>
@@ -124,10 +124,13 @@
                   @error('editForm_since')<p class="mh-field-error">{{ $message }}</p>@enderror
                 </td>
                 <td>
-                  <div class="mh-field-stack">
-                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
+                  <div class="mh-field-stack" x-data="{ notesExpanded: false }">
+                    <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="editForm_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
                     @error('editForm_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <x-ui.char-limit-hint :value="$editForm_notes" :max="$this->notesMaxLength()" />
+                    <div class="mh-field-footer">
+                      <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
+                      <x-ui.char-limit-hint :value="$editForm_notes" :max="$this->notesMaxLength()" />
+                    </div>
                   </div>
                 </td>
                 <td>
@@ -163,9 +166,14 @@
                 <td style="font-weight:500;color:#111827;">{{ $record->chronic_disease }}</td>
                 <td>{{ $this->formatSince($record) }}</td>
                 <td>
-                  <span class="mh-notes-preview" @if (filled($record->notes)) title="{{ $record->notes }}" @endif>
-                    {{ $this->formatNotesPreview($record->notes) }}
-                  </span>
+                  @if (filled($record->notes))
+                    <div class="mh-notes-preview" x-data="{ notesOpen: false }">
+                      <p class="mh-notes-preview__text" :class="{ 'is-expanded': notesOpen }">{{ $record->notes }}</p>
+                      <button type="button" class="mh-notes-toggle" x-on:click="notesOpen = !notesOpen" x-text="notesOpen ? 'Show less' : 'Show more'"></button>
+                    </div>
+                  @else
+                    <span class="mh-notes-preview mh-notes-preview--empty">—</span>
+                  @endif
                 </td>
                 <td>
                   <div class="pcd-row-actions">
@@ -208,10 +216,13 @@
                 @error('form_since')<p class="mh-field-error">{{ $message }}</p>@enderror
               </td>
               <td>
-                <div class="mh-field-stack">
-                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
+                <div class="mh-field-stack" x-data="{ notesExpanded: false }">
+                  <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="form_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
                   @error('form_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <x-ui.char-limit-hint :value="$form_notes" :max="$this->notesMaxLength()" />
+                  <div class="mh-field-footer">
+                    <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
+                    <x-ui.char-limit-hint :value="$form_notes" :max="$this->notesMaxLength()" />
+                  </div>
                 </div>
               </td>
               <td>
@@ -272,10 +283,10 @@
         <thead>
           <tr>
             <th style="width:40px;">#</th>
-            <th>Allergy name</th>
+            <th style="width:180px;">Allergy name</th>
             <th style="width:140px;">Since</th>
             <th>Notes</th>
-            <th style="width:180px;"></th>
+            <th style="width:190px;"></th>
           </tr>
         </thead>
         <tbody>
@@ -295,10 +306,13 @@
                   @error('editForm_since')<p class="mh-field-error">{{ $message }}</p>@enderror
                 </td>
                 <td>
-                  <div class="mh-field-stack">
-                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
+                  <div class="mh-field-stack" x-data="{ notesExpanded: false }">
+                    <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="editForm_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
                     @error('editForm_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <x-ui.char-limit-hint :value="$editForm_notes" :max="$this->notesMaxLength()" />
+                    <div class="mh-field-footer">
+                      <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
+                      <x-ui.char-limit-hint :value="$editForm_notes" :max="$this->notesMaxLength()" />
+                    </div>
                   </div>
                 </td>
                 <td>
@@ -334,9 +348,14 @@
                 <td style="font-weight:500;color:#111827;">{{ $record->allergies }}</td>
                 <td>{{ $this->formatSince($record) }}</td>
                 <td>
-                  <span class="mh-notes-preview" @if (filled($record->notes)) title="{{ $record->notes }}" @endif>
-                    {{ $this->formatNotesPreview($record->notes) }}
-                  </span>
+                  @if (filled($record->notes))
+                    <div class="mh-notes-preview" x-data="{ notesOpen: false }">
+                      <p class="mh-notes-preview__text" :class="{ 'is-expanded': notesOpen }">{{ $record->notes }}</p>
+                      <button type="button" class="mh-notes-toggle" x-on:click="notesOpen = !notesOpen" x-text="notesOpen ? 'Show less' : 'Show more'"></button>
+                    </div>
+                  @else
+                    <span class="mh-notes-preview mh-notes-preview--empty">—</span>
+                  @endif
                 </td>
                 <td>
                   <div class="pcd-row-actions">
@@ -379,10 +398,13 @@
                 @error('form_since')<p class="mh-field-error">{{ $message }}</p>@enderror
               </td>
               <td>
-                <div class="mh-field-stack">
-                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes (reaction, severity…)"></textarea>
+                <div class="mh-field-stack" x-data="{ notesExpanded: false }">
+                  <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="form_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes (reaction, severity…)"></textarea>
                   @error('form_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <x-ui.char-limit-hint :value="$form_notes" :max="$this->notesMaxLength()" />
+                  <div class="mh-field-footer">
+                    <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
+                    <x-ui.char-limit-hint :value="$form_notes" :max="$this->notesMaxLength()" />
+                  </div>
                 </div>
               </td>
               <td>
@@ -447,12 +469,12 @@
         <thead>
           <tr>
             <th style="width:40px;">#</th>
-            <th>Condition</th>
-            <th>Treatment type</th>
-            <th>Duration</th>
-            <th>Clinic / facility</th>
+            <th style="width:160px;">Condition</th>
+            <th style="width:140px;">Treatment type</th>
+            <th style="width:100px;">Duration</th>
+            <th style="width:140px;">Clinic / facility</th>
             <th>Notes</th>
-            <th style="width:180px;"></th>
+            <th style="width:190px;"></th>
           </tr>
         </thead>
         <tbody>
@@ -486,10 +508,13 @@
                   </div>
                 </td>
                 <td>
-                  <div class="mh-field-stack">
-                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_rehab_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
+                  <div class="mh-field-stack" x-data="{ notesExpanded: false }">
+                    <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="editForm_rehab_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
                     @error('editForm_rehab_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <x-ui.char-limit-hint :value="$editForm_rehab_notes" :max="$this->rehabNotesMaxLength()" />
+                    <div class="mh-field-footer">
+                      <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
+                      <x-ui.char-limit-hint :value="$editForm_rehab_notes" :max="$this->rehabNotesMaxLength()" />
+                    </div>
                   </div>
                 </td>
                 <td>
@@ -527,9 +552,14 @@
                 <td>{{ $record->duration ?? '—' }}</td>
                 <td>{{ $record->clinic ?? '—' }}</td>
                 <td>
-                  <span class="mh-notes-preview" @if (filled($record->notes)) title="{{ $record->notes }}" @endif>
-                    {{ $record->notes ? \Illuminate\Support\Str::limit($record->notes, 40) : '—' }}
-                  </span>
+                  @if (filled($record->notes))
+                    <div class="mh-notes-preview" x-data="{ notesOpen: false }">
+                      <p class="mh-notes-preview__text" :class="{ 'is-expanded': notesOpen }">{{ $record->notes }}</p>
+                      <button type="button" class="mh-notes-toggle" x-on:click="notesOpen = !notesOpen" x-text="notesOpen ? 'Show less' : 'Show more'"></button>
+                    </div>
+                  @else
+                    <span class="mh-notes-preview mh-notes-preview--empty">—</span>
+                  @endif
                 </td>
                 <td>
                   <div class="pcd-row-actions">
@@ -586,10 +616,13 @@
                 </div>
               </td>
               <td>
-                <div class="mh-field-stack">
-                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
+                <div class="mh-field-stack" x-data="{ notesExpanded: false }">
+                  <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="form_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
                   @error('form_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <x-ui.char-limit-hint :value="$form_notes" :max="$this->rehabNotesMaxLength()" />
+                  <div class="mh-field-footer">
+                    <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
+                    <x-ui.char-limit-hint :value="$form_notes" :max="$this->rehabNotesMaxLength()" />
+                  </div>
                 </div>
               </td>
               <td>
@@ -654,12 +687,12 @@
         <thead>
           <tr>
             <th style="width:40px;">#</th>
-            <th>Surgery name</th>
+            <th style="width:160px;">Surgery name</th>
             <th style="width:140px;">Date</th>
-            <th>Hospital</th>
-            <th>Surgeon</th>
+            <th style="width:140px;">Hospital</th>
+            <th style="width:140px;">Surgeon</th>
             <th>Notes</th>
-            <th style="width:180px;"></th>
+            <th style="width:190px;"></th>
           </tr>
         </thead>
         <tbody>
@@ -691,10 +724,13 @@
                   </div>
                 </td>
                 <td>
-                  <div class="mh-field-stack">
-                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
+                  <div class="mh-field-stack" x-data="{ notesExpanded: false }">
+                    <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="editForm_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
                     @error('editForm_surgical_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <x-ui.char-limit-hint :value="$editForm_surgical_notes" :max="$this->surgicalNotesMaxLength()" />
+                    <div class="mh-field-footer">
+                      <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
+                      <x-ui.char-limit-hint :value="$editForm_surgical_notes" :max="$this->surgicalNotesMaxLength()" />
+                    </div>
                   </div>
                 </td>
                 <td>
@@ -732,9 +768,14 @@
                 <td>{{ $record->hospital ?? '—' }}</td>
                 <td>{{ $record->surgeon ?? '—' }}</td>
                 <td>
-                  <span class="mh-notes-preview" @if (filled($record->notes)) title="{{ $record->notes }}" @endif>
-                    {{ $record->notes ? \Illuminate\Support\Str::limit($record->notes, 40) : '—' }}
-                  </span>
+                  @if (filled($record->notes))
+                    <div class="mh-notes-preview" x-data="{ notesOpen: false }">
+                      <p class="mh-notes-preview__text" :class="{ 'is-expanded': notesOpen }">{{ $record->notes }}</p>
+                      <button type="button" class="mh-notes-toggle" x-on:click="notesOpen = !notesOpen" x-text="notesOpen ? 'Show less' : 'Show more'"></button>
+                    </div>
+                  @else
+                    <span class="mh-notes-preview mh-notes-preview--empty">—</span>
+                  @endif
                 </td>
                 <td>
                   <div class="pcd-row-actions">
@@ -789,10 +830,13 @@
                 </div>
               </td>
               <td>
-                <div class="mh-field-stack">
-                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
+                <div class="mh-field-stack" x-data="{ notesExpanded: false }">
+                  <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="form_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
                   @error('form_surgical_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <x-ui.char-limit-hint :value="$form_surgical_notes" :max="$this->surgicalNotesMaxLength()" />
+                  <div class="mh-field-footer">
+                    <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
+                    <x-ui.char-limit-hint :value="$form_surgical_notes" :max="$this->surgicalNotesMaxLength()" />
+                  </div>
                 </div>
               </td>
               <td>
