@@ -7,7 +7,6 @@ namespace App\Filament\Physio\Pages;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Shared\Pages\BaseNotificationsPage;
 use BackedEnum;
-use UnitEnum;
 
 class Notifications extends BaseNotificationsPage
 {
@@ -16,8 +15,6 @@ class Notifications extends BaseNotificationsPage
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bell';
 
     protected static ?int $navigationSort = 910;
-
-    protected static string|UnitEnum|null $navigationGroup = 'System';
 
     public static function getSlug(?\Filament\Panel $panel = null): string
     {

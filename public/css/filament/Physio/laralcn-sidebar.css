@@ -1,17 +1,30 @@
 /* LaralCN sidebar-01 full shell (Physio) — replaces Filament sidebar + topbar chrome. */
 
 .physio-laralcn-shell {
+    --physio-shell-frame-from: #3e6ab3;
+    --physio-shell-frame-to: #4caf93;
+    /* Green from top-left → blue toward bottom-right */
+    --physio-shell-frame-gradient: linear-gradient(
+        to bottom right,
+        var(--physio-shell-frame-to) 0%,
+        color-mix(in srgb, var(--physio-shell-frame-to) 55%, var(--physio-shell-frame-from)) 48%,
+        var(--physio-shell-frame-from) 100%
+    );
+    --physio-shell-frame: var(--physio-shell-frame-from);
+    --physio-shell-frame-gap: 0.5rem;
+    --physio-shell-content-radius: 0.875rem;
     --sidebar-width: 16rem;
     --sidebar-width-icon: 3rem;
     --sidebar-width-mobile: 18rem;
-    --sidebar: #f8fafc;
-    --sidebar-foreground: #0f172a;
-    --sidebar-primary: #207fbf;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #e8f3fa;
-    --sidebar-accent-foreground: #0f172a;
-    --sidebar-border: #e5e7eb;
-    --sidebar-ring: #207fbf;
+    /* Gradient sidebar + continuous frame around the main content card */
+    --sidebar: var(--physio-shell-frame-from);
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #ffffff;
+    --sidebar-primary-foreground: var(--physio-shell-frame-from);
+    --sidebar-accent: rgba(255, 255, 255, 0.14);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgba(255, 255, 255, 0.18);
+    --sidebar-ring: rgba(255, 255, 255, 0.45);
     --primary: #207fbf;
     --primary-foreground: #ffffff;
     --ring: #207fbf;
@@ -27,6 +40,8 @@
     min-height: 100svh;
     min-width: 0;
     width: 100%;
+    background: var(--physio-shell-frame-gradient);
+    background-attachment: fixed;
 }
 
 .physio-laralcn-shell__provider {
@@ -37,22 +52,60 @@
     min-height: 100svh;
     min-width: 0;
     width: 100%;
+    background: var(--physio-shell-frame-gradient);
+    background-attachment: fixed;
 }
 
 .physio-laralcn-shell__inset {
     background: var(--background);
     min-width: 0;
     flex: 1 1 auto;
+    margin: var(--physio-shell-frame-gap);
+    border-radius: var(--physio-shell-content-radius);
+    min-height: calc(100svh - (2 * var(--physio-shell-frame-gap)));
+    /* Keep sticky header working — do not use overflow:hidden here */
 }
 
 .physio-laralcn-shell__header {
     background: var(--background);
     position: sticky;
-    top: 0;
+    top: var(--physio-shell-frame-gap);
     z-index: 30;
     min-height: 0;
     padding-block: 0.75rem;
     padding-inline: 1.5rem;
+    border-top-left-radius: var(--physio-shell-content-radius);
+    border-top-right-radius: var(--physio-shell-content-radius);
+}
+
+.physio-laralcn-shell .laralcn-sidebar-account-email {
+    color: rgba(255, 255, 255, 0.75);
+}
+
+/* White wordmark has little canvas padding — keep it within the sidebar rail. */
+.physio-laralcn-shell {
+    --laralcn-sidebar-brand-logo-scale: 1;
+}
+
+.physio-laralcn-shell .laralcn-sidebar-brand-button {
+    justify-content: center !important;
+}
+
+.physio-laralcn-shell .laralcn-sidebar-brand-mark {
+    width: 100%;
+    max-width: 100%;
+    min-height: 2rem;
+    justify-content: center;
+    align-items: center;
+}
+
+.physio-laralcn-shell .laralcn-sidebar-brand-logo {
+    height: 1.75rem;
+    width: auto;
+    max-width: min(11.5rem, 100%);
+    transform: none;
+    object-fit: contain;
+    object-position: center;
 }
 
 @media (min-width: 768px) {
@@ -125,6 +178,18 @@
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
+    border-bottom-left-radius: var(--physio-shell-content-radius);
+    border-bottom-right-radius: var(--physio-shell-content-radius);
+    background: var(--background);
+}
+
+/* Page chrome inside the rounded card stays white (outer blue is only the frame). */
+.physio-laralcn-shell__body .fi-main-ctn,
+.physio-laralcn-shell__body .fi-main,
+.physio-laralcn-shell__body .physio-page-shell,
+.physio-laralcn-shell__body .fi-page,
+.physio-laralcn-shell__body .fi-page-header-main-ctn {
+    background-color: #ffffff !important;
 }
 
 /* Hide any leftover Filament chrome — LaralCN owns sidebar + header */
@@ -135,6 +200,16 @@
 .fi-body:has([data-physio-laralcn-shell]) .fi-topbar-close-sidebar-btn,
 .fi-body:has([data-physio-laralcn-shell]) .fi-layout-sidebar-toggle-btn-ctn {
     display: none !important;
+}
+
+.fi-body:has([data-physio-laralcn-shell]),
+.fi-body:has([data-physio-laralcn-shell]) .fi-layout {
+    background-color: transparent !important;
+    background-image: var(
+        --physio-shell-frame-gradient,
+        linear-gradient(to bottom right, #4caf93 0%, #3e6ab3 100%)
+    ) !important;
+    background-attachment: fixed !important;
 }
 
 .fi-body:has([data-physio-laralcn-shell]) .fi-layout {
@@ -210,6 +285,13 @@
     bottom: 0;
     height: 100dvh;
     max-height: 100dvh;
+}
+
+.physio-laralcn-shell .laralcn-sidebar-panel__inner,
+.physio-laralcn-shell .laralcn-sidebar-mobile__panel {
+    background-color: transparent !important;
+    background-image: var(--physio-shell-frame-gradient) !important;
+    background-attachment: fixed !important;
 }
 
 @supports not (height: 100dvh) {

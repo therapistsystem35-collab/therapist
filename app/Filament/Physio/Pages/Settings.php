@@ -30,7 +30,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Throwable;
-use UnitEnum;
 
 /** @property string $formCurrency */
 class Settings extends Page
@@ -40,8 +39,6 @@ class Settings extends Page
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
     protected static ?string $navigationLabel = 'Settings';
-
-    protected static string|UnitEnum|null $navigationGroup = 'System';
 
     protected static ?int $navigationSort = 920;
 

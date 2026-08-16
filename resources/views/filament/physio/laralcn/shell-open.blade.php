@@ -84,6 +84,7 @@
                     @include('filament.shared.laralcn.sidebar-brand-button', [
                         'dashboardUrl' => $dashboardUrl,
                         'panelLabel' => 'Physio',
+                        'logoAsset' => 'Images/white-logo-dashbaord.png',
                     ])
                 </x-laralcn.sidebar.menu>
             </x-laralcn.sidebar.header>
@@ -106,7 +107,7 @@
             <x-laralcn.sidebar.rail />
         </x-laralcn.sidebar>
 
-        <div class="physio-laralcn-shell__inset relative flex min-h-svh flex-1 flex-col bg-background min-w-0">
+        <div class="physio-laralcn-shell__inset relative flex flex-1 flex-col min-w-0">
             <header class="physio-laralcn-shell__header relative flex shrink-0 items-center gap-2 border-b border-border">
                 <div class="flex min-w-0 flex-1 items-center gap-2 pr-2">
                     <x-laralcn.sidebar.trigger class="-ml-1" />

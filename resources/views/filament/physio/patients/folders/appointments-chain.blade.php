@@ -2,6 +2,13 @@
     $patient = $this->patient;
     $appointments = $this->appointments;
     $today = now()->toDateString();
+    $appointmentDateCounts = $appointments
+        ->groupBy(fn ($appointment) => $appointment->date->toDateString())
+        ->map(fn ($group) => $group->count())
+        ->all();
+    $calendarSeed = $appointments->isNotEmpty()
+        ? $appointments->first()->date
+        : now();
 @endphp
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
@@ -15,8 +22,17 @@
 
 <div
     class="pac-page patients-page page-container pp-page"
+    wire:key="pac-root-{{ md5($appointments->map(fn ($a) => $a->id.':'.$a->date->toDateString().':'.$a->status->value)->implode('|')) }}"
     x-data="{
         legendOpen: false,
+        filterOpen: false,
+        filterDate: null,
+        appointmentCounts: {{ \Illuminate\Support\Js::from($appointmentDateCounts) }},
+        calYear: {{ (int) $calendarSeed->year }},
+        calMonth: {{ (int) $calendarSeed->month }},
+        todayKey: {{ \Illuminate\Support\Js::from($today) }},
+        monthNames: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+        weekDays: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
         bookingModalOpen: false,
         bookingSubmitting: false,
         showDetail: @entangle('showDetail'),
@@ -25,6 +41,86 @@
         pendingDeleteAppointmentId: null,
         pendingDeleteAppointmentName: '',
         appointmentDeleteSubmitting: false,
+        get calTitle() {
+            return this.monthNames[this.calMonth - 1] + ' ' + this.calYear;
+        },
+        get filterLabel() {
+            if (! this.filterDate) {
+                return 'Filter by date';
+            }
+            const [y, m, d] = this.filterDate.split('-').map(Number);
+            return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+            });
+        },
+        get filteredCount() {
+            if (! this.filterDate) {
+                return null;
+            }
+            return this.appointmentCounts[this.filterDate] || 0;
+        },
+        get calCells() {
+            const year = this.calYear;
+            const monthIndex = this.calMonth - 1;
+            const startPad = new Date(year, monthIndex, 1).getDay();
+            const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+            const total = Math.ceil((startPad + daysInMonth) / 7) * 7;
+            const cells = [];
+
+            for (let i = 0; i < total; i++) {
+                const date = new Date(year, monthIndex, i - startPad + 1);
+                cells.push(this.makeCalCell(date, date.getMonth() === monthIndex));
+            }
+
+            return cells;
+        },
+        makeCalCell(date, inMonth) {
+            const key = this.toDateKey(date);
+            return {
+                key,
+                day: date.getDate(),
+                inMonth,
+                count: this.appointmentCounts[key] || 0,
+                isToday: key === this.todayKey,
+                isSelected: key === this.filterDate,
+            };
+        },
+        toDateKey(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return y + '-' + m + '-' + d;
+        },
+        prevMonth() {
+            if (this.calMonth === 1) {
+                this.calMonth = 12;
+                this.calYear -= 1;
+            } else {
+                this.calMonth -= 1;
+            }
+        },
+        nextMonth() {
+            if (this.calMonth === 12) {
+                this.calMonth = 1;
+                this.calYear += 1;
+            } else {
+                this.calMonth += 1;
+            }
+        },
+        selectFilterDate(key) {
+            this.filterDate = key;
+            this.filterOpen = false;
+        },
+        clearFilter() {
+            this.filterDate = null;
+            this.filterOpen = false;
+        },
+        matchesFilter(dateKey) {
+            return ! this.filterDate || this.filterDate === dateKey;
+        },
         openBookingModal() {
             if (this.bookingSubmitting) return;
             $wire.openBookingPanel().then(() => {
@@ -43,6 +139,7 @@
         openManageAppointment(id) {
             if (this.appointmentActionSubmitting) return;
             this.legendOpen = false;
+            this.filterOpen = false;
             $wire.openDetail(id).then(() => {
                 this.showDetail = true;
             });
@@ -73,7 +170,11 @@
                 });
         },
     }"
-    x-on:keydown.escape.window="if (!bookingModalOpen && !showDetail && !deleteAppointmentModalOpen) legendOpen = false"
+    x-on:keydown.escape.window="
+        if (bookingModalOpen || showDetail || deleteAppointmentModalOpen) return;
+        if (filterOpen) { filterOpen = false; return; }
+        legendOpen = false;
+    "
     x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false"
     x-effect="document.body.style.overflow = (bookingModalOpen || showDetail || deleteAppointmentModalOpen) ? 'hidden' : ''"
 >
@@ -89,6 +190,102 @@
                 {{ $appointments->count() }} {{ $appointments->count() === 1 ? 'visit' : 'visits' }}
             </p>
         </div>
+
+        @if ($appointments->isNotEmpty())
+            <div class="pac-filter" x-on:click.outside="filterOpen = false">
+                <div class="pac-filter__bar">
+                    <button
+                        type="button"
+                        class="pac-filter__btn"
+                        x-on:click="legendOpen = false; filterOpen = !filterOpen"
+                        :aria-expanded="filterOpen.toString()"
+                        aria-controls="pac-filter-calendar"
+                        :class="{ 'pac-filter__btn--active': filterDate || filterOpen }"
+                    >
+                        <x-physio.icon name="calendar-event" class="pp-icon pp-icon--sm" aria-hidden="true" />
+                        <span x-text="filterLabel">Filter by date</span>
+                        <span
+                            class="pac-filter__count"
+                            x-show="filterDate && filteredCount > 0"
+                            x-cloak
+                            x-text="filteredCount"
+                        ></span>
+                    </button>
+                    <button
+                        type="button"
+                        class="pac-filter__clear"
+                        x-show="filterDate"
+                        x-cloak
+                        x-on:click="clearFilter()"
+                    >
+                        Clear
+                    </button>
+                </div>
+
+                <div
+                    id="pac-filter-calendar"
+                    class="pac-cal-wrap"
+                    x-show="filterOpen"
+                    x-cloak
+                    x-transition:enter="transition ease-out duration-100"
+                    x-transition:enter-start="opacity-0"
+                    x-transition:enter-end="opacity-100"
+                    x-transition:leave="transition ease-in duration-75"
+                    x-transition:leave-start="opacity-100"
+                    x-transition:leave-end="opacity-0"
+                >
+                    <div
+                        class="pac-cal"
+                        role="dialog"
+                        aria-label="Filter appointments by date"
+                    >
+                        <div class="pac-cal__nav">
+                            <button type="button" class="pac-cal__nav-btn" x-on:click="prevMonth()" aria-label="Previous month">
+                                <x-physio.icon name="chevron-left" class="pp-icon pp-icon--sm" aria-hidden="true" />
+                            </button>
+                            <p class="pac-cal__title" x-text="calTitle"></p>
+                            <button type="button" class="pac-cal__nav-btn" x-on:click="nextMonth()" aria-label="Next month">
+                                <x-physio.icon name="chevron-right" class="pp-icon pp-icon--sm" aria-hidden="true" />
+                            </button>
+                        </div>
+
+                        <div class="pac-cal__weekdays" aria-hidden="true">
+                            <template x-for="label in weekDays" :key="label">
+                                <span x-text="label"></span>
+                            </template>
+                        </div>
+
+                        <div class="pac-cal__grid" role="grid" aria-label="Month days">
+                            <template x-for="cell in calCells" :key="cell.key + (cell.inMonth ? '-in' : '-out')">
+                                <button
+                                    type="button"
+                                    class="pac-cal__day"
+                                    role="gridcell"
+                                    x-bind:class="{
+                                        'pac-cal__day--muted': ! cell.inMonth,
+                                        'pac-cal__day--today': cell.isToday,
+                                        'pac-cal__day--has': cell.count > 0,
+                                        'pac-cal__day--selected': cell.isSelected,
+                                    }"
+                                    x-bind:aria-pressed="cell.isSelected.toString()"
+                                    x-bind:aria-label="(cell.count > 0 ? (cell.count + ' appointment' + (cell.count === 1 ? '' : 's') + ' on ') : 'No appointments on ') + cell.key"
+                                    x-on:click="selectFilterDate(cell.key)"
+                                >
+                                    <span class="pac-cal__day-num" x-text="cell.day"></span>
+                                    <span
+                                        class="pac-cal__day-badge"
+                                        x-show="cell.count > 0"
+                                        x-text="cell.count"
+                                    ></span>
+                                </button>
+                            </template>
+                        </div>
+
+                        <p class="pac-cal__hint">Days with visits show a count. Pick a day to filter the timeline.</p>
+                    </div>
+                </div>
+            </div>
+        @endif
 
         <div class="pac-header__actions">
             <div class="pac-legend" x-on:click.outside="legendOpen = false">
@@ -166,7 +363,26 @@
             </button>
         </div>
     @else
-        <ol class="pac-chain" aria-label="Appointment timeline">
+        <div
+            class="pac-filter-empty"
+            x-show="filterDate && filteredCount === 0"
+            x-cloak
+        >
+            <div class="pac-empty__icon" aria-hidden="true">
+                <x-physio.icon name="calendar-event" class="pp-icon" />
+            </div>
+            <h2 class="pac-empty__title">No visits on this day</h2>
+            <p class="pac-empty__desc">Try another date, or clear the filter to see the full chain.</p>
+            <button type="button" class="pp-btn-secondary" x-on:click="clearFilter()">
+                Clear filter
+            </button>
+        </div>
+
+        <ol
+            class="pac-chain"
+            aria-label="Appointment timeline"
+            x-show="! filterDate || filteredCount > 0"
+        >
             @foreach ($appointments as $appointment)
                 @php
                     /** @var \App\Domains\Appointments\Models\AppointmentSchedule $appointment */
@@ -189,6 +405,8 @@
                 <li
                     class="pac-node pac-node--{{ $statusValue }} {{ $isToday ? 'pac-node--today' : '' }} {{ $isUpcoming ? 'pac-node--upcoming' : '' }} {{ $isPast ? 'pac-node--past' : '' }}"
                     wire:key="pac-appt-{{ $appointment->id }}"
+                    data-date="{{ $dateKey }}"
+                    x-show="matchesFilter(@js($dateKey))"
                 >
                     <div class="pac-node__rail" aria-hidden="true">
                         <span class="pac-node__dot pac-node__dot--{{ $statusValue }}"></span>
