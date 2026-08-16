@@ -4,10 +4,10 @@
 
 /* page shell */
 .pp-page {
-    --pp-primary: #207fbf;
-    --pp-primary-hover: #1a6fa8;
-    --pp-primary-soft: #e6f1fb;
-    --pp-primary-border: #b3d9ef;
+    --pp-primary: #4caf93;
+    --pp-primary-hover: #3d9a82;
+    --pp-primary-soft: #e8f6f1;
+    --pp-primary-border: #a8d9c8;
     background: #f9fafb;
     min-height: 100vh;
     padding: 0;
@@ -121,8 +121,8 @@
     transition: border-color 0.15s ease, background 0.15s ease;
 }
 .pp-info-chip--action:hover {
-    border-color: #b3d9ef;
-    background: #e6f1fb;
+    border-color: #a8d9c8;
+    background: #e8f6f1;
 }
 .pp-info-chip__k {
     font-size: 10px;
@@ -188,7 +188,7 @@
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #207fbf;
+    color: #4caf93;
 }
 .pp-info-dl {
     margin: 0;
@@ -262,12 +262,12 @@
     text-decoration: none;
     cursor: pointer;
 }
-.pp-field-action:hover { color: #207fbf; }
+.pp-field-action:hover { color: #4caf93; }
 .pp-field-cta {
     margin-top: 4px;
     font-size: 11px;
     font-weight: 500;
-    color: #207fbf;
+    color: #4caf93;
     background: none;
     border: none;
     padding: 0;
@@ -277,19 +277,19 @@
     gap: 4px;
     text-decoration: none;
 }
-.pp-field-cta:hover { color: #1a6fa8; text-decoration: underline; }
+.pp-field-cta:hover { color: #3d9a82; text-decoration: underline; }
 
 /* badges */
-.pp-avatar { width: 44px; height: 44px; border-radius: 50%; background: #e6f1fb; color: #207fbf; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; letter-spacing: .02em; }
+.pp-avatar { width: 44px; height: 44px; border-radius: 50%; background: #e8f6f1; color: #4caf93; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; letter-spacing: .02em; }
 .pp-meta-tag { font-size: 12px; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 99px; padding: 3px 11px; color: #374151; white-space: nowrap; }
 .pp-badge-active { font-size: 11px; font-weight: 600; background: #d1fae5; color: #065f46; border-radius: 99px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px; }
 .pp-badge-inactive { font-size: 11px; font-weight: 600; background: #f3f4f6; color: #6b7280; border-radius: 99px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px; }
 
 /* buttons */
-.pp-btn-primary { font-size: 13px; font-weight: 500; background: #207fbf; color: #fff; border: none; border-radius: 8px; padding: 8px 18px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; }
-.pp-btn-primary:hover { background: #1a6fa8; }
-.pp-btn-secondary { font-size: 13px; color: #374151; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; text-decoration: none; }
-.pp-btn-secondary:hover { background: #f9fafb; }
+.pp-btn-primary { font-size: 13px; font-weight: 500; background: #4caf93; color: #fff; border: none; border-radius: 8px; padding: 8px 18px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; }
+.pp-btn-primary:hover { background: #3d9a82; }
+.pp-btn-secondary { font-size: 13px; color: var(--physio-primary, #4caf93); background: color-mix(in srgb, var(--physio-primary, #4caf93) 8%, #fff); border: 1px solid color-mix(in srgb, var(--physio-primary, #4caf93) 32%, #fff); border-radius: 8px; padding: 7px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s, border-color .15s, color .15s; text-decoration: none; }
+.pp-btn-secondary:hover { color: var(--physio-primary-hover, #3d9a82); background: color-mix(in srgb, var(--physio-primary, #4caf93) 14%, #fff); border-color: var(--physio-primary, #4caf93); }
 .pp-btn-link { font-size: 13px; color: #6b7280; background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 0; }
 .pp-btn-link:hover { color: #374151; }
 .pp-btn-edit { font-size: 12px; font-weight: 500; color: #4b5563; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 7px; padding: 5px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background .12s; }
@@ -386,9 +386,9 @@
     background: #f9fafb;
 }
 .pp-tab--active {
-    color: #1e78be;
-    background: #eff8ff;
-    border-color: #bfdbfe;
+    color: #4caf93;
+    background: #eef8f4;
+    border-color: #a8d9c8;
     font-weight: 600;
 }
 .pp-tab-panel {
@@ -451,9 +451,9 @@
 }
 
 .pp-folder {
-    --folder-tab: #60a5fa;
-    --folder-face: #93c5fd;
-    --folder-edge: #3b82f6;
+    --folder-tab: #4caf93;
+    --folder-face: #a8d9c8;
+    --folder-edge: #4caf93;
     --folder-ink: #ffffff;
 
     display: flex;
@@ -486,7 +486,7 @@
 }
 
 .pp-folder:focus-visible {
-    border-color: #207fbf;
+    border-color: #4caf93;
 }
 
 .pp-folder--medical {
@@ -497,9 +497,9 @@
 }
 
 .pp-folder--subjective {
-    --folder-tab: #38bdf8;
-    --folder-face: #7dd3fc;
-    --folder-edge: #0284c7;
+    --folder-tab: #4caf93;
+    --folder-face: #7bc4ae;
+    --folder-edge: #4caf93;
     --folder-ink: #ffffff;
 }
 
@@ -707,7 +707,7 @@ svg.pp-icon {
 
 /* form inputs */
 .pp-inp { width: 100%; border: 1px solid #e5e7eb; border-radius: 8px; padding: 9px 12px; font-size: 13px; color: #111827; background: #fff; outline: none; box-sizing: border-box; transition: border-color .15s, box-shadow .15s; }
-.pp-inp:focus { border-color: #207fbf; box-shadow: 0 0 0 3px rgba(32, 127, 191, .1); }
+.pp-inp:focus { border-color: #4caf93; box-shadow: 0 0 0 3px rgba(76, 175, 147, .1); }
 .pp-inp-label { display: block; font-size: 11px; font-weight: 500; color: #6b7280; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
 
 /* table */
@@ -759,9 +759,9 @@ svg.pp-icon {
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #207fbf;
-    background: #e0f2fe;
-    border: 1px solid #bae6fd;
+    color: #4caf93;
+    background: #d8f0e8;
+    border: 1px solid #a8d9c8;
     border-radius: 999px;
     padding: 3px 9px;
     white-space: nowrap;
@@ -785,11 +785,11 @@ svg.pp-icon {
     margin-top: 1px;
 }
 .pp-callout--info {
-    background: #e6f1fb;
-    border: 1px solid #e6f1fb;
-    color: #1a6fa8;
+    background: #e8f6f1;
+    border: 1px solid #e8f6f1;
+    color: #3d9a82;
 }
-.pp-callout--info .pp-callout__icon { color: #207fbf; }
+.pp-callout--info .pp-callout__icon { color: #4caf93; }
 .pp-callout--warning {
     background: #fffbeb;
     border: 1px solid #fde68a;
@@ -847,7 +847,7 @@ svg.pp-icon {
 .pp-stat-cta {
     font-size: 0.75rem;
     font-weight: 600;
-    color: #207fbf;
+    color: #4caf93;
     background: none;
     border: none;
     padding: 0;
@@ -858,7 +858,7 @@ svg.pp-icon {
     margin-top: auto;
     text-decoration: none;
 }
-.pp-stat-cta:hover { color: #1a6fa8; text-decoration: underline; }
+.pp-stat-cta:hover { color: #3d9a82; text-decoration: underline; }
 .pp-stat-tile--link {
     cursor: pointer;
     text-decoration: none;
@@ -1111,36 +1111,36 @@ svg.pp-icon {
 
 .physio-pp-header-btn--primary {
     border: none;
-    background: #185fa5;
+    background: #4caf93;
     color: #ffffff;
 }
 
 .physio-pp-header-btn--primary:hover {
-    background: #144f8a;
+    background: #3d9a82;
 }
 
 .physio-pp-header-btn--edit {
-    border: 1px solid #3e6ab3;
+    border: 1px solid #4caf93;
     background: #ffffff;
-    color: #185fa5;
+    color: #4caf93;
 }
 
 .physio-pp-header-btn--edit:hover {
-    background: #e6f1fb;
-    border-color: #2f55a0;
-    color: #144f8a;
+    background: #e8f6f1;
+    border-color: #3d9a82;
+    color: #2f7d68;
 }
 
 .physio-pp-header-btn--export {
-    border: 1px solid #7eb3e8;
-    background: #e6f1fb;
-    color: #185fa5;
+    border: 1px solid #a8d9c8;
+    background: #e8f6f1;
+    color: #4caf93;
 }
 
 .physio-pp-header-btn--export:hover {
-    background: #d4e8f8;
-    border-color: #3e6ab3;
-    color: #144f8a;
+    background: #d8f0e8;
+    border-color: #4caf93;
+    color: #2f7d68;
 }
 
 .physio-pp-header-btn--danger {
@@ -1289,7 +1289,7 @@ svg.pp-icon {
     outline: none;
     box-shadow:
         inset 0 1px 2px rgba(15, 23, 42, 0.12),
-        0 0 0 3px rgba(24, 95, 165, 0.35);
+        0 0 0 3px rgba(76, 175, 147, 0.35);
 }
 
 .physio-patient-status-toggle.is-on:focus-visible .physio-patient-status-toggle__track {
@@ -1363,8 +1363,8 @@ svg.pp-icon {
 
 .pp-reports-access-resend:hover:not(:disabled) {
     background: #f8fafc;
-    border-color: #207fbf;
-    color: #207fbf;
+    border-color: #4caf93;
+    color: #4caf93;
 }
 
 .pp-reports-access-resend:disabled {
@@ -1481,8 +1481,8 @@ svg.pp-icon {
 }
 
 .pp-page .portal-activation__input:focus {
-    border-color: #207fbf;
-    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
+    border-color: #4caf93;
+    box-shadow: 0 0 0 3px rgba(76, 175, 147, 0.1);
 }
 
 .pp-page .portal-activation__input.is-invalid {
@@ -1515,7 +1515,7 @@ svg.pp-icon {
     min-height: 38px;
     font-size: 13px;
     font-weight: 600;
-    background: #207fbf;
+    background: #4caf93;
     color: #fff;
     border: none;
     border-radius: 8px;
@@ -1538,9 +1538,9 @@ svg.pp-icon {
 .pp-page .patient-guardian-details {
     margin-top: 1.25rem;
     padding: 1rem 1.1rem;
-    border: 1px solid #e6f1fb;
+    border: 1px solid #e8f6f1;
     border-radius: 12px;
-    background: linear-gradient(180deg, #f8fbff 0%, #f3f8ff 100%);
+    background: linear-gradient(180deg, #f3faf7 0%, #eef8f4 100%);
 }
 
 .pp-page .patient-guardian-details__head {
@@ -1557,8 +1557,8 @@ svg.pp-icon {
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #207fbf;
-    background: #e6f1fb;
+    color: #4caf93;
+    background: #e8f6f1;
 }
 
 .pp-page .patient-guardian-details__badge-icon {
@@ -1624,8 +1624,8 @@ svg.pp-icon {
     justify-content: center;
     font-size: 14px;
     font-weight: 700;
-    color: #207fbf;
-    background: #e6f1fb;
+    color: #4caf93;
+    background: #e8f6f1;
 }
 
 .pp-page .patient-guardian-details__meta {
@@ -1653,8 +1653,8 @@ svg.pp-icon {
     border-radius: 999px;
     font-size: 11px;
     font-weight: 600;
-    color: #207fbf;
-    background: #e6f1fb;
+    color: #4caf93;
+    background: #e8f6f1;
 }
 
 .pp-page .patient-guardian-details__sub {
@@ -1668,7 +1668,7 @@ svg.pp-icon {
 }
 
 .pp-page .portal-activation--guardian {
-    border: 1px solid #e6f1fb;
+    border: 1px solid #e8f6f1;
     border-radius: 12px;
     padding: 1rem 1.1rem;
     background: #ffffff;
@@ -1681,8 +1681,8 @@ svg.pp-icon {
     margin-top: 0.85rem;
     padding: 0.75rem 0.85rem;
     border-radius: 10px;
-    border: 1px solid #e6f1fb;
-    background: #f8fbff;
+    border: 1px solid #e8f6f1;
+    background: #f3faf7;
 }
 
 .pp-page .portal-activation__guardian-icon {
@@ -1693,8 +1693,8 @@ svg.pp-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #207fbf;
-    background: #e6f1fb;
+    color: #4caf93;
+    background: #e8f6f1;
 }
 
 .pp-page .portal-activation__guardian-icon svg {
@@ -1722,7 +1722,7 @@ svg.pp-icon {
     margin-left: 0.35rem;
     font-size: 11px;
     font-weight: 600;
-    color: #207fbf;
+    color: #4caf93;
 }
 
 .pp-page .portal-activation__guardian-phone {

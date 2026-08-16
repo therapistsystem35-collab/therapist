@@ -1,7 +1,8 @@
 /* Physio panel — global shell tokens and Filament chrome polish */
 .fi-panel-physio {
-    --physio-primary: #207fbf;
-    --physio-primary-soft: rgba(32, 127, 191, 0.1);
+    --physio-primary: #4caf93;
+    --physio-primary-hover: #3d9a82;
+    --physio-primary-soft: rgba(76, 175, 147, 0.12);
     --physio-success: #4caf93;
     --physio-success-soft: rgba(76, 175, 147, 0.12);
     --physio-danger: #dc2626;
@@ -23,7 +24,7 @@
     --physio-text: #f8fafc;
     --physio-surface: #0f172a;
     --physio-border: rgba(148, 163, 184, 0.15);
-    --physio-primary-soft: rgba(32, 127, 191, 0.2);
+    --physio-primary-soft: rgba(76, 175, 147, 0.2);
     --physio-success-soft: rgba(76, 175, 147, 0.15);
     --physio-danger-soft: rgba(220, 38, 38, 0.15);
 }
@@ -447,4 +448,38 @@
 .fi-panel-physio svg:not(.apexcharts-svg):not(.fc-icon) {
     max-width: 2em;
     max-height: 2em;
+}
+
+/* Physio primary = green — shared modal/button chrome */
+.fi-panel-physio {
+    --color-primary: var(--physio-primary, #4caf93);
+    --appt-fc-brand-blue: var(--physio-primary, #4caf93);
+}
+
+.fi-panel-physio .tm-btn--primary {
+    background: var(--physio-primary, #4caf93);
+    border-color: var(--physio-primary, #4caf93);
+    color: #ffffff;
+}
+
+.fi-panel-physio .tm-btn--primary:hover:not(:disabled) {
+    background: var(--physio-primary-hover, #3d9a82);
+    border-color: var(--physio-primary-hover, #3d9a82);
+}
+
+.fi-panel-physio .tm-btn--secondary {
+    color: var(--physio-primary, #4caf93);
+    border-color: color-mix(in srgb, var(--physio-primary, #4caf93) 45%, white);
+    background: var(--physio-primary-soft, rgba(76, 175, 147, 0.12));
+}
+
+.fi-panel-physio .tm-btn--secondary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--physio-primary, #4caf93) 18%, white);
+    border-color: var(--physio-primary, #4caf93);
+    color: var(--physio-primary-hover, #3d9a82);
+}
+
+.fi-panel-physio .tm-guardian-toggle .tm-toggle:has(input:checked) {
+    border-color: color-mix(in srgb, var(--physio-primary, #4caf93) 45%, white);
+    background: color-mix(in srgb, var(--physio-primary, #4caf93) 10%, white);
 }

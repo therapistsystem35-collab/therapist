@@ -119,8 +119,8 @@
 .nationality-select .flag-select__trigger.pp-inp:focus-visible,
 .nationality-select .flag-select__trigger.tm-input:focus,
 .nationality-select .flag-select__trigger.tm-input:focus-visible {
-    border-color: #207fbf;
-    box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.1);
+    border-color: var(--physio-primary, var(--admin-primary, #207fbf));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--physio-primary, var(--admin-primary, #207fbf)) 12%, transparent);
     outline: none;
 }
 
@@ -240,4 +240,11 @@
 .nationality-select__option:focus {
     background: #f1f5f9;
     outline: none;
+}
+
+
+.fi-panel-physio .nationality-select:focus,
+.fi-panel-physio .nationality-select:focus-within,
+.fi-panel-physio .nationality-select.is-open {
+    border-color: var(--physio-primary, #4caf93);
 }

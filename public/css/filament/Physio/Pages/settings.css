@@ -30,14 +30,14 @@
 }
 
 .tab:hover {
-    border-color: #207FBF;
-    color: #207FBF;
+    border-color: #4CAF93;
+    color: #4CAF93;
 }
 
 .tab.active {
-    background: #207FBF;
+    background: #4CAF93;
     color: white;
-    border-color: #207FBF;
+    border-color: #4CAF93;
 }
 
 .settings-content {
@@ -155,7 +155,7 @@
 }
 
 .switch input:checked + .slider {
-    background-color: #207FBF;
+    background-color: #4CAF93;
 }
 
 .switch input:checked + .slider:before {
@@ -224,7 +224,7 @@
 }
 
 .save-btn {
-    background: #207FBF;
+    background: #4CAF93;
     color: white;
     border: none;
     padding: 10px 16px;
@@ -346,7 +346,7 @@
 }
 
 .stg-bar-fill.normal {
-    background: #1a7abf;
+    background: #3d9a82;
 }
 
 .stg-bar-fill.warning {
@@ -494,8 +494,8 @@
 }
 
 .dev-badge--current {
-    background: #eff6ff;
-    color: #1d4ed8;
+    background: #eef8f4;
+    color: #4caf93;
 }
 
 /* Widen the Currency/Storage/Devices row to three columns once there's room,

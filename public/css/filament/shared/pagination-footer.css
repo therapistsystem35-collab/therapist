@@ -14,6 +14,10 @@
     width: 100%;
 }
 
+.fi-panel-physio .tl-pagination {
+    --tl-pagination-primary: var(--physio-primary, #4caf93);
+}
+
 .tl-pagination__btn {
     display: inline-flex;
     align-items: center;

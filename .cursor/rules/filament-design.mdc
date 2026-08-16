@@ -181,7 +181,7 @@ protected int | string | array $columnSpan = [
 
 | Role | Admin | Physio | Patient |
 |------|-------|--------|---------|
-| Primary | `#3E6AB3` | `#207FBF` | `#0EA5E9` |
+| Primary | `#3E6AB3` | `#4CAF93` | `#0EA5E9` |
 | Success | `#4CAF93` | `#4CAF93` | — |
 | Danger | `#DC2626` | `#DC2626` | — |
 | Muted | `#6B7280` | `#6B7280` | `#6B7280` |

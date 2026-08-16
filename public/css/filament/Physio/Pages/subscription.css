@@ -1,6 +1,8 @@
 /* Physio subscription plans — therapist-facing preview */
 .plans-view-mode {
-    --color-primary: #207fbf;
+    --color-primary: var(--physio-primary, #4caf93);
+    --color-primary-hover: var(--physio-primary-hover, #3d9a82);
+    --color-primary-soft: var(--physio-primary-soft, rgba(76, 175, 147, 0.12));
     --color-surface: #ffffff;
     --color-border: #e5e7eb;
     --color-muted: #6b7280;
@@ -49,31 +51,34 @@
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--color-muted);
+    color: var(--color-primary);
 }
 
 .plans-view-mode__billing-toggle {
     display: inline-flex;
     flex-wrap: wrap;
     justify-content: center;
+    gap: 0.2rem;
+    padding: 0.2rem;
     border-radius: 0.9rem;
-    border: 1px solid var(--color-border);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 32%, var(--color-border));
     overflow: hidden;
-    background: #f8fafc;
+    background: color-mix(in srgb, var(--color-primary) 8%, #ffffff);
 }
 
 .plans-view-mode__billing-toggle-btn {
     margin: 0;
     border: none;
-    border-inline-end: 1px solid var(--color-border);
+    border-inline-end: none;
+    border-radius: 0.7rem;
     background: transparent;
-    padding: 0.62rem 1rem;
+    padding: 0.55rem 1rem;
     min-width: 4.25rem;
     font-size: 0.82rem;
     font-weight: 600;
     cursor: pointer;
     color: var(--color-muted);
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .plans-view-mode__billing-toggle-btn:last-child {
@@ -81,17 +86,18 @@
 }
 
 .plans-view-mode__billing-toggle-btn:hover {
-    background: rgba(32, 127, 191, 0.08);
+    background: color-mix(in srgb, var(--color-primary) 14%, #ffffff);
     color: var(--color-primary);
 }
 
 .plans-view-mode__billing-toggle-btn--active {
     background: var(--color-primary);
     color: #ffffff;
+    box-shadow: 0 1px 3px rgba(76, 175, 147, 0.35);
 }
 
 .plans-view-mode__billing-toggle-btn--active:hover {
-    background: #1a6ca3;
+    background: var(--color-primary-hover);
     color: #ffffff;
 }
 
@@ -138,8 +144,8 @@
 
 .plans-view-mode__card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 14px 40px rgba(15, 23, 42, 0.08);
-    border-color: #d1d5db;
+    box-shadow: 0 14px 40px rgba(76, 175, 147, 0.12);
+    border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
 }
 
 .plans-view-mode__card--unavailable {
@@ -194,7 +200,7 @@
 }
 
 .plans-view-mode__badge--promo {
-    background: rgba(32, 127, 191, 0.12);
+    background: rgba(76, 175, 147, 0.12);
     color: var(--color-primary);
 }
 
@@ -228,7 +234,7 @@
     font-size: 2rem;
     font-weight: 700;
     letter-spacing: -0.03em;
-    color: #111827;
+    color: var(--color-primary);
     font-variant-numeric: tabular-nums;
 }
 
@@ -340,7 +346,7 @@
     width: 1.25rem;
     height: 1.25rem;
     border-radius: 999px;
-    background: rgba(32, 127, 191, 0.12);
+    background: rgba(76, 175, 147, 0.12);
     color: var(--color-primary);
     flex-shrink: 0;
 }
@@ -360,9 +366,9 @@
     width: 100%;
     margin: 0;
     padding: 0.7rem 1rem;
-    border: 1px solid rgba(32, 127, 191, 0.35);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 40%, #ffffff);
     border-radius: 0.75rem;
-    background: #ffffff;
+    background: color-mix(in srgb, var(--color-primary) 8%, #ffffff);
     color: var(--color-primary);
     font-size: 0.9rem;
     font-weight: 600;
@@ -371,10 +377,10 @@
 }
 
 .plans-view-mode__subscribe-btn:hover {
-    background: rgba(32, 127, 191, 0.08);
-    border-color: rgba(32, 127, 191, 0.55);
-    color: #1a6ca3;
-    box-shadow: 0 1px 3px rgba(32, 127, 191, 0.12);
+    background: color-mix(in srgb, var(--color-primary) 14%, #ffffff);
+    border-color: var(--color-primary);
+    color: var(--color-primary-hover);
+    box-shadow: 0 1px 3px rgba(76, 175, 147, 0.16);
 }
 
 .plans-view-mode__subscribe-btn:focus-visible {
@@ -382,13 +388,31 @@
     outline-offset: 2px;
 }
 
+/* Outline / secondary actions on this page (e.g. Clear filters) */
+.plans-view-mode .pcd-btn--secondary {
+    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 8%, #ffffff);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 35%, #ffffff);
+}
+
+.plans-view-mode .pcd-btn--secondary:hover {
+    color: var(--color-primary-hover);
+    background: color-mix(in srgb, var(--color-primary) 14%, #ffffff);
+    border-color: var(--color-primary);
+}
+
 .physio-subscription-current {
     position: relative;
     margin-bottom: 1.5rem;
     border-radius: var(--radius-card, 0.875rem);
     overflow: hidden;
-    border: 1px solid var(--color-border);
-    background: #f8fafc;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
+    background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--color-primary) 10%, #ffffff) 0%,
+        #ffffff 55%
+    );
+    box-shadow: 0 1px 2px rgba(76, 175, 147, 0.06);
 }
 
 .physio-subscription-current__inner {
@@ -641,9 +665,9 @@
 
 .physio-subscribe-confirmation__notice {
     margin-top: 1rem;
-    border: 1px solid #bae6fd;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 28%, #ffffff);
     border-radius: 0.875rem;
-    background: #e0f2fe;
+    background: color-mix(in srgb, var(--color-primary) 10%, #ffffff);
     padding: 1rem 1.1rem;
 }
 
@@ -651,13 +675,13 @@
     margin: 0 0 0.65rem;
     font-size: 0.92rem;
     font-weight: 600;
-    color: #0c4a6e;
+    color: var(--color-primary-hover);
 }
 
 .physio-subscribe-confirmation__notice-list {
     margin: 0;
     padding-left: 1.15rem;
-    color: #075985;
+    color: #2f7d68;
     font-size: 0.875rem;
     line-height: 1.55;
 }
@@ -796,7 +820,7 @@
     justify-content: center;
     border-radius: 0.75rem;
     padding: 0.5rem;
-    background: rgba(32, 127, 191, 0.1);
+    background: rgba(76, 175, 147, 0.1);
     color: var(--color-primary);
 }
 
@@ -820,7 +844,7 @@
 .physio-subscription-usage__meter-fill {
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, #207fbf, #4caf93);
+    background: linear-gradient(90deg, #4caf93 0%, #3d9a82 100%);
     transition: width 240ms ease;
 }
 
@@ -963,7 +987,7 @@
 }
 
 .physio-subscription-history__filter-input:focus {
-    outline: 2px solid rgba(32, 127, 191, 0.25);
+    outline: 2px solid rgba(76, 175, 147, 0.25);
     border-color: var(--color-primary);
 }
 
@@ -1021,7 +1045,7 @@
 }
 
 .physio-subscription-history__table tbody tr:hover td {
-    background: rgba(32, 127, 191, 0.04);
+    background: rgba(76, 175, 147, 0.04);
 }
 
 .physio-subscription-history__cell-text {
@@ -1060,8 +1084,8 @@
 }
 
 .physio-subscription-history__badge--info {
-    background: rgba(32, 127, 191, 0.12);
-    color: #1a6ca3;
+    background: rgba(76, 175, 147, 0.12);
+    color: #3d9a82;
 }
 
 .physio-subscription-history__badge--gray {
@@ -1107,7 +1131,7 @@
     height: 2rem;
     margin: 0;
     padding: 0;
-    border: 1px solid rgba(32, 127, 191, 0.25);
+    border: 1px solid rgba(76, 175, 147, 0.25);
     border-radius: 0.65rem;
     background: #ffffff;
     color: var(--color-primary);
@@ -1116,9 +1140,9 @@
 }
 
 .physio-subscription-history__note-btn:hover {
-    background: rgba(32, 127, 191, 0.08);
-    border-color: rgba(32, 127, 191, 0.45);
-    box-shadow: 0 1px 3px rgba(32, 127, 191, 0.12);
+    background: rgba(76, 175, 147, 0.08);
+    border-color: rgba(76, 175, 147, 0.45);
+    box-shadow: 0 1px 3px rgba(76, 175, 147, 0.12);
 }
 
 .physio-subscription-history__note-btn:focus-visible {
@@ -1192,7 +1216,7 @@
 .physio-subscribe-thank-you__icon {
     display: flex;
     justify-content: center;
-    color: var(--physio-primary, #207fbf);
+    color: var(--physio-primary, #4caf93);
 }
 
 .physio-subscribe-thank-you__icon svg {
@@ -1238,9 +1262,13 @@
 }
 
 .physio-subscription-addons__card--active {
-    border-color: rgba(32, 127, 191, 0.22);
-    background: linear-gradient(135deg, #f8fbff 0%, #ffffff 100%);
-    box-shadow: 0 8px 24px rgba(32, 127, 191, 0.06);
+    border-color: color-mix(in srgb, var(--color-primary) 32%, var(--color-border));
+    background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--color-primary) 9%, #ffffff) 0%,
+        #ffffff 100%
+    );
+    box-shadow: 0 8px 24px rgba(76, 175, 147, 0.08);
 }
 
 .physio-subscription-addons__card-head {
@@ -1282,7 +1310,7 @@
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 0.75rem;
-    background: rgba(32, 127, 191, 0.1);
+    background: rgba(76, 175, 147, 0.1);
     color: var(--color-primary);
 }
 
@@ -1405,7 +1433,7 @@
 }
 
 .physio-subscription-addons__subscribe-btn:hover:not(:disabled) {
-    background: #1a6fa3;
+    background: var(--color-primary-hover, #3d9a82);
 }
 
 .physio-subscription-addons__subscribe-btn:disabled {

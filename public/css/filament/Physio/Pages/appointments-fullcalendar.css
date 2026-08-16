@@ -4,18 +4,18 @@
  * Tokens match physio-panel.css + PDF print status badges.
  */
 .appointments-page {
-    --appt-fc-brand-blue: #207fbf;
-    --appt-fc-brand-teal: #4caf93;
+    --appt-fc-brand-blue: #4caf93;
+    --appt-fc-brand-teal: #2db89a;
     --appt-fc-border: #e5e7eb;
     --appt-fc-muted: #6b7280;
     --appt-fc-text: #0f172a;
     --appt-fc-surface: #ffffff;
-    --appt-fc-today: rgba(32, 127, 191, 0.08);
+    --appt-fc-today: rgba(76, 175, 147, 0.08);
 
     /* ── Status theme (fill / text / accent) ── */
-    --appt-status-scheduled-bg: #dbeafe;
-    --appt-status-scheduled-text: #1e40af;
-    --appt-status-scheduled-accent: #207fbf;
+    --appt-status-scheduled-bg: #d8f0e8;
+    --appt-status-scheduled-text: #2f7d68;
+    --appt-status-scheduled-accent: #4caf93;
 
     --appt-status-completed-bg: #d1fae5;
     --appt-status-completed-text: #065f46;
@@ -43,11 +43,11 @@
     --appt-fc-muted: #94a3b8;
     --appt-fc-text: #f8fafc;
     --appt-fc-surface: #0f172a;
-    --appt-fc-today: rgba(32, 127, 191, 0.18);
+    --appt-fc-today: rgba(76, 175, 147, 0.18);
 
-    --appt-status-scheduled-bg: rgba(32, 127, 191, 0.28);
-    --appt-status-scheduled-text: #bfdbfe;
-    --appt-status-scheduled-accent: #60a5fa;
+    --appt-status-scheduled-bg: rgba(76, 175, 147, 0.28);
+    --appt-status-scheduled-text: #a8d9c8;
+    --appt-status-scheduled-accent: #4caf93;
 
     --appt-status-completed-bg: rgba(76, 175, 147, 0.28);
     --appt-status-completed-text: #a7f3d0;

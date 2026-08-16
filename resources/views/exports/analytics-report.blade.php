@@ -10,7 +10,7 @@
 
     .page { padding: 28px 32px 40px; }
 
-    .header { width: 100%; border-bottom: 1.5px solid #1a7abf; padding-bottom: 10px; margin-bottom: 14px; }
+    .header { width: 100%; border-bottom: 1.5px solid #4caf93; padding-bottom: 10px; margin-bottom: 14px; }
     .header-table { width: 100%; }
     .header-table td { vertical-align: top; }
     .logo { width: 160px; height: auto; }

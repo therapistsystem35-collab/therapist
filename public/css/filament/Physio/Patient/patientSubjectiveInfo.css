@@ -1,5 +1,5 @@
 .si-page {
-    --si-primary: #207FBF;
+    --si-primary: #4CAF93;
     --si-surface: #ffffff;
     --si-border: #e5e7eb;
     --si-muted: #6b7280;
@@ -25,26 +25,26 @@
     margin-bottom: 16px;
 }
 
-/* Main tab card shells — soft cool wash (not flat white) */
+/* Main tab card shells — soft green wash (not flat white) */
 .si-page .si-overview-card,
 .si-page .si-clinical-card,
 .si-page .si-insurance-card {
-    background: #f3f7fb;
-    border-color: #d7e4ef;
+    background: #eef8f4;
+    border-color: #c5e6d9;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 .dark .si-page .si-overview-card,
 .dark .si-page .si-clinical-card,
 .dark .si-page .si-insurance-card {
-    background: rgba(32, 127, 191, 0.08);
+    background: rgba(76, 175, 147, 0.08);
     border-color: rgba(148, 163, 184, 0.18);
     box-shadow: none;
 }
 
 /*
- * Tab form inputs — left accent only.
- * Same cool blue family; shade steps gradually across fields in each grid.
+ * Tab form inputs — unified green left accent.
+ * Locked fields keep the red theme (see .si-locked-input below).
  */
 .si-page .si-overview-card .si-overview-grid > * .pp-inp,
 .si-page .si-clinical-card .si-overview-grid > * .pp-inp,
@@ -57,126 +57,19 @@
 .si-page .si-insurance-card .si-overview-grid > * .flag-select__trigger {
     border-left-width: 3px;
     border-left-style: solid;
+    border-left-color: #4caf93;
 }
 
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 1) .pp-inp,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 1) .pp-inp,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 1) .pp-inp,
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 1) .phone-country-input .pp-inp,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 1) .phone-country-input .pp-inp,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 1) .phone-country-input .pp-inp,
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 1) .flag-select__trigger,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 1) .flag-select__trigger,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 1) .flag-select__trigger {
-    border-left-color: #1a6fa8;
-}
-
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 2) .pp-inp,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 2) .pp-inp,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 2) .pp-inp,
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 2) .phone-country-input .pp-inp,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 2) .phone-country-input .pp-inp,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 2) .phone-country-input .pp-inp,
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 2) .flag-select__trigger,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 2) .flag-select__trigger,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 2) .flag-select__trigger {
-    border-left-color: #207fbf;
-}
-
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 3) .pp-inp,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 3) .pp-inp,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 3) .pp-inp,
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 3) .phone-country-input .pp-inp,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 3) .phone-country-input .pp-inp,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 3) .phone-country-input .pp-inp,
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 3) .flag-select__trigger,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 3) .flag-select__trigger,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 3) .flag-select__trigger {
-    border-left-color: #3d95cb;
-}
-
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 4) .pp-inp,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 4) .pp-inp,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 4) .pp-inp,
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 4) .phone-country-input .pp-inp,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 4) .phone-country-input .pp-inp,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 4) .phone-country-input .pp-inp,
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 4) .flag-select__trigger,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 4) .flag-select__trigger,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 4) .flag-select__trigger {
-    border-left-color: #5aabd7;
-}
-
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 5) .pp-inp,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 5) .pp-inp,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 5) .pp-inp,
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 5) .phone-country-input .pp-inp,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 5) .phone-country-input .pp-inp,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 5) .phone-country-input .pp-inp,
-.si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 5) .flag-select__trigger,
-.si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 5) .flag-select__trigger,
-.si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 5) .flag-select__trigger {
-    border-left-color: #7ac0e2;
-}
-
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 1) .pp-inp,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 1) .pp-inp,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 1) .pp-inp,
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 1) .phone-country-input .pp-inp,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 1) .phone-country-input .pp-inp,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 1) .phone-country-input .pp-inp,
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 1) .flag-select__trigger,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 1) .flag-select__trigger,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 1) .flag-select__trigger {
-    border-left-color: #4a9fd4;
-}
-
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 2) .pp-inp,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 2) .pp-inp,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 2) .pp-inp,
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 2) .phone-country-input .pp-inp,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 2) .phone-country-input .pp-inp,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 2) .phone-country-input .pp-inp,
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 2) .flag-select__trigger,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 2) .flag-select__trigger,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 2) .flag-select__trigger {
-    border-left-color: #5ba8d6;
-}
-
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 3) .pp-inp,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 3) .pp-inp,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 3) .pp-inp,
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 3) .phone-country-input .pp-inp,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 3) .phone-country-input .pp-inp,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 3) .phone-country-input .pp-inp,
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 3) .flag-select__trigger,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 3) .flag-select__trigger,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 3) .flag-select__trigger {
-    border-left-color: #6fb4dc;
-}
-
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 4) .pp-inp,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 4) .pp-inp,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 4) .pp-inp,
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 4) .phone-country-input .pp-inp,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 4) .phone-country-input .pp-inp,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 4) .phone-country-input .pp-inp,
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 4) .flag-select__trigger,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 4) .flag-select__trigger,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 4) .flag-select__trigger {
-    border-left-color: #83c0e2;
-}
-
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 5) .pp-inp,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 5) .pp-inp,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 5) .pp-inp,
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 5) .phone-country-input .pp-inp,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 5) .phone-country-input .pp-inp,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 5) .phone-country-input .pp-inp,
-.dark .si-page .si-overview-card .si-overview-grid > *:nth-child(5n + 5) .flag-select__trigger,
-.dark .si-page .si-clinical-card .si-overview-grid > *:nth-child(5n + 5) .flag-select__trigger,
-.dark .si-page .si-insurance-card .si-overview-grid > *:nth-child(5n + 5) .flag-select__trigger {
-    border-left-color: #97cce8;
+.dark .si-page .si-overview-card .si-overview-grid > * .pp-inp,
+.dark .si-page .si-clinical-card .si-overview-grid > * .pp-inp,
+.dark .si-page .si-insurance-card .si-overview-grid > * .pp-inp,
+.dark .si-page .si-overview-card .si-overview-grid > * .phone-country-input .pp-inp,
+.dark .si-page .si-clinical-card .si-overview-grid > * .phone-country-input .pp-inp,
+.dark .si-page .si-insurance-card .si-overview-grid > * .phone-country-input .pp-inp,
+.dark .si-page .si-overview-card .si-overview-grid > * .flag-select__trigger,
+.dark .si-page .si-clinical-card .si-overview-grid > * .flag-select__trigger,
+.dark .si-page .si-insurance-card .si-overview-grid > * .flag-select__trigger {
+    border-left-color: #5bb89a;
 }
 
 .si-tab-empty {
@@ -437,8 +330,8 @@
 }
 
 .si-overview-form__actions.is-active {
-    border-color: rgba(32, 127, 191, 0.35);
-    box-shadow: 0 4px 14px rgba(32, 127, 191, 0.12);
+    border-color: rgba(76, 175, 147, 0.35);
+    box-shadow: 0 4px 14px rgba(76, 175, 147, 0.12);
 }
 
 .si-overview-form__hint {
@@ -448,7 +341,7 @@
 }
 
 .si-overview-form__hint--dirty {
-    color: #1a6fa8;
+    color: #3d9a82;
     font-weight: 600;
 }
 

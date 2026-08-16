@@ -9,7 +9,7 @@
     background and looks bad in print, the controller can pass an empty
     `logoDataUri` and only the therapist/subtitle block will render.
 --}}
-<table width="100%" style="border-collapse:collapse;border-bottom:2px solid #378add;margin-bottom:16px;">
+<table width="100%" style="border-collapse:collapse;border-bottom:2px solid #4caf93;margin-bottom:16px;">
     <tr>
         <td style="vertical-align:middle;padding:0 0 10px 0;">
             @if(! empty($header['logoDataUri']))

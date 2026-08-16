@@ -25,9 +25,9 @@
     --sidebar-accent-foreground: #ffffff;
     --sidebar-border: rgba(255, 255, 255, 0.18);
     --sidebar-ring: rgba(255, 255, 255, 0.45);
-    --primary: #207fbf;
+    --primary: #4caf93;
     --primary-foreground: #ffffff;
-    --ring: #207fbf;
+    --ring: #4caf93;
     --background: #ffffff;
     --foreground: #0f172a;
     --border: #e5e7eb;
@@ -80,6 +80,10 @@
 
 .physio-laralcn-shell .laralcn-sidebar-account-email {
     color: rgba(255, 255, 255, 0.75);
+}
+
+.physio-laralcn-shell [data-sidebar='menu-button'] {
+    font-size: 1rem; /* was 0.9375rem */
 }
 
 /* White wordmark has little canvas padding — keep it within the sidebar rail. */
@@ -334,6 +338,7 @@
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
+    padding-top: 0.625rem;
 }
 
 /* Lock page scroll while mobile sidebar is open */

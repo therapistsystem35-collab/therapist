@@ -14,8 +14,8 @@ html:has(.fi-panel-admin) {
 }
 
 html:has(.fi-panel-physio) {
-    --tl-scrollbar-thumb: #207fbf;
-    --tl-scrollbar-thumb-hover: color-mix(in srgb, #207fbf 82%, #0f172a);
+    --tl-scrollbar-thumb: #4caf93;
+    --tl-scrollbar-thumb-hover: color-mix(in srgb, #4caf93 82%, #0f172a);
 }
 
 html:has(.fi-panel-patient) {
