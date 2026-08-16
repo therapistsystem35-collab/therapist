@@ -103,6 +103,21 @@ class AppointmentRepository implements IAppointmentRepository
     }
 
     /**
+     * @return Collection<int, AppointmentSchedule>
+     */
+    public function listForPatient(int $therapistId, int $patientId): Collection
+    {
+        return AppointmentSchedule::query()
+            ->select('appointment_schedules.*')
+            ->with(['injury:id,title'])
+            ->where('appointment_schedules.therapist_id', $therapistId)
+            ->where('appointment_schedules.patient_id', $patientId)
+            ->orderBy('appointment_schedules.date')
+            ->orderBy('appointment_schedules.time')
+            ->get();
+    }
+
+    /**
      * Locate an appointment by id scoped to its owning therapist.
      * Returns null for not found OR wrong therapist — callers must
      * treat both the same way. Never aborts; never throws.

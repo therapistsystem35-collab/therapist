@@ -52,6 +52,14 @@ interface IAppointmentRepository
         ?string $locationType = null,
     ): Collection;
 
+    /**
+     * All appointments for one patient under a therapist, oldest first
+     * (patient appointment chain / timeline).
+     *
+     * @return Collection<int, AppointmentSchedule>
+     */
+    public function listForPatient(int $therapistId, int $patientId): Collection;
+
     public function findForTherapist(int $id, int $therapistId): ?AppointmentSchedule;
 
     public function create(array $data): AppointmentSchedule;

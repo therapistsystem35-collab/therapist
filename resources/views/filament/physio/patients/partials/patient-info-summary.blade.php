@@ -5,7 +5,7 @@
   Optional: $infoActionsMode = 'interactive' | 'profile-links' (default interactive).
   Optional: $patientProfileUrl for profile-links mode (Cases chip).
   Book now always opens the in-page booking modal via Alpine `openBookingModal()`.
-  Optional: $recordFolders — compact folder links shown at the right of the peek row.
+  Optional: $recordFolders — compact folder links in the right-side actions grid with Cases / Next visit.
   Optional extended (subjective): $natDisplay, $bloodType, $address,
   $emergencyContactName, $emergencyContactRelation, $familyTel.
 --}}
@@ -57,124 +57,6 @@
                 </span>
             </div>
         </button>
-
-        <div @class(['pp-info-peek-row' => $recordFolders !== []])>
-            <div class="pp-info-peek">
-                <span class="pp-info-chip">
-                    <span class="pp-info-chip__k">File</span>
-                    <span class="pp-info-chip__v">{{ $patient->file_no }}</span>
-                </span>
-                <span class="pp-info-chip">
-                    <span class="pp-info-chip__k">Profile</span>
-                    <span class="pp-info-chip__v">
-                        {{ collect([$ageYrs, $genderFull])->filter()->implode(' · ') ?: '—' }}
-                    </span>
-                </span>
-                @if ($showExtendedDetails && $natDisplay)
-                    <span class="pp-info-chip">
-                        <span class="pp-info-chip__k">Nationality</span>
-                        <span class="pp-info-chip__v">{{ $natDisplay }}</span>
-                    </span>
-                @endif
-                @if ($showExtendedDetails && $bloodType)
-                    <span class="pp-info-chip">
-                        <span class="pp-info-chip__k">Blood</span>
-                        <span class="pp-info-chip__v">{{ $bloodType }}</span>
-                    </span>
-                @endif
-                @if ($infoActionsMode === 'interactive')
-                    <button
-                        type="button"
-                        class="pp-info-chip pp-info-chip--action"
-                        x-on:click="scrollToCases()"
-                    >
-                        <span class="pp-info-chip__k">Cases</span>
-                        <span class="pp-info-chip__v">
-                            @if ($totalCasesCount > 0)
-                                {{ $activeCasesCount }} active
-                                @if ($totalCasesCount !== $activeCasesCount)
-                                    <span class="pp-info-chip__muted">/ {{ $totalCasesCount }}</span>
-                                @endif
-                            @else
-                                None yet
-                            @endif
-                        </span>
-                    </button>
-                    @if ($nextAppointment)
-                        <span class="pp-info-chip">
-                            <span class="pp-info-chip__k">Next visit</span>
-                            <span class="pp-info-chip__v">
-                                {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}
-                            </span>
-                        </span>
-                    @else
-                        <button type="button" class="pp-info-chip pp-info-chip--action" x-on:click="openBookingModal()">
-                            <span class="pp-info-chip__k">Next visit</span>
-                            <span class="pp-info-chip__v">Book now</span>
-                        </button>
-                    @endif
-                @else
-                    <a href="{{ $casesSectionUrl }}" class="pp-info-chip pp-info-chip--action">
-                        <span class="pp-info-chip__k">Cases</span>
-                        <span class="pp-info-chip__v">
-                            @if ($totalCasesCount > 0)
-                                {{ $activeCasesCount }} active
-                                @if ($totalCasesCount !== $activeCasesCount)
-                                    <span class="pp-info-chip__muted">/ {{ $totalCasesCount }}</span>
-                                @endif
-                            @else
-                                None yet
-                            @endif
-                        </span>
-                    </a>
-                    @if ($nextAppointment)
-                        <span class="pp-info-chip">
-                            <span class="pp-info-chip__k">Next visit</span>
-                            <span class="pp-info-chip__v">
-                                {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}
-                            </span>
-                        </span>
-                    @else
-                        <button type="button" class="pp-info-chip pp-info-chip--action" x-on:click="openBookingModal()">
-                            <span class="pp-info-chip__k">Next visit</span>
-                            <span class="pp-info-chip__v">Book now</span>
-                        </button>
-                    @endif
-                @endif
-            </div>
-
-            @if ($recordFolders !== [])
-                <div class="pp-info-peek-folders" role="list" aria-label="Patient records">
-                    @foreach ($recordFolders as $folder)
-                        <a
-                            href="{{ $folder['href'] }}"
-                            class="pp-folder pp-folder--compact pp-folder--{{ $folder['variant'] }}"
-                            role="listitem"
-                            wire:key="patient-record-folder-{{ $folder['variant'] }}"
-                            title="{{ $folder['desc'] }}"
-                        >
-                            <span class="pp-folder-visual" aria-hidden="true">
-                                <span class="pp-folder-visual__tab"></span>
-                                <span class="pp-folder-visual__body">
-                                    <x-physio.icon
-                                        :name="$folder['icon']"
-                                        class="pp-folder-visual__glyph"
-                                    />
-                                </span>
-                            </span>
-                            <span class="pp-folder-meta">
-                                <span class="pp-folder-title">{{ $folder['title'] }}</span>
-                                <span @class([
-                                    'pp-folder-count',
-                                    'pp-folder-count--filled' => $folder['filled'],
-                                    'pp-folder-count--empty' => ! $folder['filled'],
-                                ])>{{ $folder['count'] }}</span>
-                            </span>
-                        </a>
-                    @endforeach
-                </div>
-            @endif
-        </div>
     </div>
 
     <div
@@ -260,6 +142,95 @@
                         </dl>
                     </div>
                 @endif
+
+                <div class="pp-info-actions" aria-label="Patient shortcuts">
+                    @if ($infoActionsMode === 'interactive')
+                        <button
+                            type="button"
+                            class="pp-info-chip pp-info-chip--action"
+                            x-on:click="scrollToCases()"
+                        >
+                            <span class="pp-info-chip__k">Cases</span>
+                            <span class="pp-info-chip__v">
+                                @if ($totalCasesCount > 0)
+                                    {{ $activeCasesCount }} active
+                                    @if ($totalCasesCount !== $activeCasesCount)
+                                        <span class="pp-info-chip__muted">/ {{ $totalCasesCount }}</span>
+                                    @endif
+                                @else
+                                    None yet
+                                @endif
+                            </span>
+                        </button>
+                        @if ($nextAppointment)
+                            <span class="pp-info-chip">
+                                <span class="pp-info-chip__k">Next visit</span>
+                                <span class="pp-info-chip__v">
+                                    {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}
+                                </span>
+                            </span>
+                        @else
+                            <button type="button" class="pp-info-chip pp-info-chip--action" x-on:click="openBookingModal()">
+                                <span class="pp-info-chip__k">Next visit</span>
+                                <span class="pp-info-chip__v">Book now</span>
+                            </button>
+                        @endif
+                    @else
+                        <a href="{{ $casesSectionUrl }}" class="pp-info-chip pp-info-chip--action">
+                            <span class="pp-info-chip__k">Cases</span>
+                            <span class="pp-info-chip__v">
+                                @if ($totalCasesCount > 0)
+                                    {{ $activeCasesCount }} active
+                                    @if ($totalCasesCount !== $activeCasesCount)
+                                        <span class="pp-info-chip__muted">/ {{ $totalCasesCount }}</span>
+                                    @endif
+                                @else
+                                    None yet
+                                @endif
+                            </span>
+                        </a>
+                        @if ($nextAppointment)
+                            <span class="pp-info-chip">
+                                <span class="pp-info-chip__k">Next visit</span>
+                                <span class="pp-info-chip__v">
+                                    {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}
+                                </span>
+                            </span>
+                        @else
+                            <button type="button" class="pp-info-chip pp-info-chip--action" x-on:click="openBookingModal()">
+                                <span class="pp-info-chip__k">Next visit</span>
+                                <span class="pp-info-chip__v">Book now</span>
+                            </button>
+                        @endif
+                    @endif
+
+                    @foreach ($recordFolders as $folder)
+                        <a
+                            href="{{ $folder['href'] }}"
+                            class="pp-folder pp-folder--compact pp-folder--{{ $folder['variant'] }}"
+                            wire:key="patient-record-folder-{{ $folder['variant'] }}"
+                            title="{{ $folder['desc'] }}"
+                        >
+                            <span class="pp-folder-visual" aria-hidden="true">
+                                <span class="pp-folder-visual__tab"></span>
+                                <span class="pp-folder-visual__body">
+                                    <x-physio.icon
+                                        :name="$folder['icon']"
+                                        class="pp-folder-visual__glyph"
+                                    />
+                                </span>
+                            </span>
+                            <span class="pp-folder-meta">
+                                <span class="pp-folder-title">{{ $folder['title'] }}</span>
+                                <span @class([
+                                    'pp-folder-count',
+                                    'pp-folder-count--filled' => $folder['filled'],
+                                    'pp-folder-count--empty' => ! $folder['filled'],
+                                ])>{{ $folder['count'] }}</span>
+                            </span>
+                        </a>
+                    @endforeach
+                </div>
             </div>
         </div>
     </div>
