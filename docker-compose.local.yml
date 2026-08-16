@@ -1,9 +1,16 @@
 # Local-only overrides for Docker Compose on WSL2 / developer machines.
 # Usage: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+#
+# Redis/Postgres are not published to the host by default — avoids stale docker-proxy
+# holding 6379/15432 after snap restarts. Use `docker compose exec postgres psql …`.
 services:
   app:
+    # Trailing dots force absolute DNS names so PHP-FPM survives WSL `search lan` in resolv.conf.
+    dns_search:
+      - .
     volumes:
       - .:/var/www/html
+      - ./docker/php/www.conf:/usr/local/etc/php-fpm.d/zz-docker-clear-env.conf:ro
     env_file:
       - .env
     environment:
@@ -11,18 +18,26 @@ services:
       APP_DEBUG: "${APP_DEBUG:-true}"
       APP_URL: "${APP_URL:-http://localhost:8080}"
       DB_CONNECTION: pgsql
-      DB_HOST: postgres
+      DB_HOST: postgres.
       DB_PORT: 5432
       DB_DATABASE: "${DB_DATABASE:-therapist}"
       DB_USERNAME: "${DB_USERNAME:-therapist}"
       DB_PASSWORD: "${DB_PASSWORD:-secret}"
-      REDIS_HOST: redis
+      REDIS_HOST: redis.
       REDIS_PORT: 6379
       CACHE_STORE: "${CACHE_STORE:-redis}"
       SESSION_DRIVER: "${SESSION_DRIVER:-redis}"
       QUEUE_CONNECTION: "${QUEUE_CONNECTION:-redis}"
       LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
       LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      logbull:
+        condition: service_healthy
+        required: false
 
   nginx:
     ports:
@@ -31,29 +46,31 @@ services:
       - .:/var/www/html
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
 
-  postgres:
-    ports:
-      - "${POSTGRES_PORT:-15432}:5432"
-
-  redis:
-    ports:
-      - "6379:6379"
-
   queue:
     volumes:
       - .:/var/www/html
     env_file:
       - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      logbull:
+        condition: service_healthy
+        required: false
+      app:
+        condition: service_started
     environment:
       APP_ENV: "${APP_ENV:-local}"
       APP_KEY: "${APP_KEY}"
       DB_CONNECTION: pgsql
-      DB_HOST: postgres
+      DB_HOST: postgres.
       DB_PORT: 5432
       DB_DATABASE: "${DB_DATABASE:-therapist}"
       DB_USERNAME: "${DB_USERNAME:-therapist}"
       DB_PASSWORD: "${DB_PASSWORD:-secret}"
-      REDIS_HOST: redis
+      REDIS_HOST: redis.
       CACHE_STORE: redis
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
@@ -65,16 +82,26 @@ services:
       - .:/var/www/html
     env_file:
       - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      logbull:
+        condition: service_healthy
+        required: false
+      app:
+        condition: service_started
     environment:
       APP_ENV: "${APP_ENV:-local}"
       APP_KEY: "${APP_KEY}"
       DB_CONNECTION: pgsql
-      DB_HOST: postgres
+      DB_HOST: postgres.
       DB_PORT: 5432
       DB_DATABASE: "${DB_DATABASE:-therapist}"
       DB_USERNAME: "${DB_USERNAME:-therapist}"
       DB_PASSWORD: "${DB_PASSWORD:-secret}"
-      REDIS_HOST: redis
+      REDIS_HOST: redis.
       CACHE_STORE: redis
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
@@ -82,7 +109,10 @@ services:
       LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
 
   logbull:
+    profiles:
+      - observability
     container_name: theralink_logbull
+    pull_policy: if_not_present
     ports:
       - "4005:4005"
     volumes:
