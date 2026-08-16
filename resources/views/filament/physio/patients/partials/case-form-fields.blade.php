@@ -180,23 +180,91 @@
         @error('caseForm.cause') <span class="tm-error">{{ $message }}</span> @enderror
     </div>
 
-    <div class="tm-field">
-        <label for="{{ $idPrefix }}-body-area" class="tm-label">Body area <span class="tm-required">*</span></label>
-        <select
-            id="{{ $idPrefix }}-body-area"
-            required
-            wire:model.blur="caseForm.body_area"
-            class="tm-input @error('caseForm.body_area') is-invalid @enderror"
-        >
-            <option value="">Select body area</option>
-            @foreach (['Neck', 'Shoulder', 'Elbow', 'Wrist', 'Hand', 'Upper Back', 'Lower Back', 'Hip', 'Knee', 'Ankle', 'Foot', 'Other'] as $bodyArea)
-                <option value="{{ $bodyArea }}">{{ $bodyArea }}</option>
-            @endforeach
-        </select>
-        @error('caseForm.body_area') <span class="tm-error">{{ $message }}</span> @enderror
+    <div class="tm-grid tm-grid--names">
+        <div class="tm-field">
+            <label for="{{ $idPrefix }}-body-area" class="tm-label">Body area <span class="tm-required">*</span></label>
+            <select
+                id="{{ $idPrefix }}-body-area"
+                required
+                wire:model.blur="caseForm.body_area"
+                class="tm-input @error('caseForm.body_area') is-invalid @enderror"
+            >
+                <option value="">Select body area</option>
+                @foreach (['Neck', 'Shoulder', 'Elbow', 'Wrist', 'Hand', 'Upper Back', 'Lower Back', 'Hip', 'Knee', 'Ankle', 'Foot', 'Other'] as $bodyArea)
+                    <option value="{{ $bodyArea }}">{{ $bodyArea }}</option>
+                @endforeach
+            </select>
+            @error('caseForm.body_area') <span class="tm-error">{{ $message }}</span> @enderror
+        </div>
+
+        <div class="tm-field">
+            <label for="{{ $idPrefix }}-injury-type" class="tm-label">Case type / injury type</label>
+            <div
+                class="tm-typeahead"
+                x-data="theralinkCatalogTypeahead({{ \Illuminate\Support\Js::from(\App\Domains\Injuries\Support\PhysiotherapyInjuryTypes::values()) }}, {{ \Illuminate\Support\Js::from('caseForm.injury_type') }})"
+                x-on:mousedown.outside="open = false"
+                x-on:focusout="closeIfLeft($event)"
+            >
+                <input
+                    id="{{ $idPrefix }}-injury-type"
+                    type="text"
+                    autocomplete="off"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-controls="{{ $idPrefix }}-injury-type-suggestions"
+                    x-ref="catalogInput"
+                    x-bind:aria-expanded="Boolean(open && matches.length)"
+                    wire:model.blur="caseForm.injury_type"
+                    class="tm-input @error('caseForm.injury_type') is-invalid @enderror"
+                    placeholder="e.g. ACL tear"
+                    x-on:input="onInput($event)"
+                    x-on:focus="onFocus()"
+                    x-on:keydown.arrow-down.prevent="move(1)"
+                    x-on:keydown.arrow-up.prevent="move(-1)"
+                    x-on:keydown.enter="pickActive($event)"
+                    x-on:keydown.escape.stop="open = false"
+                />
+                <ul
+                    id="{{ $idPrefix }}-injury-type-suggestions"
+                    class="tm-typeahead__list"
+                    role="listbox"
+                    wire:ignore
+                    x-cloak
+                    x-show="open && matches.length"
+                >
+                    <template x-for="(item, index) in matches" :key="item">
+                        <li role="presentation">
+                            <button
+                                type="button"
+                                class="tm-typeahead__option"
+                                role="option"
+                                x-bind:class="{ 'is-active': index === active }"
+                                x-bind:aria-selected="index === active"
+                                x-on:mousedown.prevent="select(item)"
+                                x-text="item"
+                            ></button>
+                        </li>
+                    </template>
+                </ul>
+            </div>
+            @error('caseForm.injury_type') <span class="tm-error">{{ $message }}</span> @enderror
+        </div>
+
+        <div class="tm-field">
+            <label for="{{ $idPrefix }}-injury-date" class="tm-label">Start date <span class="tm-required">*</span></label>
+            <input
+                id="{{ $idPrefix }}-injury-date"
+                type="date"
+                required
+                max="{{ now()->toDateString() }}"
+                wire:model.blur="caseForm.injury_date"
+                class="tm-input @error('caseForm.injury_date') is-invalid @enderror"
+            />
+            @error('caseForm.injury_date') <span class="tm-error">{{ $message }}</span> @enderror
+        </div>
     </div>
 
-    <div class="tm-field">
+    <div @class(['tm-field', 'tm-field--full' => ! ($showStatus ?? false)])>
         <span class="tm-label" id="{{ $idPrefix }}-severity-label">Severity</span>
         <div
             class="tm-type-grid case-sev-toggle @error('caseForm.severity') is-invalid @enderror"
@@ -223,85 +291,28 @@
         @error('caseForm.severity') <span class="tm-error">{{ $message }}</span> @enderror
     </div>
 
-    <div class="tm-field">
-        <label for="{{ $idPrefix }}-injury-type" class="tm-label">Case type / injury type</label>
-        <div
-            class="tm-typeahead"
-            x-data="theralinkCatalogTypeahead({{ \Illuminate\Support\Js::from(\App\Domains\Injuries\Support\PhysiotherapyInjuryTypes::values()) }}, {{ \Illuminate\Support\Js::from('caseForm.injury_type') }})"
-            x-on:mousedown.outside="open = false"
-            x-on:focusout="closeIfLeft($event)"
-        >
-            <input
-                id="{{ $idPrefix }}-injury-type"
-                type="text"
-                autocomplete="off"
-                role="combobox"
-                aria-autocomplete="list"
-                aria-controls="{{ $idPrefix }}-injury-type-suggestions"
-                x-ref="catalogInput"
-                x-bind:aria-expanded="Boolean(open && matches.length)"
-                wire:model.blur="caseForm.injury_type"
-                class="tm-input @error('caseForm.injury_type') is-invalid @enderror"
-                placeholder="e.g. ACL tear"
-                x-on:input="onInput($event)"
-                x-on:focus="onFocus()"
-                x-on:keydown.arrow-down.prevent="move(1)"
-                x-on:keydown.arrow-up.prevent="move(-1)"
-                x-on:keydown.enter="pickActive($event)"
-                x-on:keydown.escape.stop="open = false"
-            />
-            <ul
-                id="{{ $idPrefix }}-injury-type-suggestions"
-                class="tm-typeahead__list"
-                role="listbox"
-                wire:ignore
-                x-cloak
-                x-show="open && matches.length"
-            >
-                <template x-for="(item, index) in matches" :key="item">
-                    <li role="presentation">
-                        <button
-                            type="button"
-                            class="tm-typeahead__option"
-                            role="option"
-                            x-bind:class="{ 'is-active': index === active }"
-                            x-bind:aria-selected="index === active"
-                            x-on:mousedown.prevent="select(item)"
-                            x-text="item"
-                        ></button>
-                    </li>
-                </template>
-            </ul>
-        </div>
-        @error('caseForm.injury_type') <span class="tm-error">{{ $message }}</span> @enderror
-    </div>
-
-    <div class="tm-field">
-        <label for="{{ $idPrefix }}-injury-date" class="tm-label">Start date <span class="tm-required">*</span></label>
-        <input
-            id="{{ $idPrefix }}-injury-date"
-            type="date"
-            required
-            max="{{ now()->toDateString() }}"
-            wire:model.blur="caseForm.injury_date"
-            class="tm-input @error('caseForm.injury_date') is-invalid @enderror"
-        />
-        @error('caseForm.injury_date') <span class="tm-error">{{ $message }}</span> @enderror
-    </div>
-
     @if ($showStatus ?? false)
         <div class="tm-field">
-            <label for="{{ $idPrefix }}-status" class="tm-label">Status <span class="tm-required">*</span></label>
-            <select
-                id="{{ $idPrefix }}-status"
-                required
-                wire:model.live="caseForm.status"
-                class="tm-input @error('caseForm.status') is-invalid @enderror"
+            <span class="tm-label" id="{{ $idPrefix }}-status-label">Status <span class="tm-required">*</span></span>
+            <div
+                class="tm-type-grid case-status-toggle @error('caseForm.status') is-invalid @enderror"
+                role="radiogroup"
+                aria-labelledby="{{ $idPrefix }}-status-label"
+                aria-required="true"
             >
-                <option value="active">Active</option>
-                <option value="on_hold">On hold</option>
-                <option value="closed">Closed</option>
-            </select>
+                @foreach (['active' => 'Active', 'on_hold' => 'On hold', 'closed' => 'Closed'] as $value => $label)
+                    @php
+                        $isSelected = ($this->caseForm['status'] ?? 'active') === $value;
+                    @endphp
+                    <button
+                        type="button"
+                        class="tm-choice-btn case-status-toggle__btn case-status-toggle__btn--{{ str_replace('_', '-', $value) }} {{ $isSelected ? 'is-selected' : '' }}"
+                        wire:click="$set('caseForm.status', '{{ $value }}')"
+                        role="radio"
+                        aria-checked="{{ $isSelected ? 'true' : 'false' }}"
+                    >{{ $label }}</button>
+                @endforeach
+            </div>
             @error('caseForm.status') <span class="tm-error">{{ $message }}</span> @enderror
         </div>
 

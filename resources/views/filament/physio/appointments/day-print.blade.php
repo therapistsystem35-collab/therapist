@@ -25,7 +25,7 @@
 
     @include('filament.physio.appointments.partials.pdf-header')
 
-    <div style="font-size:14px;font-weight:bold;color:#1a7abf;margin-bottom:8px;">
+    <div style="font-size:14px;font-weight:bold;color:#4caf93;margin-bottom:8px;">
         Daily Schedule
     </div>
 

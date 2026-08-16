@@ -51,7 +51,7 @@ it('renders the contact page with its configured recipient and active navigation
 });
 
 it('uses the required default contact recipient', function (): void {
-    expect(config('contact.to_email'))->toBe('theralink2026@gmail.com');
+    expect(config('contact.to_email'))->toBe('info@theralink.cloud');
 });
 
 it('contains no Turnstile widget, field, or script on the contact page', function (): void {

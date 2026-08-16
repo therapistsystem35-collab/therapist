@@ -13,13 +13,8 @@ namespace App\Filament\Physio\Pages;
 
 use App\Core\Support\EncryptedId;
 use App\Core\Support\PhysioUiPrefs;
-use App\Domains\Appointments\Actions\CancelAppointmentAction;
-use App\Domains\Appointments\Actions\CompleteAppointmentAction;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
-use App\Domains\Appointments\Actions\DeleteAppointmentAction;
-use App\Domains\Appointments\Actions\MarkNoShowAction;
 use App\Domains\Appointments\Actions\RescheduleAppointmentAction;
-use App\Domains\Appointments\Actions\RescheduleToScheduledAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
@@ -32,8 +27,8 @@ use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
-use App\Domains\Sessions\Models\WorkoutSession;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Filament\Physio\Concerns\ManagesAppointmentDetail;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Carbon\Carbon;
@@ -44,6 +39,7 @@ use Throwable;
 
 class Appointments extends Page
 {
+    use ManagesAppointmentDetail;
     use NotifiesWithFilament;
     use RequiresActiveTherapistSubscription;
 
@@ -182,10 +178,6 @@ class Appointments extends Page
     // Display-only patient name in edit mode — read-only label, no security
     // surface, so #[Locked] is not required.
     public string $editingPatientName = '';
-
-    // ─── Detail panel ─────────────────────────────────────────────────────────
-    public bool $showDetail    = false;
-    public int  $detailApptId  = 0;
 
     // ─── Static UI helpers (form options) ─────────────────────────────────────
 
@@ -1289,119 +1281,11 @@ class Appointments extends Page
         }
     }
 
-    // ─── Detail-panel actions ────────────────────────────────────────────────
+    // ─── Detail-panel actions (see ManagesAppointmentDetail) ─────────────────
 
-    public function openDetail(int $id): void
+    protected function afterAppointmentDetailMutation(): void
     {
-        $this->detailApptId = $id;
-        $this->showDetail   = true;
-    }
-
-    public function closeDetail(): void
-    {
-        $this->showDetail   = false;
-        $this->detailApptId = 0;
-    }
-
-    public function getDetailAppointment()
-    {
-        if ($this->detailApptId === 0) {
-            return null;
-        }
-
-        // Phone is opt-in on the user table (nullable) and is NOT in the
-        // repository's default `getForRange`/`getForDate` projection — we
-        // pull it here, on the detail modal load only, so the rest of the
-        // calendar grid keeps the leaner select. The detail modal's tap-to-
-        // call link reads `$detail->patient->user->phone` directly.
-        return $this->repository->findForTherapist(
-            $this->detailApptId,
-            $this->therapistId(),
-        )?->loadMissing([
-            'patient.user:id,first_name,last_name,phone',
-            'injury:id,user_id,title,status',
-        ]);
-    }
-
-    // ─── Clinical context for the detail modal ───────────────────────────────
-    // The therapist asked for a "where did we leave off" surface inside the
-    // detail modal so they don't have to context-switch to the patient profile
-    // before a session. Both helpers below run direct Eloquent queries from
-    // the page on purpose: this is a UI presentation lookup, not a domain
-    // operation, and threading it through a repository would force two new
-    // cross-domain interfaces (Sessions, Appointments) for read-only
-    // metadata that has no business-rule weight.
-
-    /**
-     * Most recent recorded session for the appointment's patient.
-     *
-     * Sessions live under Injury (FK `injury_id` → injuries.id) and Injury
-     * is linked to a patient by the patient's `user_id` (NOT by patient_id —
-     * that column does not exist on the injuries table in this codebase).
-     * So we walk session → injury → user_id rather than chasing patient_id
-     * through a join that would never resolve.
-     *
-     * Ordered by session_date DESC then id DESC so two sessions logged on
-     * the same day still resolve to the actually-most-recent one.
-     */
-    private function getLastSessionForPatient(int $patientUserId): ?WorkoutSession
-    {
-        return WorkoutSession::query()
-            ->whereHas('injury', fn ($q) => $q->where('user_id', $patientUserId))
-            ->orderByDesc('session_date')
-            ->orderByDesc('id')
-            ->first();
-    }
-
-    /**
-     * Returns clinical context for the currently-open detail modal:
-     * - lastSession  : the most recent WorkoutSession (pain levels, date)
-     * - visitNumber  : 1-indexed count of non-cancelled appointments this
-     *                  patient has had with this therapist up to and
-     *                  including the open one (a "First visit" pulse).
-     *
-     * Returns sentinel zeros when no detail is open so the blade can render
-     * defensively without an extra null-check.
-     *
-     * @return array{lastSession: ?WorkoutSession, visitNumber: int}
-     */
-    public function getDetailContext(): array
-    {
-        if ($this->detailApptId === 0) {
-            return ['lastSession' => null, 'visitNumber' => 0];
-        }
-
-        $detail = $this->getDetailAppointment();
-        if ($detail === null) {
-            return ['lastSession' => null, 'visitNumber' => 0];
-        }
-
-        $patientUserId = (int) ($detail->patient?->user_id ?? 0);
-
-        $lastSession = $patientUserId > 0
-            ? $this->getLastSessionForPatient($patientUserId)
-            : null;
-
-        // Visit number is computed by id ordinal, not date ordinal, because
-        // appointments are typically created in chronological order and the
-        // therapist's mental model is "this is the Nth booking I've made
-        // for this patient". `id <= $detail->id` is the simplest stable
-        // ordinal — a future-dated appointment created earlier still slots
-        // ahead of a past-dated one created later, which matches how the
-        // therapist remembers their own scheduling timeline.
-        $visitNumber = AppointmentSchedule::query()
-            ->where('therapist_id', $this->therapistId())
-            ->where('patient_id', (int) $detail->patient_id)
-            ->where('id', '<=', (int) $detail->id)
-            ->whereNotIn('status', [
-                AppointmentStatus::Cancelled->value,
-            ])
-            ->count();
-
-        return [
-            'lastSession' => $lastSession,
-            'visitNumber' => $visitNumber,
-        ];
+        $this->invalidateCache();
     }
 
     /**
@@ -1456,99 +1340,6 @@ class Appointments extends Page
         }
 
         return "{$hours}h {$minutes}m";
-    }
-
-    public function completeAppointment(int $id): void
-    {
-        try {
-            app(CompleteAppointmentAction::class)->execute($id, $this->therapistId());
-
-            $this->closeDetail();
-            $this->invalidateCache();
-
-            $this->notifySuccess('Appointment completed.');
-        } catch (Throwable $e) {
-            $this->notifyError($e->getMessage());
-        }
-    }
-
-    public function cancelAppointment(int $id): void
-    {
-        try {
-            app(CancelAppointmentAction::class)->execute($id, $this->therapistId());
-
-            $this->closeDetail();
-            $this->invalidateCache();
-
-            $this->notifySuccess('Appointment cancelled.');
-        } catch (Throwable $e) {
-            $this->notifyError($e->getMessage());
-        }
-    }
-
-    public function markNoShow(int $id): void
-    {
-        try {
-            app(MarkNoShowAction::class)->execute($id, $this->therapistId());
-
-            $this->closeDetail();
-            $this->invalidateCache();
-
-            $this->notifySuccess('Appointment marked as no-show.');
-        } catch (Throwable $e) {
-            $this->notifyError($e->getMessage());
-        }
-    }
-
-    /**
-     * Reverse a closed appointment back to Scheduled. Surfaces in the detail
-     * modal as the "Mark scheduled" button when the current status is
-     * Completed, Cancelled, or Missed — and only when the appointment end
-     * time is still in the future. Past rows stay closed (Completed/Missed/
-     * Cancelled); reopening them as Scheduled would immediately fight the
-     * past→Completed schedule rule.
-     */
-    public function rescheduleToActive(int $id): void
-    {
-        try {
-            $appt = $this->repository->findForTherapist($id, $this->therapistId());
-
-            if ($appt === null) {
-                $this->notifyError('Appointment not found.');
-
-                return;
-            }
-
-            if ($appt->isPast()) {
-                $this->notifyError('Past appointments cannot be marked as scheduled.');
-
-                return;
-            }
-
-            app(RescheduleToScheduledAction::class)->execute($id, $this->therapistId());
-
-            $this->closeDetail();
-            $this->invalidateCache();
-
-            $this->notifySuccess('Appointment set to scheduled.');
-        } catch (Throwable $e) {
-            $this->notifyError($e->getMessage());
-        }
-    }
-
-    public function deleteAppointment(int $id): void
-    {
-        try {
-            app(DeleteAppointmentAction::class)->execute($id, $this->therapistId());
-
-            $this->showDetail = false;
-            $this->detailApptId = 0;
-            $this->invalidateCache();
-
-            $this->notifySuccess('Appointment deleted.');
-        } catch (Throwable $e) {
-            $this->notifyError($e->getMessage());
-        }
     }
 
     // ─── Cache invalidation ──────────────────────────────────────────────────

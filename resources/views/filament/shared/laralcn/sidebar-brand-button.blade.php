@@ -2,11 +2,15 @@
     'dashboardUrl',
     'panelLabel',
     'tooltip' => null,
+    'logoAsset' => 'Images/Logo-dashboards.png',
+    'iconAsset' => 'Images/icon.png',
 ])
 
 @php
-    $logoUrl = asset('Images/Logo-dashboards.png').'?v='.filemtime(public_path('Images/Logo-dashboards.png'));
-    $iconUrl = asset('Images/icon.png').'?v='.filemtime(public_path('Images/icon.png'));
+    $logoPath = public_path($logoAsset);
+    $iconPath = public_path($iconAsset);
+    $logoUrl = asset($logoAsset).(is_file($logoPath) ? '?v='.filemtime($logoPath) : '');
+    $iconUrl = asset($iconAsset).(is_file($iconPath) ? '?v='.filemtime($iconPath) : '');
     $tooltipLabel = $tooltip ?? 'TheraLink · '.$panelLabel;
 @endphp
 

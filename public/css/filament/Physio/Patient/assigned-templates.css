@@ -112,7 +112,7 @@
 
 .at-preview-hide:hover {
     background: rgba(59,130,246,0.06);
-    color: #2563eb;
+    color: #4caf93;
 }
 
 .at-badge {
@@ -184,13 +184,13 @@
 }
 
 .at-assign-modal .tm-btn--primary {
-    background: #207fbf;
-    border-color: #207fbf;
+    background: #4caf93;
+    border-color: #4caf93;
 }
 
 .at-assign-modal .tm-btn--primary:hover:not(:disabled) {
-    background: #1a6fa8;
-    border-color: #1a6fa8;
+    background: #3d9a82;
+    border-color: #3d9a82;
 }
 
 .at-assign-field {
@@ -211,7 +211,7 @@
 }
 
 .at-template-combobox__trigger--open {
-    border-color: #3e6ab3;
+    border-color: #4caf93;
     box-shadow: 0 0 0 3px rgba(62, 106, 179, 0.12);
 }
 
@@ -363,8 +363,8 @@
 }
 
 .at-scale-btn.is-selected {
-    background: #207fbf;
-    border-color: #207fbf;
+    background: #4caf93;
+    border-color: #4caf93;
     color: #ffffff;
 }
 

@@ -130,7 +130,7 @@
 
                 $medicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientMedicalHistory::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $subjectiveInfoUrl = \App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
-                $appointmentsUrl = \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio');
+                $appointmentsChainUrl = \App\Filament\Physio\Patients\Pages\PatientAppointmentsChain::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $activeCasesCount = $cases->where('status', 'active')->count();
                 $totalCasesCount  = $cases->count();
                 $nextApptTime = $nextAppointment?->time ? \Illuminate\Support\Carbon::parse($nextAppointment->time)->format('g:i A') : null;
@@ -168,6 +168,9 @@
                             x-transition:enter-start="opacity-0 scale-95"
                             x-transition:enter-end="opacity-100 scale-100"
                         >
+                            <a href="{{ $appointmentsChainUrl }}" class="pp-dropdown-item" x-on:click="open = false">
+                                <x-physio.icon name="calendar-event" class="pp-icon pp-icon--sm" aria-hidden="true" /> Appointment chain
+                            </a>
                             <button type="button" class="pp-dropdown-item" x-on:click="open = false; openExportModal()">
                                 <x-physio.icon name="download" class="pp-icon pp-icon--sm" aria-hidden="true" /> Export record
                             </button>

@@ -119,9 +119,9 @@ html:has(.tm-overlay.is-open) body {
 .tm-modal__help-btn:hover,
 .tm-modal__help-btn:focus-visible,
 .tm-modal__help-btn[aria-expanded='true'] {
-    background: #eff6ff;
-    border-color: #93c5fd;
-    color: #1d4ed8;
+    background: color-mix(in srgb, var(--color-primary, #3e6ab3) 10%, #ffffff);
+    border-color: color-mix(in srgb, var(--color-primary, #3e6ab3) 45%, white);
+    color: var(--color-primary, #3e6ab3);
     outline: none;
 }
 
@@ -167,12 +167,12 @@ html:has(.tm-overlay.is-open) body {
 }
 
 .tm-practice-check:has(input:checked) {
-    border-color: #93c5fd;
-    background: #eff6ff;
+    border-color: color-mix(in srgb, var(--color-primary, #3e6ab3) 45%, white);
+    background: color-mix(in srgb, var(--color-primary, #3e6ab3) 10%, #ffffff);
 }
 
 .tm-practice-check:has(input:focus-visible) {
-    outline: 2px solid #93c5fd;
+    outline: 2px solid color-mix(in srgb, var(--color-primary, #3e6ab3) 45%, white);
     outline-offset: 1px;
 }
 
@@ -325,7 +325,7 @@ html:has(.tm-overlay.is-open) body {
 }
 
 .tm-input-toggle:hover:not(:disabled) {
-    color: #3e6ab3;
+    color: var(--color-primary, #3e6ab3);
 }
 
 .tm-input-toggle:disabled {
@@ -355,8 +355,8 @@ html:has(.tm-overlay.is-open) body {
 }
 
 .tm-input:focus {
-    border-color: #3e6ab3;
-    box-shadow: 0 0 0 3px rgba(62, 106, 179, 0.12);
+    border-color: var(--color-primary, #3e6ab3);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary, #3e6ab3) 12%, transparent);
 }
 
 select.tm-input {
@@ -426,7 +426,6 @@ textarea.tm-input,
 }
 
 .tm-typeahead {
-    --color-primary: #3e6ab3;
     --color-surface: #ffffff;
     --color-border: #e5e7eb;
     --color-muted: #6b7280;
@@ -481,14 +480,14 @@ textarea.tm-input,
 
 .tm-typeahead__option:hover,
 .tm-typeahead__option.is-active {
-    background: #eff6ff;
-    color: #1e40af;
+    background: color-mix(in srgb, var(--color-primary, #3e6ab3) 10%, #ffffff);
+    color: var(--color-primary, #3e6ab3);
 }
 
 .dark .tm-typeahead__option:hover,
 .dark .tm-typeahead__option.is-active {
-    background: rgba(62, 106, 179, 0.18);
-    color: #93c5fd;
+    background: color-mix(in srgb, var(--color-primary, #3e6ab3) 18%, transparent);
+    color: color-mix(in srgb, var(--color-primary, #3e6ab3) 70%, white);
 }
 
 .tm-divider {
@@ -554,14 +553,14 @@ form:has(.tm-form-footer) .tm-section {
 }
 
 .tm-btn--primary {
-    background: #3e6ab3;
+    background: var(--color-primary, #3e6ab3);
     color: #ffffff;
-    border: 1px solid #3e6ab3;
+    border: 1px solid var(--color-primary, #3e6ab3);
     padding: 0 1.25rem;
 }
 
 .tm-btn--primary:hover {
-    background: #2f55a0;
+    background: color-mix(in srgb, var(--color-primary, #3e6ab3) 82%, #0f172a);
 }
 
 .tm-btn[disabled],
@@ -584,9 +583,15 @@ form:has(.tm-form-footer) .tm-section {
     width: 100%;
 }
 
-/* Case create/edit list modal — room for two-column fields on desktop */
+/* Case create/edit list modal — room for three-column field row on desktop */
 .tm-modal--case {
-    max-width: 44rem;
+    max-width: 48rem;
+}
+
+@container tm-modal (max-width: 28rem) {
+    .tm-modal--case .tm-grid--names {
+        grid-template-columns: 1fr;
+    }
 }
 
 .tm-form-body:disabled {
@@ -881,9 +886,13 @@ form:has(.tm-form-footer) .tm-section {
 }
 
 .tm-export-scope-card.is-selected {
-    border-color: #3e6ab3;
-    background: linear-gradient(135deg, #eaf2fb 0%, #f0f7ff 100%);
-    box-shadow: 0 0 0 3px rgba(62, 106, 179, 0.14);
+    border-color: var(--color-primary, #3e6ab3);
+    background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--color-primary, #3e6ab3) 10%, #ffffff) 0%,
+        color-mix(in srgb, var(--color-primary, #3e6ab3) 5%, #ffffff) 100%
+    );
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary, #3e6ab3) 14%, transparent);
 }
 
 .tm-export-scope-card__icon {
@@ -900,7 +909,7 @@ form:has(.tm-form-footer) .tm-section {
 }
 
 .tm-export-scope-card.is-selected .tm-export-scope-card__icon {
-    background: #3e6ab3;
+    background: var(--color-primary, #3e6ab3);
     color: #ffffff;
 }
 
@@ -912,7 +921,7 @@ form:has(.tm-form-footer) .tm-section {
 }
 
 .tm-export-scope-card.is-selected .tm-export-scope-card__title {
-    color: #2f55a0;
+    color: var(--color-primary, #3e6ab3);
 }
 
 .tm-export-scope-card__desc {
@@ -928,7 +937,7 @@ form:has(.tm-form-footer) .tm-section {
     width: 1.1rem;
     height: 1.1rem;
     border-radius: 50%;
-    background: #3e6ab3;
+    background: var(--color-primary, #3e6ab3);
     color: #ffffff;
     display: flex;
     align-items: center;
@@ -959,7 +968,7 @@ form:has(.tm-form-footer) .tm-section {
 .tm-export-check input[type='checkbox'] {
     width: 1rem;
     height: 1rem;
-    accent-color: #3e6ab3;
+    accent-color: var(--color-primary, #3e6ab3);
     flex-shrink: 0;
 }
 
@@ -1045,7 +1054,7 @@ form:has(.tm-form-footer) .tm-section {
     font-weight: 950;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #3e6ab3;
+    color: var(--color-primary, #3e6ab3);
 }
 
 .tm-settings-card__subtitle {
@@ -1088,14 +1097,14 @@ form:has(.tm-form-footer) .tm-section {
 }
 
 .tm-settings-tab.is-active {
-    background: #3e6ab3;
-    border-color: #3e6ab3;
+    background: var(--color-primary, #3e6ab3);
+    border-color: var(--color-primary, #3e6ab3);
     color: #ffffff;
 }
 
 .tm-settings-tab:hover:not(.is-active) {
-    border-color: #3e6ab3;
-    color: #3e6ab3;
+    border-color: var(--color-primary, #3e6ab3);
+    color: var(--color-primary, #3e6ab3);
 }
 
 .tm-field-hint {
@@ -1150,13 +1159,13 @@ form:has(.tm-form-footer) .tm-section {
 }
 
 .tm-toggle input:checked + .tm-toggle__track {
-    background: rgba(62, 106, 179, 0.35);
-    border-color: rgba(62, 106, 179, 0.6);
+    background: color-mix(in srgb, var(--color-primary, #3e6ab3) 35%, transparent);
+    border-color: color-mix(in srgb, var(--color-primary, #3e6ab3) 60%, transparent);
 }
 
 .tm-toggle input:checked + .tm-toggle__track::after {
     left: 1.25rem;
-    background: #3e6ab3;
+    background: var(--color-primary, #3e6ab3);
 }
 
 .tm-toggle__text {
@@ -1166,7 +1175,7 @@ form:has(.tm-form-footer) .tm-section {
 }
 
 .tm-toggle input:focus-visible + .tm-toggle__track {
-    outline: 2px solid #93c5fd;
+    outline: 2px solid color-mix(in srgb, var(--color-primary, #3e6ab3) 45%, white);
     outline-offset: 2px;
 }
 
@@ -1190,8 +1199,8 @@ form:has(.tm-form-footer) .tm-section {
 }
 
 .tm-guardian-toggle .tm-toggle:has(input:checked) {
-    border-color: #93c5fd;
-    background: #eff6ff;
+    border-color: color-mix(in srgb, var(--color-primary, #3e6ab3) 45%, white);
+    background: color-mix(in srgb, var(--color-primary, #3e6ab3) 10%, #ffffff);
 }
 
 .tm-guardian-toggle__title {
@@ -1258,7 +1267,7 @@ form:has(.tm-form-footer) .tm-section {
 }
 
 @container tm-modal (min-width: 25rem) {
-    .tm-type-grid:not(.tm-type-grid--quad):not(.appt-loc-toggle):not(.case-sev-toggle) {
+    .tm-type-grid:not(.tm-type-grid--quad):not(.appt-loc-toggle):not(.case-sev-toggle):not(.case-status-toggle) {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
@@ -1309,13 +1318,13 @@ form:has(.tm-form-footer) .tm-section {
 }
 
 .tm-type-toggle input:checked + .tm-type-toggle__track {
-    background: rgba(62, 106, 179, 0.35);
-    border-color: rgba(62, 106, 179, 0.55);
+    background: color-mix(in srgb, var(--color-primary, #3e6ab3) 35%, transparent);
+    border-color: color-mix(in srgb, var(--color-primary, #3e6ab3) 55%, transparent);
 }
 
 .tm-type-toggle input:checked + .tm-type-toggle__track::after {
     left: 1.05rem;
-    background: #3e6ab3;
+    background: var(--color-primary, #3e6ab3);
 }
 
 .tm-type-toggle__text {
@@ -1359,14 +1368,14 @@ form:has(.tm-form-footer) .tm-section {
 }
 
 .tm-modal .tm-type-grid .tm-choice-btn.is-selected {
-    border-color: #3e6ab3;
-    background: #eaf2fb;
-    color: #2f55a0;
+    border-color: var(--color-primary, #3e6ab3);
+    background: color-mix(in srgb, var(--color-primary, #3e6ab3) 10%, #ffffff);
+    color: var(--color-primary, #3e6ab3);
     font-weight: 700;
 }
 
 .tm-modal .tm-type-grid .tm-choice-btn:focus-visible {
-    outline: 2px solid #3e6ab3;
+    outline: 2px solid var(--color-primary, #3e6ab3);
     outline-offset: 2px;
 }
 
@@ -1388,7 +1397,7 @@ form:has(.tm-form-footer) .tm-section {
    inline booking modal), so the var() fallback repeats the same hex the
    token already carries — not a new color. */
 .appt-loc-toggle {
-    --appt-loc-clinic: var(--appt-fc-brand-blue, #207fbf);
+    --appt-loc-clinic: var(--appt-fc-brand-blue, var(--color-primary, #4caf93));
     --appt-loc-private: var(--appt-fc-brand-teal, #4caf93);
     width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1404,7 +1413,7 @@ form:has(.tm-form-footer) .tm-section {
 
 .tm-modal .appt-loc-toggle .appt-loc-toggle__btn--clinic.is-selected {
     border-color: var(--appt-loc-clinic);
-    background: rgba(32, 127, 191, 0.12);
+    background: color-mix(in srgb, var(--color-primary, #4caf93) 12%, transparent);
     color: var(--appt-loc-clinic);
 }
 
@@ -1471,6 +1480,54 @@ form:has(.tm-form-footer) .tm-section {
     outline-color: var(--case-sev-severe);
 }
 
+/* ── Case status toggle (Active / On hold / Closed) ─────────────────
+   Same segmented control pattern as severity; colors match case-status dots. */
+.case-status-toggle {
+    --case-status-active: #16a34a;
+    --case-status-hold: #d97706;
+    --case-status-closed: #6b7280;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+}
+
+.tm-modal .case-status-toggle .tm-choice-btn {
+    min-height: 2.5rem;
+    padding: 0.35rem 0.35rem;
+    font-size: 0.75rem;
+    width: 100%;
+}
+
+.tm-modal .case-status-toggle .case-status-toggle__btn--active.is-selected {
+    border-color: var(--case-status-active);
+    background: #e8f8ef;
+    color: #166534;
+}
+
+.tm-modal .case-status-toggle .case-status-toggle__btn--on-hold.is-selected {
+    border-color: var(--case-status-hold);
+    background: #fff7ed;
+    color: #9a3412;
+}
+
+.tm-modal .case-status-toggle .case-status-toggle__btn--closed.is-selected {
+    border-color: var(--case-status-closed);
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.tm-modal .case-status-toggle .case-status-toggle__btn--active:focus-visible {
+    outline-color: var(--case-status-active);
+}
+
+.tm-modal .case-status-toggle .case-status-toggle__btn--on-hold:focus-visible {
+    outline-color: var(--case-status-hold);
+}
+
+.tm-modal .case-status-toggle .case-status-toggle__btn--closed:focus-visible {
+    outline-color: var(--case-status-closed);
+}
+
 .tm-prefill-card {
     display: flex;
     align-items: center;
@@ -1485,8 +1542,8 @@ form:has(.tm-form-footer) .tm-section {
     width: 2rem;
     height: 2rem;
     border-radius: 999px;
-    background: #dbeafe;
-    color: #1e40af;
+    background: color-mix(in srgb, var(--color-primary, #3e6ab3) 16%, #ffffff);
+    color: var(--color-primary, #3e6ab3);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1509,15 +1566,15 @@ form:has(.tm-form-footer) .tm-section {
 
 .tm-logo-placeholder {
     border-radius: 1rem;
-    border: 1px dashed rgba(62, 106, 179, 0.45);
-    background: rgba(234, 240, 248, 0.35);
+    border: 1px dashed color-mix(in srgb, var(--color-primary, #3e6ab3) 45%, transparent);
+    background: color-mix(in srgb, var(--color-primary, #3e6ab3) 8%, transparent);
     height: 110px;
     display: flex;
     align-items: center;
     justify-content: center;
     text-align: center;
     font-weight: 700;
-    color: #3e6ab3;
+    color: var(--color-primary, #3e6ab3);
     font-size: 0.875rem;
 }
 

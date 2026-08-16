@@ -15,7 +15,6 @@ use Filament\Actions\Action;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Enums\Width;
@@ -43,7 +42,7 @@ class PhysioPanelProvider extends PanelProvider
             ->favicon('/Images/icon.png')
             ->brandLogoHeight('55px')
             ->colors([
-                'primary' => '#207Fbf',
+                'primary' => '#4CAF93',
                 'success' => '#4CAF93',
             ])
             ->defaultAvatarProvider(TheraLinkUiAvatarsProvider::class)
@@ -51,12 +50,6 @@ class PhysioPanelProvider extends PanelProvider
             ->topbar(false)
             ->navigation(false)
             ->maxContentWidth(Width::None)
-            ->collapsibleNavigationGroups(true)
-            ->navigationGroups([
-                NavigationGroup::make('System')
-                    ->label('System')
-                    ->collapsed(),
-            ])
             ->userMenuItems([
                 'account' => fn (Action $action): Action => $action
                     ->label(filament()->getUserName(filament()->auth()->user()))

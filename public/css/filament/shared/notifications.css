@@ -335,9 +335,9 @@
     min-height: 2.5rem;
     padding: 0.625rem 1.125rem;
     border-radius: 0.625rem;
-    border: 1px solid rgba(32, 127, 191, 0.25);
-    background: var(--physio-primary-soft, rgba(32, 127, 191, 0.1));
-    color: var(--physio-primary, #207fbf);
+    border: 1px solid rgba(76, 175, 147, 0.25);
+    background: var(--physio-primary-soft, rgba(76, 175, 147, 0.12));
+    color: var(--physio-primary, #4caf93);
     font-size: 0.875rem;
     font-weight: 600;
     line-height: 1;
@@ -346,8 +346,8 @@
 }
 
 .fi-panel-physio .notif-page__mark-all:hover {
-    background: rgba(32, 127, 191, 0.16);
-    border-color: rgba(32, 127, 191, 0.4);
+    background: rgba(76, 175, 147, 0.16);
+    border-color: rgba(76, 175, 147, 0.4);
     text-decoration: none;
 }
 
@@ -408,7 +408,7 @@
 .notif-filter-select:focus {
     outline: none;
     border-color: var(--primary-color, #207FBF);
-    box-shadow: 0 0 0 3px rgba(32, 127, 191, 0.15);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color, var(--notif-primary, #4caf93)) 15%, transparent);
 }
 
 .fi-panel-physio .notif-filters-dropdowns .notif-date-clear,
@@ -594,7 +594,7 @@
 .notif-custom-dates input[type="date"]:focus {
     outline: none;
     border-color: var(--primary-color, #207FBF);
-    box-shadow: 0 0 0 2px rgba(32, 127, 191, 0.15);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color, var(--notif-primary, #4caf93)) 15%, transparent);
 }
 
 /* ── Selected row state ── */
@@ -1223,9 +1223,10 @@
 }
 
 .fi-panel-physio .notif-page {
-    --notif-primary: #207FBF;
-    --notif-primary-soft: rgba(32, 127, 191, 0.08);
-    --notif-primary-border: rgba(32, 127, 191, 0.22);
+    --primary-color: #4CAF93;
+    --notif-primary: #4CAF93;
+    --notif-primary-soft: rgba(76, 175, 147, 0.12);
+    --notif-primary-border: rgba(76, 175, 147, 0.22);
 }
 
 .fi-panel-patient .notif-page {
@@ -1576,3 +1577,4 @@
         justify-content: center;
     }
 }
+

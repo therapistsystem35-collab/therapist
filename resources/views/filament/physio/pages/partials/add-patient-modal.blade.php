@@ -356,7 +356,7 @@
                         >
                             <div style="display:flex; align-items:center; gap:10px; min-width:0;">
                                 <div style="width:34px; height:34px; border-radius:50%; flex-shrink:0;
-                                            background:#dbeafe; color:#1e40af;
+                                            background:#d8f0e8; color:#2f7d68;
                                             font-size:11px; font-weight:600;
                                             display:flex; align-items:center; justify-content:center;">
                                     {{ $result['initials'] !== '' ? $result['initials'] : '?' }}
@@ -407,9 +407,9 @@
                     x-on:click="runWire('forceCreateStateSubmitting', () => $wire.forceCreateState())"
                     style="width:100%; padding:10px 12px;
                            font-size:12px; font-weight:500;
-                           border:1px dashed #93c5fd;
+                           border:1px dashed #a8d9c8;
                            border-radius:8px; background:#ffffff;
-                           color:#1d4ed8; cursor:pointer;
+                           color:#4caf93; cursor:pointer;
                            display:flex; align-items:center;
                            justify-content:center; gap:6px;"
                 >
@@ -532,7 +532,7 @@
                 class="tm-btn"
                 x-bind:disabled="createPatientDirectlySubmitting || patientSearchSubmitting"
                 x-on:click="submitCreatePatientDirectly()"
-                style="background:#ffffff;color:#207fbf;border:1px solid #207fbf;padding:0 1.25rem;"
+                style="background:#ffffff;color:#4caf93;border:1px solid #4caf93;padding:0 1.25rem;"
             >
                 <x-loading.busy-button alpine-busy="createPatientDirectlySubmitting" idle-label="+ Create patient" busy-label="Creating…" />
             </button>

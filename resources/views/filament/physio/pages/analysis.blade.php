@@ -198,7 +198,7 @@
                 <p class="analytics-chart-context">Based on appointment dates in the selected period</p>
                 <div class="analytics-legend">
                     <span class="analytics-legend-item">
-                        <span class="analytics-legend-swatch" style="background:#378add;"></span> Booked
+                        <span class="analytics-legend-swatch" style="background:#4caf93;"></span> Booked
                     </span>
                     <span class="analytics-legend-sep">·</span>
                     <span class="analytics-legend-item">
@@ -263,7 +263,7 @@
                         </span>
                         <span class="analytics-legend-sep">·</span>
                         <span class="analytics-legend-item">
-                            <span class="analytics-legend-swatch" style="background:#378add;"></span> Closed
+                            <span class="analytics-legend-swatch" style="background:#4caf93;"></span> Closed
                         </span>
                     </div>
                     @if ($casesOpenedVsClosed['has_data'] ?? false)
@@ -725,7 +725,7 @@
                                     {
                                         label: 'Booked',
                                         data: bookedVsCompleted.booked || [],
-                                        borderColor: '#378add',
+                                        borderColor: '#4caf93',
                                         backgroundColor: 'rgba(55,138,221,0.08)',
                                         fill: true,
                                         tension: 0.4,
@@ -759,7 +759,7 @@
                     canvasId: 'chart-appointment-status',
                     build: function (payload) {
                         var appointmentStatus = payload.appointmentStatus || {};
-                        var statusColors = ['#2db89a', '#e24b4a', '#d1d5db', '#378add'];
+                        var statusColors = ['#2db89a', '#e24b4a', '#d1d5db', '#4caf93'];
 
                         return {
                             type: 'doughnut',
@@ -787,7 +787,7 @@
                                 labels: cases.labels || [],
                                 datasets: [
                                     buildBarDataset('Opened', cases.opened, '#2db89a', casesSparse),
-                                    buildBarDataset('Closed', cases.closed, '#378add', casesSparse),
+                                    buildBarDataset('Closed', cases.closed, '#4caf93', casesSparse),
                                 ],
                             },
                             options: {
@@ -843,7 +843,7 @@
                                 labels: bodyAreas.labels || [],
                                 datasets: [{
                                     data: bodyAreas.counts || [],
-                                    backgroundColor: '#1a7abf',
+                                    backgroundColor: '#4caf93',
                                     borderRadius: 3,
                                     borderSkipped: false,
                                 }],

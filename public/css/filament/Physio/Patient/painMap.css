@@ -113,9 +113,9 @@
 }
 
 .pcd-pain-map-severity-btn.is-active {
-    border-color: #185fa5;
+    border-color: #4caf93;
     background: #eaf1fb;
-    color: #185fa5;
+    color: #4caf93;
 }
 
 .pcd-pain-map-editor__canvas-wrap {

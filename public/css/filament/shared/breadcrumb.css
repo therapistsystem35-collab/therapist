@@ -12,7 +12,7 @@
     align-items: center;
     min-height: 44px;
     min-width: 44px;
-    color: #207fbf;
+    color: var(--physio-primary, var(--admin-primary, #207fbf));
     font-weight: 600;
     text-decoration: none;
 }
@@ -43,7 +43,7 @@
 }
 
 .fi-panel-physio .tl-breadcrumb__link {
-    color: var(--physio-primary, #207fbf);
+    color: var(--physio-primary, #4caf93);
 }
 
 .fi-panel-physio .tl-breadcrumb__link:hover {
@@ -70,7 +70,7 @@
 }
 
 .fi-panel-physio .fi-breadcrumbs a {
-    color: var(--physio-primary, #207fbf);
+    color: var(--physio-primary, #4caf93);
     font-weight: 600;
     text-decoration: none;
 }

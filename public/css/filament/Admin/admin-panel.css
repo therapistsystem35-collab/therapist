@@ -2,6 +2,7 @@
 .fi-panel-admin {
     --admin-primary: #3e6ab3;
     --admin-primary-soft: rgba(62, 106, 179, 0.1);
+    --color-primary: var(--admin-primary);
     --admin-success: #4caf93;
     --admin-success-soft: rgba(76, 175, 147, 0.12);
     --admin-danger: #dc2626;

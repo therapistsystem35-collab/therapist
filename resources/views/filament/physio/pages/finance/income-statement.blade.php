@@ -21,7 +21,7 @@
         ];
 
         // Donut palette (cycles by index)
-        $palette = ['#1a7abf','#2db89a','#f59e0b','#e07b54','#8b5cf6','#ec4899','#14b8a6','#6366f1','#f97316','#84cc16'];
+        $palette = ['#4caf93','#2db89a','#f59e0b','#e07b54','#8b5cf6','#ec4899','#14b8a6','#6366f1','#f97316','#84cc16'];
     @endphp
 
     <script
@@ -427,7 +427,7 @@
             </div>
             <div class="is-stat-card">
                 <div class="is-stat-icon" style="background:#e6f1fb;">
-                    <x-heroicon-o-banknotes class="is-stat-icon__svg" style="color:#1a7abf;" aria-hidden="true" />
+                    <x-heroicon-o-banknotes class="is-stat-icon__svg" style="color:#4caf93;" aria-hidden="true" />
                 </div>
                 <div>
                     <p class="is-stat-label">Net Profit</p>
@@ -835,7 +835,7 @@
         (function () {
             var chartInstances = {};
             var PALETTE = [
-                '#1a7abf','#2db89a','#f59e0b','#e07b54',
+                '#4caf93','#2db89a','#f59e0b','#e07b54',
                 '#8b5cf6','#ec4899','#14b8a6','#6366f1',
                 '#f97316','#84cc16'
             ];

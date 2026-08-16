@@ -73,8 +73,8 @@
 
 .psd-exercises-toolbar__select:focus {
     outline: none;
-    border-color: rgba(32, 127, 191, 0.5);
-    box-shadow: 0 0 0 4px rgba(32, 127, 191, 0.12);
+    border-color: rgba(76, 175, 147, 0.5);
+    box-shadow: 0 0 0 4px rgba(76, 175, 147, 0.12);
 }
 
 .psd-exercises-pagination {
@@ -108,8 +108,8 @@
     border-radius: 999px;
     font-size: 0.75rem;
     font-weight: 600;
-    background: #E6F1FB;
-    color: #185FA5;
+    background: #E8F6F1;
+    color: #4CAF93;
 }
 
 .psd-payment-badge {
@@ -141,7 +141,7 @@
 .pcd-session-panel > .pcd-section-card,
 .pcd-session-panel > .at-section.pcd-section-card {
     margin-bottom: 0;
-    border-left: 3px solid var(--pcd-section-accent, #207fbf);
+    border-left: 3px solid var(--pcd-section-accent, #4caf93);
     box-shadow:
         0 1px 2px rgba(15, 23, 42, 0.04),
         0 4px 12px rgba(15, 23, 42, 0.04);
@@ -178,11 +178,11 @@
 }
 
 .pcd-session-panel .pcd-section-label {
-    color: var(--pcd-section-accent, #207fbf);
+    color: var(--pcd-section-accent, #4caf93);
 }
 
 .psd-session-info-card {
-    --pcd-section-accent: #207fbf;
+    --pcd-section-accent: #4caf93;
     --pcd-section-head-bg: #eef6fb;
     --pcd-section-head-border: #cfe4f4;
 }
@@ -204,8 +204,8 @@
 }
 
 .dark .psd-session-info-card {
-    --pcd-section-head-bg: rgba(32, 127, 191, 0.14);
-    --pcd-section-head-border: rgba(32, 127, 191, 0.28);
+    --pcd-section-head-bg: rgba(76, 175, 147, 0.14);
+    --pcd-section-head-border: rgba(76, 175, 147, 0.28);
 }
 
 .dark .psd-exercises-card {
@@ -226,13 +226,13 @@
 /* Session panel actions: primary fill, keep danger/red untouched */
 .pcd-session-panel .pcd-btn--primary.pcd-btn--section-edit {
     color: #ffffff;
-    background: #207FBF;
-    border: 1px solid #207FBF;
+    background: #4CAF93;
+    border: 1px solid #4CAF93;
 }
 
 .pcd-session-panel .pcd-btn--primary.pcd-btn--section-edit:hover {
-    background: #1a6ca3;
-    border-color: #1a6ca3;
+    background: #3d9a82;
+    border-color: #3d9a82;
     color: #ffffff;
 }
 
@@ -242,13 +242,13 @@
 
 .pcd-session-panel .at-section .pcd-btn--secondary:not(.pcd-btn--secondary-red) {
     color: #ffffff;
-    background: #207FBF;
-    border-color: #207FBF;
+    background: #4CAF93;
+    border-color: #4CAF93;
 }
 
 .pcd-session-panel .at-section .pcd-btn--secondary:not(.pcd-btn--secondary-red):hover {
-    background: #1a6ca3;
-    border-color: #1a6ca3;
+    background: #3d9a82;
+    border-color: #3d9a82;
     color: #ffffff;
 }
 
@@ -353,7 +353,7 @@
 .psd-session-fact__view:hover {
     background: #f8fafc;
     border-color: #cbd5e1;
-    color: #185FA5;
+    color: #4CAF93;
 }
 
 .psd-session-fact__v {
