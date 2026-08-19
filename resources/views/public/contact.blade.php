@@ -156,10 +156,9 @@
                                     name="phone"
                                     :value="old('phone', $values['phone'] ?? '')"
                                     class=""
-                                    describedby="{{ $errors->has('phone') ? 'contact-phone-error' : 'contact-phone-hint' }}"
+                                    describedby="{{ $errors->has('phone') ? 'contact-phone-error' : null }}"
                                     :invalid="$errors->has('phone')"
                                 />
-                                <p id="contact-phone-hint" class="tl-contact-field__hint">Optional. Include a country code if you expect a call back.</p>
                                 <p
                                     id="contact-phone-error"
                                     class="tl-contact-field__feedback"

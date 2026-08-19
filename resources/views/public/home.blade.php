@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0A1F2E">
+    <meta name="theme-color" content="#FAFBFD">
     <title>Physiotherapy Practice Management Software | TheraLink</title>
     <meta
         name="description"
@@ -18,18 +18,16 @@
     <meta property="og:url" content="{{ url('/home') }}">
 
     {{-- Favicon --}}
-    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+    @include('partials.favicon')
 
-    {{-- Font preloads — critical above-the-fold WOFF2 files.
-         Fraunces: used for the hero H1 and section headings (display).
-         Inter:    used for body/nav/buttons (already loads in inter/index.css but
-                   preloading the latin variable file shaves ~80 ms off LCP). --}}
+    {{-- Fraunces (headline) + Inter (body) — self-hosted WOFF2. --}}
     <link rel="preload" href="{{ asset('fonts/fraunces/fraunces-latin-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ asset('fonts/filament/filament/inter/inter-latin-wght-normal-NRMW37G5.woff2') }}"
           as="font" type="font/woff2" crossorigin>
+
+    {{-- Hero lifestyle scene — LCP candidate on homepage. --}}
+    <link rel="preload" href="{{ asset('Images/homepage.png') }}" as="image" type="image/png">
 
     {{-- Feature wheel previews — above-the-fold showcase screenshots. --}}
     <link rel="preload" href="{{ asset('Images/spin-images/patient records.png') }}" as="image" type="image/png">
@@ -74,7 +72,12 @@
         document.documentElement.classList.add('js-ready');
         setTimeout(function(){
             var h = document.querySelector('.tl-ph-hero');
-            if (h && !h.classList.contains('hero-ready')) { h.classList.add('hero-ready'); }
+            if (h && !h.classList.contains('hero-ready')) {
+                h.classList.add('hero-ready');
+                h.classList.add('hero-chain-walking');
+                var w = h.querySelector('.tl-ph-hero__walker');
+                if (w) { w.setAttribute('opacity', '1'); }
+            }
             // Fallback: reveal any data-reveal elements not yet revealed by the observer
             var els = document.querySelectorAll('[data-reveal]:not(.is-revealed)');
             for (var i = 0; i < els.length; i++) { els[i].classList.add('is-revealed'); }
@@ -87,96 +90,140 @@
 @include('partials.public-nav')
 
 {{-- ============================================================
-     HERO — "The Handoff": diagonal blue→green gradient, floating
-     care cards connected by an animated thread
+     HERO — Full-bleed lifestyle photo with overlaid copy + cards
      ============================================================ --}}
+@php
+    $heroFeatureCards = [
+        [
+            'slug' => 'appointments',
+            'title' => 'Appointments',
+            'copy' => 'Stay on top of your schedule and never miss a session.',
+            'icon' => 'heroicon-o-calendar-days',
+            'tone' => 'blue',
+        ],
+        [
+            'slug' => 'whatsapp',
+            'title' => 'WhatsApp Reminders',
+            'copy' => 'Send automatic reminders and keep patients engaged.',
+            'icon_asset' => 'Images/icons/whatsapp.svg',
+            'tone' => 'green',
+        ],
+        [
+            'slug' => 'session-notes',
+            'title' => 'Session Notes',
+            'copy' => 'Capture notes and plan better care, every time.',
+            'icon' => 'heroicon-o-clipboard-document-list',
+            'tone' => 'blue',
+        ],
+        [
+            'slug' => 'patient-records',
+            'title' => 'Patient Records',
+            'copy' => 'All patient information organized and accessible.',
+            'icon' => 'heroicon-o-user-group',
+            'tone' => 'green',
+        ],
+        [
+            'slug' => 'progress',
+            'title' => 'Progress Tracking',
+            'copy' => 'Track outcomes and celebrate every win with your patients.',
+            'icon' => 'heroicon-o-chart-bar',
+            'tone' => 'blue',
+        ],
+    ];
+@endphp
+
 <section class="tl-ph-hero" aria-labelledby="tl-ph-hero-heading">
+    <div class="tl-ph-hero__media" aria-hidden="true">
+        <img
+            class="tl-ph-hero__bg"
+            src="{{ asset('Images/homepage.png') }}"
+            alt=""
+            width="1672"
+            height="941"
+            decoding="async"
+            fetchpriority="high"
+        >
+    </div>
+
     <div class="tl-ph-hero__inner">
 
-        {{-- Copy column --}}
+        {{-- Copy overlaid on the image's light left side --}}
         <div class="tl-ph-hero__copy">
-            <p class="tl-ph-hero__eyebrow" data-hero-animate>Connecting <span class="tl-ph-hero__highlight">therapists</span> and <span class="tl-ph-hero__highlight">patients</span> through organized care.</p>
+            <p class="tl-ph-hero__eyebrow" data-hero-animate>
+                <span class="tl-ph-hero__eyebrow-line">Connecting therapists and patients</span>
+                <span class="tl-ph-hero__eyebrow-line tl-ph-hero__eyebrow-line--accent">Through organized care.</span>
+            </p>
 
             <h1 id="tl-ph-hero-heading" class="tl-ph-hero__heading" data-hero-animate>
-                The organized way to run your practice.
+                <span class="tl-ph-hero__heading-line">More time for care.</span>
+                <span class="tl-ph-hero__heading-line tl-ph-hero__heading-line--accent">Less time for admin.</span>
             </h1>
 
             <p class="tl-ph-hero__support" data-hero-animate>
-                TheraLink keeps patient records, treatment plans, appointments, and
-                progress in one place. Patients stay connected to their own care, and therapists spend
-                less time on admin and more on treatment.
+                TheraLink helps therapists organize appointments, capture notes, and manage patient care&mdash;so you can focus on what matters most.
             </p>
 
             <div class="tl-ph-hero__actions" data-hero-animate>
                 <a href="{{ url('/contact') }}" class="tl-btn tl-ph-hero__cta tl-ph-hero__cta--primary">
-                    Request access
+                    Start free trial
                     <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
                 </a>
-                <a href="{{ url('/login') }}" class="tl-btn tl-ph-hero__cta tl-ph-hero__cta--ghost">
-                    Sign in
+                <a href="#features" class="tl-btn tl-ph-hero__cta tl-ph-hero__cta--ghost">
+                    Explore features
                 </a>
             </div>
         </div>
 
-        {{-- Handoff scene — decorative demo cards linked by animated thread --}}
+        {{-- Feature cards + connector chain over the image's right/subject side --}}
         <div class="tl-ph-hero__scene" aria-hidden="true">
-            <div class="tl-ph-handoff">
-                {{-- Two filled accent dots only — kept close to the thread path --}}
-                <span class="tl-ph-handoff__ambient tl-ph-handoff__ambient--dot-a"></span>
-                <span class="tl-ph-handoff__ambient tl-ph-handoff__ambient--dot-b"></span>
-
-                {{-- Path uses the same 0–100 % coordinate space as the card CSS
-                     positions (preserveAspectRatio=none). Endpoints meet the
-                     bottom-center of SESSION NOTE and top-center of WHATSAPP. --}}
+            <div class="tl-ph-hero__visual">
                 <svg
-                    class="tl-ph-handoff__thread"
+                    class="tl-ph-hero__connectors"
                     viewBox="0 0 100 100"
                     preserveAspectRatio="none"
                     focusable="false"
                     aria-hidden="true"
                 >
-                    <defs>
-                        <linearGradient id="tl-handoff-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#207FBF"/>
-                            <stop offset="100%" stop-color="#4CAF93"/>
-                        </linearGradient>
-                    </defs>
-                    {{-- Balanced link: card centers, not corners (see public-home.css). --}}
+                    {{-- One continuous thread through all five card-edge junctions. --}}
                     <path
-                        id="tl-handoff-path"
-                        class="tl-ph-handoff__path"
-                        d="M 69 47 C 58 54, 48 57, 37 60"
+                        id="tl-hero-chain-path"
+                        class="tl-ph-hero__connector"
+                        pathLength="1"
+                        d="M 71 9 C 84 12, 85 20, 66 25 C 78 31, 81 37, 70 43 C 58 49, 57 56, 70 62 C 82 70, 90 88, 84 98"
                     />
-                    <circle class="tl-ph-handoff__endpoint tl-ph-handoff__endpoint--start" cx="69" cy="47" r="1.35" fill="#207FBF"/>
-                    <circle class="tl-ph-handoff__endpoint tl-ph-handoff__endpoint--end" cx="37" cy="60" r="1.35" fill="#4CAF93"/>
-                    <circle class="tl-ph-handoff__pulse" r="1.5" fill="#5FD3AE">
-                        <animateMotion
-                            dur="3.6s"
-                            repeatCount="indefinite"
-                            calcMode="linear"
-                        >
-                            <mpath href="#tl-handoff-path" xlink:href="#tl-handoff-path"/>
+                    <circle class="tl-ph-hero__connector-node" cx="71" cy="9" r="1"/>
+                    <circle class="tl-ph-hero__connector-node" cx="66" cy="25" r="1"/>
+                    <circle class="tl-ph-hero__connector-node" cx="70" cy="43" r="1"/>
+                    <circle class="tl-ph-hero__connector-node" cx="70" cy="62" r="1"/>
+                    <circle class="tl-ph-hero__connector-node" cx="84" cy="98" r="1"/>
+                    <circle class="tl-ph-hero__walker" cx="71" cy="9" r="1.4" opacity="0">
+                        <animateMotion id="tlHeroWalk" dur="3.2s" begin="indefinite" repeatCount="indefinite" calcMode="linear">
+                            <mpath href="#tl-hero-chain-path"/>
                         </animateMotion>
                     </circle>
                 </svg>
 
-                <article class="tl-ph-handoff__card tl-ph-handoff__card--therapist">
-                    <p class="tl-ph-handoff__card-label">Session note</p>
-                    <p class="tl-ph-handoff__card-title">Mobility improving — week 3</p>
-                    <p class="tl-ph-handoff__card-meta">Demo patient &middot; L. Khoury</p>
-                    <p class="tl-ph-handoff__card-body">
-                        Range of motion up 18%. Continue home exercises before next visit.
-                    </p>
-                </article>
-
-                <article class="tl-ph-handoff__card tl-ph-handoff__card--patient">
-                    <p class="tl-ph-handoff__card-label">WhatsApp reminder</p>
-                    <p class="tl-ph-handoff__card-title">Appointment tomorrow</p>
-                    <p class="tl-ph-handoff__card-meta">Demo patient &middot; 10:30 AM</p>
-                    <p class="tl-ph-handoff__card-body">
-                        Your follow-up with Dr. Nassar is confirmed. Reply if you need to reschedule.
-                    </p>
-                </article>
+                @foreach ($heroFeatureCards as $card)
+                    <article class="tl-ph-hero__fcard tl-ph-hero__fcard--{{ $card['slug'] }} tl-ph-hero__fcard--{{ $card['tone'] }}">
+                        <span class="tl-ph-hero__fcard-icon" aria-hidden="true">
+                            @if (! empty($card['icon_asset']))
+                                <img
+                                    class="tl-home-icon tl-ph-hero__brand-icon"
+                                    src="{{ asset($card['icon_asset']) }}"
+                                    alt=""
+                                    width="15"
+                                    height="15"
+                                >
+                            @else
+                                <x-dynamic-component :component="$card['icon']" class="tl-home-icon" width="15" height="15" />
+                            @endif
+                        </span>
+                        <div class="tl-ph-hero__fcard-body">
+                            <p class="tl-ph-hero__fcard-title">{{ $card['title'] }}</p>
+                            <p class="tl-ph-hero__fcard-copy">{{ $card['copy'] }}</p>
+                        </div>
+                    </article>
+                @endforeach
             </div>
         </div>
 
