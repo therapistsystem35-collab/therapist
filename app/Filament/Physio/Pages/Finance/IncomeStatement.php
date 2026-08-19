@@ -50,7 +50,7 @@ class IncomeStatement extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-chart-bar';
 
-    protected static ?string $navigationLabel = 'Income Statement';
+    protected static ?string $navigationLabel = 'My Income';
 
     protected static ?int $navigationSort = 70;
 

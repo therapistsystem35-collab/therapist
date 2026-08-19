@@ -113,18 +113,6 @@
                     </div>
                 </x-slot:actions>
             </x-ui.admin-page-header>
-        @elseif ($isPatientPanel)
-            <x-ui.admin-page-header
-                :title="$this->panelTitle"
-                :subtitle="$this->panelSubtitle"
-            />
-        @elseif ($isPhysioPanel)
-            <header class="notif-page__header">
-                <div>
-                    <h1 class="notif-page__title">{{ $this->panelTitle }}</h1>
-                    <p class="notif-page__subtitle">{{ $this->panelSubtitle }}</p>
-                </div>
-            </header>
         @endif
 
             @php

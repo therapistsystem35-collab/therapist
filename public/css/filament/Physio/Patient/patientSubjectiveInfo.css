@@ -25,6 +25,20 @@
     margin-bottom: 16px;
 }
 
+/* Patient info card — stack Cases / Next visit chips vertically on the right */
+.si-page .pp-info-actions {
+    grid-template-columns: 1fr;
+    grid-auto-rows: auto;
+    align-content: start;
+    gap: 8px;
+}
+
+.si-page .pp-info-actions .pp-info-chip,
+.si-page .pp-info-actions .pp-folder--compact {
+    height: auto;
+    min-height: 0;
+}
+
 /* Main tab card shells — soft blue wash (not flat white) */
 .si-page .si-overview-card,
 .si-page .si-clinical-card,

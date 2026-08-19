@@ -47,9 +47,6 @@
                         </button>
                     @endif
                 </div>
-                @if (strlen(trim($search)) === 1)
-                    <p class="notif-controls__search-hint">Type at least 2 characters to search</p>
-                @endif
             </div>
 
             <div class="notif-controls__filter">
@@ -213,4 +210,8 @@
             @endif
         </div>
     </div>
+
+    @if (strlen(trim($search)) === 1)
+        <p class="notif-controls__search-hint">Type at least 2 characters to search</p>
+    @endif
 </section>
