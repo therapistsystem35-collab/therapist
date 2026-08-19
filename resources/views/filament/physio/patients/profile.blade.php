@@ -37,6 +37,9 @@
             exportModalOpen: false,
             bookingModalOpen: false,
             bookingSubmitting: false,
+            activationConfirmModalOpen: false,
+            activationConfirmSubmitting: false,
+            activationConfirmIsResend: false,
             infoOpen: true,
             casesOpen: true,
             init() {
@@ -96,13 +99,34 @@
                     this.deletePatientSubmitting = false;
                 }
             },
+            openActivationConfirmModal(isResend) {
+                if (this.activationConfirmSubmitting) return;
+                this.activationConfirmIsResend = isResend;
+                this.activationConfirmModalOpen = true;
+            },
+            closeActivationConfirmModal() {
+                if (this.activationConfirmSubmitting) return;
+                this.activationConfirmModalOpen = false;
+                this.activationConfirmIsResend = false;
+            },
+            async confirmSendActivationLink() {
+                if (this.activationConfirmSubmitting) return;
+                this.activationConfirmSubmitting = true;
+                try {
+                    await $wire.sendActivationLink();
+                } finally {
+                    this.activationConfirmSubmitting = false;
+                    this.activationConfirmModalOpen = false;
+                    this.activationConfirmIsResend = false;
+                }
+            },
         }"
         x-on:close-create-case-modal.window="createCaseModalOpen = false; createCaseSubmitting = false"
         x-on:close-edit-case-modal.window="editCaseModalOpen = false; editCaseSubmitting = false"
         x-on:close-export-modal.window="exportModalOpen = false"
         x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false"
         x-init="if (window.location.hash === '#section-cases') { scrollToCases(); }"
-        x-effect="document.body.style.overflow = (createCaseModalOpen || editCaseModalOpen || deletePatientModalOpen || unlinkBlockedModalOpen || exportModalOpen || bookingModalOpen) ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (createCaseModalOpen || editCaseModalOpen || deletePatientModalOpen || unlinkBlockedModalOpen || exportModalOpen || bookingModalOpen || activationConfirmModalOpen) ? 'hidden' : ''"
     >
         @if ($patient)
             @php
@@ -174,8 +198,12 @@
                             <button type="button" class="pp-dropdown-item" x-on:click="open = false; openExportModal()">
                                 <x-physio.icon name="download" class="pp-icon pp-icon--sm" aria-hidden="true" /> Export record
                             </button>
-                            @if ($this->canResendPortalActivation)
-                            <button type="button" class="pp-dropdown-item" x-on:click="open = false; $wire.resendActivationLinkFromMenu()">
+                            @if ($this->canSendPortalActivation)
+                            <button type="button" class="pp-dropdown-item" x-on:click="open = false; openActivationConfirmModal(false)">
+                                <x-physio.icon name="send" class="pp-icon pp-icon--sm" aria-hidden="true" /> Send activation link
+                            </button>
+                            @elseif ($this->canResendPortalActivation)
+                            <button type="button" class="pp-dropdown-item" x-on:click="open = false; openActivationConfirmModal(true)">
                                 <x-physio.icon name="send" class="pp-icon pp-icon--sm" aria-hidden="true" /> Resend activation link
                             </button>
                             @endif
@@ -235,6 +263,9 @@
         @include('filament.physio.patients.partials.edit-case-list-modal')
         @include('filament.physio.patients.partials.delete-patient-confirm-modal')
         @include('filament.physio.patients.partials.unlink-blocked-modal')
+        @if ($patient && ($this->canSendPortalActivation || $this->canResendPortalActivation))
+            @include('filament.physio.patients.partials.activation-link-confirm-modal', ['patient' => $patient])
+        @endif
 
         @include('filament.physio.patients.partials.export-modal', [
             'modalTitle' => 'Export patient record',
