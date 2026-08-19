@@ -34,6 +34,8 @@
                 class="login-form"
                 action="{{ route('password.update') }}"
                 method="POST"
+                data-auth-submit
+                data-auth-submit-key="resetPasswordSubmitting"
             >
                 @csrf
 
@@ -85,7 +87,14 @@
                 </div>
 
                 <button type="submit" class="login-button">
-                    <span class="login-button__text">Reset Password</span>
+                    <span class="login-button__inner">
+                        <span class="login-button__label" data-submit-label>
+                            <span class="login-button__text">Reset Password</span>
+                        </span>
+                        <span class="login-button__loader" data-submit-loader hidden>
+                            <x-logo-loader size="sm" />
+                        </span>
+                    </span>
                 </button>
             </form>
 
@@ -95,6 +104,7 @@
         </div>
     </div>
 
+    <script src="{{ asset('js/auth-submit.js') }}?v={{ @filemtime(public_path('js/auth-submit.js')) ?: time() }}"></script>
     <script nonce="{{ $cspNonce }}">
         document.querySelectorAll('.form-input-toggle').forEach(function (toggle) {
             toggle.addEventListener('click', function () {

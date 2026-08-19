@@ -240,14 +240,8 @@
                         </p>
 
                         <button type="submit" class="tl-btn tl-btn--primary tl-contact-submit" data-contact-submit>
-                            <span class="tl-contact-submit__spinner" data-submit-spinner hidden aria-hidden="true">
-                                <svg viewBox="0 0 16 16" width="16" height="16" fill="none">
-                                    <circle class="tl-contact-submit__spinner-ring" cx="8" cy="8" r="6.25"
-                                        stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-                                        stroke-dasharray="29.5 9.8" />
-                                    <circle class="tl-contact-submit__spinner-dot" cx="8" cy="8" r="3"
-                                        fill="currentColor" />
-                                </svg>
+                            <span class="tl-contact-submit__loader" data-submit-loader hidden>
+                                <x-logo-loader size="sm" />
                             </span>
                             <span data-submit-label>Send message</span>
                         </button>

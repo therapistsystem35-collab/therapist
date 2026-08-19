@@ -768,90 +768,59 @@ body.auth-theme-gradient .login-page-home-btn:focus-visible {
     transition: opacity 0.2s ease;
 }
 
-.login-button__pulse {
-    flex-shrink: 0;
-    display: block;
-    overflow: visible;
-    color: inherit;
-}
-
-.login-button__pulse--idle {
-    width: 48px;
-    height: 32px;
-}
-
-/* Full-width ECG strip — hidden until submit; spans the button surface */
-.login-button__pulse--wide {
+.login-button__loader {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    width: 100%;
-    height: 36px;
-    transform: translateY(-50%);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
 }
 
-.login-button__pulse-path {
-    stroke-dasharray: 100;
-    stroke-dashoffset: 0;
+.login-button__loader[hidden] {
+    display: none;
 }
 
-.login-button__pulse--wide .login-button__pulse-underlay {
-    stroke-dasharray: none;
-    stroke-dashoffset: 0;
-}
-
-/* Idle: quiet opacity pulse on the compact icon only */
-.login-button:not(.is-loading) .login-button__pulse--idle .login-button__pulse-path {
-    animation: login-pulse-idle 2.8s ease-in-out infinite;
-}
-
-/* Submitting: label fades out; full-width sweep becomes the sole loading indicator */
 .login-button.is-loading .login-button__label {
     opacity: 0;
 }
 
-.login-button.is-loading .login-button__pulse--wide {
-    opacity: 1;
-}
-
-.login-button.is-loading .login-button__pulse--wide .login-button__pulse-path {
-    animation: login-pulse-draw 1.4s linear infinite;
+.login-button.is-loading .login-button__loader {
+    display: flex;
 }
 
 .login-button.is-loading:disabled {
-    background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-success) 100%);
+    background: var(--color-primary);
+    cursor: wait;
 }
 
-@keyframes login-pulse-idle {
-    0%,
-    100% {
-        opacity: 0.78;
-    }
-    50% {
-        opacity: 1;
-    }
+.login-button--text {
+    width: auto;
+    height: auto;
+    min-height: 44px;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--color-primary);
+    font-weight: 500;
+    box-shadow: none;
 }
 
-@keyframes login-pulse-draw {
-    0% {
-        stroke-dashoffset: 100;
-        opacity: 0.45;
-    }
-    12% {
-        opacity: 1;
-    }
-    78% {
-        stroke-dashoffset: 0;
-        opacity: 1;
-    }
-    100% {
-        stroke-dashoffset: 0;
-        opacity: 0.35;
-    }
+.login-button--text:hover,
+.login-button--text:focus {
+    background: none;
+    transform: none;
+    box-shadow: none;
+    color: var(--color-primary-hover);
+}
+
+.login-button--text .login-button__inner {
+    position: relative;
+    min-width: 3.5rem;
+    justify-content: center;
+}
+
+.login-button--text.is-loading .login-button__label {
+    opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -875,19 +844,8 @@ body.auth-theme-gradient .login-page-home-btn:focus-visible {
     }
 
     .login-button__label,
-    .login-button__pulse--wide {
+    .login-button__loader {
         transition: none;
-    }
-
-    .login-button__pulse-path {
-        animation: none !important;
-        stroke-dashoffset: 0 !important;
-        opacity: 1 !important;
-    }
-
-    /* Still swap to the full-width static line on submit — no sweep motion */
-    .login-button.is-loading .login-button__pulse--wide .login-button__pulse-path {
-        opacity: 1 !important;
     }
 }
 

@@ -25,9 +25,43 @@
     var emailError = document.getElementById('emailError');
     var passwordError = document.getElementById('passwordError');
     var loginButtonText = loginBtn ? loginBtn.querySelector('.login-button__text') : null;
+    var loginButtonLoader = loginBtn ? loginBtn.querySelector('[data-submit-loader]') : null;
+    var loginButtonLabel = loginBtn ? loginBtn.querySelector('[data-submit-label]') : null;
     var lockoutSeconds = loginBtn ? parseInt(loginBtn.getAttribute('data-lockout-seconds') || '0', 10) : 0;
     var lockoutBlocked = loginBtn ? loginBtn.getAttribute('data-lockout-blocked') === 'true' : false;
     var lockoutTimer = null;
+
+    function setLoginLoading(active) {
+        if (!loginBtn) {
+            return;
+        }
+
+        if (active) {
+            loginBtn.classList.add('is-loading');
+            loginBtn.setAttribute('aria-busy', 'true');
+
+            if (loginButtonLabel) {
+                loginButtonLabel.hidden = true;
+            }
+
+            if (loginButtonLoader) {
+                loginButtonLoader.hidden = false;
+            }
+
+            return;
+        }
+
+        loginBtn.classList.remove('is-loading');
+        loginBtn.removeAttribute('aria-busy');
+
+        if (loginButtonLabel) {
+            loginButtonLabel.hidden = false;
+        }
+
+        if (loginButtonLoader) {
+            loginButtonLoader.hidden = true;
+        }
+    }
 
     function clearErrorStyling(input, messageEl) {
         if (input) input.classList.remove('form-input--error');
@@ -149,16 +183,14 @@
 
             sessionStorage.setItem('loginSubmitting', '1');
             loginBtn.disabled = true;
-            loginBtn.classList.add('is-loading');
-            loginBtn.setAttribute('aria-busy', 'true');
+            setLoginLoading(true);
         });
     }
 
     window.addEventListener('pageshow', function () {
         sessionStorage.removeItem('loginSubmitting');
         if (loginBtn) {
-            loginBtn.classList.remove('is-loading');
-            loginBtn.removeAttribute('aria-busy');
+            setLoginLoading(false);
 
             if (lockoutBlocked || lockoutSeconds > 0) {
                 startLockoutCountdown();

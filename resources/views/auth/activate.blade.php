@@ -28,7 +28,13 @@
                 <div class="login-error">{{ $errors->first() }}</div>
             @endif
 
-            <form class="login-form" action="{{ url('/activate/'.$token) }}" method="POST">
+            <form
+                class="login-form"
+                action="{{ url('/activate/'.$token) }}"
+                method="POST"
+                data-auth-submit
+                data-auth-submit-key="activateSubmitting"
+            >
                 @csrf
 
                 <div class="form-group">
@@ -74,9 +80,19 @@
 
                 <x-turnstile-widget />
 
-                <button type="submit" class="login-btn">Set password &amp; continue</button>
+                <button type="submit" class="login-button">
+                    <span class="login-button__inner">
+                        <span class="login-button__label" data-submit-label>
+                            <span class="login-button__text">Set password &amp; continue</span>
+                        </span>
+                        <span class="login-button__loader" data-submit-loader hidden>
+                            <x-logo-loader size="sm" />
+                        </span>
+                    </span>
+                </button>
             </form>
         </div>
     </div>
+    <script src="{{ asset('js/auth-submit.js') }}?v={{ @filemtime(public_path('js/auth-submit.js')) ?: time() }}"></script>
 </body>
 </html>

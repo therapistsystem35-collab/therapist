@@ -38,6 +38,8 @@
                 class="login-form"
                 action="{{ route('password.otp.verify') }}"
                 method="POST"
+                data-auth-submit
+                data-auth-submit-key="verifyOtpSubmitting"
             >
                 @csrf
 
@@ -63,7 +65,14 @@
                 </div>
 
                 <button type="submit" class="login-button">
-                    <span class="login-button__text">Verify Code</span>
+                    <span class="login-button__inner">
+                        <span class="login-button__label" data-submit-label>
+                            <span class="login-button__text">Verify Code</span>
+                        </span>
+                        <span class="login-button__loader" data-submit-loader hidden>
+                            <x-logo-loader size="sm" />
+                        </span>
+                    </span>
                 </button>
             </form>
 
@@ -74,14 +83,24 @@
                     action="{{ route('password.otp.resend') }}"
                     method="POST"
                     class="login-footer__resend-form"
+                    data-auth-submit
+                    data-auth-submit-key="resendOtpSubmitting"
                 >
                     @csrf
-                    <button type="submit" class="forgot-link forgot-link--button">
-                        Resend
+                    <button type="submit" class="forgot-link forgot-link--button login-button login-button--text">
+                        <span class="login-button__inner">
+                            <span class="login-button__label" data-submit-label>
+                                <span class="login-button__text">Resend</span>
+                            </span>
+                            <span class="login-button__loader" data-submit-loader hidden>
+                                <x-logo-loader size="sm" />
+                            </span>
+                        </span>
                     </button>
                 </form>
             </div>
         </div>
     </div>
+    <script src="{{ asset('js/auth-submit.js') }}?v={{ @filemtime(public_path('js/auth-submit.js')) ?: time() }}"></script>
 </body>
 </html>
