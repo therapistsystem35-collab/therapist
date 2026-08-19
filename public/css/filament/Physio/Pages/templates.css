@@ -63,7 +63,7 @@
 
 .create-template-btn,
 .add-question-btn {
-    background: linear-gradient(135deg, #4CAF93, #3d9a82);
+    background: linear-gradient(135deg, #1A6B9E, #155a7f);
     color: #ffffff;
     border: none;
     padding: 10px 16px;
@@ -72,7 +72,7 @@
     font-size: 13px;
     font-weight: 700;
     line-height: 1;
-    box-shadow: 0 12px 24px rgba(76, 175, 147, 0.2);
+    box-shadow: 0 12px 24px rgba(26, 107, 158, 0.2);
     transition: transform 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
 }
 
@@ -80,7 +80,7 @@
 .add-question-btn:hover {
     opacity: 0.98;
     transform: translateY(-1px);
-    box-shadow: 0 16px 28px rgba(76, 175, 147, 0.26);
+    box-shadow: 0 16px 28px rgba(26, 107, 158, 0.26);
 }
 
 .create-template-btn.small {
@@ -223,16 +223,16 @@
 }
 
 .template-applies-toggle:has(input:checked) {
-    border-color: rgba(76, 175, 147, 0.58);
-    background: #4CAF93;
+    border-color: rgba(26, 107, 158, 0.58);
+    background: #1A6B9E;
     color: #ffffff;
-    box-shadow: 0 8px 18px rgba(76, 175, 147, 0.16);
+    box-shadow: 0 8px 18px rgba(26, 107, 158, 0.16);
 }
 
 .template-applies-toggle:has(input:focus-visible) {
     outline: none;
-    border-color: rgba(76, 175, 147, 0.5);
-    box-shadow: 0 0 0 4px rgba(76, 175, 147, 0.12);
+    border-color: rgba(26, 107, 158, 0.5);
+    box-shadow: 0 0 0 4px rgba(26, 107, 158, 0.12);
 }
 
 .template-applies-toggle__icon {
@@ -265,7 +265,7 @@
     block-size: 1rem;
     flex: 0 0 auto;
     padding: 0;
-    accent-color: #4CAF93;
+    accent-color: #1A6B9E;
 }
 
 .templates-search input {
@@ -280,8 +280,8 @@
 .template-preview textarea:focus,
 .template-preview select:focus {
     outline: none;
-    border-color: rgba(76, 175, 147, 0.5);
-    box-shadow: 0 0 0 4px rgba(76, 175, 147, 0.12);
+    border-color: rgba(26, 107, 158, 0.5);
+    box-shadow: 0 0 0 4px rgba(26, 107, 158, 0.12);
 }
 
 .templates-list {
@@ -344,14 +344,14 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--physio-primary-soft, rgba(76, 175, 147, 0.12));
-    color: var(--physio-primary, #4caf93);
+    background: var(--physio-primary-soft, rgba(26, 107, 158, 0.12));
+    color: var(--physio-primary, #1a6b9e);
     flex: 0 0 auto;
 }
 
 .template-icon.success {
-    background: var(--physio-success-soft, rgba(76, 175, 147, 0.12));
-    color: var(--physio-success, #4caf93);
+    background: var(--physio-success-soft, rgba(26, 107, 158, 0.12));
+    color: var(--physio-success, #1a6b9e);
 }
 
 .template-icon.accent {
@@ -422,7 +422,7 @@
 
 .template-category-chip--case {
     background: #d8f0e8;
-    color: #4caf93;
+    color: #1a6b9e;
 }
 
 .template-category-chip--session {
@@ -790,7 +790,7 @@
     border-radius: 999px;
     border: 1px dashed #bfd3e4;
     background: #fbfdff;
-    color: #4caf93;
+    color: #1a6b9e;
     font-size: 12px;
     font-weight: 700;
     line-height: 1;
@@ -800,16 +800,16 @@
 
 .question-insert-btn:hover {
     transform: translateY(-1px);
-    border-color: #4caf93;
+    border-color: #1a6b9e;
     border-style: solid;
-    background: rgba(76, 175, 147, 0.08);
-    box-shadow: 0 8px 18px rgba(76, 175, 147, 0.12);
+    background: rgba(26, 107, 158, 0.08);
+    box-shadow: 0 8px 18px rgba(26, 107, 158, 0.12);
 }
 
 .question-insert-btn:focus-visible {
     outline: none;
-    border-color: rgba(76, 175, 147, 0.5);
-    box-shadow: 0 0 0 4px rgba(76, 175, 147, 0.12);
+    border-color: rgba(26, 107, 158, 0.5);
+    box-shadow: 0 0 0 4px rgba(26, 107, 158, 0.12);
 }
 
 .question-card {
@@ -827,15 +827,15 @@
 }
 
 .question-card-active {
-    border-color: rgba(76, 175, 147, 0.42);
-    box-shadow: 0 0 0 4px rgba(76, 175, 147, 0.10), 0 16px 32px rgba(15, 23, 42, 0.08);
+    border-color: rgba(26, 107, 158, 0.42);
+    box-shadow: 0 0 0 4px rgba(26, 107, 158, 0.10), 0 16px 32px rgba(15, 23, 42, 0.08);
     background: #ffffff;
 }
 
 .question-card--drag-over {
-    border-color: #4CAF93;
+    border-color: #1A6B9E;
     border-style: dashed;
-    background: rgba(76, 175, 147, 0.05);
+    background: rgba(26, 107, 158, 0.05);
 }
 
 .question-card-enter {
@@ -894,7 +894,7 @@
 }
 
 .drag-handle[draggable="true"]:hover {
-    color: #4CAF93;
+    color: #1A6B9E;
 }
 
 .drag-handle[draggable="true"]:active {
@@ -923,8 +923,8 @@
 .question-title-input:focus,
 .inline-option-input:focus {
     outline: none;
-    border-color: rgba(76, 175, 147, 0.5);
-    box-shadow: 0 0 0 4px rgba(76, 175, 147, 0.12);
+    border-color: rgba(26, 107, 158, 0.5);
+    box-shadow: 0 0 0 4px rgba(26, 107, 158, 0.12);
 }
 
 .question-card-meta {
@@ -946,8 +946,8 @@
 }
 
 .question-type-badge {
-    background: rgba(76, 175, 147, 0.12);
-    color: #4CAF93;
+    background: rgba(26, 107, 158, 0.12);
+    color: #1A6B9E;
 }
 
 .question-type-badge.text {
@@ -1025,7 +1025,7 @@
     justify-self: flex-start;
     border: none;
     background: transparent;
-    color: #4CAF93;
+    color: #1A6B9E;
     padding: 4px 0 0;
     cursor: pointer;
     font-size: 13px;
@@ -1087,7 +1087,7 @@
 }
 
 .toggle input:checked + .toggle-track {
-    background: #4CAF93;
+    background: #1A6B9E;
 }
 
 .toggle input:checked + .toggle-track::after {
@@ -1238,8 +1238,8 @@
     min-height: 2.5rem;
     padding: 0.5rem 0.875rem;
     border-radius: 999px;
-    background: rgba(76, 175, 147, 0.1);
-    color: #4CAF93;
+    background: rgba(26, 107, 158, 0.1);
+    color: #1A6B9E;
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -1376,15 +1376,15 @@
 
 .template-preview .scale-options button:hover {
     transform: translateY(-1px);
-    border-color: #4CAF93;
+    border-color: #1A6B9E;
     background: #ffffff;
-    color: #4CAF93;
-    box-shadow: 0 10px 20px rgba(76, 175, 147, 0.12);
+    color: #1A6B9E;
+    box-shadow: 0 10px 20px rgba(26, 107, 158, 0.12);
 }
 
 .template-preview-submit {
     margin-top: 0;
-    background: linear-gradient(135deg, #4CAF93, #3d9a82);
+    background: linear-gradient(135deg, #1A6B9E, #155a7f);
     color: white;
     border: none;
     padding: 10px 16px;
@@ -1393,7 +1393,7 @@
     font-size: 13px;
     font-weight: 700;
     transition: transform 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
-    box-shadow: 0 12px 24px rgba(76, 175, 147, 0.18);
+    box-shadow: 0 12px 24px rgba(26, 107, 158, 0.18);
     opacity: 0.72;
 }
 
@@ -1405,7 +1405,7 @@
 .template-preview-submit:not(:disabled):hover {
     opacity: 0.98;
     transform: translateY(-1px);
-    box-shadow: 0 16px 28px rgba(76, 175, 147, 0.24);
+    box-shadow: 0 16px 28px rgba(26, 107, 158, 0.24);
 }
 
 @media (max-width: 1024px) {

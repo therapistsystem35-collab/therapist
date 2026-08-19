@@ -21,7 +21,7 @@
         ];
 
         // Donut palette (cycles by index)
-        $palette = ['#4caf93','#2db89a','#f59e0b','#e07b54','#8b5cf6','#ec4899','#14b8a6','#6366f1','#f97316','#84cc16'];
+        $palette = ['#1a6b9e','#155a7f','#f59e0b','#e07b54','#8b5cf6','#ec4899','#14b8a6','#6366f1','#f97316','#84cc16'];
     @endphp
 
     <script
@@ -427,7 +427,7 @@
             </div>
             <div class="is-stat-card">
                 <div class="is-stat-icon" style="background:#e6f1fb;">
-                    <x-heroicon-o-banknotes class="is-stat-icon__svg" style="color:#4caf93;" aria-hidden="true" />
+                    <x-heroicon-o-banknotes class="is-stat-icon__svg" style="color:#1a6b9e;" aria-hidden="true" />
                 </div>
                 <div>
                     <p class="is-stat-label">Net Profit</p>
@@ -549,7 +549,7 @@
                 <span class="is-card-eyebrow">Trend</span>
                 <h2 class="is-card-title">Revenue vs Expenses</h2>
                 <div class="is-legend">
-                    <span class="is-legend-swatch" style="background:#2db89a;"></span> Revenue
+                    <span class="is-legend-swatch" style="background:#155a7f;"></span> Revenue
                     &nbsp;·&nbsp;
                     <span class="is-legend-swatch" style="background:#e07b54;"></span> Expenses
                 </div>
@@ -835,7 +835,7 @@
         (function () {
             var chartInstances = {};
             var PALETTE = [
-                '#4caf93','#2db89a','#f59e0b','#e07b54',
+                '#1a6b9e','#155a7f','#f59e0b','#e07b54',
                 '#8b5cf6','#ec4899','#14b8a6','#6366f1',
                 '#f97316','#84cc16'
             ];
@@ -900,7 +900,7 @@
                                 {
                                     label: 'Revenue',
                                     data: incomeData,
-                                    borderColor: '#2db89a',
+                                    borderColor: '#155a7f',
                                     backgroundColor: 'rgba(45,184,154,0.08)',
                                     fill: true,
                                     tension: 0.35,

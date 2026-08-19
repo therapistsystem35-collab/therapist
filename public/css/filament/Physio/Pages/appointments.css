@@ -2,9 +2,9 @@
 .cal-wrap * { box-sizing: border-box; }
 
 .appointments-page {
-    --appt-primary: #4caf93;
-    --appt-primary-soft: #e8f6f1;
-    --appt-success: #4caf93;
+    --appt-primary: #1a6b9e;
+    --appt-primary-soft: #e8f2f8;
+    --appt-success: #1a6b9e;
     --appt-success-soft: #e1f5ee;
     --appt-danger: #dc2626;
     --appt-danger-soft: #fcebeb;
@@ -19,10 +19,10 @@
     /* Shared status palette (calendar events, legend, detail pills) */
     --appt-status-scheduled-bg: #d8f0e8;
     --appt-status-scheduled-text: #2f7d68;
-    --appt-status-scheduled-accent: #4caf93;
+    --appt-status-scheduled-accent: #1a6b9e;
     --appt-status-completed-bg: #d1fae5;
     --appt-status-completed-text: #065f46;
-    --appt-status-completed-accent: #4caf93;
+    --appt-status-completed-accent: #1a6b9e;
     --appt-status-missed-bg: #fecaca;
     --appt-status-missed-text: #991b1b;
     --appt-status-missed-accent: #dc2626;
@@ -39,16 +39,16 @@
     --appt-surface-muted: rgba(148, 163, 184, 0.08);
     --appt-border: rgba(148, 163, 184, 0.15);
     --appt-border-soft: rgba(148, 163, 184, 0.1);
-    --appt-primary-soft: rgba(76, 175, 147, 0.2);
-    --appt-success-soft: rgba(76, 175, 147, 0.15);
+    --appt-primary-soft: rgba(26, 107, 158, 0.2);
+    --appt-success-soft: rgba(26, 107, 158, 0.15);
     --appt-danger-soft: rgba(220, 38, 38, 0.15);
 
-    --appt-status-scheduled-bg: rgba(76, 175, 147, 0.28);
+    --appt-status-scheduled-bg: rgba(26, 107, 158, 0.28);
     --appt-status-scheduled-text: #a8d9c8;
-    --appt-status-scheduled-accent: #4caf93;
-    --appt-status-completed-bg: rgba(76, 175, 147, 0.28);
+    --appt-status-scheduled-accent: #1a6b9e;
+    --appt-status-completed-bg: rgba(26, 107, 158, 0.28);
     --appt-status-completed-text: #a7f3d0;
-    --appt-status-completed-accent: #4caf93;
+    --appt-status-completed-accent: #1a6b9e;
     --appt-status-missed-bg: rgba(220, 38, 38, 0.28);
     --appt-status-missed-text: #fecaca;
     --appt-status-missed-accent: #f87171;
@@ -119,9 +119,9 @@
 }
 
 .appt-legends-btn:hover {
-    border-color: rgba(76, 175, 147, 0.35);
+    border-color: rgba(26, 107, 158, 0.35);
     background: #f8fafc;
-    color: var(--appt-primary, #4caf93);
+    color: var(--appt-primary, #1a6b9e);
 }
 
 .dark .appt-legends-btn {
@@ -132,7 +132,7 @@
 
 .dark .appt-legends-btn:hover {
     background: rgba(30, 41, 59, 0.9);
-    border-color: rgba(76, 175, 147, 0.4);
+    border-color: rgba(26, 107, 158, 0.4);
 }
 
 .btn-add {
@@ -142,7 +142,7 @@
     cursor: pointer; display: flex; align-items: center; gap: 6px;
     white-space: nowrap;
 }
-.btn-add:hover { background: #4caf93; }
+.btn-add:hover { background: #1a6b9e; }
 
 .search-wrap {
     position: relative;
@@ -182,7 +182,7 @@
 
 .search-input--selected {
     border-color: var(--appt-primary);
-    background: #eef8f4;
+    background: #eef5fa;
 }
 
 .search-input:focus {
@@ -462,18 +462,18 @@
 }
 
 /* Status legend dots — same accents as calendar left border */
-.leg-dot--scheduled { background: var(--appt-status-scheduled-accent, #4caf93); }
-.leg-dot--completed { background: var(--appt-status-completed-accent, #4caf93); }
+.leg-dot--scheduled { background: var(--appt-status-scheduled-accent, #1a6b9e); }
+.leg-dot--completed { background: var(--appt-status-completed-accent, #1a6b9e); }
 .leg-dot--missed    { background: var(--appt-status-missed-accent, #dc2626); }
 .leg-dot--cancelled { background: var(--appt-status-cancelled-accent, #9ca3af); }
 
 .leg-dot--type-initial      { background: #7c3aed; }
-.leg-dot--type-followup     { background: #4caf93; }
+.leg-dot--type-followup     { background: #1a6b9e; }
 .leg-dot--type-reassessment { background: #d97706; }
 .leg-dot--type-discharge    { background: #059669; }
 
-.dot-scheduled { background: var(--appt-status-scheduled-accent, #4caf93); }
-.dot-completed { background: var(--appt-status-completed-accent, #4caf93); }
+.dot-scheduled { background: var(--appt-status-scheduled-accent, #1a6b9e); }
+.dot-completed { background: var(--appt-status-completed-accent, #1a6b9e); }
 .dot-cancelled { background: var(--appt-status-cancelled-accent, #9ca3af); }
 .dot-missed    { background: var(--appt-status-missed-accent, #dc2626); }
 
@@ -590,7 +590,7 @@
 }
 .dc-row__link {
     font-size: 13px;
-    color: #4caf93;
+    color: #1a6b9e;
     text-decoration: none;
 }
 .dc-row__link:hover {

@@ -38,35 +38,7 @@
             >
             <span class="notif-checkbox__box" aria-hidden="true"></span>
         </label>
-
-        @if ($isUnread)
-            <button
-                type="button"
-                class="notif-item__mark-read"
-                wire:click.stop="markAsRead({{ $notification->id }})"
-                wire:keydown.stop.prevent
-                wire:loading.attr="disabled"
-                wire:target="markAsRead({{ $notification->id }})"
-                title="Mark as read"
-                aria-label="Mark notification as read"
-            >
-                <svg
-                    class="notif-item__mark-read-icon"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.75"
-                    aria-hidden="true"
-                >
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
-                </svg>
-            </button>
-        @else
-            <span class="notif-item__mark-read notif-item__mark-read--spacer" aria-hidden="true"></span>
-        @endif
     </div>
-
-    <span class="notif-item__unread-marker" aria-hidden="true"></span>
 
     <span class="notif-item__from" title="{{ $fromLabel }}">{{ $fromLabel }}</span>
 
@@ -83,4 +55,8 @@
         datetime="{{ $created->toIso8601String() }}"
         title="{{ $created->format('M d, Y g:i A') }}"
     >{{ $dateLabel }}</time>
+
+    <span class="notif-item__trail" aria-hidden="true">
+        <x-ui.icon name="chevron-right" class="notif-item__trail-icon" />
+    </span>
 </div>

@@ -74,17 +74,17 @@
 }
 
 .exercise-stat-card:hover {
-    border-color: rgba(76, 175, 147, 0.3);
+    border-color: rgba(26, 107, 158, 0.3);
 }
 
 .exercise-stat-card--accent {
-    border-color: rgba(76, 175, 147, 0.25);
-    background: var(--physio-primary-soft, rgba(76, 175, 147, 0.1));
+    border-color: rgba(26, 107, 158, 0.25);
+    background: var(--physio-primary-soft, rgba(26, 107, 158, 0.1));
 }
 
 .exercise-stat-card--highlight {
-    border-color: rgba(76, 175, 147, 0.35);
-    background: rgba(76, 175, 147, 0.08);
+    border-color: rgba(26, 107, 158, 0.35);
+    background: rgba(26, 107, 158, 0.08);
 }
 
 .exercise-stat-meta {
@@ -154,10 +154,10 @@
 }
 
 .exercises-filter-chip--active {
-    border-color: #4caf93;
-    background: #eef8f4;
-    color: #4caf93;
-    box-shadow: 0 0 0 3px rgba(76, 175, 147, 0.12);
+    border-color: #1a6b9e;
+    background: #eef5fa;
+    color: #1a6b9e;
+    box-shadow: 0 0 0 3px rgba(26, 107, 158, 0.12);
 }
 
 .exercises-filters__grid {
@@ -230,7 +230,7 @@
 .primary-btn {
     border: none;
     border-radius: 10px;
-    background: #4caf93;
+    background: #1a6b9e;
     color: #fff;
     padding: 11px 18px;
     font-size: 14px;
@@ -252,7 +252,7 @@
 .primary-btn:hover:not(:disabled) {
     opacity: 0.95;
     transform: translateY(-1px);
-    box-shadow: 0 10px 20px rgba(76, 175, 147, 0.18);
+    box-shadow: 0 10px 20px rgba(26, 107, 158, 0.18);
 }
 
 .filter-bar {
@@ -311,7 +311,7 @@
 .field-group select:focus,
 .field-group textarea:focus {
     outline: none;
-    border-color: #4caf93;
+    border-color: #1a6b9e;
     box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.16);
 }
 
@@ -380,14 +380,14 @@
 }
 
 .load-more-btn:hover {
-    border-color: #4caf93;
-    color: #4caf93;
+    border-color: #1a6b9e;
+    color: #1a6b9e;
     background: #f8fafc;
 }
 
 .load-more-btn:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(76, 175, 147, 0.25);
+    box-shadow: 0 0 0 3px rgba(26, 107, 158, 0.25);
 }
 
 .exercise-card {
@@ -470,7 +470,7 @@
     z-index: 2;
     padding: 4px 8px;
     border-radius: 999px;
-    background: rgba(76, 175, 147, 0.92);
+    background: rgba(26, 107, 158, 0.92);
     color: #ffffff;
     font-size: 10px;
     font-weight: 800;
@@ -478,7 +478,7 @@
     text-transform: uppercase;
     line-height: 1;
     pointer-events: none;
-    box-shadow: 0 4px 10px rgba(76, 175, 147, 0.25);
+    box-shadow: 0 4px 10px rgba(26, 107, 158, 0.25);
 }
 
 .exercise-card-image .exercise-card-watermark--inactive {
@@ -493,7 +493,7 @@
     border-radius: 14px;
     display: grid;
     place-items: center;
-    background: #eef8f4;
+    background: #eef5fa;
     box-shadow: none;
     border: 1px solid #d8f0e8;
 }
@@ -501,7 +501,7 @@
 .exercise-card-image-icon svg {
     width: 22px;
     height: 22px;
-    fill: #4caf93;
+    fill: #1a6b9e;
 }
 
 .exercise-card-image-placeholder > span {
@@ -548,8 +548,8 @@
     align-items: center;
     padding: 4px 8px;
     border-radius: 999px;
-    background: #eef8f4;
-    color: #4caf93;
+    background: #eef5fa;
+    color: #1a6b9e;
     font-size: 11px;
     font-weight: 600;
 }
@@ -565,8 +565,8 @@
 }
 
 .exercise-tag--default-library {
-    background: #eef8f4;
-    color: #4caf93;
+    background: #eef5fa;
+    color: #1a6b9e;
     border: 1px solid #a8d9c8;
 }
 
@@ -607,7 +607,7 @@
 
 .assign-btn {
     border: none;
-    background: #4caf93;
+    background: #1a6b9e;
     color: #fff;
 }
 
@@ -655,14 +655,14 @@ a.exercise-card-btn {
 
 /* Edit — brand primary “change” */
 .exercise-card-btn--edit {
-    background: linear-gradient(180deg, #2590d4 0%, #4caf93 100%);
+    background: linear-gradient(180deg, #2590d4 0%, #1a6b9e 100%);
     border-color: #1a6a9e;
     color: #fff;
-    box-shadow: 0 1px 2px rgba(76, 175, 147, 0.25);
+    box-shadow: 0 1px 2px rgba(26, 107, 158, 0.25);
 }
 
 .exercise-card-btn--edit:hover {
-    background: linear-gradient(180deg, #4caf93 0%, #19679b 100%);
+    background: linear-gradient(180deg, #1a6b9e 0%, #19679b 100%);
     border-color: #155a87;
     color: #fff;
 }
@@ -673,7 +673,7 @@ a.exercise-card-btn {
 
 .exercise-card-btn--edit:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(76, 175, 147, 0.35);
+    box-shadow: 0 0 0 3px rgba(26, 107, 158, 0.35);
 }
 
 .exercise-card-btn--edit-disabled,
@@ -711,8 +711,8 @@ a.exercise-card-btn {
 }
 
 .secondary-btn:hover {
-    border-color: #4caf93;
-    color: #4caf93;
+    border-color: #1a6b9e;
+    color: #1a6b9e;
 }
 
 .empty-state {
@@ -765,7 +765,7 @@ a.exercise-card-btn {
 
 .modal-eyebrow {
     margin: 0 0 6px 0;
-    color: #4caf93;
+    color: #1a6b9e;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -844,7 +844,7 @@ a.exercise-card-btn {
 }
 
 .exercise-toggle input:checked + .exercise-toggle-track {
-    background: #4caf93;
+    background: #1a6b9e;
 }
 
 .exercise-toggle input:checked + .exercise-toggle-track::after {
@@ -859,7 +859,7 @@ a.exercise-card-btn {
 
 .exercise-toggle input:focus-visible + .exercise-toggle-track {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(76, 175, 147, 0.28);
+    box-shadow: 0 0 0 3px rgba(26, 107, 158, 0.28);
 }
 
 .tm-overlay.exercise-create-overlay {

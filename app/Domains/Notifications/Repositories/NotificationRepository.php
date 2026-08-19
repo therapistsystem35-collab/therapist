@@ -137,6 +137,7 @@ final class NotificationRepository implements INotificationRepository
 
         $this->applyTabFilter($query, $filters->tab);
         $this->applyDateRangeFilter($query, $filters);
+        $this->applySearchFilter($query, $filters);
 
         return $query
             ->orderByDesc('created_at')
@@ -233,6 +234,7 @@ final class NotificationRepository implements INotificationRepository
 
         $base = $this->baseQueryForUsers($userIds);
         $this->applyDateRangeFilter($base, $filters);
+        $this->applySearchFilter($base, $filters);
 
         $row = $base->selectRaw(
             "COUNT(*) as total,
@@ -264,6 +266,7 @@ final class NotificationRepository implements INotificationRepository
 
         $this->applyTabFilter($query, $filters->tab);
         $this->applyDateRangeFilter($query, $filters);
+        $this->applySearchFilter($query, $filters);
 
         return $query->count();
     }
@@ -282,6 +285,7 @@ final class NotificationRepository implements INotificationRepository
 
         $this->applyTabFilter($query, $filters->tab);
         $this->applyDateRangeFilter($query, $filters);
+        $this->applySearchFilter($query, $filters);
 
         return $query->update([
             'read_at' => now(),
@@ -303,6 +307,7 @@ final class NotificationRepository implements INotificationRepository
 
         $this->applyTabFilter($query, $filters->tab);
         $this->applyDateRangeFilter($query, $filters);
+        $this->applySearchFilter($query, $filters);
 
         return $query->delete();
     }
@@ -349,6 +354,24 @@ final class NotificationRepository implements INotificationRepository
         };
 
         $query->inDateRange($from, $to);
+    }
+
+    private function applySearchFilter($query, NotificationFilterData $filters): void
+    {
+        $term = trim($filters->search ?? '');
+
+        if (strlen($term) < 2) {
+            return;
+        }
+
+        $like = '%'.$term.'%';
+
+        $query->where(function ($searchQuery) use ($like): void {
+            $searchQuery
+                ->where('title', 'ilike', $like)
+                ->orWhere('message', 'ilike', $like)
+                ->orWhere('body', 'ilike', $like);
+        });
     }
 
     /**

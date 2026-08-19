@@ -278,10 +278,10 @@ it('renders the patient sidebar badge on notifications with the danger badge var
         ->and($html)->toContain('data-patient-laralcn-shell');
 });
 
-it('styles unread notification rows with the red attention marker', function (): void {
+it('styles unread notification rows with attention styling and a trailing icon', function (): void {
     $patientUser = User::factory()->patient()->create(['is_active' => true]);
     sidebarBadgePatientFor($patientUser);
-    sidebarBadgeNotification((int) $patientUser->id, ['title' => 'Unread red marker']);
+    sidebarBadgeNotification((int) $patientUser->id, ['title' => 'Unread row styling']);
 
     $html = $this->actingAs($patientUser)
         ->get('/patient-dashboard/notifications')
@@ -289,6 +289,6 @@ it('styles unread notification rows with the red attention marker', function ():
         ->getContent();
 
     expect($html)->toContain('notif-item unread')
-        ->and($html)->toContain('notif-item__unread-marker')
+        ->and($html)->toContain('notif-item__trail')
         ->and($html)->toContain('css/filament/shared/notifications.css');
 });

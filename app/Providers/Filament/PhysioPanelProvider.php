@@ -42,8 +42,8 @@ class PhysioPanelProvider extends PanelProvider
             ->favicon('/Images/icon.png')
             ->brandLogoHeight('55px')
             ->colors([
-                'primary' => '#4CAF93',
-                'success' => '#4CAF93',
+                'primary' => '#1A6B9E',
+                'success' => '#1A6B9E',
             ])
             ->defaultAvatarProvider(TheraLinkUiAvatarsProvider::class)
             ->darkMode(false)

@@ -37,5 +37,5 @@ it('builds physio topbar avatars with the physio primary blue background', funct
     expect($url)
         ->toContain('name=P+D')
         ->toContain('color=FFFFFF')
-        ->toContain('background=207Fbf');
+        ->toContain('background=1A6B9E');
 });

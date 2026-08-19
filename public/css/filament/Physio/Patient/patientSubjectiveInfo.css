@@ -1,5 +1,5 @@
 .si-page {
-    --si-primary: #4CAF93;
+    --si-primary: #1A6B9E;
     --si-surface: #ffffff;
     --si-border: #e5e7eb;
     --si-muted: #6b7280;
@@ -25,25 +25,25 @@
     margin-bottom: 16px;
 }
 
-/* Main tab card shells — soft green wash (not flat white) */
+/* Main tab card shells — soft blue wash (not flat white) */
 .si-page .si-overview-card,
 .si-page .si-clinical-card,
 .si-page .si-insurance-card {
-    background: #eef8f4;
-    border-color: #c5e6d9;
+    background: #eef5fa;
+    border-color: #c5dce6;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 .dark .si-page .si-overview-card,
 .dark .si-page .si-clinical-card,
 .dark .si-page .si-insurance-card {
-    background: rgba(76, 175, 147, 0.08);
+    background: rgba(26, 107, 158, 0.08);
     border-color: rgba(148, 163, 184, 0.18);
     box-shadow: none;
 }
 
 /*
- * Tab form inputs — unified green left accent.
+ * Tab form inputs — unified blue left accent.
  * Locked fields keep the red theme (see .si-locked-input below).
  */
 .si-page .si-overview-card .si-overview-grid > * .pp-inp,
@@ -57,7 +57,7 @@
 .si-page .si-insurance-card .si-overview-grid > * .flag-select__trigger {
     border-left-width: 3px;
     border-left-style: solid;
-    border-left-color: #4caf93;
+    border-left-color: #1a6b9e;
 }
 
 .dark .si-page .si-overview-card .si-overview-grid > * .pp-inp,
@@ -69,7 +69,7 @@
 .dark .si-page .si-overview-card .si-overview-grid > * .flag-select__trigger,
 .dark .si-page .si-clinical-card .si-overview-grid > * .flag-select__trigger,
 .dark .si-page .si-insurance-card .si-overview-grid > * .flag-select__trigger {
-    border-left-color: #5bb89a;
+    border-left-color: #4a8fb8;
 }
 
 .si-tab-empty {
@@ -330,8 +330,8 @@
 }
 
 .si-overview-form__actions.is-active {
-    border-color: rgba(76, 175, 147, 0.35);
-    box-shadow: 0 4px 14px rgba(76, 175, 147, 0.12);
+    border-color: rgba(26, 107, 158, 0.35);
+    box-shadow: 0 4px 14px rgba(26, 107, 158, 0.12);
 }
 
 .si-overview-form__hint {
@@ -341,7 +341,7 @@
 }
 
 .si-overview-form__hint--dirty {
-    color: #3d9a82;
+    color: #155a7f;
     font-weight: 600;
 }
 

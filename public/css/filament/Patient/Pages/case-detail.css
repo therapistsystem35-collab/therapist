@@ -35,7 +35,7 @@
 .cd-status-badge--active {
     background: #ECFDF5;
     color: #047857;
-    border: 1px solid #A7F3D0;
+    border: 1px solid #B8D4E8;
 }
 
 .cd-status-badge--closed {
@@ -57,9 +57,9 @@
     justify-content: space-between;
     gap: 1rem;
     padding: 1rem 1.25rem;
-    background: #E1F5EE;
-    border: 1px solid #A7F3D0;
-    border-left: 3px solid #4CAF93;
+    background: #E8F2F8;
+    border: 1px solid #B8D4E8;
+    border-left: 3px solid #1A6B9E;
     border-radius: 12px;
     margin-top: 1rem;
 }
@@ -79,7 +79,7 @@
 .cd-report-banner-sub {
     margin: 2px 0 0;
     font-size: 0.8125rem;
-    color: #2F7D67;
+    color: #124D6E;
 }
 
 .cd-report-banner-actions {
@@ -196,9 +196,9 @@
 }
 
 .cd-download-icon-btn:hover:not(:disabled) {
-    color: var(--pt-primary, #4CAF93);
-    border-color: #A7F3D0;
-    background: #E1F5EE;
+    color: var(--pt-primary, #1A6B9E);
+    border-color: #B8D4E8;
+    background: #E8F2F8;
 }
 
 .cd-download-icon-btn:disabled {
@@ -380,8 +380,8 @@
     height: 1.75rem;
     margin-right: 0.5rem;
     border-radius: 8px;
-    color: var(--pt-primary, #4CAF93);
-    background: #E1F5EE;
+    color: var(--pt-primary, #1A6B9E);
+    background: #E8F2F8;
     flex: 0 0 auto;
 }
 
@@ -477,7 +477,7 @@
     font: inherit;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--pt-primary, #4CAF93);
+    color: var(--pt-primary, #1A6B9E);
     text-decoration: none;
     cursor: pointer;
     text-align: left;
@@ -491,12 +491,12 @@
 }
 
 .cd-attachment-link:hover {
-    color: var(--pt-primary-dark, #3D9A80);
+    color: var(--pt-primary-dark, #155A7F);
     text-decoration: underline;
 }
 
 .cd-attachment-link--video {
-    color: #4CAF93;
+    color: #1A6B9E;
 }
 
 .cd-attachment-link--video:hover {

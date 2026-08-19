@@ -552,6 +552,26 @@ form:has(.tm-form-footer) .tm-section {
     border-color: #cbd5e1;
 }
 
+.tm-btn--secondary {
+    background: color-mix(in srgb, var(--color-primary, #3e6ab3) 10%, #ffffff);
+    border: 1px solid color-mix(in srgb, var(--color-primary, #3e6ab3) 45%, white);
+    color: var(--color-primary, #3e6ab3);
+}
+
+.tm-btn--secondary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-primary, #3e6ab3) 18%, white);
+    border-color: var(--color-primary, #3e6ab3);
+}
+
+.tm-btn--compact {
+    height: 2rem;
+    min-height: 0;
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+    border-radius: 0.5rem;
+    gap: 0.35rem;
+}
+
 .tm-btn--primary {
     background: var(--color-primary, #3e6ab3);
     color: #ffffff;
@@ -1397,8 +1417,8 @@ form:has(.tm-form-footer) .tm-section {
    inline booking modal), so the var() fallback repeats the same hex the
    token already carries — not a new color. */
 .appt-loc-toggle {
-    --appt-loc-clinic: var(--appt-fc-brand-blue, var(--color-primary, #4caf93));
-    --appt-loc-private: var(--appt-fc-brand-teal, #4caf93);
+    --appt-loc-clinic: var(--appt-fc-brand-blue, var(--color-primary, #1a6b9e));
+    --appt-loc-private: var(--appt-fc-brand-teal, #1a6b9e);
     width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.35rem;
@@ -1413,13 +1433,13 @@ form:has(.tm-form-footer) .tm-section {
 
 .tm-modal .appt-loc-toggle .appt-loc-toggle__btn--clinic.is-selected {
     border-color: var(--appt-loc-clinic);
-    background: color-mix(in srgb, var(--color-primary, #4caf93) 12%, transparent);
+    background: color-mix(in srgb, var(--color-primary, #1a6b9e) 12%, transparent);
     color: var(--appt-loc-clinic);
 }
 
 .tm-modal .appt-loc-toggle .appt-loc-toggle__btn--private.is-selected {
     border-color: var(--appt-loc-private);
-    background: rgba(76, 175, 147, 0.14);
+    background: rgba(26, 107, 158, 0.14);
     color: #2f6e5c;
 }
 

@@ -198,11 +198,11 @@
                 <p class="analytics-chart-context">Based on appointment dates in the selected period</p>
                 <div class="analytics-legend">
                     <span class="analytics-legend-item">
-                        <span class="analytics-legend-swatch" style="background:#4caf93;"></span> Booked
+                        <span class="analytics-legend-swatch" style="background:#1a6b9e;"></span> Booked
                     </span>
                     <span class="analytics-legend-sep">·</span>
                     <span class="analytics-legend-item">
-                        <span class="analytics-legend-swatch" style="background:#2db89a;"></span> Completed
+                        <span class="analytics-legend-swatch" style="background:#155a7f;"></span> Completed
                     </span>
                 </div>
                 @if ($bookedVsCompleted['has_data'] ?? false)
@@ -259,11 +259,11 @@
                 @if ($canCasesOpenedClosed)
                     <div class="analytics-legend">
                         <span class="analytics-legend-item">
-                            <span class="analytics-legend-swatch" style="background:#2db89a;"></span> Opened
+                            <span class="analytics-legend-swatch" style="background:#155a7f;"></span> Opened
                         </span>
                         <span class="analytics-legend-sep">·</span>
                         <span class="analytics-legend-item">
-                            <span class="analytics-legend-swatch" style="background:#4caf93;"></span> Closed
+                            <span class="analytics-legend-swatch" style="background:#1a6b9e;"></span> Closed
                         </span>
                     </div>
                     @if ($casesOpenedVsClosed['has_data'] ?? false)
@@ -660,7 +660,7 @@
                 var max = Math.max.apply(null, data.length ? data : [0]);
                 var maxCount = data.filter(function (v) { return v === max; }).length;
 
-                return value === max && maxCount === 1 && max > 0 ? '#f59e0b' : '#2db89a';
+                return value === max && maxCount === 1 && max > 0 ? '#f59e0b' : '#155a7f';
             }
 
             function createChartIfExists(canvasId, config) {
@@ -725,7 +725,7 @@
                                     {
                                         label: 'Booked',
                                         data: bookedVsCompleted.booked || [],
-                                        borderColor: '#4caf93',
+                                        borderColor: '#1a6b9e',
                                         backgroundColor: 'rgba(55,138,221,0.08)',
                                         fill: true,
                                         tension: 0.4,
@@ -735,7 +735,7 @@
                                     {
                                         label: 'Completed',
                                         data: bookedVsCompleted.completed || [],
-                                        borderColor: '#2db89a',
+                                        borderColor: '#155a7f',
                                         backgroundColor: 'rgba(45,184,154,0.08)',
                                         fill: true,
                                         tension: 0.4,
@@ -759,7 +759,7 @@
                     canvasId: 'chart-appointment-status',
                     build: function (payload) {
                         var appointmentStatus = payload.appointmentStatus || {};
-                        var statusColors = ['#2db89a', '#e24b4a', '#d1d5db', '#4caf93'];
+                        var statusColors = ['#155a7f', '#e24b4a', '#d1d5db', '#1a6b9e'];
 
                         return {
                             type: 'doughnut',
@@ -786,8 +786,8 @@
                             data: {
                                 labels: cases.labels || [],
                                 datasets: [
-                                    buildBarDataset('Opened', cases.opened, '#2db89a', casesSparse),
-                                    buildBarDataset('Closed', cases.closed, '#4caf93', casesSparse),
+                                    buildBarDataset('Opened', cases.opened, '#155a7f', casesSparse),
+                                    buildBarDataset('Closed', cases.closed, '#1a6b9e', casesSparse),
                                 ],
                             },
                             options: {
@@ -843,7 +843,7 @@
                                 labels: bodyAreas.labels || [],
                                 datasets: [{
                                     data: bodyAreas.counts || [],
-                                    backgroundColor: '#4caf93',
+                                    backgroundColor: '#1a6b9e',
                                     borderRadius: 3,
                                     borderSkipped: false,
                                 }],
@@ -864,7 +864,7 @@
                     build: function (payload) {
                         var caseSeverity = payload.caseSeverity || {};
                         var severityData = caseSeverity.donut_data || [];
-                        var severityColors = ['#2db89a', '#f59e0b', '#e24b4a'].slice(0, severityData.length);
+                        var severityColors = ['#155a7f', '#f59e0b', '#e24b4a'].slice(0, severityData.length);
 
                         return {
                             type: 'doughnut',

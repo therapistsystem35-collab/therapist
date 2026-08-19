@@ -892,7 +892,7 @@
               return ['ti-file-type-pdf', '#dc2626'];
           }
           if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-              return ['ti-photo', '#4caf93'];
+              return ['ti-photo', '#1a6b9e'];
           }
 
           return ['ti-file', '#9ca3af'];

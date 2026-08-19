@@ -237,8 +237,8 @@
 }
 .cl-search input:focus {
     outline: none;
-    border-color: rgba(76, 175, 147, 0.5);
-    box-shadow: 0 0 0 4px rgba(76, 175, 147, 0.12);
+    border-color: rgba(26, 107, 158, 0.5);
+    box-shadow: 0 0 0 4px rgba(26, 107, 158, 0.12);
 }
 .cl-pagination {
     padding: 1rem 1.5rem;
@@ -279,10 +279,10 @@
 }
 .cl-table__row--clickable:hover td:first-child,
 .cl-table__row--clickable:focus-visible td:first-child {
-    box-shadow: inset 3px 0 0 #4caf93;
+    box-shadow: inset 3px 0 0 #1a6b9e;
 }
 .cl-table__row--clickable:focus-visible {
-    outline: 2px solid #4caf93;
+    outline: 2px solid #1a6b9e;
     outline-offset: -2px;
 }
 .cl-table__row--inactive {
@@ -300,10 +300,10 @@
 .cl-case-card--clickable:hover,
 .cl-case-card--clickable:focus-visible {
     background: #f3f8fc;
-    border-left-color: #4caf93;
+    border-left-color: #1a6b9e;
 }
 .cl-case-card--clickable:focus-visible {
-    outline: 2px solid #4caf93;
+    outline: 2px solid #1a6b9e;
     outline-offset: -2px;
 }
 .cl-case-card--inactive {
@@ -315,8 +315,8 @@
 }
 .cl-badge-done { font-size: 11px; font-weight: 500; background: #d1fae5; color: #065f46; border-radius: 99px; padding: 3px 10px; }
 .cl-badge-pending { font-size: 11px; font-weight: 500; background: #fef3c7; color: #92400e; border-radius: 99px; padding: 3px 10px; }
-.cl-btn-primary { font-size: 13px; font-weight: 500; background: #4caf93; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-.cl-btn-primary:hover { background: #3d9a82; }
+.cl-btn-primary { font-size: 13px; font-weight: 500; background: #1a6b9e; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.cl-btn-primary:hover { background: #155a7f; }
 .cases-page__header-actions { display: flex; align-items: center; flex-shrink: 0; }
 .cl-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .cl-icon-btn {
@@ -339,13 +339,13 @@
     color: #111827;
 }
 .cl-icon-btn--view {
-    color: #4caf93;
+    color: #1a6b9e;
     border-color: #b5d4f4;
 }
 .cl-icon-btn--view:hover {
-    background: #eef8f4;
+    background: #eef5fa;
     border-color: #a8d9c8;
-    color: #3d9a82;
+    color: #155a7f;
 }
 .cl-icon-btn .pp-icon { width: 0.9375rem; height: 0.9375rem; }
 @media (max-width: 768px) { .cl-page { padding: 0.125rem 0 0.5rem; } }

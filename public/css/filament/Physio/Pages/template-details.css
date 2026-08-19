@@ -33,25 +33,25 @@
 
 .template-details-edit-btn {
     border: none;
-    background: var(--physio-primary, #4caf93);
+    background: var(--physio-primary, #1a6b9e);
     color: #ffffff;
-    box-shadow: 0 1px 2px rgba(76, 175, 147, 0.25);
+    box-shadow: 0 1px 2px rgba(26, 107, 158, 0.25);
 }
 
 .template-details-edit-btn:hover {
     opacity: 0.95;
-    box-shadow: 0 8px 18px rgba(76, 175, 147, 0.18);
+    box-shadow: 0 8px 18px rgba(26, 107, 158, 0.18);
 }
 
 .template-details-secondary-btn {
-    border: 1px solid rgba(76, 175, 147, 0.25);
-    background: var(--physio-primary-soft, rgba(76, 175, 147, 0.1));
-    color: var(--physio-primary, #4caf93);
+    border: 1px solid rgba(26, 107, 158, 0.25);
+    background: var(--physio-primary-soft, rgba(26, 107, 158, 0.1));
+    color: var(--physio-primary, #1a6b9e);
 }
 
 .template-details-secondary-btn:hover {
-    background: rgba(76, 175, 147, 0.16);
-    border-color: rgba(76, 175, 147, 0.4);
+    background: rgba(26, 107, 158, 0.16);
+    border-color: rgba(26, 107, 158, 0.4);
 }
 
 .template-details-delete-btn {
@@ -142,7 +142,7 @@
 }
 
 .template-details-status-badge--active {
-    background: var(--physio-success-soft, rgba(76, 175, 147, 0.12));
+    background: var(--physio-success-soft, rgba(26, 107, 158, 0.12));
     color: #2f7a62;
 }
 
@@ -265,8 +265,8 @@
     height: 2rem;
     padding: 0 0.5rem;
     border-radius: 999px;
-    background: var(--physio-primary-soft, rgba(76, 175, 147, 0.1));
-    color: var(--physio-primary, #4caf93);
+    background: var(--physio-primary-soft, rgba(26, 107, 158, 0.1));
+    color: var(--physio-primary, #1a6b9e);
     font-size: 0.75rem;
     font-weight: 700;
     flex-shrink: 0;
@@ -296,12 +296,12 @@
     font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.02em;
-    background: var(--physio-primary-soft, rgba(76, 175, 147, 0.1));
-    color: var(--physio-primary, #4caf93);
+    background: var(--physio-primary-soft, rgba(26, 107, 158, 0.1));
+    color: var(--physio-primary, #1a6b9e);
 }
 
 .template-details-type-badge--text {
-    background: var(--physio-success-soft, rgba(76, 175, 147, 0.12));
+    background: var(--physio-success-soft, rgba(26, 107, 158, 0.12));
     color: #2f7a62;
 }
 

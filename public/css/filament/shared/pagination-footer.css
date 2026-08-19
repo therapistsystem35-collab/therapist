@@ -15,7 +15,7 @@
 }
 
 .fi-panel-physio .tl-pagination {
-    --tl-pagination-primary: var(--physio-primary, #4caf93);
+    --tl-pagination-primary: var(--physio-primary, #1a6b9e);
 }
 
 .tl-pagination__btn {

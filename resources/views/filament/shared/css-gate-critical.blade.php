@@ -1,5 +1,6 @@
 @php
     $spinnerColor = $spinnerColor ?? '#3E6AB3';
+    $spinnerTrackColor = $spinnerTrackColor ?? '#eaf0f8';
 @endphp
 {{-- Inline critical CSS for FOUC gate — must not depend on external stylesheets. --}}
 <style>
@@ -25,7 +26,7 @@
     .tl-css-gate__spinner {
         width: 2.25rem;
         height: 2.25rem;
-        border: 3px solid #eaf0f8;
+        border: 3px solid {{ $spinnerTrackColor }};
         border-top-color: {{ $spinnerColor }};
         border-radius: 9999px;
         animation: tl-css-gate-spin 0.7s linear infinite;

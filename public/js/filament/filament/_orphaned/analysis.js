@@ -326,10 +326,10 @@
                         label: 'Appointments',
                         data: hoursData,
                         backgroundColor: hoursData.map(function (value) {
-                            return value === peakValue ? 'rgba(245, 158, 11, 0.9)' : 'rgba(76, 175, 147, 0.72)';
+                            return value === peakValue ? 'rgba(245, 158, 11, 0.9)' : 'rgba(26, 107, 158, 0.72)';
                         }),
                         borderColor: hoursData.map(function (value) {
-                            return value === peakValue ? '#f59e0b' : '#4CAF93';
+                            return value === peakValue ? '#f59e0b' : '#1A6B9E';
                         }),
                         borderWidth: 1,
                         borderRadius: 10,

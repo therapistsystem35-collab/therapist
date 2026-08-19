@@ -43,7 +43,7 @@
 }
 
 .fi-panel-physio .tl-breadcrumb__link {
-    color: var(--physio-primary, #4caf93);
+    color: var(--physio-primary, #1a6b9e);
 }
 
 .fi-panel-physio .tl-breadcrumb__link:hover {
@@ -70,7 +70,7 @@
 }
 
 .fi-panel-physio .fi-breadcrumbs a {
-    color: var(--physio-primary, #4caf93);
+    color: var(--physio-primary, #1a6b9e);
     font-weight: 600;
     text-decoration: none;
 }

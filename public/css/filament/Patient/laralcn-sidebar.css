@@ -1,13 +1,13 @@
 /* LaralCN sidebar-01 full shell (Patient) — replaces Filament sidebar + topbar chrome. */
 
 .patient-laralcn-shell {
-    --patient-shell-frame-from: #3e6ab3;
+    --patient-shell-frame-from: #1a6b9e;
     --patient-shell-frame-to: #4caf93;
-    /* Green from top-left → blue toward bottom-right (matches physio shell) */
+    /* Panel frame — green (top-right) → blue (bottom-left) */
     --patient-shell-frame-gradient: linear-gradient(
-        to bottom right,
+        to bottom left,
         var(--patient-shell-frame-to) 0%,
-        color-mix(in srgb, var(--patient-shell-frame-to) 55%, var(--patient-shell-frame-from)) 48%,
+        color-mix(in srgb, var(--patient-shell-frame-from) 50%, var(--patient-shell-frame-to)) 52%,
         var(--patient-shell-frame-from) 100%
     );
     --patient-shell-frame: var(--patient-shell-frame-from);
@@ -21,13 +21,13 @@
     --sidebar-foreground: #ffffff;
     --sidebar-primary: #ffffff;
     --sidebar-primary-foreground: var(--patient-shell-frame-from);
-    --sidebar-accent: rgba(76, 175, 147, 0.42);
+    --sidebar-accent: rgba(26, 107, 158, 0.42);
     --sidebar-accent-foreground: #ffffff;
     --sidebar-border: rgba(255, 255, 255, 0.18);
-    --sidebar-ring: rgba(76, 175, 147, 0.65);
-    --primary: #4caf93;
+    --sidebar-ring: rgba(26, 107, 158, 0.65);
+    --primary: #1a6b9e;
     --primary-foreground: #ffffff;
-    --ring: #4caf93;
+    --ring: #1a6b9e;
     --background: #ffffff;
     --foreground: #0f172a;
     --border: #e5e7eb;
@@ -63,13 +63,11 @@
     margin: var(--patient-shell-frame-gap);
     border-radius: var(--patient-shell-content-radius);
     min-height: calc(100svh - (2 * var(--patient-shell-frame-gap)));
-    /* Keep sticky header working — do not use overflow:hidden here */
 }
 
 .patient-laralcn-shell__header {
     background: var(--background);
-    position: sticky;
-    top: var(--patient-shell-frame-gap);
+    position: relative;
     z-index: 30;
     min-height: 0;
     padding-block: 0.75rem;

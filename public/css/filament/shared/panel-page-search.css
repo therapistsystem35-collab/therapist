@@ -22,8 +22,8 @@
 }
 
 .fi-panel-physio .panel-page-search {
-    --panel-search-primary: var(--physio-primary, #4caf93);
-    --panel-search-primary-soft: var(--physio-primary-soft, rgba(76, 175, 147, 0.12));
+    --panel-search-primary: var(--physio-primary, #1a6b9e);
+    --panel-search-primary-soft: var(--physio-primary-soft, rgba(26, 107, 158, 0.12));
     --panel-search-surface: var(--physio-surface, #ffffff);
     --panel-search-border: var(--physio-border, #e5e7eb);
     --panel-search-muted: var(--physio-muted, #6b7280);

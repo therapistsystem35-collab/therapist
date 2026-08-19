@@ -24,7 +24,7 @@
 
     @include('filament.physio.appointments.partials.pdf-header')
 
-    <div style="font-size:14px;font-weight:bold;color:#4caf93;margin-bottom:14px;">
+    <div style="font-size:14px;font-weight:bold;color:#1a6b9e;margin-bottom:14px;">
         Monthly Schedule
     </div>
 

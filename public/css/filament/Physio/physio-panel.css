@@ -1,10 +1,10 @@
 /* Physio panel — global shell tokens and Filament chrome polish */
 .fi-panel-physio {
-    --physio-primary: #4caf93;
-    --physio-primary-hover: #3d9a82;
-    --physio-primary-soft: rgba(76, 175, 147, 0.12);
-    --physio-success: #4caf93;
-    --physio-success-soft: rgba(76, 175, 147, 0.12);
+    --physio-primary: #1a6b9e;
+    --physio-primary-hover: #155a7f;
+    --physio-primary-soft: rgba(26, 107, 158, 0.12);
+    --physio-success: #1a6b9e;
+    --physio-success-soft: rgba(26, 107, 158, 0.12);
     --physio-danger: #dc2626;
     --physio-danger-soft: rgba(220, 38, 38, 0.1);
     --physio-muted: #6b7280;
@@ -17,6 +17,9 @@
     --physio-content-inset-x: 1.25rem;
     --physio-content-inset-y: 0.35rem;
     --physio-content-inset-bottom: 0.75rem;
+    --tl-loading-primary: var(--physio-primary);
+    --tl-loading-primary-soft: #eef5fa;
+    --tl-loading-accent: var(--physio-primary-hover);
 }
 
 .dark .fi-panel-physio {
@@ -24,9 +27,20 @@
     --physio-text: #f8fafc;
     --physio-surface: #0f172a;
     --physio-border: rgba(148, 163, 184, 0.15);
-    --physio-primary-soft: rgba(76, 175, 147, 0.2);
-    --physio-success-soft: rgba(76, 175, 147, 0.15);
+    --physio-primary-soft: rgba(26, 107, 158, 0.2);
+    --physio-success-soft: rgba(26, 107, 158, 0.15);
     --physio-danger-soft: rgba(220, 38, 38, 0.15);
+    --tl-loading-primary-soft: rgba(26, 107, 158, 0.15);
+    --tl-loading-accent: #4a8fb8;
+}
+
+.fi-panel-physio .tl-loading-spinner {
+    border-color: rgba(26, 107, 158, 0.25);
+}
+
+.dark .fi-panel-physio .tl-loading-spinner {
+    border-color: rgba(26, 107, 158, 0.25);
+    border-top-color: var(--tl-loading-primary);
 }
 
 .fi-panel-physio .fi-sidebar.fi-main-sidebar {
@@ -452,34 +466,34 @@
 
 /* Physio primary = green — shared modal/button chrome */
 .fi-panel-physio {
-    --color-primary: var(--physio-primary, #4caf93);
-    --appt-fc-brand-blue: var(--physio-primary, #4caf93);
+    --color-primary: var(--physio-primary, #1a6b9e);
+    --appt-fc-brand-blue: var(--physio-primary, #1a6b9e);
 }
 
 .fi-panel-physio .tm-btn--primary {
-    background: var(--physio-primary, #4caf93);
-    border-color: var(--physio-primary, #4caf93);
+    background: var(--physio-primary, #1a6b9e);
+    border-color: var(--physio-primary, #1a6b9e);
     color: #ffffff;
 }
 
 .fi-panel-physio .tm-btn--primary:hover:not(:disabled) {
-    background: var(--physio-primary-hover, #3d9a82);
-    border-color: var(--physio-primary-hover, #3d9a82);
+    background: var(--physio-primary-hover, #155a7f);
+    border-color: var(--physio-primary-hover, #155a7f);
 }
 
 .fi-panel-physio .tm-btn--secondary {
-    color: var(--physio-primary, #4caf93);
-    border-color: color-mix(in srgb, var(--physio-primary, #4caf93) 45%, white);
-    background: var(--physio-primary-soft, rgba(76, 175, 147, 0.12));
+    color: var(--physio-primary, #1a6b9e);
+    border-color: color-mix(in srgb, var(--physio-primary, #1a6b9e) 45%, white);
+    background: var(--physio-primary-soft, rgba(26, 107, 158, 0.12));
 }
 
 .fi-panel-physio .tm-btn--secondary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--physio-primary, #4caf93) 18%, white);
-    border-color: var(--physio-primary, #4caf93);
-    color: var(--physio-primary-hover, #3d9a82);
+    background: color-mix(in srgb, var(--physio-primary, #1a6b9e) 18%, white);
+    border-color: var(--physio-primary, #1a6b9e);
+    color: var(--physio-primary-hover, #155a7f);
 }
 
 .fi-panel-physio .tm-guardian-toggle .tm-toggle:has(input:checked) {
-    border-color: color-mix(in srgb, var(--physio-primary, #4caf93) 45%, white);
-    background: color-mix(in srgb, var(--physio-primary, #4caf93) 10%, white);
+    border-color: color-mix(in srgb, var(--physio-primary, #1a6b9e) 45%, white);
+    background: color-mix(in srgb, var(--physio-primary, #1a6b9e) 10%, white);
 }

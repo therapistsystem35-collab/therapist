@@ -140,7 +140,7 @@
     outline: none;
     min-width: 140px;
 }
-.is-date-range input[type="date"]:focus { border-color: #3d9a82; }
+.is-date-range input[type="date"]:focus { border-color: #155a7f; }
 .is-btn-clear {
     padding: 5px 12px;
     border-radius: 6px;
@@ -154,7 +154,7 @@
 .is-btn-apply {
     padding: 7px 16px;
     border-radius: 8px;
-    background: #3d9a82;
+    background: #155a7f;
     color: #ffffff;
     border: none;
     font-size: 13px;
@@ -341,7 +341,7 @@
     outline: none;
     transition: border-color 0.15s;
 }
-.is-input:focus { border-color: #3d9a82; }
+.is-input:focus { border-color: #155a7f; }
 .is-input.is-invalid { border-color: #dc2626; }
 .is-error {
     font-size: 11px;
@@ -355,8 +355,8 @@
 .is-btn-add-cat {
     padding: 6px 12px;
     border-radius: 6px;
-    background: #e8f6f1;
-    color: #3d9a82;
+    background: #e8f2f8;
+    color: #155a7f;
     border: none;
     font-size: 12px;
     font-weight: 600;
@@ -366,7 +366,7 @@
 .is-btn-submit {
     padding: 8px 20px;
     border-radius: 8px;
-    background: #3d9a82;
+    background: #155a7f;
     color: #ffffff;
     border: none;
     font-size: 13px;
@@ -984,7 +984,7 @@
     padding: 0;
     border: 0;
     background: transparent;
-    color: #3d9a82;
+    color: #155a7f;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -1028,8 +1028,8 @@
     color: #6b7280;
 }
 .is-category-source-pill--custom {
-    background: #e8f6f1;
-    color: #3d9a82;
+    background: #e8f2f8;
+    color: #155a7f;
 }
 .is-category-form-modal.tm-modal {
     max-width: 440px;

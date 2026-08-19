@@ -14,13 +14,13 @@ html:has(.fi-panel-admin) {
 }
 
 html:has(.fi-panel-physio) {
-    --tl-scrollbar-thumb: #4caf93;
-    --tl-scrollbar-thumb-hover: color-mix(in srgb, #4caf93 82%, #0f172a);
+    --tl-scrollbar-thumb: #1a6b9e;
+    --tl-scrollbar-thumb-hover: color-mix(in srgb, #1a6b9e 82%, #0f172a);
 }
 
 html:has(.fi-panel-patient) {
-    --tl-scrollbar-thumb: #207fbf;
-    --tl-scrollbar-thumb-hover: #1a6fa8;
+    --tl-scrollbar-thumb: #1a6b9e;
+    --tl-scrollbar-thumb-hover: color-mix(in srgb, #1a6b9e 82%, #0f172a);
 }
 
 html {

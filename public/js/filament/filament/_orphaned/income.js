@@ -187,7 +187,7 @@
                     labels: ['Rent', 'Electricity', 'Equipment', 'Supplies'],
                     datasets: [{
                         data: [1200, 320, 900, 780],
-                        backgroundColor: ['#207FBF', '#4CAF93', '#F39C12', '#E74C3C'],
+                        backgroundColor: ['#207FBF', '#1A6B9E', '#F39C12', '#E74C3C'],
                         borderColor: chartPalette.surface,
                         borderWidth: 6,
                         borderRadius: 8,

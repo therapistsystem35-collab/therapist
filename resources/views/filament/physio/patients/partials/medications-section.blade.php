@@ -112,7 +112,7 @@
         @endforelse
 
         @if ($this->showAddMedication)
-          <tr style="background:#eef8f4;">
+          <tr style="background:#eef5fa;">
             <td style="color:#9ca3af;">{{ $this->medications->count() + 1 }}</td>
             <td>
               <input type="text" class="mh-inp" wire:model="medForm_name" placeholder="Medicine name *">

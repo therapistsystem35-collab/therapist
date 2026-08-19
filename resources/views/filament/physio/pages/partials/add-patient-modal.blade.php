@@ -409,7 +409,7 @@
                            font-size:12px; font-weight:500;
                            border:1px dashed #a8d9c8;
                            border-radius:8px; background:#ffffff;
-                           color:#4caf93; cursor:pointer;
+                           color:#1a6b9e; cursor:pointer;
                            display:flex; align-items:center;
                            justify-content:center; gap:6px;"
                 >
@@ -532,7 +532,7 @@
                 class="tm-btn"
                 x-bind:disabled="createPatientDirectlySubmitting || patientSearchSubmitting"
                 x-on:click="submitCreatePatientDirectly()"
-                style="background:#ffffff;color:#4caf93;border:1px solid #4caf93;padding:0 1.25rem;"
+                style="background:#ffffff;color:#1a6b9e;border:1px solid #1a6b9e;padding:0 1.25rem;"
             >
                 <x-loading.busy-button alpine-busy="createPatientDirectlySubmitting" idle-label="+ Create patient" busy-label="Creating…" />
             </button>

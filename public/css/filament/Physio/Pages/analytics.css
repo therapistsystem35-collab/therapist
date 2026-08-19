@@ -131,7 +131,7 @@
     font-size: 13px;
     font-weight: 600;
     color: #ffffff;
-    background: #3d9a82;
+    background: #155a7f;
     border: none;
     border-radius: 8px;
     cursor: pointer;
@@ -216,8 +216,8 @@
 }
 
 .analytics-stat-icon--calendar {
-    background: #e8f6f1;
-    color: #3d9a82;
+    background: #e8f2f8;
+    color: #155a7f;
 }
 
 .analytics-stat-icon--patients {
@@ -231,8 +231,8 @@
 }
 
 .analytics-stat-icon--sessions-week {
-    background: #e8f6f1;
-    color: #4caf93;
+    background: #e8f2f8;
+    color: #1a6b9e;
 }
 
 .analytics-stat-icon--noshow {
@@ -311,7 +311,7 @@
     height: 8px;
     margin-top: 5px;
     border-radius: 50%;
-    background: #3d9a82;
+    background: #155a7f;
 }
 
 .analytics-insight-text {
@@ -507,7 +507,7 @@
     line-height: 1.1;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
-    color: #3d9a82;
+    color: #155a7f;
 }
 
 .analytics-case-completion-rate-caption {
@@ -614,7 +614,7 @@
     justify-content: center;
     font-size: 10px;
     font-weight: 600;
-    color: #4caf93;
+    color: #1a6b9e;
     background: #d8f0e8;
     border-radius: 50%;
 }
@@ -793,7 +793,7 @@
 }
 
 .analytics-feature-lock {
-    --color-primary: #4CAF93;
+    --color-primary: #1A6B9E;
     --color-surface: #ffffff;
     --color-border: #e5e7eb;
     --color-muted: #6b7280;
@@ -816,7 +816,7 @@
     gap: 8px;
     padding: 8px 12px;
     border-radius: 9999px;
-    background: rgba(76, 175, 147, 0.08);
+    background: rgba(26, 107, 158, 0.08);
     color: var(--color-primary);
     font-size: 13px;
     font-weight: 600;

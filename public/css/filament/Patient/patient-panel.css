@@ -1,16 +1,16 @@
 /* ═══════════════════════════════════════════════════════════════
    TheraLink — Patient Portal · Shared panel primitives
-   Design: Premium healthcare SaaS · Green primary system (#4CAF93)
+   Design: Premium healthcare SaaS · Blue primary system (#1A6B9E)
    ═══════════════════════════════════════════════════════════════ */
 
 /* ── Design tokens ───────────────────────────────────────────── */
 :root {
-    --pt-primary:        #4CAF93;
-    --pt-primary-dark:   #3D9A80;
-    --pt-primary-deeper: #2F7D67;
-    --pt-primary-soft:   #E1F5EE;
-    --pt-primary-ring:   rgba(76,175,147,0.18);
-    --pt-primary-border: #A7F3D0;
+    --pt-primary:        #1A6B9E;
+    --pt-primary-dark:   #155A7F;
+    --pt-primary-deeper: #124D6E;
+    --pt-primary-soft:   #E8F2F8;
+    --pt-primary-ring:   rgba(26, 107, 158, 0.18);
+    --pt-primary-border: #B8D4E8;
 
     --pt-surface:        #FFFFFF;
     --pt-surface-muted:  #F8FAFC;
@@ -23,9 +23,9 @@
     --pt-text-secondary: #475569;
     --pt-text-muted:     #94A3B8;
 
-    --pt-success:        #4CAF93;
-    --pt-success-soft:   rgba(76,175,147,0.12);
-    --pt-success-border: #A7F3D0;
+    --pt-success:        #1A6B9E;
+    --pt-success-soft:   rgba(26, 107, 158, 0.12);
+    --pt-success-border: #B8D4E8;
 
     --pt-radius-sm:  0.625rem;   /* 10px */
     --pt-radius-md:  0.875rem;   /* 14px */
@@ -36,7 +36,7 @@
     --pt-shadow-sm:  0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
     --pt-shadow-md:  0 4px 12px rgba(15,23,42,0.08), 0 2px 4px rgba(15,23,42,0.04);
     --pt-shadow-lg:  0 10px 28px rgba(15,23,42,0.1), 0 4px 8px rgba(15,23,42,0.06);
-    --pt-shadow-primary: 0 4px 14px rgba(76,175,147,0.28);
+    --pt-shadow-primary: 0 4px 14px rgba(26, 107, 158, 0.28);
 }
 
 /* ── Sidebar footer ──────────────────────────────────────────── */
@@ -45,8 +45,8 @@
     align-items: center;
     gap: 10px;
     padding: 14px 16px;
-    border-top: 1px solid rgba(76, 175, 147, 0.12);
-    background: rgba(76, 175, 147, 0.03);
+    border-top: 1px solid rgba(26, 107, 158, 0.12);
+    background: rgba(26, 107, 158, 0.03);
     flex-shrink: 0;
 }
 
@@ -63,7 +63,7 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 2px 6px rgba(76, 175, 147, 0.3);
+    box-shadow: 0 2px 6px rgba(26, 107, 158, 0.3);
 }
 
 .pt-sidebar-info {
@@ -216,7 +216,7 @@
 .fi-panel-patient .admin-page-header__badge--success {
     background: #ECFDF5;
     color: #047857;
-    border-color: #A7F3D0;
+    border-color: #B8D4E8;
 }
 
 .fi-panel-patient .admin-page-header__badge--muted {
@@ -246,8 +246,8 @@
 /* Project shared controls (tm-*) — patient primary green */
 .fi-panel-patient .tm-btn--primary,
 .patient-laralcn-shell .tm-btn--primary {
-    background: #4caf93;
-    border-color: #4caf93;
+    background: #1a6b9e;
+    border-color: #1a6b9e;
 }
 
 .fi-panel-patient .tm-btn--primary:hover,
@@ -258,8 +258,8 @@
 
 .fi-panel-patient .tm-input:focus,
 .patient-laralcn-shell .tm-input:focus {
-    border-color: #4caf93;
-    box-shadow: 0 0 0 3px rgba(76, 175, 147, 0.18);
+    border-color: #1a6b9e;
+    box-shadow: 0 0 0 3px rgba(26, 107, 158, 0.18);
 }
 
 .fi-panel-patient a.tm-btn {
@@ -327,7 +327,7 @@
     border-left: 3px solid var(--pt-primary);
     border-radius: var(--pt-radius-md);
     font-size: 0.8125rem;
-    color: #2F7D67;
+    color: #124D6E;
     line-height: 1.55;
 }
 

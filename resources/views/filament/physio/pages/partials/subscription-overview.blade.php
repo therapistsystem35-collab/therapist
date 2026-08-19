@@ -132,8 +132,8 @@
                     labels: patients.labels || [],
                     datasets: [{
                         data: toNumericSeries(patients.values),
-                        borderColor: '#4caf93',
-                        backgroundColor: hexToRgba('#4caf93', 0.08),
+                        borderColor: '#1a6b9e',
+                        backgroundColor: hexToRgba('#1a6b9e', 0.08),
                         fill: true,
                         tension: 0.35,
                         pointRadius: 0,

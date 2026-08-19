@@ -18,6 +18,8 @@ abstract class BaseNotificationsPage extends Page
 
     public string $activeDateRange = 'all_time';
 
+    public string $search = '';
+
     public ?string $customFrom = null;
 
     public ?string $customTo = null;
@@ -53,6 +55,7 @@ abstract class BaseNotificationsPage extends Page
                 dateRange: $this->activeDateRange,
                 customFrom: $this->customFrom,
                 customTo: $this->customTo,
+                search: $this->normalizedSearch(),
                 limit: self::PER_PAGE,
                 offset: ($page - 1) * self::PER_PAGE,
             ),
@@ -68,6 +71,7 @@ abstract class BaseNotificationsPage extends Page
                 dateRange: $this->activeDateRange,
                 customFrom: $this->customFrom,
                 customTo: $this->customTo,
+                search: $this->normalizedSearch(),
             ),
         );
     }
@@ -112,6 +116,7 @@ abstract class BaseNotificationsPage extends Page
                 dateRange: $this->activeDateRange,
                 customFrom: $this->customFrom,
                 customTo: $this->customTo,
+                search: $this->normalizedSearch(),
             ),
         );
     }
@@ -158,6 +163,18 @@ abstract class BaseNotificationsPage extends Page
     {
         $this->activeTab = $tab;
         $this->resetNotificationListWindow();
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetNotificationListWindow();
+    }
+
+    private function normalizedSearch(): ?string
+    {
+        $term = trim($this->search);
+
+        return strlen($term) >= 2 ? $term : null;
     }
 
     public function setDateRange(string $range): void
@@ -300,6 +317,7 @@ abstract class BaseNotificationsPage extends Page
                     dateRange: $this->activeDateRange,
                     customFrom: $this->customFrom,
                     customTo: $this->customTo,
+                    search: $this->normalizedSearch(),
                 ),
             );
         } elseif (!empty($this->selectedIds)) {
@@ -326,6 +344,7 @@ abstract class BaseNotificationsPage extends Page
                     dateRange: $this->activeDateRange,
                     customFrom: $this->customFrom,
                     customTo: $this->customTo,
+                    search: $this->normalizedSearch(),
                 ),
             );
         } elseif (!empty($this->selectedIds)) {

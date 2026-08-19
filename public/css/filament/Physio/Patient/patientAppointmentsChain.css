@@ -3,7 +3,7 @@
    ───────────────────────────────────────────────────────── */
 
 .pac-page {
-    --pac-primary: #4caf93;
+    --pac-primary: #1a6b9e;
     --pac-rail: #e5e7eb;
     --pac-surface: #ffffff;
     --pac-muted: #6b7280;
@@ -104,7 +104,7 @@
 
 .pac-filter__btn:hover,
 .pac-filter__btn--active {
-    background: #e8f6f1;
+    background: #e8f2f8;
     border-color: #a8d9c8;
     color: var(--pac-primary);
 }
@@ -245,7 +245,7 @@
 }
 
 .pac-cal__day--has {
-    background: #e8f6f1;
+    background: #e8f2f8;
     border-color: #c5dff2;
     color: #0f4f78;
 }
@@ -329,7 +329,7 @@
 
 .pac-legend__btn:hover,
 .pac-legend__btn[aria-expanded="true"] {
-    background: #e8f6f1;
+    background: #e8f2f8;
     border-color: #a8d9c8;
     color: var(--pac-primary);
 }
@@ -493,12 +493,12 @@
 }
 
 .pac-node__dot--scheduled {
-    background: var(--appt-status-scheduled-accent, #4caf93);
+    background: var(--appt-status-scheduled-accent, #1a6b9e);
     box-shadow: 0 0 0 2px #a8d9c8;
 }
 
 .pac-node__dot--completed {
-    background: var(--appt-status-completed-accent, #4caf93);
+    background: var(--appt-status-completed-accent, #1a6b9e);
     box-shadow: 0 0 0 2px #a7f3d0;
 }
 
@@ -552,7 +552,7 @@
 
 .pac-node--today .pac-card {
     border-color: #a8d9c8;
-    box-shadow: 0 0 0 1px rgba(76, 175, 147, 0.12), var(--pac-shadow);
+    box-shadow: 0 0 0 1px rgba(26, 107, 158, 0.12), var(--pac-shadow);
 }
 
 .pac-node--past .pac-card {
@@ -597,8 +597,8 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    background: #e8f6f1;
-    color: #3d9a82;
+    background: #e8f2f8;
+    color: #155a7f;
 }
 
 .pac-card__flag--upcoming {
@@ -660,9 +660,9 @@
 }
 
 .pac-card__manage:hover {
-    background: #e8f6f1;
+    background: #e8f2f8;
     border-color: #a8d9c8;
-    color: #3d9a82;
+    color: #155a7f;
 }
 
 .pac-card__notes {
