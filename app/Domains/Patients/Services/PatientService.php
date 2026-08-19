@@ -251,18 +251,6 @@ class PatientService implements IPatientService
             );
         }
 
-        if ($existingUserId === null && $auditContext !== null) {
-            $activationPhone = $this->resolveActivationPhoneForCreation($data);
-
-            if ($activationPhone !== null) {
-                $this->patientPortalService->sendActivationLink(
-                    (int) $patient->id,
-                    $activationPhone,
-                    (int) $data->therapistUserId,
-                );
-            }
-        }
-
         // Cache invalidation lives AFTER the transaction commits — a
         // rollback must never wipe a still-correct cached value.
         //

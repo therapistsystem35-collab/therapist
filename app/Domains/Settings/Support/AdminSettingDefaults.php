@@ -20,6 +20,8 @@ final class AdminSettingDefaults
             'plans_purchase_enabled' => true,
             'payment_reminder' => true,
             'expiry_reminders' => true,
+            'activation_sends_per_therapist_per_hour' => 30,
+            'activation_sends_per_patient_per_15min' => 3,
         ];
     }
 }

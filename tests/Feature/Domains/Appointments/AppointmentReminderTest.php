@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
-use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
+use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Interface\Services\IAppointmentReminderRecipientResolver;
 use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
@@ -24,6 +24,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Twilio\Exceptions\TwilioException;
 
 final class RecordingAppointmentReminderChannel implements IMessageChannel
 {
@@ -41,7 +42,13 @@ final class RecordingAppointmentReminderChannel implements IMessageChannel
         if ($this->failuresRemaining > 0) {
             $this->failuresRemaining--;
 
-            throw new MessageDeliveryException('Simulated provider failure for +96170123456');
+            $twilioFailure = new TwilioException('Simulated provider failure for +96170123456');
+
+            throw new MessageDeliveryException(
+                'WhatsApp delivery failed: '.$twilioFailure->getMessage(),
+                (int) $twilioFailure->getCode(),
+                $twilioFailure,
+            );
         }
 
         $this->messages[] = $data;
@@ -95,7 +102,7 @@ function reminderCreateData(
         type: AppointmentType::FollowUp,
         injuryId: null,
         notes: null,
-            locationType: AppointmentLocationType::Clinic,
+        locationType: AppointmentLocationType::Clinic,
     );
 }
 
@@ -118,6 +125,7 @@ beforeEach(function (): void {
     config([
         'app.timezone' => 'Asia/Beirut',
         'services.twilio.whatsapp_appointment_reminder_template' => 'HXfea8bae2f376b88e6c789c5d7b207e7a',
+        'services.twilio.whatsapp_appointment_reminder_private_template' => 'HX9d4f143b8247ede750a24492396b45ab',
     ]);
     Queue::fake();
 
@@ -205,7 +213,7 @@ it('invalidates the old token and re-arms after a date or time reschedule', func
         type: AppointmentType::FollowUp,
         injuryId: null,
         notes: 'Moved',
-            locationType: AppointmentLocationType::Clinic,
+        locationType: AppointmentLocationType::Clinic,
     ), $therapist->id);
 
     $fresh = $appointment->fresh();
@@ -234,7 +242,7 @@ it('invalidates and does not re-arm when rescheduled to less than 24 hours away'
         type: AppointmentType::FollowUp,
         injuryId: null,
         notes: null,
-            locationType: AppointmentLocationType::Clinic,
+        locationType: AppointmentLocationType::Clinic,
     ), $therapist->id);
 
     expect($appointment->fresh()->reminder_job_id)->toBeNull()
@@ -261,7 +269,7 @@ it('preserves reminder state when an edit does not change date or time', functio
         type: AppointmentType::ReAssessment,
         injuryId: null,
         notes: 'Only non-start fields changed',
-            locationType: AppointmentLocationType::Clinic,
+        locationType: AppointmentLocationType::Clinic,
     ), $therapist->id);
 
     $fresh = $appointment->fresh();
@@ -360,6 +368,7 @@ it('sends approved variables and marks success so replay cannot duplicate delive
     $appointment = reminderAppointment($therapist, $patient, [
         'time' => '14:30:00',
         'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Clinic->value,
     ]);
     $service = app(IAppointmentReminderService::class);
 
@@ -377,7 +386,40 @@ it('sends approved variables and marks success so replay cannot duplicate delive
         ])
         ->and($appointment->fresh()->reminder_job_id)->toBeNull()
         ->and($appointment->fresh()->reminder_sent_at)->not->toBeNull();
-    expect(AuditLog::query()->where('action', 'reminder.sent')->count())->toBe(1);
+
+    $sent = AuditLog::query()->where('action', 'reminder.sent')->first();
+    expect($sent)->not->toBeNull()
+        ->and(AuditLog::query()->where('action', 'reminder.sent')->count())->toBe(1)
+        ->and($sent->new_values['template'] ?? null)->toBe('theralink_appointment_reminder')
+        ->and($sent->new_values['content_sid'] ?? null)->toBe('HXfea8bae2f376b88e6c789c5d7b207e7a')
+        ->and($sent->new_values['location_type'] ?? null)->toBe('clinic');
+});
+
+it('sends the private template SID when location_type is private', function (): void {
+    [$therapist] = reminderTherapist('Maya', 'Haddad');
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'time' => '14:30:00',
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Private->value,
+    ]);
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    expect($this->channel->messages)->toHaveCount(1)
+        ->and($this->channel->messages[0]->contentSid)->toBe('HX9d4f143b8247ede750a24492396b45ab')
+        ->and($this->channel->messages[0]->variables)->toBe([
+            '1' => 'Rana Saleh',
+            '2' => '2:30 PM',
+            '3' => 'Maya Haddad',
+        ]);
+
+    $sent = AuditLog::query()->where('action', 'reminder.sent')->first();
+    expect($sent)->not->toBeNull()
+        ->and($sent->new_values['template'] ?? null)->toBe('theralink_appointment_reminder_private')
+        ->and($sent->new_values['content_sid'] ?? null)->toBe('HX9d4f143b8247ede750a24492396b45ab')
+        ->and($sent->new_values['location_type'] ?? null)->toBe('private');
 });
 
 it('skips without retry when no direct or relationship guardian contact exists', function (): void {
@@ -397,7 +439,10 @@ it('releases at 60 and 300 seconds then logs audits and fails on attempt three',
     [$therapist] = reminderTherapist();
     $patient = reminderPatient($therapist);
     $jobId = (string) Str::uuid();
-    $appointment = reminderAppointment($therapist, $patient, ['reminder_job_id' => $jobId]);
+    $appointment = reminderAppointment($therapist, $patient, [
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Clinic->value,
+    ]);
     $this->channel->failuresRemaining = 3;
     Log::spy();
 
@@ -424,9 +469,54 @@ it('releases at 60 and 300 seconds then logs audits and fails on attempt three',
         ->and($this->channel->attempts)->toBe(3)
         ->and(AuditLog::query()->where('action', 'reminder.failed_final')->count())->toBe(1);
 
+    $failed = AuditLog::query()->where('action', 'reminder.failed_final')->first();
+    expect($failed)->not->toBeNull()
+        ->and($failed->new_values['location_type'] ?? null)->toBe('clinic')
+        ->and($failed->new_values['template'] ?? null)->toBe('theralink_appointment_reminder')
+        ->and($failed->new_values['content_sid'] ?? null)->toBe('HXfea8bae2f376b88e6c789c5d7b207e7a')
+        ->and($failed->new_values['failure_reason'] ?? null)->toBe('provider_rejected')
+        ->and($failed->new_values['channel'] ?? null)->toBe('whatsapp');
+
     Log::shouldHaveReceived('log')
         ->with('error', 'Appointment reminder delivery failed permanently.', Mockery::type('array'))
         ->once();
+});
+
+it('records enriched failed_final audit when private template SID is missing', function (): void {
+    config(['services.twilio.whatsapp_appointment_reminder_private_template' => '']);
+
+    [$therapist] = reminderTherapist();
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Private->value,
+    ]);
+
+    $job = (new SendAppointmentReminderJob($appointment->id, $jobId))->withFakeQueueInteractions();
+
+    $job->job->attempts = 1;
+    $job->handle(app(\App\Domains\Appointments\Actions\SendAppointmentReminderAction::class), app(\App\Domains\Appointments\Actions\RecordAppointmentReminderFinalFailureAction::class));
+    expect($job->job->releaseDelay)->toBe(60);
+
+    $job->job->attempts = 2;
+    $job->handle(app(\App\Domains\Appointments\Actions\SendAppointmentReminderAction::class), app(\App\Domains\Appointments\Actions\RecordAppointmentReminderFinalFailureAction::class));
+    expect($job->job->releaseDelay)->toBe(300);
+
+    $job->job->attempts = 3;
+    $job->handle(app(\App\Domains\Appointments\Actions\SendAppointmentReminderAction::class), app(\App\Domains\Appointments\Actions\RecordAppointmentReminderFinalFailureAction::class));
+
+    $job->assertFailedWith(MessageDeliveryException::class);
+    expect($this->channel->attempts)->toBe(0)
+        ->and(AuditLog::query()->where('action', 'reminder.failed_final')->count())->toBe(1);
+
+    $failed = AuditLog::query()->where('action', 'reminder.failed_final')->first();
+    expect($failed)->not->toBeNull()
+        ->and($failed->new_values['location_type'] ?? null)->toBe('private')
+        ->and($failed->new_values['template'] ?? null)->toBe('theralink_appointment_reminder_private')
+        ->and($failed->new_values['content_sid'] ?? null)->toBeNull()
+        ->and($failed->new_values['failure_reason'] ?? null)->toBe('template_sid_not_configured')
+        ->and($failed->new_values['channel'] ?? null)->toBe('whatsapp');
 });
 
 it('can succeed after a transient released attempt without a final failure audit', function (): void {

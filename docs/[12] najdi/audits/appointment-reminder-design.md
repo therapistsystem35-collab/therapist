@@ -27,7 +27,7 @@ Twilio template contract for Phase 2:
 
 The configuration plan is:
 
-- `.env.example`: `TWILIO_WHATSAPP_APPOINTMENT_REMINDER_TEMPLATE_SID=HXfea8bae2f376b88e6c789c5d7b207e7a`
+- `.env.example`: `TWILIO_WHATSAPP_APPOINTMENT_REMINDER_TEMPLATE_SID=` (empty placeholder; live SID `HXfea8bae2f376b88e6c789c5d7b207e7a` belongs in staging/production secrets only)
 - `config/services.php`: `services.twilio.whatsapp_appointment_reminder_template`
 
 The real `.env` is out of scope and will not be read, printed, or changed.

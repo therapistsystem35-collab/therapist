@@ -61,10 +61,10 @@ function makeB2PatientWithGuardian(?string $patientPhone = null, ?string $guardi
     return array_merge($context, ['guardianUser' => $guardianUser]);
 }
 
-describe('Auto-send activation on patient creation', function (): void {
-    it('sends WhatsApp message when physio creates a new patient', function (): void {
+describe('Manual-only activation on patient creation', function (): void {
+    it('does not send WhatsApp message when physio creates a new patient', function (): void {
         ['user' => $therapistUser, 'profile' => $profile] = makeB2Therapist();
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
+        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $dto = new CreatePatientData(
             therapistUserId: (int) $therapistUser->id,
@@ -79,13 +79,13 @@ describe('Auto-send activation on patient creation', function (): void {
 
         $patient = app(IPatientService::class)->createForTherapist($dto, (int) $profile->user_id);
 
-        expect(AuditLog::query()->where('action', 'patient.portal_activation_sent')->where('entity_id', $patient->id)->exists())->toBeTrue();
-        expect(AccountActivationToken::query()->count())->toBe(1);
+        expect(AuditLog::query()->where('action', 'patient.portal_activation_sent')->where('entity_id', $patient->id)->exists())->toBeFalse();
+        expect(AccountActivationToken::query()->count())->toBe(0);
     });
 
-    it('sends WhatsApp message when admin creates a new patient', function (): void {
+    it('does not send WhatsApp message when admin creates a new patient', function (): void {
         ['profile' => $profile] = makeB2Therapist();
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
+        $this->mock(INotificationDispatcher::class)->shouldNotReceive('sendActivationMessage');
 
         $dto = new AdminCreatePatientData(
             phone: '+96171000099',
@@ -101,8 +101,8 @@ describe('Auto-send activation on patient creation', function (): void {
 
         app(AdminCreatePatientAction::class)->execute($dto);
 
-        expect(AuditLog::query()->where('action', 'patient.portal_activation_sent')->exists())->toBeTrue();
-        expect(AccountActivationToken::query()->count())->toBe(1);
+        expect(AuditLog::query()->where('action', 'patient.portal_activation_sent')->exists())->toBeFalse();
+        expect(AccountActivationToken::query()->count())->toBe(0);
     });
 });
 
@@ -119,7 +119,7 @@ describe('B2 — SendPatientActivationAction', function (): void {
         ));
 
         expect(AccountActivationToken::query()->where('user_id', $patientUser->id)->count())->toBe(1)
-            ->and(AuditLog::query()->where('action', 'patient.portal_activation_sent')->where('entity_id', $patient->id)->exists())->toBeTrue();
+            ->and(AuditLog::query()->where('action', 'patient.portal_activation_sent')->where('entity_id', $patient->id)->where('user_id', $therapistUser->id)->exists())->toBeTrue();
     });
 
     it('saves corrected phone before sending', function (): void {
@@ -141,30 +141,27 @@ describe('B2 — SendPatientActivationAction', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
         $admin = User::factory()->admin()->create();
 
-        Cache::forget('portal-activation:'.$patientUser->id);
-
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->twice();
 
         $action = app(SendPatientActivationAction::class);
         $data = new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $therapistUser->id);
         $action->execute($data);
 
-        Cache::forget('portal-activation:'.$patientUser->id);
-
         $action->execute(new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $admin->id));
 
         expect(AuditLog::query()->where('action', 'patient.portal_activation_resent')->where('entity_id', $patient->id)->count())->toBe(1);
     });
 
-    it('throws ActivationRateLimitException after 1 send per hour', function (): void {
+    it('throws ActivationRateLimitException after 3 sends per 15 minutes for the same patient', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
-        Cache::forget('portal-activation:'.$patientUser->id);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->times(3);
 
         $action = app(SendPatientActivationAction::class);
         $data = new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $therapistUser->id);
 
+        $action->execute($data);
+        $action->execute($data);
         $action->execute($data);
 
         expect(fn () => $action->execute($data))->toThrow(ActivationRateLimitException::class);
@@ -172,12 +169,14 @@ describe('B2 — SendPatientActivationAction', function (): void {
 });
 
 describe('B2 — profile activation section context', function (): void {
-    it('hides section for a direct patient without a guardian', function (): void {
+    it('shows first-send section for a direct patient without a guardian', function (): void {
         ['patient' => $patient] = makeB2Patient('+96173333333');
 
         $context = app(PatientPortalActivationService::class)->buildContext($patient);
 
-        expect($context->showSection)->toBeFalse();
+        expect($context->showSection)->toBeTrue()
+            ->and($context->hasPriorSend)->toBeFalse()
+            ->and($context->recipientLabel)->toBe('Patient');
     });
 
     it('shows section for a patient linked to a guardian', function (): void {
@@ -235,7 +234,7 @@ describe('B2 — admin PatientDetail activation section', function (): void {
 
         Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientDetail::class)
-            ->assertSee('Activate guardian portal access')
+            ->assertSee('Send portal activation link')
             ->assertSee('Send activation link')
             ->assertDontSee('Enable Portal Access')
             ->assertDontSee('Re-send Activation');

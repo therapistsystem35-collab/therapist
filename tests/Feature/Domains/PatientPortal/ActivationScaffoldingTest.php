@@ -419,13 +419,13 @@ describe('SendPatientActivationAction — manual send', function (): void {
         )->toBeTrue();
     });
 
-    it('throws ActivationRateLimitException after 1 send per hour', function (): void {
+    it('throws ActivationRateLimitException after 3 sends per 15 minutes', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient] = makePatientForPortal();
         $admin = makeAdminPortalUser();
 
-        Cache::forget('portal-activation:'.$patientUser->id);
+        Cache::flush();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->times(3);
 
         $action = app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class);
         $data = new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
@@ -434,6 +434,8 @@ describe('SendPatientActivationAction — manual send', function (): void {
             actorUserId: (int) $admin->id,
         );
 
+        $action->execute($data);
+        $action->execute($data);
         $action->execute($data);
 
         expect(fn () => $action->execute($data))
@@ -474,9 +476,9 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
         $admin = makeAdminPortalUser();
         $this->actingAs($admin);
 
-        Cache::forget('portal-activation:'.$patientUser->id);
+        Cache::flush();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->times(3);
 
         $encryptedId = EncryptedId::encode((int) $patient->id);
 
@@ -486,8 +488,10 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
 
         $component->call('sendActivationLink');
         $component->call('sendActivationLink');
+        $component->call('sendActivationLink');
+        $component->call('sendActivationLink');
 
-        $component->assertSet('portalActivationRateLimitError', \App\Domains\PatientPortal\Actions\SendPatientActivationAction::RATE_LIMIT_MESSAGE);
+        $component->assertSet('portalActivationRateLimitError', \App\Domains\PatientPortal\Services\AccountActivationService::PATIENT_RATE_LIMIT_MESSAGE);
     });
 
     it('shows activation section for patients without legacy resend controls', function (): void {
@@ -499,7 +503,7 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
 
         Livewire::withQueryParams(['patient' => $encryptedId])
             ->test(PatientDetail::class)
-            ->assertSee('Activate guardian portal access')
+            ->assertSee('Send portal activation link')
             ->assertDontSee('Enable Portal Access')
             ->assertDontSee('Re-send Activation');
     });

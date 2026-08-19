@@ -140,16 +140,43 @@ it('re-running transaction category seeder does not duplicate system rows', func
     expect(TransactionCategory::whereNull('therapist_id')->count())->toBe($countAfterFirst);
 });
 
-it('seeder creates Utilities and omits merged utility categories', function (): void {
+it('seeder creates the final system category set without retired categories', function (): void {
     (new TransactionCategorySeeder())->run();
 
-    $systemNames = TransactionCategory::query()
+    $incomeNames = TransactionCategory::query()
         ->whereNull('therapist_id')
-        ->where('type', 'expense')
-        ->pluck('name');
+        ->where('type', TransactionType::Income->value)
+        ->orderBy('name')
+        ->pluck('name')
+        ->all();
 
-    expect($systemNames->contains('Utilities'))->toBeTrue()
-        ->and($systemNames->contains('Water'))->toBeFalse()
-        ->and($systemNames->contains('Internet & Phone'))->toBeFalse()
-        ->and($systemNames->contains('Generator / Fuel'))->toBeFalse();
+    $expenseNames = TransactionCategory::query()
+        ->whereNull('therapist_id')
+        ->where('type', TransactionType::Expense->value)
+        ->orderBy('name')
+        ->pluck('name')
+        ->all();
+
+    $allNames = array_merge($incomeNames, $expenseNames);
+
+    expect($incomeNames)->toBe([
+        'Consultation',
+        'Insurance Reimbursement',
+        'Other Income',
+        'Session Fees',
+    ])
+        ->and($expenseNames)->toBe([
+            'Equipment',
+            'Other Expense',
+            'Rent',
+            'Salaries',
+            'Supplies',
+            'Utilities',
+        ])
+        ->and($allNames)->not->toContain('Package / Bundle Sales')
+        ->and($allNames)->not->toContain('Electricity')
+        ->and($allNames)->not->toContain('Software & Subscriptions')
+        ->and($allNames)->not->toContain('Water')
+        ->and($allNames)->not->toContain('Internet & Phone')
+        ->and($allNames)->not->toContain('Generator / Fuel');
 });

@@ -359,6 +359,64 @@
                             </div>
                         </form>
                     </article>
+
+                    {{-- Activation limits --}}
+                    <article class="tm-settings-card">
+                        <header class="tm-settings-card__head">
+                            <h2 class="tm-settings-card__title">Activation limits</h2>
+                        </header>
+
+                        <form
+                            class="tm-settings-card__body"
+                            x-on:submit.prevent="requestSettingsSave('saveActivationLimits', 'Activation limits', $el)"
+                        >
+                            <div class="tm-grid">
+                                <div class="tm-field">
+                                    <label for="activation-sender-limit" class="tm-label">
+                                        Per therapist per hour <span class="tm-required">*</span>
+                                    </label>
+                                    <input
+                                        id="activation-sender-limit"
+                                        type="number"
+                                        class="tm-input @error('formActivationLimits.activation_sends_per_therapist_per_hour') is-invalid @enderror"
+                                        min="1"
+                                        step="1"
+                                        required
+                                        inputmode="numeric"
+                                        wire:model.blur="formActivationLimits.activation_sends_per_therapist_per_hour"
+                                    />
+                                    @error('formActivationLimits.activation_sends_per_therapist_per_hour')
+                                        <span class="tm-error">{{ $message }}</span>
+                                    @enderror
+                                </div>
+
+                                <div class="tm-field">
+                                    <label for="activation-patient-limit" class="tm-label">
+                                        Per patient per 15 minutes <span class="tm-required">*</span>
+                                    </label>
+                                    <input
+                                        id="activation-patient-limit"
+                                        type="number"
+                                        class="tm-input @error('formActivationLimits.activation_sends_per_patient_per_15min') is-invalid @enderror"
+                                        min="1"
+                                        step="1"
+                                        required
+                                        inputmode="numeric"
+                                        wire:model.blur="formActivationLimits.activation_sends_per_patient_per_15min"
+                                    />
+                                    @error('formActivationLimits.activation_sends_per_patient_per_15min')
+                                        <span class="tm-error">{{ $message }}</span>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <div class="tm-settings-card__actions">
+                                <button type="submit" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
+                                    <span class="pcd-btn__label">Save</span>
+                                </button>
+                            </div>
+                        </form>
+                    </article>
                 </div>
             </section>
 

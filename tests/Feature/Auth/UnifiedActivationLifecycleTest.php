@@ -241,28 +241,18 @@ describe('Unified activation lifecycle', function (): void {
             ->and($captured->contentSid)->toBe('HX_LOGIN_READY_TEMPLATE');
     });
 
-    it('issues activation token when patient is created without admin password', function (): void {
+    it('does not issue activation token when patient is created without admin password', function (): void {
         $profile = TherapistProfile::factory()->physicalTherapist()->create();
-
-        /** @var MessageData|null $captured */
-        $captured = null;
 
         $this->mock(IMessageChannel::class)
             ->shouldReceive('send')
-            ->once()
-            ->withArgs(function (MessageData $data) use (&$captured): bool {
-                $captured = $data;
-
-                return true;
-            });
+            ->never();
 
         $user = app(AdminCreatePatientAction::class)->execute(
             unifiedActivationAdminPatientDto((int) $profile->id),
         );
 
-        expect(AccountActivationToken::query()->where('user_id', $user->id)->exists())->toBeTrue()
-            ->and($captured)->not->toBeNull()
-            ->and($captured->contentSid)->toBe('HX_ACTIVATION_TEMPLATE');
+        expect(AccountActivationToken::query()->where('user_id', $user->id)->exists())->toBeFalse();
     });
 
     it('admin set password action updates password without WhatsApp and logs audit', function (): void {

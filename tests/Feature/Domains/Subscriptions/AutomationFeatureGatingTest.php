@@ -19,6 +19,8 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Mail\MonthlyNeglectedCasesReportMail;
+use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
+use App\Domains\PatientPortal\DTO\SendPatientActivationData;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
@@ -299,14 +301,14 @@ describe('OTP and activation paths remain ungated', function (): void {
             ->handle(app(IMessageChannel::class), app(\App\Domains\System_Loggings\Interface\Services\IAuditLogService::class));
     });
 
-    it('still sends patient activation for a Starter-plan therapist on patient creation', function (): void {
+    it('still sends manual patient activation for a Starter-plan therapist', function (): void {
         $therapistUser = User::factory()->therapist()->create();
         assignTherapistStarterPlan($therapistUser);
         $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
 
         $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
 
-        app(IPatientService::class)->createForTherapist(
+        $patient = app(IPatientService::class)->createForTherapist(
             new CreatePatientData(
                 therapistUserId: (int) $therapistUser->id,
                 firstName: 'Test',
@@ -319,6 +321,12 @@ describe('OTP and activation paths remain ungated', function (): void {
             ),
             (int) $profile->user_id,
         );
+
+        app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
+            patientId: (int) $patient->id,
+            phone: '+96170444444',
+            actorUserId: (int) $therapistUser->id,
+        ));
     });
 
     it('still sends therapist activation for a Starter-plan therapist account', function (): void {

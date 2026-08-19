@@ -7,8 +7,10 @@ namespace App\Filament\Admin\Pages;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Backups\Actions\GenerateManualDatabaseBackupAction;
 use App\Domains\Backups\Exceptions\BackupFailedException;
+use App\Domains\Settings\Actions\UpdateActivationLimitSettingsAction;
 use App\Domains\Settings\Actions\UpdateGeneralSettingsAction;
 use App\Domains\Settings\Actions\UpdateNotificationSettingsAction;
+use App\Domains\Settings\DTO\UpdateActivationLimitSettingsDTO;
 use App\Domains\Settings\DTO\UpdateGeneralSettingsDTO;
 use App\Domains\Settings\DTO\UpdateNotificationSettingsDTO;
 use App\Domains\Settings\Interface\Services\IAdminSettingService;
@@ -70,6 +72,12 @@ class SystemSettings extends Page
         'expiry_reminders' => true,
     ];
 
+    /** @var array{activation_sends_per_therapist_per_hour: int, activation_sends_per_patient_per_15min: int} */
+    public array $formActivationLimits = [
+        'activation_sends_per_therapist_per_hour' => 30,
+        'activation_sends_per_patient_per_15min' => 3,
+    ];
+
     /** @var array{email: string, phone: string} */
     public array $formProfile = [
         'email' => '',
@@ -96,6 +104,11 @@ class SystemSettings extends Page
         $this->formNotifications = [
             'payment_reminder' => (bool) $row->payment_reminder,
             'expiry_reminders' => (bool) $row->expiry_reminders,
+        ];
+
+        $this->formActivationLimits = [
+            'activation_sends_per_therapist_per_hour' => (int) $row->activation_sends_per_therapist_per_hour,
+            'activation_sends_per_patient_per_15min' => (int) $row->activation_sends_per_patient_per_15min,
         ];
 
         /** @var User|null $user */
@@ -128,6 +141,7 @@ class SystemSettings extends Page
         return [
             ...$this->generalValidationRules(),
             ...$this->notificationsValidationRules(),
+            ...$this->activationLimitValidationRules(),
             ...$this->profileValidationRules(),
             ...$this->passwordValidationRules(),
         ];
@@ -143,6 +157,8 @@ class SystemSettings extends Page
             'formGeneral.plans_purchase_enabled' => 'plans purchasing',
             'formNotifications.payment_reminder' => 'payment reminders',
             'formNotifications.expiry_reminders' => 'expiry reminders',
+            'formActivationLimits.activation_sends_per_therapist_per_hour' => 'activation sends per therapist per hour',
+            'formActivationLimits.activation_sends_per_patient_per_15min' => 'activation sends per patient per 15 minutes',
             ...$this->profileValidationAttributes(),
             ...$this->passwordValidationAttributes(),
         ];
@@ -253,6 +269,25 @@ class SystemSettings extends Page
         }
     }
 
+    public function saveActivationLimits(UpdateActivationLimitSettingsAction $action, IAdminSettingService $service): void
+    {
+        $this->authorize('update', $service->getOrCreate());
+
+        try {
+            $this->validate($this->activationLimitValidationRules(), [], $this->validationAttributes());
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailure($e);
+            throw $e;
+        }
+
+        try {
+            $action->execute(UpdateActivationLimitSettingsDTO::fromArray($this->formActivationLimits));
+            $this->notifySaved('Activation limits');
+        } catch (Throwable $e) {
+            $this->notifySaveFailed($e);
+        }
+    }
+
     public function downloadDatabaseBackup(
         GenerateManualDatabaseBackupAction $action,
         IAdminSettingService $service,
@@ -307,6 +342,17 @@ class SystemSettings extends Page
         return [
             'formNotifications.payment_reminder' => ['boolean'],
             'formNotifications.expiry_reminders' => ['boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function activationLimitValidationRules(): array
+    {
+        return [
+            'formActivationLimits.activation_sends_per_therapist_per_hour' => ['required', 'integer', 'min:1'],
+            'formActivationLimits.activation_sends_per_patient_per_15min' => ['required', 'integer', 'min:1'],
         ];
     }
 

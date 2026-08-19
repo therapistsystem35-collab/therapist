@@ -19,14 +19,26 @@
 
     /* ==========================================================
        1. HERO STAGGERED REVEAL
-       Adds .hero-ready to .tl-ph-hero via double requestAnimationFrame
-       so the browser commits the initial opacity:0 / translateY state
-       before flipping to the revealed state, ensuring a clean transition.
-       CSS (.js-ready + .hero-ready selectors in public-home.css) handles
-       all the visual work; this function only sets the trigger class.
-       The inline <script> in <head> already added .js-ready and set a
-       2 s timeout fallback — this function just fires the animation sooner.
+       Adds .hero-ready to .tl-ph-hero via double requestAnimationFrame.
+       Starts the infinite walker + connector loop after the first card appears.
+       Cards stay visible after their initial entrance; only the ball and line repeat.
        ========================================================== */
+    function startHeroChainWalk(hero) {
+        var walkMotion = document.getElementById('tlHeroWalk');
+        var walker = hero.querySelector('.tl-ph-hero__walker');
+        var chainStartMs = 880;
+
+        setTimeout(function () {
+            hero.classList.add('hero-chain-walking');
+
+            if (walkMotion && typeof walkMotion.beginElement === 'function') {
+                walkMotion.beginElement();
+            } else if (walker) {
+                walker.setAttribute('opacity', '1');
+            }
+        }, chainStartMs);
+    }
+
     function initHeroReveal() {
         var hero = document.querySelector('.tl-ph-hero');
 
@@ -39,6 +51,13 @@
         // are already visible — this is just clean-up for the fallback timeout.
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             hero.classList.add('hero-ready');
+            hero.classList.add('hero-chain-walking');
+
+            var walker = hero.querySelector('.tl-ph-hero__walker');
+            if (walker) {
+                walker.setAttribute('opacity', '1');
+            }
+
             return;
         }
 
@@ -47,6 +66,7 @@
         requestAnimationFrame(function () {
             requestAnimationFrame(function () {
                 hero.classList.add('hero-ready');
+                startHeroChainWalk(hero);
             });
         });
     }
