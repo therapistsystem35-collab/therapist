@@ -1,7 +1,5 @@
 /* =====================================================
-   Fraunces — self-hosted serif display face.
-   Variable font, covers weight 500–700 for latin subset.
-   Preload the file via <link rel="preload"> in each page <head>.
+   Fraunces — self-hosted serif display face (hero + section headings).
    ===================================================== */
 @font-face {
     font-family: 'Fraunces';
@@ -209,9 +207,8 @@ body.tl-contact-page .tl-footer {
     color: var(--tl-blue);
 }
 
-/* Page-top dark bands (Home hero + About/Policies/Contact title bands)
+/* Page-top dark bands (About/Policies/Contact title bands)
    use cream type — do not inherit brand-blue headings. */
-.tl-ph-hero__heading,
 .tl-about-hero h1 {
     color: var(--hero-cream);
 }
