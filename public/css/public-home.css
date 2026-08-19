@@ -224,6 +224,25 @@
     display: flex;
     align-items: center;
     overflow: hidden;
+    background-color: #FAFBFD;
+}
+
+/* Hero loading gate — keep copy/cards/connectors off-screen until .hero-ready. */
+.js-ready .tl-ph-hero.hero-loading .tl-ph-hero__inner,
+.js-ready .tl-ph-hero:not(.hero-ready) .tl-ph-hero__inner {
+    visibility: hidden;
+}
+
+.js-ready .tl-ph-hero.hero-loading .tl-ph-hero__media,
+.js-ready .tl-ph-hero:not(.hero-ready) .tl-ph-hero__media {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.js-ready .tl-ph-hero.hero-loading .tl-ph-hero__scene,
+.js-ready .tl-ph-hero:not(.hero-ready) .tl-ph-hero__scene {
+    visibility: hidden;
+    pointer-events: none;
 }
 
 .tl-ph-hero__media {

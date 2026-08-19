@@ -19,10 +19,64 @@
 
     /* ==========================================================
        1. HERO STAGGERED REVEAL
-       Adds .hero-ready to .tl-ph-hero via double requestAnimationFrame.
-       Starts the infinite walker + connector loop after the first card appears.
-       Cards stay visible after their initial entrance; only the ball and line repeat.
+       Adds .hero-ready only after the hero background (and any in-hero
+       brand icon images) have finished loading/decoding, with a 2 s
+       safety fallback. Double-rAF then starts the CSS entrance +
+       connector walk so cards/lines never flash over a partial photo.
        ========================================================== */
+    var HERO_ASSET_FALLBACK_MS = 2000;
+
+    function whenHeroImageReady(img) {
+        return new Promise(function (resolve) {
+            if (!img) {
+                resolve();
+                return;
+            }
+
+            function finish() {
+                if (typeof img.decode === 'function') {
+                    img.decode().then(resolve).catch(resolve);
+                    return;
+                }
+
+                resolve();
+            }
+
+            if (img.complete && img.naturalWidth > 0) {
+                finish();
+                return;
+            }
+
+            img.addEventListener('load', finish, { once: true });
+            img.addEventListener('error', finish, { once: true });
+        });
+    }
+
+    function collectHeroAssetImages(hero) {
+        var images = [];
+        var bg = hero.querySelector('.tl-ph-hero__bg');
+
+        if (bg) {
+            images.push(bg);
+        }
+
+        hero.querySelectorAll('.tl-ph-hero__brand-icon').forEach(function (img) {
+            images.push(img);
+        });
+
+        return images;
+    }
+
+    function waitForHeroAssets(hero) {
+        var images = collectHeroAssetImages(hero);
+
+        if (!images.length) {
+            return Promise.resolve();
+        }
+
+        return Promise.all(images.map(whenHeroImageReady));
+    }
+
     function startHeroChainWalk(hero) {
         var walkMotion = document.getElementById('tlHeroWalk');
         var walker = hero.querySelector('.tl-ph-hero__walker');
@@ -39,16 +93,13 @@
         }, chainStartMs);
     }
 
-    function initHeroReveal() {
-        var hero = document.querySelector('.tl-ph-hero');
-
-        if (!hero) {
+    function markHeroReady(hero) {
+        if (hero.classList.contains('hero-ready')) {
             return;
         }
 
-        // Under reduce: add .hero-ready immediately (no transition delay).
-        // CSS in @media(no-preference) wraps the hidden state, so elements
-        // are already visible — this is just clean-up for the fallback timeout.
+        hero.classList.remove('hero-loading');
+
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             hero.classList.add('hero-ready');
             hero.classList.add('hero-chain-walking');
@@ -68,6 +119,25 @@
                 hero.classList.add('hero-ready');
                 startHeroChainWalk(hero);
             });
+        });
+    }
+
+    function initHeroReveal() {
+        var hero = document.querySelector('.tl-ph-hero');
+
+        if (!hero) {
+            return;
+        }
+
+        hero.classList.add('hero-loading');
+
+        var fallbackTimer = window.setTimeout(function () {
+            markHeroReady(hero);
+        }, HERO_ASSET_FALLBACK_MS);
+
+        waitForHeroAssets(hero).then(function () {
+            window.clearTimeout(fallbackTimer);
+            markHeroReady(hero);
         });
     }
 
