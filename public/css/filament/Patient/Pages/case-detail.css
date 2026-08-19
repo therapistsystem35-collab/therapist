@@ -57,9 +57,9 @@
     justify-content: space-between;
     gap: 1rem;
     padding: 1rem 1.25rem;
-    background: #E8F3FA;
-    border: 1px solid #B3D9EF;
-    border-left: 3px solid #207FBF;
+    background: #E1F5EE;
+    border: 1px solid #A7F3D0;
+    border-left: 3px solid #4CAF93;
     border-radius: 12px;
     margin-top: 1rem;
 }
@@ -79,7 +79,7 @@
 .cd-report-banner-sub {
     margin: 2px 0 0;
     font-size: 0.8125rem;
-    color: #155A8C;
+    color: #2F7D67;
 }
 
 .cd-report-banner-actions {
@@ -196,9 +196,9 @@
 }
 
 .cd-download-icon-btn:hover:not(:disabled) {
-    color: var(--pt-primary, #207FBF);
-    border-color: #B3D9EF;
-    background: #E8F3FA;
+    color: var(--pt-primary, #4CAF93);
+    border-color: #A7F3D0;
+    background: #E1F5EE;
 }
 
 .cd-download-icon-btn:disabled {
@@ -380,8 +380,8 @@
     height: 1.75rem;
     margin-right: 0.5rem;
     border-radius: 8px;
-    color: var(--pt-primary, #207FBF);
-    background: #E8F3FA;
+    color: var(--pt-primary, #4CAF93);
+    background: #E1F5EE;
     flex: 0 0 auto;
 }
 
@@ -477,7 +477,7 @@
     font: inherit;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--pt-primary, #207FBF);
+    color: var(--pt-primary, #4CAF93);
     text-decoration: none;
     cursor: pointer;
     text-align: left;
@@ -491,7 +491,7 @@
 }
 
 .cd-attachment-link:hover {
-    color: var(--pt-primary-dark, #1A6FA8);
+    color: var(--pt-primary-dark, #3D9A80);
     text-decoration: underline;
 }
 

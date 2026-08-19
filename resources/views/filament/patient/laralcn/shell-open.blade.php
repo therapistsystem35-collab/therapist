@@ -74,6 +74,7 @@
                     @include('filament.shared.laralcn.sidebar-brand-button', [
                         'dashboardUrl' => $dashboardUrl,
                         'panelLabel' => 'Patient',
+                        'logoAsset' => 'Images/white-logo-dashbaord.png',
                     ])
                 </x-laralcn.sidebar.menu>
             </x-laralcn.sidebar.header>

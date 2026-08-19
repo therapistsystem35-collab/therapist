@@ -1,20 +1,33 @@
 /* LaralCN sidebar-01 full shell (Patient) — replaces Filament sidebar + topbar chrome. */
 
 .patient-laralcn-shell {
+    --patient-shell-frame-from: #3e6ab3;
+    --patient-shell-frame-to: #4caf93;
+    /* Green from top-left → blue toward bottom-right (matches physio shell) */
+    --patient-shell-frame-gradient: linear-gradient(
+        to bottom right,
+        var(--patient-shell-frame-to) 0%,
+        color-mix(in srgb, var(--patient-shell-frame-to) 55%, var(--patient-shell-frame-from)) 48%,
+        var(--patient-shell-frame-from) 100%
+    );
+    --patient-shell-frame: var(--patient-shell-frame-from);
+    --patient-shell-frame-gap: 0.5rem;
+    --patient-shell-content-radius: 0.875rem;
     --sidebar-width: 16rem;
     --sidebar-width-icon: 3rem;
     --sidebar-width-mobile: 18rem;
-    --sidebar: #f8fafc;
-    --sidebar-foreground: #0f172a;
-    --sidebar-primary: #207FBF;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #e8f3fa;
-    --sidebar-accent-foreground: #0f172a;
-    --sidebar-border: #e5e7eb;
-    --sidebar-ring: #207FBF;
-    --primary: #207FBF;
+    /* Gradient sidebar + continuous frame around the main content card */
+    --sidebar: var(--patient-shell-frame-from);
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #ffffff;
+    --sidebar-primary-foreground: var(--patient-shell-frame-from);
+    --sidebar-accent: rgba(76, 175, 147, 0.42);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgba(255, 255, 255, 0.18);
+    --sidebar-ring: rgba(76, 175, 147, 0.65);
+    --primary: #4caf93;
     --primary-foreground: #ffffff;
-    --ring: #207FBF;
+    --ring: #4caf93;
     --background: #ffffff;
     --foreground: #0f172a;
     --border: #e5e7eb;
@@ -27,6 +40,8 @@
     min-height: 100svh;
     min-width: 0;
     width: 100%;
+    background: var(--patient-shell-frame-gradient);
+    background-attachment: fixed;
 }
 
 .patient-laralcn-shell__provider {
@@ -37,22 +52,82 @@
     min-height: 100svh;
     min-width: 0;
     width: 100%;
+    background: var(--patient-shell-frame-gradient);
+    background-attachment: fixed;
 }
 
 .patient-laralcn-shell__inset {
     background: var(--background);
     min-width: 0;
     flex: 1 1 auto;
+    margin: var(--patient-shell-frame-gap);
+    border-radius: var(--patient-shell-content-radius);
+    min-height: calc(100svh - (2 * var(--patient-shell-frame-gap)));
+    /* Keep sticky header working — do not use overflow:hidden here */
 }
 
 .patient-laralcn-shell__header {
     background: var(--background);
     position: sticky;
-    top: 0;
+    top: var(--patient-shell-frame-gap);
     z-index: 30;
     min-height: 0;
     padding-block: 0.75rem;
     padding-inline: 1.5rem;
+    border-top-left-radius: var(--patient-shell-content-radius);
+    border-top-right-radius: var(--patient-shell-content-radius);
+}
+
+.patient-laralcn-shell .laralcn-sidebar-account-email {
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.patient-laralcn-shell [data-sidebar='menu-button'] {
+    min-height: 44px;
+    font-size: 1rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.patient-laralcn-shell [data-sidebar='menu-button']:hover,
+.patient-laralcn-shell [data-sidebar='menu-button'][data-active='true'] {
+    background-color: var(--sidebar-accent) !important;
+    color: var(--sidebar-accent-foreground) !important;
+}
+
+.patient-laralcn-shell [data-sidebar='menu-button']:hover svg,
+.patient-laralcn-shell [data-sidebar='menu-button'][data-active='true'] svg {
+    color: var(--sidebar-accent-foreground);
+}
+
+.patient-laralcn-shell .laralcn-sidebar-account-identity--link:hover {
+    background-color: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+}
+
+/* White wordmark — keep it within the sidebar rail */
+.patient-laralcn-shell {
+    --laralcn-sidebar-brand-logo-scale: 1;
+}
+
+.patient-laralcn-shell .laralcn-sidebar-brand-button {
+    justify-content: center !important;
+}
+
+.patient-laralcn-shell .laralcn-sidebar-brand-mark {
+    width: 100%;
+    max-width: 100%;
+    min-height: 2rem;
+    justify-content: center;
+    align-items: center;
+}
+
+.patient-laralcn-shell .laralcn-sidebar-brand-logo {
+    height: 1.75rem;
+    width: auto;
+    max-width: min(11.5rem, 100%);
+    transform: none;
+    object-fit: contain;
+    object-position: center;
 }
 
 @media (min-width: 768px) {
@@ -220,6 +295,13 @@
     max-height: 100dvh;
 }
 
+.patient-laralcn-shell .laralcn-sidebar-panel__inner,
+.patient-laralcn-shell .laralcn-sidebar-mobile__panel {
+    background-color: transparent !important;
+    background-image: var(--patient-shell-frame-gradient) !important;
+    background-attachment: fixed !important;
+}
+
 @supports not (height: 100dvh) {
     .patient-laralcn-shell .laralcn-sidebar-panel {
         height: 100svh;
@@ -260,10 +342,7 @@
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
-}
-
-.patient-laralcn-shell [data-sidebar='menu-button'] {
-    min-height: 44px;
+    padding-top: 0.625rem;
 }
 
 .patient-laralcn-shell .laralcn-sidebar-logout-btn {

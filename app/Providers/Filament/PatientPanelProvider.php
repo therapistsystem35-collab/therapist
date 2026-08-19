@@ -40,7 +40,7 @@ class PatientPanelProvider extends PanelProvider
             ->favicon('/Images/icon.png')
             ->brandLogoHeight('50px')
             ->colors([
-                'primary' => '#207FBF',
+                'primary' => '#4CAF93',
                 'success' => '#4CAF93',
             ])
             ->defaultAvatarProvider(TheraLinkUiAvatarsProvider::class)

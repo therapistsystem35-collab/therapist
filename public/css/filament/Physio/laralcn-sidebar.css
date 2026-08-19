@@ -21,10 +21,10 @@
     --sidebar-foreground: #ffffff;
     --sidebar-primary: #ffffff;
     --sidebar-primary-foreground: var(--physio-shell-frame-from);
-    --sidebar-accent: rgba(255, 255, 255, 0.14);
+    --sidebar-accent: rgba(76, 175, 147, 0.42);
     --sidebar-accent-foreground: #ffffff;
     --sidebar-border: rgba(255, 255, 255, 0.18);
-    --sidebar-ring: rgba(255, 255, 255, 0.45);
+    --sidebar-ring: rgba(76, 175, 147, 0.65);
     --primary: #4caf93;
     --primary-foreground: #ffffff;
     --ring: #4caf93;
@@ -84,6 +84,23 @@
 
 .physio-laralcn-shell [data-sidebar='menu-button'] {
     font-size: 1rem; /* was 0.9375rem */
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.physio-laralcn-shell [data-sidebar='menu-button']:hover,
+.physio-laralcn-shell [data-sidebar='menu-button'][data-active='true'] {
+    background-color: var(--sidebar-accent) !important;
+    color: var(--sidebar-accent-foreground) !important;
+}
+
+.physio-laralcn-shell [data-sidebar='menu-button']:hover svg,
+.physio-laralcn-shell [data-sidebar='menu-button'][data-active='true'] svg {
+    color: var(--sidebar-accent-foreground);
+}
+
+.physio-laralcn-shell .laralcn-sidebar-account-identity--link:hover {
+    background-color: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
 }
 
 /* White wordmark has little canvas padding — keep it within the sidebar rail. */
