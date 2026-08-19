@@ -9,23 +9,27 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
 use App\Domains\Appointments\Interface\Services\IAppointmentReminderRecipientResolver;
 use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
+use App\Domains\Appointments\Interface\Services\IAppointmentReminderTemplateResolver;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\DTO\MessageData;
-use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Throwable;
+use Twilio\Exceptions\TwilioException;
 
 final class AppointmentReminderService implements IAppointmentReminderService
 {
     public function __construct(
         private readonly IAppointmentReminderRepository $repository,
         private readonly IAppointmentReminderRecipientResolver $recipientResolver,
+        private readonly IAppointmentReminderTemplateResolver $templateResolver,
         private readonly IMessageChannel $messageChannel,
         private readonly IAuditLogService $auditLogService,
         private readonly IFeatureAccessService $featureAccessService,
@@ -192,6 +196,7 @@ final class AppointmentReminderService implements IAppointmentReminderService
         }
 
         $therapistName = trim((string) $appointment->therapist?->fullName());
+        $template = $this->templateResolver->resolve($appointment->location_type);
 
         $this->messageChannel->send(new MessageData(
             to: $recipient->phone,
@@ -201,7 +206,7 @@ final class AppointmentReminderService implements IAppointmentReminderService
                 '2' => Carbon::parse((string) $appointment->time)->format('g:i A'),
                 '3' => $therapistName !== '' ? $therapistName : 'Therapist',
             ],
-            contentSid: trim((string) config('services.twilio.whatsapp_appointment_reminder_template')),
+            contentSid: $template->contentSid,
         ));
 
         if (! $this->repository->markSentIfCurrent($appointmentId, $jobId)) {
@@ -223,7 +228,9 @@ final class AppointmentReminderService implements IAppointmentReminderService
                 'channel' => 'whatsapp',
                 'recipient_kind' => $recipient->recipientKind,
                 'attempt' => $attempt,
-                'template' => 'theralink_appointment_reminder',
+                'template' => $template->templateName,
+                'content_sid' => $template->contentSid,
+                'location_type' => $appointment->location_type->value,
             ],
         );
     }
@@ -240,6 +247,8 @@ final class AppointmentReminderService implements IAppointmentReminderService
             return;
         }
 
+        $metadata = $this->templateResolver->resolveMetadata($appointment->location_type);
+
         $this->auditLogService->log(
             'reminder.failed_final',
             $appointment,
@@ -250,8 +259,30 @@ final class AppointmentReminderService implements IAppointmentReminderService
                 'attempts' => $attempts,
                 'exception_class' => $failure::class,
                 'error' => LogRedactor::maskSensitiveSubstrings($failure->getMessage()),
+                'location_type' => $appointment->location_type->value,
+                'template' => $metadata->templateName,
+                'content_sid' => $metadata->contentSid !== '' ? $metadata->contentSid : null,
+                'failure_reason' => $this->classifyFailureReason($failure),
+                'channel' => 'whatsapp',
             ],
         );
+    }
+
+    private function classifyFailureReason(Throwable $failure): string
+    {
+        if (! $failure instanceof MessageDeliveryException) {
+            return 'unknown';
+        }
+
+        if (str_contains($failure->getMessage(), 'content template SID is not configured')) {
+            return 'template_sid_not_configured';
+        }
+
+        if ($failure->getPrevious() instanceof TwilioException) {
+            return 'provider_rejected';
+        }
+
+        return 'delivery_failed';
     }
 
     private function startAt(AppointmentSchedule $appointment): Carbon
