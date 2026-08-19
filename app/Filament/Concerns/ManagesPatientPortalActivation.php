@@ -195,11 +195,43 @@ trait ManagesPatientPortalActivation
         return $this->patientPortalService->resolvePortalAccessBadge((int) $patient->id);
     }
 
+    public function getCanSendPortalActivationProperty(): bool
+    {
+        $patient = $this->resolvePatientForPortalActivation();
+
+        if ($patient?->user === null) {
+            return false;
+        }
+
+        if ($this->patientPortalService->activationTargetHasClaimedAccount((int) $patient->id)) {
+            return false;
+        }
+
+        $context = $this->portalActivationContext;
+
+        if ($context === null || ! $context->showSection) {
+            return false;
+        }
+
+        if (trim($context->phone) === '') {
+            return false;
+        }
+
+        $targetUser = app(\App\Domains\PatientPortal\Interface\Services\IAccountActivationService::class)
+            ->resolveActivationTargetUser($patient->user);
+
+        return ! $targetUser->canReceiveActivationResend();
+    }
+
     public function getCanResendPortalActivationProperty(): bool
     {
         $patient = $this->resolvePatientForPortalActivation();
 
         if ($patient?->user === null) {
+            return false;
+        }
+
+        if ($this->patientPortalService->activationTargetHasClaimedAccount((int) $patient->id)) {
             return false;
         }
 

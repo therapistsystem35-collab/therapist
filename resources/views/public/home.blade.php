@@ -70,13 +70,21 @@
     <script nonce="{{ $cspNonce }}">
     (function(){
         document.documentElement.classList.add('js-ready');
+        var hero = document.querySelector('.tl-ph-hero');
+        if (hero) {
+            hero.classList.add('hero-loading');
+        }
         setTimeout(function(){
-            var h = document.querySelector('.tl-ph-hero');
-            if (h && !h.classList.contains('hero-ready')) {
-                h.classList.add('hero-ready');
-                h.classList.add('hero-chain-walking');
-                var w = h.querySelector('.tl-ph-hero__walker');
+            if (hero && !hero.classList.contains('hero-ready')) {
+                hero.classList.remove('hero-loading');
+                hero.classList.add('hero-ready');
+                hero.classList.add('hero-chain-walking');
+                var w = hero.querySelector('.tl-ph-hero__walker');
                 if (w) { w.setAttribute('opacity', '1'); }
+                var walkMotion = document.getElementById('tlHeroWalk');
+                if (walkMotion && typeof walkMotion.beginElement === 'function') {
+                    walkMotion.beginElement();
+                }
             }
             // Fallback: reveal any data-reveal elements not yet revealed by the observer
             var els = document.querySelectorAll('[data-reveal]:not(.is-revealed)');
@@ -133,6 +141,10 @@
 @endphp
 
 <section class="tl-ph-hero" aria-labelledby="tl-ph-hero-heading">
+    <div class="tl-ph-hero__loader" aria-hidden="true">
+        <x-logo-loader size="lg" overlay />
+    </div>
+
     <div class="tl-ph-hero__media" aria-hidden="true">
         <img
             class="tl-ph-hero__bg"

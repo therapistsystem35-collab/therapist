@@ -60,7 +60,7 @@
     function enableSubmit(form) {
         var button = form.querySelector('[data-contact-submit]');
         var label = form.querySelector('[data-submit-label]');
-        var spinner = form.querySelector('[data-submit-spinner]');
+        var spinner = form.querySelector('[data-submit-loader]');
 
         if (button) {
             button.disabled = false;
@@ -202,7 +202,7 @@
         form.addEventListener('submit', function () {
             var button = form.querySelector('[data-contact-submit]');
             var label = form.querySelector('[data-submit-label]');
-            var spinner = form.querySelector('[data-submit-spinner]');
+            var spinner = form.querySelector('[data-submit-loader]');
 
             if (!validateAll(form, { initial: false }) || !form.checkValidity()) {
                 form.reportValidity();

@@ -11,17 +11,23 @@
         @endif
 
         <div class="flex flex-col items-center justify-between space-y-3">
-            <form method="POST" action="{{ route('verification.send') }}">
+            <form method="POST" action="{{ route('verification.send') }}" x-data="{ submitting: false }" x-on:submit="submitting = true">
                 @csrf
-                <flux:button type="submit" variant="primary" class="w-full">
-                    {{ __('Resend verification email') }}
+                <flux:button type="submit" variant="primary" class="w-full" :loading="false" x-bind:disabled="submitting">
+                    <span x-show="! submitting">{{ __('Resend verification email') }}</span>
+                    <span x-show="submitting" x-cloak class="inline-flex items-center justify-center">
+                        <x-logo-loader size="sm" />
+                    </span>
                 </flux:button>
             </form>
 
-            <form method="POST" action="{{ route('logout') }}">
+            <form method="POST" action="{{ route('logout') }}" x-data="{ submitting: false }" x-on:submit="submitting = true">
                 @csrf
-                <flux:button variant="ghost" type="submit" class="text-sm cursor-pointer" data-test="logout-button">
-                    {{ __('Log out') }}
+                <flux:button variant="ghost" type="submit" class="text-sm cursor-pointer" data-test="logout-button" :loading="false" x-bind:disabled="submitting">
+                    <span x-show="! submitting">{{ __('Log out') }}</span>
+                    <span x-show="submitting" x-cloak class="inline-flex items-center justify-center">
+                        <x-logo-loader size="sm" />
+                    </span>
                 </flux:button>
             </form>
         </div>

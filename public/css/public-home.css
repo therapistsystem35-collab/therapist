@@ -224,6 +224,40 @@
     display: flex;
     align-items: center;
     overflow: hidden;
+    background-color: #FAFBFD;
+}
+
+/* Hero loading gate — keep copy/cards/connectors off-screen until .hero-ready. */
+.js-ready .tl-ph-hero.hero-loading:not(.hero-ready) .tl-ph-hero__loader {
+    display: flex;
+}
+
+.tl-ph-hero__loader {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(250, 251, 253, 0.94);
+    pointer-events: none;
+}
+
+.js-ready .tl-ph-hero.hero-loading .tl-ph-hero__inner,
+.js-ready .tl-ph-hero:not(.hero-ready) .tl-ph-hero__inner {
+    visibility: hidden;
+}
+
+.js-ready .tl-ph-hero.hero-loading .tl-ph-hero__media,
+.js-ready .tl-ph-hero:not(.hero-ready) .tl-ph-hero__media {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.js-ready .tl-ph-hero.hero-loading .tl-ph-hero__scene,
+.js-ready .tl-ph-hero:not(.hero-ready) .tl-ph-hero__scene {
+    visibility: hidden;
+    pointer-events: none;
 }
 
 .tl-ph-hero__media {
@@ -262,7 +296,9 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    min-width: 0;
     max-width: min(32rem, 100%);
+    overflow-wrap: break-word;
 }
 
 .tl-ph-hero__eyebrow {
@@ -270,6 +306,9 @@
     flex-direction: column;
     gap: 0.2rem;
     margin: 0 0 1.35rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
     font-family: var(--tl-font);
     font-size: 0.6875rem;
     font-weight: 700;
@@ -291,17 +330,22 @@
     flex-direction: column;
     gap: 0.05rem;
     margin: 0 0 1.25rem;
+    min-width: 0;
     font-family: var(--tl-display);
     font-size: clamp(1.75rem, 3.1vw, 2.625rem);
     font-weight: 500;
     line-height: 1.08;
     letter-spacing: -0.02em;
     width: 100%;
-    max-width: 650px;
+    max-width: min(650px, 100%);
+    overflow-wrap: break-word;
     text-wrap: balance;
 }
 
 .tl-ph-hero__heading-line {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
     color: var(--marketing-ink);
 }
 
@@ -311,11 +355,13 @@
 
 .tl-ph-hero__support {
     margin: 0 0 2rem;
+    min-width: 0;
+    max-width: min(48ch, 100%);
+    overflow-wrap: break-word;
     font-family: var(--tl-font);
     font-size: clamp(0.875rem, 1.4vw, 1rem);
     line-height: 1.65;
     color: color-mix(in srgb, var(--marketing-ink) 68%, var(--tl-text-secondary));
-    max-width: 48ch;
 }
 
 .tl-ph-hero__actions {
@@ -424,6 +470,7 @@
 
     .js-ready .hero-chain-walking .tl-ph-hero__connector {
         animation: tl-hero-chain-draw var(--hp-hero-walk-dur) linear infinite;
+        animation-fill-mode: none;
     }
 
     .js-ready .hero-chain-walking .tl-ph-hero__walker {
@@ -479,6 +526,7 @@
     z-index: 1;
     min-width: 0;
     min-height: clamp(480px, 32vw, 560px);
+    overflow: visible;
 }
 
 .tl-ph-hero__visual {
@@ -524,12 +572,15 @@
 }
 
 .tl-ph-hero__fcard {
-    position: absolute;
+    --tl-hero-fcard-width: clamp(10.75rem, 12.5vw, 12rem);
+    --tl-hero-fcard-min-height: 4.875rem;
+
     z-index: 2;
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
-    width: clamp(10.75rem, 12.5vw, 12rem);
+    width: var(--tl-hero-fcard-width);
+    min-height: var(--tl-hero-fcard-min-height);
     padding: 0.5625rem 0.6875rem;
     border-radius: 1rem;
     background: rgba(255, 255, 255, 0.94);
@@ -591,6 +642,10 @@
     font-weight: 700;
     line-height: 1.25;
     color: var(--marketing-ink);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
 }
 
 .tl-ph-hero__fcard-copy {
@@ -598,43 +653,49 @@
     font-size: 0.625rem;
     line-height: 1.4;
     color: var(--tl-text-secondary);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
 }
 
-/* Staggered S-curve — each card edge meets one visible thread junction. */
-.tl-ph-hero__fcard--appointments {
-    top: 2%;
-    right: 2%;
-    animation: tl-hero-float-appointments 6s ease-in-out infinite;
-}
+/* Desktop-only floating layout — stacked flow below 961px (see §13). */
+@media (min-width: 961px) {
+    .tl-ph-hero__fcard {
+        position: absolute;
+    }
 
-.tl-ph-hero__fcard--whatsapp {
-    top: 18%;
-    right: 34%;
-    width: clamp(11.5rem, 13.5vw, 12.75rem);
-    padding: 0.625rem 0.75rem;
-    border-color: rgba(76, 175, 147, 0.22);
-    box-shadow:
-        0 12px 32px rgba(20, 80, 68, 0.10),
-        0 2px 8px rgba(20, 50, 80, 0.05);
-    animation: tl-hero-float-whatsapp 6.8s ease-in-out infinite 1.2s;
-}
+    /* Staggered S-curve — each card edge meets one visible thread junction. */
+    .tl-ph-hero__fcard--appointments {
+        top: 2%;
+        right: 2%;
+        animation: tl-hero-float-appointments 6s ease-in-out infinite;
+    }
 
-.tl-ph-hero__fcard--session-notes {
-    top: 36%;
-    right: 3%;
-    animation: tl-hero-float-session-notes 7.5s ease-in-out infinite 0.6s;
-}
+    .tl-ph-hero__fcard--whatsapp {
+        top: 18%;
+        right: 34%;
+        border-color: rgba(76, 175, 147, 0.22);
+        animation: tl-hero-float-whatsapp 6.8s ease-in-out infinite 1.2s;
+    }
 
-.tl-ph-hero__fcard--patient-records {
-    top: 55%;
-    right: 30%;
-    animation: tl-hero-float-patient-records 8s ease-in-out infinite 0.3s;
-}
+    .tl-ph-hero__fcard--session-notes {
+        top: 36%;
+        right: 3%;
+        animation: tl-hero-float-session-notes 7.5s ease-in-out infinite 0.6s;
+    }
 
-.tl-ph-hero__fcard--progress {
-    top: 91%;
-    right: -8%;
-    animation: tl-hero-float-progress 7s ease-in-out infinite 1.5s;
+    .tl-ph-hero__fcard--patient-records {
+        top: 55%;
+        right: 30%;
+        animation: tl-hero-float-patient-records 8s ease-in-out infinite 0.3s;
+    }
+
+    .tl-ph-hero__fcard--progress {
+        top: 78%;
+        right: 2%;
+        animation: tl-hero-float-progress 7s ease-in-out infinite 1.5s;
+    }
 }
 
 @keyframes tl-hero-float-appointments {
@@ -1965,13 +2026,8 @@
     }
 
     .tl-ph-hero__fcard {
-        width: clamp(10rem, 17vw, 11.25rem);
-        padding: 0.5625rem 0.6875rem;
-    }
-
-    .tl-ph-hero__fcard--whatsapp {
-        width: clamp(10.75rem, 18vw, 12rem);
-        padding: 0.625rem 0.75rem;
+        --tl-hero-fcard-width: clamp(10rem, 17vw, 11.25rem);
+        --tl-hero-fcard-min-height: 4.625rem;
     }
 
     .tl-ph-hero__fcard-copy {
@@ -1988,7 +2044,7 @@
     }
 
     .tl-ph-hero {
-        min-height: clamp(680px, 120vw, 820px);
+        min-height: 0;
         padding-top: calc(var(--tl-nav-clearance) + 1.75rem);
         padding-bottom: 2rem;
         align-items: flex-start;
@@ -2005,15 +2061,25 @@
     }
 
     .tl-ph-hero__scene {
-        width: min(100%, 36rem);
+        position: static;
+        width: 100%;
         margin-inline: auto;
-        min-height: clamp(360px, 68vw, 420px);
+        min-height: 0;
+    }
+
+    .tl-ph-hero__visual {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        position: static;
+        min-height: 0;
+        height: auto;
     }
 
     .tl-ph-hero__copy {
         align-items: center;
         text-align: center;
-        max-width: 40rem;
+        max-width: 100%;
         margin-inline: auto;
     }
 
@@ -2023,11 +2089,11 @@
 
     .tl-ph-hero__heading {
         align-items: center;
-        max-width: 20ch;
+        max-width: 100%;
     }
 
     .tl-ph-hero__support {
-        max-width: 48ch;
+        max-width: min(48ch, 100%);
     }
 
     .tl-ph-hero__actions {
@@ -2035,37 +2101,17 @@
     }
 
     .tl-ph-hero__connectors {
-        opacity: 0.55;
+        display: none;
     }
 
     .tl-ph-hero__fcard {
-        width: clamp(9.75rem, 28vw, 11.5rem);
-    }
-
-    .tl-ph-hero__fcard--appointments {
-        top: 2%;
-        right: -4%;
-    }
-
-    .tl-ph-hero__fcard--whatsapp {
-        top: 18%;
-        right: 30%;
-        width: clamp(10.5rem, 30vw, 12.25rem);
-    }
-
-    .tl-ph-hero__fcard--session-notes {
-        top: 36%;
-        right: 1%;
-    }
-
-    .tl-ph-hero__fcard--patient-records {
-        top: 55%;
-        right: 26%;
-    }
-
-    .tl-ph-hero__fcard--progress {
-        top: 75%;
-        right: -6%;
+        position: static;
+        width: 100%;
+        max-width: 22rem;
+        margin-inline: auto;
+        --tl-hero-fcard-width: 100%;
+        --tl-hero-fcard-min-height: 4.5rem;
+        animation: none !important;
     }
 
     .tl-section__heading {
@@ -2166,7 +2212,7 @@
     .tl-ph-hero {
         padding-top: calc(var(--tl-nav-clearance) + 1.25rem);
         padding-bottom: 1.25rem;
-        min-height: clamp(640px, 145vw, 760px);
+        min-height: 0;
     }
 
     .tl-ph-hero__bg {
@@ -2186,7 +2232,7 @@
         font-size: clamp(1.75rem, 7.5vw, 2.125rem);
         letter-spacing: -0.02em;
         margin-bottom: 1.125rem;
-        max-width: none;
+        max-width: 100%;
     }
 
     .tl-ph-hero__support {
@@ -2197,7 +2243,7 @@
 
     .tl-ph-hero__scene {
         width: 100%;
-        min-height: clamp(300px, 88vw, 380px);
+        min-height: 0;
     }
 
     .tl-ph-hero__connectors {
@@ -2205,7 +2251,7 @@
     }
 
     .tl-ph-hero__fcard {
-        width: min(54%, 9.75rem);
+        --tl-hero-fcard-min-height: 4.25rem;
         padding: 0.5rem 0.625rem;
         border-radius: 0.875rem;
         animation: none !important;
@@ -2223,33 +2269,6 @@
     .tl-ph-hero__fcard-copy {
         font-size: 0.625rem;
         line-height: 1.35;
-    }
-
-    .tl-ph-hero__fcard--appointments {
-        top: 1%;
-        right: -3%;
-    }
-
-    .tl-ph-hero__fcard--whatsapp {
-        top: 16%;
-        right: 10%;
-        width: min(58%, 10.25rem);
-        padding: 0.5625rem 0.6875rem;
-    }
-
-    .tl-ph-hero__fcard--session-notes {
-        top: 31%;
-        right: 16%;
-    }
-
-    .tl-ph-hero__fcard--patient-records {
-        top: 46%;
-        right: -2%;
-    }
-
-    .tl-ph-hero__fcard--progress {
-        top: 61%;
-        right: 8%;
     }
 
     .tl-ph-hero__actions {
@@ -2410,7 +2429,7 @@
     }
 
     .tl-ph-hero__scene {
-        min-height: clamp(280px, 95vw, 340px);
+        min-height: 0;
     }
 
     .tl-ph-hero__bg {
@@ -2418,7 +2437,7 @@
     }
 
     .tl-ph-hero__fcard {
-        width: min(58%, 9.5rem);
+        --tl-hero-fcard-min-height: 3.25rem;
         padding: 0.55rem 0.65rem;
     }
 

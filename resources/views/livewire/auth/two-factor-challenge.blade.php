@@ -5,6 +5,7 @@
             x-cloak
             x-data="{
                 showRecoveryInput: @js($errors->has('recovery_code')),
+                submitting: false,
                 code: '',
                 recovery_code: '',
                 toggleInput() {
@@ -37,7 +38,7 @@
                 />
             </div>
 
-            <form method="POST" action="{{ route('two-factor.login.store') }}">
+            <form method="POST" action="{{ route('two-factor.login.store') }}" x-on:submit="submitting = true">
                 @csrf
 
                 <div class="space-y-5 text-center">
@@ -77,8 +78,13 @@
                         variant="primary"
                         type="submit"
                         class="w-full"
+                        :loading="false"
+                        x-bind:disabled="submitting"
                     >
-                        {{ __('Continue') }}
+                        <span x-show="! submitting">{{ __('Continue') }}</span>
+                        <span x-show="submitting" x-cloak class="inline-flex items-center justify-center">
+                            <x-logo-loader size="sm" />
+                        </span>
                     </flux:button>
                 </div>
 

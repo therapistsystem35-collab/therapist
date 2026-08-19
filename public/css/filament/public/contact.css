@@ -274,26 +274,13 @@ body.tl-contact-page {
     cursor: wait;
 }
 
-.tl-contact-submit__spinner {
+.tl-contact-submit__loader {
     display: inline-flex;
+    align-items: center;
 }
 
-.tl-contact-submit__spinner[hidden] {
+.tl-contact-submit__loader[hidden] {
     display: none;
-}
-
-.tl-contact-submit__spinner svg {
-    animation: tl-contact-spin 0.8s linear infinite;
-}
-
-.tl-contact-submit__spinner-dot {
-    display: none;
-}
-
-@keyframes tl-contact-spin {
-    to {
-        transform: rotate(360deg);
-    }
 }
 
 .tl-contact-honeypot {
@@ -456,17 +443,5 @@ body.tl-contact-page {
     .tl-contact-field select,
     .tl-contact-field textarea {
         transition-duration: 0.01ms !important;
-    }
-
-    .tl-contact-submit__spinner svg {
-        animation: none;
-    }
-
-    .tl-contact-submit__spinner-ring {
-        display: none;
-    }
-
-    .tl-contact-submit__spinner-dot {
-        display: block;
     }
 }
