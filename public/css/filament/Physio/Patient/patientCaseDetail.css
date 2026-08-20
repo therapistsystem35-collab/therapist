@@ -351,7 +351,7 @@ a.pcd-dropdown-item:hover {
 
 .pcd-btn--secondary-blue:hover {
     color: var(--physio-primary-hover, #155a7f);
-    background: #d8f0e8;
+    background: #d6e8f2;
     border-color: rgba(26, 107, 158, 0.48);
 }
 
@@ -393,7 +393,7 @@ a.pcd-dropdown-item:hover {
 
 .pcd-btn--secondary-sky:hover {
     color: var(--physio-primary-hover, #155a7f);
-    background: #d8f0e8;
+    background: #d6e8f2;
     border-color: rgba(26, 107, 158, 0.48);
 }
 
@@ -683,7 +683,7 @@ svg.pcd-icon.pcd-icon--md {
 
 .pcd-table__row--clickable:hover .pcd-btn-view {
     background: #e8f2f8;
-    border-color: #a8d9c8;
+    border-color: #a8cce0;
 }
 
 .pcd-table__row--clickable:focus-visible {
@@ -1745,7 +1745,7 @@ svg.pcd-icon.pcd-icon--md {
 
 .pcd-icon-btn--download:hover {
     background: #eef5fa;
-    border-color: #a8d9c8;
+    border-color: #a8cce0;
     color: #155a7f;
 }
 
@@ -1756,7 +1756,7 @@ svg.pcd-icon.pcd-icon--md {
 
 .pcd-icon-btn--edit:hover {
     background: #eef5fa;
-    border-color: #a8d9c8;
+    border-color: #a8cce0;
     color: #155a7f;
 }
 
@@ -2080,7 +2080,7 @@ svg.pcd-icon.pcd-icon--md {
 }
 
 .dark .pcd-pain-slider__value {
-    color: #7bc4ae;
+    color: #6baed6;
     background: rgba(125, 211, 252, 0.12);
 }
 
@@ -2089,7 +2089,7 @@ svg.pcd-icon.pcd-icon--md {
 }
 
 .dark .pcd-pain-slider__ticks span.is-active {
-    color: #7bc4ae;
+    color: #6baed6;
 }
 
 .pcd-modal-field:last-of-type {
@@ -2302,7 +2302,7 @@ svg.pcd-icon.pcd-icon--md {
 
 .pcd-session-panel-body {
     margin-top: 0.25rem;
-    border: 1px solid #a8d9c8;
+    border: 1px solid #a8cce0;
     padding: 1.25rem 0.75rem 0.85rem;
     background: var(--pcd-sessions-surface);
     border-radius: 0.75rem;

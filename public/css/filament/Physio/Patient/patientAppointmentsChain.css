@@ -105,7 +105,7 @@
 .pac-filter__btn:hover,
 .pac-filter__btn--active {
     background: #e8f2f8;
-    border-color: #a8d9c8;
+    border-color: #a8cce0;
     color: var(--pac-primary);
 }
 
@@ -251,7 +251,7 @@
 }
 
 .pac-cal__day--has:hover {
-    background: #d0ebe2;
+    background: #cce4ef;
 }
 
 .pac-cal__day--selected {
@@ -330,7 +330,7 @@
 .pac-legend__btn:hover,
 .pac-legend__btn[aria-expanded="true"] {
     background: #e8f2f8;
-    border-color: #a8d9c8;
+    border-color: #a8cce0;
     color: var(--pac-primary);
 }
 
@@ -494,7 +494,7 @@
 
 .pac-node__dot--scheduled {
     background: var(--appt-status-scheduled-accent, #1a6b9e);
-    box-shadow: 0 0 0 2px #a8d9c8;
+    box-shadow: 0 0 0 2px #a8cce0;
 }
 
 .pac-node__dot--completed {
@@ -551,7 +551,7 @@
 }
 
 .pac-node--today .pac-card {
-    border-color: #a8d9c8;
+    border-color: #a8cce0;
     box-shadow: 0 0 0 1px rgba(26, 107, 158, 0.12), var(--pac-shadow);
 }
 
@@ -661,7 +661,7 @@
 
 .pac-card__manage:hover {
     background: #e8f2f8;
-    border-color: #a8d9c8;
+    border-color: #a8cce0;
     color: #155a7f;
 }
 

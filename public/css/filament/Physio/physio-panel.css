@@ -3,6 +3,13 @@
     --physio-primary: #1a6b9e;
     --physio-primary-hover: #155a7f;
     --physio-primary-soft: rgba(26, 107, 158, 0.12);
+    --physio-primary-soft-bg: #e8f2f8;
+    --physio-primary-soft-bg-hover: #d6e8f2;
+    --physio-primary-soft-bg-strong: #cce4ef;
+    --physio-primary-border-soft: #a8cce0;
+    --physio-primary-tint: #f0f7fb;
+    --physio-primary-hover-bg: rgba(26, 107, 158, 0.16);
+    --physio-primary-hover-border: rgba(26, 107, 158, 0.38);
     --physio-success: #1a6b9e;
     --physio-success-soft: rgba(26, 107, 158, 0.12);
     --physio-danger: #dc2626;
@@ -464,7 +471,7 @@
     max-height: 2em;
 }
 
-/* Physio primary = green — shared modal/button chrome */
+/* Physio primary = blue — shared modal/button chrome */
 .fi-panel-physio {
     --color-primary: var(--physio-primary, #1a6b9e);
     --appt-fc-brand-blue: var(--physio-primary, #1a6b9e);

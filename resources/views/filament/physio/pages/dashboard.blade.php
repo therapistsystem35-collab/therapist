@@ -43,87 +43,95 @@
             </div>
         </section>
 
-        <section class="physio-section-card" aria-labelledby="physio-dashboard-quick-heading">
-            <div class="physio-section-card__head">
-                <h2 id="physio-dashboard-quick-heading" class="physio-section-card__title">Quick actions</h2>
-                <p class="physio-section-card__subtitle">Jump to common tasks.</p>
-            </div>
-            <div class="physio-dashboard__quick-grid">
-                <a
-                    href="{{ \App\Filament\Physio\Pages\PatientsList::getUrl(panel: 'physio') }}"
-                    class="physio-dashboard__quick-link physio-dashboard__quick-link--patient"
-                >
-                    <x-ui.icon name="user-plus" class="physio-dashboard__quick-icon" />
-                    Add patient
-                    <span class="physio-dashboard__quick-chevron" aria-hidden="true">
-                        <x-ui.icon name="chevron-right" class="size-4" />
-                    </span>
-                </a>
-                <a
-                    href="{{ \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio') }}"
-                    class="physio-dashboard__quick-link physio-dashboard__quick-link--schedule"
-                >
-                    <x-ui.icon name="calendar" class="physio-dashboard__quick-icon" />
-                    Schedule appointment
-                    <span class="physio-dashboard__quick-chevron" aria-hidden="true">
-                        <x-ui.icon name="chevron-right" class="size-4" />
-                    </span>
-                </a>
-                <a
-                    href="{{ \App\Filament\Physio\Pages\Notifications::getUrl(panel: 'physio') }}"
-                    class="physio-dashboard__quick-link physio-dashboard__quick-link--notifications"
-                >
-                    <x-ui.icon name="bell" class="physio-dashboard__quick-icon" />
-                    Notifications
-                    <span class="physio-dashboard__quick-chevron" aria-hidden="true">
-                        <x-ui.icon name="chevron-right" class="size-4" />
-                    </span>
-                </a>
-            </div>
-        </section>
+        <div class="physio-dashboard__mid">
+            <section class="physio-section-card physio-dashboard__follow-ups" aria-labelledby="physio-dashboard-follow-ups-heading">
+                <div class="physio-section-card__head">
+                    <h2 id="physio-dashboard-follow-ups-heading" class="physio-section-card__title">Pending follow-ups</h2>
+                    <p class="physio-section-card__subtitle">Open cases without a session in more than 30 days.</p>
+                </div>
 
-        <section class="physio-section-card" aria-labelledby="physio-dashboard-follow-ups-heading">
-            <div class="physio-section-card__head">
-                <h2 id="physio-dashboard-follow-ups-heading" class="physio-section-card__title">Pending follow-ups</h2>
-                <p class="physio-section-card__subtitle">Open cases without a session in more than 30 days.</p>
-            </div>
-
-            @forelse ($this->pendingFollowUpsPreview as $followUp)
-                <div class="physio-dashboard__follow-up-item" wire:key="dashboard-follow-up-{{ $followUp->caseId }}">
-                    <span class="physio-dashboard__patient-avatar">{{ strtoupper($followUp->patientInitials) }}</span>
-                    <span class="physio-dashboard__follow-up-content">
-                        <span class="physio-dashboard__follow-up-patient">{{ $followUp->patientName }}</span>
-                        <span class="physio-dashboard__follow-up-case">
-                            {{ $followUp->caseTitle !== '' ? $followUp->caseTitle : 'Untitled case' }}
+                @forelse ($this->pendingFollowUpsPreview as $followUp)
+                    <div class="physio-dashboard__follow-up-item" wire:key="dashboard-follow-up-{{ $followUp->caseId }}">
+                        <span class="physio-dashboard__patient-avatar">{{ strtoupper($followUp->patientInitials) }}</span>
+                        <span class="physio-dashboard__follow-up-content">
+                            <span class="physio-dashboard__follow-up-patient">{{ $followUp->patientName }}</span>
+                            <span class="physio-dashboard__follow-up-case">
+                                {{ $followUp->caseTitle !== '' ? $followUp->caseTitle : 'Untitled case' }}
+                            </span>
                         </span>
-                    </span>
-                    <span class="physio-dashboard__follow-up-recency">
-                        @if ($followUp->lastSessionDate === null)
-                            <strong>Never</strong>
-                            <span>No sessions recorded</span>
-                        @else
-                            <strong>{{ $followUp->daysSinceLastSession }} days ago</strong>
-                            <span>Last session {{ $followUp->lastSessionDate->format('M j, Y') }}</span>
-                        @endif
-                    </span>
+                        <span class="physio-dashboard__follow-up-recency">
+                            @if ($followUp->lastSessionDate === null)
+                                <strong>Never</strong>
+                                <span>No sessions recorded</span>
+                            @else
+                                <strong>{{ $followUp->daysSinceLastSession }} days ago</strong>
+                                <span>Last session {{ $followUp->lastSessionDate->format('M j, Y') }}</span>
+                            @endif
+                        </span>
+                        <a
+                            href="{{ \App\Filament\Physio\Patients\Pages\PatientCaseDetail::getUrl([
+                                'patient_id' => \App\Core\Support\EncryptedId::encode($followUp->patientId),
+                                'case_id' => \App\Core\Support\EncryptedId::encode($followUp->caseId),
+                            ], panel: 'physio') }}"
+                            class="physio-dashboard__patient-link"
+                        >View case</a>
+                    </div>
+                @empty
+                    <div class="physio-dashboard__empty">
+                        <span class="physio-dashboard__empty-icon" aria-hidden="true">
+                            <x-ui.icon name="check-circle" class="size-8" />
+                        </span>
+                        <p class="physio-dashboard__empty-title">No pending follow-ups</p>
+                        <p class="physio-dashboard__empty-copy">Every open case has a recent session.</p>
+                    </div>
+                @endforelse
+            </section>
+
+            <section class="physio-section-card physio-dashboard__actions" aria-labelledby="physio-dashboard-quick-heading">
+                <div class="physio-section-card__head">
+                    <h2 id="physio-dashboard-quick-heading" class="physio-section-card__title">Quick actions</h2>
+                    <p class="physio-section-card__subtitle">Jump to common tasks.</p>
+                </div>
+                <div class="physio-dashboard__quick-grid">
                     <a
-                        href="{{ \App\Filament\Physio\Patients\Pages\PatientCaseDetail::getUrl([
-                            'patient_id' => \App\Core\Support\EncryptedId::encode($followUp->patientId),
-                            'case_id' => \App\Core\Support\EncryptedId::encode($followUp->caseId),
-                        ], panel: 'physio') }}"
-                        class="physio-dashboard__patient-link"
-                    >View case</a>
+                        href="{{ \App\Filament\Physio\Pages\PatientsList::getUrl(panel: 'physio') }}"
+                        class="physio-dashboard__quick-link physio-dashboard__quick-link--patient"
+                    >
+                        <span class="physio-dashboard__quick-icon" aria-hidden="true">
+                            <x-ui.icon name="user-plus" />
+                        </span>
+                        <span class="physio-dashboard__quick-label">Add patient</span>
+                        <span class="physio-dashboard__quick-chevron" aria-hidden="true">
+                            <x-ui.icon name="chevron-right" />
+                        </span>
+                    </a>
+                    <a
+                        href="{{ \App\Filament\Physio\Pages\Appointments::getUrl(panel: 'physio') }}"
+                        class="physio-dashboard__quick-link physio-dashboard__quick-link--schedule"
+                    >
+                        <span class="physio-dashboard__quick-icon" aria-hidden="true">
+                            <x-ui.icon name="calendar" />
+                        </span>
+                        <span class="physio-dashboard__quick-label">Schedule appointment</span>
+                        <span class="physio-dashboard__quick-chevron" aria-hidden="true">
+                            <x-ui.icon name="chevron-right" />
+                        </span>
+                    </a>
+                    <a
+                        href="{{ \App\Filament\Physio\Pages\Notifications::getUrl(panel: 'physio') }}"
+                        class="physio-dashboard__quick-link physio-dashboard__quick-link--notifications"
+                    >
+                        <span class="physio-dashboard__quick-icon" aria-hidden="true">
+                            <x-ui.icon name="bell" />
+                        </span>
+                        <span class="physio-dashboard__quick-label">Notifications</span>
+                        <span class="physio-dashboard__quick-chevron" aria-hidden="true">
+                            <x-ui.icon name="chevron-right" />
+                        </span>
+                    </a>
                 </div>
-            @empty
-                <div class="physio-dashboard__empty">
-                    <span class="physio-dashboard__empty-icon" aria-hidden="true">
-                        <x-ui.icon name="check-circle" class="size-8" />
-                    </span>
-                    <p class="physio-dashboard__empty-title">No pending follow-ups</p>
-                    <p class="physio-dashboard__empty-copy">Every open case has a recent session.</p>
-                </div>
-            @endforelse
-        </section>
+            </section>
+        </div>
 
         <div class="physio-dashboard__lower">
             <section class="physio-section-card" aria-labelledby="physio-dashboard-schedule-heading">

@@ -421,7 +421,7 @@
 }
 
 .template-category-chip--case {
-    background: #d8f0e8;
+    background: #d6e8f2;
     color: #1a6b9e;
 }
 
@@ -525,7 +525,7 @@
 .question-actions button:hover {
     transform: translateY(-1px);
     border-color: #bfd3e4;
-    background: #f3faf7;
+    background: #f0f7fb;
     color: #0f172a;
     box-shadow: 0 10px 18px rgba(15, 23, 42, 0.08);
 }

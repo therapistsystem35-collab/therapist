@@ -5,7 +5,7 @@
     --appt-primary: #1a6b9e;
     --appt-primary-soft: #e8f2f8;
     --appt-success: #1a6b9e;
-    --appt-success-soft: #e1f5ee;
+    --appt-success-soft: #e8f2f8;
     --appt-danger: #dc2626;
     --appt-danger-soft: #fcebeb;
     --appt-muted: #6b7280;
@@ -17,8 +17,8 @@
     --appt-border-soft: #f3f4f6;
 
     /* Shared status palette (calendar events, legend, detail pills) */
-    --appt-status-scheduled-bg: #d8f0e8;
-    --appt-status-scheduled-text: #2f7d68;
+    --appt-status-scheduled-bg: #d6e8f2;
+    --appt-status-scheduled-text: #155a7f;
     --appt-status-scheduled-accent: #1a6b9e;
     --appt-status-completed-bg: #d1fae5;
     --appt-status-completed-text: #065f46;
@@ -44,7 +44,7 @@
     --appt-danger-soft: rgba(220, 38, 38, 0.15);
 
     --appt-status-scheduled-bg: rgba(26, 107, 158, 0.28);
-    --appt-status-scheduled-text: #a8d9c8;
+    --appt-status-scheduled-text: #a8cce0;
     --appt-status-scheduled-accent: #1a6b9e;
     --appt-status-completed-bg: rgba(26, 107, 158, 0.28);
     --appt-status-completed-text: #a7f3d0;
@@ -84,7 +84,7 @@
 }
 .stat-icon .appt-icon { color: currentColor; }
 .stat-icon.blue   { background: var(--appt-primary-soft); color: var(--appt-primary); }
-.stat-icon.green  { background: var(--appt-success-soft); color: #0f6e56; }
+.stat-icon.green  { background: var(--appt-success-soft); color: #1a6b9e; }
 .stat-icon.red    { background: var(--appt-danger-soft); color: #a32d2d; }
 .dark .stat-icon.green { color: #6ee7b7; }
 .dark .stat-icon.red { color: #fca5a5; }
@@ -489,8 +489,8 @@
     line-height: 1.4;
 }
 .d-status-pill.scheduled {
-    background: var(--appt-status-scheduled-bg, #d8f0e8);
-    color: var(--appt-status-scheduled-text, #2f7d68);
+    background: var(--appt-status-scheduled-bg, #d6e8f2);
+    color: var(--appt-status-scheduled-text, #155a7f);
 }
 .d-status-pill.completed {
     background: var(--appt-status-completed-bg, #d1fae5);
@@ -516,7 +516,7 @@
     color: #374151;
 }
 .d-type-badge.initial { background: #ede9fe; color: #5b21b6; }
-.d-type-badge.follow-up { background: #d8f0e8; color: #2f7d68; }
+.d-type-badge.follow-up { background: #d6e8f2; color: #155a7f; }
 .d-type-badge.re-assessment { background: #ffedd5; color: #9a3412; }
 .d-type-badge.discharge { background: #d1fae5; color: #065f46; }
 
@@ -787,14 +787,14 @@
     padding: 10px 14px;
     cursor: pointer;
     border-bottom: 1px solid var(--appt-border, #e5e7eb);
-    background: #f0fdf4;
+    background: #e8f2f8;
     font-size: 12px;
     font-weight: 600;
-    color: #166534;
+    color: #1a6b9e;
 }
 
 .appt-patient-picker__walkin:hover {
-    background: #dcfce7;
+    background: #d6e8f2;
 }
 
 .appt-patient-picker__heading {

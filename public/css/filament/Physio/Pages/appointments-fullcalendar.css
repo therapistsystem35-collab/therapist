@@ -13,8 +13,8 @@
     --appt-fc-today: rgba(26, 107, 158, 0.08);
 
     /* ── Status theme (fill / text / accent) ── */
-    --appt-status-scheduled-bg: #d8f0e8;
-    --appt-status-scheduled-text: #2f7d68;
+    --appt-status-scheduled-bg: #d6e8f2;
+    --appt-status-scheduled-text: #155a7f;
     --appt-status-scheduled-accent: #1a6b9e;
 
     --appt-status-completed-bg: #d1fae5;
@@ -46,7 +46,7 @@
     --appt-fc-today: rgba(26, 107, 158, 0.18);
 
     --appt-status-scheduled-bg: rgba(26, 107, 158, 0.28);
-    --appt-status-scheduled-text: #a8d9c8;
+    --appt-status-scheduled-text: #a8cce0;
     --appt-status-scheduled-accent: #1a6b9e;
 
     --appt-status-completed-bg: rgba(26, 107, 158, 0.28);

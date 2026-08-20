@@ -209,7 +209,7 @@
 .exercise-details-library-badge--default {
     background: #eef5fa;
     color: #1a6b9e;
-    border: 1px solid #a8d9c8;
+    border: 1px solid #a8cce0;
 }
 
 .exercise-details-library-badge--inactive {
@@ -478,7 +478,7 @@
 .exercise-details-block--flow {
     padding: 1rem 1.05rem 1.1rem;
     border-radius: 0.75rem;
-    background: linear-gradient(180deg, #f3faf7 0%, #ffffff 55%);
+    background: linear-gradient(180deg, #f0f7fb 0%, #ffffff 55%);
     border: 1px solid #e8eef5;
 }
 
@@ -678,7 +678,7 @@
 .exercise-details-gallery__stage--document {
     background:
         radial-gradient(circle at 28% 18%, rgba(219, 234, 254, 0.95), transparent 42%),
-        linear-gradient(160deg, #f3faf7 0%, #d8f0e8 100%);
+        linear-gradient(160deg, #f0f7fb 0%, #d6e8f2 100%);
 }
 
 .dark .exercise-details-gallery__stage--document {

@@ -47,7 +47,7 @@
 }
 
 .fi-panel-physio .tl-breadcrumb__link:hover {
-    color: #1a6a9e;
+    color: #155a7f;
 }
 
 :is(.fi-panel-admin, .fi-panel-physio) .fi-breadcrumbs {
@@ -80,7 +80,7 @@
 }
 
 .fi-panel-physio .fi-breadcrumbs a:hover {
-    color: #1a6a9e;
+    color: #155a7f;
 }
 
 .dark .fi-panel-admin .fi-breadcrumbs a:hover,

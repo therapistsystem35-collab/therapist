@@ -7,7 +7,7 @@
     --pp-primary: #1a6b9e;
     --pp-primary-hover: #155a7f;
     --pp-primary-soft: #e8f2f8;
-    --pp-primary-border: #a8d9c8;
+    --pp-primary-border: #a8cce0;
     background: #f9fafb;
     min-height: 100vh;
     padding: 0;
@@ -121,7 +121,7 @@
     transition: border-color 0.15s ease, background 0.15s ease;
 }
 .pp-info-chip--action:hover {
-    border-color: #a8d9c8;
+    border-color: #a8cce0;
     background: #e8f2f8;
 }
 .pp-info-chip__k {
@@ -388,7 +388,7 @@
 .pp-tab--active {
     color: #1a6b9e;
     background: #eef5fa;
-    border-color: #a8d9c8;
+    border-color: #a8cce0;
     font-weight: 600;
 }
 .pp-tab-panel {
@@ -452,7 +452,7 @@
 
 .pp-folder {
     --folder-tab: #1a6b9e;
-    --folder-face: #a8d9c8;
+    --folder-face: #a8cce0;
     --folder-edge: #1a6b9e;
     --folder-ink: #ffffff;
 
@@ -498,7 +498,7 @@
 
 .pp-folder--subjective {
     --folder-tab: #1a6b9e;
-    --folder-face: #7bc4ae;
+    --folder-face: #6baed6;
     --folder-edge: #1a6b9e;
     --folder-ink: #ffffff;
 }
@@ -760,8 +760,8 @@ svg.pp-icon {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #1a6b9e;
-    background: #d8f0e8;
-    border: 1px solid #a8d9c8;
+    background: #d6e8f2;
+    border: 1px solid #a8cce0;
     border-radius: 999px;
     padding: 3px 9px;
     white-space: nowrap;
@@ -1128,19 +1128,19 @@ svg.pp-icon {
 .physio-pp-header-btn--edit:hover {
     background: #e8f2f8;
     border-color: #155a7f;
-    color: #2f7d68;
+    color: #155a7f;
 }
 
 .physio-pp-header-btn--export {
-    border: 1px solid #a8d9c8;
+    border: 1px solid #a8cce0;
     background: #e8f2f8;
     color: #1a6b9e;
 }
 
 .physio-pp-header-btn--export:hover {
-    background: #d8f0e8;
+    background: #d6e8f2;
     border-color: #1a6b9e;
-    color: #2f7d68;
+    color: #155a7f;
 }
 
 .physio-pp-header-btn--danger {
@@ -1540,7 +1540,7 @@ svg.pp-icon {
     padding: 1rem 1.1rem;
     border: 1px solid #e8f2f8;
     border-radius: 12px;
-    background: linear-gradient(180deg, #f3faf7 0%, #eef5fa 100%);
+    background: linear-gradient(180deg, #f0f7fb 0%, #eef5fa 100%);
 }
 
 .pp-page .patient-guardian-details__head {
@@ -1682,7 +1682,7 @@ svg.pp-icon {
     padding: 0.75rem 0.85rem;
     border-radius: 10px;
     border: 1px solid #e8f2f8;
-    background: #f3faf7;
+    background: #f0f7fb;
 }
 
 .pp-page .portal-activation__guardian-icon {

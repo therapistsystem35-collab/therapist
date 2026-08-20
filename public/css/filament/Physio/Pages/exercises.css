@@ -407,7 +407,7 @@
 }
 
 .exercise-card--default-library {
-    border-color: #a8d9c8;
+    border-color: #a8cce0;
     box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.12);
 }
 
@@ -495,7 +495,7 @@
     place-items: center;
     background: #eef5fa;
     box-shadow: none;
-    border: 1px solid #d8f0e8;
+    border: 1px solid #d6e8f2;
 }
 
 .exercise-card-image-icon svg {
@@ -567,7 +567,7 @@
 .exercise-tag--default-library {
     background: #eef5fa;
     color: #1a6b9e;
-    border: 1px solid #a8d9c8;
+    border: 1px solid #a8cce0;
 }
 
 .exercise-tag--inactive {
