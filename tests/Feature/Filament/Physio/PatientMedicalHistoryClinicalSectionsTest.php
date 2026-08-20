@@ -123,7 +123,7 @@ it('adds a chronic condition and reloads only the chronic section', function ():
     $component = clinicalSectionsLivewire($therapist, $patient)
         ->call('showAdd', 'chronic')
         ->set('form_chronic_disease', 'Hypertension')
-        ->set('form_since', '2020-01-01')
+        ->set('form_chronic_since', '2020-01-01')
         ->call('saveChronicCondition')
         ->assertHasNoErrors()
         ->assertNotified()
@@ -155,6 +155,35 @@ it('adds an allergy and reloads only the allergy section', function (): void {
         ->assertSee('Shellfish')
         ->assertSet('allergyTotal', 1)
         ->assertSee('Diabetes');
+});
+
+it('keeps chronic and allergy notes on separate form fields', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    clinicalSectionsLivewire($therapist, $patient)
+        ->call('showAdd', 'chronic')
+        ->set('form_chronic_disease', 'Asthma')
+        ->set('form_chronic_notes', 'Uses inhaler as needed')
+        ->call('saveChronicCondition')
+        ->call('showAdd', 'allergy')
+        ->set('form_allergies', 'Penicillin')
+        ->set('form_allergy_notes', 'Rash and swelling')
+        ->call('saveAllergy')
+        ->assertSee('Uses inhaler as needed')
+        ->assertSee('Rash and swelling');
+
+    $chronic = MedicalHistory::query()
+        ->where('user_id', $patient->user_id)
+        ->whereNotNull('chronic_disease')
+        ->firstOrFail();
+    $allergy = MedicalHistory::query()
+        ->where('user_id', $patient->user_id)
+        ->whereNotNull('allergies')
+        ->firstOrFail();
+
+    expect($chronic->notes)->toBe('Uses inhaler as needed')
+        ->and($allergy->notes)->toBe('Rash and swelling');
 });
 
 it('adds a rehabilitation record after loading the rehab section', function (): void {

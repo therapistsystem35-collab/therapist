@@ -29,7 +29,7 @@ use Throwable;
 
 class Subscription extends Page
 {
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-credit-card';
 
     protected static ?string $navigationLabel = 'Subscription';
 

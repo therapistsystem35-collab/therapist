@@ -3,7 +3,6 @@
 @endphp
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
-@include('filament.shared.tabler-icons-webfont')
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientDetails.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientDetails.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}">

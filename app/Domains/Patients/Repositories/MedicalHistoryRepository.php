@@ -15,7 +15,7 @@ class MedicalHistoryRepository implements IMedicalHistoryRepository
     {
         return MedicalHistory::query()
             ->where('user_id', $patientUserId)
-            ->orderByDesc('id')
+            ->orderBy('id')
             ->get();
     }
 
@@ -103,7 +103,7 @@ class MedicalHistoryRepository implements IMedicalHistoryRepository
         return MedicalHistory::query()
             ->where('user_id', $patientUserId)
             ->whereNotNull('chronic_disease')
-            ->orderByDesc('id');
+            ->orderBy('id');
     }
 
     /**
@@ -114,7 +114,7 @@ class MedicalHistoryRepository implements IMedicalHistoryRepository
         return MedicalHistory::query()
             ->where('user_id', $patientUserId)
             ->whereNotNull('allergies')
-            ->orderByDesc('id');
+            ->orderBy('id');
     }
 
     /**
@@ -147,7 +147,7 @@ class MedicalHistoryRepository implements IMedicalHistoryRepository
         }
 
         $position = (clone $query)
-            ->where('id', '>', $record->id)
+            ->where('id', '<', $record->id)
             ->count();
 
         return (int) floor($position / max(1, $perPage)) + 1;

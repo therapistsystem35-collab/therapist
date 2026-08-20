@@ -30,6 +30,8 @@ interface IPatientService
      */
     public function updateProfileAttributes(Patient $patient, array $attributes): Patient;
 
+    public function updateSleepPattern(Patient $patient, ?string $sleepPattern): Patient;
+
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient;
 
     /**

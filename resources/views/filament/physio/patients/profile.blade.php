@@ -239,7 +239,7 @@
                         'href' => $medicalHistoryUrl,
                         'variant' => 'medical',
                         'icon' => 'heart-monitor',
-                        'title' => 'Medical History',
+                        'title' => 'Health Profile',
                         'count' => $medicalFolderCount > 0
                             ? $medicalFolderCount.' '.($medicalFolderCount === 1 ? 'record' : 'records')
                             : 'Not filled',

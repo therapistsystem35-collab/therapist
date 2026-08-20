@@ -14,7 +14,7 @@ class RehabilitationRepository implements IRehabilitationRepository
     {
         return PreviousRehabilation::query()
             ->where('user_id', $patientUserId)
-            ->orderByDesc('id')
+            ->orderBy('id')
             ->get();
     }
 
@@ -33,7 +33,7 @@ class RehabilitationRepository implements IRehabilitationRepository
 
         return PreviousRehabilation::query()
             ->where('user_id', $patientUserId)
-            ->orderByDesc('id')
+            ->orderBy('id')
             ->offset($offset)
             ->limit($safePerPage)
             ->get();

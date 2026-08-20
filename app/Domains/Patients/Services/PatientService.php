@@ -431,6 +431,34 @@ class PatientService implements IPatientService
         return $updated->fresh(['user']);
     }
 
+    public function updateSleepPattern(Patient $patient, ?string $sleepPattern): Patient
+    {
+        $normalized = $this->normalizeOptionalClinicalText($sleepPattern);
+
+        $updated = $this->patientRepository->updateProfileDetails($patient, [
+            'sleep_pattern' => $normalized,
+        ]);
+
+        $this->auditLogService->log(
+            'patient.sleep_pattern.updated',
+            $updated,
+            auth()->id() !== null ? (int) auth()->id() : null,
+        );
+
+        return $updated->fresh(['user']) ?? $updated;
+    }
+
+    private function normalizeOptionalClinicalText(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return $trimmed === '' ? null : $trimmed;
+    }
+
     /**
      * @param  array{is_clinic_patient: bool, is_private_patient: bool}  $original
      * @param  array{is_clinic_patient: bool, is_private_patient: bool}  $next

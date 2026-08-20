@@ -83,11 +83,11 @@
 
 .is-filter-group__label,
 .is-filter-group label {
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #9ca3af;
+    color: var(--physio-muted);
     white-space: nowrap;
 }
 
@@ -98,7 +98,7 @@
     padding: 2px;
     background: #f3f4f6;
     border: 1px solid #e5e7eb;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
 }
 
 .is-period-pills button {
@@ -107,7 +107,7 @@
     border: 1px solid transparent;
     background: transparent;
     color: #6b7280;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 500;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s, color 0.15s;
@@ -131,7 +131,7 @@
     padding: 2px;
     background: #f3f4f6;
     border: 1px solid #e5e7eb;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
 }
 
 .is-currency-pills button {
@@ -140,7 +140,7 @@
     border: 1px solid transparent;
     background: transparent;
     color: #6b7280;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 500;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s, color 0.15s;
@@ -159,21 +159,21 @@
 }
 
 .is-date-range.is-filter-group {
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     color: #6b7280;
 }
 
 .is-date-range__sep {
-    font-size: 13px;
-    color: #9ca3af;
+    font-size: var(--physio-font-sm);
+    color: var(--physio-muted);
     white-space: nowrap;
 }
 
 .is-date-range input[type="date"] {
     border: 1px solid #e5e7eb;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     padding: 7px 10px;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     color: #374151;
     background: #ffffff;
     outline: none;
@@ -186,16 +186,16 @@
     border: 1px solid #e5e7eb;
     background: #f9fafb;
     color: #6b7280;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     cursor: pointer;
 }
 .is-btn-apply {
     padding: 7px 16px;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     background: #155a7f;
     color: #ffffff;
     border: none;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 500;
     cursor: pointer;
 }
@@ -204,11 +204,11 @@
     align-items: center;
     gap: 6px;
     padding: 7px 14px;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     border: 1px solid #e5e7eb;
     background: #ffffff;
     color: #374151;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 500;
     cursor: pointer;
 }
@@ -300,7 +300,7 @@
     z-index: 1;
     width: 2.75rem;
     height: 2.75rem;
-    border-radius: 0.75rem;
+    border-radius: var(--physio-radius-md);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -381,7 +381,7 @@
     margin-bottom: 1rem;
     background: #f3f4f6;
     border: 1px solid #e5e7eb;
-    border-radius: 0.75rem;
+    border-radius: var(--physio-radius-md);
 }
 
 .is-view-tab {
@@ -389,11 +389,11 @@
     border: 1px solid transparent;
     background: transparent;
     color: #6b7280;
-    font-size: 0.875rem;
+    font-size: var(--physio-font-base);
     font-weight: 600;
     line-height: 1.25;
     padding: 0.5rem 1rem;
-    border-radius: 0.5rem;
+    border-radius: var(--physio-radius-sm);
     cursor: pointer;
     transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
     white-space: nowrap;
@@ -490,21 +490,21 @@
 .is-card {
     background: #ffffff;
     border: 1px solid #e5e7eb;
-    border-radius: 12px;
+    border-radius: var(--physio-radius-md);
     padding: 20px 24px;
 }
 .is-card-title {
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 600;
     color: #111827;
     margin: 0 0 4px;
 }
 .is-card-eyebrow {
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #9ca3af;
+    color: var(--physio-muted);
     margin: 0 0 2px;
     display: block;
 }
@@ -513,7 +513,7 @@
     align-items: center;
     gap: 10px;
     margin-bottom: 12px;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     color: #6b7280;
 }
 .is-legend-swatch {
@@ -572,14 +572,14 @@
 }
 .is-form-extra-row__label {
     display: block;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     font-weight: 600;
     color: #374151;
     margin-bottom: 4px;
 }
 .is-field label {
     display: block;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     font-weight: 600;
     color: #374151;
     margin-bottom: 4px;
@@ -587,9 +587,9 @@
 .is-input {
     width: 100%;
     border: 1px solid #e5e7eb;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     padding: 8px 12px;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     color: #111827;
     background: #ffffff;
     outline: none;
@@ -598,7 +598,7 @@
 .is-input:focus { border-color: #155a7f; }
 .is-input.is-invalid { border-color: #dc2626; }
 .is-error {
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     color: #dc2626;
     margin-top: 2px;
 }
@@ -612,18 +612,18 @@
     background: #e8f2f8;
     color: #155a7f;
     border: none;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
 }
 .is-btn-submit {
     padding: 8px 20px;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     background: #155a7f;
     color: #ffffff;
     border: none;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
@@ -698,19 +698,19 @@
 .is-table-scroll-hint {
     display: none;
     margin: 0 0 8px;
-    font-size: 11px;
-    color: #9ca3af;
+    font-size: var(--physio-font-2xs);
+    color: var(--physio-muted);
     text-align: center;
 }
-.is-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
-.is-table-category-sub { font-size: 11px; color: #9ca3af; }
+.is-table { width: 100%; border-collapse: collapse; font-size: var(--physio-font-sm); min-width: 640px; }
+.is-table-category-sub { font-size: var(--physio-font-2xs); color: var(--physio-muted); }
 .is-table th {
     text-align: left;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #9ca3af;
+    color: var(--physio-muted);
     padding: 8px 12px;
     border-bottom: 1px solid #e5e7eb;
 }
@@ -724,7 +724,7 @@
 .is-table tbody tr:hover td { background: #f9fafb; }
 .is-amount-credit { color: #16a34a; font-weight: 600; }
 .is-amount-debit  { color: #dc2626; font-weight: 600; }
-.is-amount-null   { color: #9ca3af; }
+.is-amount-null   { color: var(--physio-muted); }
 .is-table-actions { display: flex; gap: 6px; }
 .is-btn-icon {
     width: 30px;
@@ -737,7 +737,7 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     transition: background 0.12s, color 0.12s;
 }
 .is-btn-icon:hover { background: #f3f4f6; color: #111827; }
@@ -753,7 +753,7 @@
     justify-content: center;
     pointer-events: none;
 }
-.is-donut-center-label { font-size: 10px; color: #9ca3af; font-weight: 500; }
+.is-donut-center-label { font-size: 10px; color: var(--physio-muted); font-weight: 500; }
 .is-donut-center-value { font-size: 16px; color: #111827; font-weight: 700; }
 
 /* ── Donut legend ── */
@@ -769,7 +769,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     color: #374151;
 }
 .is-donut-legend-swatch {
@@ -788,7 +788,7 @@
     align-items: center;
     justify-content: center;
     padding: 48px 24px;
-    color: #9ca3af;
+    color: var(--physio-muted);
     text-align: center;
 }
 .is-empty-state__icon {
@@ -796,8 +796,8 @@
     height: 36px;
     margin-bottom: 12px;
 }
-.is-empty-state p { margin: 0; font-size: 13px; }
-.is-empty-state .sub { font-size: 12px; margin-top: 4px; color: #d1d5db; }
+.is-empty-state p { margin: 0; font-size: var(--physio-font-sm); }
+.is-empty-state .sub { font-size: var(--physio-font-xs); margin-top: 4px; color: #d1d5db; }
 
 /* ── Chart empty ── */
 .is-chart-empty {
@@ -805,7 +805,7 @@
     align-items: center;
     justify-content: center;
     color: #d1d5db;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     height: var(--is-chart-series-h);
 }
 
@@ -1069,16 +1069,16 @@
         gap: 12px;
         padding: 6px 0;
         border-bottom: none;
-        font-size: 13px;
+        font-size: var(--physio-font-sm);
     }
     .is-table td::before {
         content: attr(data-label);
         flex-shrink: 0;
-        font-size: 11px;
+        font-size: var(--physio-font-2xs);
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        color: #9ca3af;
+        color: var(--physio-muted);
         min-width: 72px;
     }
     .is-table td[data-label="Description"] {
@@ -1183,7 +1183,7 @@
 }
 .is-categories-card__subtitle {
     margin: 4px 0 0;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     color: #6b7280;
     line-height: 1.45;
 }
@@ -1214,12 +1214,12 @@
 .is-categories-table__empty {
     text-align: center;
     padding: 24px 16px !important;
-    color: #9ca3af;
-    font-size: 14px;
+    color: var(--physio-muted);
+    font-size: var(--physio-font-base);
 }
 .is-categories-table__locked {
-    font-size: 12px;
-    color: #9ca3af;
+    font-size: var(--physio-font-xs);
+    color: var(--physio-muted);
     font-weight: 500;
 }
 .is-categories-table__action-btns {
@@ -1239,7 +1239,7 @@
     border: 0;
     background: transparent;
     color: #155a7f;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 600;
     cursor: pointer;
     text-decoration: none;
@@ -1258,7 +1258,7 @@
     display: inline-flex;
     padding: 3px 10px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
     letter-spacing: 0.02em;
 }
@@ -1274,7 +1274,7 @@
     display: inline-flex;
     padding: 3px 10px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
 }
 .is-category-source-pill--system {
@@ -1290,7 +1290,7 @@
 }
 .is-category-form-mode {
     margin: 0 0 12px;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;

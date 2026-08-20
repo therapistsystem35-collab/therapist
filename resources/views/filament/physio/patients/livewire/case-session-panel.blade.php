@@ -313,7 +313,7 @@
           @if($editingExerciseId === $ex->id)
           {{-- EDIT ROW --}}
           <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
-            <td style="padding:8px 24px; font-size:12px; color:#9ca3af;">
+            <td style="padding:8px 24px; font-size:12px; color:var(--physio-muted);">
               {{ $rowOffset + $index + 1 }}
             </td>
             <td style="padding:8px 12px;">
@@ -411,14 +411,14 @@
           <tr style="border-bottom:1px solid #f9fafb;"
               x-on:mouseenter="$el.style.background='#f9fafb'"
               x-on:mouseleave="$el.style.background='transparent'">
-            <td style="padding:12px 24px; font-size:12px; color:#9ca3af;">
+            <td style="padding:12px 24px; font-size:12px; color:var(--physio-muted);">
               {{ $rowOffset + $index + 1 }}
             </td>
             <td style="padding:12px; font-size:13px;
-                       font-weight:500; color:#111827;">
+                       font-weight:500; color:var(--physio-text);">
               {{ $ex->exercise?->name ?? '—' }}
               @if($ex->exercise?->body_area)
-                <span style="font-size:11px; color:#9ca3af; margin-left:6px;">
+                <span style="font-size:11px; color:var(--physio-muted); margin-left:6px;">
                   {{ $ex->exercise->body_area }}
                 </span>
               @endif
@@ -467,7 +467,7 @@
           <tr>
             <td colspan="8"
               style="padding:32px 24px; text-align:center;
-                     font-size:12px; color:#9ca3af;">
+                     font-size:12px; color:var(--physio-muted);">
               No exercises added yet.
             </td>
           </tr>
@@ -600,14 +600,14 @@
             </svg>
           </div>
           <div>
-            <div style="font-size:16px;font-weight:600;color:#111827;">Delete Session</div>
+            <div style="font-size:16px;font-weight:600;color:var(--physio-text);">Delete Session</div>
             <div style="font-size:13px;color:#6b7280;">This action cannot be undone</div>
           </div>
         </div>
 
         <p style="font-size:13px;color:#374151;margin-bottom:20px;line-height:1.6;">
           This will permanently delete the session and all its exercises.
-          Type <strong style="color:#ef4444;">DELETE</strong> to confirm.
+          Type <strong style="color:var(--physio-danger);">DELETE</strong> to confirm.
         </p>
 
         <input

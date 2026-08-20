@@ -32,7 +32,7 @@
                             <label for="template-name">Template Name</label>
                             <input id="template-name" type="text" wire:model="newTemplate_name">
                             @error('newTemplate_name')
-                                <p class="template-preview-note" style="color: #b91c1c;">{{ $message }}</p>
+                                <p class="template-preview-note" style="color: var(--physio-danger);">{{ $message }}</p>
                             @enderror
                         </div>
                         <div class="builder-field builder-field--inline">
@@ -52,14 +52,14 @@
                                 <span>Session</span>
                             </label>
                             @error('newTemplate_appliesToCase')
-                                <p class="template-preview-note" style="color: #b91c1c;">{{ $message }}</p>
+                                <p class="template-preview-note" style="color: var(--physio-danger);">{{ $message }}</p>
                             @enderror
                         </div>
                         <div class="builder-field full-width">
                             <label for="template-description">Template Description</label>
                             <textarea id="template-description" rows="3" wire:model="newTemplate_desc"></textarea>
                             @error('newTemplate_desc')
-                                <p class="template-preview-note" style="color: #b91c1c;">{{ $message }}</p>
+                                <p class="template-preview-note" style="color: var(--physio-danger);">{{ $message }}</p>
                             @enderror
                         </div>
                     </div>
@@ -157,7 +157,7 @@
                                                 @endforeach
                                             </select>
                                             @error('newTemplate_fields.'.$index.'.type')
-                                                <p class="template-preview-note" style="color: #b91c1c;">{{ $message }}</p>
+                                                <p class="template-preview-note" style="color: var(--physio-danger);">{{ $message }}</p>
                                             @enderror
                                         </div>
 
@@ -186,7 +186,7 @@
                                                     </button>
                                                 @endunless
                                                 @error('newTemplate_fields.'.$index.'.options')
-                                                    <p class="template-preview-note" style="color: #b91c1c;">{{ $message }}</p>
+                                                    <p class="template-preview-note" style="color: var(--physio-danger);">{{ $message }}</p>
                                                 @enderror
                                             </div>
                                         @endif
@@ -228,7 +228,7 @@
                     @endif
 
                     @error('newTemplate_fields')
-                        <p class="template-preview-note" style="color: #b91c1c; margin-top: 14px;">{{ $message }}</p>
+                        <p class="template-preview-note" style="color: var(--physio-danger); margin-top: 14px;">{{ $message }}</p>
                     @enderror
                 </div>
             </div>

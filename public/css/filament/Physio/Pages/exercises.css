@@ -128,7 +128,7 @@
 }
 
 .exercises-filters__chips-label {
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -142,7 +142,7 @@
     background: #fff;
     color: #344054;
     padding: 7px 14px;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     font-weight: 600;
     cursor: pointer;
     transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
@@ -173,7 +173,7 @@
 }
 
 .exercises-filters__label {
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
     color: #667085;
     letter-spacing: 0.02em;
@@ -193,12 +193,12 @@
 .exercises-filters__clear {
     flex: 0 0 auto;
     padding: 8px 14px;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
 }
 
 .exercises-filters__summary {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     color: #667085;
 }
 
@@ -233,7 +233,7 @@
     background: #1a6b9e;
     color: #fff;
     padding: 11px 18px;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 600;
     cursor: pointer;
     transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
@@ -295,7 +295,7 @@
     border-radius: 10px;
     background: #fff;
     color: #101828;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     padding: 12px 14px;
     box-sizing: border-box;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -328,7 +328,7 @@
     margin-top: 24px;
     width: 100%;
     min-height: 12rem;
-    border-radius: 12px;
+    border-radius: var(--physio-radius-md);
 }
 
 /*
@@ -372,7 +372,7 @@
     background: #fff;
     color: #334155;
     padding: 10px 28px;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 600;
     cursor: pointer;
     transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
@@ -505,7 +505,7 @@
 }
 
 .exercise-card-image-placeholder > span {
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
     color: #334155;
 }
@@ -524,7 +524,7 @@
 
 .exercise-name {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 700;
     color: #0f172a;
     line-height: 1.3;
@@ -550,7 +550,7 @@
     border-radius: 999px;
     background: #eef5fa;
     color: #1a6b9e;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
 }
 
@@ -596,9 +596,9 @@
 .exercise-card-btn,
 .secondary-btn {
     flex: 1;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     padding: 10px 14px;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 600;
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease,
@@ -700,8 +700,8 @@ a.exercise-card-btn {
 
 .exercise-card-actions .exercise-card-btn {
     padding: 8px 10px;
-    font-size: 12px;
-    border-radius: 8px;
+    font-size: var(--physio-font-xs);
+    border-radius: var(--physio-radius-sm);
 }
 
 .secondary-btn {
@@ -733,7 +733,7 @@ a.exercise-card-btn {
 .empty-state p {
     margin: 8px 0 0 0;
     color: #667085;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
 }
 
 .modal-backdrop {
@@ -766,7 +766,7 @@ a.exercise-card-btn {
 .modal-eyebrow {
     margin: 0 0 6px 0;
     color: #1a6b9e;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -781,7 +781,7 @@ a.exercise-card-btn {
 
 .modal-header p:last-child {
     margin: 8px 0 0 0;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     color: #667085;
 }
 
@@ -852,7 +852,7 @@ a.exercise-card-btn {
 }
 
 .exercise-toggle-label {
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 600;
     color: #344054;
 }
@@ -907,13 +907,13 @@ a.exercise-card-btn {
 }
 
 .field-group label {
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 600;
     color: #344054;
 }
 
 .field-hint {
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 500;
     color: #98a2b3;
     line-height: 1.35;
@@ -922,7 +922,7 @@ a.exercise-card-btn {
 
 .field-error {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     font-weight: 500;
     color: #b42318;
     line-height: 1.35;

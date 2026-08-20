@@ -848,7 +848,7 @@
                         <x-physio.icon name="exclamation-triangle" class="pcd-icon pcd-icon--md" style="color:#ef4444;" aria-hidden="true" />
                     </div>
                     <div>
-                        <div style="font-size:16px;font-weight:600;color:#111827;">Delete Case</div>
+                        <div style="font-size:16px;font-weight:600;color:var(--physio-text);">Delete Case</div>
                         <div style="font-size:13px;color:#6b7280;">This action cannot be undone</div>
                     </div>
                 </div>

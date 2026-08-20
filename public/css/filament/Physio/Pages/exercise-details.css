@@ -35,7 +35,7 @@
     background: #1a6b9e;
     color: #ffffff;
     padding: 10px 18px;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 600;
     cursor: pointer;
     transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
@@ -60,7 +60,7 @@
     background: #fff;
     color: #b42318;
     padding: 10px 18px;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 600;
     cursor: pointer;
     transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
@@ -95,7 +95,7 @@
 
 .exercise-delete-modal__lead {
     margin: 0 0 10px 0;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     line-height: 1.5;
     color: #344054;
 }
@@ -106,7 +106,7 @@
 
 .exercise-delete-modal__hint {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     line-height: 1.45;
     color: #667085;
 }
@@ -148,7 +148,7 @@
     gap: 12px;
     border-radius: 20px;
     background: rgba(255, 255, 255, 0.92);
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 600;
     color: #344054;
 }
@@ -170,7 +170,7 @@
 
 .exercise-details-eyebrow {
     margin: 0 0 8px 0;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     font-weight: 700;
     color: #1a6b9e;
     letter-spacing: 0.06em;
@@ -199,7 +199,7 @@
     align-items: center;
     padding: 5px 10px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -225,7 +225,7 @@
     --ed-border: #e5e7eb;
     --ed-muted: #6b7280;
     --ed-text: #0f172a;
-    --ed-radius: 0.875rem;
+    --ed-radius: var(--physio-radius-card, 0.875rem);
 
     display: flex;
     flex-direction: column;
@@ -275,7 +275,7 @@
 .exercise-details-section__toggle:focus-visible {
     outline: 2px solid rgba(26, 107, 158, 0.45);
     outline-offset: 3px;
-    border-radius: 0.5rem;
+    border-radius: var(--physio-radius-sm);
 }
 
 .exercise-details-section__actions {
@@ -365,7 +365,7 @@
 
 .exercise-details-overview__lead {
     margin: 0;
-    font-size: 0.875rem;
+    font-size: var(--physio-font-base);
     line-height: 1.5;
     color: var(--ed-muted);
     max-width: 52ch;
@@ -393,7 +393,7 @@
     min-width: 0;
     padding: 0.85rem 0.9rem;
     border: 1px solid #eef2f7;
-    border-radius: 0.75rem;
+    border-radius: var(--physio-radius-md);
     background: #f8fafc;
 }
 
@@ -477,7 +477,7 @@
 
 .exercise-details-block--flow {
     padding: 1rem 1.05rem 1.1rem;
-    border-radius: 0.75rem;
+    border-radius: var(--physio-radius-md);
     background: linear-gradient(180deg, #f3faf7 0%, #ffffff 55%);
     border: 1px solid #e8eef5;
 }
@@ -531,7 +531,7 @@
     --ed-border: #e5e7eb;
     --ed-muted: #6b7280;
     --ed-text: #0f172a;
-    --ed-radius: 0.875rem;
+    --ed-radius: var(--physio-radius-card, 0.875rem);
 
     margin-top: 1.5rem;
     display: flex;
@@ -587,7 +587,7 @@
 
 .exercise-details-gallery__lead {
     margin: 0;
-    font-size: 0.875rem;
+    font-size: var(--physio-font-base);
     line-height: 1.5;
     color: var(--ed-muted);
 }
@@ -606,7 +606,7 @@
     width: 100%;
     overflow: hidden;
     border: 1px solid #eef2f7;
-    border-radius: 0.75rem;
+    border-radius: var(--physio-radius-md);
     background: #ffffff;
 }
 
@@ -841,7 +841,7 @@
     height: 1.85rem;
     min-height: 1.85rem;
     padding: 0;
-    border-radius: 0.5rem;
+    border-radius: var(--physio-radius-sm);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
@@ -878,7 +878,7 @@
 }
 
 .exercise-attachment-preview-modal__image-wrap .tl-loading-img__skeleton {
-    border-radius: 0.5rem;
+    border-radius: var(--physio-radius-sm);
 }
 
 .exercise-attachment-preview-modal__image {
@@ -888,7 +888,7 @@
     width: auto !important;
     height: auto !important;
     object-fit: contain;
-    border-radius: 0.5rem;
+    border-radius: var(--physio-radius-sm);
 }
 
 .exercise-attachment-preview-modal__file {
@@ -901,7 +901,7 @@
     padding: 1.5rem 1rem;
     text-align: center;
     background: #ffffff;
-    border-radius: 0.75rem;
+    border-radius: var(--physio-radius-md);
 }
 
 .dark .exercise-attachment-preview-modal__file {
@@ -921,7 +921,7 @@
 .exercise-attachment-preview-modal__file-name {
     margin: 0;
     max-width: 28rem;
-    font-size: 0.875rem;
+    font-size: var(--physio-font-base);
     font-weight: 600;
     color: #0f172a;
     word-break: break-word;
@@ -1036,7 +1036,7 @@
 .exercise-details-gallery__empty-text {
     margin: 0.35rem 0 0;
     max-width: 28ch;
-    font-size: 0.875rem;
+    font-size: var(--physio-font-base);
     line-height: 1.5;
     color: var(--ed-muted);
 }
@@ -1060,7 +1060,7 @@
 
 .exercise-details-session-usage__lead {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     line-height: 1.5;
     color: #667085;
     max-width: 72ch;
@@ -1127,20 +1127,20 @@
     margin: 0;
     padding: 1rem 0;
     color: #667085;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
 }
 
 .physio-exercise-details__table-wrap {
     overflow-x: auto;
     border: 1px solid #eaecf0;
-    border-radius: 12px;
+    border-radius: var(--physio-radius-md);
     background: #fff;
 }
 
 .physio-exercise-details__table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
 }
 
 .physio-exercise-details__table th,
@@ -1152,7 +1152,7 @@
 }
 
 .physio-exercise-details__table th {
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1183,7 +1183,7 @@
 
 .physio-exercise-details__case-area {
     display: block;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     color: #667085;
     margin-top: 2px;
     text-transform: capitalize;
@@ -1191,7 +1191,7 @@
 
 .physio-exercise-details__patient-id {
     display: block;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     color: #667085;
     margin-top: 2px;
 }
@@ -1285,7 +1285,7 @@
         content: attr(data-label);
         font-weight: 600;
         color: #667085;
-        font-size: 11px;
+        font-size: var(--physio-font-2xs);
         text-transform: uppercase;
         letter-spacing: 0.04em;
     }
