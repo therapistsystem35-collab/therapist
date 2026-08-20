@@ -37,7 +37,7 @@ class AdminPanelProvider extends PanelProvider
             ->login(false)
             ->brandName('TheraLink')
             ->brandLogo(asset('Images/Logo-dashboards.png') . '?v=' . filemtime(public_path('Images/Logo-dashboards.png')))
-            ->favicon('/Images/icon.png')
+            ->favicon('/favicon.ico?v=' . filemtime(public_path('favicon.ico')))
             ->brandLogoHeight('55px')
             ->colors([
                 'primary' => '#3E6AB3',
@@ -107,7 +107,6 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.panel-page-search-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.loading-scripts')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.flag-searchable-select-scripts')->render())
-            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.admin.favicon-repaint-script')->render())
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): string => view('filament.shared.form-modal-scripts')->render());
     }
 }

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Forgot Password — TheraLink</title>
+    @include('partials.favicon')
     <link rel="stylesheet" href="{{ asset('css/login.css') }}?v={{ @filemtime(public_path('css/login.css')) ?: time() }}">
     <x-csp-bootstrap />
     <x-turnstile-scripts />
@@ -75,7 +76,7 @@
                             <span class="login-button__text">Send Code</span>
                         </span>
                         <span class="login-button__loader" data-submit-loader hidden>
-                            <x-logo-loader size="sm" />
+                            <x-heartbeat-loader size="md" variant="on-primary" />
                         </span>
                     </span>
                 </button>

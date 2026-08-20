@@ -1,6 +1,7 @@
 @props([
     'size' => 'md',
     'overlay' => false,
+    'variant' => null,
 ])
 
 @php
@@ -23,6 +24,7 @@
         'tl-logo-loader',
         'tl-logo-loader--'.$sizeKey => $sizeKey !== null,
         'tl-logo-loader--overlay' => $overlay,
+        'tl-logo-loader--on-primary' => $variant === 'on-primary',
     ]) }}
     style="--tl-logo-loader-width: {{ $width }};"
     role="status"

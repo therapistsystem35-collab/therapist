@@ -46,6 +46,10 @@
     user-select: none;
 }
 
+.tl-logo-loader--on-primary .tl-logo-loader__img {
+    filter: brightness(0) invert(1);
+}
+
 .tl-logo-loader__img--base {
     opacity: 0.12;
 }
