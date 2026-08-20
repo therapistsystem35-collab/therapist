@@ -238,4 +238,29 @@
             </div>
         </div>
     </div>
+
+    <div class="si-overview-emergency">
+        <div class="si-overview-emergency__head">
+            <p class="pp-subsection-title">Insurance</p>
+            <p class="pp-subsection-desc">Provider and policy details shared across the patient record</p>
+        </div>
+
+        <div class="si-overview-grid">
+            <div>
+                <label class="pp-inp-label" for="pi-insurance-provider">Insurance provider</label>
+                <input id="pi-insurance-provider" type="text" class="pp-inp" wire:model="profileForm_insurance_provider" placeholder="e.g. NSSF, Allianz, AXA">
+                @error('profileForm.insurance_provider')<p class="si-field-error">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <label class="pp-inp-label" for="pi-insurance-holder">Holder name</label>
+                <input id="pi-insurance-holder" type="text" class="pp-inp" wire:model="profileForm_insurance_holder_name" placeholder="Full name on policy">
+                @error('profileForm.insurance_holder_name')<p class="si-field-error">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <label class="pp-inp-label" for="pi-insurance-phone">Insurance tel.</label>
+                <x-phone-country-input id="pi-insurance-phone" model="profileForm_insurance_phone" :value="$profileForm_insurance_phone ?? ''" class="pp-inp" />
+                @error('profileForm.insurance_phone')<p class="si-field-error">{{ $message }}</p>@enderror
+            </div>
+        </div>
+    </div>
 </div>

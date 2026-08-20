@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0A1F2E">
     <title>About TheraLink | Physiotherapy Practice Management Software</title>
+    @include('partials.favicon')
     <meta
         name="description"
         content="Learn why TheraLink was built to help physiotherapy clinics in Lebanon organise patient records, appointments, sessions, and progress in one connected workspace."

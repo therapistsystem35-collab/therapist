@@ -186,6 +186,40 @@
                     <div class="field-value">@arabicText($case->diagnose)</div>
                 </div>
             @endif
+            @if ($case->referred_by_dr || $case->date_of_referral || $case->chief_complaint || $case->past_medical_history || $case->general_health_status)
+                <div class="field-block">
+                    <div class="field-label">Referral &amp; background</div>
+                    @if ($case->referred_by_dr)
+                        <div class="field-value">Referred by Dr.: @arabicText($case->referred_by_dr)</div>
+                    @endif
+                    @if ($case->date_of_referral)
+                        <div class="field-value">Date of referral: {{ Carbon::parse($case->date_of_referral)->format('M d, Y') }}</div>
+                    @endif
+                    @if ($case->chief_complaint)
+                        <div class="field-value">@arabicText($case->chief_complaint)</div>
+                    @endif
+                    @if ($case->past_medical_history)
+                        <div class="field-value">@arabicText($case->past_medical_history)</div>
+                    @endif
+                    @if ($case->general_health_status)
+                        <div class="field-value">@arabicText($case->general_health_status)</div>
+                    @endif
+                </div>
+            @endif
+            @if ($case->activities_personal || $case->activities_work || $case->activities_devices)
+                <div class="field-block">
+                    <div class="field-label">Activities</div>
+                    @if ($case->activities_personal)
+                        <div class="field-value">Personal Activities: @arabicText($case->activities_personal)</div>
+                    @endif
+                    @if ($case->activities_work)
+                        <div class="field-value">Occupational / Work Activities: @arabicText($case->activities_work)</div>
+                    @endif
+                    @if ($case->activities_devices)
+                        <div class="field-value">Assistive / Adaptive Devices: @arabicText($case->activities_devices)</div>
+                    @endif
+                </div>
+            @endif
             @if ($case->notes)
                 <div class="field-block">
                     <div class="field-label">Case notes</div>

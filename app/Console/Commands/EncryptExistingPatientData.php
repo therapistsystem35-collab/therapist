@@ -32,6 +32,7 @@ class EncryptExistingPatientData extends Command
             'note',
             'pmh',
             'family_history',
+            'sleep_pattern',
             'emergency_contact_name',
             'emergency_contact_relation',
             'insurance_provider',

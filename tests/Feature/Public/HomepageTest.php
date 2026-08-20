@@ -280,3 +280,7 @@ it('keeps public pages available without authentication', function (string $uri)
     '/policies',
     '/contact',
 ]);
+
+it('redirects the site root to the public home page', function (): void {
+    $this->get('/')->assertRedirect('/home');
+});

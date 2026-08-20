@@ -18,10 +18,18 @@
     title="Add patient"
     title-help="Search needs a phone or any 2 fields. Create patient needs the fields marked with * (plus phone or a complete guardian set)."
     alpine-show="createModalOpen"
-    wire-reset-method="resetAddModal"
+    alpine-close-method="addPatientDraftAccidentalClose($wire)"
     lock-when="(patientSearchSubmitting || patientCreateSubmitting || createPatientDirectlySubmitting || addExistingPatientSubmitting || forceCreateStateSubmitting || patientStateSubmitting)"
     dialog-id="ap"
 >
+    <x-modal-draft-restored prefix="addPatient" />
+    <fieldset
+        wire:ignore
+        class="tm-form-body"
+        x-bind:disabled="patientSearchSubmitting || patientCreateSubmitting || createPatientDirectlySubmitting || addExistingPatientSubmitting || forceCreateStateSubmitting || patientStateSubmitting"
+        x-on:input.debounce.400ms="addPatientDraftQueueSave($wire)"
+        x-on:change="addPatientDraftQueueSave($wire)"
+    >
     <div class="tm-section">
         <p class="tm-section__title">Patient information</p>
         <div class="tm-grid">
@@ -320,7 +328,7 @@
                                     {{ $result['initials'] !== '' ? $result['initials'] : '?' }}
                                 </div>
                                 <div style="min-width:0;">
-                                    <div style="font-size:13px; font-weight:500; color:#111827;
+                                    <div style="font-size:13px; font-weight:500; color:var(--physio-text);
                                                 white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                                         {{ $result['full_name'] !== '' ? $result['full_name'] : '—' }}
                                     </div>
@@ -362,7 +370,7 @@
                                     {{ $result['initials'] !== '' ? $result['initials'] : '?' }}
                                 </div>
                                 <div style="min-width:0;">
-                                    <div style="font-size:13px; font-weight:500; color:#111827;
+                                    <div style="font-size:13px; font-weight:500; color:var(--physio-text);
                                                 white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                                         {{ $result['full_name'] !== '' ? $result['full_name'] : '—' }}
                                     </div>
@@ -413,7 +421,7 @@
                            display:flex; align-items:center;
                            justify-content:center; gap:6px;"
                 >
-                    <i class="ti ti-plus" aria-hidden="true" x-show="!forceCreateStateSubmitting"></i>
+                    <x-physio.icon name="plus" class="pp-icon pp-icon--sm" aria-hidden="true" x-show="!forceCreateStateSubmitting" />
                     <x-loading.busy-button alpine-busy="forceCreateStateSubmitting" idle-label="None of these — create new patient" busy-label="Switching…" />
                 </button>
             </div>
@@ -469,7 +477,7 @@
 
         <div class="tm-divider"></div>
         <div class="tm-section">
-            <p style="font-size:13px; color:#9ca3af; margin:0 0 12px; text-align:center;">
+            <p style="font-size:13px; color:var(--physio-muted); margin:0 0 12px; text-align:center;">
                 No patient found with this information.
             </p>
 
@@ -481,36 +489,38 @@
                 @if ($summaryName !== '')
                     <div style="display:flex; gap:6px; padding:2px 0;">
                         <span style="color:#6b7280; min-width:90px;">Name:</span>
-                        <span style="color:#111827;">{{ $summaryName }}</span>
+                        <span style="color:var(--physio-text);">{{ $summaryName }}</span>
                     </div>
                 @endif
                 @if ($summaryPhone !== '')
                     <div style="display:flex; gap:6px; padding:2px 0;">
                         <span style="color:#6b7280; min-width:90px;">Phone:</span>
-                        <span style="color:#111827;">{{ $summaryPhone }}</span>
+                        <span style="color:var(--physio-text);">{{ $summaryPhone }}</span>
                     </div>
                 @endif
                 @if ($summaryDob !== '')
                     <div style="display:flex; gap:6px; padding:2px 0;">
                         <span style="color:#6b7280; min-width:90px;">Date of birth:</span>
-                        <span style="color:#111827;">{{ $summaryDob }}</span>
+                        <span style="color:var(--physio-text);">{{ $summaryDob }}</span>
                     </div>
                 @endif
                 @if ($summaryGender !== '')
                     <div style="display:flex; gap:6px; padding:2px 0;">
                         <span style="color:#6b7280; min-width:90px;">Gender:</span>
-                        <span style="color:#111827;">{{ ucfirst($summaryGender) }}</span>
+                        <span style="color:var(--physio-text);">{{ ucfirst($summaryGender) }}</span>
                     </div>
                 @endif
                 @if ($summaryEmail !== '')
                     <div style="display:flex; gap:6px; padding:2px 0;">
                         <span style="color:#6b7280; min-width:90px;">Email:</span>
-                        <span style="color:#111827;">{{ $summaryEmail }}</span>
+                        <span style="color:var(--physio-text);">{{ $summaryEmail }}</span>
                     </div>
                 @endif
             </div>
         </div>
     @endif
+
+    </fieldset>
 
     {{--
         Footer: state-specific primary action plus a Cancel /
@@ -523,7 +533,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="patientSearchSubmitting || createPatientDirectlySubmitting"
-                x-on:click="createModalOpen = false; clearPatientModalBusyState(); $wire.resetAddModal()"
+                x-on:click="if (!patientSearchSubmitting && !createPatientDirectlySubmitting) addPatientDraftCancel($wire)"
             >
                 Cancel
             </button>

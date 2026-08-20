@@ -1,0 +1,330 @@
+(() => {
+    if (window.__theralinkModalDraftReady) {
+        return;
+    }
+
+    window.__theralinkModalDraftReady = true;
+
+    const draftStore = () => Alpine.store('formDrafts');
+
+    const resolveKey = (config, wire, component) => {
+        if (typeof config.key === 'function') {
+            return config.key(wire, component);
+        }
+
+        if (typeof config.key === 'string') {
+            return config.key;
+        }
+
+        return '';
+    };
+
+    const wireGet = (wire, field) => {
+        if (wire == null) {
+            return null;
+        }
+
+        if (typeof wire.get === 'function') {
+            return wire.get(field);
+        }
+
+        if (!field.includes('.')) {
+            return wire[field] ?? null;
+        }
+
+        const parts = field.split('.');
+        let current = wire;
+
+        for (const part of parts) {
+            if (current == null) {
+                return null;
+            }
+
+            current = current[part];
+        }
+
+        return current ?? null;
+    };
+
+    const wireSet = (wire, field, value) => {
+        if (wire == null) {
+            return;
+        }
+
+        if (typeof wire.set === 'function') {
+            wire.set(field, value, false);
+
+            return;
+        }
+
+        if (!field.includes('.')) {
+            wire[field] = value;
+
+            return;
+        }
+
+        const parts = field.split('.');
+        let current = wire;
+
+        for (let index = 0; index < parts.length - 1; index += 1) {
+            const part = parts[index];
+            if (current[part] == null || typeof current[part] !== 'object') {
+                current[part] = {};
+            }
+            current = current[part];
+        }
+
+        current[parts[parts.length - 1]] = value;
+    };
+
+    const isSubmitting = (config, component) => {
+        if (typeof config.isSubmitting === 'function') {
+            return config.isSubmitting(component);
+        }
+
+        if (typeof config.isSubmitting === 'string' && config.isSubmitting !== '') {
+            return Boolean(component[config.isSubmitting]);
+        }
+
+        return false;
+    };
+
+    window.theralinkModalDraftMixin = (config) => {
+        let saveTimer = null;
+        const prefix = config.prefix;
+        const debounceMs = config.debounceMs ?? 400;
+        const restoredProp = `${prefix}DraftRestored`;
+        const noteProp = `${prefix}DraftNote`;
+
+        const snapshot = (wire, component) => {
+            const data = {};
+
+            for (const field of config.fields ?? []) {
+                data[field] = wireGet(wire, field);
+            }
+
+            if (typeof config.snapshotExtra === 'function') {
+                Object.assign(data, config.snapshotExtra(wire, component));
+            }
+
+            return data;
+        };
+
+        const applyDraft = (wire, draft, component) => {
+            for (const field of config.fields ?? []) {
+                if (!Object.prototype.hasOwnProperty.call(draft, field)) {
+                    continue;
+                }
+
+                wireSet(wire, field, draft[field]);
+            }
+
+            if (typeof config.applyExtra === 'function') {
+                config.applyExtra(wire, draft, component);
+            }
+        };
+
+        const callWireReset = (wire) => {
+            if (wire == null || typeof config.wireResetMethod !== 'string') {
+                return;
+            }
+
+            if (typeof wire[config.wireResetMethod] === 'function') {
+                wire[config.wireResetMethod]();
+
+                return;
+            }
+
+            if (typeof wire.call === 'function') {
+                wire.call(config.wireResetMethod);
+            }
+        };
+
+        return {
+            [restoredProp]: false,
+            [noteProp]: '',
+
+            [`${prefix}DraftResolveKey`](wire) {
+                return resolveKey(config, wire, this);
+            },
+
+            [`${prefix}DraftHasStored`](wire) {
+                const key = resolveKey(config, wire, this);
+
+                return key !== '' && draftStore()?.get(key) != null;
+            },
+
+            [`${prefix}DraftQueueSave`](wire) {
+                window.clearTimeout(saveTimer);
+                saveTimer = window.setTimeout(() => this[`${prefix}DraftPersist`](wire), debounceMs);
+            },
+
+            [`${prefix}DraftPersist`](wire) {
+                const key = resolveKey(config, wire, this);
+
+                if (key === '') {
+                    return;
+                }
+
+                draftStore()?.save(key, snapshot(wire, this));
+            },
+
+            [`${prefix}DraftFlush`](wire) {
+                window.clearTimeout(saveTimer);
+                saveTimer = null;
+
+                const key = resolveKey(config, wire, this);
+
+                if (key === '') {
+                    return;
+                }
+
+                draftStore()?.save(key, snapshot(wire, this));
+            },
+
+            [`${prefix}DraftClear`](wire) {
+                window.clearTimeout(saveTimer);
+                saveTimer = null;
+
+                const key = resolveKey(config, wire, this);
+
+                if (key !== '') {
+                    draftStore()?.clear(key);
+                }
+
+                this[restoredProp] = false;
+                this[noteProp] = '';
+            },
+
+            [`${prefix}DraftRestore`](wire) {
+                const key = resolveKey(config, wire, this);
+                const draft = key !== '' ? draftStore()?.get(key) : null;
+
+                if (!draft) {
+                    return false;
+                }
+
+                applyDraft(wire, draft, this);
+                this[restoredProp] = true;
+                this[noteProp] = config.restoreNote ?? '';
+
+                if (typeof config.onAfterRestore === 'function') {
+                    config.onAfterRestore(draft, this, wire);
+                }
+
+                return true;
+            },
+
+            [`${prefix}DraftAccidentalClose`](wire) {
+                if (isSubmitting(config, this)) {
+                    return;
+                }
+
+                this[`${prefix}DraftFlush`](wire);
+
+                if (typeof config.alpineShow === 'string') {
+                    this[config.alpineShow] = false;
+                }
+
+                if (typeof config.onAccidentalClose === 'function') {
+                    config.onAccidentalClose(wire, this);
+                }
+            },
+
+            [`${prefix}DraftCancel`](wire) {
+                if (isSubmitting(config, this)) {
+                    return;
+                }
+
+                this[`${prefix}DraftClear`](wire);
+                callWireReset(wire);
+
+                if (typeof config.alpineShow === 'string') {
+                    this[config.alpineShow] = false;
+                }
+
+                if (typeof config.onCancel === 'function') {
+                    config.onCancel(wire, this);
+                }
+            },
+
+            [`${prefix}DraftHandleSaved`](wire) {
+                this[`${prefix}DraftClear`](wire);
+            },
+
+            async [`${prefix}DraftPrepareOpen`](wire, prepareWithoutDraft) {
+                const hasDraft = this[`${prefix}DraftHasStored`](wire);
+
+                if (hasDraft) {
+                    if (typeof prepareWithoutDraft === 'function') {
+                        await prepareWithoutDraft(true);
+                    }
+
+                    await this.$nextTick();
+                    this[`${prefix}DraftRestore`](wire);
+
+                    return;
+                }
+
+                if (typeof prepareWithoutDraft === 'function') {
+                    await prepareWithoutDraft(false);
+                }
+
+                this[restoredProp] = false;
+                this[noteProp] = '';
+            },
+        };
+    };
+
+    window.theralinkSyncCatalogTypeaheads = (root, wire, paths) => {
+        if (!root) {
+            return;
+        }
+
+        for (const path of paths ?? []) {
+            const value = wireGet(wire, path) ?? '';
+            const wraps = root.querySelectorAll(`[data-catalog-wire-path="${path}"]`);
+
+            wraps.forEach((wrap) => {
+                const input = wrap.querySelector('[x-ref="catalogInput"]');
+
+                if (input) {
+                    input.value = value;
+                }
+
+                const stack = wrap._x_dataStack;
+
+                if (Array.isArray(stack) && stack[0]) {
+                    stack[0].q = value;
+                }
+            });
+        }
+    };
+
+    window.theralinkModalDraftSessionDefaults = {
+        sessionForm_date: null,
+        sessionForm_duration: 45,
+        sessionForm_progression: null,
+        sessionForm_pain_before: 0,
+        sessionForm_pain_after: 0,
+        sessionForm_notes: null,
+        sessionForm_paymentEnabled: false,
+        sessionForm_paymentAmount: null,
+        sessionForm_paymentDate: null,
+    };
+
+    window.theralinkModalDraftApplySessionDefaults = (wire) => {
+        const defaults = window.theralinkModalDraftSessionDefaults;
+        const today = new Date().toISOString().slice(0, 10);
+
+        wireSet(wire, 'sessionForm_date', today);
+        wireSet(wire, 'sessionForm_duration', defaults.sessionForm_duration);
+        wireSet(wire, 'sessionForm_progression', defaults.sessionForm_progression);
+        wireSet(wire, 'sessionForm_pain_before', defaults.sessionForm_pain_before);
+        wireSet(wire, 'sessionForm_pain_after', defaults.sessionForm_pain_after);
+        wireSet(wire, 'sessionForm_notes', defaults.sessionForm_notes);
+        wireSet(wire, 'sessionForm_paymentEnabled', defaults.sessionForm_paymentEnabled);
+        wireSet(wire, 'sessionForm_paymentAmount', defaults.sessionForm_paymentAmount);
+        wireSet(wire, 'sessionForm_paymentDate', defaults.sessionForm_paymentDate);
+    };
+})();

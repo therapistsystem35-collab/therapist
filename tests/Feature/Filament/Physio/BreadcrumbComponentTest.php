@@ -76,7 +76,7 @@ it('builds a three-segment medical history breadcrumb trail with profile link', 
         ->assertSee('tl-breadcrumb', false)
         ->assertSee('Patients', false)
         ->assertSee($patient->fullName())
-        ->assertSee('Medical History', false)
+        ->assertSee('Health Profile', false)
         ->assertSee(PatientsList::getUrl(panel: 'physio'), false)
         ->assertSee(PatientProfile::getUrl(['patient_id' => $encryptedPatientId], panel: 'physio'), false)
         ->assertDontSee('mh-breadcrumb', false);

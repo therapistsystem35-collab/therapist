@@ -14,7 +14,8 @@ class SurgicalHistoryRepository implements ISurgicalHistoryRepository
     {
         return SurgicalHistory::query()
             ->where('user_id', $patientUserId)
-            ->orderByDesc('surgery_date')
+            ->orderBy('surgery_date')
+            ->orderBy('id')
             ->get();
     }
 
@@ -33,7 +34,8 @@ class SurgicalHistoryRepository implements ISurgicalHistoryRepository
 
         return SurgicalHistory::query()
             ->where('user_id', $patientUserId)
-            ->orderByDesc('surgery_date')
+            ->orderBy('surgery_date')
+            ->orderBy('id')
             ->offset($offset)
             ->limit($safePerPage)
             ->get();

@@ -16,9 +16,8 @@ use App\Http\Middleware\ProtectContactForm;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
 
-// Auth-first: root must redirect to login (no public pages).
 Route::get('/', function () {
-    return redirect('/login');
+    return redirect('/home');
 })->name('home');
 
 Route::post('/csp-violation-report', CspViolationReportController::class)

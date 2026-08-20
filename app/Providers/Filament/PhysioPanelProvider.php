@@ -39,7 +39,7 @@ class PhysioPanelProvider extends PanelProvider
             ->login(false)
             ->brandName('TheraLink')
             ->brandLogo(asset('Images/Logo-dashboards.png') . '?v=' . filemtime(public_path('Images/Logo-dashboards.png')))
-            ->favicon('/Images/icon.png')
+            ->favicon('/favicon.ico?v=' . filemtime(public_path('favicon.ico')))
             ->brandLogoHeight('55px')
             ->colors([
                 'primary' => '#1A6B9E',
@@ -124,12 +124,6 @@ class PhysioPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.css-gate-critical')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.ui-prefs-script')->render())
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.physio.styles')->render())
-            ->renderHook(
-                PanelsRenderHook::STYLES_AFTER,
-                fn (): string => request()->is('physio-dashboard/patients*')
-                    ? view('filament.shared.tabler-icons-webfont', ['push' => false])->render()
-                    : '',
-            )
             ->renderHook(PanelsRenderHook::CONTENT_START, fn (): string => view('filament.physio.content-shell-start')->render())
             ->renderHook(PanelsRenderHook::CONTENT_END, fn (): string => view('filament.physio.content-shell-end')->render())
             ->renderHook(

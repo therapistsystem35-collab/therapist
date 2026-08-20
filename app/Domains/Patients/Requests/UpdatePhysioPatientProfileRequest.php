@@ -171,7 +171,7 @@ final class UpdatePhysioPatientProfileRequest
     }
 
     /**
-     * Combined Clinical Intake form (social + activities + note).
+     * Combined Clinical Intake form (social + clinical note only).
      *
      * @return array<string, array<int, mixed>>
      */
@@ -179,7 +179,6 @@ final class UpdatePhysioPatientProfileRequest
     {
         return array_merge(
             self::clinicalSocialRules(),
-            self::activitiesRules(),
             self::clinicalNoteRules(),
         );
     }
@@ -213,7 +212,7 @@ final class UpdatePhysioPatientProfileRequest
     }
 
     /**
-     * Combined Insurance & Referral tab form.
+     * Legacy combined Insurance & Referral tab form rules.
      *
      * @return array<string, array<int, mixed>>
      */
@@ -223,6 +222,17 @@ final class UpdatePhysioPatientProfileRequest
             self::insuranceRules(),
             self::referralRules(),
         );
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public static function diagnosisFamilyHistoryRules(): array
+    {
+        return [
+            'profileForm.diagnosis' => ['nullable', 'string', 'max:5000'],
+            'profileForm.family_history' => ['nullable', 'string', 'max:5000'],
+        ];
     }
 
     /**

@@ -118,7 +118,7 @@ it('renders a scheme-relative favicon on filament panels', function (): void {
         ->assertSuccessful()
         ->getContent();
 
-    expect($html)->toContain('href="/Images/icon.png"');
+    expect($html)->toContain('href="/favicon.ico?v=');
 });
 
 it('generates https asset URLs when the request is served over https', function (): void {

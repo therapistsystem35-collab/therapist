@@ -64,10 +64,17 @@ final class PhoneCountryHelper
                 continue;
             }
 
+            $local = substr($digits, strlen($dial));
+
+            // 7-digit Lebanon NSN (03 / landline) is typed nationally with a leading 0.
+            if ($iso === self::DEFAULT_ISO && strlen($local) === 7 && ! str_starts_with($local, '0')) {
+                $local = '0'.$local;
+            }
+
             return [
                 'iso' => $iso,
                 'dial' => $dial,
-                'local' => substr($digits, strlen($dial)),
+                'local' => $local,
                 'e164' => $clean,
             ];
         }

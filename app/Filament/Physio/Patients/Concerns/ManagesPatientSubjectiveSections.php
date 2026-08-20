@@ -515,10 +515,14 @@ trait ManagesPatientSubjectiveSections
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
         $this->normalizeOptionalInternationalPhone('phone');
         $this->normalizeOptionalInternationalPhone('family_tel');
+        $this->normalizeOptionalInternationalPhone('insurance_phone');
         $this->normalizeNationalityPresetForForm();
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::patientContactRules(),
+            array_merge(
+                UpdatePhysioPatientProfileRequest::patientContactRules(),
+                UpdatePhysioPatientProfileRequest::insuranceRules(),
+            ),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
@@ -558,6 +562,9 @@ trait ManagesPatientSubjectiveSections
             'emergency_contact_name' => $this->emptyToNullString($this->profileForm_emergency_contact_name),
             'emergency_contact_relation' => $this->emptyToNullString($this->profileForm_emergency_contact_relation),
             'family_tel' => $this->emptyToNullString($this->profileForm_family_tel),
+            'insurance_provider' => $this->emptyToNullString($this->profileForm_insurance_provider),
+            'insurance_holder_name' => $this->emptyToNullString($this->profileForm_insurance_holder_name),
+            'insurance_phone' => $this->emptyToNullString($this->profileForm_insurance_phone),
         ], refreshDisplay: false);
 
         if ($user !== null && $identityData !== null) {
@@ -583,7 +590,7 @@ trait ManagesPatientSubjectiveSections
 
         $this->refreshPatientDisplayState();
 
-        $this->notifySuccess('Identity & contact saved successfully.');
+        $this->notifySuccess('Identity, contact, and insurance saved successfully.');
         $this->dispatch('overview-form-saved');
         $this->dispatch('portal-identity-edit-close');
         $this->dispatch('contact-details-edit-close');
@@ -764,7 +771,7 @@ trait ManagesPatientSubjectiveSections
     }
 
     /**
-     * Persist Social & Background + Activities + Clinical note as one clinical intake save.
+     * Persist Social & Background + Clinical note as one clinical intake save.
      */
     public function saveClinicalIntakeDetails(): void
     {
@@ -794,9 +801,6 @@ trait ManagesPatientSubjectiveSections
             'first_visit_date' => $this->emptyToNullString($this->profileForm_first_visit_date),
             'workplace' => $this->emptyToNullString($this->profileForm_workplace),
             'work_phone' => $this->emptyToNullString($this->profileForm_work_phone),
-            'activities_personal' => $this->emptyToNullString($this->profileForm_activities_personal),
-            'activities_work' => $this->emptyToNullString($this->profileForm_activities_work),
-            'activities_devices' => $this->emptyToNullString($this->profileForm_activities_devices),
             'clinical_note' => $this->emptyToNullString($this->profileForm_clinical_note),
         ]);
 
@@ -809,9 +813,6 @@ trait ManagesPatientSubjectiveSections
         $this->dispatch('activities-edit-close');
     }
 
-    /**
-     * Persist Insurance + Referral as one tab save.
-     */
     public function saveInsuranceReferralDetails(): void
     {
         $patient = $this->patient;
@@ -822,29 +823,19 @@ trait ManagesPatientSubjectiveSections
         $this->authorize('update', $patient);
 
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
-        $this->normalizeOptionalInternationalPhone('insurance_phone');
-
         $this->validate(
-            UpdatePhysioPatientProfileRequest::insuranceReferralRules(),
+            UpdatePhysioPatientProfileRequest::diagnosisFamilyHistoryRules(),
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
         $this->persistProfileSection($patient, [
-            'insurance_provider' => $this->emptyToNullString($this->profileForm_insurance_provider),
-            'insurance_holder_name' => $this->emptyToNullString($this->profileForm_insurance_holder_name),
-            'insurance_phone' => $this->emptyToNullString($this->profileForm_insurance_phone),
-            'reffered_by' => $this->emptyToNullString($this->profileForm_reffered_by),
-            'referred_date' => $this->emptyToNullString($this->profileForm_referred_date),
             'diagnosis' => $this->emptyToNullString($this->profileForm_diagnosis),
-            'note' => $this->emptyToNullString($this->profileForm_note),
-            'pmh' => $this->emptyToNullString($this->profileForm_pmh),
             'family_history' => $this->emptyToNullString($this->profileForm_family_history),
-            'general_health_status' => $this->emptyToNullString($this->profileForm_general_health_status),
         ]);
 
         $this->editingReferral = false;
 
-        $this->notifySuccess('Insurance & referral saved successfully.');
+        $this->notifySuccess('Referral diagnosis & family history saved successfully.');
         $this->dispatch('insurance-referral-form-saved');
         $this->dispatch('insurance-edit-close');
     }

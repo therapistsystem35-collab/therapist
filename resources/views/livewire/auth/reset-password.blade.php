@@ -92,7 +92,7 @@
                             <span class="login-button__text">Reset Password</span>
                         </span>
                         <span class="login-button__loader" data-submit-loader hidden>
-                            <x-logo-loader size="sm" />
+                            <x-heartbeat-loader size="md" variant="on-primary" />
                         </span>
                     </span>
                 </button>

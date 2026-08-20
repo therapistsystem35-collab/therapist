@@ -32,6 +32,7 @@ it('stores clinical and insurance fields encrypted in the database', function ()
         'note' => 'Prefers morning appointments.',
         'pmh' => 'Hypertension, controlled with medication.',
         'family_history' => 'Father had type 2 diabetes.',
+        'sleep_pattern' => 'Sleeps six hours, frequent waking',
         'emergency_contact_name' => 'Sara Haddad',
         'emergency_contact_relation' => 'Sister',
         'insurance_provider' => 'NSSF',

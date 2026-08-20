@@ -19,8 +19,8 @@ final class UpdateMedicalHistoryRecordRequest
     {
         return [
             'editForm_chronic_disease' => ['required', 'string', 'max:'.self::NAME_MAX_LENGTH],
-            'editForm_since' => ['nullable', 'date', 'before_or_equal:today'],
-            'editForm_notes' => ['nullable', 'string', 'max:'.self::NOTES_MAX_LENGTH],
+            'editForm_chronic_since' => ['nullable', 'date', 'before_or_equal:today'],
+            'editForm_chronic_notes' => ['nullable', 'string', 'max:'.self::NOTES_MAX_LENGTH],
         ];
     }
 
@@ -31,8 +31,8 @@ final class UpdateMedicalHistoryRecordRequest
     {
         return [
             'editForm_allergies' => ['required', 'string', 'max:'.self::NAME_MAX_LENGTH],
-            'editForm_since' => ['nullable', 'date', 'before_or_equal:today'],
-            'editForm_notes' => ['nullable', 'string', 'max:'.self::NOTES_MAX_LENGTH],
+            'editForm_allergy_since' => ['nullable', 'date', 'before_or_equal:today'],
+            'editForm_allergy_notes' => ['nullable', 'string', 'max:'.self::NOTES_MAX_LENGTH],
         ];
     }
 
@@ -46,9 +46,12 @@ final class UpdateMedicalHistoryRecordRequest
             'editForm_chronic_disease.max' => 'Condition name may not exceed '.self::NAME_MAX_LENGTH.' characters.',
             'editForm_allergies.required' => 'Allergy name is required.',
             'editForm_allergies.max' => 'Allergy name may not exceed '.self::NAME_MAX_LENGTH.' characters.',
-            'editForm_since.date' => 'Since must be a valid date.',
-            'editForm_since.before_or_equal' => 'Since cannot be in the future.',
-            'editForm_notes.max' => 'Notes may not exceed '.self::NOTES_MAX_LENGTH.' characters.',
+            'editForm_chronic_since.date' => 'Since must be a valid date.',
+            'editForm_chronic_since.before_or_equal' => 'Since cannot be in the future.',
+            'editForm_chronic_notes.max' => 'Notes may not exceed '.self::NOTES_MAX_LENGTH.' characters.',
+            'editForm_allergy_since.date' => 'Since must be a valid date.',
+            'editForm_allergy_since.before_or_equal' => 'Since cannot be in the future.',
+            'editForm_allergy_notes.max' => 'Notes may not exceed '.self::NOTES_MAX_LENGTH.' characters.',
         ];
     }
 }

@@ -3,13 +3,106 @@
 @endphp
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
-@include('filament.shared.tabler-icons-webfont')
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientDetails.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientDetails.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientSubjectiveInfo.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientSubjectiveInfo.css')) }}">
 @endpush
+
+@script
+<script>
+(() => {
+    if (window.theralinkSubjectiveDraftForm) {
+        return;
+    }
+
+    window.theralinkSubjectiveDraftForm = (config) => ({
+        dirty: false,
+        restored: false,
+        submitting: false,
+        saveTimer: null,
+        init() {
+            const draft = Alpine.store('formDrafts')?.get(config.key);
+
+            if (!draft) {
+                return;
+            }
+
+            this.$nextTick(() => {
+                for (const field of config.fields) {
+                    if (!Object.prototype.hasOwnProperty.call(draft, field)) {
+                        continue;
+                    }
+
+                    if (typeof this.$wire?.set === 'function') {
+                        this.$wire.set(field, draft[field], false);
+                        continue;
+                    }
+
+                    this.$wire[field] = draft[field];
+                }
+
+                this.dirty = true;
+                this.restored = true;
+            });
+        },
+        markDirty() {
+            this.dirty = true;
+            this.queueDraftSave();
+        },
+        queueDraftSave() {
+            window.clearTimeout(this.saveTimer);
+            this.saveTimer = window.setTimeout(() => this.persistDraft(), 400);
+        },
+        persistDraft() {
+            Alpine.store('formDrafts')?.save(
+                config.key,
+                Object.fromEntries(config.fields.map((field) => {
+                    const value = typeof this.$wire?.get === 'function'
+                        ? this.$wire.get(field)
+                        : this.$wire[field];
+
+                    return [field, value ?? null];
+                })),
+            );
+        },
+        clearDraft() {
+            window.clearTimeout(this.saveTimer);
+            Alpine.store('formDrafts')?.clear(config.key);
+        },
+        resetDirty() {
+            this.dirty = false;
+            this.restored = false;
+        },
+        discardChanges() {
+            if (this.submitting) {
+                return;
+            }
+
+            this.clearDraft();
+            this.$wire.cancelPatientInfo();
+            this.resetDirty();
+        },
+        saveForm() {
+            if (this.submitting || !this.dirty) {
+                return;
+            }
+
+            this.submitting = true;
+            this.persistDraft();
+            this.$wire[config.submitMethod]().finally(() => {
+                this.submitting = false;
+            });
+        },
+        handleSaved() {
+            this.clearDraft();
+            this.resetDirty();
+        },
+    });
+})();
+</script>
+@endscript
 
 @if ($patient)
 @php
@@ -40,43 +133,130 @@
         ['patient_id' => $this->encryptedPatientId],
         panel: 'physio',
     );
+    $overviewDraftFields = [];
+
+    foreach ([
+        'first_name' => 'profileForm_first_name',
+        'last_name' => 'profileForm_last_name',
+        'middle_name' => 'profileForm_middle_name',
+        'nationality' => 'profileForm_nationality',
+        'gender' => 'profileForm_gender',
+        'blood_type' => 'form_blood_type',
+        'date_of_birth' => 'profileForm_date_of_birth',
+        'email' => 'profileForm_email',
+        'phone' => 'profileForm_phone',
+        'address' => 'profileForm_address',
+    ] as $identityField => $property) {
+        if ($this->canTherapistEditIdentityField($identityField)) {
+            $overviewDraftFields[] = $property;
+        }
+    }
+
+    $overviewDraftFields = array_merge($overviewDraftFields, [
+        'profileForm_emergency_contact_name',
+        'profileForm_emergency_contact_relation',
+        'profileForm_family_tel',
+        'profileForm_insurance_provider',
+        'profileForm_insurance_holder_name',
+        'profileForm_insurance_phone',
+    ]);
+    $clinicalDraftFields = [
+        'profileForm_profession',
+        'profileForm_educational_level',
+        'profileForm_marital_status',
+        'profileForm_nb_children',
+        'profileForm_mother_name',
+        'profileForm_father_name',
+        'profileForm_first_visit_date',
+        'profileForm_workplace',
+        'profileForm_work_phone',
+        'profileForm_clinical_note',
+    ];
+    $insuranceDraftFields = [
+        'profileForm_family_history',
+        'profileForm_diagnosis',
+    ];
+    $subjectivePatientId = (int) $patient->id;
+    $bookingFields = [
+        'bookingDate',
+        'bookingTimeHour',
+        'bookingTimeMinute',
+        'bookingTimePeriod',
+        'bookingDuration',
+        'bookingType',
+        'bookingLocationType',
+        'bookingNotes',
+    ];
 @endphp
+@script
+<script>
+(() => {
+    const patientId = @js($subjectivePatientId);
+    const bookingFields = @js($bookingFields);
+
+    window.physioSubjectiveInfoPage = () => ({
+        activeTab: null,
+        infoOpen: true,
+        bookingModalOpen: false,
+        bookingSubmitting: false,
+        guardianHandoffModalOpen: @entangle('showGuardianHandoffConfirmModal'),
+        guardianHandoffSubmitting: false,
+        init() {
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'booking',
+                key: `modal-booking:${patientId}`,
+                fields: bookingFields,
+                alpineShow: 'bookingModalOpen',
+                wireResetMethod: 'resetBookingForm',
+                isSubmitting: (c) => c.bookingSubmitting,
+            }));
+        },
+        goToTab(tab, sectionId = null) {
+            if (sectionId != null) {
+                this.activeTab = tab;
+                this.$nextTick(() => {
+                    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+                return;
+            }
+            this.activeTab = this.activeTab === tab ? null : tab;
+        },
+        openBookingModal() {
+            if (this.bookingSubmitting) {
+                return;
+            }
+
+            this.bookingModalOpen = true;
+            this.bookingDraftPrepareOpen($wire, async (hasDraft) => {
+                if (! hasDraft) {
+                    await $wire.openBookingPanel();
+                }
+            });
+        },
+        confirmGuardianHandoffSave() {
+            if (this.guardianHandoffSubmitting) return;
+            this.guardianHandoffSubmitting = true;
+            $wire.confirmGuardianHandoffSave().finally(() => { this.guardianHandoffSubmitting = false; });
+        },
+        cancelGuardianHandoffSave() {
+            if (this.guardianHandoffSubmitting) return;
+            this.guardianHandoffModalOpen = false;
+            $wire.cancelGuardianHandoffSave();
+        },
+    });
+})();
+</script>
+@endscript
 <div class="si-page patients-page page-container pp-page"
-     x-data="{
+     x-data="window.physioSubjectiveInfoPage ? physioSubjectiveInfoPage() : {
          activeTab: null,
          infoOpen: true,
          bookingModalOpen: false,
          bookingSubmitting: false,
          guardianHandoffModalOpen: @entangle('showGuardianHandoffConfirmModal'),
          guardianHandoffSubmitting: false,
-         goToTab(tab, sectionId = null) {
-             if (sectionId != null) {
-                 this.activeTab = tab;
-                 this.$nextTick(() => {
-                     document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                 });
-                 return;
-             }
-             this.activeTab = this.activeTab === tab ? null : tab;
-         },
-         openBookingModal() {
-             if (this.bookingSubmitting) return;
-             $wire.openBookingPanel().then(() => {
-                 this.bookingModalOpen = true;
-             });
-         },
-         confirmGuardianHandoffSave() {
-             if (this.guardianHandoffSubmitting) return;
-             this.guardianHandoffSubmitting = true;
-             $wire.confirmGuardianHandoffSave().finally(() => { this.guardianHandoffSubmitting = false; });
-         },
-         cancelGuardianHandoffSave() {
-             if (this.guardianHandoffSubmitting) return;
-             this.guardianHandoffModalOpen = false;
-             $wire.cancelGuardianHandoffSave();
-         },
      }"
-     x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false"
+     x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false; typeof bookingDraftHandleSaved === 'function' && bookingDraftHandleSaved($wire)"
      x-effect="document.body.style.overflow = (guardianHandoffModalOpen || bookingModalOpen) ? 'hidden' : ''">
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
@@ -125,23 +305,12 @@
             <div
                 id="section-patient-info"
                 class="pp-card si-overview-card"
-                x-data="{
-                    dirty: false,
-                    overviewSubmitting: false,
-                    markDirty() { this.dirty = true; },
-                    resetDirty() { this.dirty = false; },
-                    discardChanges() {
-                        if (this.overviewSubmitting) return;
-                        $wire.cancelPatientInfo();
-                        this.dirty = false;
-                    },
-                    saveOverview() {
-                        if (this.overviewSubmitting || ! this.dirty) return;
-                        this.overviewSubmitting = true;
-                        $wire.saveOverviewDetails().finally(() => { this.overviewSubmitting = false; });
-                    },
-                }"
-                x-on:overview-form-saved.window="resetDirty()"
+                x-data="theralinkSubjectiveDraftForm({
+                    key: @js('subjective-overview:'.$patient->id),
+                    fields: @js($overviewDraftFields),
+                    submitMethod: 'saveOverviewDetails',
+                })"
+                x-on:overview-form-saved.window="handleSaved()"
             >
                 @php
                     $portalActivation = $this->portalActivationContext;
@@ -213,11 +382,11 @@
 
                 <form
                     class="si-overview-form"
-                    x-on:submit.prevent="saveOverview()"
+                    x-on:submit.prevent="saveForm()"
                     x-on:input="markDirty()"
                     x-on:change="markDirty()"
                 >
-                    <fieldset class="si-overview-form__body" x-bind:disabled="overviewSubmitting">
+                    <fieldset class="si-overview-form__body" x-bind:disabled="submitting">
                         @include('filament.physio.patients._portal-identity-fields', [
                             'patient' => $patient,
                             'portalContact' => $portalContact,
@@ -236,12 +405,13 @@
                     <div class="pp-form-actions si-overview-form__actions" x-bind:class="{ 'is-active': dirty }">
                         <p class="si-overview-form__hint" x-show="!dirty" x-cloak>No unsaved changes</p>
                         <p class="si-overview-form__hint si-overview-form__hint--dirty" x-show="dirty" x-cloak>Unsaved changes</p>
+                        <p class="si-overview-form__hint" x-show="restored" x-cloak>Restored unsaved changes</p>
                         <button
                             type="button"
                             class="pp-btn-cancel"
                             x-show="dirty"
                             x-cloak
-                            x-bind:disabled="overviewSubmitting"
+                            x-bind:disabled="submitting"
                             x-on:click="discardChanges()"
                         >
                             Discard
@@ -249,9 +419,9 @@
                         <button
                             type="submit"
                             class="pp-btn-primary"
-                            x-bind:disabled="!dirty || overviewSubmitting"
+                            x-bind:disabled="!dirty || submitting"
                         >
-                            <x-loading.busy-button alpine-busy="overviewSubmitting" idle-label="Save changes" busy-label="Saving…" />
+                            <x-loading.busy-button alpine-busy="submitting" idle-label="Save changes" busy-label="Saving…" />
                         </button>
                     </div>
                 </form>
@@ -265,23 +435,12 @@
             <div
                 id="section-social"
                 class="pp-card si-clinical-card"
-                x-data="{
-                    dirty: false,
-                    clinicalSubmitting: false,
-                    markDirty() { this.dirty = true; },
-                    resetDirty() { this.dirty = false; },
-                    discardChanges() {
-                        if (this.clinicalSubmitting) return;
-                        $wire.cancelPatientInfo();
-                        this.dirty = false;
-                    },
-                    saveClinical() {
-                        if (this.clinicalSubmitting || ! this.dirty) return;
-                        this.clinicalSubmitting = true;
-                        $wire.saveClinicalIntakeDetails().finally(() => { this.clinicalSubmitting = false; });
-                    },
-                }"
-                x-on:clinical-intake-form-saved.window="resetDirty()"
+                x-data="theralinkSubjectiveDraftForm({
+                    key: @js('subjective-clinical-intake:'.$patient->id),
+                    fields: @js($clinicalDraftFields),
+                    submitMethod: 'saveClinicalIntakeDetails',
+                })"
+                x-on:clinical-intake-form-saved.window="handleSaved()"
             >
                 <div class="pp-card-head">
                     <div>
@@ -292,11 +451,11 @@
 
                 <form
                     class="si-clinical-form"
-                    x-on:submit.prevent="saveClinical()"
+                    x-on:submit.prevent="saveForm()"
                     x-on:input="markDirty()"
                     x-on:change="markDirty()"
                 >
-                    <fieldset class="si-overview-form__body" x-bind:disabled="clinicalSubmitting">
+                    <fieldset class="si-overview-form__body" x-bind:disabled="submitting">
                         <div class="si-clinical-block" id="section-social-fields">
                             <div class="si-clinical-block__head">
                                 <p class="si-clinical-block__title">Social &amp; Background</p>
@@ -361,48 +520,6 @@
                                     <x-phone-country-input id="so-work-phone" model="profileForm_work_phone" :value="$profileForm_work_phone ?? ''" class="pp-inp" />
                                     @error('profileForm.work_phone')<p class="si-field-error">{{ $message }}</p>@enderror
                                 </div>
-                                <div>
-                                    <label class="pp-inp-label" for="so-email">Patient email</label>
-                                    <div class="si-locked-input">
-                                        <input
-                                            id="so-email"
-                                            type="text"
-                                            class="pp-inp pp-inp--readonly"
-                                            value="{{ $patient->user?->email ?: '' }}"
-                                            placeholder="—"
-                                            readonly
-                                            tabindex="-1"
-                                            aria-readonly="true"
-                                        >
-                                        <span class="si-locked-input__icon" title="Locked" aria-hidden="true">
-                                            <x-physio.icon name="lock" class="pp-icon pp-icon--lock" />
-                                        </span>
-                                    </div>
-                                    <p class="pp-notice" style="margin-top:6px;">Email can only be changed by the patient or admin.</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="si-clinical-block" id="section-activities">
-                            <div class="si-clinical-block__head">
-                                <p class="si-clinical-block__title">Activities</p>
-                            </div>
-                            <div class="si-overview-grid">
-                                <div>
-                                    <label class="pp-inp-label" for="act-personal">Personal activities</label>
-                                    <textarea id="act-personal" rows="3" class="pp-inp" wire:model="profileForm_activities_personal" placeholder="Daily living activities, hobbies, sports…"></textarea>
-                                    @error('profileForm.activities_personal')<p class="si-field-error">{{ $message }}</p>@enderror
-                                </div>
-                                <div>
-                                    <label class="pp-inp-label" for="act-work">Occupational / Work activities</label>
-                                    <textarea id="act-work" rows="3" class="pp-inp" wire:model="profileForm_activities_work" placeholder="Job tasks, physical demands, posture…"></textarea>
-                                    @error('profileForm.activities_work')<p class="si-field-error">{{ $message }}</p>@enderror
-                                </div>
-                                <div>
-                                    <label class="pp-inp-label" for="act-devices">Assistive / Adaptive devices</label>
-                                    <textarea id="act-devices" rows="3" class="pp-inp" wire:model="profileForm_activities_devices" placeholder="Cane, wheelchair, orthotics, hearing aid…"></textarea>
-                                    @error('profileForm.activities_devices')<p class="si-field-error">{{ $message }}</p>@enderror
-                                </div>
                             </div>
                         </div>
 
@@ -431,12 +548,13 @@
                     <div class="pp-form-actions si-overview-form__actions" x-bind:class="{ 'is-active': dirty }">
                         <p class="si-overview-form__hint" x-show="!dirty" x-cloak>No unsaved changes</p>
                         <p class="si-overview-form__hint si-overview-form__hint--dirty" x-show="dirty" x-cloak>Unsaved changes</p>
+                        <p class="si-overview-form__hint" x-show="restored" x-cloak>Restored unsaved changes</p>
                         <button
                             type="button"
                             class="pp-btn-cancel"
                             x-show="dirty"
                             x-cloak
-                            x-bind:disabled="clinicalSubmitting"
+                            x-bind:disabled="submitting"
                             x-on:click="discardChanges()"
                         >
                             Discard
@@ -444,9 +562,9 @@
                         <button
                             type="submit"
                             class="pp-btn-primary"
-                            x-bind:disabled="!dirty || clinicalSubmitting"
+                            x-bind:disabled="!dirty || submitting"
                         >
-                            <x-loading.busy-button alpine-busy="clinicalSubmitting" idle-label="Save changes" busy-label="Saving…" />
+                            <x-loading.busy-button alpine-busy="submitting" idle-label="Save changes" busy-label="Saving…" />
                         </button>
                     </div>
                 </form>
@@ -459,23 +577,12 @@
 
             <div
                 class="pp-card si-insurance-card"
-                x-data="{
-                    dirty: false,
-                    insuranceSubmitting: false,
-                    markDirty() { this.dirty = true; },
-                    resetDirty() { this.dirty = false; },
-                    discardChanges() {
-                        if (this.insuranceSubmitting) return;
-                        $wire.cancelPatientInfo();
-                        this.dirty = false;
-                    },
-                    saveInsuranceReferral() {
-                        if (this.insuranceSubmitting || ! this.dirty) return;
-                        this.insuranceSubmitting = true;
-                        $wire.saveInsuranceReferralDetails().finally(() => { this.insuranceSubmitting = false; });
-                    },
-                }"
-                x-on:insurance-referral-form-saved.window="resetDirty()"
+                x-data="theralinkSubjectiveDraftForm({
+                    key: @js('subjective-insurance-referral:'.$patient->id),
+                    fields: @js($insuranceDraftFields),
+                    submitMethod: 'saveInsuranceReferralDetails',
+                })"
+                x-on:insurance-referral-form-saved.window="handleSaved()"
             >
                 <div class="pp-card-head">
                     <div>
@@ -486,78 +593,24 @@
 
                 <form
                     class="si-insurance-form"
-                    x-on:submit.prevent="saveInsuranceReferral()"
+                    x-on:submit.prevent="saveForm()"
                     x-on:input="markDirty()"
                     x-on:change="markDirty()"
                 >
-                    <fieldset class="si-overview-form__body" x-bind:disabled="insuranceSubmitting">
-                        <div class="si-clinical-block" id="section-insurance">
+                    <fieldset class="si-overview-form__body" x-bind:disabled="submitting">
+                        <div class="si-clinical-block" id="section-referral-diagnosis">
                             <div class="si-clinical-block__head">
-                                <p class="si-clinical-block__title">Insurance</p>
-                                <p class="si-clinical-block__desc">Provider and policy details when available</p>
-                            </div>
-                            <div class="si-overview-grid">
-                                <div>
-                                    <label class="pp-inp-label" for="ins-provider">Insurance provider</label>
-                                    <input id="ins-provider" type="text" class="pp-inp" wire:model="profileForm_insurance_provider" placeholder="e.g. NSSF, Allianz, AXA">
-                                    @error('profileForm.insurance_provider')<p class="si-field-error">{{ $message }}</p>@enderror
-                                </div>
-                                <div>
-                                    <label class="pp-inp-label" for="ins-holder">Holder name</label>
-                                    <input id="ins-holder" type="text" class="pp-inp" wire:model="profileForm_insurance_holder_name" placeholder="Full name on policy">
-                                    @error('profileForm.insurance_holder_name')<p class="si-field-error">{{ $message }}</p>@enderror
-                                </div>
-                                <div>
-                                    <label class="pp-inp-label" for="ins-phone">Insurance tel.</label>
-                                    <x-phone-country-input id="ins-phone" model="profileForm_insurance_phone" :value="$profileForm_insurance_phone ?? ''" class="pp-inp" />
-                                    @error('profileForm.insurance_phone')<p class="si-field-error">{{ $message }}</p>@enderror
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="si-clinical-block" id="section-referral">
-                            <div class="si-clinical-block__head">
-                                <p class="si-clinical-block__title">Referral</p>
-                            </div>
-                            <div class="si-overview-grid">
-                                <div>
-                                    <label class="pp-inp-label" for="rf-referred">Referred by Dr.</label>
-                                    <input id="rf-referred" type="text" class="pp-inp" wire:model="profileForm_reffered_by" placeholder="Dr. name">
-                                    @error('profileForm.reffered_by')<p class="si-field-error">{{ $message }}</p>@enderror
-                                </div>
-                                <div>
-                                    <label class="pp-inp-label" for="rf-date">Date of referral</label>
-                                    <input id="rf-date" type="date" class="pp-inp" wire:model="profileForm_referred_date" max="{{ now()->toDateString() }}">
-                                    @error('profileForm.referred_date')<p class="si-field-error">{{ $message }}</p>@enderror
-                                </div>
-                            </div>
-
-                            <div class="si-clinical-block__head si-clinical-block__head--nested">
-                                <p class="si-clinical-block__title">Reason for referral</p>
+                                <p class="si-clinical-block__title">Patient-level referral fields</p>
+                                <p class="si-clinical-block__desc">These remain shared across all cases for this patient</p>
                             </div>
                             <div class="si-overview-grid si-overview-grid--two">
-                                <div>
-                                    <label class="pp-inp-label" for="rf-cc">CC — Chief complaint (current condition)</label>
-                                    <textarea id="rf-cc" rows="3" class="pp-inp" wire:model="profileForm_note" placeholder="Describe the patient's main complaint…"></textarea>
-                                    @error('profileForm.note')<p class="si-field-error">{{ $message }}</p>@enderror
-                                </div>
-                                <div>
-                                    <label class="pp-inp-label" for="rf-pmh">PMH — Past medical history</label>
-                                    <textarea id="rf-pmh" rows="3" class="pp-inp" wire:model="profileForm_pmh" placeholder="Previous conditions, illnesses, hospitalizations…"></textarea>
-                                    @error('profileForm.pmh')<p class="si-field-error">{{ $message }}</p>@enderror
-                                </div>
                                 <div>
                                     <label class="pp-inp-label" for="rf-fh">FH — Family history</label>
                                     <textarea id="rf-fh" rows="2" class="pp-inp" wire:model="profileForm_family_history" placeholder="Relevant family medical history…"></textarea>
                                     @error('profileForm.family_history')<p class="si-field-error">{{ $message }}</p>@enderror
                                 </div>
-                                <div>
-                                    <label class="pp-inp-label" for="rf-ghs">GHS — General health status</label>
-                                    <textarea id="rf-ghs" rows="2" class="pp-inp" wire:model="profileForm_general_health_status" placeholder="Smoking, alcohol use, chronic conditions summary…"></textarea>
-                                    @error('profileForm.general_health_status')<p class="si-field-error">{{ $message }}</p>@enderror
-                                </div>
                                 <div class="si-overview-grid__full">
-                                    <label class="pp-inp-label" for="rf-dx">Diagnosis</label>
+                                    <label class="pp-inp-label" for="rf-dx">Referral Diagnosis</label>
                                     <textarea id="rf-dx" rows="3" class="pp-inp" wire:model="profileForm_diagnosis" placeholder="Clinical diagnosis…"></textarea>
                                     @error('profileForm.diagnosis')<p class="si-field-error">{{ $message }}</p>@enderror
                                 </div>
@@ -568,12 +621,13 @@
                     <div class="pp-form-actions si-overview-form__actions" x-bind:class="{ 'is-active': dirty }">
                         <p class="si-overview-form__hint" x-show="!dirty" x-cloak>No unsaved changes</p>
                         <p class="si-overview-form__hint si-overview-form__hint--dirty" x-show="dirty" x-cloak>Unsaved changes</p>
+                        <p class="si-overview-form__hint" x-show="restored" x-cloak>Restored unsaved changes</p>
                         <button
                             type="button"
                             class="pp-btn-cancel"
                             x-show="dirty"
                             x-cloak
-                            x-bind:disabled="insuranceSubmitting"
+                            x-bind:disabled="submitting"
                             x-on:click="discardChanges()"
                         >
                             Discard
@@ -581,9 +635,9 @@
                         <button
                             type="submit"
                             class="pp-btn-primary"
-                            x-bind:disabled="!dirty || insuranceSubmitting"
+                            x-bind:disabled="!dirty || submitting"
                         >
-                            <x-loading.busy-button alpine-busy="insuranceSubmitting" idle-label="Save changes" busy-label="Saving…" />
+                            <x-loading.busy-button alpine-busy="submitting" idle-label="Save changes" busy-label="Saving…" />
                         </button>
                     </div>
                 </form>

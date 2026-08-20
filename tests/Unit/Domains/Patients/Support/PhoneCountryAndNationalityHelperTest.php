@@ -4,15 +4,30 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PhoneCountryHelper;
-use Illuminate\Support\Facades\Blade;
+
+it('shows a leading 0 in the local field for 7-digit lebanon 03 numbers', function (): void {
+    $split = PhoneCountryHelper::split('+9613720545');
+
+    expect($split['iso'])->toBe('LB')
+        ->and($split['dial'])->toBe('961')
+        ->and($split['local'])->toBe('03720545')
+        ->and($split['e164'])->toBe('+9613720545');
+});
+
+it('does not prepend a 0 to 8-digit lebanon mobiles', function (): void {
+    $split = PhoneCountryHelper::split('+96170111222');
+
+    expect($split['local'])->toBe('70111222');
+});
 
 it('exports theralinkReadPhoneE164 that prefers alpine e164 over a wiped hidden input', function (): void {
     $js = (string) file_get_contents(public_path('js/shared/flag-searchable-select.js'));
 
     expect($js)->toContain('function readPhoneE164')
         ->and($js)->toContain('window.theralinkReadPhoneE164 = readPhoneE164')
-        ->and($js)->toContain("Alpine.\$data(root)")
+        ->and($js)->toContain('Alpine.$data(root)')
         ->and($js)->toContain('livewire:morph.updated')
+        ->and($js)->toContain('function stripLebanonTrunkZero')
         ->and($js)->toContain("digits.charAt(0) === '0'");
 });
 

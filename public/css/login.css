@@ -774,6 +774,9 @@ body.auth-theme-gradient .login-page-home-btn:focus-visible {
     display: none;
     align-items: center;
     justify-content: center;
+    padding: 0.25rem 1rem;
+    box-sizing: border-box;
+    overflow: hidden;
 }
 
 .login-button__loader[hidden] {
@@ -919,6 +922,10 @@ body.auth-theme-gradient .login-page-home-btn:focus-visible {
 
     .login-card__logo-wrap {
         margin-bottom: 0.125rem;
+    }
+
+    .login-button__loader {
+        padding: 0.2rem 0.625rem;
     }
 
     :root {

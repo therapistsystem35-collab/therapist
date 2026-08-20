@@ -36,8 +36,54 @@
     transform-origin: left center;
 }
 
-:is(.admin-laralcn-shell, .physio-laralcn-shell) [data-sidebar='header'] {
+:is(.admin-laralcn-shell, .physio-laralcn-shell, .patient-laralcn-shell) [data-sidebar='header'] {
     overflow: visible;
+}
+
+.laralcn-sidebar-header__row {
+    min-width: 0;
+}
+
+/* Mobile: open off-canvas sidebar from the main header. Desktop: toggle in sidebar header. */
+.laralcn-shell-header-trigger,
+.laralcn-shell-header-separator {
+    display: inline-flex;
+}
+
+.laralcn-sidebar-header-trigger {
+    display: none;
+    color: var(--sidebar-foreground);
+}
+
+.laralcn-sidebar-header-trigger:hover {
+    background-color: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+}
+
+.laralcn-shell-header-trigger {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+}
+
+@media (min-width: 768px) {
+    .laralcn-shell-header-trigger,
+    .laralcn-shell-header-separator {
+        display: none !important;
+    }
+
+    .laralcn-sidebar-header-trigger {
+        display: inline-flex !important;
+    }
+}
+
+.group[data-collapsible='icon'] .laralcn-sidebar-header__row {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.group[data-collapsible='icon'] .laralcn-sidebar-header-trigger {
+    display: inline-flex !important;
 }
 
 .laralcn-sidebar-brand-button {

@@ -9,7 +9,6 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Patients;
 use App\Filament\Patient\Pages\Profile as PatientPortalProfile;
-use App\Filament\Physio\Patients\Pages\PatientProfile;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Livewire\Livewire;
 
@@ -21,7 +20,7 @@ function lebanonPhonePanelTherapist(): User
     return $user;
 }
 
-describe('Lebanon 8-digit phone validation across panels', function (): void {
+describe('Lebanon 7-or-8-digit phone validation across panels', function (): void {
     it('accepts a lebanon number with exactly 8 digits on admin add-patient create', function (): void {
         $admin = User::factory()->admin()->create();
         $therapist = lebanonPhonePanelTherapist();
@@ -50,14 +49,42 @@ describe('Lebanon 8-digit phone validation across panels', function (): void {
         )->toBeTrue();
     });
 
-    it('rejects lebanon numbers with 7 or 9 digits on admin add-patient create', function (): void {
+    it('accepts a lebanon 03 number with 7 digits on admin add-patient create', function (): void {
         $admin = User::factory()->admin()->create();
         $therapist = lebanonPhonePanelTherapist();
         $profile = TherapistProfile::query()->where('user_id', $therapist->id)->firstOrFail();
 
         $this->actingAs($admin);
 
-        foreach (['+9617011122', '+961701112222'] as $phone) {
+        Livewire::test(Patients::class)
+            ->call('resetAddModal')
+            ->set('addForm_phone', '+9613720545')
+            ->set('addForm_firstName', 'Zero')
+            ->set('addForm_lastName', 'Three')
+            ->set('addForm_dob', '1990-01-01')
+            ->set('addForm_gender', 'male')
+            ->call('selectAddTherapist', (int) $profile->id, 'Therapist')
+            ->set('addForm_isClinicPatient', true)
+            ->call('createPatientDirectly')
+            ->assertHasNoErrors()
+            ->assertDispatched('close-admin-add-patient-modal');
+
+        expect(
+            Patient::query()
+                ->where('therapist_id', $therapist->id)
+                ->whereHas('user', fn ($q) => $q->where('phone', '+9613720545'))
+                ->exists()
+        )->toBeTrue();
+    });
+
+    it('rejects lebanon numbers with 6 or 9 digits on admin add-patient create', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapist = lebanonPhonePanelTherapist();
+        $profile = TherapistProfile::query()->where('user_id', $therapist->id)->firstOrFail();
+
+        $this->actingAs($admin);
+
+        foreach (['+961372054', '+961701112222'] as $phone) {
             Livewire::test(Patients::class)
                 ->call('resetAddModal')
                 ->set('addForm_phone', $phone)
@@ -103,7 +130,7 @@ describe('Lebanon 8-digit phone validation across panels', function (): void {
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
             ->test(PatientSubjectiveInfo::class)
-            ->set('profileForm_phone', '+9617011122')
+            ->set('profileForm_phone', '+961372054')
             ->call('savePortalIdentity')
             ->assertHasErrors(['profileForm.phone']);
 
@@ -149,7 +176,7 @@ describe('Lebanon 8-digit phone validation across panels', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(PatientPortalProfile::class)
-            ->set('phone', '+9617011122')
+            ->set('phone', '+961372054')
             ->call('saveProfile')
             ->assertHasErrors(['phone']);
 
@@ -166,6 +193,6 @@ describe('Lebanon 8-digit phone validation across panels', function (): void {
             ->assertHasNoErrors();
 
         expect($patientUser->fresh()->phone)->toBe('+12025551234')
-            ->and(PhoneNumberRules::lebanonMessage())->toBe('Lebanese phone numbers must have exactly 8 digits after +961.');
+            ->and(PhoneNumberRules::lebanonMessage())->toBe('Lebanese phone numbers must have 7 or 8 digits after +961.');
     });
 });

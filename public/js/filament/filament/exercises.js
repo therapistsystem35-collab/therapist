@@ -190,6 +190,31 @@ window.physioExercisesPage = function (options) {
         editingExerciseIdLocal: null,
         editDraft: emptyEditDraft(),
         loadingList: false,
+        openCreateExerciseModal: function () {
+            if (!options.enableCreateExerciseDraft) {
+                this.createModalOpen = true;
+                var wire = resolveWire(this);
+                if (wire && typeof wire.resetCreateForm === 'function') {
+                    wire.resetCreateForm();
+                }
+
+                return;
+            }
+
+            this.createSubmitting = false;
+            this.createModalOpen = true;
+            var self = this;
+            var wire = resolveWire(this);
+            if (!wire || typeof this.createExerciseDraftPrepareOpen !== 'function') {
+                return;
+            }
+
+            this.createExerciseDraftPrepareOpen(wire, async function (hasDraft) {
+                if (!hasDraft && typeof wire.resetCreateForm === 'function') {
+                    await wire.resetCreateForm();
+                }
+            });
+        },
         libraryJsonUrl: options.libraryJsonUrl || '',
         sessionUsageJsonUrl: options.sessionUsageJsonUrl || '',
         detailsMode: !!options.detailsMode,
@@ -255,6 +280,59 @@ window.physioExercisesPage = function (options) {
         _navRefreshTimer: null,
         init() {
             var self = this;
+
+            if (typeof window.theralinkModalDraftMixin === 'function') {
+                Object.assign(this, window.theralinkModalDraftMixin({
+                    prefix: 'editExercise',
+                    key: function (wire, component) {
+                        return 'modal-edit-exercise:' + (component.editingExerciseIdLocal ?? 0);
+                    },
+                    fields: [],
+                    snapshotExtra: function (wire, component) {
+                        return {
+                            editDraft: clonePlainPayload(component.editDraft),
+                            editingExerciseIdLocal: component.editingExerciseIdLocal,
+                        };
+                    },
+                    applyExtra: function (wire, draft, component) {
+                        component.editingExerciseIdLocal = draft.editingExerciseIdLocal ?? null;
+                        component.editDraft = draft.editDraft
+                            ? clonePlainPayload(draft.editDraft)
+                            : emptyEditDraft();
+                    },
+                    alpineShow: 'editModalOpen',
+                    isSubmitting: function (component) {
+                        return component.editSubmitting;
+                    },
+                    onCancel: function (wire, component) {
+                        component.closeEditModalFromServer();
+                    },
+                }));
+
+                if (options.enableCreateExerciseDraft) {
+                    Object.assign(this, window.theralinkModalDraftMixin({
+                        prefix: 'createExercise',
+                        key: 'modal-create-exercise:global',
+                        fields: [
+                            'createData.name',
+                            'createData.desc',
+                            'createData.instructions',
+                            'createData.video_url',
+                            'createData.target_munscle',
+                            'createData.body_area',
+                            'createData.difficulety_klevel',
+                            'createData.equipment_needed',
+                            'createData.is_active',
+                        ],
+                        alpineShow: 'createModalOpen',
+                        wireResetMethod: 'resetCreateForm',
+                        isSubmitting: function (component) {
+                            return component.createSubmitting;
+                        },
+                    }));
+                }
+            }
+
             this.sortExercisesByName();
             var schedule = function () {
                 self.scheduleLibraryRefetch();
@@ -730,6 +808,26 @@ window.physioExercisesPage = function (options) {
             if (!exercise || !exercise.can_edit) {
                 return;
             }
+
+            var draftKey = 'modal-edit-exercise:' + exercise.id;
+            var hasDraft = window.Alpine
+                && window.Alpine.store('formDrafts')
+                && window.Alpine.store('formDrafts').get(draftKey) != null;
+
+            if (hasDraft) {
+                this.editingExerciseIdLocal = exercise.id;
+                this.editModalOpen = true;
+                var self = this;
+                this.$nextTick(function () {
+                    var wire = resolveWire(self);
+                    if (wire && typeof self.editExerciseDraftRestore === 'function') {
+                        self.editExerciseDraftRestore(wire);
+                    }
+                });
+
+                return;
+            }
+
             this.editingExerciseIdLocal = exercise.id;
             this.editDraft = {
                 name: exercise.name || '',
@@ -747,6 +845,14 @@ window.physioExercisesPage = function (options) {
             if (this.editSubmitting) {
                 return;
             }
+
+            var wire = resolveWire(this);
+            if (wire && typeof this.editExerciseDraftCancel === 'function') {
+                this.editExerciseDraftCancel(wire);
+
+                return;
+            }
+
             this.closeEditModalFromServer();
         },
         closeEditModalFromServer() {
@@ -810,6 +916,9 @@ window.physioExercisesPage = function (options) {
                 var updateResult = await wire.updateExercise(this.editingExerciseIdLocal, payload);
                 if (updateResult && updateResult.ok) {
                     await this.refreshLibraryFromJson(true, false);
+                    if (typeof this.editExerciseDraftHandleSaved === 'function') {
+                        this.editExerciseDraftHandleSaved(wire);
+                    }
                     this.closeEditModalFromServer();
                 }
             } catch (e) {

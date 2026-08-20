@@ -82,8 +82,8 @@
                         x-bind:disabled="submitting"
                     >
                         <span x-show="! submitting">{{ __('Continue') }}</span>
-                        <span x-show="submitting" x-cloak class="inline-flex items-center justify-center">
-                            <x-logo-loader size="sm" />
+                        <span x-show="submitting" x-cloak class="inline-flex w-full items-center justify-center px-2">
+                            <x-heartbeat-loader size="md" variant="on-primary" />
                         </span>
                     </flux:button>
                 </div>

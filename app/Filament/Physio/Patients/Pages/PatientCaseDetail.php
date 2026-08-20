@@ -10,6 +10,8 @@ use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Injuries\Actions\DeleteCaseAction;
 use App\Domains\Injuries\Actions\SavePainMapAction;
 use App\Domains\Injuries\Actions\UpdateCaseAction;
+use App\Domains\Injuries\Actions\UpdateCaseReferralBackgroundAction;
+use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
 use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
@@ -110,6 +112,22 @@ class PatientCaseDetail extends Page
     public ?string $caseFieldEdit_notes = null;
 
     public ?string $caseFieldEdit_discharge_summary = null;
+
+    public ?string $caseReferralEdit_referred_by_dr = null;
+
+    public ?string $caseReferralEdit_date_of_referral = null;
+
+    public ?string $caseReferralEdit_chief_complaint = null;
+
+    public ?string $caseReferralEdit_past_medical_history = null;
+
+    public ?string $caseReferralEdit_general_health_status = null;
+
+    public ?string $caseReferralEdit_activities_personal = null;
+
+    public ?string $caseReferralEdit_activities_work = null;
+
+    public ?string $caseReferralEdit_activities_devices = null;
 
     public ?string $caseEdit_status = null;
 
@@ -367,6 +385,7 @@ class PatientCaseDetail extends Page
             ? strtolower(trim((string) $case->severity))
             : null;
         $this->caseEdit_body_area = $case->body_area;
+        $this->fillCaseReferralBackgroundFields($case);
     }
 
     public function openSessionModal(): void
@@ -608,6 +627,74 @@ class PatientCaseDetail extends Page
         $this->notifySuccess('Notes updated.');
     }
 
+    public function openEditCaseReferralBackground(): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            $this->dispatch('close-edit-case-referral-background-modal');
+
+            return;
+        }
+
+        $case = $this->ensureCase();
+        $this->fillCaseReferralBackgroundFields($case);
+        $this->resetErrorBag($this->caseReferralBackgroundErrorBagKeys());
+    }
+
+    public function resetEditCaseReferralBackground(): void
+    {
+        $this->caseReferralEdit_referred_by_dr = null;
+        $this->caseReferralEdit_date_of_referral = null;
+        $this->caseReferralEdit_chief_complaint = null;
+        $this->caseReferralEdit_past_medical_history = null;
+        $this->caseReferralEdit_general_health_status = null;
+        $this->caseReferralEdit_activities_personal = null;
+        $this->caseReferralEdit_activities_work = null;
+        $this->caseReferralEdit_activities_devices = null;
+        $this->resetErrorBag($this->caseReferralBackgroundErrorBagKeys());
+    }
+
+    public function saveCaseReferralBackground(): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            $this->dispatch('close-edit-case-referral-background-modal');
+
+            return;
+        }
+
+        $case = $this->ensureCase();
+
+        $this->validate([
+            'caseReferralEdit_referred_by_dr' => ['nullable', 'string', 'max:255'],
+            'caseReferralEdit_date_of_referral' => ['nullable', 'date', 'before_or_equal:today'],
+            'caseReferralEdit_chief_complaint' => ['nullable', 'string', 'max:5000'],
+            'caseReferralEdit_past_medical_history' => ['nullable', 'string', 'max:5000'],
+            'caseReferralEdit_general_health_status' => ['nullable', 'string', 'max:5000'],
+            'caseReferralEdit_activities_personal' => ['nullable', 'string', 'max:5000'],
+            'caseReferralEdit_activities_work' => ['nullable', 'string', 'max:5000'],
+            'caseReferralEdit_activities_devices' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        app(UpdateCaseReferralBackgroundAction::class)->execute(
+            $case,
+            new UpdateCaseReferralBackgroundData(
+                referredByDr: $this->caseReferralEdit_referred_by_dr,
+                dateOfReferral: $this->caseReferralEdit_date_of_referral,
+                chiefComplaint: $this->caseReferralEdit_chief_complaint,
+                pastMedicalHistory: $this->caseReferralEdit_past_medical_history,
+                generalHealthStatus: $this->caseReferralEdit_general_health_status,
+                activitiesPersonal: $this->caseReferralEdit_activities_personal,
+                activitiesWork: $this->caseReferralEdit_activities_work,
+                activitiesDevices: $this->caseReferralEdit_activities_devices,
+            ),
+            auth()->id() !== null ? (int) auth()->id() : null,
+        );
+
+        unset($this->case);
+        $this->resetErrorBag($this->caseReferralBackgroundErrorBagKeys());
+        $this->dispatch('close-edit-case-referral-background-modal');
+        $this->notifySuccess('Referral & background updated.');
+    }
+
     public function openEditCaseDischargeSummary(): void
     {
         if (! $this->assertCaseOpenForMutation()) {
@@ -686,6 +773,35 @@ class PatientCaseDetail extends Page
         $trimmed = trim($value);
 
         return $trimmed === '' ? null : $trimmed;
+    }
+
+    private function fillCaseReferralBackgroundFields(Injury $case): void
+    {
+        $this->caseReferralEdit_referred_by_dr = $case->referred_by_dr;
+        $this->caseReferralEdit_date_of_referral = $case->date_of_referral?->format('Y-m-d');
+        $this->caseReferralEdit_chief_complaint = $case->chief_complaint;
+        $this->caseReferralEdit_past_medical_history = $case->past_medical_history;
+        $this->caseReferralEdit_general_health_status = $case->general_health_status;
+        $this->caseReferralEdit_activities_personal = $case->activities_personal;
+        $this->caseReferralEdit_activities_work = $case->activities_work;
+        $this->caseReferralEdit_activities_devices = $case->activities_devices;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function caseReferralBackgroundErrorBagKeys(): array
+    {
+        return [
+            'caseReferralEdit_referred_by_dr',
+            'caseReferralEdit_date_of_referral',
+            'caseReferralEdit_chief_complaint',
+            'caseReferralEdit_past_medical_history',
+            'caseReferralEdit_general_health_status',
+            'caseReferralEdit_activities_personal',
+            'caseReferralEdit_activities_work',
+            'caseReferralEdit_activities_devices',
+        ];
     }
 
     public function openCloseCaseModal(): void

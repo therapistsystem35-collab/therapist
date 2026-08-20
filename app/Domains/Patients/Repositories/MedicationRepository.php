@@ -14,7 +14,8 @@ class MedicationRepository implements IMedicationRepository
     {
         return MedicationHistory::query()
             ->where('user_id', $patientUserId)
-            ->orderByDesc('start_date')
+            ->orderBy('start_date')
+            ->orderBy('id')
             ->get();
     }
 

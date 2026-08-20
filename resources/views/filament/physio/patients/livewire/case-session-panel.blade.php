@@ -13,8 +13,154 @@
 
 @include('filament.physio.patients.partials.fill-template-modal-store')
 
+@php
+    $sessionPanelSessionId = (int) ($session?->id ?? 0);
+@endphp
+
+@if ($session !== null)
+@script
+<script>
+(() => {
+    const sessionId = @js($sessionPanelSessionId);
+    const sessionEditFields = @js([
+        'sessionEdit_date',
+        'sessionEdit_duration',
+        'sessionEdit_progression',
+        'sessionEdit_pain_before',
+        'sessionEdit_pain_after',
+        'sessionEdit_notes',
+    ]);
+    const exerciseFormFields = @js([
+        'exerciseForm_exercise_id',
+        'exerciseForm_sets',
+        'exerciseForm_reps',
+        'exerciseForm_weight',
+        'exerciseForm_duration_seconds',
+        'exerciseForm_equipment',
+        'exerciseForm_notes',
+    ]);
+
+    window.physioCaseSessionPanelPage = () => ({
+        createExerciseModalOpen: false,
+        createExerciseSubmitting: false,
+        paymentModalOpen: false,
+        paymentSubmitting: false,
+        editSessionModalOpen: false,
+        editSessionSubmitting: false,
+        updateExerciseSubmitting: false,
+        removeExerciseSubmitting: false,
+        assignTemplateModalOpen: false,
+        assignTemplateSubmitting: false,
+        removeAssignedTemplateModalOpen: false,
+        removeAssignedTemplateSubmitting: false,
+        sessionInfoOpen: true,
+        sessionExercisesOpen: true,
+        sessionTextPreviewOpen: false,
+        sessionTextPreviewTitle: '',
+        sessionTextPreviewBody: '',
+        init() {
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'editSession',
+                key: `modal-edit-session:${sessionId}`,
+                fields: sessionEditFields,
+                alpineShow: 'editSessionModalOpen',
+                wireResetMethod: 'resetEditSessionForm',
+                isSubmitting: (c) => c.editSessionSubmitting,
+            }));
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'addExercise',
+                key: `modal-add-session-exercise:${sessionId}`,
+                fields: exerciseFormFields,
+                alpineShow: 'createExerciseModalOpen',
+                wireResetMethod: 'resetCreateExerciseForm',
+                isSubmitting: (c) => c.createExerciseSubmitting,
+            }));
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'addPayment',
+                key: `modal-add-session-payment:${sessionId}`,
+                fields: ['paymentForm.amount', 'paymentForm.transactionDate'],
+                alpineShow: 'paymentModalOpen',
+                wireResetMethod: 'resetPaymentForm',
+                isSubmitting: (c) => c.paymentSubmitting,
+            }));
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'assignTemplate',
+                key: `modal-assign-template:session:${sessionId}`,
+                fields: ['assignPickerTemplateId'],
+                alpineShow: 'assignTemplateModalOpen',
+                wireResetMethod: 'resetAssignTemplateModal',
+                isSubmitting: (c) => c.assignTemplateSubmitting,
+            }));
+
+            const prefs = window.theralinkPhysioUiPrefs;
+            if (! prefs) {
+                return;
+            }
+            this.sessionInfoOpen = prefs.getBool(prefs.KEYS.sessionPanelInfoOpen, true);
+            this.sessionExercisesOpen = prefs.getBool(prefs.KEYS.sessionPanelExercisesOpen, true);
+            this.$watch('sessionInfoOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelInfoOpen, value));
+            this.$watch('sessionExercisesOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelExercisesOpen, value));
+        },
+        openSessionTextPreview(title, body) {
+            this.sessionTextPreviewTitle = title;
+            this.sessionTextPreviewBody = body;
+            this.sessionTextPreviewOpen = true;
+        },
+        closeSessionTextPreview() {
+            this.sessionTextPreviewOpen = false;
+            this.sessionTextPreviewTitle = '';
+            this.sessionTextPreviewBody = '';
+        },
+        runWire(flag, callback) {
+            return window.tlRunWire(this, flag, callback);
+        },
+        openPaymentModal() {
+            this.paymentSubmitting = false;
+            this.paymentModalOpen = true;
+            this.addPaymentDraftPrepareOpen($wire, async (hasDraft) => {
+                if (! hasDraft) {
+                    await $wire.resetPaymentForm();
+                }
+            });
+        },
+        openEditSessionModal() {
+            this.editSessionSubmitting = false;
+            const draftKey = `modal-edit-session:${sessionId}`;
+            const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
+            $wire.editSession().then(() => {
+                this.editSessionModalOpen = true;
+                if (hasDraft) {
+                    this.$nextTick(() => this.editSessionDraftRestore($wire));
+                }
+            });
+        },
+        openAddExerciseModal() {
+            this.sessionExercisesOpen = true;
+            this.createExerciseSubmitting = false;
+            this.createExerciseModalOpen = true;
+            this.addExerciseDraftPrepareOpen($wire, async (hasDraft) => {
+                if (! hasDraft) {
+                    await $wire.resetCreateExerciseForm();
+                }
+            });
+        },
+        openAssignTemplateModal() {
+            this.assignTemplateSubmitting = false;
+            this.assignTemplateModalOpen = true;
+            this.assignTemplateDraftPrepareOpen($wire, async (hasDraft) => {
+                if (! hasDraft) {
+                    await $wire.openAssignTemplateModal();
+                }
+            });
+        },
+    });
+})();
+</script>
+@endscript
+@endif
+
 <div class="pcd-session-panel"
-     x-data="{
+     x-data="window.physioCaseSessionPanelPage ? physioCaseSessionPanelPage() : {
          createExerciseModalOpen: false,
          createExerciseSubmitting: false,
          paymentModalOpen: false,
@@ -32,34 +178,11 @@
          sessionTextPreviewOpen: false,
          sessionTextPreviewTitle: '',
          sessionTextPreviewBody: '',
-         init() {
-             const prefs = window.theralinkPhysioUiPrefs;
-             if (! prefs) {
-                 return;
-             }
-             this.sessionInfoOpen = prefs.getBool(prefs.KEYS.sessionPanelInfoOpen, true);
-             this.sessionExercisesOpen = prefs.getBool(prefs.KEYS.sessionPanelExercisesOpen, true);
-             this.$watch('sessionInfoOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelInfoOpen, value));
-             this.$watch('sessionExercisesOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelExercisesOpen, value));
-         },
-         openSessionTextPreview(title, body) {
-             this.sessionTextPreviewTitle = title;
-             this.sessionTextPreviewBody = body;
-             this.sessionTextPreviewOpen = true;
-         },
-         closeSessionTextPreview() {
-             this.sessionTextPreviewOpen = false;
-             this.sessionTextPreviewTitle = '';
-             this.sessionTextPreviewBody = '';
-         },
-         runWire(flag, callback) {
-             return window.tlRunWire(this, flag, callback);
-         },
      }"
-     x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false"
-     x-on:close-session-payment-modal.window="paymentModalOpen = false"
-     x-on:close-edit-session-modal.window="editSessionModalOpen = false; editSessionSubmitting = false"
-     x-on:close-assign-template-modal.window="assignTemplateModalOpen = false"
+     x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false; typeof addExerciseDraftHandleSaved === 'function' && addExerciseDraftHandleSaved($wire)"
+     x-on:close-session-payment-modal.window="paymentModalOpen = false; typeof addPaymentDraftHandleSaved === 'function' && addPaymentDraftHandleSaved($wire)"
+     x-on:close-edit-session-modal.window="editSessionModalOpen = false; editSessionSubmitting = false; typeof editSessionDraftHandleSaved === 'function' && editSessionDraftHandleSaved($wire)"
+     x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved($wire)"
      x-on:open-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') removeAssignedTemplateModalOpen = true"
      x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
      x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
@@ -86,7 +209,7 @@
       @unless ($isCaseClosed)
       <button
         type="button"
-        x-on:click="paymentModalOpen = true; $wire.resetPaymentForm()"
+        x-on:click="openPaymentModal()"
         class="pcd-btn pcd-btn--secondary pcd-btn--secondary-amber pcd-btn--section-edit w-full! md:w-auto!"
       >
         <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -94,7 +217,7 @@
       </button>
       <button
         type="button"
-        x-on:click="editSessionModalOpen = true; editSessionSubmitting = false; $wire.editSession()"
+        x-on:click="openEditSessionModal()"
         class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit w-full! md:w-auto!"
       >
         <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -246,7 +369,7 @@
         @unless ($isCaseClosed)
           <button
             type="button"
-            x-on:click="sessionExercisesOpen = true; createExerciseModalOpen = true; $wire.resetCreateExerciseForm()"
+            x-on:click="openAddExerciseModal()"
             class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
           >
             <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -313,7 +436,7 @@
           @if($editingExerciseId === $ex->id)
           {{-- EDIT ROW --}}
           <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
-            <td style="padding:8px 24px; font-size:12px; color:#9ca3af;">
+            <td style="padding:8px 24px; font-size:12px; color:var(--physio-muted);">
               {{ $rowOffset + $index + 1 }}
             </td>
             <td style="padding:8px 12px;">
@@ -411,14 +534,14 @@
           <tr style="border-bottom:1px solid #f9fafb;"
               x-on:mouseenter="$el.style.background='#f9fafb'"
               x-on:mouseleave="$el.style.background='transparent'">
-            <td style="padding:12px 24px; font-size:12px; color:#9ca3af;">
+            <td style="padding:12px 24px; font-size:12px; color:var(--physio-muted);">
               {{ $rowOffset + $index + 1 }}
             </td>
             <td style="padding:12px; font-size:13px;
-                       font-weight:500; color:#111827;">
+                       font-weight:500; color:var(--physio-text);">
               {{ $ex->exercise?->name ?? '—' }}
               @if($ex->exercise?->body_area)
-                <span style="font-size:11px; color:#9ca3af; margin-left:6px;">
+                <span style="font-size:11px; color:var(--physio-muted); margin-left:6px;">
                   {{ $ex->exercise->body_area }}
                 </span>
               @endif
@@ -467,7 +590,7 @@
           <tr>
             <td colspan="8"
               style="padding:32px 24px; text-align:center;
-                     font-size:12px; color:#9ca3af;">
+                     font-size:12px; color:var(--physio-muted);">
               No exercises added yet.
             </td>
           </tr>
@@ -600,14 +723,14 @@
             </svg>
           </div>
           <div>
-            <div style="font-size:16px;font-weight:600;color:#111827;">Delete Session</div>
+            <div style="font-size:16px;font-weight:600;color:var(--physio-text);">Delete Session</div>
             <div style="font-size:13px;color:#6b7280;">This action cannot be undone</div>
           </div>
         </div>
 
         <p style="font-size:13px;color:#374151;margin-bottom:20px;line-height:1.6;">
           This will permanently delete the session and all its exercises.
-          Type <strong style="color:#ef4444;">DELETE</strong> to confirm.
+          Type <strong style="color:var(--physio-danger);">DELETE</strong> to confirm.
         </p>
 
         <input

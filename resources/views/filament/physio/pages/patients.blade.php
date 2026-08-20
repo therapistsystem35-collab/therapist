@@ -7,8 +7,27 @@
         >
     @endpush
 
-    <div
-        x-data="{
+    @script
+    <script>
+    (() => {
+        const addPatientFields = @js([
+            'addForm_phone',
+            'addForm_firstName',
+            'addForm_lastName',
+            'addForm_middleName',
+            'addForm_dob',
+            'addForm_gender',
+            'addForm_email',
+            'addForm_hasGuardian',
+            'addForm_isClinicPatient',
+            'addForm_isPrivatePatient',
+            'addForm_guardianFirstName',
+            'addForm_guardianLastName',
+            'addForm_guardianPhone',
+            'addForm_guardianRelationship',
+        ]);
+
+        window.physioPatientsListPage = () => ({
             createModalOpen: false,
             patientSearchSubmitting: false,
             patientCreateSubmitting: false,
@@ -16,6 +35,42 @@
             addExistingPatientSubmitting: false,
             forceCreateStateSubmitting: false,
             createPatientDirectlySubmitting: false,
+            init() {
+                Object.assign(this, window.theralinkModalDraftMixin({
+                    prefix: 'addPatient',
+                    key: 'modal-add-patient:global',
+                    fields: addPatientFields,
+                    alpineShow: 'createModalOpen',
+                    wireResetMethod: 'resetAddModal',
+                    isSubmitting: (c) => (
+                        c.patientSearchSubmitting
+                        || c.patientCreateSubmitting
+                        || c.createPatientDirectlySubmitting
+                        || c.addExistingPatientSubmitting
+                        || c.forceCreateStateSubmitting
+                        || c.patientStateSubmitting
+                    ),
+                    snapshotExtra: (wire) => ({
+                        searchState: wire.searchState,
+                        searchResults: wire.searchResults,
+                        tooManyResults: wire.tooManyResults,
+                    }),
+                    applyExtra: (wire, draft) => {
+                        if (Object.prototype.hasOwnProperty.call(draft, 'searchState')) {
+                            wire.set('searchState', draft.searchState, false);
+                        }
+                        if (Object.prototype.hasOwnProperty.call(draft, 'searchResults')) {
+                            wire.set('searchResults', draft.searchResults, false);
+                        }
+                        if (Object.prototype.hasOwnProperty.call(draft, 'tooManyResults')) {
+                            wire.set('tooManyResults', draft.tooManyResults, false);
+                        }
+                    },
+                    onCancel: (wire, component) => {
+                        component.clearPatientModalBusyState();
+                    },
+                }));
+            },
             runWire(flag, callback) {
                 return window.tlRunWire(this, flag, callback);
             },
@@ -29,8 +84,6 @@
                 const checked = (id) => document.getElementById(id)?.checked ?? false;
 
                 const phoneValue = (id) => {
-                    // Combine country dial + local via Alpine state (not only the
-                    // hidden input — Livewire morph can wipe input.value).
                     if (typeof window.theralinkReadPhoneE164 === 'function') {
                         return window.theralinkReadPhoneE164(id);
                     }
@@ -99,6 +152,14 @@
                 this.forceCreateStateSubmitting = false;
                 this.createPatientDirectlySubmitting = false;
             },
+            openAddPatientModal() {
+                this.createModalOpen = true;
+                this.addPatientDraftPrepareOpen($wire, async (hasDraft) => {
+                    if (! hasDraft) {
+                        await $wire.resetAddModal();
+                    }
+                });
+            },
             filterApplySubmitting: false,
             filterClearSubmitting: false,
             submitApplyFilters() {
@@ -112,8 +173,22 @@
             submitClearFilters() {
                 return window.tlRunFilterClear(this, () => $wire.clearFilters());
             },
+        });
+    })();
+    </script>
+    @endscript
+
+    <div
+        x-data="window.physioPatientsListPage ? physioPatientsListPage() : {
+            createModalOpen: false,
+            patientSearchSubmitting: false,
+            patientCreateSubmitting: false,
+            patientStateSubmitting: false,
+            addExistingPatientSubmitting: false,
+            forceCreateStateSubmitting: false,
+            createPatientDirectlySubmitting: false,
         }"
-        x-on:close-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState()"
+        x-on:close-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState(); typeof addPatientDraftHandleSaved === 'function' && addPatientDraftHandleSaved($wire)"
         x-effect="document.body.style.overflow = createModalOpen ? 'hidden' : ''"
     >
     <div class="physio-patients-layout patients-page fi-not-prose">
@@ -126,7 +201,7 @@
                 <button
                     type="button"
                     class="physio-patients-btn physio-patients-btn--primary"
-                    x-on:click="createModalOpen = true"
+                    x-on:click="openAddPatientModal()"
                 >
                     <x-physio.icon name="plus" class="physio-patients-btn__icon" aria-hidden="true" />
                     <span>Add patient</span>

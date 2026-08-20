@@ -21,7 +21,7 @@
     <button
       type="button"
       class="pp-btn-primary"
-      x-on:click="casesOpen = true; createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()"
+      x-on:click="openCreateCaseModal()"
     >
       <x-physio.icon name="plus" class="pp-icon pp-icon--sm" aria-hidden="true" /> New case
     </button>
@@ -82,16 +82,16 @@
       x-on:keydown.space.prevent="window.location.href = $el.dataset.href"
     >
 
-      <td style="padding:14px 24px; font-size:12px; color:#9ca3af;">
+      <td style="padding:14px 24px; font-size:12px; color:var(--physio-muted);">
         {{ $rowOffset + $index + 1 }}
       </td>
 
       <td style="padding:14px 12px;">
-        <p style="font-size:13px; font-weight:500; color:#111827;">
+        <p style="font-size:13px; font-weight:500; color:var(--physio-text);">
           {{ $case->title ?? '—' }}
         </p>
         @if($case->cause)
-          <p style="font-size:12px; color:#9ca3af; margin-top:2px;">
+          <p style="font-size:12px; color:var(--physio-muted); margin-top:2px;">
             {{ $case->cause }}
           </p>
         @endif
@@ -124,23 +124,23 @@
       <td style="padding:14px 12px;">
         @if($case->status === 'active')
           <span style="display:inline-flex; align-items:center; gap:6px;
-                       font-size:12px; font-weight:500; color:#3B6D11;">
+                       font-size:12px; font-weight:500; color:var(--physio-status-active-text);">
             <span style="width:7px; height:7px; border-radius:50%;
-                         background:#639922; display:inline-block;"></span>
+                         background:var(--physio-status-active-dot); display:inline-block;"></span>
             Active
           </span>
         @elseif($case->status === 'on_hold')
           <span style="display:inline-flex; align-items:center; gap:6px;
-                       font-size:12px; font-weight:500; color:#854F0B;">
+                       font-size:12px; font-weight:500; color:var(--physio-status-hold-text);">
             <span style="width:7px; height:7px; border-radius:50%;
-                         background:#EF9F27; display:inline-block;"></span>
+                         background:var(--physio-status-hold-dot); display:inline-block;"></span>
             On Hold
           </span>
         @else
           <span style="display:inline-flex; align-items:center; gap:6px;
-                       font-size:12px; font-weight:500; color:#6b7280;">
+                       font-size:12px; font-weight:500; color:var(--physio-status-closed-text);">
             <span style="width:7px; height:7px; border-radius:50%;
-                         background:#9ca3af; display:inline-block;"></span>
+                         background:var(--physio-status-closed-dot); display:inline-block;"></span>
             Closed
           </span>
         @endif
@@ -157,10 +157,7 @@
                   class="cl-icon-btn"
                   aria-label="Edit case"
                   title="Edit case"
-                  x-on:click.stop="
-                    editCaseSubmitting = false;
-                    $wire.openEditCase({{ $case->id }}).then(() => { editCaseModalOpen = true; });
-                  ">
+                  x-on:click.stop="openEditCaseModal({{ $case->id }})">
             <x-physio.icon name="pencil" class="pp-icon" aria-hidden="true" />
           </button>
           @endunless
@@ -181,10 +178,10 @@
         <x-physio.icon name="folder" class="pp-icon pp-icon--empty mx-auto!" aria-hidden="true" />
         @if ($isSearching && $hasAnyCases)
           <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">No cases match your search.</p>
-          <p style="font-size:12px; color:#9ca3af;">Try a different title or clear the search field.</p>
+          <p style="font-size:12px; color:var(--physio-muted);">Try a different title or clear the search field.</p>
         @else
           <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">No cases yet.</p>
-          <p style="font-size:12px; color:#9ca3af;">Open a new case to start tracking this patient's injury or rehabilitation episode.</p>
+          <p style="font-size:12px; color:var(--physio-muted);">Open a new case to start tracking this patient's injury or rehabilitation episode.</p>
         @endif
       </td>
     </tr>
@@ -259,10 +256,7 @@
                 class="cl-icon-btn min-h-[44px]! min-w-[44px]!"
                 aria-label="Edit case"
                 title="Edit case"
-                x-on:click.stop="
-                  editCaseSubmitting = false;
-                  $wire.openEditCase({{ $case->id }}).then(() => { editCaseModalOpen = true; });
-                ">
+                x-on:click.stop="openEditCaseModal({{ $case->id }})">
           <x-physio.icon name="pencil" class="pp-icon" aria-hidden="true" />
         </button>
         @endunless

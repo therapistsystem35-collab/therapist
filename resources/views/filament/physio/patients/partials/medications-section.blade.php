@@ -4,7 +4,7 @@
     <p class="mh-section-label" id="mh-medications-heading">
       Medication / Antecedents
     </p>
-    @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm && ! $showAddMedication && ! $editingMedicationId && ! $deletingMedicationId)
+    @if (! $mhQuickAddBlocked)
       <button type="button" class="mh-btn-primary" wire:click="showAddMedicationForm">+ Add medication</button>
     @endif
   </div>
@@ -26,7 +26,7 @@
         @forelse ($this->medications as $index => $medication)
           @if ($this->editingMedicationId === $medication->id)
             <tr style="background:#f9fafb;">
-              <td style="color:#9ca3af;">{{ $index + 1 }}</td>
+              <td style="color:var(--physio-muted);">{{ $index + 1 }}</td>
               <td>
                 <input type="text" class="mh-inp" wire:model="medEditForm_name" placeholder="Medicine name">
                 @error('medEditForm_name')<p class="mh-field-error">{{ $message }}</p>@enderror
@@ -82,10 +82,10 @@
             </tr>
           @else
             <tr>
-              <td style="color:#9ca3af;">{{ $index + 1 }}</td>
-              <td style="font-weight:500;">{{ $medication->medicationm_name }}</td>
+              <td style="color:var(--physio-muted);">{{ $index + 1 }}</td>
+              <td>{{ $medication->medicationm_name }}</td>
               <td>{{ $medication->start_date?->format('M d, Y') ?? '—' }}</td>
-              <td style="color:{{ $medication->end_date ? '#374151' : '#9ca3af' }};">
+              <td style="color:{{ $medication->end_date ? '#374151' : 'var(--physio-muted)' }};">
                 {{ $medication->end_date?->format('M d, Y') ?? '—' }}
               </td>
               <td>
@@ -94,7 +94,7 @@
                   · {{ $medication->frequency }}
                 @endif
               </td>
-              <td class="hidden md:table-cell" style="color:#9ca3af;">—</td>
+              <td class="hidden md:table-cell" style="color:var(--physio-muted);">—</td>
               <td>
                 <div class="pcd-row-actions">
                   <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="editMedication({{ (int) $medication->id }})">Edit</button>
@@ -106,14 +106,16 @@
         @empty
           @if (! $this->showAddMedication)
             <tr>
-              <td colspan="7" style="padding:20px 0; text-align:center; font-size:12px; color:#9ca3af;">No medication records yet.</td>
+              <td colspan="7" class="mh-empty-row">
+                <p class="mh-empty-inline">No medication records yet.</p>
+              </td>
             </tr>
           @endif
         @endforelse
 
         @if ($this->showAddMedication)
           <tr style="background:#eef5fa;">
-            <td style="color:#9ca3af;">{{ $this->medications->count() + 1 }}</td>
+            <td style="color:var(--physio-muted);">{{ $this->medications->count() + 1 }}</td>
             <td>
               <input type="text" class="mh-inp" wire:model="medForm_name" placeholder="Medicine name *">
               @error('medForm_name')<p class="mh-field-error">{{ $message }}</p>@enderror
@@ -151,4 +153,11 @@
       </tbody>
     </table>
   </div>
+
+  @if (! $mhQuickAddBlocked)
+    @include('filament.physio.patients.partials.medical-history-quick-add-footer', [
+        'wireClick' => 'showAddMedicationForm',
+        'label' => 'Add medication',
+    ])
+  @endif
 </div>

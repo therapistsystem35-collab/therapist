@@ -22,10 +22,221 @@
         >
     @endpush
 
+    @if ($patient)
+        @php
+            $profilePatientId = (int) $patient->id;
+        @endphp
+        @script
+        <script>
+        (() => {
+            const patientId = @js($profilePatientId);
+            const caseCreateFields = @js([
+                'caseForm.title',
+                'caseForm.body_area',
+                'caseForm.severity',
+                'caseForm.injury_type',
+                'caseForm.cause',
+                'caseForm.injury_date',
+                'caseForm.diagnose',
+                'caseForm.notes',
+            ]);
+            const caseEditFields = @js([
+                'caseForm.title',
+                'caseForm.body_area',
+                'caseForm.severity',
+                'caseForm.injury_type',
+                'caseForm.cause',
+                'caseForm.injury_date',
+                'caseForm.diagnose',
+                'caseForm.notes',
+                'caseForm.status',
+                'caseForm.end_date',
+                'caseForm.discharge_summary',
+            ]);
+            const bookingFields = @js([
+                'bookingDate',
+                'bookingTimeHour',
+                'bookingTimeMinute',
+                'bookingTimePeriod',
+                'bookingDuration',
+                'bookingType',
+                'bookingLocationType',
+                'bookingNotes',
+            ]);
+
+            const syncCaseTypeaheads = (wire, dialogId) => {
+                const anchor = document.getElementById(dialogId);
+                const root = anchor?.closest('.tm-modal') ?? document;
+                window.theralinkSyncCatalogTypeaheads(root, wire, [
+                    'caseForm.title',
+                    'caseForm.cause',
+                    'caseForm.injury_type',
+                ]);
+            };
+
+            window.physioPatientProfilePage = () => ({
+                createCaseModalOpen: false,
+                createCaseSubmitting: false,
+                editCaseModalOpen: false,
+                editCaseSubmitting: false,
+                editCaseDraftTargetId: null,
+                deletePatientModalOpen: false,
+                unlinkBlockedModalOpen: @entangle('showUnlinkBlockedModal'),
+                deletePatientSubmitting: false,
+                deletePatientConfirmText: '',
+                exportModalOpen: false,
+                bookingModalOpen: false,
+                bookingSubmitting: false,
+                activationConfirmModalOpen: false,
+                activationConfirmSubmitting: false,
+                activationConfirmIsResend: false,
+                infoOpen: true,
+                casesOpen: true,
+                init() {
+                    Object.assign(this, window.theralinkModalDraftMixin({
+                        prefix: 'newCase',
+                        key: `modal-new-case:${patientId}`,
+                        fields: caseCreateFields,
+                        alpineShow: 'createCaseModalOpen',
+                        wireResetMethod: 'resetCreateCaseForm',
+                        isSubmitting: (c) => c.createCaseSubmitting,
+                        onAfterRestore: (draft, component, wire) => syncCaseTypeaheads(wire, 'create-patient-case-title'),
+                    }));
+                    Object.assign(this, window.theralinkModalDraftMixin({
+                        prefix: 'editCase',
+                        key: (wire, component) => `modal-edit-case-list:${component.editCaseDraftTargetId ?? wire.editingCaseId ?? 0}`,
+                        fields: caseEditFields,
+                        alpineShow: 'editCaseModalOpen',
+                        wireResetMethod: 'resetEditCaseForm',
+                        isSubmitting: (c) => c.editCaseSubmitting,
+                        onAfterRestore: (draft, component, wire) => syncCaseTypeaheads(wire, 'case-edit-title'),
+                    }));
+                    Object.assign(this, window.theralinkModalDraftMixin({
+                        prefix: 'booking',
+                        key: `modal-booking:${patientId}`,
+                        fields: bookingFields,
+                        alpineShow: 'bookingModalOpen',
+                        wireResetMethod: 'resetBookingForm',
+                        isSubmitting: (c) => c.bookingSubmitting,
+                    }));
+
+                    const prefs = window.theralinkPhysioUiPrefs;
+                    if (! prefs) {
+                        return;
+                    }
+
+                    this.infoOpen = prefs.getBool(prefs.KEYS.infoOpen, true);
+                    this.casesOpen = prefs.getBool(prefs.KEYS.casesOpen, true);
+
+                    this.$watch('infoOpen', (value) => prefs.setBool(prefs.KEYS.infoOpen, value));
+                    this.$watch('casesOpen', (value) => prefs.setBool(prefs.KEYS.casesOpen, value));
+                },
+                scrollToCases() {
+                    this.casesOpen = true;
+                    this.$nextTick(() => {
+                        document.getElementById('section-cases')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                },
+                openCreateCaseModal() {
+                    this.createCaseSubmitting = false;
+                    this.casesOpen = true;
+                    this.createCaseModalOpen = true;
+                    this.newCaseDraftPrepareOpen($wire, async (hasDraft) => {
+                        if (! hasDraft) {
+                            await $wire.resetCreateCaseForm();
+                        }
+                    });
+                },
+                openEditCaseModal(caseId) {
+                    this.editCaseSubmitting = false;
+                    this.editCaseDraftTargetId = Number(caseId);
+                    const draftKey = `modal-edit-case-list:${caseId}`;
+                    const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
+                    $wire.openEditCase(caseId).then(() => {
+                        this.editCaseModalOpen = true;
+                        if (hasDraft) {
+                            this.$nextTick(() => {
+                                this.editCaseDraftRestore($wire);
+                                syncCaseTypeaheads($wire, 'case-edit-title');
+                            });
+                        }
+                    });
+                },
+                openBookingModal() {
+                    if (this.bookingSubmitting) {
+                        return;
+                    }
+
+                    this.bookingModalOpen = true;
+                    this.bookingDraftPrepareOpen($wire, async (hasDraft) => {
+                        if (! hasDraft) {
+                            await $wire.openBookingPanel();
+                        }
+                    });
+                },
+                openExportModal() {
+                    this.exportModalOpen = true;
+                    this.$dispatch('reset-export-modal');
+                },
+                closeExportModal() {
+                    this.exportModalOpen = false;
+                    this.$dispatch('close-export-modal');
+                },
+                openDeletePatientModal() {
+                    if (this.deletePatientSubmitting) return;
+                    this.deletePatientConfirmText = '';
+                    $wire.prepareDeletePatientModal().then(() => {
+                        if ($wire.showUnlinkBlockedModal) {
+                            this.unlinkBlockedModalOpen = true;
+                            return;
+                        }
+                        this.deletePatientModalOpen = true;
+                    });
+                },
+                closeDeletePatientModal() {
+                    if (this.deletePatientSubmitting) return;
+                    this.deletePatientModalOpen = false;
+                    this.deletePatientConfirmText = '';
+                },
+                async confirmDeletePatient() {
+                    if (this.deletePatientSubmitting || this.deletePatientConfirmText !== 'DELETE') return;
+                    this.deletePatientSubmitting = true;
+                    try {
+                        await $wire.deletePatient(this.deletePatientConfirmText);
+                    } finally {
+                        this.deletePatientSubmitting = false;
+                    }
+                },
+                openActivationConfirmModal(isResend) {
+                    if (this.activationConfirmSubmitting) return;
+                    this.activationConfirmIsResend = isResend;
+                    this.activationConfirmModalOpen = true;
+                },
+                closeActivationConfirmModal() {
+                    if (this.activationConfirmSubmitting) return;
+                    this.activationConfirmModalOpen = false;
+                    this.activationConfirmIsResend = false;
+                },
+                async confirmSendActivationLink() {
+                    if (this.activationConfirmSubmitting) return;
+                    this.activationConfirmSubmitting = true;
+                    try {
+                        await $wire.sendActivationLink();
+                    } finally {
+                        this.activationConfirmSubmitting = false;
+                        this.activationConfirmModalOpen = false;
+                        this.activationConfirmIsResend = false;
+                    }
+                },
+            });
+        })();
+        </script>
+        @endscript
+    @endif
 
     <div
         class="patients-page page-container pp-page"
-        x-data="{
+        x-data="window.physioPatientProfilePage ? physioPatientProfilePage() : {
             createCaseModalOpen: false,
             createCaseSubmitting: false,
             editCaseModalOpen: false,
@@ -42,90 +253,12 @@
             activationConfirmIsResend: false,
             infoOpen: true,
             casesOpen: true,
-            init() {
-                const prefs = window.theralinkPhysioUiPrefs;
-                if (! prefs) {
-                    return;
-                }
-
-                this.infoOpen = prefs.getBool(prefs.KEYS.infoOpen, true);
-                this.casesOpen = prefs.getBool(prefs.KEYS.casesOpen, true);
-
-                this.$watch('infoOpen', (value) => prefs.setBool(prefs.KEYS.infoOpen, value));
-                this.$watch('casesOpen', (value) => prefs.setBool(prefs.KEYS.casesOpen, value));
-            },
-            scrollToCases() {
-                this.casesOpen = true;
-                this.$nextTick(() => {
-                    document.getElementById('section-cases')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
-            },
-            openBookingModal() {
-                if (this.bookingSubmitting) return;
-                $wire.openBookingPanel().then(() => {
-                    this.bookingModalOpen = true;
-                });
-            },
-            openExportModal() {
-                this.exportModalOpen = true;
-                this.$dispatch('reset-export-modal');
-            },
-            closeExportModal() {
-                this.exportModalOpen = false;
-                this.$dispatch('close-export-modal');
-            },
-            openDeletePatientModal() {
-                if (this.deletePatientSubmitting) return;
-                this.deletePatientConfirmText = '';
-                $wire.prepareDeletePatientModal().then(() => {
-                    if ($wire.showUnlinkBlockedModal) {
-                        this.unlinkBlockedModalOpen = true;
-                        return;
-                    }
-                    this.deletePatientModalOpen = true;
-                });
-            },
-            closeDeletePatientModal() {
-                if (this.deletePatientSubmitting) return;
-                this.deletePatientModalOpen = false;
-                this.deletePatientConfirmText = '';
-            },
-            async confirmDeletePatient() {
-                if (this.deletePatientSubmitting || this.deletePatientConfirmText !== 'DELETE') return;
-                this.deletePatientSubmitting = true;
-                try {
-                    await $wire.deletePatient(this.deletePatientConfirmText);
-                } finally {
-                    this.deletePatientSubmitting = false;
-                }
-            },
-            openActivationConfirmModal(isResend) {
-                if (this.activationConfirmSubmitting) return;
-                this.activationConfirmIsResend = isResend;
-                this.activationConfirmModalOpen = true;
-            },
-            closeActivationConfirmModal() {
-                if (this.activationConfirmSubmitting) return;
-                this.activationConfirmModalOpen = false;
-                this.activationConfirmIsResend = false;
-            },
-            async confirmSendActivationLink() {
-                if (this.activationConfirmSubmitting) return;
-                this.activationConfirmSubmitting = true;
-                try {
-                    await $wire.sendActivationLink();
-                } finally {
-                    this.activationConfirmSubmitting = false;
-                    this.activationConfirmModalOpen = false;
-                    this.activationConfirmIsResend = false;
-                }
-            },
         }"
-        x-on:close-create-case-modal.window="createCaseModalOpen = false; createCaseSubmitting = false"
-        x-on:close-edit-case-modal.window="editCaseModalOpen = false; editCaseSubmitting = false"
+        x-on:close-create-case-modal.window="createCaseModalOpen = false; createCaseSubmitting = false; typeof newCaseDraftHandleSaved === 'function' && newCaseDraftHandleSaved($wire)"
+        x-on:close-edit-case-modal.window="editCaseModalOpen = false; editCaseSubmitting = false; typeof editCaseDraftHandleSaved === 'function' && editCaseDraftHandleSaved($wire)"
         x-on:close-export-modal.window="exportModalOpen = false"
-        x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false"
-        x-init="if (window.location.hash === '#section-cases') { scrollToCases(); }"
+        x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false; typeof bookingDraftHandleSaved === 'function' && bookingDraftHandleSaved($wire)"
+        x-init="if (window.location.hash === '#section-cases' && typeof scrollToCases === 'function') { scrollToCases(); }"
         x-effect="document.body.style.overflow = (createCaseModalOpen || editCaseModalOpen || deletePatientModalOpen || unlinkBlockedModalOpen || exportModalOpen || bookingModalOpen || activationConfirmModalOpen) ? 'hidden' : ''"
     >
         @if ($patient)
@@ -239,7 +372,7 @@
                         'href' => $medicalHistoryUrl,
                         'variant' => 'medical',
                         'icon' => 'heart-monitor',
-                        'title' => 'Medical History',
+                        'title' => 'Health Profile',
                         'count' => $medicalFolderCount > 0
                             ? $medicalFolderCount.' '.($medicalFolderCount === 1 ? 'record' : 'records')
                             : 'Not filled',

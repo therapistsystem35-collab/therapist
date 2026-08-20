@@ -15,8 +15,8 @@
                 @csrf
                 <flux:button type="submit" variant="primary" class="w-full" :loading="false" x-bind:disabled="submitting">
                     <span x-show="! submitting">{{ __('Resend verification email') }}</span>
-                    <span x-show="submitting" x-cloak class="inline-flex items-center justify-center">
-                        <x-logo-loader size="sm" />
+                    <span x-show="submitting" x-cloak class="inline-flex w-full items-center justify-center px-2">
+                        <x-heartbeat-loader size="md" variant="on-primary" />
                     </span>
                 </flux:button>
             </form>
@@ -26,7 +26,7 @@
                 <flux:button variant="ghost" type="submit" class="text-sm cursor-pointer" data-test="logout-button" :loading="false" x-bind:disabled="submitting">
                     <span x-show="! submitting">{{ __('Log out') }}</span>
                     <span x-show="submitting" x-cloak class="inline-flex items-center justify-center">
-                        <x-logo-loader size="sm" />
+                        <x-heartbeat-loader size="sm" />
                     </span>
                 </flux:button>
             </form>

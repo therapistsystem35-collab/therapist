@@ -2,11 +2,11 @@
     :title="$isEditing ? 'Edit appointment' : 'New appointment'"
     :subtitle="$isEditing ? 'Update schedule and session details.' : 'Book a session for one of your patients.'"
     alpine-show="appointmentModalOpen"
-    wire-reset-method="resetAppointmentForm"
+    alpine-close-method="appointmentDraftAccidentalClose($wire)"
     lock-when="saveAppointmentSubmitting"
     dialog-id="appointment-form"
 >
-    <form
+    <form wire:ignore
         x-on:submit.prevent="
             if (saveAppointmentSubmitting) return;
             if (! $el.reportValidity()) return;
@@ -14,7 +14,13 @@
             $wire.saveAppointment().finally(() => { saveAppointmentSubmitting = false; });
         "
     >
-        <fieldset class="tm-form-body" x-bind:disabled="saveAppointmentSubmitting">
+        <x-modal-draft-restored prefix="appointment" />
+        <fieldset
+            class="tm-form-body"
+            x-bind:disabled="saveAppointmentSubmitting"
+            x-on:input.debounce.400ms="appointmentDraftQueueSave($wire)"
+            x-on:change="appointmentDraftQueueSave($wire)"
+        >
             <div class="tm-section">
                 <p class="tm-section__title">Patient</p>
                 @if ($isEditing)
@@ -365,7 +371,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="saveAppointmentSubmitting"
-                x-on:click="if (!saveAppointmentSubmitting) { appointmentModalOpen = false; $wire.resetAppointmentForm(); }"
+                x-on:click="if (!saveAppointmentSubmitting) appointmentDraftCancel($wire)"
             >
                 Cancel
             </button>

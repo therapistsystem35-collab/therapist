@@ -60,7 +60,7 @@
 }
 
 .pcd-pain-map-thumb__label {
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     color: #6b7280;
 }
 
@@ -89,7 +89,7 @@
     border-radius: 20px;
     border: 1px solid #e5e7eb;
     background: #fff;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     color: #374151;
     cursor: pointer;
 }
@@ -157,7 +157,7 @@
 }
 
 .pcd-pain-map-editor__count {
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     color: #6b7280;
 }
 

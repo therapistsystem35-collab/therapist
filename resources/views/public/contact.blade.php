@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0A1F2E">
     <title>Contact Us | TheraLink</title>
+    @include('partials.favicon')
     <meta name="description" content="Contact TheraLink about platform access, plans, account help, product questions, privacy, security, or feedback.">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Contact Us | TheraLink">
@@ -241,7 +242,7 @@
 
                         <button type="submit" class="tl-btn tl-btn--primary tl-contact-submit" data-contact-submit>
                             <span class="tl-contact-submit__loader" data-submit-loader hidden>
-                                <x-logo-loader size="sm" />
+                                <x-heartbeat-loader size="md" variant="on-primary" />
                             </span>
                             <span data-submit-label>Send message</span>
                         </button>

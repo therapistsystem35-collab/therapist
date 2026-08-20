@@ -2,13 +2,14 @@
     title="Create exercise"
     subtitle="Create and organize exercises for your therapist library."
     alpine-show="createModalOpen"
-    wire-reset-method="resetCreateForm"
+    alpine-close-method="createExerciseDraftAccidentalClose($wire)"
     lock-when="createSubmitting"
     dialog-id="create-physio-exercise"
     overlay-class="exercise-create-overlay"
     modal-class="exercise-create-modal"
 >
     <form
+        wire:ignore
         x-on:submit.prevent="
             if (createSubmitting) return;
             if (! $el.reportValidity()) return;
@@ -16,7 +17,13 @@
             $wire.submitCreateExercise().finally(() => { createSubmitting = false; });
         "
     >
-        <fieldset class="tm-form-body" x-bind:disabled="createSubmitting">
+        <x-modal-draft-restored prefix="createExercise" />
+        <fieldset
+            class="tm-form-body"
+            x-bind:disabled="createSubmitting"
+            x-on:input.debounce.400ms="createExerciseDraftQueueSave($wire)"
+            x-on:change="createExerciseDraftQueueSave($wire)"
+        >
             <div class="tm-section">
                 <p class="tm-section__title">Exercise details</p>
                 <div class="tm-grid">
@@ -27,7 +34,7 @@
                             type="text"
                             maxlength="255"
                             required
-                            wire:model.blur="createData.name"
+                            wire:model.live.debounce.400ms="createData.name"
                             class="tm-input @error('createData.name') is-invalid @enderror"
                             placeholder="Exercise name"
                         />
@@ -40,7 +47,7 @@
                             id="physio-exercise-desc"
                             rows="3"
                             maxlength="5000"
-                            wire:model.blur="createData.desc"
+                            wire:model.live.debounce.400ms="createData.desc"
                             class="tm-input @error('createData.desc') is-invalid @enderror"
                             placeholder="Short description"
                         ></textarea>
@@ -51,7 +58,7 @@
                         <label for="physio-exercise-target" class="tm-label">Target muscle</label>
                         <select
                             id="physio-exercise-target"
-                            wire:model.blur="createData.target_munscle"
+                            wire:model.live.debounce.400ms="createData.target_munscle"
                             class="tm-input @error('createData.target_munscle') is-invalid @enderror"
                         >
                             <option value="Not specified">Not specified</option>
@@ -68,7 +75,7 @@
                             id="physio-exercise-equipment"
                             type="text"
                             maxlength="255"
-                            wire:model.blur="createData.equipment_needed"
+                            wire:model.live.debounce.400ms="createData.equipment_needed"
                             class="tm-input @error('createData.equipment_needed') is-invalid @enderror"
                             placeholder="e.g. Resistance band"
                         />
@@ -79,7 +86,7 @@
                         <label for="physio-exercise-body" class="tm-label">Body area</label>
                         <select
                             id="physio-exercise-body"
-                            wire:model.blur="createData.body_area"
+                            wire:model.live.debounce.400ms="createData.body_area"
                             class="tm-input @error('createData.body_area') is-invalid @enderror"
                         >
                             <option value="Not specified">Not specified</option>
@@ -95,7 +102,7 @@
                         <select
                             id="physio-exercise-difficulty"
                             required
-                            wire:model.blur="createData.difficulety_klevel"
+                            wire:model.live.debounce.400ms="createData.difficulety_klevel"
                             class="tm-input @error('createData.difficulety_klevel') is-invalid @enderror"
                         >
                             <option value="Not specified">Not specified</option>
@@ -112,7 +119,7 @@
                             id="physio-exercise-instructions"
                             rows="5"
                             maxlength="65000"
-                            wire:model.blur="createData.instructions"
+                            wire:model.live.debounce.400ms="createData.instructions"
                             class="tm-input @error('createData.instructions') is-invalid @enderror"
                             placeholder="Therapist instructions"
                         ></textarea>
@@ -125,7 +132,7 @@
                             id="physio-exercise-video-url"
                             type="url"
                             maxlength="2048"
-                            wire:model.blur="createData.video_url"
+                            wire:model.live.debounce.400ms="createData.video_url"
                             class="tm-input @error('createData.video_url') is-invalid @enderror"
                             placeholder="https://…"
                         />
@@ -152,7 +159,7 @@
                     <div class="tm-field tm-field--full">
                         <label class="tm-label" for="physio-exercise-active">Status</label>
                         <label class="exercise-toggle" for="physio-exercise-active">
-                            <input id="physio-exercise-active" type="checkbox" wire:model.blur="createData.is_active" />
+                            <input id="physio-exercise-active" type="checkbox" wire:model.live.debounce.400ms="createData.is_active" />
                             <span class="exercise-toggle-track" aria-hidden="true"></span>
                             <span class="exercise-toggle-label">{{ $createData['is_active'] ? 'Active' : 'Inactive' }}</span>
                         </label>
@@ -167,7 +174,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="createSubmitting"
-                x-on:click="if (!createSubmitting) { createModalOpen = false; $wire.resetCreateForm(); }"
+                x-on:click="if (!createSubmitting) createExerciseDraftCancel($wire)"
             >
                 Cancel
             </button>

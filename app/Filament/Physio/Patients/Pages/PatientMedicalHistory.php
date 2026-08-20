@@ -9,6 +9,7 @@ use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Actions\MedicalHistory\CreateMedicalHistoryAction;
 use App\Domains\Patients\Actions\MedicalHistory\DeleteMedicalHistoryAction;
 use App\Domains\Patients\Actions\MedicalHistory\UpdateMedicalHistoryAction;
+use App\Domains\Patients\Actions\Patient\UpdatePatientSleepPatternAction;
 use App\Domains\Patients\Actions\DeletePatientDocumentAction;
 use App\Domains\Patients\Actions\Patient\DownloadPatientDocumentAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientDocumentAction;
@@ -21,6 +22,7 @@ use App\Domains\Patients\Actions\SurgicalHistory\UpdateSurgicalHistoryAction;
 use App\Domains\Patients\Actions\UploadPatientDocumentFileAction;
 use App\Domains\Patients\DTO\MedicalHistory\CreateMedicalHistoryData;
 use App\Domains\Patients\DTO\MedicalHistory\UpdateMedicalHistoryData;
+use App\Domains\Patients\DTO\Patient\UpdatePatientSleepPatternData;
 use App\Domains\Patients\DTO\Rehabilitation\CreateRehabilitationData;
 use App\Domains\Patients\DTO\Rehabilitation\UpdateRehabilitationData;
 use App\Domains\Patients\DTO\SurgicalHistory\CreateSurgicalHistoryData;
@@ -80,6 +82,8 @@ class PatientMedicalHistory extends Page
     public const SURGICAL_NOTES_MAX_LENGTH = 2000;
 
     public const FILE_NAME_MAX_LENGTH = 200;
+
+    public const SLEEP_PATTERN_MAX_LENGTH = 5000;
 
     public const TABLE_FILE_NAME_PREVIEW_LENGTH = 16;
 
@@ -149,9 +153,15 @@ class PatientMedicalHistory extends Page
 
     public ?string $form_allergies = null;
 
-    public ?string $form_notes = null;
+    public ?string $form_chronic_notes = null;
 
-    public ?string $form_since = null;
+    public ?string $form_allergy_notes = null;
+
+    public ?string $form_chronic_since = null;
+
+    public ?string $form_allergy_since = null;
+
+    public ?string $form_rehab_notes = null;
 
     public ?string $form_condition = null;
 
@@ -171,15 +181,23 @@ class PatientMedicalHistory extends Page
 
     public ?string $form_surgical_notes = null;
 
+    public ?string $sleepPatternForm = null;
+
+    public bool $editingSleepPattern = false;
+
     public ?int $editingId = null;
 
     public ?string $editForm_chronic_disease = null;
 
     public ?string $editForm_allergies = null;
 
-    public ?string $editForm_notes = null;
+    public ?string $editForm_chronic_notes = null;
 
-    public ?string $editForm_since = null;
+    public ?string $editForm_allergy_notes = null;
+
+    public ?string $editForm_chronic_since = null;
+
+    public ?string $editForm_allergy_since = null;
 
     public ?int $deletingId = null;
 
@@ -260,6 +278,8 @@ class PatientMedicalHistory extends Page
         $this->patient = $patient;
         $this->authorize('view', $this->patient);
 
+        $this->sleepPatternForm = $patient->sleep_pattern;
+
         $this->chronicRecords = new Collection;
         $this->allergyRecords = new Collection;
         $this->rehabRecords = new Collection;
@@ -285,7 +305,7 @@ class PatientMedicalHistory extends Page
         return $this->patientSectionPageBreadcrumbItems(
             $this->patient,
             $this->encryptedPatientId,
-            'Medical History',
+            'Health Profile',
         );
     }
 
@@ -330,6 +350,7 @@ class PatientMedicalHistory extends Page
         $this->surgicalDeletingId = null;
         $this->clearDocumentUiState();
         $this->clearMedicationUiState();
+        $this->editingSleepPattern = false;
         $this->resetAddForm();
 
         if ($section === 'chronic') {
@@ -353,8 +374,11 @@ class PatientMedicalHistory extends Page
     {
         $this->form_chronic_disease = null;
         $this->form_allergies = null;
-        $this->form_notes = null;
-        $this->form_since = null;
+        $this->form_chronic_notes = null;
+        $this->form_allergy_notes = null;
+        $this->form_chronic_since = null;
+        $this->form_allergy_since = null;
+        $this->form_rehab_notes = null;
         $this->form_condition = null;
         $this->form_treatment_type = null;
         $this->form_duration = null;
@@ -378,8 +402,8 @@ class PatientMedicalHistory extends Page
             patientUserId: $this->patient->user_id,
             chronicDisease: trim((string) $this->form_chronic_disease),
             allergies: null,
-            since: $this->emptyToNull($this->form_since),
-            notes: $this->emptyToNull($this->form_notes),
+            since: $this->emptyToNull($this->form_chronic_since),
+            notes: $this->emptyToNull($this->form_chronic_notes),
         );
 
         try {
@@ -405,8 +429,8 @@ class PatientMedicalHistory extends Page
             patientUserId: $this->patient->user_id,
             chronicDisease: null,
             allergies: trim((string) $this->form_allergies),
-            since: $this->emptyToNull($this->form_since),
-            notes: $this->emptyToNull($this->form_notes),
+            since: $this->emptyToNull($this->form_allergy_since),
+            notes: $this->emptyToNull($this->form_allergy_notes),
         );
 
         try {
@@ -440,11 +464,14 @@ class PatientMedicalHistory extends Page
         $this->surgicalDeletingId = null;
         $this->clearDocumentUiState();
         $this->clearMedicationUiState();
+        $this->editingSleepPattern = false;
         $this->activeSection = filled($record->chronic_disease) ? 'chronic' : 'allergy';
         $this->editForm_chronic_disease = $record->chronic_disease;
         $this->editForm_allergies = $record->allergies;
-        $this->editForm_notes = $record->notes;
-        $this->editForm_since = $record->since?->format('Y-m-d');
+        $this->editForm_chronic_notes = filled($record->chronic_disease) ? $record->notes : null;
+        $this->editForm_allergy_notes = filled($record->allergies) ? $record->notes : null;
+        $this->editForm_chronic_since = filled($record->chronic_disease) ? $record->since?->format('Y-m-d') : null;
+        $this->editForm_allergy_since = filled($record->allergies) ? $record->since?->format('Y-m-d') : null;
 
         if (filled($record->chronic_disease)) {
             $this->focusChronicPageForRecord($id);
@@ -481,8 +508,8 @@ class PatientMedicalHistory extends Page
         $data = new UpdateMedicalHistoryData(
             chronicDisease: $isChronic ? trim((string) $this->editForm_chronic_disease) : null,
             allergies: $isChronic ? null : trim((string) $this->editForm_allergies),
-            since: $this->emptyToNull($this->editForm_since),
-            notes: $this->emptyToNull($this->editForm_notes),
+            since: $this->emptyToNull($isChronic ? $this->editForm_chronic_since : $this->editForm_allergy_since),
+            notes: $this->emptyToNull($isChronic ? $this->editForm_chronic_notes : $this->editForm_allergy_notes),
         );
 
         try {
@@ -516,6 +543,7 @@ class PatientMedicalHistory extends Page
         $this->surgicalDeletingId = null;
         $this->clearDocumentUiState();
         $this->clearMedicationUiState();
+        $this->editingSleepPattern = false;
 
         $record = $this->findOwnedRecord($id);
         if ($record instanceof MedicalHistory) {
@@ -628,6 +656,64 @@ class PatientMedicalHistory extends Page
         return StoreMedicalHistoryRecordRequest::NOTES_MAX_LENGTH;
     }
 
+    public function sleepPatternMaxLength(): int
+    {
+        return self::SLEEP_PATTERN_MAX_LENGTH;
+    }
+
+    public function saveSleepPattern(): void
+    {
+        $this->authorize('update', $this->patient);
+
+        try {
+            $this->validate([
+                'sleepPatternForm' => ['nullable', 'string', 'max:'.self::SLEEP_PATTERN_MAX_LENGTH],
+            ], [
+                'sleepPatternForm.max' => 'Sleep pattern may not exceed '.self::SLEEP_PATTERN_MAX_LENGTH.' characters.',
+            ]);
+        } catch (ValidationException $exception) {
+            $this->notifyValidationFailure($exception);
+
+            throw $exception;
+        }
+
+        $updated = app(UpdatePatientSleepPatternAction::class)->execute(
+            $this->patient,
+            new UpdatePatientSleepPatternData(
+                sleepPattern: $this->emptyToNull($this->sleepPatternForm),
+            ),
+        );
+
+        $this->patient = $updated;
+        $this->sleepPatternForm = $updated->sleep_pattern;
+        $this->editingSleepPattern = false;
+
+        $this->notifySuccess('Sleep pattern saved.');
+    }
+
+    public function editSleepPattern(): void
+    {
+        $this->authorize('update', $this->patient);
+        $this->editingSleepPattern = true;
+        $this->sleepPatternForm = $this->patient->sleep_pattern;
+        $this->showAddForm = false;
+        $this->editingId = null;
+        $this->deletingId = null;
+        $this->rehabEditingId = null;
+        $this->rehabDeletingId = null;
+        $this->surgicalEditingId = null;
+        $this->surgicalDeletingId = null;
+        $this->clearDocumentUiState();
+        $this->clearMedicationUiState();
+    }
+
+    public function cancelEditSleepPattern(): void
+    {
+        $this->editingSleepPattern = false;
+        $this->sleepPatternForm = $this->patient->sleep_pattern;
+        $this->resetValidation(['sleepPatternForm']);
+    }
+
     public function rehabConditionMaxLength(): int
     {
         return self::REHAB_CONDITION_MAX_LENGTH;
@@ -665,7 +751,7 @@ class PatientMedicalHistory extends Page
             treatmentType: $this->emptyToNull($this->form_treatment_type),
             duration: $this->emptyToNull($this->form_duration),
             clinic: $this->emptyToNull($this->form_clinic),
-            notes: $this->emptyToNull($this->form_notes),
+            notes: $this->emptyToNull($this->form_rehab_notes),
         );
 
         try {
@@ -702,6 +788,7 @@ class PatientMedicalHistory extends Page
         $this->surgicalDeletingId = null;
         $this->clearDocumentUiState();
         $this->clearMedicationUiState();
+        $this->editingSleepPattern = false;
         $this->editForm_condition = $record->condition;
         $this->editForm_treatment_type = $record->treatment_type;
         $this->editForm_duration = $record->duration;
@@ -759,6 +846,7 @@ class PatientMedicalHistory extends Page
         $this->surgicalDeletingId = null;
         $this->clearDocumentUiState();
         $this->clearMedicationUiState();
+        $this->editingSleepPattern = false;
         $this->showAddForm = false;
     }
 
@@ -854,6 +942,7 @@ class PatientMedicalHistory extends Page
         $this->surgicalDeletingId = null;
         $this->clearDocumentUiState();
         $this->clearMedicationUiState();
+        $this->editingSleepPattern = false;
         $this->editForm_surgery_name = $record->surgery_name;
         $this->editForm_surgery_date = $record->surgery_date?->format('Y-m-d');
         $this->editForm_hospital = $record->hospital;
@@ -911,6 +1000,7 @@ class PatientMedicalHistory extends Page
         $this->rehabDeletingId = null;
         $this->clearDocumentUiState();
         $this->clearMedicationUiState();
+        $this->editingSleepPattern = false;
         $this->showAddForm = false;
     }
 
@@ -1478,6 +1568,7 @@ class PatientMedicalHistory extends Page
         $this->rehabDeletingId = null;
         $this->surgicalEditingId = null;
         $this->surgicalDeletingId = null;
+        $this->editingSleepPattern = false;
         $this->clearMedicationUiState();
         $this->resetAddForm();
     }
@@ -1570,7 +1661,7 @@ class PatientMedicalHistory extends Page
             'form_treatment_type' => ['nullable', 'string', 'max:'.self::REHAB_TREATMENT_TYPE_MAX_LENGTH],
             'form_duration' => ['nullable', 'string', 'max:'.self::REHAB_DURATION_MAX_LENGTH],
             'form_clinic' => ['nullable', 'string', 'max:'.self::REHAB_CLINIC_MAX_LENGTH],
-            'form_notes' => ['nullable', 'string', 'max:'.self::REHAB_NOTES_MAX_LENGTH],
+            'form_rehab_notes' => ['nullable', 'string', 'max:'.self::REHAB_NOTES_MAX_LENGTH],
         ];
     }
 
@@ -1618,7 +1709,7 @@ class PatientMedicalHistory extends Page
             'editForm_duration.max' => 'Duration may not exceed '.self::REHAB_DURATION_MAX_LENGTH.' characters.',
             'form_clinic.max' => 'Clinic / facility may not exceed '.self::REHAB_CLINIC_MAX_LENGTH.' characters.',
             'editForm_clinic.max' => 'Clinic / facility may not exceed '.self::REHAB_CLINIC_MAX_LENGTH.' characters.',
-            'form_notes.max' => 'Notes may not exceed '.self::REHAB_NOTES_MAX_LENGTH.' characters.',
+            'form_rehab_notes.max' => 'Notes may not exceed '.self::REHAB_NOTES_MAX_LENGTH.' characters.',
             'editForm_rehab_notes.max' => 'Notes may not exceed '.self::REHAB_NOTES_MAX_LENGTH.' characters.',
         ];
     }

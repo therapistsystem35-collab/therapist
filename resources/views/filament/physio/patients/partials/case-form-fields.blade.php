@@ -77,6 +77,7 @@
         <label for="{{ $idPrefix }}-title" class="tm-label">Case title <span class="tm-required">*</span></label>
         <div
             class="tm-typeahead"
+            data-catalog-wire-path="caseForm.title"
             x-data="theralinkCatalogTypeahead({{ \Illuminate\Support\Js::from(\App\Domains\Injuries\Support\PhysiotherapyCaseTitles::values()) }}, {{ \Illuminate\Support\Js::from('caseForm.title') }})"
             x-on:mousedown.outside="open = false"
             x-on:focusout="closeIfLeft($event)"
@@ -131,6 +132,7 @@
         <label for="{{ $idPrefix }}-cause" class="tm-label">Cause</label>
         <div
             class="tm-typeahead"
+            data-catalog-wire-path="caseForm.cause"
             x-data="theralinkCatalogTypeahead({{ \Illuminate\Support\Js::from(\App\Domains\Injuries\Support\PhysiotherapyCaseCauses::values()) }}, {{ \Illuminate\Support\Js::from('caseForm.cause') }})"
             x-on:mousedown.outside="open = false"
             x-on:focusout="closeIfLeft($event)"
@@ -201,6 +203,7 @@
             <label for="{{ $idPrefix }}-injury-type" class="tm-label">Case type / injury type</label>
             <div
                 class="tm-typeahead"
+                data-catalog-wire-path="caseForm.injury_type"
                 x-data="theralinkCatalogTypeahead({{ \Illuminate\Support\Js::from(\App\Domains\Injuries\Support\PhysiotherapyInjuryTypes::values()) }}, {{ \Illuminate\Support\Js::from('caseForm.injury_type') }})"
                 x-on:mousedown.outside="open = false"
                 x-on:focusout="closeIfLeft($event)"

@@ -3,7 +3,7 @@
     --si-surface: #ffffff;
     --si-border: #e5e7eb;
     --si-muted: #6b7280;
-    --si-radius: 0.875rem;
+    --si-radius: var(--physio-radius-card, 0.875rem);
     background: #f9fafb;
     min-height: 100vh;
 }
@@ -110,7 +110,7 @@
     height: 3.25rem;
     border-radius: var(--si-radius);
     background: #f3f4f6;
-    color: #9ca3af;
+    color: var(--physio-muted);
     margin-bottom: 1rem;
 }
 
@@ -233,7 +233,7 @@
 }
 
 .si-field-error {
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     color: #dc2626;
     margin-top: 3px;
 }
@@ -336,7 +336,7 @@
     margin-top: 1.25rem;
     padding: 0.875rem 1rem;
     border: 1px solid var(--si-border);
-    border-radius: 0.75rem;
+    border-radius: var(--physio-radius-md);
     background: rgba(255, 255, 255, 0.92);
     backdrop-filter: blur(8px);
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);

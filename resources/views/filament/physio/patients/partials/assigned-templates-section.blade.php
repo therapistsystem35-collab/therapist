@@ -48,7 +48,7 @@
                     <button
                         type="button"
                         class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
-                        x-on:click="templatesOpen = true; assignTemplateModalOpen = true; $wire.openAssignTemplateModal()"
+                        x-on:click="templatesOpen = true; openAssignTemplateModal()"
                     >
                         <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                         <span class="pcd-btn__label">Assign Template</span>
