@@ -79,6 +79,18 @@ class PatientCaseDetail extends Page
     #[Locked]
     public ?int $selectedSessionId = null;
 
+    /** @var list<int> Session panel ids mounted and kept in DOM for this page visit. */
+    public array $cachedSessionIds = [];
+
+    public bool $sessionPanelLoading = false;
+
+    public ?int $sessionPanelLoadingSessionId = null;
+
+    private const SESSION_PREFETCH_RADIUS = 2;
+
+    /** Max mounted session panels per case page visit (LRU eviction beyond this). */
+    private const SESSION_CACHE_MAX_PANELS = 10;
+
     public bool $showSessionModal = false;
 
     public string $sessionForm_date = '';
@@ -228,6 +240,8 @@ class PatientCaseDetail extends Page
 
         if ($this->selectedSessionId === $sessionId) {
             $this->selectedSessionId = null;
+            $this->sessionPanelLoading = false;
+            $this->sessionPanelLoadingSessionId = null;
 
             return;
         }
@@ -238,7 +252,62 @@ class PatientCaseDetail extends Page
             return;
         }
 
+        $wasCached = $this->isSessionPanelCached($sessionId);
+        $this->cacheSessionPanel($sessionId);
+
+        $this->sessionPanelLoading = ! $wasCached;
+        $this->sessionPanelLoadingSessionId = $wasCached ? null : $sessionId;
         $this->selectedSessionId = (int) $session->id;
+        $this->dispatch('session-carousel-scroll-to', sessionId: $this->selectedSessionId);
+
+        if ($wasCached) {
+            $this->prefetchAdjacentSessions($this->selectedSessionId);
+        }
+    }
+
+    public function prefetchAdjacentSessions(?int $centerSessionId = null): void
+    {
+        $center = $centerSessionId ?? $this->selectedSessionId;
+
+        if ($center === null || $center <= 0) {
+            return;
+        }
+
+        $sessionIds = $this->sessions
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+
+        if ($sessionIds === []) {
+            return;
+        }
+
+        $index = array_search($center, $sessionIds, true);
+
+        if ($index === false) {
+            return;
+        }
+
+        $start = max(0, $index - self::SESSION_PREFETCH_RADIUS);
+        $end = min(count($sessionIds) - 1, $index + self::SESSION_PREFETCH_RADIUS);
+
+        for ($i = $start; $i <= $end; $i++) {
+            $this->cacheSessionPanel($sessionIds[$i]);
+        }
+    }
+
+    #[On('session-panel-mounted')]
+    public function onSessionPanelMounted(int $sessionId): void
+    {
+        if ($this->sessionPanelLoadingSessionId === $sessionId) {
+            $this->sessionPanelLoading = false;
+            $this->sessionPanelLoadingSessionId = null;
+        }
+
+        if ($this->selectedSessionId === $sessionId) {
+            $this->prefetchAdjacentSessions($sessionId);
+        }
     }
 
     #[On('session-deleted')]
@@ -246,7 +315,73 @@ class PatientCaseDetail extends Page
     {
         if ($this->selectedSessionId === $sessionId) {
             $this->selectedSessionId = null;
+            $this->sessionPanelLoading = false;
+            $this->sessionPanelLoadingSessionId = null;
         }
+
+        $this->evictCachedSessionPanel($sessionId);
+    }
+
+    private function isSessionPanelCached(int $sessionId): bool
+    {
+        return in_array($sessionId, $this->cachedSessionIds, true);
+    }
+
+    private function cacheSessionPanel(int $sessionId): void
+    {
+        if ($sessionId <= 0) {
+            return;
+        }
+
+        if ($this->isSessionPanelCached($sessionId)) {
+            $this->touchCachedSessionPanel($sessionId);
+
+            return;
+        }
+
+        $this->cachedSessionIds[] = $sessionId;
+        $this->enforceSessionCacheLimit();
+    }
+
+    private function touchCachedSessionPanel(int $sessionId): void
+    {
+        if (! $this->isSessionPanelCached($sessionId)) {
+            return;
+        }
+
+        $this->cachedSessionIds = array_values(array_filter(
+            $this->cachedSessionIds,
+            static fn (int $cachedSessionId): bool => $cachedSessionId !== $sessionId,
+        ));
+        $this->cachedSessionIds[] = $sessionId;
+    }
+
+    private function enforceSessionCacheLimit(): void
+    {
+        while (count($this->cachedSessionIds) > self::SESSION_CACHE_MAX_PANELS) {
+            $evictId = null;
+
+            foreach ($this->cachedSessionIds as $cachedSessionId) {
+                if ($cachedSessionId !== $this->selectedSessionId) {
+                    $evictId = $cachedSessionId;
+                    break;
+                }
+            }
+
+            if ($evictId === null) {
+                break;
+            }
+
+            $this->evictCachedSessionPanel($evictId);
+        }
+    }
+
+    private function evictCachedSessionPanel(int $sessionId): void
+    {
+        $this->cachedSessionIds = array_values(array_filter(
+            $this->cachedSessionIds,
+            static fn (int $cachedSessionId): bool => $cachedSessionId !== $sessionId,
+        ));
     }
 
     private function resolveInitialSelectedSession(): void

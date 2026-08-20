@@ -673,6 +673,8 @@
 
   @include('filament.physio.patients.partials.assigned-templates-section', [
       'sectionThemeClass' => 'psd-templates-card',
+      'anchorId' => 'session-assigned-templates',
+      'scrollEvent' => 'scroll-to-session-templates',
   ])
 
   @include('filament.physio.patients.sessions.partials.add-session-exercise-modal')

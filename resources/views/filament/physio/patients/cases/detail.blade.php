@@ -80,6 +80,7 @@
         assignTemplateModalOpen: false,
         assignTemplateSubmitting: false,
         assignTemplateSuccessModalOpen: false,
+        assignTemplateSuccessContext: 'case',
         removeAssignedTemplateModalOpen: false,
         removeAssignedTemplateSubmitting: false,
         caseTextPreviewOpen: false,
@@ -260,6 +261,7 @@
         assignTemplateModalOpen: false,
         assignTemplateSubmitting: false,
         assignTemplateSuccessModalOpen: false,
+        assignTemplateSuccessContext: 'case',
         removeAssignedTemplateModalOpen: false,
         removeAssignedTemplateSubmitting: false,
         caseTextPreviewOpen: false,
@@ -279,7 +281,7 @@
     x-on:close-upload-case-document-modal.window="uploadDocModalOpen = false; uploadDocSubmitting = false; typeof uploadDocDraftHandleSaved === 'function' && uploadDocDraftHandleSaved($wire)"
     x-on:upload-case-document-succeeded.window="uploadDocSuccessModalOpen = true"
     x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; assignTemplateSubmitting = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved($wire)"
-    x-on:assign-template-succeeded.window="assignTemplateSuccessModalOpen = true"
+    x-on:assign-template-succeeded.window="assignTemplateSuccessContext = ($event.detail.context ?? 'case'); assignTemplateSuccessModalOpen = true"
     x-on:open-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'case') removeAssignedTemplateModalOpen = true"
     x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'case') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
     x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
@@ -771,104 +773,9 @@
                         <p class="pcd-empty-sub">Add the first session to start tracking progress.</p>
                     </div>
                 @else
-                    @once
-                        <script>
-                            window.pcdSessionsInteractive = function (initiallyOpen) {
-                                const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                                const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reduceMotion() ? 0 : ms));
-
-                                return {
-                                    panelVisible: Boolean(initiallyOpen),
-                                    busy: false,
-                                    scrollByCards(dir) {
-                                        const track = this.$refs.track;
-                                        if (! track) {
-                                            return;
-                                        }
-                                        const card = track.querySelector('.pcd-session-card');
-                                        const step = card ? card.offsetWidth + 12 : 200;
-                                        track.scrollBy({ left: dir * step, behavior: reduceMotion() ? 'auto' : 'smooth' });
-                                    },
-                                    scrollToSession(id) {
-                                        this.$nextTick(() => {
-                                            const el = this.$refs.track?.querySelector('[data-session-id="' + id + '"]');
-                                            el?.scrollIntoView({
-                                                behavior: reduceMotion() ? 'auto' : 'smooth',
-                                                inline: 'nearest',
-                                                block: 'nearest',
-                                            });
-                                        });
-                                    },
-                                    async toggleSession(id) {
-                                        if (this.busy || ! id) {
-                                            return;
-                                        }
-
-                                        this.busy = true;
-                                        const current = Number(this.$wire.selectedSessionId || 0);
-
-                                        try {
-                                            if (current === id) {
-                                                this.panelVisible = false;
-                                                await wait(200);
-                                                await this.$wire.selectSession(id);
-
-                                                return;
-                                            }
-
-                                            if (current) {
-                                                this.panelVisible = false;
-                                                await wait(200);
-                                            }
-
-                                            await this.$wire.selectSession(id);
-                                            await this.$nextTick();
-                                            this.panelVisible = true;
-                                            this.scrollToSession(id);
-                                        } finally {
-                                            this.busy = false;
-                                        }
-                                    },
-                                    init() {
-                                        this.$wire.$watch('selectedSessionId', async (id, oldId) => {
-                                            if (this.busy) {
-                                                return;
-                                            }
-
-                                            const next = id ? Number(id) : 0;
-                                            const prev = oldId ? Number(oldId) : 0;
-
-                                            if (! next) {
-                                                this.panelVisible = false;
-
-                                                return;
-                                            }
-
-                                            if (next === prev) {
-                                                return;
-                                            }
-
-                                            if (prev) {
-                                                this.panelVisible = false;
-                                                await wait(180);
-                                                await this.$nextTick();
-                                                this.panelVisible = true;
-                                            } else {
-                                                await this.$nextTick();
-                                                this.panelVisible = true;
-                                            }
-
-                                            this.scrollToSession(next);
-                                        });
-                                    },
-                                };
-                            };
-                        </script>
-                    @endonce
-
-                    <div
+<div
                         class="pcd-sessions-interactive"
-                        x-data="pcdSessionsInteractive({{ $selectedSessionId ? 'true' : 'false' }})"
+                        x-data="window.pcdSessionsInteractive ? pcdSessionsInteractive(@js($selectedSessionId)) : {}"
                         x-on:session-carousel-scroll-to.window="scrollToSession($event.detail.sessionId ?? $event.detail[0])"
                     >
                         <div class="pcd-session-carousel">
@@ -894,9 +801,10 @@
                                         data-session-id="{{ $session->id }}"
                                         role="tab"
                                         aria-selected="{{ $selectedSessionId === (int) $session->id ? 'true' : 'false' }}"
+                                        wire:click="selectSession({{ (int) $session->id }})"
+                                        wire:loading.attr="disabled"
+                                        wire:target="selectSession"
                                         class="pcd-session-card{{ $selectedSessionId === (int) $session->id ? ' pcd-session-card--active' : '' }}"
-                                        x-bind:disabled="busy"
-                                        x-on:click="toggleSession({{ (int) $session->id }})"
                                     >
                                         <span class="pcd-session-card__ordinal">#{{ $session->case_ordinal }}</span>
                                         <span class="pcd-session-card__date">{{ $session->session_date?->format('M d, Y') ?? '—' }}</span>
@@ -924,35 +832,28 @@
                             </button>
                         </div>
 
+                        @foreach ($cachedSessionIds as $cachedSessionId)
                         <div
-                            class="pcd-session-panel-frame"
-                            x-show="panelVisible"
-                            x-cloak
-                            x-transition:enter="pcd-sp-enter"
-                            x-transition:enter-start="pcd-sp-enter-start"
-                            x-transition:enter-end="pcd-sp-enter-end"
-                            x-transition:leave="pcd-sp-leave"
-                            x-transition:leave-start="pcd-sp-leave-start"
-                            x-transition:leave-end="pcd-sp-leave-end"
+                            class="pcd-session-panel-frame @if($selectedSessionId !== $cachedSessionId) hidden @endif"
+                            wire:key="session-panel-wrap-{{ $cachedSessionId }}"
                         >
-                            @if ($selectedSessionId)
-                                <div class="pcd-session-panel-body tl-loading-section-anchor tl-loading-section-anchor--min">
+                            <div class="pcd-session-panel-body tl-loading-section-anchor tl-loading-section-anchor--min">
+                                @if ($sessionPanelLoading && $sessionPanelLoadingSessionId === $cachedSessionId && $selectedSessionId === $cachedSessionId)
                                     <x-loading.section-overlay
                                         variant="spinner"
                                         message="Loading session…"
-                                        wire:loading.flex
-                                        wire:target="selectSession"
                                     />
+                                @endif
 
-                                    <livewire:app.filament.physio.patients.livewire.case-session-panel
-                                        :patient-id="$patientId"
-                                        :case-id="$caseId"
-                                        :session-id="$selectedSessionId"
-                                        :key="'session-'.$selectedSessionId"
-                                    />
-                                </div>
-                            @endif
+                                <livewire:app.filament.physio.patients.livewire.case-session-panel
+                                    :patient-id="$patientId"
+                                    :case-id="$caseId"
+                                    :session-id="$cachedSessionId"
+                                    :key="'session-'.$cachedSessionId"
+                                />
+                            </div>
                         </div>
+                        @endforeach
                     </div>
                 @endif
             </div>

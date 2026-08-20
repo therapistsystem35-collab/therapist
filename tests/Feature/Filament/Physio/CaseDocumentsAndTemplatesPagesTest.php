@@ -40,6 +40,8 @@ it('shows upload and assign shortcuts on an open case detail page', function ():
         ->assertSeeHtml('assignTemplateModalOpen = true')
         ->assertSeeHtml('uploadDocSuccessModalOpen')
         ->assertSeeHtml('assignTemplateSuccessModalOpen')
+        ->assertSeeHtml('assignTemplateSuccessContext')
+        ->assertSeeHtml('scroll-to-session-templates')
         ->assertSee('No thank you')
         ->assertSee('View it now')
         ->assertDontSee('Assigned Templates')
@@ -77,7 +79,7 @@ it('dispatches a success follow-up event after assigning a template from case de
         ->set('assignPickerTemplateId', $template->id)
         ->call('assignSelectedTemplate')
         ->assertDispatched('close-assign-template-modal')
-        ->assertDispatched('assign-template-succeeded');
+        ->assertDispatched('assign-template-succeeded', context: 'case');
 });
 
 it('opens the upload panel when visiting documents with action=upload', function (): void {

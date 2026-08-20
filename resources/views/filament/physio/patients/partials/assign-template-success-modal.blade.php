@@ -1,5 +1,5 @@
 @php
-    $templatesUrl = \App\Filament\Physio\Patients\Pages\PatientCaseTemplates::getUrl([
+    $caseTemplatesUrl = \App\Filament\Physio\Patients\Pages\PatientCaseTemplates::getUrl([
         'patient_id' => $encryptedPatientId,
         'case_id' => $encryptedCaseId,
     ], panel: 'physio');
@@ -7,13 +7,16 @@
 
 <x-confirm-modal
     title="Template assigned"
-    subtitle="The template is ready on this case."
+    subtitle="The template is ready."
     alpine-show="assignTemplateSuccessModalOpen"
-    dialog-id="case-assign-template-success"
+    dialog-id="assign-template-success"
     variant="celebration"
 >
-    <p class="tm-confirm-text">
+    <p class="tm-confirm-text" x-show="assignTemplateSuccessContext === 'case'" x-cloak>
         Would you like to view the case templates now?
+    </p>
+    <p class="tm-confirm-text" x-show="assignTemplateSuccessContext === 'session'" x-cloak>
+        Would you like to view the session templates now?
     </p>
 
     <x-slot:footer>
@@ -25,11 +28,22 @@
             No thank you
         </button>
         <a
-            href="{{ $templatesUrl }}"
+            href="{{ $caseTemplatesUrl }}"
             class="tm-btn tm-btn--primary"
+            x-show="assignTemplateSuccessContext === 'case'"
+            x-cloak
             x-on:click="assignTemplateSuccessModalOpen = false"
         >
             View it now
         </a>
+        <button
+            type="button"
+            class="tm-btn tm-btn--primary"
+            x-show="assignTemplateSuccessContext === 'session'"
+            x-cloak
+            x-on:click="assignTemplateSuccessModalOpen = false; $dispatch('scroll-to-session-templates')"
+        >
+            View it now
+        </button>
     </x-slot:footer>
 </x-confirm-modal>
