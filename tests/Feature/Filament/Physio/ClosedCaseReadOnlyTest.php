@@ -59,6 +59,8 @@ describe('Closed case read-only — case detail', function (): void {
             ->assertDontSee('Upload doc')
             ->assertDontSee('Assign template')
             ->call('saveCaseInfo')
+            ->call('saveCaseReferral')
+            ->call('saveCaseActivities')
             ->assertNotified()
             ->call('openSessionModal')
             ->assertSet('showSessionModal', false)

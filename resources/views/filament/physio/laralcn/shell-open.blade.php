@@ -79,15 +79,11 @@
         }"
     >
         <x-laralcn.sidebar side="left" collapsible="icon">
-            <x-laralcn.sidebar.header>
-                <x-laralcn.sidebar.menu>
-                    @include('filament.shared.laralcn.sidebar-brand-button', [
-                        'dashboardUrl' => $dashboardUrl,
-                        'panelLabel' => 'Physio',
-                        'logoAsset' => 'Images/white-logo-dashbaord.png',
-                    ])
-                </x-laralcn.sidebar.menu>
-            </x-laralcn.sidebar.header>
+            @include('filament.shared.laralcn.sidebar-header', [
+                'dashboardUrl' => $dashboardUrl,
+                'panelLabel' => 'Physio',
+                'logoAsset' => 'Images/white-logo-dashbaord.png',
+            ])
 
             <x-laralcn.sidebar.content>
                 @include('filament.shared.laralcn.sidebar-nav-groups', [
@@ -110,8 +106,8 @@
         <div class="physio-laralcn-shell__inset relative flex flex-1 flex-col min-w-0">
             <header class="physio-laralcn-shell__header relative flex shrink-0 items-center gap-2 border-b border-border">
                 <div class="flex min-w-0 flex-1 items-center gap-2 pr-2">
-                    <x-laralcn.sidebar.trigger class="-ml-1" />
-                    <x-laralcn.separator orientation="vertical" class="mr-1 h-4" />
+                    <x-laralcn.sidebar.trigger class="laralcn-shell-header-trigger -ml-1" />
+                    <x-laralcn.separator orientation="vertical" class="laralcn-shell-header-separator mr-1 h-4" />
 
                     <x-laralcn.breadcrumb class="min-w-0">
                         <x-laralcn.breadcrumb.list>

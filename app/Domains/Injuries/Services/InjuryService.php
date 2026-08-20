@@ -6,6 +6,7 @@ namespace App\Domains\Injuries\Services;
 
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
+use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Interface\Repositories\IInjuryRepository;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
@@ -141,6 +142,22 @@ class InjuryService implements IInjuryService
         return $updated;
     }
 
+    public function updateReferralBackground(Injury $injury, UpdateCaseReferralBackgroundData $data): Injury
+    {
+        $attributes = [
+            'referred_by_dr' => $this->normalizeOptionalString($data->referredByDr),
+            'date_of_referral' => $this->normalizeOptionalDate($data->dateOfReferral),
+            'chief_complaint' => $this->normalizeOptionalString($data->chiefComplaint),
+            'past_medical_history' => $this->normalizeOptionalString($data->pastMedicalHistory),
+            'general_health_status' => $this->normalizeOptionalString($data->generalHealthStatus),
+            'activities_personal' => $this->normalizeOptionalString($data->activitiesPersonal),
+            'activities_work' => $this->normalizeOptionalString($data->activitiesWork),
+            'activities_devices' => $this->normalizeOptionalString($data->activitiesDevices),
+        ];
+
+        return $this->injuryRepository->updateReferralBackground($injury, $attributes);
+    }
+
     public function closeCase(Injury $injury): Injury
     {
         if ($injury->status === 'closed') {
@@ -179,6 +196,28 @@ class InjuryService implements IInjuryService
         if (! in_array($bodyArea, CaseBodyAreas::values(), true)) {
             throw new InvalidCaseStateException('Body area is not a valid option.');
         }
+    }
+
+    private function normalizeOptionalString(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return $trimmed === '' ? null : $trimmed;
+    }
+
+    private function normalizeOptionalDate(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 
     private function assertInjuryDate(?string $injuryDate, bool $required): void

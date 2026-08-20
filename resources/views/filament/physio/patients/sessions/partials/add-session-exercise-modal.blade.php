@@ -2,11 +2,12 @@
     title="Add exercise"
     subtitle="Assign an exercise to this session."
     alpine-show="createExerciseModalOpen"
-    wire-reset-method="resetCreateExerciseForm"
+    alpine-close-method="addExerciseDraftAccidentalClose($wire)"
     lock-when="createExerciseSubmitting"
     dialog-id="add-session-exercise"
 >
     <form
+        wire:ignore
         x-on:submit.prevent="
             if (createExerciseSubmitting) return;
             if (! $el.reportValidity()) return;
@@ -14,7 +15,13 @@
             $wire.saveExercise().finally(() => { createExerciseSubmitting = false; });
         "
     >
-        <fieldset class="tm-form-body" x-bind:disabled="createExerciseSubmitting">
+        <x-modal-draft-restored prefix="addExercise" />
+        <fieldset
+            class="tm-form-body"
+            x-bind:disabled="createExerciseSubmitting"
+            x-on:input.debounce.400ms="addExerciseDraftQueueSave($wire)"
+            x-on:change="addExerciseDraftQueueSave($wire)"
+        >
             <div class="tm-section">
                 <p class="tm-section__title">Exercise details</p>
 
@@ -242,7 +249,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="createExerciseSubmitting"
-                x-on:click="if (!createExerciseSubmitting) { createExerciseModalOpen = false; $wire.resetCreateExerciseForm(); }"
+                x-on:click="if (!createExerciseSubmitting) addExerciseDraftCancel($wire)"
             >
                 Cancel
             </button>

@@ -12,7 +12,6 @@
 @endphp
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
-@include('filament.shared.tabler-icons-webfont')
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientDetails.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientDetails.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/appointments.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/appointments.css')) }}">
@@ -20,10 +19,27 @@
 <link rel="stylesheet" href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
 @endpush
 
-<div
-    class="pac-page patients-page page-container pp-page"
-    wire:key="pac-root-{{ md5($appointments->map(fn ($a) => $a->id.':'.$a->date->toDateString().':'.$a->status->value)->implode('|')) }}"
-    x-data="{
+@php
+    $appointmentsChainPatientId = (int) $patient->id;
+    $bookingFields = [
+        'bookingDate',
+        'bookingTimeHour',
+        'bookingTimeMinute',
+        'bookingTimePeriod',
+        'bookingDuration',
+        'bookingType',
+        'bookingLocationType',
+        'bookingNotes',
+    ];
+@endphp
+
+@script
+<script>
+(() => {
+    const patientId = @js($appointmentsChainPatientId);
+    const bookingFields = @js($bookingFields);
+
+    window.physioAppointmentsChainPage = () => ({
         legendOpen: false,
         filterOpen: false,
         filterDate: null,
@@ -41,6 +57,16 @@
         pendingDeleteAppointmentId: null,
         pendingDeleteAppointmentName: '',
         appointmentDeleteSubmitting: false,
+        init() {
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'booking',
+                key: `modal-booking:${patientId}`,
+                fields: bookingFields,
+                alpineShow: 'bookingModalOpen',
+                wireResetMethod: 'resetBookingForm',
+                isSubmitting: (c) => c.bookingSubmitting,
+            }));
+        },
         get calTitle() {
             return this.monthNames[this.calMonth - 1] + ' ' + this.calYear;
         },
@@ -122,9 +148,15 @@
             return ! this.filterDate || this.filterDate === dateKey;
         },
         openBookingModal() {
-            if (this.bookingSubmitting) return;
-            $wire.openBookingPanel().then(() => {
-                this.bookingModalOpen = true;
+            if (this.bookingSubmitting) {
+                return;
+            }
+
+            this.bookingModalOpen = true;
+            this.bookingDraftPrepareOpen($wire, async (hasDraft) => {
+                if (! hasDraft) {
+                    await $wire.openBookingPanel();
+                }
             });
         },
         runWire(flag, callback) {
@@ -169,13 +201,33 @@
                     this.appointmentDeleteSubmitting = false;
                 });
         },
+    });
+})();
+</script>
+@endscript
+
+<div
+    class="pac-page patients-page page-container pp-page"
+    wire:key="pac-root-{{ md5($appointments->map(fn ($a) => $a->id.':'.$a->date->toDateString().':'.$a->status->value)->implode('|')) }}"
+    x-data="window.physioAppointmentsChainPage ? physioAppointmentsChainPage() : {
+        legendOpen: false,
+        filterOpen: false,
+        filterDate: null,
+        bookingModalOpen: false,
+        bookingSubmitting: false,
+        showDetail: @entangle('showDetail'),
+        appointmentActionSubmitting: false,
+        deleteAppointmentModalOpen: false,
+        pendingDeleteAppointmentId: null,
+        pendingDeleteAppointmentName: '',
+        appointmentDeleteSubmitting: false,
     }"
     x-on:keydown.escape.window="
         if (bookingModalOpen || showDetail || deleteAppointmentModalOpen) return;
         if (filterOpen) { filterOpen = false; return; }
         legendOpen = false;
     "
-    x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false"
+    x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false; typeof bookingDraftHandleSaved === 'function' && bookingDraftHandleSaved($wire)"
     x-effect="document.body.style.overflow = (bookingModalOpen || showDetail || deleteAppointmentModalOpen) ? 'hidden' : ''"
 >
     <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />

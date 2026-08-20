@@ -60,7 +60,8 @@ it('assigns fills and reloads a session template entry', function (): void {
     $user = User::query()->findOrFail($therapist->user_id);
     $component = sessionFillLivewire($case, $patient, $session, $user);
     $component->set('assignPickerTemplateId', $template->id)
-        ->call('assignSelectedTemplate');
+        ->call('assignSelectedTemplate')
+        ->assertDispatched('assign-template-succeeded', context: 'session');
 
     $entry = FormEntry::query()->where('session_id', $session->id)->sole();
 

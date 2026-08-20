@@ -7,7 +7,6 @@ namespace App\Domains\Appointments\Support;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
-use Carbon\Carbon;
 
 final class AppointmentFieldGuard
 {
@@ -24,7 +23,6 @@ final class AppointmentFieldGuard
         self::assertDuration($data->duration);
         self::assertGuestNameLength($data->guestPatientName);
         self::assertPatientOrGuestExclusive($data->patientId, $data->guestPatientName);
-        self::assertCreateDateNotInPast($data->date);
     }
 
     public static function assertValidForUpdate(UpdateAppointmentData $data): void
@@ -74,19 +72,6 @@ final class AppointmentFieldGuard
 
         if (! $hasPatient && ! $hasGuest) {
             abort(422, 'A patient name is required when no profile is selected.');
-        }
-    }
-
-    public static function assertCreateDateNotInPast(string $date): void
-    {
-        try {
-            $appointmentDate = Carbon::createFromFormat('Y-m-d', $date)->startOfDay();
-        } catch (\Throwable) {
-            throw new InvalidAppointmentDataException('Please enter a valid appointment date.');
-        }
-
-        if ($appointmentDate->lt(Carbon::today()->startOfDay())) {
-            throw new InvalidAppointmentDataException('Appointment date cannot be in the past.');
         }
     }
 }

@@ -208,6 +208,44 @@
             <div class="field-value pre-line">@if ($case->diagnose){!! $pdfText($case->diagnose) !!}@else — @endif</div>
         </div>
         <div class="field-block">
+            <div class="field-label">Referred by Dr.</div>
+            <div class="field-value pre-line">@if ($patient->reffered_by){!! $pdfText($patient->reffered_by) !!}@else — @endif</div>
+        </div>
+        <div class="field-block">
+            <div class="field-label">Date of referral</div>
+            <div class="field-value">@if ($patient->referred_date){{ $patient->referred_date->format('M d, Y') }}@else — @endif</div>
+        </div>
+        @if ($patient->note)
+            <div class="field-block">
+                <div class="field-label">Chief Complaint</div>
+                <div class="field-value pre-line">{!! $pdfText($patient->note) !!}</div>
+            </div>
+        @endif
+        @if ($patient->pmh)
+            <div class="field-block">
+                <div class="field-label">Past Medical History</div>
+                <div class="field-value pre-line">{!! $pdfText($patient->pmh) !!}</div>
+            </div>
+        @endif
+        @if ($patient->general_health_status)
+            <div class="field-block">
+                <div class="field-label">General Health Status</div>
+                <div class="field-value pre-line">{!! $pdfText($patient->general_health_status) !!}</div>
+            </div>
+        @endif
+        @if ($case->activities_personal || $case->activities_work || $case->activities_devices)
+            <div class="field-block">
+                <div class="field-label">Activities</div>
+                <div class="field-value pre-line">@if ($case->activities_personal)Personal Activities: {!! $pdfText($case->activities_personal) !!}@endif
+@if ($case->activities_work)
+Occupational / Work Activities: {!! $pdfText($case->activities_work) !!}
+@endif
+@if ($case->activities_devices)
+Assistive / Adaptive Devices: {!! $pdfText($case->activities_devices) !!}
+@endif</div>
+            </div>
+        @endif
+        <div class="field-block">
             <div class="field-label">Notes</div>
             <div class="field-value pre-line">@if ($case->notes){!! $pdfText($case->notes) !!}@else — @endif</div>
         </div>

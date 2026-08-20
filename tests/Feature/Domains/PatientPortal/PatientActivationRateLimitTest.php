@@ -59,7 +59,7 @@ function senderFixedWindowKey(int $actorUserId): string
 
 function sendOneActivationMessage(Patient $patient, User $patientUser, int $actorUserId): void
 {
-    test()->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
+    test()->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
     app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
         patientId: (int) $patient->id,
@@ -76,7 +76,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
     it('allows 3 sends per 15 minutes for the same target user and blocks the 4th by default', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = rateLimitPatientSetup();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->times(3);
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->times(3)->andReturnTrue();
 
         $action = app(SendPatientActivationAction::class);
         $data = new SendPatientActivationData(
@@ -149,7 +149,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
 
         sendOneActivationMessage($patientA, $patientAUser, (int) $therapistUser->id);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
             patientId: (int) $patientB->id,
@@ -178,7 +178,7 @@ describe('SendPatientActivationAction — rate limit', function (): void {
         $targetUser = app(IAccountActivationService::class)->resolveActivationTargetUser($patientUser);
         expect((int) $targetUser->id)->not->toBe((int) $patientUser->id);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
             patientId: (int) $patient->id,

@@ -6,6 +6,7 @@
     'onPage' => 'gotoPage',
     'label' => 'records',
     'maxVisible' => 7,
+    'showSummary' => true,
 ])
 
 @php
@@ -29,14 +30,16 @@
 @endphp
 
 <nav {{ $attributes->merge(['class' => 'tl-pagination tl-pagination--numbered']) }} aria-label="Pagination">
-    <p class="tl-pagination__summary">
-        @if ($total === 0)
-            No {{ $label }} found
-        @else
-            Showing <strong>{{ number_format($from) }}–{{ number_format($to) }}</strong>
-            of <strong>{{ number_format($total) }}</strong> {{ $label }}
-        @endif
-    </p>
+    @if ($showSummary)
+        <p class="tl-pagination__summary">
+            @if ($total === 0)
+                No {{ $label }} found
+            @else
+                Showing <strong>{{ number_format($from) }}–{{ number_format($to) }}</strong>
+                of <strong>{{ number_format($total) }}</strong> {{ $label }}
+            @endif
+        </p>
+    @endif
 
     @if ($lastPage > 1)
         <div class="tl-pagination__controls" role="navigation" aria-label="Page navigation">

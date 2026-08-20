@@ -34,6 +34,7 @@ use BackedEnum;
 use Carbon\Carbon;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Throwable;
 
@@ -595,7 +596,6 @@ class Appointments extends Page
     {
         $timeHHMM   = substr((string) $appt->time, 0, 5);
         $startAt    = Carbon::parse($appt->date->format('Y-m-d') . ' ' . $timeHHMM);
-        $overdue    = $appt->status === AppointmentStatus::Scheduled && $appt->isPast();
         $displayName = $this->appointmentPatientDisplayName($appt);
 
         // Prefer classNames over FullCalendar `color` — `color` forces white text
@@ -603,7 +603,6 @@ class Appointments extends Page
         $classNames = array_values(array_filter([
             'appt-fc-event',
             'appt-fc-event--'.$appt->status->value,
-            $overdue ? 'appt-fc-event--overdue' : null,
             'appt-fc-event-type--'.$appt->type->value,
             'appt-loc-fc-event--'.$appt->location_type->value,
         ]));
@@ -612,6 +611,9 @@ class Appointments extends Page
             'title'       => $displayName !== '' ? $displayName : '—',
             'start'       => $startAt->toIso8601String(),
             'duration'    => $this->formatCalendarDuration((int) $appt->duration),
+            'editable'    => true,
+            'startEditable' => true,
+            'durationEditable' => true,
             'classNames'  => $classNames,
             'extendedProps' => [
                 'status'         => $appt->status->value,
@@ -620,7 +622,6 @@ class Appointments extends Page
                 'appointment_id' => (int) $appt->id,
                 'is_guest'       => $appt->patient_id === null,
                 'injury_id'      => $appt->injury_id !== null ? (int) $appt->injury_id : null,
-                'overdue'        => $overdue,
             ],
         ];
     }
@@ -755,10 +756,6 @@ class Appointments extends Page
             throw new \RuntimeException('Appointment not found.');
         }
 
-        if ($appt->status !== AppointmentStatus::Scheduled) {
-            throw new \RuntimeException('Only scheduled appointments can be moved on the calendar.');
-        }
-
         $parsedDate = Carbon::createFromFormat('Y-m-d', $newDate);
         if ($parsedDate === false) {
             throw new \RuntimeException('Invalid appointment date.');
@@ -785,7 +782,7 @@ class Appointments extends Page
 
         app(RescheduleAppointmentAction::class)->execute($data, $this->therapistId());
 
-        $this->invalidateCache(refreshCalendar: false);
+        $this->invalidateCache(refreshCalendar: true);
     }
 
     // ─── LEGACY CSS-grid calendar helpers — INACTIVE (2026-07-05) ───────────
@@ -1189,8 +1186,6 @@ class Appointments extends Page
         ];
 
         if (! $this->isEditing) {
-            $rules['newDate'][] = 'after_or_equal:today';
-
             if ($this->selectedPatientId > 0) {
                 $rules['selectedPatientId'] = ['required', 'integer', 'min:1'];
             } else {
@@ -1203,7 +1198,13 @@ class Appointments extends Page
             }
         }
 
-        $this->validate($rules);
+        try {
+            $this->validate($rules);
+        } catch (ValidationException $e) {
+            $this->notifyError($e->validator->errors()->first() ?? 'Please check the form and try again.');
+
+            return;
+        }
 
         try {
             if ($this->isEditing) {

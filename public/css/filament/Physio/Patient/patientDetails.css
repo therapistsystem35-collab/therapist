@@ -7,7 +7,7 @@
     --pp-primary: #1a6b9e;
     --pp-primary-hover: #155a7f;
     --pp-primary-soft: #e8f2f8;
-    --pp-primary-border: #a8d9c8;
+    --pp-primary-border: #a8cce0;
     background: #f9fafb;
     min-height: 100vh;
     padding: 0;
@@ -62,7 +62,7 @@
     justify-content: center;
     width: 28px;
     height: 28px;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     color: #6b7280;
     background: #f3f4f6;
     transition: transform 0.25s ease, background 0.15s ease, color 0.15s ease;
@@ -121,7 +121,7 @@
     transition: border-color 0.15s ease, background 0.15s ease;
 }
 .pp-info-chip--action:hover {
-    border-color: #a8d9c8;
+    border-color: #a8cce0;
     background: #e8f2f8;
 }
 .pp-info-chip__k {
@@ -133,7 +133,7 @@
     line-height: 1.2;
 }
 .pp-info-chip__v {
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 600;
     color: #111827;
     line-height: 1.3;
@@ -171,7 +171,7 @@
 }
 .pp-info-group {
     border: 1px solid #eef2f7;
-    border-radius: 12px;
+    border-radius: var(--physio-radius-md);
     background: #fcfcfd;
     padding: 14px 16px;
 }
@@ -204,14 +204,14 @@
 }
 .pp-info-dl__row dt {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     font-weight: 600;
     color: #4b5563;
     line-height: 1.4;
 }
 .pp-info-dl__row dd {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 500;
     color: #111827;
     line-height: 1.4;
@@ -234,19 +234,19 @@
 .pp-badge-inactive__dot { background: #9ca3af; }
 
 /* cards */
-.pp-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 12px; }
+.pp-card { background: #fff; border: 1px solid #e5e7eb; border-radius: var(--physio-radius-md); padding: 20px 24px; margin-bottom: 12px; }
 .pp-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
 
 /* section typography */
-.pp-section-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #111827; margin: 0; }
-.pp-section-sub { font-size: 12px; color: #b0b7c3; margin: 3px 0 0; }
+.pp-section-label { font-size: var(--physio-font-2xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #111827; margin: 0; }
+.pp-section-sub { font-size: var(--physio-font-xs); color: #b0b7c3; margin: 3px 0 0; }
 
 /* field display */
 .pp-field-label { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #b0b7c3; margin-bottom: 3px; }
 .pp-patient-info-card .pp-field-label { font-weight: 700; color: #374151; }
-.pp-field-value { font-size: 14px; color: #111827; font-weight: 400; line-height: 1.45; }
-.pp-field-empty { font-size: 14px; color: #d1d5db; }
-.pp-field-meta { font-size: 12px; font-weight: 400; color: #6b7280; }
+.pp-field-value { font-size: var(--physio-font-base); color: #111827; font-weight: 400; line-height: 1.45; }
+.pp-field-empty { font-size: var(--physio-font-base); color: #d1d5db; }
+.pp-field-meta { font-size: var(--physio-font-xs); font-weight: 400; color: #6b7280; }
 .pp-field-action {
     display: inline;
     padding: 0;
@@ -254,7 +254,7 @@
     border: none;
     background: none;
     font: inherit;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     color: #111827;
     font-weight: 400;
     line-height: 1.45;
@@ -265,7 +265,7 @@
 .pp-field-action:hover { color: #1a6b9e; }
 .pp-field-cta {
     margin-top: 4px;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 500;
     color: #1a6b9e;
     background: none;
@@ -280,21 +280,21 @@
 .pp-field-cta:hover { color: #155a7f; text-decoration: underline; }
 
 /* badges */
-.pp-avatar { width: 44px; height: 44px; border-radius: 50%; background: #e8f2f8; color: #1a6b9e; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; letter-spacing: .02em; }
-.pp-meta-tag { font-size: 12px; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 99px; padding: 3px 11px; color: #374151; white-space: nowrap; }
-.pp-badge-active { font-size: 11px; font-weight: 600; background: #d1fae5; color: #065f46; border-radius: 99px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px; }
-.pp-badge-inactive { font-size: 11px; font-weight: 600; background: #f3f4f6; color: #6b7280; border-radius: 99px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px; }
+.pp-avatar { width: 44px; height: 44px; border-radius: 50%; background: #e8f2f8; color: #1a6b9e; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: var(--physio-font-base); flex-shrink: 0; letter-spacing: .02em; }
+.pp-meta-tag { font-size: var(--physio-font-xs); background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 99px; padding: 3px 11px; color: #374151; white-space: nowrap; }
+.pp-badge-active { font-size: var(--physio-font-2xs); font-weight: 600; background: #d1fae5; color: #065f46; border-radius: 99px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px; }
+.pp-badge-inactive { font-size: var(--physio-font-2xs); font-weight: 600; background: #f3f4f6; color: #6b7280; border-radius: 99px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 5px; }
 
 /* buttons */
-.pp-btn-primary { font-size: 13px; font-weight: 500; background: #1a6b9e; color: #fff; border: none; border-radius: 8px; padding: 8px 18px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; }
+.pp-btn-primary { font-size: var(--physio-font-sm); font-weight: 500; background: #1a6b9e; color: #fff; border: none; border-radius: var(--physio-radius-sm); padding: 8px 18px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; }
 .pp-btn-primary:hover { background: #155a7f; }
-.pp-btn-secondary { font-size: 13px; color: var(--physio-primary, #1a6b9e); background: color-mix(in srgb, var(--physio-primary, #1a6b9e) 8%, #fff); border: 1px solid color-mix(in srgb, var(--physio-primary, #1a6b9e) 32%, #fff); border-radius: 8px; padding: 7px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s, border-color .15s, color .15s; text-decoration: none; }
+.pp-btn-secondary { font-size: var(--physio-font-sm); color: var(--physio-primary, #1a6b9e); background: color-mix(in srgb, var(--physio-primary, #1a6b9e) 8%, #fff); border: 1px solid color-mix(in srgb, var(--physio-primary, #1a6b9e) 32%, #fff); border-radius: var(--physio-radius-sm); padding: 7px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s, border-color .15s, color .15s; text-decoration: none; }
 .pp-btn-secondary:hover { color: var(--physio-primary-hover, #155a7f); background: color-mix(in srgb, var(--physio-primary, #1a6b9e) 14%, #fff); border-color: var(--physio-primary, #1a6b9e); }
-.pp-btn-link { font-size: 13px; color: #6b7280; background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 0; }
+.pp-btn-link { font-size: var(--physio-font-sm); color: #6b7280; background: none; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 0; }
 .pp-btn-link:hover { color: #374151; }
-.pp-btn-edit { font-size: 12px; font-weight: 500; color: #4b5563; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 7px; padding: 5px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background .12s; }
+.pp-btn-edit { font-size: var(--physio-font-xs); font-weight: 500; color: #4b5563; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 7px; padding: 5px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background .12s; }
 .pp-btn-edit:hover { background: #f3f4f6; }
-.pp-btn-cancel { font-size: 13px; color: #6b7280; background: none; border: 1px solid #e5e7eb; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.pp-btn-cancel { font-size: var(--physio-font-sm); color: #6b7280; background: none; border: 1px solid #e5e7eb; border-radius: var(--physio-radius-sm); padding: 7px 14px; cursor: pointer; }
 .pp-btn-cancel:hover { background: #f9fafb; }
 
 /* grids */
@@ -322,7 +322,7 @@
 .pp-stat-label {
     font-size: 0.6875rem;
     font-weight: 600;
-    color: #9ca3af;
+    color: var(--physio-muted);
     text-transform: uppercase;
     letter-spacing: 0.08em;
     margin: 0;
@@ -365,17 +365,17 @@
     padding: 4px;
     background: #fff;
     border: 1px solid #e5e7eb;
-    border-radius: 12px;
+    border-radius: var(--physio-radius-md);
 }
 .pp-tab {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 500;
     color: #6b7280;
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     padding: 10px 16px;
     cursor: pointer;
     transition: background .12s, color .12s, border-color .12s;
@@ -388,7 +388,7 @@
 .pp-tab--active {
     color: #1a6b9e;
     background: #eef5fa;
-    border-color: #a8d9c8;
+    border-color: #a8cce0;
     font-weight: 600;
 }
 .pp-tab-panel {
@@ -417,14 +417,14 @@
     margin-bottom: 10px;
 }
 .pp-section-empty-title {
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 500;
     color: #6b7280;
     margin: 0 0 4px;
 }
 .pp-section-empty-sub {
-    font-size: 12px;
-    color: #9ca3af;
+    font-size: var(--physio-font-xs);
+    color: var(--physio-muted);
     margin: 0;
     max-width: 280px;
 }
@@ -452,7 +452,7 @@
 
 .pp-folder {
     --folder-tab: #1a6b9e;
-    --folder-face: #a8d9c8;
+    --folder-face: #a8cce0;
     --folder-edge: #1a6b9e;
     --folder-ink: #ffffff;
 
@@ -498,7 +498,7 @@
 
 .pp-folder--subjective {
     --folder-tab: #1a6b9e;
-    --folder-face: #7bc4ae;
+    --folder-face: #6baed6;
     --folder-edge: #1a6b9e;
     --folder-ink: #ffffff;
 }
@@ -581,13 +581,13 @@
 }
 
 .pp-folder-count--empty {
-    color: #9ca3af;
+    color: var(--physio-muted);
 }
 
 .pp-folder-desc {
     font-size: 0.6875rem;
     line-height: 1.35;
-    color: #9ca3af;
+    color: var(--physio-muted);
     max-width: 9.5rem;
 }
 
@@ -706,14 +706,14 @@ svg.pp-icon {
 }
 
 /* form inputs */
-.pp-inp { width: 100%; border: 1px solid #e5e7eb; border-radius: 8px; padding: 9px 12px; font-size: 13px; color: #111827; background: #fff; outline: none; box-sizing: border-box; transition: border-color .15s, box-shadow .15s; }
+.pp-inp { width: 100%; border: 1px solid #e5e7eb; border-radius: var(--physio-radius-sm); padding: 9px 12px; font-size: var(--physio-font-sm); color: #111827; background: #fff; outline: none; box-sizing: border-box; transition: border-color .15s, box-shadow .15s; }
 .pp-inp:focus { border-color: #1a6b9e; box-shadow: 0 0 0 3px rgba(26, 107, 158, .1); }
-.pp-inp-label { display: block; font-size: 11px; font-weight: 500; color: #6b7280; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
+.pp-inp-label { display: block; font-size: var(--physio-font-2xs); font-weight: 500; color: #6b7280; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
 
 /* table */
 .pp-table { width: 100%; border-collapse: collapse; }
 .pp-table th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #b0b7c3; padding: 8px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #fafafa; }
-.pp-table td { font-size: 13px; padding: 11px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+.pp-table td { font-size: var(--physio-font-sm); padding: 11px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
 .pp-table tr:last-child td { border-bottom: none; }
 .pp-table tr:hover td { background: #f9fafb; }
 
@@ -721,7 +721,7 @@ svg.pp-icon {
 .pp-form-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #f3f4f6; }
 
 /* notice banner (legacy — prefer pp-callout) */
-.pp-notice { font-size: 11px; color: #9ca3af; background: #f9fafb; border: 1px solid #f3f4f6; border-radius: 6px; padding: 6px 10px; margin-top: 6px; }
+.pp-notice { font-size: var(--physio-font-2xs); color: var(--physio-muted); background: #f9fafb; border: 1px solid #f3f4f6; border-radius: 6px; padding: 6px 10px; margin-top: 6px; }
 
 /* nested subsection (portal identity, etc.) */
 .pp-subsection {
@@ -741,14 +741,14 @@ svg.pp-icon {
     margin-bottom: 14px;
 }
 .pp-subsection-title {
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 600;
     color: #1e293b;
     margin: 0;
     letter-spacing: -0.01em;
 }
 .pp-subsection-desc {
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     color: var(--color-muted);
     margin: 3px 0 0;
     line-height: 1.45;
@@ -760,8 +760,8 @@ svg.pp-icon {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #1a6b9e;
-    background: #d8f0e8;
-    border: 1px solid #a8d9c8;
+    background: #d6e8f2;
+    border: 1px solid #a8cce0;
     border-radius: 999px;
     padding: 3px 9px;
     white-space: nowrap;
@@ -773,8 +773,8 @@ svg.pp-icon {
     align-items: flex-start;
     gap: 10px;
     padding: 10px 12px;
-    border-radius: 8px;
-    font-size: 12px;
+    border-radius: var(--physio-radius-sm);
+    font-size: var(--physio-font-xs);
     line-height: 1.5;
     margin-bottom: 14px;
 }
@@ -810,7 +810,7 @@ svg.pp-icon {
 .pp-field-cell--locked {
     background: #fff;
     border: 1px solid #e2e8f0;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     padding: 10px 12px;
 }
 .pp-field-cell--locked .pp-field-value {
@@ -834,10 +834,10 @@ svg.pp-icon {
 
 /* overflow menu */
 .pp-overflow-menu { position: relative; }
-.pp-overflow-btn { font-size: 15px; color: #6b7280; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; cursor: pointer; display: inline-flex; align-items: center; transition: background .15s; }
+.pp-overflow-btn { font-size: 15px; color: #6b7280; background: #fff; border: 1px solid #d1d5db; border-radius: var(--physio-radius-sm); padding: 7px 10px; cursor: pointer; display: inline-flex; align-items: center; transition: background .15s; }
 .pp-overflow-btn:hover { background: #f9fafb; color: #374151; }
 .pp-dropdown { position: absolute; right: 0; top: calc(100% + 6px); min-width: 170px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.10); z-index: 50; padding: 5px 0; }
-.pp-dropdown-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 9px 15px; font-size: 13px; color: #374151; background: none; border: none; cursor: pointer; transition: background .1s; text-decoration: none; }
+.pp-dropdown-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 9px 15px; font-size: var(--physio-font-sm); color: #374151; background: none; border: none; cursor: pointer; transition: background .1s; text-decoration: none; }
 .pp-dropdown-item:hover { background: #f9fafb; }
 .pp-dropdown-item--danger { color: #dc2626; }
 .pp-dropdown-item--danger:hover { background: #fef2f2; }
@@ -950,7 +950,7 @@ svg.pp-icon {
 }
 
 .physio-pp-page-title-row__badge {
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
     padding: 2px 10px;
     border-radius: 99px;
@@ -991,7 +991,7 @@ svg.pp-icon {
 .physio-pp-folder-icon {
     width: 36px;
     height: 36px;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1008,29 +1008,29 @@ svg.pp-icon {
     margin-bottom: 12px;
 }
 .physio-pp-mk-label {
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     color: #6b7280;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     margin-bottom: 4px;
 }
 .physio-pp-mk-value {
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     color: #111827;
     font-weight: 500;
 }
 .physio-pp-mk-dash {
-    color: #9ca3af;
+    color: var(--physio-muted);
 }
 .physio-pp-stat-label {
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: #6b7280;
     margin: 0 0 6px;
 }
 .physio-pp-stat-value {
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 500;
     color: #111827;
     margin: 0;
@@ -1093,8 +1093,8 @@ svg.pp-icon {
     gap: 6px;
     min-height: 44px;
     padding: 0.375rem 1rem;
-    border-radius: 0.5rem;
-    font-size: 0.875rem;
+    border-radius: var(--physio-radius-sm);
+    font-size: var(--physio-font-base);
     font-weight: 500;
     line-height: 1.25;
     cursor: pointer;
@@ -1128,19 +1128,19 @@ svg.pp-icon {
 .physio-pp-header-btn--edit:hover {
     background: #e8f2f8;
     border-color: #155a7f;
-    color: #2f7d68;
+    color: #155a7f;
 }
 
 .physio-pp-header-btn--export {
-    border: 1px solid #a8d9c8;
+    border: 1px solid #a8cce0;
     background: #e8f2f8;
     color: #1a6b9e;
 }
 
 .physio-pp-header-btn--export:hover {
-    background: #d8f0e8;
+    background: #d6e8f2;
     border-color: #1a6b9e;
-    color: #2f7d68;
+    color: #155a7f;
 }
 
 .physio-pp-header-btn--danger {
@@ -1228,7 +1228,7 @@ svg.pp-icon {
 }
 
 .physio-patient-status-toggle__text {
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 700;
     letter-spacing: 0.02em;
     min-width: 4.5rem;
@@ -1305,7 +1305,7 @@ svg.pp-icon {
     gap: 5px;
     padding: 2px 8px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
     letter-spacing: 0.02em;
     white-space: nowrap;
@@ -1351,11 +1351,11 @@ svg.pp-icon {
     align-items: center;
     gap: 5px;
     padding: 5px 10px;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     border: 1px solid #cbd5e1;
     background: #fff;
     color: #334155;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
     cursor: pointer;
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
@@ -1393,11 +1393,11 @@ svg.pp-icon {
 
 .pp-page .portal-activation__eyebrow {
     margin: 0;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #9ca3af;
+    color: var(--physio-muted);
 }
 
 .pp-page .portal-activation__title {
@@ -1410,7 +1410,7 @@ svg.pp-icon {
 
 .pp-page .portal-activation__desc {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     color: #6b7280;
     line-height: 1.45;
 }
@@ -1459,7 +1459,7 @@ svg.pp-icon {
 
 .pp-page .portal-activation__field-label {
     margin: 0;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 500;
     color: #6b7280;
     text-transform: uppercase;
@@ -1469,9 +1469,9 @@ svg.pp-icon {
 .pp-page .portal-activation__input {
     width: 100%;
     border: 1px solid #e5e7eb;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     padding: 9px 12px;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 500;
     color: #111827;
     background: #fff;
@@ -1491,15 +1491,15 @@ svg.pp-icon {
 
 .pp-page .portal-activation__field-error {
     margin: 0;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     color: #dc2626;
 }
 
 .pp-page .portal-activation__field-note,
 .pp-page .portal-activation__meta {
     margin: 0;
-    font-size: 11px;
-    color: #9ca3af;
+    font-size: var(--physio-font-2xs);
+    color: var(--physio-muted);
     line-height: 1.45;
 }
 
@@ -1513,12 +1513,12 @@ svg.pp-icon {
     justify-content: center;
     gap: 6px;
     min-height: 38px;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     font-weight: 600;
     background: #1a6b9e;
     color: #fff;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     padding: 8px 18px;
     cursor: pointer;
     white-space: nowrap;
@@ -1539,8 +1539,8 @@ svg.pp-icon {
     margin-top: 1.25rem;
     padding: 1rem 1.1rem;
     border: 1px solid #e8f2f8;
-    border-radius: 12px;
-    background: linear-gradient(180deg, #f3faf7 0%, #eef5fa 100%);
+    border-radius: var(--physio-radius-md);
+    background: linear-gradient(180deg, #f0f7fb 0%, #eef5fa 100%);
 }
 
 .pp-page .patient-guardian-details__head {
@@ -1553,7 +1553,7 @@ svg.pp-icon {
     gap: 0.35rem;
     padding: 0.2rem 0.55rem;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1568,14 +1568,14 @@ svg.pp-icon {
 
 .pp-page .patient-guardian-details__title {
     margin: 0.45rem 0 0;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 700;
     color: #111827;
 }
 
 .pp-page .patient-guardian-details__desc {
     margin: 0.25rem 0 0;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     color: #6b7280;
     line-height: 1.45;
 }
@@ -1583,8 +1583,8 @@ svg.pp-icon {
 .pp-page .patient-guardian-details__callout {
     margin-bottom: 0.75rem;
     padding: 0.65rem 0.75rem;
-    border-radius: 8px;
-    font-size: 12px;
+    border-radius: var(--physio-radius-sm);
+    font-size: var(--physio-font-xs);
     line-height: 1.45;
     color: #92400e;
     background: #fffbeb;
@@ -1593,7 +1593,7 @@ svg.pp-icon {
 
 .pp-page .pp-field-hint {
     margin: 0.35rem 0 0;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     color: #6b7280;
     line-height: 1.4;
 }
@@ -1622,7 +1622,7 @@ svg.pp-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 700;
     color: #1a6b9e;
     background: #e8f2f8;
@@ -1642,7 +1642,7 @@ svg.pp-icon {
 
 .pp-page .patient-guardian-details__name {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 700;
     color: #111827;
 }
@@ -1651,7 +1651,7 @@ svg.pp-icon {
     display: inline-flex;
     padding: 0.1rem 0.45rem;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
     color: #1a6b9e;
     background: #e8f2f8;
@@ -1659,7 +1659,7 @@ svg.pp-icon {
 
 .pp-page .patient-guardian-details__sub {
     margin: 0.2rem 0 0;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     color: #6b7280;
 }
 
@@ -1669,7 +1669,7 @@ svg.pp-icon {
 
 .pp-page .portal-activation--guardian {
     border: 1px solid #e8f2f8;
-    border-radius: 12px;
+    border-radius: var(--physio-radius-md);
     padding: 1rem 1.1rem;
     background: #ffffff;
 }
@@ -1682,7 +1682,7 @@ svg.pp-icon {
     padding: 0.75rem 0.85rem;
     border-radius: 10px;
     border: 1px solid #e8f2f8;
-    background: #f3faf7;
+    background: #f0f7fb;
 }
 
 .pp-page .portal-activation__guardian-icon {
@@ -1704,7 +1704,7 @@ svg.pp-icon {
 
 .pp-page .portal-activation__guardian-label {
     margin: 0;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1713,20 +1713,20 @@ svg.pp-icon {
 
 .pp-page .portal-activation__guardian-name {
     margin: 0.15rem 0 0;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 700;
     color: #111827;
 }
 
 .pp-page .portal-activation__guardian-relationship {
     margin-left: 0.35rem;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
     color: #1a6b9e;
 }
 
 .pp-page .portal-activation__guardian-phone {
     margin: 0.15rem 0 0;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     color: #6b7280;
 }

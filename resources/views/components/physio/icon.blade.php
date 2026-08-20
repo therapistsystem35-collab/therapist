@@ -36,6 +36,7 @@
         'activity' => 'heroicon-o-bolt',
         'files' => 'heroicon-o-document-duplicate',
         'file-text' => 'heroicon-o-document-text',
+        'photo' => 'heroicon-o-photo',
         'pencil' => 'heroicon-o-pencil',
         'info-circle' => 'heroicon-o-information-circle',
         'lock' => 'heroicon-o-lock-closed',

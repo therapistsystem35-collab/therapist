@@ -30,6 +30,7 @@ final class ActivityLabels
         'injury.closed' => 'Case Closed',
         'injury.document_uploaded' => 'Case Document Uploaded',
         'injury.opened' => 'Case Opened',
+        'injury.referral_background_updated' => 'Case Referral Background Updated',
         'password_recovery.email_initiated' => 'Password Recovery Email Started',
         'password_recovery.no_email_on_file' => 'No Recovery Email On File',
         'password_recovery.otp_sent' => 'Password Recovery Code Sent',

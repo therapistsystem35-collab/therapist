@@ -190,13 +190,33 @@ describe('create', function () {
         expect($appt->injury_id)->toBe($injury->id);
     });
 
-    it('always forces status to scheduled regardless of any input', function () {
+    it('forces future appointments to scheduled on create', function () {
         [$therapist] = svcMakeTherapist();
         $patient     = svcMakePatient($therapist);
 
         $appt = $this->service->create(svcCreateData($therapist, $patient));
 
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Scheduled);
+    });
+
+    it('marks past appointments completed immediately on create', function () {
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+
+        $appt = $this->service->create(new CreateAppointmentData(
+            therapistId: $therapist->user_id,
+            patientId: $patient->id,
+            guestPatientName: null,
+            date: '2026-05-20',
+            time: '10:00:00',
+            duration: 45,
+            type: AppointmentType::FollowUp,
+            injuryId: null,
+            notes: null,
+            locationType: AppointmentLocationType::Clinic,
+        ));
+
+        expect($appt->fresh()->status)->toBe(AppointmentStatus::Completed);
     });
 
     it('creates a walk-in appointment with guest_patient_name and no patient_id', function () {

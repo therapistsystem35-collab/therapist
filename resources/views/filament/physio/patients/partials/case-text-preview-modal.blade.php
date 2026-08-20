@@ -1,4 +1,4 @@
-{{-- Read-only preview for Notes / Discharge summary (Alpine-only). --}}
+{{-- Read-only preview for Notes / Discharge / Referral / Activities (Alpine-only). --}}
 <div
     class="tm-overlay"
     role="dialog"
@@ -30,7 +30,7 @@
             <p
                 class="pcd-case-text-preview__body"
                 x-text="caseTextPreviewBody"
-                x-bind:class="{ 'is-empty': ! caseTextPreviewBody || caseTextPreviewBody === '—' || caseTextPreviewBody === 'No notes' }"
+                x-bind:class="{ 'is-empty': ! caseTextPreviewBody || caseTextPreviewBody === '—' || caseTextPreviewBody === 'No notes' || caseTextPreviewBody === 'No referral details' }"
             ></p>
         </div>
 

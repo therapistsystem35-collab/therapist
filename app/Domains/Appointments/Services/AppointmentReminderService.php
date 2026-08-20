@@ -15,6 +15,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
@@ -32,6 +33,7 @@ final class AppointmentReminderService implements IAppointmentReminderService
         private readonly IAppointmentReminderTemplateResolver $templateResolver,
         private readonly IMessageChannel $messageChannel,
         private readonly IAuditLogService $auditLogService,
+        private readonly IAdminSettingService $adminSettingService,
         private readonly IFeatureAccessService $featureAccessService,
     ) {}
 
@@ -190,6 +192,21 @@ final class AppointmentReminderService implements IAppointmentReminderService
                 null,
                 [],
                 ['appointment_id' => $appointmentId],
+            );
+
+            return;
+        }
+
+        if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
+            $this->auditLogService->log(
+                'reminder.skipped_whatsapp_reminders_disabled',
+                $appointment,
+                null,
+                [],
+                [
+                    'appointment_id' => $appointmentId,
+                    'job_id' => $jobId,
+                ],
             );
 
             return;

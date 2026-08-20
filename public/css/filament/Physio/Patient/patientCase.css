@@ -60,7 +60,7 @@
     justify-content: center;
     padding: 0.35rem;
     border: none;
-    border-radius: 0.5rem;
+    border-radius: var(--physio-radius-sm);
     background: transparent;
     color: #6b7280;
     cursor: pointer;
@@ -131,9 +131,9 @@
     align-items: center;
     justify-content: center;
     padding: 0.5rem 1rem;
-    font-size: 0.875rem;
+    font-size: var(--physio-font-base);
     font-weight: 500;
-    border-radius: 0.5rem;
+    border-radius: var(--physio-radius-sm);
     cursor: pointer;
     transition:
         background-color 0.15s ease,
@@ -179,7 +179,7 @@
 
 /* Case list page (cl-*) */
 .cl-page { background: #f9fafb; min-height: 100vh; padding: 0; }
-.cl-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
+.cl-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: var(--physio-radius-md); overflow: hidden; }
 .cl-toolbar {
     display: flex;
     align-items: center;
@@ -227,9 +227,9 @@
 .cl-search input {
     width: 100%;
     padding: 10px 12px 10px 38px;
-    border-radius: 12px;
+    border-radius: var(--physio-radius-md);
     border: 1px solid #dbe3ed;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     color: #0f172a;
     background: #ffffff;
     box-sizing: border-box;
@@ -263,8 +263,8 @@
         padding: 1rem;
     }
 }
-.cl-table th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9CA3AF; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
-.cl-table td { font-size: 13px; padding: 14px 12px; border-bottom: 1px solid #f9fafb; }
+.cl-table th { font-size: var(--physio-font-2xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #9CA3AF; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
+.cl-table td { font-size: var(--physio-font-sm); padding: 14px 12px; border-bottom: 1px solid #f9fafb; }
 .cl-table__row--clickable {
     cursor: pointer;
     transition: background-color 0.15s ease;
@@ -313,9 +313,9 @@
 .cl-case-card--inactive:focus-visible {
     opacity: 0.85;
 }
-.cl-badge-done { font-size: 11px; font-weight: 500; background: #d1fae5; color: #065f46; border-radius: 99px; padding: 3px 10px; }
-.cl-badge-pending { font-size: 11px; font-weight: 500; background: #fef3c7; color: #92400e; border-radius: 99px; padding: 3px 10px; }
-.cl-btn-primary { font-size: 13px; font-weight: 500; background: #1a6b9e; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.cl-badge-done { font-size: var(--physio-font-2xs); font-weight: 500; background: #d1fae5; color: #065f46; border-radius: 99px; padding: 3px 10px; }
+.cl-badge-pending { font-size: var(--physio-font-2xs); font-weight: 500; background: #fef3c7; color: #92400e; border-radius: 99px; padding: 3px 10px; }
+.cl-btn-primary { font-size: var(--physio-font-sm); font-weight: 500; background: #1a6b9e; color: #fff; border: none; border-radius: var(--physio-radius-sm); padding: 8px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .cl-btn-primary:hover { background: #155a7f; }
 .cases-page__header-actions { display: flex; align-items: center; flex-shrink: 0; }
 .cl-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
@@ -325,7 +325,7 @@
     justify-content: center;
     width: 2rem;
     height: 2rem;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     border: 1px solid #e5e7eb;
     background: #ffffff;
     color: #374151;
@@ -344,7 +344,7 @@
 }
 .cl-icon-btn--view:hover {
     background: #eef5fa;
-    border-color: #a8d9c8;
+    border-color: #a8cce0;
     color: #155a7f;
 }
 .cl-icon-btn .pp-icon { width: 0.9375rem; height: 0.9375rem; }

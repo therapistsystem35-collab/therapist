@@ -826,9 +826,9 @@
                                     <label for="is-create-amount">
                                         Amount
                                         @if ($displayCurrency === 'LBP')
-                                            <span style="font-weight:400;color:#9ca3af;">(L.L)</span>
+                                            <span style="font-weight:400;color:var(--physio-muted);">(L.L)</span>
                                         @else
-                                            <span style="font-weight:400;color:#9ca3af;">($)</span>
+                                            <span style="font-weight:400;color:var(--physio-muted);">($)</span>
                                         @endif
                                         <span style="color:#dc2626">*</span>
                                     </label>

@@ -171,7 +171,7 @@ final class UpdatePhysioPatientProfileRequest
     }
 
     /**
-     * Combined Clinical Intake form (social + activities + note).
+     * Combined Clinical Intake form (social + clinical note only).
      *
      * @return array<string, array<int, mixed>>
      */
@@ -179,7 +179,6 @@ final class UpdatePhysioPatientProfileRequest
     {
         return array_merge(
             self::clinicalSocialRules(),
-            self::activitiesRules(),
             self::clinicalNoteRules(),
         );
     }
@@ -213,7 +212,7 @@ final class UpdatePhysioPatientProfileRequest
     }
 
     /**
-     * Combined Insurance & Referral tab form.
+     * Legacy combined Insurance & Referral tab form rules.
      *
      * @return array<string, array<int, mixed>>
      */
@@ -228,12 +227,55 @@ final class UpdatePhysioPatientProfileRequest
     /**
      * @return array<string, array<int, mixed>>
      */
+    public static function diagnosisFamilyHistoryRules(): array
+    {
+        return [
+            'profileForm.diagnosis' => ['nullable', 'string', 'max:5000'],
+            'profileForm.family_history' => ['nullable', 'string', 'max:5000'],
+        ];
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
     public static function activitiesRules(): array
     {
         return [
             'profileForm.activities_personal' => ['nullable', 'string', 'max:5000'],
             'profileForm.activities_work' => ['nullable', 'string', 'max:5000'],
             'profileForm.activities_devices' => ['nullable', 'string', 'max:5000'],
+        ];
+    }
+
+    /**
+     * Case Details — patient-level referral + reason for referral (shared across cases).
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function caseDetailReferralRules(): array
+    {
+        return [
+            'caseReferralEdit_reffered_by' => ['nullable', 'string', 'max:255'],
+            'caseReferralEdit_referred_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'caseReferralEdit_note' => ['nullable', 'string', 'max:5000'],
+            'caseReferralEdit_pmh' => ['nullable', 'string', 'max:5000'],
+            'caseReferralEdit_family_history' => ['nullable', 'string', 'max:5000'],
+            'caseReferralEdit_general_health_status' => ['nullable', 'string', 'max:5000'],
+            'caseReferralEdit_diagnosis' => ['nullable', 'string', 'max:5000'],
+        ];
+    }
+
+    /**
+     * Case Details — case-scoped activities limits.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function caseDetailActivitiesRules(): array
+    {
+        return [
+            'caseActivitiesEdit_activities_personal' => ['nullable', 'string', 'max:5000'],
+            'caseActivitiesEdit_activities_work' => ['nullable', 'string', 'max:5000'],
+            'caseActivitiesEdit_activities_devices' => ['nullable', 'string', 'max:5000'],
         ];
     }
 

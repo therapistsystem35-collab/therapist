@@ -1,6 +1,16 @@
 <x-filament-panels::page>
 
+@php
+    $appointmentsCalendarJs = public_path('js/filament/appointments-calendar.bundle.js');
+@endphp
+@if (file_exists($appointmentsCalendarJs))
+<script
+    src="{{ asset('js/filament/appointments-calendar.bundle.js') }}?v={{ filemtime($appointmentsCalendarJs) }}"
+    nonce="{{ $cspNonce ?? '' }}"
+></script>
+@else
 @vite(['resources/js/filament/appointments-calendar.js'])
+@endif
 
 @push('styles')
 <link
@@ -17,9 +27,24 @@
      Livewire handles: navigation, search, filtering, appointment form data
      Alpine handles: view toggle, modal open/close (no server round-trip)
 ═══════════════════════════════════════════════════════════════ --}}
-<div
-    class="cal-wrap appointments-page"
-    x-data="{
+@script
+<script>
+(() => {
+    const appointmentFields = @js([
+        'newDate',
+        'newTimeHour',
+        'newTimeMinute',
+        'newTimePeriod',
+        'newDuration',
+        'newType',
+        'newLocationType',
+        'newNotes',
+        'newPatient',
+        'selectedPatientId',
+        'selectedPatientLabel',
+    ]);
+
+    window.physioAppointmentsPage = () => ({
         calView: @entangle('calendarView'),
         currentYear: @entangle('currentYear'),
         currentMonth: @entangle('currentMonth'),
@@ -33,6 +58,22 @@
         pendingDeleteAppointmentName: '',
         appointmentDeleteSubmitting: false,
         legendsModalOpen: false,
+        init() {
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'appointment',
+                key: (wire) => wire.isEditing ? `modal-appointment:${wire.editingApptId}` : 'modal-appointment:new',
+                fields: appointmentFields,
+                alpineShow: 'appointmentModalOpen',
+                wireResetMethod: 'resetAppointmentForm',
+                isSubmitting: (c) => c.saveAppointmentSubmitting,
+                snapshotExtra: (wire) => ({ isEditing: wire.isEditing }),
+                applyExtra: (wire, draft) => {
+                    if (Object.prototype.hasOwnProperty.call(draft, 'isEditing')) {
+                        wireSet(wire, 'isEditing', draft.isEditing);
+                    }
+                },
+            }));
+        },
         closeLegendsModal() {
             this.legendsModalOpen = false;
         },
@@ -91,6 +132,15 @@
                 this[flag] = false;
             });
         },
+        openAppointmentCreateModal(fromCalendar = false) {
+            this.saveAppointmentSubmitting = false;
+            this.appointmentModalOpen = true;
+            this.appointmentDraftPrepareOpen($wire, async (hasDraft) => {
+                if (! hasDraft && ! fromCalendar) {
+                    await $wire.openSlideover();
+                }
+            });
+        },
         openEditAppointment(encryptedId) {
             if (this.appointmentActionSubmitting) return;
             this.appointmentActionSubmitting = true;
@@ -98,6 +148,11 @@
                 .then(() => {
                     this.showDetail = false;
                     this.appointmentModalOpen = true;
+                    this.$nextTick(() => {
+                        if (this.appointmentDraftHasStored($wire)) {
+                            this.appointmentDraftRestore($wire);
+                        }
+                    });
                 })
                 .finally(() => { this.appointmentActionSubmitting = false; });
         },
@@ -117,8 +172,6 @@
             this.appointmentDeleteSubmitting = true;
             $wire.deleteAppointment(this.pendingDeleteAppointmentId)
                 .then(() => {
-                    // Close confirm + detail after success (do not call
-                    // closeDeleteAppointmentModal while submitting — it no-ops).
                     this.showDetail = false;
                     this.deleteAppointmentModalOpen = false;
                     this.pendingDeleteAppointmentId = null;
@@ -139,10 +192,39 @@
                 window.__apptApplyScrollMode(view);
             }
         },
+    });
+
+    const wireSet = (wire, field, value) => {
+        if (typeof wire.set === 'function') {
+            wire.set(field, value, false);
+            return;
+        }
+        wire[field] = value;
+    };
+})();
+</script>
+@endscript
+
+<div
+    class="cal-wrap appointments-page"
+    x-data="window.physioAppointmentsPage ? physioAppointmentsPage() : {
+        calView: @entangle('calendarView'),
+        currentYear: @entangle('currentYear'),
+        currentMonth: @entangle('currentMonth'),
+        currentDay: @entangle('currentDay'),
+        appointmentModalOpen: false,
+        showDetail: @entangle('showDetail'),
+        saveAppointmentSubmitting: false,
+        appointmentActionSubmitting: false,
+        deleteAppointmentModalOpen: false,
+        pendingDeleteAppointmentId: null,
+        pendingDeleteAppointmentName: '',
+        appointmentDeleteSubmitting: false,
+        legendsModalOpen: false,
     }"
-    x-on:open-appointment-modal.window="appointmentModalOpen = true"
+    x-on:open-appointment-modal.window="openAppointmentCreateModal(true)"
     x-on:open-appointment-detail.window="showDetail = true"
-    x-on:close-appointment-modal.window="appointmentModalOpen = false; saveAppointmentSubmitting = false"
+    x-on:close-appointment-modal.window="appointmentModalOpen = false; saveAppointmentSubmitting = false; typeof appointmentDraftHandleSaved === 'function' && appointmentDraftHandleSaved($wire)"
     x-effect="document.body.style.overflow = (appointmentModalOpen || showDetail || deleteAppointmentModalOpen || legendsModalOpen) ? 'hidden' : ''"
 >
     <header class="appointments-page__header">
@@ -197,7 +279,7 @@
     <div class="cal-toolbar appt-toolbar">
         <div class="cal-toolbar-left appt-toolbar-top">
             {{-- Add appointment --}}
-            <button type="button" class="btn-add" x-on:click="appointmentModalOpen = true; $wire.openSlideover()">
+            <button type="button" class="btn-add" x-on:click="openAppointmentCreateModal()">
                 <x-physio.icon name="plus" class="appt-icon appt-icon--sm" aria-hidden="true" />Add Appointment
             </button>
 

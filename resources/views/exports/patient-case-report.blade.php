@@ -149,10 +149,48 @@
                 </td>
                 <td>
                     <div class="lbl">Referred by</div>
-                    <div class="val">{{ $patient?->reffered_by ?: '—' }}</div>
+                    <div class="val">{{ $patient->reffered_by ?: '—' }}</div>
                 </td>
             </tr>
         </table>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Referral &amp; background</div>
+        @if ($patient->referred_date)
+            <div class="summary-box" style="margin-bottom: 10px;">
+                <strong>Date of referral:</strong> {{ Carbon::parse($patient->referred_date)->format('M d, Y') }}
+            </div>
+        @endif
+        @if ($patient->note)
+            <div class="summary-box" style="margin-bottom: 10px;">
+                <strong>Chief Complaint</strong><br>
+                {{ $patient->note }}
+            </div>
+        @endif
+        @if ($patient->pmh)
+            <div class="summary-box" style="margin-bottom: 10px;">
+                <strong>Past Medical History</strong><br>
+                {{ $patient->pmh }}
+            </div>
+        @endif
+        @if ($patient->general_health_status)
+            <div class="summary-box" style="margin-bottom: 10px;">
+                <strong>General Health Status</strong><br>
+                {{ $patient->general_health_status }}
+            </div>
+        @endif
+        @if ($case->activities_personal || $case->activities_work || $case->activities_devices)
+            <div class="summary-box">
+                <strong>Activities</strong><br>
+                @if ($case->activities_personal)Personal Activities: {{ $case->activities_personal }}<br>@endif
+                @if ($case->activities_work)Occupational / Work Activities: {{ $case->activities_work }}<br>@endif
+                @if ($case->activities_devices)Assistive / Adaptive Devices: {{ $case->activities_devices }}@endif
+            </div>
+        @endif
+        @if (! $patient->referred_date && ! $patient->note && ! $patient->pmh && ! $patient->general_health_status && ! $case->activities_personal && ! $case->activities_work && ! $case->activities_devices)
+            <div class="empty">No referral or activity background recorded for this case.</div>
+        @endif
     </div>
 
     {{-- Clinical summary --}}

@@ -1,6 +1,5 @@
 <x-filament::page>
 @include('filament.physio.patients._responsive-utils')
-@include('filament.shared.tabler-icons-webfont')
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/patientMedicalHistory.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientMedicalHistory.css')) }}">
 @endpush
@@ -33,9 +32,22 @@
      x-on:livewire-upload-finish="filePreparing = false"
      x-on:livewire-upload-error="filePreparing = false">
 
+  @php
+      $mhQuickAddBlocked = $showAddForm
+          || $editingId
+          || $rehabEditingId
+          || $surgicalEditingId
+          || $editingDocumentId
+          || $showUploadForm
+          || $showAddMedication
+          || $editingMedicationId
+          || $deletingMedicationId
+          || $editingSleepPattern;
+  @endphp
+
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
-  <p class="mh-title">Medical History</p>
+  <p class="mh-title">Health Profile</p>
 
   <nav class="mh-tabs" role="tablist" aria-label="Medical history sections">
     <button type="button" role="tab" class="mh-tab"
@@ -62,6 +74,12 @@
             aria-controls="mh-panel-surgical"
             id="mh-tab-surgical"
             x-on:click="goToTab('surgical')">Surgical History</button>
+    <button type="button" role="tab" class="mh-tab"
+            :class="{ 'mh-tab--active': activeTab === 'sleep' }"
+            :aria-selected="(activeTab === 'sleep').toString()"
+            aria-controls="mh-panel-sleep"
+            id="mh-tab-sleep"
+            x-on:click="goToTab('sleep')">Sleep pattern</button>
     <button type="button" role="tab" class="mh-tab"
             :class="{ 'mh-tab--active': activeTab === 'medications' }"
             :aria-selected="(activeTab === 'medications').toString()"
@@ -91,7 +109,7 @@
       <p class="mh-section-label" id="mh-chronic-heading">
         Chronic Conditions
       </p>
-      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm && ! $showAddMedication && ! $editingMedicationId && ! $deletingMedicationId)
+      @if (! $mhQuickAddBlocked)
         <button type="button" class="mh-btn-primary" wire:click="showAdd('chronic')">+ Add condition</button>
       @endif
     </div>
@@ -111,7 +129,7 @@
           @forelse ($chronicRecords as $index => $record)
             @if ($editingId === $record->id)
               <tr style="background:#f9fafb;">
-                <td style="color:#9ca3af;">{{ $this->chronicRowOffset + $index + 1 }}</td>
+                <td style="color:var(--physio-muted);">{{ $this->chronicRowOffset + $index + 1 }}</td>
                 <td>
                   <div class="mh-field-stack">
                     <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_chronic_disease" maxlength="{{ $this->nameMaxLength() }}" placeholder="Condition name">
@@ -120,17 +138,14 @@
                   </div>
                 </td>
                 <td>
-                  <input type="date" class="mh-inp" wire:model="editForm_since" max="{{ $this->sinceDateMax() }}">
-                  @error('editForm_since')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  <input type="date" class="mh-inp" wire:model="editForm_chronic_since" max="{{ $this->sinceDateMax() }}">
+                  @error('editForm_chronic_since')<p class="mh-field-error">{{ $message }}</p>@enderror
                 </td>
                 <td>
-                  <div class="mh-field-stack" x-data="{ notesExpanded: false }">
-                    <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="editForm_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
-                    @error('editForm_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <div class="mh-field-footer">
-                      <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
-                      <x-ui.char-limit-hint :value="$editForm_notes" :max="$this->notesMaxLength()" />
-                    </div>
+                  <div class="mh-field-stack">
+                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_chronic_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
+                    @error('editForm_chronic_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
+                    <x-ui.char-limit-hint :value="$editForm_chronic_notes" :max="$this->notesMaxLength()" />
                   </div>
                 </td>
                 <td>
@@ -162,15 +177,12 @@
               </tr>
             @else
               <tr>
-                <td style="color:#9ca3af;">{{ $this->chronicRowOffset + $index + 1 }}</td>
-                <td style="font-weight:500;color:#111827;">{{ $record->chronic_disease }}</td>
+                <td style="color:var(--physio-muted);">{{ $this->chronicRowOffset + $index + 1 }}</td>
+                <td>{{ $record->chronic_disease }}</td>
                 <td>{{ $this->formatSince($record) }}</td>
                 <td>
                   @if (filled($record->notes))
-                    <div class="mh-notes-preview" x-data="{ notesOpen: false }">
-                      <p class="mh-notes-preview__text" :class="{ 'is-expanded': notesOpen }">{{ $record->notes }}</p>
-                      <button type="button" class="mh-notes-toggle" x-on:click="notesOpen = !notesOpen" x-text="notesOpen ? 'Show less' : 'Show more'"></button>
-                    </div>
+                    <x-ui.truncated-notes :text="$record->notes" />
                   @else
                     <span class="mh-notes-preview mh-notes-preview--empty">—</span>
                   @endif
@@ -197,13 +209,17 @@
             @endif
           @empty
             @if (! ($showAddForm && $activeSection === 'chronic'))
-              <tr><td colspan="5" class="mh-empty">No chronic conditions recorded yet.</td></tr>
+              <tr>
+                <td colspan="5" class="mh-empty-row">
+                  <p class="mh-empty-inline">No chronic conditions recorded yet.</p>
+                </td>
+              </tr>
             @endif
           @endforelse
 
           @if ($showAddForm && $activeSection === 'chronic')
             <tr class="mh-add-row" wire:key="add-chronic-row">
-              <td style="color:#9ca3af;">{{ $this->chronicTotal + 1 }}</td>
+              <td style="color:var(--physio-muted);">{{ $this->chronicRowOffset + count($chronicRecords) + 1 }}</td>
               <td>
                 <div class="mh-field-stack">
                   <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_chronic_disease" maxlength="{{ $this->nameMaxLength() }}" placeholder="Condition name">
@@ -212,17 +228,14 @@
                 </div>
               </td>
               <td>
-                <input type="date" class="mh-inp" wire:model.blur="form_since" max="{{ $this->sinceDateMax() }}">
-                @error('form_since')<p class="mh-field-error">{{ $message }}</p>@enderror
+                <input type="date" class="mh-inp" wire:model.blur="form_chronic_since" max="{{ $this->sinceDateMax() }}">
+                @error('form_chronic_since')<p class="mh-field-error">{{ $message }}</p>@enderror
               </td>
               <td>
-                <div class="mh-field-stack" x-data="{ notesExpanded: false }">
-                  <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="form_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
-                  @error('form_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <div class="mh-field-footer">
-                    <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
-                    <x-ui.char-limit-hint :value="$form_notes" :max="$this->notesMaxLength()" />
-                  </div>
+                <div class="mh-field-stack">
+                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_chronic_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
+                  @error('form_chronic_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  <x-ui.char-limit-hint :value="$form_chronic_notes" :max="$this->notesMaxLength()" />
                 </div>
               </td>
               <td>
@@ -244,7 +257,14 @@
       </table>
     </div>
 
-    @if ($this->chronicTotal > 0)
+    @if (! $mhQuickAddBlocked)
+      @include('filament.physio.patients.partials.medical-history-quick-add-footer', [
+          'wireClick' => "showAdd('chronic')",
+          'label' => 'Add condition',
+      ])
+    @endif
+
+    @if ($this->chronicLastPage > 1)
       <div class="mh-table-pagination">
         <x-ui.pagination-numbered
           :total="$this->chronicTotal"
@@ -253,6 +273,7 @@
           :last-page="$this->chronicLastPage"
           on-page="gotoChronicPage"
           label="conditions"
+          :show-summary="false"
         />
       </div>
     @endif
@@ -273,7 +294,7 @@
       <p class="mh-section-label" id="mh-allergy-heading">
         Allergies
       </p>
-      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm && ! $showAddMedication && ! $editingMedicationId && ! $deletingMedicationId)
+      @if (! $mhQuickAddBlocked)
         <button type="button" class="mh-btn-primary" wire:click="showAdd('allergy')">+ Add allergy</button>
       @endif
     </div>
@@ -293,7 +314,7 @@
           @forelse ($allergyRecords as $index => $record)
             @if ($editingId === $record->id)
               <tr style="background:#f9fafb;">
-                <td style="color:#9ca3af;">{{ $this->allergyRowOffset + $index + 1 }}</td>
+                <td style="color:var(--physio-muted);">{{ $this->allergyRowOffset + $index + 1 }}</td>
                 <td>
                   <div class="mh-field-stack">
                     <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_allergies" maxlength="{{ $this->nameMaxLength() }}" placeholder="Allergy name">
@@ -302,17 +323,14 @@
                   </div>
                 </td>
                 <td>
-                  <input type="date" class="mh-inp" wire:model="editForm_since" max="{{ $this->sinceDateMax() }}">
-                  @error('editForm_since')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  <input type="date" class="mh-inp" wire:model="editForm_allergy_since" max="{{ $this->sinceDateMax() }}">
+                  @error('editForm_allergy_since')<p class="mh-field-error">{{ $message }}</p>@enderror
                 </td>
                 <td>
-                  <div class="mh-field-stack" x-data="{ notesExpanded: false }">
-                    <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="editForm_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
-                    @error('editForm_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <div class="mh-field-footer">
-                      <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
-                      <x-ui.char-limit-hint :value="$editForm_notes" :max="$this->notesMaxLength()" />
-                    </div>
+                  <div class="mh-field-stack">
+                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_allergy_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes"></textarea>
+                    @error('editForm_allergy_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
+                    <x-ui.char-limit-hint :value="$editForm_allergy_notes" :max="$this->notesMaxLength()" />
                   </div>
                 </td>
                 <td>
@@ -344,15 +362,12 @@
               </tr>
             @else
               <tr>
-                <td style="color:#9ca3af;">{{ $this->allergyRowOffset + $index + 1 }}</td>
-                <td style="font-weight:500;color:#111827;">{{ $record->allergies }}</td>
+                <td style="color:var(--physio-muted);">{{ $this->allergyRowOffset + $index + 1 }}</td>
+                <td>{{ $record->allergies }}</td>
                 <td>{{ $this->formatSince($record) }}</td>
                 <td>
                   @if (filled($record->notes))
-                    <div class="mh-notes-preview" x-data="{ notesOpen: false }">
-                      <p class="mh-notes-preview__text" :class="{ 'is-expanded': notesOpen }">{{ $record->notes }}</p>
-                      <button type="button" class="mh-notes-toggle" x-on:click="notesOpen = !notesOpen" x-text="notesOpen ? 'Show less' : 'Show more'"></button>
-                    </div>
+                    <x-ui.truncated-notes :text="$record->notes" />
                   @else
                     <span class="mh-notes-preview mh-notes-preview--empty">—</span>
                   @endif
@@ -379,13 +394,17 @@
             @endif
           @empty
             @if (! ($showAddForm && $activeSection === 'allergy'))
-              <tr><td colspan="5" class="mh-empty">No allergy records yet. Use + Add allergy to record sensitivities.</td></tr>
+              <tr>
+                <td colspan="5" class="mh-empty-row">
+                  <p class="mh-empty-inline">No allergy records yet.</p>
+                </td>
+              </tr>
             @endif
           @endforelse
 
           @if ($showAddForm && $activeSection === 'allergy')
             <tr class="mh-add-row mh-add-row--allergy" wire:key="add-allergy-row">
-              <td style="color:#9ca3af;">{{ $this->allergyTotal + 1 }}</td>
+              <td style="color:var(--physio-muted);">{{ $this->allergyRowOffset + count($allergyRecords) + 1 }}</td>
               <td>
                 <div class="mh-field-stack">
                   <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_allergies" maxlength="{{ $this->nameMaxLength() }}" placeholder="Allergy name">
@@ -394,17 +413,14 @@
                 </div>
               </td>
               <td>
-                <input type="date" class="mh-inp" wire:model.blur="form_since" max="{{ $this->sinceDateMax() }}">
-                @error('form_since')<p class="mh-field-error">{{ $message }}</p>@enderror
+                <input type="date" class="mh-inp" wire:model.blur="form_allergy_since" max="{{ $this->sinceDateMax() }}">
+                @error('form_allergy_since')<p class="mh-field-error">{{ $message }}</p>@enderror
               </td>
               <td>
-                <div class="mh-field-stack" x-data="{ notesExpanded: false }">
-                  <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="form_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes (reaction, severity…)"></textarea>
-                  @error('form_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <div class="mh-field-footer">
-                    <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
-                    <x-ui.char-limit-hint :value="$form_notes" :max="$this->notesMaxLength()" />
-                  </div>
+                <div class="mh-field-stack">
+                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_allergy_notes" maxlength="{{ $this->notesMaxLength() }}" placeholder="Notes (reaction, severity…)"></textarea>
+                  @error('form_allergy_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  <x-ui.char-limit-hint :value="$form_allergy_notes" :max="$this->notesMaxLength()" />
                 </div>
               </td>
               <td>
@@ -426,7 +442,14 @@
       </table>
     </div>
 
-    @if ($this->allergyTotal > 0)
+    @if (! $mhQuickAddBlocked)
+      @include('filament.physio.patients.partials.medical-history-quick-add-footer', [
+          'wireClick' => "showAdd('allergy')",
+          'label' => 'Add allergy',
+      ])
+    @endif
+
+    @if ($this->allergyLastPage > 1)
       <div class="mh-table-pagination">
         <x-ui.pagination-numbered
           :total="$this->allergyTotal"
@@ -435,6 +458,7 @@
           :last-page="$this->allergyLastPage"
           on-page="gotoAllergyPage"
           label="allergies"
+          :show-summary="false"
         />
       </div>
     @endif
@@ -455,7 +479,7 @@
       <p class="mh-section-label" id="mh-rehab-heading">
         Previous Rehabilitation
       </p>
-      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm && ! $showAddMedication && ! $editingMedicationId && ! $deletingMedicationId)
+      @if (! $mhQuickAddBlocked)
         <button type="button" class="mh-btn-primary" wire:click="showAdd('rehab')">+ Add record</button>
       @endif
     </div>
@@ -481,7 +505,7 @@
           @forelse ($rehabRecords as $index => $record)
             @if ($rehabEditingId === $record->id)
               <tr style="background:#f9fafb;">
-                <td style="color:#9ca3af;">{{ $this->rehabRowOffset + $index + 1 }}</td>
+                <td style="color:var(--physio-muted);">{{ $this->rehabRowOffset + $index + 1 }}</td>
                 <td>
                   <div class="mh-field-stack">
                     <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_condition" maxlength="{{ $this->rehabConditionMaxLength() }}" placeholder="Condition *">
@@ -508,13 +532,10 @@
                   </div>
                 </td>
                 <td>
-                  <div class="mh-field-stack" x-data="{ notesExpanded: false }">
-                    <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="editForm_rehab_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
+                  <div class="mh-field-stack">
+                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_rehab_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
                     @error('editForm_rehab_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <div class="mh-field-footer">
-                      <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
-                      <x-ui.char-limit-hint :value="$editForm_rehab_notes" :max="$this->rehabNotesMaxLength()" />
-                    </div>
+                    <x-ui.char-limit-hint :value="$editForm_rehab_notes" :max="$this->rehabNotesMaxLength()" />
                   </div>
                 </td>
                 <td>
@@ -546,17 +567,14 @@
               </tr>
             @else
               <tr>
-                <td style="color:#9ca3af;">{{ $this->rehabRowOffset + $index + 1 }}</td>
-                <td style="font-weight:500;color:#111827;">{{ $record->condition }}</td>
+                <td style="color:var(--physio-muted);">{{ $this->rehabRowOffset + $index + 1 }}</td>
+                <td>{{ $record->condition }}</td>
                 <td>{{ $record->treatment_type ?? '—' }}</td>
                 <td>{{ $record->duration ?? '—' }}</td>
                 <td>{{ $record->clinic ?? '—' }}</td>
                 <td>
                   @if (filled($record->notes))
-                    <div class="mh-notes-preview" x-data="{ notesOpen: false }">
-                      <p class="mh-notes-preview__text" :class="{ 'is-expanded': notesOpen }">{{ $record->notes }}</p>
-                      <button type="button" class="mh-notes-toggle" x-on:click="notesOpen = !notesOpen" x-text="notesOpen ? 'Show less' : 'Show more'"></button>
-                    </div>
+                    <x-ui.truncated-notes :text="$record->notes" />
                   @else
                     <span class="mh-notes-preview mh-notes-preview--empty">—</span>
                   @endif
@@ -583,13 +601,17 @@
             @endif
           @empty
             @if (! ($showAddForm && $activeSection === 'rehab'))
-              <tr><td colspan="7" class="mh-empty">No rehabilitation records yet.</td></tr>
+              <tr>
+                <td colspan="7" class="mh-empty-row">
+                  <p class="mh-empty-inline">No rehabilitation records yet.</p>
+                </td>
+              </tr>
             @endif
           @endforelse
 
           @if ($showAddForm && $activeSection === 'rehab')
             <tr class="mh-add-row" wire:key="add-rehab-row">
-              <td style="color:#9ca3af;">{{ $rehabTotal + 1 }}</td>
+              <td style="color:var(--physio-muted);">{{ $this->rehabRowOffset + count($rehabRecords) + 1 }}</td>
               <td>
                 <div class="mh-field-stack">
                   <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_condition" maxlength="{{ $this->rehabConditionMaxLength() }}" placeholder="Condition *">
@@ -616,13 +638,10 @@
                 </div>
               </td>
               <td>
-                <div class="mh-field-stack" x-data="{ notesExpanded: false }">
-                  <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="form_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
-                  @error('form_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <div class="mh-field-footer">
-                    <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
-                    <x-ui.char-limit-hint :value="$form_notes" :max="$this->rehabNotesMaxLength()" />
-                  </div>
+                <div class="mh-field-stack">
+                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_rehab_notes" maxlength="{{ $this->rehabNotesMaxLength() }}" placeholder="Notes"></textarea>
+                  @error('form_rehab_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  <x-ui.char-limit-hint :value="$form_rehab_notes" :max="$this->rehabNotesMaxLength()" />
                 </div>
               </td>
               <td>
@@ -642,7 +661,14 @@
       </table>
     </div>
 
-    @if ($rehabTotal > 0)
+    @if (! $mhQuickAddBlocked)
+      @include('filament.physio.patients.partials.medical-history-quick-add-footer', [
+          'wireClick' => "showAdd('rehab')",
+          'label' => 'Add record',
+      ])
+    @endif
+
+    @if ($this->rehabLastPage > 1)
       <div class="mh-table-pagination">
         <x-ui.pagination-numbered
           :total="$rehabTotal"
@@ -651,6 +677,7 @@
           :last-page="$this->rehabLastPage"
           on-page="gotoRehabPage"
           label="records"
+          :show-summary="false"
         />
       </div>
     @endif
@@ -673,7 +700,7 @@
       <p class="mh-section-label" id="mh-surgical-heading">
         Surgical History
       </p>
-      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showUploadForm && ! $showAddMedication && ! $editingMedicationId && ! $deletingMedicationId)
+      @if (! $mhQuickAddBlocked)
         <button type="button" class="mh-btn-primary" wire:click="showAdd('surgical')">+ Add record</button>
       @endif
     </div>
@@ -699,7 +726,7 @@
           @forelse ($surgicalRecords as $index => $record)
             @if ($surgicalEditingId === $record->id)
               <tr style="background:#f9fafb;">
-                <td style="color:#9ca3af;">{{ $this->surgicalRowOffset + $index + 1 }}</td>
+                <td style="color:var(--physio-muted);">{{ $this->surgicalRowOffset + $index + 1 }}</td>
                 <td>
                   <div class="mh-field-stack">
                     <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_surgery_name" maxlength="{{ $this->surgicalNameMaxLength() }}" placeholder="Surgery name *">
@@ -724,13 +751,10 @@
                   </div>
                 </td>
                 <td>
-                  <div class="mh-field-stack" x-data="{ notesExpanded: false }">
-                    <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="editForm_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
+                  <div class="mh-field-stack">
+                    <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="editForm_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
                     @error('editForm_surgical_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                    <div class="mh-field-footer">
-                      <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
-                      <x-ui.char-limit-hint :value="$editForm_surgical_notes" :max="$this->surgicalNotesMaxLength()" />
-                    </div>
+                    <x-ui.char-limit-hint :value="$editForm_surgical_notes" :max="$this->surgicalNotesMaxLength()" />
                   </div>
                 </td>
                 <td>
@@ -762,17 +786,14 @@
               </tr>
             @else
               <tr>
-                <td style="color:#9ca3af;">{{ $this->surgicalRowOffset + $index + 1 }}</td>
-                <td style="font-weight:500;color:#111827;">{{ $record->surgery_name }}</td>
+                <td style="color:var(--physio-muted);">{{ $this->surgicalRowOffset + $index + 1 }}</td>
+                <td>{{ $record->surgery_name }}</td>
                 <td>{{ $record->surgery_date?->format('d M Y') ?? '—' }}</td>
                 <td>{{ $record->hospital ?? '—' }}</td>
                 <td>{{ $record->surgeon ?? '—' }}</td>
                 <td>
                   @if (filled($record->notes))
-                    <div class="mh-notes-preview" x-data="{ notesOpen: false }">
-                      <p class="mh-notes-preview__text" :class="{ 'is-expanded': notesOpen }">{{ $record->notes }}</p>
-                      <button type="button" class="mh-notes-toggle" x-on:click="notesOpen = !notesOpen" x-text="notesOpen ? 'Show less' : 'Show more'"></button>
-                    </div>
+                    <x-ui.truncated-notes :text="$record->notes" />
                   @else
                     <span class="mh-notes-preview mh-notes-preview--empty">—</span>
                   @endif
@@ -799,13 +820,17 @@
             @endif
           @empty
             @if (! ($showAddForm && $activeSection === 'surgical'))
-              <tr><td colspan="7" class="mh-empty">No surgical records yet.</td></tr>
+              <tr>
+                <td colspan="7" class="mh-empty-row">
+                  <p class="mh-empty-inline">No surgical records yet.</p>
+                </td>
+              </tr>
             @endif
           @endforelse
 
           @if ($showAddForm && $activeSection === 'surgical')
             <tr class="mh-add-row" wire:key="add-surgical-row">
-              <td style="color:#9ca3af;">{{ $surgicalTotal + 1 }}</td>
+              <td style="color:var(--physio-muted);">{{ $this->surgicalRowOffset + count($surgicalRecords) + 1 }}</td>
               <td>
                 <div class="mh-field-stack">
                   <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_surgery_name" maxlength="{{ $this->surgicalNameMaxLength() }}" placeholder="Surgery name *">
@@ -830,13 +855,10 @@
                 </div>
               </td>
               <td>
-                <div class="mh-field-stack" x-data="{ notesExpanded: false }">
-                  <textarea rows="3" class="mh-inp mh-notes" :class="{ 'mh-notes--expanded': notesExpanded }" wire:model.live.debounce.200ms="form_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
+                <div class="mh-field-stack">
+                  <textarea rows="2" class="mh-inp mh-notes" wire:model.live.debounce.200ms="form_surgical_notes" maxlength="{{ $this->surgicalNotesMaxLength() }}" placeholder="Notes"></textarea>
                   @error('form_surgical_notes')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <div class="mh-field-footer">
-                    <button type="button" class="mh-notes-toggle" x-on:click="notesExpanded = !notesExpanded" x-text="notesExpanded ? 'Show less' : 'Show more'"></button>
-                    <x-ui.char-limit-hint :value="$form_surgical_notes" :max="$this->surgicalNotesMaxLength()" />
-                  </div>
+                  <x-ui.char-limit-hint :value="$form_surgical_notes" :max="$this->surgicalNotesMaxLength()" />
                 </div>
               </td>
               <td>
@@ -856,7 +878,14 @@
       </table>
     </div>
 
-    @if ($surgicalTotal > 0)
+    @if (! $mhQuickAddBlocked)
+      @include('filament.physio.patients.partials.medical-history-quick-add-footer', [
+          'wireClick' => "showAdd('surgical')",
+          'label' => 'Add record',
+      ])
+    @endif
+
+    @if ($this->surgicalLastPage > 1)
       <div class="mh-table-pagination">
         <x-ui.pagination-numbered
           :total="$surgicalTotal"
@@ -865,11 +894,109 @@
           :last-page="$this->surgicalLastPage"
           on-page="gotoSurgicalPage"
           label="records"
+          :show-summary="false"
         />
       </div>
     @endif
       @endif
     </div>
+  </div>
+  </div>
+
+  {{-- Tab: Sleep pattern --}}
+  <div
+    id="mh-panel-sleep"
+    class="mh-tab-panel"
+    role="tabpanel"
+    aria-labelledby="mh-tab-sleep"
+    x-show="activeTab === 'sleep'"
+    x-cloak
+  >
+  <div class="mh-card">
+    <div class="mh-card-head">
+      <p class="mh-section-label" id="mh-sleep-heading">Sleep pattern</p>
+      @if (! filled($patient->sleep_pattern) && ! $mhQuickAddBlocked)
+        <button type="button" class="mh-btn-primary" wire:click="editSleepPattern">+ Add sleep pattern</button>
+      @endif
+    </div>
+
+    <div class="mh-table-wrap">
+      <table class="mh-table">
+        <thead>
+          <tr>
+            <th style="width:40px;">#</th>
+            <th>Sleep pattern</th>
+            <th style="width:190px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if ($editingSleepPattern)
+            <tr class="mh-add-row" wire:key="edit-sleep-pattern-row">
+              <td style="color:var(--physio-muted);">1</td>
+              <td>
+                <div class="mh-field-stack">
+                  <textarea
+                    id="mh-sleep-pattern"
+                    rows="2"
+                    class="mh-inp mh-notes"
+                    wire:model.live.debounce.200ms="sleepPatternForm"
+                    maxlength="{{ $this->sleepPatternMaxLength() }}"
+                    placeholder="Hours of sleep, quality, disturbances, naps…"
+                    aria-labelledby="mh-sleep-heading"
+                  ></textarea>
+                  @error('sleepPatternForm')<p class="mh-field-error">{{ $message }}</p>@enderror
+                  <x-ui.char-limit-hint :value="$sleepPatternForm" :max="$this->sleepPatternMaxLength()" />
+                </div>
+              </td>
+              <td>
+                <div class="pcd-row-actions">
+                  <button type="button"
+                          class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
+                          wire:loading.attr="disabled"
+                          wire:target="saveSleepPattern"
+                          wire:click="saveSleepPattern">
+                    <span wire:loading.remove wire:target="saveSleepPattern">Save</span>
+                    <span wire:loading wire:target="saveSleepPattern">Saving…</span>
+                  </button>
+                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelEditSleepPattern">Cancel</button>
+                </div>
+              </td>
+            </tr>
+          @elseif (filled($patient->sleep_pattern))
+            <tr>
+              <td style="color:var(--physio-muted);">1</td>
+              <td>
+                <x-ui.truncated-notes :text="$patient->sleep_pattern" />
+              </td>
+              <td>
+                <div class="pcd-row-actions">
+                  <button type="button"
+                          class="pcd-icon-btn pcd-icon-btn--edit"
+                          wire:click="editSleepPattern"
+                          aria-label="Edit sleep pattern"
+                          title="Edit">
+                    <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          @else
+            <tr>
+              <td colspan="3" class="mh-empty-row">
+                <p class="mh-empty-inline">No sleep pattern recorded yet.</p>
+              </td>
+            </tr>
+          @endif
+        </tbody>
+      </table>
+    </div>
+
+    @if (! filled($patient->sleep_pattern) && ! $mhQuickAddBlocked)
+      @include('filament.physio.patients.partials.medical-history-quick-add-footer', [
+          'wireClick' => 'editSleepPattern',
+          'label' => 'Add sleep pattern',
+      ])
+    @endif
   </div>
   </div>
 
@@ -889,13 +1016,13 @@
       $docFileIcon = static function (?string $type, ?string $name = null): array {
           $ext = strtolower((string) ($type ?: pathinfo((string) $name, PATHINFO_EXTENSION)));
           if ($ext === 'pdf') {
-              return ['ti-file-type-pdf', '#dc2626'];
+              return ['file-text', 'var(--physio-danger)'];
           }
           if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-              return ['ti-photo', '#1a6b9e'];
+              return ['photo', 'var(--physio-primary)'];
           }
 
-          return ['ti-file', '#9ca3af'];
+          return ['document', 'var(--physio-muted)'];
       };
   @endphp
   <div
@@ -911,15 +1038,11 @@
       <p class="mh-section-label" id="mh-documents-heading">
         Documents
       </p>
-      @if (! $showAddForm && ! $editingId && ! $rehabEditingId && ! $surgicalEditingId && ! $editingDocumentId && ! $showAddMedication && ! $editingMedicationId && ! $deletingMedicationId)
-        <button type="button"
-                class="mh-btn-primary"
-                wire:click="openUploadForm"
-                x-show="!showUpload"
-                x-cloak>
-          + Upload Document
-        </button>
-      @endif
+      <div x-show="!showUpload" x-cloak>
+        @if (! $mhQuickAddBlocked)
+          <button type="button" class="mh-btn-primary" wire:click="openUploadForm">+ Upload Document</button>
+        @endif
+      </div>
     </div>
 
         <div x-show="showUpload" x-cloak class="doc-upload-panel">
@@ -1038,7 +1161,7 @@
                       <td class="doc-table__file">
                         @php [$docIcon, $docIconColor] = $docFileIcon($document->file_type, $document->file_name); @endphp
                         <div class="doc-file-cell">
-                          <i class="ti {{ $docIcon }}" style="font-size:20px; color:{{ $docIconColor }}; flex-shrink:0;" aria-hidden="true"></i>
+                          <x-physio.icon :name="$docIcon" style="width:20px;height:20px;color:{{ $docIconColor }};flex-shrink:0;" aria-hidden="true" />
                           <p class="doc-file-name"
                              @if ($this->isFileNameTruncated($document->file_name)) title="{{ $document->file_name }}" @endif>
                             {{ $this->formatFileNamePreview($document->file_name) }}
@@ -1128,7 +1251,7 @@
                 <div class="doc-mobile-card">
                   <div class="flex items-center gap-2">
                     @php [$docIcon, $docIconColor] = $docFileIcon($document->file_type, $document->file_name); @endphp
-                    <i class="ti {{ $docIcon }}" style="font-size:20px; color:{{ $docIconColor }};" aria-hidden="true"></i>
+                    <x-physio.icon :name="$docIcon" style="width:20px;height:20px;color:{{ $docIconColor }};" aria-hidden="true" />
                     <p class="flex-1 min-w-0 text-sm font-medium text-gray-900 truncate doc-file-name"
                        @if ($this->isFileNameTruncated($document->file_name)) title="{{ $document->file_name }}" @endif>
                       {{ $this->formatFileNamePreview($document->file_name) }}
@@ -1176,7 +1299,7 @@
         @else
           @if (! $showUploadForm)
             <div class="doc-empty">
-              <i class="ti ti-files doc-empty__icon" aria-hidden="true"></i>
+              <x-physio.icon name="files" class="doc-empty__icon" aria-hidden="true" />
               <p class="doc-empty__title">No documents uploaded yet.</p>
               <p class="doc-empty__desc">Upload X-rays, referral letters, scan results, or any relevant files.</p>
             </div>

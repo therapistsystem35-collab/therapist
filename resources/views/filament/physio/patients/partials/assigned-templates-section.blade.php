@@ -2,6 +2,8 @@
     $pageMode = $pageMode ?? false;
     $skipModals = $skipModals ?? false;
     $sectionThemeClass = $sectionThemeClass ?? null;
+    $anchorId = $anchorId ?? null;
+    $scrollEvent = $scrollEvent ?? null;
     $assignedTemplates = $this->assignedTemplates;
     $isCaseClosed = ($case->status ?? null) === 'closed';
 @endphp
@@ -14,6 +16,9 @@
         $sectionThemeClass => filled($sectionThemeClass),
     ])
     wire:key="assigned-templates-section"
+    @if (filled($anchorId))
+        id="{{ $anchorId }}"
+    @endif
     aria-labelledby="pcd-templates-heading"
     @unless ($pageMode)
         x-data="{
@@ -26,7 +31,16 @@
                 this.templatesOpen = prefs.getBool(prefs.KEYS.caseDetailTemplatesOpen, true);
                 this.$watch('templatesOpen', (value) => prefs.setBool(prefs.KEYS.caseDetailTemplatesOpen, value));
             },
+            scrollIntoView() {
+                this.templatesOpen = true;
+                this.$nextTick(() => {
+                    document.getElementById(@js($anchorId))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            },
         }"
+        @if (filled($scrollEvent))
+            x-on:{{ $scrollEvent }}.window="scrollIntoView()"
+        @endif
     @endunless
 >
     @unless ($pageMode)
@@ -48,7 +62,7 @@
                     <button
                         type="button"
                         class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
-                        x-on:click="templatesOpen = true; assignTemplateModalOpen = true; $wire.openAssignTemplateModal()"
+                        x-on:click="templatesOpen = true; openAssignTemplateModal()"
                     >
                         <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                         <span class="pcd-btn__label">Assign Template</span>

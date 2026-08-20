@@ -2,19 +2,35 @@
     :title="$isEditing ? 'Edit appointment' : 'New appointment'"
     :subtitle="$isEditing ? 'Update schedule and session details.' : 'Book a session for one of your patients.'"
     alpine-show="appointmentModalOpen"
-    wire-reset-method="resetAppointmentForm"
+    alpine-close-method="appointmentDraftAccidentalClose($wire)"
     lock-when="saveAppointmentSubmitting"
     dialog-id="appointment-form"
 >
-    <form
+    <form wire:ignore
         x-on:submit.prevent="
             if (saveAppointmentSubmitting) return;
+            if (typeof window.theralinkSyncFormFieldsToWire === 'function') {
+                window.theralinkSyncFormFieldsToWire($wire, $el, {
+                    '#appt-date': 'newDate',
+                    '#appt-time-hour': 'newTimeHour',
+                    '#appt-time-minute': 'newTimeMinute',
+                    '#appt-dur': 'newDuration',
+                    '#appt-notes': 'newNotes',
+                    '#appt-patient': 'newPatient',
+                });
+            }
             if (! $el.reportValidity()) return;
             saveAppointmentSubmitting = true;
             $wire.saveAppointment().finally(() => { saveAppointmentSubmitting = false; });
         "
     >
-        <fieldset class="tm-form-body" x-bind:disabled="saveAppointmentSubmitting">
+        <x-modal-draft-restored prefix="appointment" />
+        <fieldset
+            class="tm-form-body"
+            x-bind:disabled="saveAppointmentSubmitting"
+            x-on:input.debounce.400ms="appointmentDraftQueueSave($wire)"
+            x-on:change="appointmentDraftQueueSave($wire)"
+        >
             <div class="tm-section">
                 <p class="tm-section__title">Patient</p>
                 @if ($isEditing)
@@ -234,17 +250,20 @@
                                 style="grid-template-columns:1fr 1fr;gap:0.35rem;margin:0;"
                                 role="group"
                                 aria-label="AM or PM"
+                                x-data="{ period: @entangle('newTimePeriod').live }"
                             >
                                 <button
                                     type="button"
-                                    class="tm-choice-btn {{ $newTimePeriod === 'AM' ? 'is-selected' : '' }}"
-                                    wire:click="setAppointmentTimePeriod('AM')"
+                                    class="tm-choice-btn"
+                                    x-bind:class="{ 'is-selected': period === 'AM' }"
+                                    x-on:click="period = 'AM'; typeof $root.appointmentDraftQueueSave === 'function' && $root.appointmentDraftQueueSave($wire)"
                                     style="min-height:40px;padding:0.35rem 0.5rem;font-size:0.8125rem;"
                                 >AM</button>
                                 <button
                                     type="button"
-                                    class="tm-choice-btn {{ $newTimePeriod === 'PM' ? 'is-selected' : '' }}"
-                                    wire:click="setAppointmentTimePeriod('PM')"
+                                    class="tm-choice-btn"
+                                    x-bind:class="{ 'is-selected': period === 'PM' }"
+                                    x-on:click="period = 'PM'; typeof $root.appointmentDraftQueueSave === 'function' && $root.appointmentDraftQueueSave($wire)"
                                     style="min-height:40px;padding:0.35rem 0.5rem;font-size:0.8125rem;"
                                 >PM</button>
                             </div>
@@ -295,14 +314,16 @@
                             class="tm-type-grid appt-loc-toggle @error('newLocationType') is-invalid @enderror"
                             role="radiogroup"
                             aria-label="Appointment location"
+                            x-data="{ locationType: @entangle('newLocationType').live }"
                         >
                             @foreach (\App\Domains\Appointments\Enums\AppointmentLocationType::cases() as $locationCase)
                                 <button
                                     type="button"
-                                    class="tm-choice-btn appt-loc-toggle__btn appt-loc-toggle__btn--{{ $locationCase->value }} {{ $newLocationType === $locationCase->value ? 'is-selected' : '' }}"
-                                    wire:click="$set('newLocationType', '{{ $locationCase->value }}')"
+                                    class="tm-choice-btn appt-loc-toggle__btn appt-loc-toggle__btn--{{ $locationCase->value }}"
+                                    x-bind:class="{ 'is-selected': locationType === @js($locationCase->value) }"
+                                    x-on:click="locationType = @js($locationCase->value); typeof $root.appointmentDraftQueueSave === 'function' && $root.appointmentDraftQueueSave($wire)"
                                     role="radio"
-                                    aria-checked="{{ $newLocationType === $locationCase->value ? 'true' : 'false' }}"
+                                    x-bind:aria-checked="locationType === @js($locationCase->value) ? 'true' : 'false'"
                                 >{{ $locationCase->label() }}</button>
                             @endforeach
                         </div>
@@ -322,14 +343,16 @@
                         class="tm-type-grid tm-type-grid--quad @error('newType') is-invalid @enderror"
                         role="radiogroup"
                         aria-label="Appointment type"
+                        x-data="{ apptType: @entangle('newType').live }"
                     >
                         @foreach (\App\Domains\Appointments\Enums\AppointmentType::cases() as $typeCase)
                             <button
                                 type="button"
-                                class="tm-choice-btn {{ $newType === $typeCase->value ? 'is-selected' : '' }}"
-                                wire:click="$set('newType', '{{ $typeCase->value }}')"
+                                class="tm-choice-btn"
+                                x-bind:class="{ 'is-selected': apptType === @js($typeCase->value) }"
+                                x-on:click="apptType = @js($typeCase->value); typeof $root.appointmentDraftQueueSave === 'function' && $root.appointmentDraftQueueSave($wire)"
                                 role="radio"
-                                aria-checked="{{ $newType === $typeCase->value ? 'true' : 'false' }}"
+                                x-bind:aria-checked="apptType === @js($typeCase->value) ? 'true' : 'false'"
                             >{{ $typeCase->label() }}</button>
                         @endforeach
                     </div>
@@ -365,7 +388,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="saveAppointmentSubmitting"
-                x-on:click="if (!saveAppointmentSubmitting) { appointmentModalOpen = false; $wire.resetAppointmentForm(); }"
+                x-on:click="if (!saveAppointmentSubmitting) appointmentDraftCancel($wire)"
             >
                 Cancel
             </button>

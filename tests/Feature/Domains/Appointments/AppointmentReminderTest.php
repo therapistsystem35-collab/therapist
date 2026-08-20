@@ -17,6 +17,7 @@ use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -433,6 +434,35 @@ it('skips without retry when no direct or relationship guardian contact exists',
     expect($this->channel->attempts)->toBe(0)
         ->and($appointment->fresh()->reminder_job_id)->toBeNull();
     expect(AuditLog::query()->where('action', 'reminder.skipped_no_contact')->count())->toBe(1);
+});
+
+it('skips reminder delivery when whatsapp reminders are disabled without marking sent', function (): void {
+    [$therapist] = reminderTherapist();
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, ['reminder_job_id' => $jobId]);
+
+    app(IAdminSettingService::class)->getOrCreate()->forceFill([
+        'whatsapp_reminders_enabled' => false,
+    ])->save();
+
+    expect(fn () => app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1))
+        ->not->toThrow(Throwable::class);
+
+    $appointment->refresh();
+
+    expect($this->channel->attempts)->toBe(0)
+        ->and($this->channel->messages)->toBeEmpty()
+        ->and($appointment->reminder_job_id)->toBe($jobId)
+        ->and($appointment->reminder_sent_at)->toBeNull()
+        ->and(AuditLog::query()->where('action', 'reminder.sent')->count())->toBe(0);
+
+    $skipped = AuditLog::query()->where('action', 'reminder.skipped_whatsapp_reminders_disabled')->sole();
+
+    expect($skipped->new_values)->toMatchArray([
+        'appointment_id' => $appointment->id,
+        'job_id' => $jobId,
+    ]);
 });
 
 it('releases at 60 and 300 seconds then logs audits and fails on attempt three', function (): void {

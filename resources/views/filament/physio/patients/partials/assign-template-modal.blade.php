@@ -3,16 +3,23 @@
     subtitle="Choose an active template for this {{ $this->templateAssignmentContext() }}."
     dialog-id="assign-template"
     alpine-show="assignTemplateModalOpen"
-    wire-reset-method="resetAssignTemplateModal"
+    alpine-close-method="assignTemplateDraftAccidentalClose($wire)"
     modal-class="at-assign-modal"
 >
     <form
+        wire:ignore
         x-on:submit.prevent="
             assignTemplateSubmitting = true;
             $wire.assignSelectedTemplate().finally(() => { assignTemplateSubmitting = false; });
         "
     >
-        <fieldset class="tm-form-body" x-bind:disabled="assignTemplateSubmitting">
+        <x-modal-draft-restored prefix="assignTemplate" />
+        <fieldset
+            class="tm-form-body"
+            x-bind:disabled="assignTemplateSubmitting"
+            x-on:input.debounce.400ms="assignTemplateDraftQueueSave($wire)"
+            x-on:change="assignTemplateDraftQueueSave($wire)"
+        >
             <div class="tm-section">
                 <div class="at-assign-intro">
                     <p class="at-modal-lead">Assign a reusable template to capture structured answers on this {{ $this->templateAssignmentContext() }}.</p>
@@ -139,7 +146,7 @@
             <button
                 type="button"
                 class="tm-btn tm-btn--ghost"
-                x-on:click="assignTemplateModalOpen = false; $wire.resetAssignTemplateModal()"
+                x-on:click="if (!assignTemplateSubmitting) assignTemplateDraftCancel($wire)"
                 x-bind:disabled="assignTemplateSubmitting"
             >
                 Cancel

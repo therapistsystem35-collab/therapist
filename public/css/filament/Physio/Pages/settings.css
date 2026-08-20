@@ -22,11 +22,11 @@
 
 .tab {
     padding: 8px 16px;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     border: 1px solid #ddd;
     background: white;
     cursor: pointer;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
 }
 
 .tab:hover {
@@ -47,7 +47,7 @@
 .settings-card {
     background: white;
     padding: 24px;
-    border-radius: 12px;
+    border-radius: var(--physio-radius-md);
     border: 1px solid #eee;
     margin-top: 20px;
 }
@@ -75,7 +75,7 @@
 }
 
 .form-group label {
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     color: #374151;
     margin-bottom: 6px;
     font-weight: 500;
@@ -84,9 +84,9 @@
 .form-group input,
 .form-group select {
     padding: 10px 12px;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     border: 1px solid #d1d5db;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     box-sizing: border-box;
 }
 
@@ -96,7 +96,7 @@
 
 .field-help {
     margin: 4px 0 0;
-    font-size: 12px;
+    font-size: var(--physio-font-xs);
     color: #6b7280;
 }
 
@@ -181,7 +181,7 @@
 
 .day-label {
     min-width: 90px;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     color: #374151;
 }
 
@@ -193,13 +193,13 @@
 
 .day-controls input[type="time"] {
     padding: 8px 10px;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     border: 1px solid #d1d5db;
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
 }
 
 .day-controls .dash {
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     color: #6b7280;
 }
 
@@ -218,7 +218,7 @@
 
 .toggle-title {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 500;
     color: #111827;
 }
@@ -228,10 +228,10 @@
     color: white;
     border: none;
     padding: 10px 16px;
-    border-radius: 8px;
+    border-radius: var(--physio-radius-sm);
     cursor: pointer;
     margin-top: 16px;
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 600;
 }
 
@@ -258,7 +258,7 @@
 
 .tm-label-hint {
     font-weight: 400;
-    color: #9ca3af;
+    color: var(--physio-muted);
 }
 
 .stg-password-stack {
@@ -361,7 +361,7 @@
     display: inline-block;
     padding: 2px 10px;
     border-radius: 99px;
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -392,16 +392,16 @@
 }
 
 .stg-stat-label {
-    font-size: 11px;
+    font-size: var(--physio-font-2xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #9ca3af;
+    color: var(--physio-muted);
     margin: 0 0 4px;
 }
 
 .stg-stat-value {
-    font-size: 14px;
+    font-size: var(--physio-font-base);
     font-weight: 600;
     color: #111827;
     margin: 0;
@@ -410,8 +410,8 @@
 .stg-alert {
     margin-top: 14px;
     padding: 10px 14px;
-    border-radius: 8px;
-    font-size: 13px;
+    border-radius: var(--physio-radius-sm);
+    font-size: var(--physio-font-sm);
     font-weight: 500;
 }
 
@@ -436,7 +436,7 @@
 }
 
 .dev-empty {
-    font-size: 13px;
+    font-size: var(--physio-font-sm);
     color: #6b7280;
     margin: 0;
 }

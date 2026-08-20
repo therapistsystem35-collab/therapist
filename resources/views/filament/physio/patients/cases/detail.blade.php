@@ -23,15 +23,63 @@
 
 @include('filament.physio.patients.partials.fill-template-modal-store')
 
-<div
-    class="case-detail-page"
-    x-data="{
+@php
+    $caseDetailCaseId = (int) $case->id;
+    $caseDetailPatientId = (int) $patient->id;
+@endphp
+
+@script
+<script>
+(() => {
+    const caseId = @js($caseDetailCaseId);
+    const patientId = @js($caseDetailPatientId);
+    const caseEditDetailFields = @js([
+        'caseEdit_diagnose',
+        'caseEdit_injury_type',
+        'caseEdit_cause',
+        'caseEdit_notes',
+        'caseEdit_discharge_summary',
+        'caseEdit_status',
+        'caseEdit_severity',
+        'caseEdit_body_area',
+    ]);
+    const caseReferralEditFields = @js([
+        'caseReferralEdit_reffered_by',
+        'caseReferralEdit_referred_date',
+        'caseReferralEdit_note',
+        'caseReferralEdit_pmh',
+        'caseReferralEdit_family_history',
+        'caseReferralEdit_general_health_status',
+        'caseReferralEdit_diagnosis',
+    ]);
+    const caseActivitiesEditFields = @js([
+        'caseActivitiesEdit_activities_personal',
+        'caseActivitiesEdit_activities_work',
+        'caseActivitiesEdit_activities_devices',
+    ]);
+    const sessionFormFields = @js([
+        'sessionForm_date',
+        'sessionForm_duration',
+        'sessionForm_progression',
+        'sessionForm_pain_before',
+        'sessionForm_pain_after',
+        'sessionForm_notes',
+        'sessionForm_paymentEnabled',
+        'sessionForm_paymentAmount',
+        'sessionForm_paymentDate',
+    ]);
+
+    window.physioCaseDetailPage = () => ({
         closeCaseModalOpen: false,
         closeCaseSubmitting: false,
         editCaseModalOpen: false,
         editCaseSubmitting: false,
         editCaseNotesModalOpen: false,
         editCaseNotesSubmitting: false,
+        editCaseReferralModalOpen: false,
+        editCaseReferralSubmitting: false,
+        editCaseActivitiesModalOpen: false,
+        editCaseActivitiesSubmitting: false,
         editCaseDischargeModalOpen: false,
         editCaseDischargeSubmitting: false,
         uploadDocModalOpen: false,
@@ -40,15 +88,73 @@
         assignTemplateModalOpen: false,
         assignTemplateSubmitting: false,
         assignTemplateSuccessModalOpen: false,
+        assignTemplateSuccessContext: 'case',
         removeAssignedTemplateModalOpen: false,
         removeAssignedTemplateSubmitting: false,
         caseTextPreviewOpen: false,
         caseTextPreviewTitle: '',
         caseTextPreviewBody: '',
         caseExportSubmitting: false,
+        referralBackgroundOpen: false,
         dischargeOpen: true,
         sessionsOpen: true,
+        sessionSubmitting: false,
         init() {
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'editCaseDetail',
+                key: `modal-edit-case:${caseId}`,
+                fields: caseEditDetailFields,
+                alpineShow: 'editCaseModalOpen',
+                wireResetMethod: 'cancelCaseInfo',
+                isSubmitting: (c) => c.editCaseSubmitting,
+            }));
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'uploadDoc',
+                key: `modal-upload-doc:${caseId}`,
+                fields: ['caseUploadCategory'],
+                alpineShow: 'uploadDocModalOpen',
+                wireResetMethod: 'resetDocumentUploadForm',
+                isSubmitting: (c) => c.uploadDocSubmitting,
+                restoreNote: 'Category restored — please re-select the file.',
+            }));
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'assignTemplate',
+                key: `modal-assign-template:case:${caseId}`,
+                fields: ['assignPickerTemplateId'],
+                alpineShow: 'assignTemplateModalOpen',
+                wireResetMethod: 'resetAssignTemplateModal',
+                isSubmitting: (c) => c.assignTemplateSubmitting,
+            }));
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'editReferral',
+                key: `modal-edit-referral:${patientId}`,
+                fields: caseReferralEditFields,
+                alpineShow: 'editCaseReferralModalOpen',
+                wireResetMethod: 'resetEditCaseReferral',
+                isSubmitting: (c) => c.editCaseReferralSubmitting,
+            }));
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'editActivities',
+                key: `modal-edit-activities:${caseId}`,
+                fields: caseActivitiesEditFields,
+                alpineShow: 'editCaseActivitiesModalOpen',
+                wireResetMethod: 'resetEditCaseActivities',
+                isSubmitting: (c) => c.editCaseActivitiesSubmitting,
+            }));
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'newSession',
+                key: `modal-new-session:${caseId}`,
+                fields: sessionFormFields,
+                isSubmitting: (c) => c.sessionSubmitting,
+                onAccidentalClose(wire) {
+                    wire.closeSessionModal();
+                },
+                onCancel(wire) {
+                    window.theralinkModalDraftApplySessionDefaults(wire);
+                    wire.closeSessionModal();
+                },
+            }));
+
             const prefs = window.theralinkPhysioUiPrefs;
             if (! prefs) {
                 return;
@@ -74,20 +180,180 @@
             this.caseExportSubmitting = true;
             setTimeout(() => { this.caseExportSubmitting = false }, 6000);
         },
+        openEditCaseDetailModal() {
+            this.editCaseSubmitting = false;
+            const draftKey = `modal-edit-case:${caseId}`;
+            const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
+            $wire.editCaseInfo().then(() => {
+                this.editCaseModalOpen = true;
+                if (hasDraft) {
+                    this.$nextTick(() => this.editCaseDetailDraftRestore($wire));
+                }
+            });
+        },
+        openUploadDocModal() {
+            this.uploadDocSubmitting = false;
+            this.uploadDocModalOpen = true;
+            this.uploadDocDraftPrepareOpen($wire, async (hasDraft) => {
+                if (! hasDraft) {
+                    await $wire.openDocumentUpload();
+                }
+            });
+        },
+        openAssignTemplateModal() {
+            this.assignTemplateSubmitting = false;
+            this.assignTemplateModalOpen = true;
+            this.assignTemplateDraftPrepareOpen($wire, async (hasDraft) => {
+                if (! hasDraft) {
+                    await $wire.openAssignTemplateModal();
+                }
+            });
+        },
+        openEditCaseReferralModal() {
+            this.editCaseReferralSubmitting = false;
+            const draftKey = `modal-edit-referral:${patientId}`;
+            const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
+            $wire.openEditCaseReferral().then(() => {
+                this.editCaseReferralModalOpen = true;
+                if (hasDraft) {
+                    this.$nextTick(() => this.editReferralDraftRestore($wire));
+                }
+            });
+        },
+        openEditCaseActivitiesModal() {
+            this.editCaseActivitiesSubmitting = false;
+            const draftKey = `modal-edit-activities:${caseId}`;
+            const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
+            $wire.openEditCaseActivities().then(() => {
+                this.editCaseActivitiesModalOpen = true;
+                if (hasDraft) {
+                    this.$nextTick(() => this.editActivitiesDraftRestore($wire));
+                }
+            });
+        },
+        openNewSessionModal() {
+            if (this.sessionSubmitting) {
+                return;
+            }
+
+            this.sessionsOpen = true;
+            const draftKey = `modal-new-session:${caseId}`;
+            const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
+
+            if (hasDraft) {
+                $wire.set('showSessionModal', true).then(() => {
+                    this.$nextTick(() => this.newSessionDraftRestore($wire));
+                });
+
+                return;
+            }
+
+            $wire.openSessionModal();
+        },
+        submitNewSession() {
+            if (this.sessionSubmitting) {
+                return;
+            }
+
+            this.sessionSubmitting = true;
+            $wire.createSession().then(() => {
+                if (! $wire.showSessionModal) {
+                    this.newSessionDraftHandleSaved($wire);
+                }
+            }).finally(() => {
+                this.sessionSubmitting = false;
+            });
+        },
+    });
+
+    window.pcdSessionsInteractive = function (initialSessionId) {
+        const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        return {
+            scrollByCards(dir) {
+                const track = this.$refs.track;
+                if (! track) {
+                    return;
+                }
+
+                const card = track.querySelector('.pcd-session-card');
+                const step = card ? card.offsetWidth + 12 : 200;
+                track.scrollBy({ left: dir * step, behavior: reduceMotion() ? 'auto' : 'smooth' });
+            },
+            scrollToSession(id) {
+                const sessionId = Number(id || 0);
+                if (sessionId <= 0) {
+                    return;
+                }
+
+                this.$nextTick(() => {
+                    const el = this.$refs.track?.querySelector('[data-session-id="' + sessionId + '"]');
+                    el?.scrollIntoView({
+                        behavior: reduceMotion() ? 'auto' : 'smooth',
+                        inline: 'nearest',
+                        block: 'nearest',
+                    });
+                });
+            },
+            init() {
+                if (initialSessionId) {
+                    this.scrollToSession(initialSessionId);
+                }
+            },
+        };
+    };
+})();
+</script>
+@endscript
+
+<div
+    class="case-detail-page"
+    x-data="window.physioCaseDetailPage ? physioCaseDetailPage() : {
+        closeCaseModalOpen: false,
+        closeCaseSubmitting: false,
+        editCaseModalOpen: false,
+        editCaseSubmitting: false,
+        editCaseNotesModalOpen: false,
+        editCaseNotesSubmitting: false,
+        editCaseReferralModalOpen: false,
+        editCaseReferralSubmitting: false,
+        editCaseActivitiesModalOpen: false,
+        editCaseActivitiesSubmitting: false,
+        editCaseDischargeModalOpen: false,
+        editCaseDischargeSubmitting: false,
+        uploadDocModalOpen: false,
+        uploadDocSubmitting: false,
+        uploadDocSuccessModalOpen: false,
+        assignTemplateModalOpen: false,
+        assignTemplateSubmitting: false,
+        assignTemplateSuccessModalOpen: false,
+        assignTemplateSuccessContext: 'case',
+        removeAssignedTemplateModalOpen: false,
+        removeAssignedTemplateSubmitting: false,
+        caseTextPreviewOpen: false,
+        caseTextPreviewTitle: '',
+        caseTextPreviewBody: '',
+        caseExportSubmitting: false,
+        referralBackgroundOpen: false,
+        dischargeOpen: true,
+        sessionsOpen: true,
+        sessionSubmitting: false,
     }"
     x-on:close-close-case-modal.window="closeCaseModalOpen = false; closeCaseSubmitting = false"
-    x-on:close-edit-case-modal.window="editCaseModalOpen = false; editCaseSubmitting = false"
+    x-on:close-edit-case-modal.window="editCaseModalOpen = false; editCaseSubmitting = false; typeof editCaseDetailDraftHandleSaved === 'function' && editCaseDetailDraftHandleSaved($wire)"
     x-on:close-edit-case-notes-modal.window="editCaseNotesModalOpen = false; editCaseNotesSubmitting = false"
+    x-on:close-edit-case-referral-modal.window="editCaseReferralModalOpen = false; editCaseReferralSubmitting = false; typeof editReferralDraftHandleSaved === 'function' && editReferralDraftHandleSaved($wire)"
+    x-on:close-edit-case-activities-modal.window="editCaseActivitiesModalOpen = false; editCaseActivitiesSubmitting = false; typeof editActivitiesDraftHandleSaved === 'function' && editActivitiesDraftHandleSaved($wire)"
     x-on:close-edit-case-discharge-modal.window="editCaseDischargeModalOpen = false; editCaseDischargeSubmitting = false"
-    x-on:close-upload-case-document-modal.window="uploadDocModalOpen = false; uploadDocSubmitting = false"
+    x-on:close-upload-case-document-modal.window="uploadDocModalOpen = false; uploadDocSubmitting = false; typeof uploadDocDraftHandleSaved === 'function' && uploadDocDraftHandleSaved($wire)"
     x-on:upload-case-document-succeeded.window="uploadDocSuccessModalOpen = true"
-    x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; assignTemplateSubmitting = false"
-    x-on:assign-template-succeeded.window="assignTemplateSuccessModalOpen = true"
+    x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; assignTemplateSubmitting = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved($wire)"
+    x-on:assign-template-succeeded.window="assignTemplateSuccessContext = ($event.detail.context ?? 'case'); assignTemplateSuccessModalOpen = true"
     x-on:open-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'case') removeAssignedTemplateModalOpen = true"
     x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'case') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
     x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
     x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
-    x-effect="document.body.style.overflow = ($wire.showSessionModal || $wire.showDeleteCaseModal || closeCaseModalOpen || editCaseModalOpen || editCaseNotesModalOpen || editCaseDischargeModalOpen || uploadDocModalOpen || uploadDocSuccessModalOpen || assignTemplateModalOpen || assignTemplateSuccessModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''"
+    x-effect="document.body.style.overflow = ($wire.showSessionModal || $wire.showDeleteCaseModal || closeCaseModalOpen || editCaseModalOpen || editCaseNotesModalOpen || editCaseReferralModalOpen || editCaseActivitiesModalOpen || editCaseDischargeModalOpen || uploadDocModalOpen || uploadDocSuccessModalOpen || assignTemplateModalOpen || assignTemplateSuccessModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''"
     @scroll-to-case-info.window="$nextTick(() => { document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })"
 >
 
@@ -105,7 +371,7 @@
                 <button
                     type="button"
                     class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
-                    x-on:click="uploadDocModalOpen = true; uploadDocSubmitting = false; $wire.openDocumentUpload()"
+                    x-on:click="openUploadDocModal()"
                 >
                     <x-physio.icon name="upload" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                     <span class="pcd-btn__label">Upload doc</span>
@@ -113,7 +379,7 @@
                 <button
                     type="button"
                     class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                    x-on:click="assignTemplateModalOpen = true; assignTemplateSubmitting = false; $wire.openAssignTemplateModal()"
+                    x-on:click="openAssignTemplateModal()"
                 >
                     <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                     <span class="pcd-btn__label">Assign template</span>
@@ -169,7 +435,7 @@
                         <button
                             type="button"
                             class="pcd-dropdown-item"
-                            x-on:click="open = false; editCaseModalOpen = true; editCaseSubmitting = false; $wire.editCaseInfo()"
+                    x-on:click="open = false; openEditCaseDetailModal()"
                         >
                             <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                             Edit Case
@@ -254,6 +520,15 @@
             'closed' => 'Closed',
             default => filled($case->status) ? ucfirst(str_replace('_', ' ', (string) $case->status)) : '—',
         };
+    @endphp
+
+    @php
+        $combinedReferralDisplay = $this->combinedReferralDisplay();
+        $activitiesDisplay = collect([
+            filled($case->activities_personal) ? "Personal Activities:\n".$case->activities_personal : null,
+            filled($case->activities_work) ? "Occupational / Work Activities:\n".$case->activities_work : null,
+            filled($case->activities_devices) ? "Assistive / Adaptive Devices:\n".$case->activities_devices : null,
+        ])->filter()->implode("\n\n");
     @endphp
 
     {{-- ═══ CASE INFO + PAIN MAP ═══ --}}
@@ -377,6 +652,105 @@
         </div>
     </section>
 
+    <section class="pcd-card pcd-section-card" aria-labelledby="pcd-referral-background-heading">
+        <div class="pcd-section__head pcd-section__toolbar-row">
+            <button
+                type="button"
+                class="pcd-section__toggle pcd-section__toggle--inline"
+                x-on:click="referralBackgroundOpen = !referralBackgroundOpen"
+                :aria-expanded="referralBackgroundOpen.toString()"
+                aria-controls="pcd-referral-background-body"
+            >
+                <div class="pcd-section__titles">
+                    <p id="pcd-referral-background-heading" class="pcd-section-label">Referral &amp; Background</p>
+                    <p class="pcd-section__sub" x-show="!referralBackgroundOpen" x-cloak>Tap to expand</p>
+                </div>
+            </button>
+            <button
+                type="button"
+                class="pcd-section__chevron"
+                :class="{ 'pcd-section__chevron--open': referralBackgroundOpen }"
+                x-on:click="referralBackgroundOpen = !referralBackgroundOpen"
+                :aria-expanded="referralBackgroundOpen.toString()"
+                aria-controls="pcd-referral-background-body"
+                aria-label="Toggle Referral and Background"
+            >
+                <x-physio.icon name="chevron-down" class="pcd-icon pcd-icon--sm" />
+            </button>
+        </div>
+
+        <div
+            id="pcd-referral-background-body"
+            class="pcd-section-collapse"
+            :class="{ 'pcd-section-collapse--open': referralBackgroundOpen }"
+            x-bind:inert="!referralBackgroundOpen"
+            role="region"
+            aria-labelledby="pcd-referral-background-heading"
+        >
+            <div class="pcd-section-collapse__inner">
+                <div class="pcd-case-notes-grid">
+                    <div class="pcd-case-block">
+                        <div class="pcd-case-block__head">
+                            <p class="pcd-case-block__label">Referral</p>
+                            <div class="pcd-case-block__actions">
+                                @unless ($isCaseClosed)
+                                    <button
+                                        type="button"
+                                        class="pcd-case-block__view"
+                                        x-on:click="openEditCaseReferralModal()"
+                                        aria-label="Edit referral"
+                                        title="Edit referral"
+                                    >
+                                        <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                    </button>
+                                @endunless
+                                <button
+                                    type="button"
+                                    class="pcd-case-block__view"
+                                    x-on:click="openCaseTextPreview('Referral', {{ \Illuminate\Support\Js::from($combinedReferralDisplay) }})"
+                                    aria-label="View full referral"
+                                    title="View full referral"
+                                >
+                                    <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                </button>
+                            </div>
+                        </div>
+                        <p class="pcd-case-block__body pcd-case-block__body--pre {{ $combinedReferralDisplay !== 'No referral details' ? '' : 'is-empty' }}">{{ $combinedReferralDisplay }}</p>
+                    </div>
+
+                    <div class="pcd-case-block">
+                        <div class="pcd-case-block__head">
+                            <p class="pcd-case-block__label">Activities</p>
+                            <div class="pcd-case-block__actions">
+                                @unless ($isCaseClosed)
+                                    <button
+                                        type="button"
+                                        class="pcd-case-block__view"
+                                        x-on:click="openEditCaseActivitiesModal()"
+                                        aria-label="Edit activities"
+                                        title="Edit activities"
+                                    >
+                                        <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                    </button>
+                                @endunless
+                                <button
+                                    type="button"
+                                    class="pcd-case-block__view"
+                                    x-on:click="openCaseTextPreview('Activities', {{ \Illuminate\Support\Js::from($activitiesDisplay !== '' ? $activitiesDisplay : 'No activities details') }})"
+                                    aria-label="View full activities"
+                                    title="View full activities"
+                                >
+                                    <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                </button>
+                            </div>
+                        </div>
+                        <p class="pcd-case-block__body pcd-case-block__body--pre {{ $activitiesDisplay !== '' ? '' : 'is-empty' }}">{{ $activitiesDisplay !== '' ? $activitiesDisplay : 'No activities details' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     @include('filament.physio.patients.partials.discharge-summary-card', ['case' => $case])
 
     <div class="pcd-card pcd-card--table pcd-section-card pcd-sessions-shell" aria-labelledby="pcd-sessions-heading">
@@ -395,7 +769,7 @@
             </button>
             <div class="pcd-section__actions">
                 @if ($case->status !== 'closed')
-                    <button type="button" class="pcd-btn pcd-btn--primary pcd-btn--section-edit" wire:click="openSessionModal" x-on:click="sessionsOpen = true">
+                    <button type="button" class="pcd-btn pcd-btn--primary pcd-btn--section-edit" x-on:click="openNewSessionModal()">
                         <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                         <span class="pcd-btn__label">New Session</span>
                     </button>
@@ -429,104 +803,9 @@
                         <p class="pcd-empty-sub">Add the first session to start tracking progress.</p>
                     </div>
                 @else
-                    @once
-                        <script>
-                            window.pcdSessionsInteractive = function (initiallyOpen) {
-                                const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                                const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reduceMotion() ? 0 : ms));
-
-                                return {
-                                    panelVisible: Boolean(initiallyOpen),
-                                    busy: false,
-                                    scrollByCards(dir) {
-                                        const track = this.$refs.track;
-                                        if (! track) {
-                                            return;
-                                        }
-                                        const card = track.querySelector('.pcd-session-card');
-                                        const step = card ? card.offsetWidth + 12 : 200;
-                                        track.scrollBy({ left: dir * step, behavior: reduceMotion() ? 'auto' : 'smooth' });
-                                    },
-                                    scrollToSession(id) {
-                                        this.$nextTick(() => {
-                                            const el = this.$refs.track?.querySelector('[data-session-id="' + id + '"]');
-                                            el?.scrollIntoView({
-                                                behavior: reduceMotion() ? 'auto' : 'smooth',
-                                                inline: 'nearest',
-                                                block: 'nearest',
-                                            });
-                                        });
-                                    },
-                                    async toggleSession(id) {
-                                        if (this.busy || ! id) {
-                                            return;
-                                        }
-
-                                        this.busy = true;
-                                        const current = Number(this.$wire.selectedSessionId || 0);
-
-                                        try {
-                                            if (current === id) {
-                                                this.panelVisible = false;
-                                                await wait(200);
-                                                await this.$wire.selectSession(id);
-
-                                                return;
-                                            }
-
-                                            if (current) {
-                                                this.panelVisible = false;
-                                                await wait(200);
-                                            }
-
-                                            await this.$wire.selectSession(id);
-                                            await this.$nextTick();
-                                            this.panelVisible = true;
-                                            this.scrollToSession(id);
-                                        } finally {
-                                            this.busy = false;
-                                        }
-                                    },
-                                    init() {
-                                        this.$wire.$watch('selectedSessionId', async (id, oldId) => {
-                                            if (this.busy) {
-                                                return;
-                                            }
-
-                                            const next = id ? Number(id) : 0;
-                                            const prev = oldId ? Number(oldId) : 0;
-
-                                            if (! next) {
-                                                this.panelVisible = false;
-
-                                                return;
-                                            }
-
-                                            if (next === prev) {
-                                                return;
-                                            }
-
-                                            if (prev) {
-                                                this.panelVisible = false;
-                                                await wait(180);
-                                                await this.$nextTick();
-                                                this.panelVisible = true;
-                                            } else {
-                                                await this.$nextTick();
-                                                this.panelVisible = true;
-                                            }
-
-                                            this.scrollToSession(next);
-                                        });
-                                    },
-                                };
-                            };
-                        </script>
-                    @endonce
-
                     <div
                         class="pcd-sessions-interactive"
-                        x-data="pcdSessionsInteractive({{ $selectedSessionId ? 'true' : 'false' }})"
+                        x-data="window.pcdSessionsInteractive ? pcdSessionsInteractive(@js($selectedSessionId)) : {}"
                         x-on:session-carousel-scroll-to.window="scrollToSession($event.detail.sessionId ?? $event.detail[0])"
                     >
                         <div class="pcd-session-carousel">
@@ -549,12 +828,13 @@
                                     <button
                                         type="button"
                                         wire:key="session-card-{{ $session->id }}"
+                                        wire:click="selectSession({{ (int) $session->id }})"
+                                        wire:loading.attr="disabled"
+                                        wire:target="selectSession"
                                         data-session-id="{{ $session->id }}"
                                         role="tab"
                                         aria-selected="{{ $selectedSessionId === (int) $session->id ? 'true' : 'false' }}"
                                         class="pcd-session-card{{ $selectedSessionId === (int) $session->id ? ' pcd-session-card--active' : '' }}"
-                                        x-bind:disabled="busy"
-                                        x-on:click="toggleSession({{ (int) $session->id }})"
                                     >
                                         <span class="pcd-session-card__ordinal">#{{ $session->case_ordinal }}</span>
                                         <span class="pcd-session-card__date">{{ $session->session_date?->format('M d, Y') ?? '—' }}</span>
@@ -582,35 +862,28 @@
                             </button>
                         </div>
 
+                        @foreach ($cachedSessionIds as $cachedSessionId)
                         <div
-                            class="pcd-session-panel-frame"
-                            x-show="panelVisible"
-                            x-cloak
-                            x-transition:enter="pcd-sp-enter"
-                            x-transition:enter-start="pcd-sp-enter-start"
-                            x-transition:enter-end="pcd-sp-enter-end"
-                            x-transition:leave="pcd-sp-leave"
-                            x-transition:leave-start="pcd-sp-leave-start"
-                            x-transition:leave-end="pcd-sp-leave-end"
+                            class="pcd-session-panel-frame @if($selectedSessionId !== $cachedSessionId) hidden @endif"
+                            wire:key="session-panel-wrap-{{ $cachedSessionId }}"
                         >
-                            @if ($selectedSessionId)
-                                <div class="pcd-session-panel-body tl-loading-section-anchor tl-loading-section-anchor--min">
+                            <div class="pcd-session-panel-body tl-loading-section-anchor tl-loading-section-anchor--min">
+                                @if ($sessionPanelLoading && $sessionPanelLoadingSessionId === $cachedSessionId && $selectedSessionId === $cachedSessionId)
                                     <x-loading.section-overlay
                                         variant="spinner"
                                         message="Loading session…"
-                                        wire:loading.flex
-                                        wire:target="selectSession"
                                     />
+                                @endif
 
-                                    <livewire:app.filament.physio.patients.livewire.case-session-panel
-                                        :patient-id="$patientId"
-                                        :case-id="$caseId"
-                                        :session-id="$selectedSessionId"
-                                        :key="'session-'.$selectedSessionId"
-                                    />
-                                </div>
-                            @endif
+                                <livewire:app.filament.physio.patients.livewire.case-session-panel
+                                    :patient-id="$patientId"
+                                    :case-id="$caseId"
+                                    :session-id="$cachedSessionId"
+                                    :key="'session-'.$cachedSessionId"
+                                />
+                            </div>
                         </div>
+                        @endforeach
                     </div>
                 @endif
             </div>
@@ -625,7 +898,8 @@
     <template x-teleport="body">
         <div
             class="tl-modal-overlay is-open"
-            wire:click.self="closeSessionModal"
+            x-on:click.self="if (!sessionSubmitting) newSessionDraftAccidentalClose($wire)"
+            x-on:keydown.escape.window="if (!sessionSubmitting) newSessionDraftAccidentalClose($wire)"
         >
             <div class="pcd-modal-dialog mx-4 md:mx-0 p-5! md:p-8!" style="position: relative; z-index: 10000;" wire:click.stop>
                 <div class="pcd-modal-header">
@@ -633,11 +907,19 @@
                         <p class="pcd-modal-kicker">New Session</p>
                         <p class="pcd-modal-title">Log Session</p>
                     </div>
-                    <button type="button" class="pcd-modal-close" wire:click="closeSessionModal" aria-label="Close">
+                    <button type="button" class="pcd-modal-close" x-on:click="if (!sessionSubmitting) newSessionDraftAccidentalClose($wire)" aria-label="Close">
                         <x-physio.icon name="x-mark" class="pcd-icon pcd-icon--md" aria-hidden="true" />
                     </button>
                 </div>
 
+                <x-modal-draft-restored prefix="newSession" />
+
+                <fieldset
+                    wire:ignore
+                    x-bind:disabled="sessionSubmitting"
+                    x-on:input.debounce.400ms="newSessionDraftQueueSave($wire)"
+                    x-on:change="newSessionDraftQueueSave($wire)"
+                >
                 <div class="pcd-modal-field">
                     <label class="pcd-label" for="pcd-session-date">Session date <span class="pcd-req">*</span></label>
                     <input
@@ -811,14 +1093,16 @@
                     @endif
                 </div>
 
+                </fieldset>
+
                 <div class="pcd-modal-footer flex-col-reverse! md:flex-row!">
-                    <button type="button" class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0" wire:click="closeSessionModal">Cancel</button>
+                    <button type="button" class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0" x-bind:disabled="sessionSubmitting" x-on:click="if (!sessionSubmitting) newSessionDraftCancel($wire)">Cancel</button>
                     <button type="button"
                             class="pcd-btn pcd-btn--primary w-full! md:w-auto! min-h-[44px] md:min-h-0"
-                            wire:click="createSession"
-                            wire:loading.attr="disabled"
-                            wire:target="createSession">
-                        <x-loading.busy-button wire-target="createSession" idle-label="Save Session" busy-label="Saving…" />
+                            x-bind:disabled="sessionSubmitting"
+                            x-on:click="submitNewSession()">
+                        <span x-show="! sessionSubmitting">Save Session</span>
+                        <span x-show="sessionSubmitting" x-cloak>Saving…</span>
                     </button>
                 </div>
             </div>
@@ -848,7 +1132,7 @@
                         <x-physio.icon name="exclamation-triangle" class="pcd-icon pcd-icon--md" style="color:#ef4444;" aria-hidden="true" />
                     </div>
                     <div>
-                        <div style="font-size:16px;font-weight:600;color:#111827;">Delete Case</div>
+                        <div style="font-size:16px;font-weight:600;color:var(--physio-text);">Delete Case</div>
                         <div style="font-size:13px;color:#6b7280;">This action cannot be undone</div>
                     </div>
                 </div>
@@ -898,6 +1182,10 @@
     @include('filament.physio.patients.partials.edit-case-modal')
 
     @include('filament.physio.patients.partials.edit-case-notes-modal')
+
+    @include('filament.physio.patients.partials.edit-case-referral-modal')
+
+    @include('filament.physio.patients.partials.edit-case-activities-modal')
 
     @include('filament.physio.patients.partials.edit-case-discharge-modal')
 

@@ -20,9 +20,27 @@ function makeTherapistExportFixture(): array
     TherapistProfile::factory()->physicalTherapist()->for($therapist)->create();
     $admin = User::factory()->admin()->create();
 
-    $patient = Patient::factory()->create(['therapist_id' => $therapist->id]);
+    $patient = Patient::factory()->create([
+        'therapist_id' => $therapist->id,
+        'diagnosis' => 'Patient-level referral diagnosis',
+        'family_history' => 'Patient-level family history',
+        'reffered_by' => 'Dr. Export Patient',
+        'referred_date' => '2026-07-15',
+        'note' => 'Export patient chief complaint',
+        'pmh' => 'Export patient PMH',
+        'general_health_status' => 'Export patient GHS',
+    ]);
 
-    $case = Injury::factory()->forPatient($patient)->create();
+    $case = Injury::factory()->forPatient($patient)->create([
+        'referred_by_dr' => 'Dr. Export',
+        'date_of_referral' => '2026-08-01',
+        'chief_complaint' => 'Export chief complaint',
+        'past_medical_history' => 'Export PMH',
+        'general_health_status' => 'Export GHS',
+        'activities_personal' => 'Export personal activities',
+        'activities_work' => 'Export work activities',
+        'activities_devices' => 'Export devices',
+    ]);
 
     WorkoutSession::factory()->create([
         'injury_id' => $case->id,
@@ -99,7 +117,14 @@ it('generates a ready export with the expected zip structure', function (): void
     expect($decoded)->toHaveKeys(['patient', 'referral', 'medications', 'medical_history', 'surgical_history', 'rehabilitation', 'cases'])
         ->and($decoded['patient']['id'])->toBe($patient->id)
         ->and($decoded['patient']['first_name'])->toBe($patient->user->first_name)
+        ->and($decoded['referral']['referral_diagnosis'])->toBe('Patient-level referral diagnosis')
+        ->and($decoded['referral']['family_history'])->toBe('Patient-level family history')
+        ->and($decoded['referral']['reffered_by'])->toBe('Dr. Export Patient')
+        ->and($decoded['referral']['chief_complaint'])->toBe('Export patient chief complaint')
         ->and($decoded['cases'])->toHaveCount(1)
+        ->and($decoded['cases'][0]['activities_personal'])->toBe('Export personal activities')
+        ->and($decoded['cases'][0])->not->toHaveKey('referred_by_dr')
+        ->and($decoded['cases'][0])->not->toHaveKey('chief_complaint')
         ->and($decoded['cases'][0]['sessions'])->toHaveCount(1);
 
     $zip->close();

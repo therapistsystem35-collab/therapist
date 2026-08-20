@@ -54,7 +54,7 @@ tr:last-child td { border-bottom: none; }
     white-space: nowrap;
 }
 /* Soft fills match Appointments calendar event colors */
-.status-scheduled { background: #d8f0e8; color: #2f7d68; }
+.status-scheduled { background: #d6e8f2; color: #155a7f; }
 .status-completed { background: #d1fae5; color: #065f46; }
 .status-cancelled { background: #f3f4f6; color: #6b7280; }
 .status-missed    { background: #fecaca; color: #991b1b; }

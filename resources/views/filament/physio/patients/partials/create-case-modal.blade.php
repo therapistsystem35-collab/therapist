@@ -2,12 +2,13 @@
     title="New case"
     subtitle="Create a new injury or rehabilitation case for this patient."
     alpine-show="createCaseModalOpen"
-    wire-reset-method="resetCreateCaseForm"
+    alpine-close-method="newCaseDraftAccidentalClose($wire)"
     lock-when="createCaseSubmitting"
     dialog-id="create-patient-case"
     modal-class="tm-modal--case"
 >
     <form
+        wire:ignore
         x-on:submit.prevent="
             if (createCaseSubmitting) return;
             if (! $el.reportValidity()) return;
@@ -15,7 +16,13 @@
             $wire.createCase().finally(() => { createCaseSubmitting = false; });
         "
     >
-        <fieldset class="tm-form-body" x-bind:disabled="createCaseSubmitting">
+        <x-modal-draft-restored prefix="newCase" />
+        <fieldset
+            class="tm-form-body"
+            x-bind:disabled="createCaseSubmitting"
+            x-on:input.debounce.400ms="newCaseDraftQueueSave($wire)"
+            x-on:change="newCaseDraftQueueSave($wire)"
+        >
             <div class="tm-section">
                 <p class="tm-section__title">Case details</p>
                 @include('filament.physio.patients.partials.case-form-fields', ['idPrefix' => 'case-create'])
@@ -27,7 +34,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="createCaseSubmitting"
-                x-on:click="if (!createCaseSubmitting) { createCaseModalOpen = false; $wire.resetCreateCaseForm(); }"
+                x-on:click="if (!createCaseSubmitting) newCaseDraftCancel($wire)"
             >
                 Cancel
             </button>

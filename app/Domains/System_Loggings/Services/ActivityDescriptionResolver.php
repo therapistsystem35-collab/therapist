@@ -41,6 +41,7 @@ final class ActivityDescriptionResolver
             'injury.closed' => "{$actor} closed {$target}.",
             'injury.document_uploaded' => "{$actor} uploaded a case document to {$target}.",
             'injury.opened' => "{$actor} opened {$target}.",
+            'injury.referral_background_updated' => "{$actor} updated referral/background details for {$target}.",
             'password_recovery.email_initiated' => 'Password recovery was started by email for '.$this->loginTarget($new, $target).'.',
             'password_recovery.no_email_on_file' => 'Password recovery could not send email because no deliverable email was on file for '.$this->loginTarget($new, $target).'.',
             'password_recovery.otp_sent' => 'A password recovery code was sent'.($this->value($new, 'channel') !== null ? ' by '.$this->value($new, 'channel') : '').' for '.$target.'.',
@@ -317,4 +318,3 @@ final class ActivityDescriptionResolver
         return $count !== null ? " for {$count} patients" : '';
     }
 }
-

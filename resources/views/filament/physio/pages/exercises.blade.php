@@ -13,13 +13,15 @@
                 bodyAreaPresets: @js($this->getBodyAreaOptions()),
                 targetMusclePresets: @js($this->getTargetMuscleOptions()),
                 difficultyLevelPresets: @js($this->getDifficultyLevelOptions()),
+                enableCreateExerciseDraft: true,
             }), {
                 createModalOpen: false,
                 createSubmitting: false,
+                createExerciseDraftHadAttachments: false,
                 editModalOpen: false,
                 editSubmitting: false,
             })"
-        x-on:close-create-exercise-modal.window="createModalOpen = false"
+        x-on:close-create-exercise-modal.window="createModalOpen = false; typeof createExerciseDraftHandleSaved === 'function' && createExerciseDraftHandleSaved($wire)"
         x-on:close-edit-exercise-library-modal.window="closeEditModalFromServer()"
         x-on:exercise-created.window="refreshLibraryFromJson(false, false)"
         x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
@@ -34,7 +36,7 @@
                 <button
                     type="button"
                     class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-                    x-on:click="createModalOpen = true; $wire.resetCreateForm()"
+                    x-on:click="openCreateExerciseModal()"
                 >
                     <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                     <span class="pcd-btn__label">New exercise</span>
@@ -141,8 +143,8 @@
         </div>
         </div>{{-- /wire:ignore library island --}}
 
-        @include('filament.physio.pages.partials.create-exercise-modal')
         <div wire:ignore>
+            @include('filament.physio.pages.partials.create-exercise-modal')
             @include('filament.physio.pages.partials.exercise-form-modal')
         </div>
     </div>
