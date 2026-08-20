@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\MedicalHistory\CreateMedicalHistoryAction;
-use App\Domains\Patients\Actions\Medication\CreateMedicationAction;
 use App\Domains\Patients\DTO\MedicalHistory\CreateMedicalHistoryData;
 use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
@@ -104,7 +103,8 @@ describe('Batch 1 — phone normalization', function (): void {
         $normalizer = app(PhoneE164Normalizer::class);
 
         expect($normalizer->format('+961 71 110 001'))->toBe('+96171110001')
-            ->and($normalizer->format('96171110001'))->toBe('+96171110001');
+            ->and($normalizer->format('96171110001'))->toBe('+96171110001')
+            ->and($normalizer->format('+96103720545'))->toBe('+9613720545');
     });
 
     it('accepts normalized phone formats on quick add and profile validation rules', function (): void {

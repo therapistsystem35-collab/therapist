@@ -9,8 +9,9 @@ use Closure;
 /**
  * Shared phone validation for every panel form.
  *
- * Lebanon (+961): exactly 8 subscriber digits.
- * All other countries: generic E.164 only (no per-country length tables).
+ * Lebanon (+961): 7 or 8 subscriber digits after dropping a national trunk 0.
+ * Landlines and the 03 mobile prefix are 7 digits (03 720 545 → +9613720545);
+ * 70/71/76/78/79/81 mobiles are 8 digits. All other countries: generic E.164.
  */
 final class PhoneNumberRules
 {
@@ -18,7 +19,11 @@ final class PhoneNumberRules
 
     public const string LEBANON_DIAL = '961';
 
-    public const int LEBANON_LOCAL_LENGTH = 8;
+    public const int LEBANON_LOCAL_MIN_LENGTH = 7;
+
+    public const int LEBANON_LOCAL_MAX_LENGTH = 8;
+
+    public const int LEBANON_LOCAL_LENGTH = self::LEBANON_LOCAL_MAX_LENGTH;
 
     public const int E164_MAX_DIGITS = 15;
 
@@ -34,7 +39,31 @@ final class PhoneNumberRules
             return true;
         }
 
-        return strlen(self::localDigitsAfterDial($trimmed, self::LEBANON_DIAL)) === self::LEBANON_LOCAL_LENGTH;
+        $length = strlen(self::localDigitsAfterDial($trimmed, self::LEBANON_DIAL));
+
+        return $length >= self::LEBANON_LOCAL_MIN_LENGTH
+            && $length <= self::LEBANON_LOCAL_MAX_LENGTH;
+    }
+
+    /**
+     * Drop a single national trunk 0 after +961 so 03 720 545 stores as +9613720545.
+     */
+    public static function stripLebanonTrunkZero(string $e164): string
+    {
+        $trimmed = trim($e164);
+        $prefix = '+'.self::LEBANON_DIAL;
+
+        if (! str_starts_with($trimmed, $prefix)) {
+            return $trimmed;
+        }
+
+        $local = substr($trimmed, strlen($prefix));
+
+        if ($local !== '' && $local[0] === '0') {
+            return $prefix.substr($local, 1);
+        }
+
+        return $trimmed;
     }
 
     public static function isLebanonE164(string $phone): bool
@@ -104,7 +133,7 @@ final class PhoneNumberRules
 
     public static function lebanonMessage(): string
     {
-        return 'Lebanese phone numbers must have exactly 8 digits after +961.';
+        return 'Lebanese phone numbers must have 7 or 8 digits after +961.';
     }
 
     private static function localDigitsAfterDial(string $e164, string $dial): string
@@ -115,6 +144,12 @@ final class PhoneNumberRules
             return '';
         }
 
-        return substr($digits, strlen($dial));
+        $local = substr($digits, strlen($dial));
+
+        if ($local !== '' && $local[0] === '0') {
+            return substr($local, 1);
+        }
+
+        return $local;
     }
 }

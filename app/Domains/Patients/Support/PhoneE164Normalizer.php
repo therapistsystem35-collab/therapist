@@ -26,7 +26,7 @@ final class PhoneE164Normalizer
             return $trimmed;
         }
 
-        return '+'.$digits;
+        return PhoneNumberRules::stripLebanonTrunkZero('+'.$digits);
     }
 
     /**
@@ -47,6 +47,6 @@ final class PhoneE164Normalizer
             return null;
         }
 
-        return '+'.$digits;
+        return PhoneNumberRules::stripLebanonTrunkZero('+'.$digits);
     }
 }

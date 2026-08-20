@@ -4,6 +4,18 @@
     /** 1x1 transparent PNG — used so a failed flag never shows a broken-image glyph. */
     var FLAG_FALLBACK_SRC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO5X2ZkAAAAASUVORK5CYII=';
 
+    function stripLebanonTrunkZero(digits) {
+        digits = String(digits || '');
+
+        return digits.charAt(0) === '0' ? digits.slice(1) : digits;
+    }
+
+    function lebanonLocalIsComplete(digits) {
+        var nsn = stripLebanonTrunkZero(String(digits || '').replace(/\D/g, ''));
+
+        return nsn.length >= 7 && nsn.length <= 8;
+    }
+
     function normalizeOptions(options) {
         return Array.isArray(options) ? options : [];
     }
@@ -171,12 +183,16 @@
                 var selected = this.selected;
                 var digits = String(this.local || '').replace(/\D/g, '');
 
+                if (this.selectedIso === 'LB') {
+                    digits = stripLebanonTrunkZero(digits);
+                }
+
                 return selected && digits ? '+' + selected.dial + digits : '';
             },
 
             get localMaxLength() {
                 if (this.selectedIso === 'LB') {
-                    return 8;
+                    return String(this.local || '').charAt(0) === '0' ? 9 : 8;
                 }
 
                 var dial = String((this.selected && this.selected.dial) || '');
@@ -219,12 +235,6 @@
             onLocalInput() {
                 var digits = String(this.local || '').replace(/\D/g, '');
 
-                // Lebanon national format often includes a leading 0; drop it when
-                // +961 is already selected so 081999923 → 81999923.
-                if (this.selectedIso === 'LB' && digits.charAt(0) === '0') {
-                    digits = digits.replace(/^0+/, '');
-                }
-
                 this.local = this.clampLocalDigits(digits);
                 this.localError = '';
                 this.sync(false);
@@ -244,8 +254,8 @@
             validateLocal() {
                 var digits = String(this.local || '').replace(/\D/g, '');
 
-                if (this.selectedIso === 'LB' && digits.length > 0 && digits.length < 8) {
-                    this.localError = 'Lebanese numbers need exactly 8 digits.';
+                if (this.selectedIso === 'LB' && digits.length > 0 && !lebanonLocalIsComplete(digits)) {
+                    this.localError = 'Lebanese numbers need 7 or 8 digits.';
 
                     return false;
                 }
@@ -278,9 +288,9 @@
         }) || normalizeOptions(options)[0] || null;
     }
 
-    function localMaxLengthFor(option, iso) {
+    function localMaxLengthFor(option, iso, local) {
         if (iso === 'LB') {
-            return 8;
+            return String(local || '').charAt(0) === '0' ? 9 : 8;
         }
 
         var dial = String((option && option.dial) || '');
@@ -288,8 +298,12 @@
         return Math.max(1, 15 - dial.length);
     }
 
-    function e164For(option, local) {
+    function e164For(option, local, iso) {
         var digits = String(local || '').replace(/\D/g, '');
+
+        if (iso === 'LB' || (option && option.iso === 'LB')) {
+            digits = stripLebanonTrunkZero(digits);
+        }
 
         return option && digits ? '+' + option.dial + digits : '';
     }
@@ -361,7 +375,7 @@
         }
 
         function clampLocal() {
-            var max = localMaxLengthFor(selected, selectedIso);
+            var max = localMaxLengthFor(selected, selectedIso, local);
 
             if (local.length > max) {
                 local = local.slice(0, max);
@@ -374,7 +388,7 @@
         }
 
         function syncHidden() {
-            var value = e164For(selected, local);
+            var value = e164For(selected, local, selectedIso);
 
             if (!hidden) {
                 return;
@@ -386,10 +400,10 @@
         }
 
         function validateLocal() {
-            var invalid = selectedIso === 'LB' && local.length > 0 && local.length < 8;
+            var invalid = selectedIso === 'LB' && local.length > 0 && !lebanonLocalIsComplete(local);
 
             if (error) {
-                error.textContent = invalid ? 'Lebanese numbers need exactly 8 digits.' : '';
+                error.textContent = invalid ? 'Lebanese numbers need 7 or 8 digits.' : '';
                 error.hidden = !invalid;
             }
 
@@ -449,10 +463,6 @@
         if (localInput) {
             localInput.addEventListener('input', function () {
                 var digits = String(localInput.value || '').replace(/\D/g, '');
-
-                if (selectedIso === 'LB' && digits.charAt(0) === '0') {
-                    digits = digits.replace(/^0+/, '');
-                }
 
                 local = digits;
                 syncAll(false);
