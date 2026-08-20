@@ -2,11 +2,12 @@
     title="Edit Case"
     subtitle="Update clinical details for this case."
     alpine-show="editCaseModalOpen"
-    wire-reset-method="cancelCaseInfo"
+    alpine-close-method="editCaseDetailDraftAccidentalClose($wire)"
     lock-when="editCaseSubmitting"
     dialog-id="edit-case-info"
 >
     <form
+        wire:ignore
         x-on:submit.prevent="
             if (editCaseSubmitting) return;
             if (! $el.reportValidity()) return;
@@ -14,7 +15,13 @@
             $wire.saveCaseInfo().finally(() => { editCaseSubmitting = false; });
         "
     >
-        <fieldset class="tm-form-body" x-bind:disabled="editCaseSubmitting">
+        <x-modal-draft-restored prefix="editCaseDetail" />
+        <fieldset
+            class="tm-form-body"
+            x-bind:disabled="editCaseSubmitting"
+            x-on:input.debounce.400ms="editCaseDetailDraftQueueSave($wire)"
+            x-on:change="editCaseDetailDraftQueueSave($wire)"
+        >
             <div class="tm-section">
                 <p class="tm-section__title">Classification</p>
 
@@ -176,7 +183,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="editCaseSubmitting"
-                x-on:click="editCaseModalOpen = false; $wire.cancelCaseInfo()"
+                x-on:click="if (!editCaseSubmitting) editCaseDetailDraftCancel($wire)"
             >Cancel</button>
             <button
                 type="submit"

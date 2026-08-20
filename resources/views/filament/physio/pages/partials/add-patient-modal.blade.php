@@ -18,10 +18,18 @@
     title="Add patient"
     title-help="Search needs a phone or any 2 fields. Create patient needs the fields marked with * (plus phone or a complete guardian set)."
     alpine-show="createModalOpen"
-    wire-reset-method="resetAddModal"
+    alpine-close-method="addPatientDraftAccidentalClose($wire)"
     lock-when="(patientSearchSubmitting || patientCreateSubmitting || createPatientDirectlySubmitting || addExistingPatientSubmitting || forceCreateStateSubmitting || patientStateSubmitting)"
     dialog-id="ap"
 >
+    <x-modal-draft-restored prefix="addPatient" />
+    <fieldset
+        wire:ignore
+        class="tm-form-body"
+        x-bind:disabled="patientSearchSubmitting || patientCreateSubmitting || createPatientDirectlySubmitting || addExistingPatientSubmitting || forceCreateStateSubmitting || patientStateSubmitting"
+        x-on:input.debounce.400ms="addPatientDraftQueueSave($wire)"
+        x-on:change="addPatientDraftQueueSave($wire)"
+    >
     <div class="tm-section">
         <p class="tm-section__title">Patient information</p>
         <div class="tm-grid">
@@ -512,6 +520,8 @@
         </div>
     @endif
 
+    </fieldset>
+
     {{--
         Footer: state-specific primary action plus a Cancel /
         Search-again secondary that takes the therapist back to a
@@ -523,7 +533,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="patientSearchSubmitting || createPatientDirectlySubmitting"
-                x-on:click="createModalOpen = false; clearPatientModalBusyState(); $wire.resetAddModal()"
+                x-on:click="if (!patientSearchSubmitting && !createPatientDirectlySubmitting) addPatientDraftCancel($wire)"
             >
                 Cancel
             </button>

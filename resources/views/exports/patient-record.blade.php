@@ -266,68 +266,23 @@
                     </td>
                 </tr>
             </table>
-            @if ($patient->activities_personal || $patient->activities_work || $patient->activities_devices)
-                <div class="field-block" style="margin-top:10px;">
-                    <div class="field-label">Activities &amp; lifestyle (profile)</div>
-                    @if ($patient->activities_personal)
-                        <div class="field-block">
-                            <div class="field-label">Personal</div>
-                            <div class="field-value">@arabicText($patient->activities_personal)</div>
-                        </div>
-                    @endif
-                    @if ($patient->activities_work)
-                        <div class="field-block">
-                            <div class="field-label">Work</div>
-                            <div class="field-value">@arabicText($patient->activities_work)</div>
-                        </div>
-                    @endif
-                    @if ($patient->activities_devices)
-                        <div class="field-block">
-                            <div class="field-label">Devices / aids</div>
-                            <div class="field-value">@arabicText($patient->activities_devices)</div>
-                        </div>
-                    @endif
-                </div>
-            @endif
         </div>
     @endif
 
-    {{-- Referral & diagnosis --}}
+    {{-- Patient-level referral diagnosis / family history --}}
     @if (in_array('referral', $sections, true))
         <div class="section">
-            <div class="section-title">Referral &amp; diagnosis</div>
-            <div class="grid-2">
-                <div class="cell">
-                    <div class="field-label">Referred by</div>
-                    <div class="field-value">@if ($patient->reffered_by)@arabicText($patient->reffered_by)@else — @endif</div>
-                </div>
-                <div class="cell">
-                    <div class="field-label">Referral date</div>
-                    <div class="field-value">{{ $patient->referred_date ? Carbon::parse($patient->referred_date)->format('M d, Y') : '—' }}</div>
-                </div>
-            </div>
+            <div class="section-title">Patient-level referral fields</div>
             @if ($patient->diagnosis)
                 <div class="field-block">
-                    <div class="field-label">Diagnosis</div>
+                    <div class="field-label">Referral diagnosis</div>
                     <div class="field-value">@arabicText($patient->diagnosis)</div>
-                </div>
-            @endif
-            @if ($patient->pmh)
-                <div class="field-block">
-                    <div class="field-label">Past medical history (PMH)</div>
-                    <div class="field-value">@arabicText($patient->pmh)</div>
                 </div>
             @endif
             @if ($patient->family_history)
                 <div class="field-block">
                     <div class="field-label">Family history</div>
                     <div class="field-value">@arabicText($patient->family_history)</div>
-                </div>
-            @endif
-            @if ($patient->general_health_status)
-                <div class="field-block">
-                    <div class="field-label">General health status</div>
-                    <div class="field-value">@arabicText($patient->general_health_status)</div>
                 </div>
             @endif
         </div>
@@ -512,6 +467,61 @@
                         <div class="field-block">
                             <div class="field-label">Diagnosis</div>
                             <div class="field-value">{{ $case->diagnose }}</div>
+                        </div>
+                    @endif
+                    @if ($case->referred_by_dr || $case->date_of_referral || $case->chief_complaint || $case->past_medical_history || $case->general_health_status)
+                        <div class="field-block">
+                            <div class="field-label">Referral &amp; background</div>
+                            @if ($case->referred_by_dr || $case->date_of_referral)
+                                <div class="field-block">
+                                    <div class="field-label">Referral</div>
+                                    <div class="field-value">
+                                        @if ($case->referred_by_dr)Referred by Dr.: @arabicText($case->referred_by_dr)@else — @endif
+                                        @if ($case->date_of_referral)<br>Date of referral: {{ Carbon::parse($case->date_of_referral)->format('M d, Y') }}@endif
+                                    </div>
+                                </div>
+                            @endif
+                            @if ($case->chief_complaint)
+                                <div class="field-block">
+                                    <div class="field-label">Chief complaint</div>
+                                    <div class="field-value">@arabicText($case->chief_complaint)</div>
+                                </div>
+                            @endif
+                            @if ($case->past_medical_history)
+                                <div class="field-block">
+                                    <div class="field-label">Past medical history</div>
+                                    <div class="field-value">@arabicText($case->past_medical_history)</div>
+                                </div>
+                            @endif
+                            @if ($case->general_health_status)
+                                <div class="field-block">
+                                    <div class="field-label">General health status</div>
+                                    <div class="field-value">@arabicText($case->general_health_status)</div>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+                    @if ($case->activities_personal || $case->activities_work || $case->activities_devices)
+                        <div class="field-block">
+                            <div class="field-label">Activities</div>
+                            @if ($case->activities_personal)
+                                <div class="field-block">
+                                    <div class="field-label">Personal activities</div>
+                                    <div class="field-value">@arabicText($case->activities_personal)</div>
+                                </div>
+                            @endif
+                            @if ($case->activities_work)
+                                <div class="field-block">
+                                    <div class="field-label">Occupational / work activities</div>
+                                    <div class="field-value">@arabicText($case->activities_work)</div>
+                                </div>
+                            @endif
+                            @if ($case->activities_devices)
+                                <div class="field-block">
+                                    <div class="field-label">Assistive / adaptive devices</div>
+                                    <div class="field-value">@arabicText($case->activities_devices)</div>
+                                </div>
+                            @endif
                         </div>
                     @endif
                     @if ($case->notes)

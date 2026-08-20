@@ -21,5 +21,10 @@ interface IInjuryRepository
      */
     public function updateCase(Injury $injury, array $attributes): Injury;
 
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function updateReferralBackground(Injury $injury, array $attributes): Injury;
+
     public function closeCase(Injury $injury): Injury;
 }

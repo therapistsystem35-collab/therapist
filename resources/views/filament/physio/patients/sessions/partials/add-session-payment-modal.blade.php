@@ -2,11 +2,12 @@
     title="Add Payment"
     subtitle="Log a session fee for this visit."
     alpine-show="paymentModalOpen"
-    wire-reset-method="resetPaymentForm"
+    alpine-close-method="addPaymentDraftAccidentalClose($wire)"
     lock-when="paymentSubmitting"
     dialog-id="session-add-payment"
 >
     <form
+        wire:ignore
         x-on:submit.prevent="
             if (paymentSubmitting) return;
             if (! $el.reportValidity()) return;
@@ -14,7 +15,13 @@
             $wire.saveSessionPayment().finally(() => { paymentSubmitting = false; });
         "
     >
-        <fieldset class="tm-form-body" x-bind:disabled="paymentSubmitting">
+        <x-modal-draft-restored prefix="addPayment" />
+        <fieldset
+            class="tm-form-body"
+            x-bind:disabled="paymentSubmitting"
+            x-on:input.debounce.400ms="addPaymentDraftQueueSave($wire)"
+            x-on:change="addPaymentDraftQueueSave($wire)"
+        >
             <div class="tm-section">
                 <p class="tm-section__title">Payment details</p>
 
@@ -67,7 +74,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="paymentSubmitting"
-                x-on:click="paymentModalOpen = false; $wire.resetPaymentForm()"
+                x-on:click="if (!paymentSubmitting) addPaymentDraftCancel($wire)"
             >Cancel</button>
             <button
                 type="submit"

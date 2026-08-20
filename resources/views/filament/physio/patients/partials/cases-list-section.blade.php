@@ -21,7 +21,7 @@
     <button
       type="button"
       class="pp-btn-primary"
-      x-on:click="casesOpen = true; createCaseModalOpen = true; createCaseSubmitting = false; $wire.resetCreateCaseForm()"
+      x-on:click="openCreateCaseModal()"
     >
       <x-physio.icon name="plus" class="pp-icon pp-icon--sm" aria-hidden="true" /> New case
     </button>
@@ -157,10 +157,7 @@
                   class="cl-icon-btn"
                   aria-label="Edit case"
                   title="Edit case"
-                  x-on:click.stop="
-                    editCaseSubmitting = false;
-                    $wire.openEditCase({{ $case->id }}).then(() => { editCaseModalOpen = true; });
-                  ">
+                  x-on:click.stop="openEditCaseModal({{ $case->id }})">
             <x-physio.icon name="pencil" class="pp-icon" aria-hidden="true" />
           </button>
           @endunless
@@ -259,10 +256,7 @@
                 class="cl-icon-btn min-h-[44px]! min-w-[44px]!"
                 aria-label="Edit case"
                 title="Edit case"
-                x-on:click.stop="
-                  editCaseSubmitting = false;
-                  $wire.openEditCase({{ $case->id }}).then(() => { editCaseModalOpen = true; });
-                ">
+                x-on:click.stop="openEditCaseModal({{ $case->id }})">
           <x-physio.icon name="pencil" class="pp-icon" aria-hidden="true" />
         </button>
         @endunless

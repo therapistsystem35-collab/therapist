@@ -6,11 +6,12 @@
     title="New appointment"
     subtitle="Schedule a session for this patient."
     alpine-show="bookingModalOpen"
-    wire-reset-method="resetBookingForm"
+    alpine-close-method="bookingDraftAccidentalClose($wire)"
     lock-when="bookingSubmitting"
     dialog-id="patient-booking-appointment"
 >
     <form
+        wire:ignore
         x-on:submit.prevent="
             if (bookingSubmitting) return;
             if (! $el.reportValidity()) return;
@@ -18,7 +19,13 @@
             $wire.saveBooking().finally(() => { bookingSubmitting = false; });
         "
     >
-        <fieldset class="tm-form-body" x-bind:disabled="bookingSubmitting">
+        <x-modal-draft-restored prefix="booking" />
+        <fieldset
+            class="tm-form-body"
+            x-bind:disabled="bookingSubmitting"
+            x-on:input.debounce.400ms="bookingDraftQueueSave($wire)"
+            x-on:change="bookingDraftQueueSave($wire)"
+        >
             <div class="tm-section">
                 <p class="tm-section__title">Patient</p>
                 <div class="tm-field tm-field--full">
@@ -218,7 +225,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="bookingSubmitting"
-                x-on:click="if (!bookingSubmitting) { bookingModalOpen = false; $wire.resetBookingForm(); }"
+                x-on:click="if (!bookingSubmitting) bookingDraftCancel($wire)"
             >
                 Cancel
             </button>

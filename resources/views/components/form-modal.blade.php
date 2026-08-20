@@ -16,7 +16,9 @@
     $lockGuard = $lockWhen !== null ? "!{$lockWhen}" : 'true';
 
     if ($alpineCloseMethod !== null) {
-        $closeCore = "{$lockGuard} && {$alpineCloseMethod}()";
+        $closeCore = str_contains($alpineCloseMethod, '(')
+            ? "{$lockGuard} && ({$alpineCloseMethod})"
+            : "{$lockGuard} && {$alpineCloseMethod}()";
     } elseif ($alpineShow !== null) {
         $closeCore = "{$lockGuard} && ({$alpineShow} = false, \$wire.{$wireResetMethod}())";
     } else {

@@ -2,11 +2,12 @@
     title="Edit Session"
     subtitle="Update the details for this treatment session."
     alpine-show="editSessionModalOpen"
-    wire-reset-method="resetEditSessionForm"
+    alpine-close-method="editSessionDraftAccidentalClose($wire)"
     lock-when="editSessionSubmitting"
     dialog-id="session-edit"
 >
     <form
+        wire:ignore
         x-on:submit.prevent="
             if (editSessionSubmitting) return;
             if (! $el.reportValidity()) return;
@@ -14,7 +15,13 @@
             $wire.saveSession().finally(() => { editSessionSubmitting = false; });
         "
     >
-        <fieldset class="tm-form-body" x-bind:disabled="editSessionSubmitting">
+        <x-modal-draft-restored prefix="editSession" />
+        <fieldset
+            class="tm-form-body"
+            x-bind:disabled="editSessionSubmitting"
+            x-on:input.debounce.400ms="editSessionDraftQueueSave($wire)"
+            x-on:change="editSessionDraftQueueSave($wire)"
+        >
             <div class="tm-section">
                 <p class="tm-section__title">Session details</p>
 
@@ -149,7 +156,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="editSessionSubmitting"
-                x-on:click="editSessionModalOpen = false; $wire.resetEditSessionForm()"
+                x-on:click="if (!editSessionSubmitting) editSessionDraftCancel($wire)"
             >Cancel</button>
             <button
                 type="submit"

@@ -69,6 +69,22 @@ class InjuryRepository implements IInjuryRepository
         ]);
     }
 
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function updateReferralBackground(Injury $injury, array $attributes): Injury
+    {
+        $injury->update($attributes);
+
+        return $injury->fresh([
+            'workoutSessions.therapist',
+            'documents.uploader',
+            'lifestyles',
+            'psychologicalRecords',
+            'painPoints',
+        ]);
+    }
+
     public function closeCase(Injury $injury): Injury
     {
         $injury->update($this->withReportAvailabilityFlag($injury, [

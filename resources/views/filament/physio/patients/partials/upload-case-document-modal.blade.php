@@ -2,11 +2,12 @@
     title="Upload document"
     subtitle="Attach a file to this case."
     alpine-show="uploadDocModalOpen"
-    wire-reset-method="resetDocumentUploadForm"
+    alpine-close-method="uploadDocDraftAccidentalClose($wire)"
     lock-when="uploadDocSubmitting"
     dialog-id="case-upload-document"
 >
     <form
+        wire:ignore
         x-on:submit.prevent="
             if (uploadDocSubmitting) return;
             if (! $el.reportValidity()) return;
@@ -14,7 +15,13 @@
             $wire.uploadCaseDocument().finally(() => { uploadDocSubmitting = false; });
         "
     >
-        <fieldset class="tm-form-body" x-bind:disabled="uploadDocSubmitting">
+        <x-modal-draft-restored prefix="uploadDoc" />
+        <fieldset
+            class="tm-form-body"
+            x-bind:disabled="uploadDocSubmitting"
+            x-on:input.debounce.400ms="uploadDocDraftQueueSave($wire)"
+            x-on:change="uploadDocDraftQueueSave($wire)"
+        >
             <div class="tm-section">
                 <p class="tm-section__title">File details</p>
 
@@ -69,7 +76,7 @@
                 type="button"
                 class="tm-btn tm-btn--cancel"
                 x-bind:disabled="uploadDocSubmitting"
-                x-on:click="uploadDocModalOpen = false; $wire.resetDocumentUploadForm()"
+                x-on:click="if (!uploadDocSubmitting) uploadDocDraftCancel($wire)"
             >Cancel</button>
             <button
                 type="submit"
