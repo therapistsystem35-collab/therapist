@@ -259,7 +259,9 @@ final class UpdatePhysioPatientProfileRequest
             'caseReferralEdit_referred_date' => ['nullable', 'date', 'before_or_equal:today'],
             'caseReferralEdit_note' => ['nullable', 'string', 'max:5000'],
             'caseReferralEdit_pmh' => ['nullable', 'string', 'max:5000'],
+            'caseReferralEdit_family_history' => ['nullable', 'string', 'max:5000'],
             'caseReferralEdit_general_health_status' => ['nullable', 'string', 'max:5000'],
+            'caseReferralEdit_diagnosis' => ['nullable', 'string', 'max:5000'],
         ];
     }
 

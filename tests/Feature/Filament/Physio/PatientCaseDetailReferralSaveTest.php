@@ -47,7 +47,9 @@ it('saveCaseReferral persists referral reason fields to patients without writing
         ->set('caseReferralEdit_referred_date', '2026-08-01')
         ->set('caseReferralEdit_note', 'Shared chief complaint')
         ->set('caseReferralEdit_pmh', 'Shared PMH')
+        ->set('caseReferralEdit_family_history', 'Shared family history')
         ->set('caseReferralEdit_general_health_status', 'Shared GHS')
+        ->set('caseReferralEdit_diagnosis', 'Shared referral diagnosis')
         ->call('saveCaseReferral')
         ->assertHasNoErrors();
 
@@ -58,7 +60,9 @@ it('saveCaseReferral persists referral reason fields to patients without writing
         ->and($patient->referred_date?->format('Y-m-d'))->toBe('2026-08-01')
         ->and($patient->note)->toBe('Shared chief complaint')
         ->and($patient->pmh)->toBe('Shared PMH')
+        ->and($patient->family_history)->toBe('Shared family history')
         ->and($patient->general_health_status)->toBe('Shared GHS')
+        ->and($patient->diagnosis)->toBe('Shared referral diagnosis')
         ->and($case->referred_by_dr)->toBe('Stale injury referrer')
         ->and($case->chief_complaint)->toBe('Stale injury complaint')
         ->and($case->activities_personal)->toBe('Keep case activities');
@@ -127,8 +131,7 @@ it('shows the same patient-level referral on two cases while activities remain c
         ->test(PatientCaseDetail::class)
         ->assertSee('Dr. Shared')
         ->assertSee('Shared complaint')
-        ->assertSee('Alpha activities')
-        ->assertSee('Referral and reason for referral apply to this patient across all cases.');
+        ->assertSee('Alpha activities');
 
     Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $caseB))
         ->test(PatientCaseDetail::class)
@@ -158,4 +161,106 @@ it('editing referral from one case updates what the other case displays', functi
         ->test(PatientCaseDetail::class)
         ->assertSee('Dr. From Case A')
         ->assertSee('Updated from case A');
+});
+
+it('saveCaseReferral rejects referred-by longer than 255 characters without persisting', function (): void {
+    $user = caseDetailReferralPhysio();
+    $patient = makePatient((int) $user->id);
+    $patient->forceFill([
+        'reffered_by' => 'Keep Referrer',
+        'note' => 'Keep complaint',
+    ])->save();
+
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
+        ->test(PatientCaseDetail::class)
+        ->set('caseReferralEdit_reffered_by', str_repeat('a', 256))
+        ->set('caseReferralEdit_note', 'Keep complaint')
+        ->call('saveCaseReferral')
+        ->assertHasErrors(['caseReferralEdit_reffered_by']);
+
+    $fresh = $patient->fresh();
+    expect($fresh->reffered_by)->toBe('Keep Referrer')
+        ->and($fresh->note)->toBe('Keep complaint');
+});
+
+it('saveCaseReferral rejects chief complaint longer than 5000 characters without persisting', function (): void {
+    $user = caseDetailReferralPhysio();
+    $patient = makePatient((int) $user->id);
+    $patient->forceFill([
+        'reffered_by' => 'Keep Referrer',
+        'note' => 'Keep complaint',
+    ])->save();
+
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
+        ->test(PatientCaseDetail::class)
+        ->set('caseReferralEdit_reffered_by', 'Keep Referrer')
+        ->set('caseReferralEdit_note', str_repeat('b', 5001))
+        ->call('saveCaseReferral')
+        ->assertHasErrors(['caseReferralEdit_note']);
+
+    $fresh = $patient->fresh();
+    expect($fresh->reffered_by)->toBe('Keep Referrer')
+        ->and($fresh->note)->toBe('Keep complaint');
+});
+
+it('saveCaseReferral rejects a future referral date without persisting', function (): void {
+    $user = caseDetailReferralPhysio();
+    $patient = makePatient((int) $user->id);
+    $patient->forceFill([
+        'reffered_by' => 'Keep Referrer',
+        'referred_date' => '2026-01-15',
+    ])->save();
+
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
+        ->test(PatientCaseDetail::class)
+        ->set('caseReferralEdit_reffered_by', 'Keep Referrer')
+        ->set('caseReferralEdit_referred_date', now()->addDay()->format('Y-m-d'))
+        ->call('saveCaseReferral')
+        ->assertHasErrors(['caseReferralEdit_referred_date']);
+
+    expect($patient->fresh()->referred_date?->format('Y-m-d'))->toBe('2026-01-15');
+});
+
+it('renders one referral card with both referred-by and chief complaint and a single edit control', function (): void {
+    $user = caseDetailReferralPhysio();
+    $patient = makePatient((int) $user->id);
+    $patient->forceFill([
+        'reffered_by' => 'Dr. Combined Card',
+        'note' => 'Combined chief complaint',
+        'family_history' => 'Combined family history',
+        'diagnosis' => 'Combined referral diagnosis',
+    ])->save();
+
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $this->actingAs($user);
+
+    $component = Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
+        ->test(PatientCaseDetail::class)
+        ->assertSuccessful()
+        ->assertSee('Dr. Combined Card')
+        ->assertSee('Combined chief complaint')
+        ->assertSee('Combined family history')
+        ->assertSee('Combined referral diagnosis')
+        ->assertDontSee('Edit reason for referral')
+        ->assertDontSee('Reason for Referral')
+        ->assertDontSee('No referral reason details');
+
+    $html = $component->html();
+
+    expect(substr_count($html, 'aria-label="Edit referral"'))->toBe(1)
+        ->and(substr_count($html, 'aria-label="View full referral"'))->toBe(1)
+        ->and(substr_count($html, 'aria-label="Edit activities"'))->toBe(1);
 });

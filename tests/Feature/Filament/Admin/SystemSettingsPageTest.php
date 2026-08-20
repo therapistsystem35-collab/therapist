@@ -19,6 +19,7 @@ it('creates the singleton settings row on first mount with seeded defaults', fun
         ->assertSuccessful()
         ->assertSet('formGeneral.maintenance_mode', false)
         ->assertSet('formGeneral.plans_purchase_enabled', true)
+        ->assertSet('formGeneral.whatsapp_reminders_enabled', true)
         ->assertSet('formNotifications.payment_reminder', true)
         ->assertSet('formNotifications.expiry_reminders', true)
         ->assertSet('formActivationLimits.activation_sends_per_therapist_per_hour', 30)
@@ -36,6 +37,7 @@ it('persists General Settings on saveGeneral and remains a singleton', function 
     Livewire::test(SystemSettings::class)
         ->set('formGeneral.maintenance_mode', true)
         ->set('formGeneral.plans_purchase_enabled', false)
+        ->set('formGeneral.whatsapp_reminders_enabled', false)
         ->call('saveGeneral')
         ->assertHasNoErrors();
 
@@ -44,18 +46,22 @@ it('persists General Settings on saveGeneral and remains a singleton', function 
     expect($row)->not->toBeNull();
     expect($row->maintenance_mode)->toBeTrue();
     expect($row->plans_purchase_enabled)->toBeFalse();
+    expect($row->whatsapp_reminders_enabled)->toBeFalse();
     expect(AdminSetting::query()->count())->toBe(1);
 
     Livewire::test(SystemSettings::class)
         ->assertSet('formGeneral.maintenance_mode', true)
         ->assertSet('formGeneral.plans_purchase_enabled', false)
+        ->assertSet('formGeneral.whatsapp_reminders_enabled', false)
         ->set('formGeneral.plans_purchase_enabled', true)
+        ->set('formGeneral.whatsapp_reminders_enabled', true)
         ->call('saveGeneral')
         ->assertHasNoErrors();
 
     $row->refresh();
 
     expect($row->plans_purchase_enabled)->toBeTrue();
+    expect($row->whatsapp_reminders_enabled)->toBeTrue();
     expect(AdminSetting::query()->count())->toBe(1);
 });
 
@@ -64,9 +70,9 @@ it('rejects non-boolean general settings values', function () {
     $this->actingAs($admin);
 
     Livewire::test(SystemSettings::class)
-        ->set('formGeneral.plans_purchase_enabled', 'not-a-boolean')
+        ->set('formGeneral.whatsapp_reminders_enabled', 'not-a-boolean')
         ->call('saveGeneral')
-        ->assertHasErrors(['formGeneral.plans_purchase_enabled']);
+        ->assertHasErrors(['formGeneral.whatsapp_reminders_enabled']);
 });
 
 it('persists Notifications save', function () {

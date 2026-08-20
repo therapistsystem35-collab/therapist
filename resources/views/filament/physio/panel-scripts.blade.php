@@ -26,13 +26,32 @@
             clear(key) {
                 delete this.drafts[key];
             },
+            clearAll() {
+                this.drafts = {};
+            },
+        });
+    };
+
+    const registerFormDraftsNavigationCleanup = () => {
+        if (window.__theralinkFormDraftsNavigationCleanupReady) {
+            return;
+        }
+
+        window.__theralinkFormDraftsNavigationCleanupReady = true;
+
+        document.addEventListener('livewire:navigating', () => {
+            Alpine.store('formDrafts')?.clearAll();
         });
     };
 
     if (window.Alpine) {
         registerFormDraftsStore();
+        registerFormDraftsNavigationCleanup();
     } else {
-        document.addEventListener('alpine:init', registerFormDraftsStore);
+        document.addEventListener('alpine:init', () => {
+            registerFormDraftsStore();
+            registerFormDraftsNavigationCleanup();
+        });
     }
 })();
 </script>

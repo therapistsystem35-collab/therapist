@@ -58,7 +58,9 @@ final class PatientProfileSectionAttributes
         'referred_date',
         'note',
         'pmh',
+        'family_history',
         'general_health_status',
+        'diagnosis',
     ];
 
     /** @var list<string> */

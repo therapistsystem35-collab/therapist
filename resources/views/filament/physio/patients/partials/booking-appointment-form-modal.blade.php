@@ -14,6 +14,15 @@
         wire:ignore
         x-on:submit.prevent="
             if (bookingSubmitting) return;
+            if (typeof window.theralinkSyncFormFieldsToWire === 'function') {
+                window.theralinkSyncFormFieldsToWire($wire, $el, {
+                    '#booking-date': 'bookingDate',
+                    '#booking-time-hour': 'bookingTimeHour',
+                    '#booking-time-minute': 'bookingTimeMinute',
+                    '#booking-dur': 'bookingDuration',
+                    '#booking-notes': 'bookingNotes',
+                });
+            }
             if (! $el.reportValidity()) return;
             bookingSubmitting = true;
             $wire.saveBooking().finally(() => { bookingSubmitting = false; });
@@ -101,16 +110,19 @@
                                 class="tm-type-grid"
                                 role="group"
                                 aria-label="AM or PM"
+                                x-data="{ period: @entangle('bookingTimePeriod').live }"
                             >
                                 <button
                                     type="button"
-                                    class="tm-choice-btn {{ $bookingTimePeriod === 'AM' ? 'is-selected' : '' }}"
-                                    wire:click="setBookingTimePeriod('AM')"
+                                    class="tm-choice-btn"
+                                    x-bind:class="{ 'is-selected': period === 'AM' }"
+                                    x-on:click="period = 'AM'; typeof $root.bookingDraftQueueSave === 'function' && $root.bookingDraftQueueSave($wire)"
                                 >AM</button>
                                 <button
                                     type="button"
-                                    class="tm-choice-btn {{ $bookingTimePeriod === 'PM' ? 'is-selected' : '' }}"
-                                    wire:click="setBookingTimePeriod('PM')"
+                                    class="tm-choice-btn"
+                                    x-bind:class="{ 'is-selected': period === 'PM' }"
+                                    x-on:click="period = 'PM'; typeof $root.bookingDraftQueueSave === 'function' && $root.bookingDraftQueueSave($wire)"
                                 >PM</button>
                             </div>
                         </div>
@@ -155,14 +167,16 @@
                             class="tm-type-grid appt-loc-toggle @error('bookingLocationType') is-invalid @enderror"
                             role="radiogroup"
                             aria-label="Appointment location"
+                            x-data="{ locationType: @entangle('bookingLocationType').live }"
                         >
                             @foreach (\App\Domains\Appointments\Enums\AppointmentLocationType::cases() as $locationCase)
                                 <button
                                     type="button"
-                                    class="tm-choice-btn appt-loc-toggle__btn appt-loc-toggle__btn--{{ $locationCase->value }} {{ $bookingLocationType === $locationCase->value ? 'is-selected' : '' }}"
-                                    wire:click="$set('bookingLocationType', '{{ $locationCase->value }}')"
+                                    class="tm-choice-btn appt-loc-toggle__btn appt-loc-toggle__btn--{{ $locationCase->value }}"
+                                    x-bind:class="{ 'is-selected': locationType === @js($locationCase->value) }"
+                                    x-on:click="locationType = @js($locationCase->value); typeof $root.bookingDraftQueueSave === 'function' && $root.bookingDraftQueueSave($wire)"
                                     role="radio"
-                                    aria-checked="{{ $bookingLocationType === $locationCase->value ? 'true' : 'false' }}"
+                                    x-bind:aria-checked="locationType === @js($locationCase->value) ? 'true' : 'false'"
                                 >{{ $locationCase->label() }}</button>
                             @endforeach
                         </div>
@@ -182,14 +196,16 @@
                         class="tm-type-grid tm-type-grid--quad @error('bookingType') is-invalid @enderror"
                         role="radiogroup"
                         aria-label="Appointment type"
+                        x-data="{ apptType: @entangle('bookingType').live }"
                     >
                         @foreach (\App\Domains\Appointments\Enums\AppointmentType::cases() as $type)
                             <button
                                 type="button"
-                                class="tm-choice-btn {{ $bookingType === $type->value ? 'is-selected' : '' }}"
-                                wire:click="$set('bookingType', '{{ $type->value }}')"
+                                class="tm-choice-btn"
+                                x-bind:class="{ 'is-selected': apptType === @js($type->value) }"
+                                x-on:click="apptType = @js($type->value); typeof $root.bookingDraftQueueSave === 'function' && $root.bookingDraftQueueSave($wire)"
                                 role="radio"
-                                aria-checked="{{ $bookingType === $type->value ? 'true' : 'false' }}"
+                                x-bind:aria-checked="apptType === @js($type->value) ? 'true' : 'false'"
                             >{{ $type->label() }}</button>
                         @endforeach
                     </div>

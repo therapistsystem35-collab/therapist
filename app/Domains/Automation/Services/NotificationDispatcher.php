@@ -7,10 +7,11 @@ namespace App\Domains\Automation\Services;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
-use App\Domains\Automation\Support\ActivationWhatsAppVariables;
 use App\Domains\Automation\Interface\Services\INotificationDispatcher;
+use App\Domains\Automation\Support\ActivationWhatsAppVariables;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Log;
 
@@ -18,9 +19,10 @@ final class NotificationDispatcher implements INotificationDispatcher
 {
     public function __construct(
         private readonly IMessageChannel $messageChannel,
+        private readonly IAdminSettingService $adminSettingService,
     ) {}
 
-    public function sendActivationMessage(User $patient, string $activationUrl): void
+    public function sendActivationMessage(User $patient, string $activationUrl): bool
     {
         $phone = $this->resolvePhone($patient);
 
@@ -34,7 +36,20 @@ final class NotificationDispatcher implements INotificationDispatcher
                 // Logging must never throw.
             }
 
-            return;
+            return false;
+        }
+
+        if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
+            try {
+                Log::channel('logbull')->warning('notification.skipped_whatsapp_reminders_disabled', [
+                    'user_id' => (int) $patient->id,
+                    'url' => request()?->fullUrl(),
+                ]);
+            } catch (\Throwable) {
+                // Logging must never throw.
+            }
+
+            return false;
         }
 
         $body = $this->buildMessage($patient, $activationUrl);
@@ -57,7 +72,11 @@ final class NotificationDispatcher implements INotificationDispatcher
                 // Logging must never throw.
             }
             // Swallowed — notification failure must never block activation.
+
+            return false;
         }
+
+        return true;
     }
 
     private function resolvePhone(User $patient): ?string

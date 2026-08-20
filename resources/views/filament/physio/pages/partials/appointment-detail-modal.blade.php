@@ -183,6 +183,17 @@
                                 </button>
                             @endif
 
+                            @if ($detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Scheduled)
+                                <button
+                                    type="button"
+                                    class="appt-detail-btn-scheduled"
+                                    x-bind:disabled="appointmentActionSubmitting"
+                                    x-on:click="runWire('appointmentActionSubmitting', () => $wire.rescheduleToActive({{ $detail->id }}))"
+                                >
+                                    <x-loading.busy-button alpine-busy="appointmentActionSubmitting" idle-label="Scheduled" busy-label="Updating…" />
+                                </button>
+                            @endif
+
                         </div>
 
                         <div style="width:100%;height:1px;background:#f3f4f6;margin-bottom:8px;"></div>
@@ -199,20 +210,6 @@
                                     <x-physio.icon name="user" class="appt-icon appt-icon--sm" aria-hidden="true" />
                                     View Patient
                                 </a>
-                            @endif
-
-                            @if (
-                                $detail->status !== \App\Domains\Appointments\Enums\AppointmentStatus::Scheduled
-                                && ! $detail->isPast()
-                            )
-                                <button
-                                    type="button"
-                                    class="appt-detail-secondary-btn"
-                                    x-bind:disabled="appointmentActionSubmitting"
-                                    x-on:click="runWire('appointmentActionSubmitting', () => $wire.rescheduleToActive({{ $detail->id }}))"
-                                >
-                                    <x-loading.busy-button alpine-busy="appointmentActionSubmitting" idle-label="↩ Mark scheduled" busy-label="Updating…" />
-                                </button>
                             @endif
 
                             @if ($showEdit)

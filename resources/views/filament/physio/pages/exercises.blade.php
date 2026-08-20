@@ -17,6 +17,7 @@
             }), {
                 createModalOpen: false,
                 createSubmitting: false,
+                createExerciseDraftHadAttachments: false,
                 editModalOpen: false,
                 editSubmitting: false,
             })"

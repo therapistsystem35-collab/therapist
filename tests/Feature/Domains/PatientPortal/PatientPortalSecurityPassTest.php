@@ -244,7 +244,8 @@ describe('§2 admin portal activation send rejects non-admin callers', function 
         $this->actingAs($admin);
         $this->mock(\App\Domains\Automation\Interface\Services\INotificationDispatcher::class)
             ->shouldReceive('sendActivationMessage')
-            ->once();
+            ->once()
+            ->andReturnTrue();
 
         Livewire::withQueryParams(['patient' => $encryptedId])
             ->test(PatientDetail::class)
@@ -480,7 +481,8 @@ describe('§5 send activation rate limit cannot be bypassed by varying patient i
 
         $this->mock(\App\Domains\Automation\Interface\Services\INotificationDispatcher::class)
             ->shouldReceive('sendActivationMessage')
-            ->once();
+            ->once()
+            ->andReturnTrue();
 
         $action = app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class);
         $phone = (string) $patientUser->phone;

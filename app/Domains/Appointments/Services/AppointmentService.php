@@ -32,8 +32,8 @@ final class AppointmentService implements IAppointmentService
 
     // ─── Create ───────────────────────────────────────────────────────────────
     // Ownership is verified twice: patient → therapist, then injury → patient.
-    // Status is intentionally absent from the payload — the repository forces
-    // AppointmentStatus::Scheduled regardless of input.
+    // Status starts as Scheduled in the repository, then resolves from the
+    // appointment window: past end time → Completed, otherwise Scheduled.
 
     public function create(CreateAppointmentData $data): AppointmentSchedule
     {
@@ -75,6 +75,16 @@ final class AppointmentService implements IAppointmentService
                 'notes'               => $data->notes,
             ]);
 
+            $resolvedStatus = AppointmentScheduleStatusResolver::afterScheduleChange(
+                AppointmentStatus::Scheduled,
+                $appointment->endTime(),
+            );
+
+            if ($resolvedStatus !== $appointment->status) {
+                $this->repository->updateStatus($appointment->id, $resolvedStatus);
+                $appointment = $appointment->fresh() ?? $appointment;
+            }
+
             $this->auditLogService->log(
                 'appointment.location_type.set',
                 $appointment,
@@ -83,7 +93,10 @@ final class AppointmentService implements IAppointmentService
                 ['location_type' => $appointment->location_type->value],
             );
 
-            $this->scheduleAutoClose($appointment);
+            if ($appointment->status === AppointmentStatus::Scheduled) {
+                $this->scheduleAutoClose($appointment);
+            }
+
             $this->reminderService->arm($appointment, 'create', $data->therapistId);
 
             return $appointment->refresh();

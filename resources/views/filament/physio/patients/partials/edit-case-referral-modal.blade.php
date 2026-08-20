@@ -89,6 +89,20 @@
                     </div>
 
                     <div class="tm-field tm-field--full">
+                        <label for="edit-case-family-history" class="tm-label">FH — Family history</label>
+                        <textarea
+                            id="edit-case-family-history"
+                            rows="3"
+                            wire:model.blur="caseReferralEdit_family_history"
+                            class="tm-input tm-input--textarea @error('caseReferralEdit_family_history') is-invalid @enderror"
+                            maxlength="5000"
+                        ></textarea>
+                        @error('caseReferralEdit_family_history')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="tm-field tm-field--full">
                         <label for="edit-case-ghs" class="tm-label">General Health Status</label>
                         <textarea
                             id="edit-case-ghs"
@@ -98,6 +112,20 @@
                             maxlength="5000"
                         ></textarea>
                         @error('caseReferralEdit_general_health_status')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="tm-field tm-field--full">
+                        <label for="edit-case-referral-diagnosis" class="tm-label">Referral Diagnosis</label>
+                        <textarea
+                            id="edit-case-referral-diagnosis"
+                            rows="3"
+                            wire:model.blur="caseReferralEdit_diagnosis"
+                            class="tm-input tm-input--textarea @error('caseReferralEdit_diagnosis') is-invalid @enderror"
+                            maxlength="5000"
+                        ></textarea>
+                        @error('caseReferralEdit_diagnosis')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>

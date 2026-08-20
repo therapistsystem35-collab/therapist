@@ -9,6 +9,7 @@ use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Support\ActivationWhatsAppVariables;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Users\Models\User;
 use RuntimeException;
 
@@ -17,18 +18,23 @@ final class SendTherapistActivationMessageAction
     public function __construct(
         private readonly IAccountActivationService $activationService,
         private readonly IMessageChannel $messageChannel,
+        private readonly IAdminSettingService $adminSettingService,
     ) {}
 
     /**
      * @throws MessageDeliveryException
      * @throws RuntimeException when the therapist has no phone on file
      */
-    public function execute(User $user): void
+    public function execute(User $user): bool
     {
         $phone = trim((string) ($user->phone ?? ''));
 
         if ($phone === '') {
             throw new RuntimeException('Therapist has no phone number on file.');
+        }
+
+        if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
+            return false;
         }
 
         $activationUrl = $this->activationService->issueActivationUrl($user);
@@ -49,5 +55,7 @@ final class SendTherapistActivationMessageAction
             variables: ActivationWhatsAppVariables::fromActivationUrl($activationUrl),
             contentSid: ActivationWhatsAppVariables::activationTemplateSid(),
         ));
+
+        return true;
     }
 }

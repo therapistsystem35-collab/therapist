@@ -5,6 +5,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "build:calendar": "esbuild resources/js/filament/appointments-calendar.js --bundle --outfile=public/js/filament/appointments-calendar.bundle.js --format=iife",
         "dev": "vite"
     },
     "dependencies": {

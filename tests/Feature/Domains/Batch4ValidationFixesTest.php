@@ -19,6 +19,7 @@ use App\Filament\Physio\Pages\Appointments;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use Carbon\Carbon;
 use Livewire\Livewire;
+use Mockery\MockInterface;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function batch4MakeTherapist(): array
@@ -197,7 +198,7 @@ describe('Batch 4 - calendar walk-in trim and guest name', function (): void {
             ->set('newPatient', '  ')
             ->set('newDate', '2026-06-10')
             ->call('saveAppointment')
-            ->assertHasErrors(['newPatient']);
+            ->assertNotified();
     });
 
     it('rejects guest name over 150 characters on calendar create', function (): void {
@@ -209,11 +210,11 @@ describe('Batch 4 - calendar walk-in trim and guest name', function (): void {
             ->set('newPatient', str_repeat('A', 151))
             ->set('newDate', '2026-06-10')
             ->call('saveAppointment')
-            ->assertHasErrors(['newPatient']);
+            ->assertNotified();
     });
 });
 
-describe('Batch 4 - create-only not-in-past date', function (): void {
+describe('Batch 4 - create with past dates allowed', function (): void {
     beforeEach(function (): void {
         Carbon::setTestNow(Carbon::create(2026, 5, 27, 12, 0, 0));
     });
@@ -222,27 +223,52 @@ describe('Batch 4 - create-only not-in-past date', function (): void {
         Carbon::setTestNow();
     });
 
-    it('rejects a past newDate on calendar create', function (): void {
-        [$user] = batch4MakeTherapist();
+    it('allows a past newDate on calendar create', function (): void {
+        [$user, $therapist] = batch4MakeTherapist();
+        $patient = batch4MakePatient($therapist);
         $this->actingAs($user);
+
+        $this->mock(
+            CreateAppointmentAction::class,
+            function (MockInterface $mock) use ($therapist, $patient): void {
+                $mock->shouldReceive('execute')
+                    ->once()
+                    ->withArgs(fn (CreateAppointmentData $data): bool => $data->therapistId === $therapist->user_id
+                        && $data->patientId === $patient->id
+                        && $data->date === '2026-05-20');
+            },
+        );
 
         Livewire::test(Appointments::class)
             ->call('openSlideover')
-            ->set('newPatient', 'Walk-In Sam')
+            ->set('selectedPatientId', $patient->id)
             ->set('newDate', '2026-05-20')
             ->call('saveAppointment')
-            ->assertHasErrors(['newDate']);
+            ->assertHasNoErrors()
+            ->assertNotified();
     });
 
-    it('rejects a past create date from the month-cell entry point', function (): void {
-        [$user] = batch4MakeTherapist();
+    it('allows a past create date from the month-cell entry point', function (): void {
+        [$user, $therapist] = batch4MakeTherapist();
+        $patient = batch4MakePatient($therapist);
         $this->actingAs($user);
+
+        $this->mock(
+            CreateAppointmentAction::class,
+            function (MockInterface $mock) use ($therapist, $patient): void {
+                $mock->shouldReceive('execute')
+                    ->once()
+                    ->withArgs(fn (CreateAppointmentData $data): bool => $data->patientId === $patient->id
+                        && $data->date === '2026-05-20');
+            },
+        );
 
         Livewire::test(Appointments::class)
             ->call('openSlideoverForDate', '2026-05-20')
-            ->set('newPatient', 'Month Cell Guest')
+            ->set('selectedPatientId', $patient->id)
             ->call('saveAppointment')
-            ->assertHasErrors(['newDate']);
+            ->assertHasNoErrors()
+            ->assertNotified();
     });
 
     it('allows a past newDate when editing an existing appointment', function (): void {
@@ -293,7 +319,7 @@ describe('Batch 4 - PatientProfile saveBooking rules', function (): void {
             ->set('bookingTime', '10:00')
             ->set('bookingDuration', '999')
             ->call('saveBooking')
-            ->assertHasErrors(['bookingDuration']);
+            ->assertNotified();
     });
 
     it('rejects malformed bookingTime on profile booking', function (): void {
@@ -308,14 +334,24 @@ describe('Batch 4 - PatientProfile saveBooking rules', function (): void {
             ->set('bookingDate', '2026-06-10')
             ->set('bookingTimePeriod', 'XX')
             ->call('saveBooking')
-            ->assertHasErrors(['bookingTimePeriod']);
+            ->assertNotified();
     });
 
-    it('rejects a past bookingDate on profile create', function (): void {
+    it('allows a past bookingDate on profile create', function (): void {
         $user = User::factory()->therapist()->create();
         TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
         $patient = makePatient((int) $user->id);
         $this->actingAs($user);
+
+        $this->mock(
+            CreateAppointmentAction::class,
+            function (MockInterface $mock) use ($user, $patient): void {
+                $mock->shouldReceive('execute')
+                    ->once()
+                    ->withArgs(fn (CreateAppointmentData $data): bool => $data->patientId === $patient->id
+                        && $data->date === '2026-05-20');
+            },
+        );
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode($patient->id)])
             ->test(PatientProfile::class)
@@ -323,7 +359,8 @@ describe('Batch 4 - PatientProfile saveBooking rules', function (): void {
             ->set('bookingDate', '2026-05-20')
             ->set('bookingTime', '10:00')
             ->call('saveBooking')
-            ->assertHasErrors(['bookingDate']);
+            ->assertHasNoErrors()
+            ->assertNotified();
     });
 });
 

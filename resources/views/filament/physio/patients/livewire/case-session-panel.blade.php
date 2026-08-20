@@ -1,3 +1,32 @@
+<div class="pcd-session-panel"
+     x-data="window.physioCaseSessionPanelPage ? physioCaseSessionPanelPage() : {
+         createExerciseModalOpen: false,
+         createExerciseSubmitting: false,
+         paymentModalOpen: false,
+         paymentSubmitting: false,
+         editSessionModalOpen: false,
+         editSessionSubmitting: false,
+         updateExerciseSubmitting: false,
+         removeExerciseSubmitting: false,
+         assignTemplateModalOpen: false,
+         assignTemplateSubmitting: false,
+         removeAssignedTemplateModalOpen: false,
+         removeAssignedTemplateSubmitting: false,
+         sessionInfoOpen: true,
+         sessionExercisesOpen: true,
+         sessionTextPreviewOpen: false,
+         sessionTextPreviewTitle: '',
+         sessionTextPreviewBody: '',
+     }"
+     x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false; typeof addExerciseDraftHandleSaved === 'function' && addExerciseDraftHandleSaved($wire)"
+     x-on:close-session-payment-modal.window="paymentModalOpen = false; typeof addPaymentDraftHandleSaved === 'function' && addPaymentDraftHandleSaved($wire)"
+     x-on:close-edit-session-modal.window="editSessionModalOpen = false; editSessionSubmitting = false; typeof editSessionDraftHandleSaved === 'function' && editSessionDraftHandleSaved($wire)"
+     x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved($wire)"
+     x-on:open-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') removeAssignedTemplateModalOpen = true"
+     x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
+     x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
+     x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
+     x-effect="document.body.style.overflow = (createExerciseModalOpen || paymentModalOpen || editSessionModalOpen || sessionTextPreviewOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''">
 @include('filament.physio.patients._responsive-utils')
 @php
     $patient = $this->patient;
@@ -158,36 +187,6 @@
 </script>
 @endscript
 @endif
-
-<div class="pcd-session-panel"
-     x-data="window.physioCaseSessionPanelPage ? physioCaseSessionPanelPage() : {
-         createExerciseModalOpen: false,
-         createExerciseSubmitting: false,
-         paymentModalOpen: false,
-         paymentSubmitting: false,
-         editSessionModalOpen: false,
-         editSessionSubmitting: false,
-         updateExerciseSubmitting: false,
-         removeExerciseSubmitting: false,
-         assignTemplateModalOpen: false,
-         assignTemplateSubmitting: false,
-         removeAssignedTemplateModalOpen: false,
-         removeAssignedTemplateSubmitting: false,
-         sessionInfoOpen: true,
-         sessionExercisesOpen: true,
-         sessionTextPreviewOpen: false,
-         sessionTextPreviewTitle: '',
-         sessionTextPreviewBody: '',
-     }"
-     x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false; typeof addExerciseDraftHandleSaved === 'function' && addExerciseDraftHandleSaved($wire)"
-     x-on:close-session-payment-modal.window="paymentModalOpen = false; typeof addPaymentDraftHandleSaved === 'function' && addPaymentDraftHandleSaved($wire)"
-     x-on:close-edit-session-modal.window="editSessionModalOpen = false; editSessionSubmitting = false; typeof editSessionDraftHandleSaved === 'function' && editSessionDraftHandleSaved($wire)"
-     x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved($wire)"
-     x-on:open-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') removeAssignedTemplateModalOpen = true"
-     x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
-     x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
-     x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
-     x-effect="document.body.style.overflow = (createExerciseModalOpen || paymentModalOpen || editSessionModalOpen || sessionTextPreviewOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''">
 
   @if ($session === null)
     <div class="pcd-empty-cell py-10 text-center">

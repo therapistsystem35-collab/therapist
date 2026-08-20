@@ -138,6 +138,9 @@ it('saveInsuranceReferralDetails persists referral diagnosis and family history 
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
         ->test(PatientSubjectiveInfo::class)
+        ->assertDontSee('Insurance & Referral')
+        ->assertSee('Overview')
+        ->assertSee('Clinical Intake')
         ->set('profileForm_family_history', 'Diabetes')
         ->set('profileForm_diagnosis', 'ACL sprain')
         ->call('saveInsuranceReferralDetails')

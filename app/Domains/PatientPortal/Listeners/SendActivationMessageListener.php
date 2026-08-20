@@ -23,16 +23,14 @@ final class SendActivationMessageListener
 
     public function handle(PatientPortalAccountCreated $event): void
     {
-        $activationUrl = $this->activationService->issueActivationUrl($event->patientUser);
-
-        $this->messageAction->execute($event->patientUser, $activationUrl);
+        $sent = $this->messageAction->execute($event->patientUser);
 
         $patient = Patient::query()
             ->where('user_id', $event->patientUser->id)
             ->latest('id')
             ->first();
 
-        if ($patient !== null) {
+        if ($patient !== null && $sent) {
             $this->auditLogService->log(
                 'patient.portal_activation_sent',
                 $patient,

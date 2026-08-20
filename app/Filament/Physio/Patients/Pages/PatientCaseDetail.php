@@ -138,6 +138,10 @@ class PatientCaseDetail extends Page
 
     public ?string $caseReferralEdit_general_health_status = null;
 
+    public ?string $caseReferralEdit_family_history = null;
+
+    public ?string $caseReferralEdit_diagnosis = null;
+
     public ?string $caseActivitiesEdit_activities_personal = null;
 
     public ?string $caseActivitiesEdit_activities_work = null;
@@ -784,7 +788,9 @@ class PatientCaseDetail extends Page
         $this->caseReferralEdit_referred_date = null;
         $this->caseReferralEdit_note = null;
         $this->caseReferralEdit_pmh = null;
+        $this->caseReferralEdit_family_history = null;
         $this->caseReferralEdit_general_health_status = null;
+        $this->caseReferralEdit_diagnosis = null;
         $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailReferralRules()));
     }
 
@@ -811,7 +817,9 @@ class PatientCaseDetail extends Page
                 'referred_date' => $this->blankToNull($this->caseReferralEdit_referred_date),
                 'note' => $this->blankToNull($this->caseReferralEdit_note),
                 'pmh' => $this->blankToNull($this->caseReferralEdit_pmh),
+                'family_history' => $this->blankToNull($this->caseReferralEdit_family_history),
                 'general_health_status' => $this->blankToNull($this->caseReferralEdit_general_health_status),
+                'diagnosis' => $this->blankToNull($this->caseReferralEdit_diagnosis),
             ]),
         );
 
@@ -957,13 +965,42 @@ class PatientCaseDetail extends Page
         return $trimmed === '' ? null : $trimmed;
     }
 
+    public function combinedReferralDisplay(): string
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            return 'No referral details';
+        }
+
+        $referral = collect([
+            filled($patient->reffered_by) ? 'Referred by Dr.: '.$patient->reffered_by : null,
+            filled($patient->referred_date) ? 'Date of referral: '.$patient->referred_date?->format('M d, Y') : null,
+        ])->filter()->implode("\n");
+
+        $reason = collect([
+            filled($patient->note) ? "Chief Complaint:\n".$patient->note : null,
+            filled($patient->pmh) ? "Past Medical History:\n".$patient->pmh : null,
+            filled($patient->family_history) ? "Family History:\n".$patient->family_history : null,
+            filled($patient->general_health_status) ? "General Health Status:\n".$patient->general_health_status : null,
+            filled($patient->diagnosis) ? "Referral Diagnosis:\n".$patient->diagnosis : null,
+        ])->filter()->implode("\n\n");
+
+        $combined = collect([$referral, $reason])
+            ->filter(static fn (string $block): bool => $block !== '')
+            ->implode("\n\n");
+
+        return $combined !== '' ? $combined : 'No referral details';
+    }
+
     private function fillCaseReferralFieldsFromPatient(Patient $patient): void
     {
         $this->caseReferralEdit_reffered_by = $patient->reffered_by;
         $this->caseReferralEdit_referred_date = $patient->referred_date?->format('Y-m-d');
         $this->caseReferralEdit_note = $patient->note;
         $this->caseReferralEdit_pmh = $patient->pmh;
+        $this->caseReferralEdit_family_history = $patient->family_history;
         $this->caseReferralEdit_general_health_status = $patient->general_health_status;
+        $this->caseReferralEdit_diagnosis = $patient->diagnosis;
     }
 
     private function fillCaseActivitiesFields(Injury $case): void

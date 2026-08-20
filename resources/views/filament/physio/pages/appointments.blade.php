@@ -1,6 +1,16 @@
 <x-filament-panels::page>
 
+@php
+    $appointmentsCalendarJs = public_path('js/filament/appointments-calendar.bundle.js');
+@endphp
+@if (file_exists($appointmentsCalendarJs))
+<script
+    src="{{ asset('js/filament/appointments-calendar.bundle.js') }}?v={{ filemtime($appointmentsCalendarJs) }}"
+    nonce="{{ $cspNonce ?? '' }}"
+></script>
+@else
 @vite(['resources/js/filament/appointments-calendar.js'])
+@endif
 
 @push('styles')
 <link

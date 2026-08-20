@@ -236,6 +236,79 @@ it('evicts a deleted session from the panel cache', function (): void {
         ->assertSet('cachedSessionIds', fn (array $cached): bool => ! in_array((int) $session->id, $cached, true));
 });
 
+it('renders session info after cached remounts and does not leak a wire:id stub', function (): void {
+    $user = caseSessionEmbedTherapist();
+    $this->actingAs($user);
+
+    $patient = makePatient((int) $user->id);
+    $case = Injury::factory()->forPatient($patient)->create([
+        'injury_date' => now()->subMonths(2)->format('Y-m-d'),
+        'title' => 'Session Info Stub Leak Case',
+    ]);
+
+    $older = WorkoutSession::factory()->create([
+        'injury_id' => $case->id,
+        'therapist_id' => $user->id,
+        'session_date' => now()->subDays(5)->format('Y-m-d'),
+        'duration_minutes' => 47,
+        'pain_level_before' => 7,
+        'pain_level_after' => 2,
+        'notes' => 'Older session notes unique to the info panel.',
+    ]);
+    $newest = WorkoutSession::factory()->create([
+        'injury_id' => $case->id,
+        'therapist_id' => $user->id,
+        'session_date' => now()->subDays(1)->format('Y-m-d'),
+        'duration_minutes' => 33,
+        'pain_level_before' => 8,
+        'pain_level_after' => 4,
+        'notes' => 'Newest session notes unique to the info panel.',
+    ]);
+
+    $assertSessionInfo = function ($component, WorkoutSession $session) use ($user): void {
+        $component
+            ->assertSeeHtml('pcd-session-panel')
+            ->assertSeeHtml('psd-session-info-heading')
+            ->assertSee($session->session_date->format('M d, Y'))
+            ->assertSee($session->duration_minutes.' min')
+            ->assertSee((string) $session->pain_level_before)
+            ->assertSee((string) $session->pain_level_after)
+            ->assertSee($user->fullName())
+            ->assertSee($session->notes)
+            ->assertDontSeeHtml('< wire:id');
+    };
+
+    $component = Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])->test(PatientCaseDetail::class);
+
+    $component->call('selectSession', (int) $newest->id);
+    $assertSessionInfo($component, $newest);
+
+    // Second parent request: nested child is skip-render stubbed. The stub
+    // must be a real <div wire:id="…">, not the empty-tag leak < wire:id>.
+    $component
+        ->call('onSessionPanelMounted', (int) $newest->id)
+        ->assertDontSeeHtml('< wire:id');
+
+    $component
+        ->call('selectSession', (int) $older->id)
+        ->assertDontSeeHtml('< wire:id');
+
+    $component
+        ->call('onSessionPanelMounted', (int) $older->id)
+        ->call('selectSession', (int) $newest->id)
+        ->assertSet('sessionPanelLoading', false)
+        ->assertDontSeeHtml('< wire:id');
+
+    $assertSessionInfo(Livewire::test(CaseSessionPanel::class, [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+        'sessionId' => (int) $newest->id,
+    ]), $newest);
+});
+
 it('keeps the session panel read-only on a closed case', function (): void {
     $user = caseSessionEmbedTherapist();
     ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, closed: true, sessionCount: 1);

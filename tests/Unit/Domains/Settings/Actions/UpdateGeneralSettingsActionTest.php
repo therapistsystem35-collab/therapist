@@ -12,17 +12,21 @@ it('updates general settings in the database', function () {
     $dto = new UpdateGeneralSettingsDTO(
         maintenanceMode: true,
         plansPurchaseEnabled: false,
+        whatsappRemindersEnabled: false,
     );
 
     $settings = app(UpdateGeneralSettingsAction::class)->execute($dto);
 
     expect($settings)->toBeInstanceOf(AdminSetting::class)
         ->and($settings->maintenance_mode)->toBeTrue()
-        ->and($settings->plans_purchase_enabled)->toBeFalse();
+        ->and($settings->plans_purchase_enabled)->toBeFalse()
+        ->and($settings->whatsapp_reminders_enabled)->toBeFalse();
 
     expect(DB::table('admin_settings')->where('id', $settings->id)->value('maintenance_mode'))
         ->toBeTruthy();
     expect((bool) DB::table('admin_settings')->where('id', $settings->id)->value('plans_purchase_enabled'))
+        ->toBeFalse();
+    expect((bool) DB::table('admin_settings')->where('id', $settings->id)->value('whatsapp_reminders_enabled'))
         ->toBeFalse();
 });
 
@@ -32,6 +36,7 @@ it('creates default admin settings row when none exists', function () {
     $dto = new UpdateGeneralSettingsDTO(
         maintenanceMode: false,
         plansPurchaseEnabled: true,
+        whatsappRemindersEnabled: true,
     );
 
     app(UpdateGeneralSettingsAction::class)->execute($dto);
@@ -43,6 +48,7 @@ it('returns an AdminSetting model instance', function () {
     $dto = new UpdateGeneralSettingsDTO(
         maintenanceMode: false,
         plansPurchaseEnabled: true,
+        whatsappRemindersEnabled: true,
     );
 
     expect(app(UpdateGeneralSettingsAction::class)->execute($dto))->toBeInstanceOf(AdminSetting::class);
@@ -54,6 +60,7 @@ it('audits plans purchase enabled changes through settings updated diff', functi
     $action->execute(new UpdateGeneralSettingsDTO(
         maintenanceMode: false,
         plansPurchaseEnabled: true,
+        whatsappRemindersEnabled: true,
     ));
 
     expect(AuditLog::query()->where('action', 'settings.updated')->exists())->toBeFalse();
@@ -61,12 +68,17 @@ it('audits plans purchase enabled changes through settings updated diff', functi
     $action->execute(new UpdateGeneralSettingsDTO(
         maintenanceMode: false,
         plansPurchaseEnabled: false,
+        whatsappRemindersEnabled: false,
     ));
 
     $audit = AuditLog::query()->where('action', 'settings.updated')->sole();
 
     expect($audit->new_values)->toMatchArray([
         'plans_purchase_enabled' => [
+            'old' => true,
+            'new' => false,
+        ],
+        'whatsapp_reminders_enabled' => [
             'old' => true,
             'new' => false,
         ],

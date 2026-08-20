@@ -145,12 +145,6 @@ trait ManagesAppointmentDetail
                 return;
             }
 
-            if ($appt->isPast()) {
-                $this->notifyError('Past appointments cannot be marked as scheduled.');
-
-                return;
-            }
-
             app(RescheduleToScheduledAction::class)->execute($id, $this->appointmentDetailTherapistId());
 
             $this->closeDetail();

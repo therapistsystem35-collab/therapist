@@ -3327,7 +3327,7 @@ describe('calendar drag and resize', function (): void {
             ->and($appt->duration)->toBe(45);
     });
 
-    it('rejects rescheduleFromCalendar for non-scheduled appointments', function (): void {
+    it('reschedules a completed appointment via rescheduleFromCalendar', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
         $patient            = apptPageMakePatient($therapist);
         $appt               = apptPageMakeAppt($therapist, $patient, [
@@ -3341,11 +3341,123 @@ describe('calendar drag and resize', function (): void {
 
         Livewire::test(Appointments::class)
             ->call('rescheduleFromCalendar', $appt->id, '2026-07-05', '12:00')
-            ->assertReturned(false)
+            ->assertReturned(true)
             ->assertNotified();
 
         $appt->refresh();
-        expect(substr((string) $appt->time, 0, 5))->toBe('11:00');
+        expect(substr((string) $appt->time, 0, 5))->toBe('12:00');
+    });
+
+    it('reschedules a missed appointment via rescheduleFromCalendar', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'date'     => '2026-07-05',
+            'time'     => '11:00:00',
+            'duration' => 45,
+            'status'   => AppointmentStatus::Missed->value,
+        ]);
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('rescheduleFromCalendar', $appt->id, '2026-07-06', '12:00')
+            ->assertReturned(true)
+            ->assertNotified();
+
+        $appt->refresh();
+        expect($appt->date->format('Y-m-d'))->toBe('2026-07-06')
+            ->and($appt->status)->toBe(AppointmentStatus::Missed);
+    });
+
+    it('reschedules a cancelled appointment via rescheduleFromCalendar', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'date'     => '2026-07-05',
+            'time'     => '11:00:00',
+            'duration' => 45,
+            'status'   => AppointmentStatus::Cancelled->value,
+        ]);
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('rescheduleFromCalendar', $appt->id, '2026-07-06', '12:00')
+            ->assertReturned(true)
+            ->assertNotified();
+
+        $appt->refresh();
+        expect($appt->date->format('Y-m-d'))->toBe('2026-07-06')
+            ->and($appt->status)->toBe(AppointmentStatus::Cancelled);
+    });
+
+    it('allows dragging a completed appointment to a past date', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'date'     => '2026-07-10',
+            'time'     => '11:00:00',
+            'duration' => 45,
+            'status'   => AppointmentStatus::Completed->value,
+        ]);
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('rescheduleFromCalendar', $appt->id, '2026-05-20', '09:00')
+            ->assertReturned(true)
+            ->assertNotified();
+
+        $appt->refresh();
+        expect($appt->date->format('Y-m-d'))->toBe('2026-05-20')
+            ->and(substr((string) $appt->time, 0, 5))->toBe('09:00')
+            ->and($appt->status)->toBe(AppointmentStatus::Completed);
+    });
+
+    it('allows dragging a scheduled appointment to a future date', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'date'     => '2026-07-05',
+            'time'     => '10:00:00',
+            'duration' => 45,
+            'status'   => AppointmentStatus::Scheduled->value,
+        ]);
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('rescheduleFromCalendar', $appt->id, '2026-12-15', '14:30')
+            ->assertReturned(true)
+            ->assertNotified();
+
+        $appt->refresh();
+        expect($appt->date->format('Y-m-d'))->toBe('2026-12-15')
+            ->and(substr((string) $appt->time, 0, 5))->toBe('14:30')
+            ->and($appt->status)->toBe(AppointmentStatus::Scheduled);
+    });
+
+    it('allows dragging a missed appointment to a future date while preserving status', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'date'     => '2026-06-01',
+            'time'     => '09:00:00',
+            'duration' => 45,
+            'status'   => AppointmentStatus::Missed->value,
+        ]);
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('rescheduleFromCalendar', $appt->id, '2026-12-20', '10:00')
+            ->assertReturned(true)
+            ->assertNotified();
+
+        $appt->refresh();
+        expect($appt->date->format('Y-m-d'))->toBe('2026-12-20')
+            ->and($appt->status)->toBe(AppointmentStatus::Missed);
     });
 
     it('updates duration via resizeFromCalendar', function (): void {

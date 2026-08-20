@@ -669,6 +669,17 @@
     border-radius: var(--physio-radius-sm);
 }
 .appt-detail-btn-cancel-outline:hover { background: #f9fafb; }
+.appt-detail-btn-scheduled {
+    flex: 1;
+    padding: 12px;
+    font-size: var(--physio-font-base);
+    font-weight: 600;
+    background: #1a6b9e;
+    border: none;
+    color: #ffffff;
+    border-radius: var(--physio-radius-sm);
+}
+.appt-detail-btn-scheduled:hover { background: #155a7f; }
 .appt-detail-primary-actions {
     display: flex;
     gap: 10px;

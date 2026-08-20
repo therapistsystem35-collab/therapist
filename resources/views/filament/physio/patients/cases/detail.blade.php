@@ -48,7 +48,9 @@
         'caseReferralEdit_referred_date',
         'caseReferralEdit_note',
         'caseReferralEdit_pmh',
+        'caseReferralEdit_family_history',
         'caseReferralEdit_general_health_status',
+        'caseReferralEdit_diagnosis',
     ]);
     const caseActivitiesEditFields = @js([
         'caseActivitiesEdit_activities_personal',
@@ -521,15 +523,7 @@
     @endphp
 
     @php
-        $referralDisplay = collect([
-            filled($patient->reffered_by) ? 'Referred by Dr.: '.$patient->reffered_by : null,
-            filled($patient->referred_date) ? 'Date of referral: '.$patient->referred_date?->format('M d, Y') : null,
-        ])->filter()->implode("\n");
-        $reasonDisplay = collect([
-            filled($patient->note) ? "Chief Complaint:\n".$patient->note : null,
-            filled($patient->pmh) ? "Past Medical History:\n".$patient->pmh : null,
-            filled($patient->general_health_status) ? "General Health Status:\n".$patient->general_health_status : null,
-        ])->filter()->implode("\n\n");
+        $combinedReferralDisplay = $this->combinedReferralDisplay();
         $activitiesDisplay = collect([
             filled($case->activities_personal) ? "Personal Activities:\n".$case->activities_personal : null,
             filled($case->activities_work) ? "Occupational / Work Activities:\n".$case->activities_work : null,
@@ -669,7 +663,7 @@
             >
                 <div class="pcd-section__titles">
                     <p id="pcd-referral-background-heading" class="pcd-section-label">Referral &amp; Background</p>
-                    <p class="pcd-section__sub" x-text="referralBackgroundOpen ? 'Referral details (shared across cases) and activity limits (specific to this case)' : 'Tap to expand'"></p>
+                    <p class="pcd-section__sub" x-show="!referralBackgroundOpen" x-cloak>Tap to expand</p>
                 </div>
             </button>
             <button
@@ -697,10 +691,7 @@
                 <div class="pcd-case-notes-grid">
                     <div class="pcd-case-block">
                         <div class="pcd-case-block__head">
-                            <div>
-                                <p class="pcd-case-block__label">Referral</p>
-                                <p class="pcd-case-info-hint">Referral and reason for referral apply to this patient across all cases.</p>
-                            </div>
+                            <p class="pcd-case-block__label">Referral</p>
                             <div class="pcd-case-block__actions">
                                 @unless ($isCaseClosed)
                                     <button
@@ -716,7 +707,7 @@
                                 <button
                                     type="button"
                                     class="pcd-case-block__view"
-                                    x-on:click="openCaseTextPreview('Referral', {{ \Illuminate\Support\Js::from($referralDisplay !== '' ? $referralDisplay : 'No referral details') }})"
+                                    x-on:click="openCaseTextPreview('Referral', {{ \Illuminate\Support\Js::from($combinedReferralDisplay) }})"
                                     aria-label="View full referral"
                                     title="View full referral"
                                 >
@@ -724,36 +715,7 @@
                                 </button>
                             </div>
                         </div>
-                        <p class="pcd-case-block__body pcd-case-block__body--pre {{ $referralDisplay !== '' ? '' : 'is-empty' }}">{{ $referralDisplay !== '' ? $referralDisplay : 'No referral details' }}</p>
-                    </div>
-
-                    <div class="pcd-case-block">
-                        <div class="pcd-case-block__head">
-                            <p class="pcd-case-block__label">Reason for Referral</p>
-                            <div class="pcd-case-block__actions">
-                                @unless ($isCaseClosed)
-                                    <button
-                                        type="button"
-                                        class="pcd-case-block__view"
-                                        x-on:click="openEditCaseReferralModal()"
-                                        aria-label="Edit reason for referral"
-                                        title="Edit reason for referral"
-                                    >
-                                        <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                    </button>
-                                @endunless
-                                <button
-                                    type="button"
-                                    class="pcd-case-block__view"
-                                    x-on:click="openCaseTextPreview('Reason for Referral', {{ \Illuminate\Support\Js::from($reasonDisplay !== '' ? $reasonDisplay : 'No referral reason details') }})"
-                                    aria-label="View full reason for referral"
-                                    title="View full reason for referral"
-                                >
-                                    <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                </button>
-                            </div>
-                        </div>
-                        <p class="pcd-case-block__body pcd-case-block__body--pre {{ $reasonDisplay !== '' ? '' : 'is-empty' }}">{{ $reasonDisplay !== '' ? $reasonDisplay : 'No referral reason details' }}</p>
+                        <p class="pcd-case-block__body pcd-case-block__body--pre {{ $combinedReferralDisplay !== 'No referral details' ? '' : 'is-empty' }}">{{ $combinedReferralDisplay }}</p>
                     </div>
 
                     <div class="pcd-case-block">

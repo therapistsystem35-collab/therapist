@@ -49,10 +49,22 @@ final class SendTherapistActivationMessageListener implements ShouldQueue
         }
 
         try {
-            $this->sendMessageAction->execute($user);
+            $sent = $this->sendMessageAction->execute($user);
         } catch (\Throwable $exception) {
             $this->logActivationFailure($user, $exception);
             $this->notifyAdminOfFailure($user, $exception);
+
+            return;
+        }
+
+        if (! $sent) {
+            $this->auditLogService->log(
+                'therapist.activation_message_skipped_whatsapp_disabled',
+                $user,
+                null,
+                [],
+                ['phone_last4' => substr($phone, -4)],
+            );
 
             return;
         }

@@ -60,10 +60,11 @@ class SystemSettings extends Page
         return null;
     }
 
-    /** @var array{maintenance_mode: bool, plans_purchase_enabled: bool} */
+    /** @var array{maintenance_mode: bool, plans_purchase_enabled: bool, whatsapp_reminders_enabled: bool} */
     public array $formGeneral = [
         'maintenance_mode' => false,
         'plans_purchase_enabled' => true,
+        'whatsapp_reminders_enabled' => true,
     ];
 
     /** @var array{payment_reminder: bool, expiry_reminders: bool} */
@@ -99,6 +100,7 @@ class SystemSettings extends Page
         $this->formGeneral = [
             'maintenance_mode' => (bool) $row->maintenance_mode,
             'plans_purchase_enabled' => (bool) $row->plans_purchase_enabled,
+            'whatsapp_reminders_enabled' => (bool) $row->whatsapp_reminders_enabled,
         ];
 
         $this->formNotifications = [
@@ -155,6 +157,7 @@ class SystemSettings extends Page
         return [
             'formGeneral.maintenance_mode' => 'maintenance mode',
             'formGeneral.plans_purchase_enabled' => 'plans purchasing',
+            'formGeneral.whatsapp_reminders_enabled' => 'whatsapp reminders and activation messages',
             'formNotifications.payment_reminder' => 'payment reminders',
             'formNotifications.expiry_reminders' => 'expiry reminders',
             'formActivationLimits.activation_sends_per_therapist_per_hour' => 'activation sends per therapist per hour',
@@ -331,6 +334,7 @@ class SystemSettings extends Page
         return [
             'formGeneral.maintenance_mode' => ['boolean'],
             'formGeneral.plans_purchase_enabled' => ['boolean'],
+            'formGeneral.whatsapp_reminders_enabled' => ['boolean'],
         ];
     }
 
