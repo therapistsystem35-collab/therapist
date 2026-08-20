@@ -5,6 +5,10 @@ on:
     branches:
       - main
 
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -18,10 +22,25 @@ jobs:
           script: |
             set -e
             cd /root/therapist
+            mkdir -p /tmp
+            exec 9>/tmp/therapist-deploy.lock
+            flock -w 300 9
+
             git fetch origin main
             git reset --hard origin/main
             rsync -a --delete public/ nginx-public/ --exclude='build' --exclude='storage'
             docker compose --env-file .env.production -f docker-compose.prod.yml -f docker-compose.traefik.yml build app queue scheduler
-            docker compose --env-file .env.production -f docker-compose.prod.yml -f docker-compose.traefik.yml up -d --force-recreate app queue scheduler nginx
+
+            # Overlapping deploys can leave hashed recreate leftovers that block
+            # names such as therapist-scheduler-1 / therapist-queue-1.
+            for c in therapist-app-1 therapist-queue-1 therapist-scheduler-1 therapist-nginx-1; do
+              docker rm -f "$c" >/dev/null 2>&1 || true
+            done
+            docker ps -a --format '{{.Names}}' \
+              | grep -E '^[0-9a-f]+_therapist-(app|queue|scheduler|nginx)-1$' \
+              | xargs -r docker rm -f \
+              || true
+
+            docker compose --env-file .env.production -f docker-compose.prod.yml -f docker-compose.traefik.yml up -d --force-recreate --remove-orphans app queue scheduler nginx
             docker compose --env-file .env.production -f docker-compose.prod.yml exec -T app php artisan config:clear
             docker compose --env-file .env.production -f docker-compose.prod.yml exec -T app php artisan view:clear
