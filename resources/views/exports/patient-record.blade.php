@@ -285,6 +285,38 @@
                     <div class="field-value">@arabicText($patient->family_history)</div>
                 </div>
             @endif
+            @if ($patient->reffered_by || $patient->referred_date || $patient->note || $patient->pmh || $patient->general_health_status)
+                <div class="field-block">
+                    <div class="field-label">Referral source &amp; reason</div>
+                    @if ($patient->reffered_by || $patient->referred_date)
+                        <div class="field-block">
+                            <div class="field-label">Referral</div>
+                            <div class="field-value">
+                                @if ($patient->reffered_by)Referred by Dr.: @arabicText($patient->reffered_by)@else — @endif
+                                @if ($patient->referred_date)<br>Date of referral: {{ Carbon::parse($patient->referred_date)->format('M d, Y') }}@endif
+                            </div>
+                        </div>
+                    @endif
+                    @if ($patient->note)
+                        <div class="field-block">
+                            <div class="field-label">Chief complaint</div>
+                            <div class="field-value">@arabicText($patient->note)</div>
+                        </div>
+                    @endif
+                    @if ($patient->pmh)
+                        <div class="field-block">
+                            <div class="field-label">Past medical history</div>
+                            <div class="field-value">@arabicText($patient->pmh)</div>
+                        </div>
+                    @endif
+                    @if ($patient->general_health_status)
+                        <div class="field-block">
+                            <div class="field-label">General health status</div>
+                            <div class="field-value">@arabicText($patient->general_health_status)</div>
+                        </div>
+                    @endif
+                </div>
+            @endif
         </div>
     @endif
 
@@ -467,38 +499,6 @@
                         <div class="field-block">
                             <div class="field-label">Diagnosis</div>
                             <div class="field-value">{{ $case->diagnose }}</div>
-                        </div>
-                    @endif
-                    @if ($case->referred_by_dr || $case->date_of_referral || $case->chief_complaint || $case->past_medical_history || $case->general_health_status)
-                        <div class="field-block">
-                            <div class="field-label">Referral &amp; background</div>
-                            @if ($case->referred_by_dr || $case->date_of_referral)
-                                <div class="field-block">
-                                    <div class="field-label">Referral</div>
-                                    <div class="field-value">
-                                        @if ($case->referred_by_dr)Referred by Dr.: @arabicText($case->referred_by_dr)@else — @endif
-                                        @if ($case->date_of_referral)<br>Date of referral: {{ Carbon::parse($case->date_of_referral)->format('M d, Y') }}@endif
-                                    </div>
-                                </div>
-                            @endif
-                            @if ($case->chief_complaint)
-                                <div class="field-block">
-                                    <div class="field-label">Chief complaint</div>
-                                    <div class="field-value">@arabicText($case->chief_complaint)</div>
-                                </div>
-                            @endif
-                            @if ($case->past_medical_history)
-                                <div class="field-block">
-                                    <div class="field-label">Past medical history</div>
-                                    <div class="field-value">@arabicText($case->past_medical_history)</div>
-                                </div>
-                            @endif
-                            @if ($case->general_health_status)
-                                <div class="field-block">
-                                    <div class="field-label">General health status</div>
-                                    <div class="field-value">@arabicText($case->general_health_status)</div>
-                                </div>
-                            @endif
                         </div>
                     @endif
                     @if ($case->activities_personal || $case->activities_work || $case->activities_devices)

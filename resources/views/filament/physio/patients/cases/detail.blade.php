@@ -25,12 +25,14 @@
 
 @php
     $caseDetailCaseId = (int) $case->id;
+    $caseDetailPatientId = (int) $patient->id;
 @endphp
 
 @script
 <script>
 (() => {
     const caseId = @js($caseDetailCaseId);
+    const patientId = @js($caseDetailPatientId);
     const caseEditDetailFields = @js([
         'caseEdit_diagnose',
         'caseEdit_injury_type',
@@ -42,14 +44,16 @@
         'caseEdit_body_area',
     ]);
     const caseReferralEditFields = @js([
-        'caseReferralEdit_referred_by_dr',
-        'caseReferralEdit_date_of_referral',
-        'caseReferralEdit_chief_complaint',
-        'caseReferralEdit_past_medical_history',
+        'caseReferralEdit_reffered_by',
+        'caseReferralEdit_referred_date',
+        'caseReferralEdit_note',
+        'caseReferralEdit_pmh',
         'caseReferralEdit_general_health_status',
-        'caseReferralEdit_activities_personal',
-        'caseReferralEdit_activities_work',
-        'caseReferralEdit_activities_devices',
+    ]);
+    const caseActivitiesEditFields = @js([
+        'caseActivitiesEdit_activities_personal',
+        'caseActivitiesEdit_activities_work',
+        'caseActivitiesEdit_activities_devices',
     ]);
     const sessionFormFields = @js([
         'sessionForm_date',
@@ -70,8 +74,10 @@
         editCaseSubmitting: false,
         editCaseNotesModalOpen: false,
         editCaseNotesSubmitting: false,
-        editCaseReferralBackgroundModalOpen: false,
-        editCaseReferralBackgroundSubmitting: false,
+        editCaseReferralModalOpen: false,
+        editCaseReferralSubmitting: false,
+        editCaseActivitiesModalOpen: false,
+        editCaseActivitiesSubmitting: false,
         editCaseDischargeModalOpen: false,
         editCaseDischargeSubmitting: false,
         uploadDocModalOpen: false,
@@ -119,11 +125,19 @@
             }));
             Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'editReferral',
-                key: `modal-edit-referral:${caseId}`,
+                key: `modal-edit-referral:${patientId}`,
                 fields: caseReferralEditFields,
-                alpineShow: 'editCaseReferralBackgroundModalOpen',
-                wireResetMethod: 'resetEditCaseReferralBackground',
-                isSubmitting: (c) => c.editCaseReferralBackgroundSubmitting,
+                alpineShow: 'editCaseReferralModalOpen',
+                wireResetMethod: 'resetEditCaseReferral',
+                isSubmitting: (c) => c.editCaseReferralSubmitting,
+            }));
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'editActivities',
+                key: `modal-edit-activities:${caseId}`,
+                fields: caseActivitiesEditFields,
+                alpineShow: 'editCaseActivitiesModalOpen',
+                wireResetMethod: 'resetEditCaseActivities',
+                isSubmitting: (c) => c.editCaseActivitiesSubmitting,
             }));
             Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'newSession',
@@ -193,14 +207,25 @@
                 }
             });
         },
-        openEditCaseReferralBackgroundModal() {
-            this.editCaseReferralBackgroundSubmitting = false;
-            const draftKey = `modal-edit-referral:${caseId}`;
+        openEditCaseReferralModal() {
+            this.editCaseReferralSubmitting = false;
+            const draftKey = `modal-edit-referral:${patientId}`;
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
-            $wire.openEditCaseReferralBackground().then(() => {
-                this.editCaseReferralBackgroundModalOpen = true;
+            $wire.openEditCaseReferral().then(() => {
+                this.editCaseReferralModalOpen = true;
                 if (hasDraft) {
                     this.$nextTick(() => this.editReferralDraftRestore($wire));
+                }
+            });
+        },
+        openEditCaseActivitiesModal() {
+            this.editCaseActivitiesSubmitting = false;
+            const draftKey = `modal-edit-activities:${caseId}`;
+            const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
+            $wire.openEditCaseActivities().then(() => {
+                this.editCaseActivitiesModalOpen = true;
+                if (hasDraft) {
+                    this.$nextTick(() => this.editActivitiesDraftRestore($wire));
                 }
             });
         },
@@ -238,6 +263,43 @@
             });
         },
     });
+
+    window.pcdSessionsInteractive = function (initialSessionId) {
+        const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        return {
+            scrollByCards(dir) {
+                const track = this.$refs.track;
+                if (! track) {
+                    return;
+                }
+
+                const card = track.querySelector('.pcd-session-card');
+                const step = card ? card.offsetWidth + 12 : 200;
+                track.scrollBy({ left: dir * step, behavior: reduceMotion() ? 'auto' : 'smooth' });
+            },
+            scrollToSession(id) {
+                const sessionId = Number(id || 0);
+                if (sessionId <= 0) {
+                    return;
+                }
+
+                this.$nextTick(() => {
+                    const el = this.$refs.track?.querySelector('[data-session-id="' + sessionId + '"]');
+                    el?.scrollIntoView({
+                        behavior: reduceMotion() ? 'auto' : 'smooth',
+                        inline: 'nearest',
+                        block: 'nearest',
+                    });
+                });
+            },
+            init() {
+                if (initialSessionId) {
+                    this.scrollToSession(initialSessionId);
+                }
+            },
+        };
+    };
 })();
 </script>
 @endscript
@@ -251,8 +313,10 @@
         editCaseSubmitting: false,
         editCaseNotesModalOpen: false,
         editCaseNotesSubmitting: false,
-        editCaseReferralBackgroundModalOpen: false,
-        editCaseReferralBackgroundSubmitting: false,
+        editCaseReferralModalOpen: false,
+        editCaseReferralSubmitting: false,
+        editCaseActivitiesModalOpen: false,
+        editCaseActivitiesSubmitting: false,
         editCaseDischargeModalOpen: false,
         editCaseDischargeSubmitting: false,
         uploadDocModalOpen: false,
@@ -276,7 +340,8 @@
     x-on:close-close-case-modal.window="closeCaseModalOpen = false; closeCaseSubmitting = false"
     x-on:close-edit-case-modal.window="editCaseModalOpen = false; editCaseSubmitting = false; typeof editCaseDetailDraftHandleSaved === 'function' && editCaseDetailDraftHandleSaved($wire)"
     x-on:close-edit-case-notes-modal.window="editCaseNotesModalOpen = false; editCaseNotesSubmitting = false"
-    x-on:close-edit-case-referral-background-modal.window="editCaseReferralBackgroundModalOpen = false; editCaseReferralBackgroundSubmitting = false; typeof editReferralDraftHandleSaved === 'function' && editReferralDraftHandleSaved($wire)"
+    x-on:close-edit-case-referral-modal.window="editCaseReferralModalOpen = false; editCaseReferralSubmitting = false; typeof editReferralDraftHandleSaved === 'function' && editReferralDraftHandleSaved($wire)"
+    x-on:close-edit-case-activities-modal.window="editCaseActivitiesModalOpen = false; editCaseActivitiesSubmitting = false; typeof editActivitiesDraftHandleSaved === 'function' && editActivitiesDraftHandleSaved($wire)"
     x-on:close-edit-case-discharge-modal.window="editCaseDischargeModalOpen = false; editCaseDischargeSubmitting = false"
     x-on:close-upload-case-document-modal.window="uploadDocModalOpen = false; uploadDocSubmitting = false; typeof uploadDocDraftHandleSaved === 'function' && uploadDocDraftHandleSaved($wire)"
     x-on:upload-case-document-succeeded.window="uploadDocSuccessModalOpen = true"
@@ -286,7 +351,7 @@
     x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'case') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
     x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
     x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
-    x-effect="document.body.style.overflow = ($wire.showSessionModal || $wire.showDeleteCaseModal || closeCaseModalOpen || editCaseModalOpen || editCaseNotesModalOpen || editCaseReferralBackgroundModalOpen || editCaseDischargeModalOpen || uploadDocModalOpen || uploadDocSuccessModalOpen || assignTemplateModalOpen || assignTemplateSuccessModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''"
+    x-effect="document.body.style.overflow = ($wire.showSessionModal || $wire.showDeleteCaseModal || closeCaseModalOpen || editCaseModalOpen || editCaseNotesModalOpen || editCaseReferralModalOpen || editCaseActivitiesModalOpen || editCaseDischargeModalOpen || uploadDocModalOpen || uploadDocSuccessModalOpen || assignTemplateModalOpen || assignTemplateSuccessModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''"
     @scroll-to-case-info.window="$nextTick(() => { document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })"
 >
 
@@ -457,13 +522,13 @@
 
     @php
         $referralDisplay = collect([
-            filled($case->referred_by_dr) ? 'Referred by Dr.: '.$case->referred_by_dr : null,
-            filled($case->date_of_referral) ? 'Date of referral: '.$case->date_of_referral?->format('M d, Y') : null,
+            filled($patient->reffered_by) ? 'Referred by Dr.: '.$patient->reffered_by : null,
+            filled($patient->referred_date) ? 'Date of referral: '.$patient->referred_date?->format('M d, Y') : null,
         ])->filter()->implode("\n");
         $reasonDisplay = collect([
-            filled($case->chief_complaint) ? "Chief Complaint:\n".$case->chief_complaint : null,
-            filled($case->past_medical_history) ? "Past Medical History:\n".$case->past_medical_history : null,
-            filled($case->general_health_status) ? "General Health Status:\n".$case->general_health_status : null,
+            filled($patient->note) ? "Chief Complaint:\n".$patient->note : null,
+            filled($patient->pmh) ? "Past Medical History:\n".$patient->pmh : null,
+            filled($patient->general_health_status) ? "General Health Status:\n".$patient->general_health_status : null,
         ])->filter()->implode("\n\n");
         $activitiesDisplay = collect([
             filled($case->activities_personal) ? "Personal Activities:\n".$case->activities_personal : null,
@@ -604,7 +669,7 @@
             >
                 <div class="pcd-section__titles">
                     <p id="pcd-referral-background-heading" class="pcd-section-label">Referral &amp; Background</p>
-                    <p class="pcd-section__sub" x-text="referralBackgroundOpen ? 'Case-specific referral context and activity limits' : 'Tap to expand'"></p>
+                    <p class="pcd-section__sub" x-text="referralBackgroundOpen ? 'Referral details (shared across cases) and activity limits (specific to this case)' : 'Tap to expand'"></p>
                 </div>
             </button>
             <button
@@ -632,15 +697,18 @@
                 <div class="pcd-case-notes-grid">
                     <div class="pcd-case-block">
                         <div class="pcd-case-block__head">
-                            <p class="pcd-case-block__label">Referral</p>
+                            <div>
+                                <p class="pcd-case-block__label">Referral</p>
+                                <p class="pcd-case-info-hint">Referral and reason for referral apply to this patient across all cases.</p>
+                            </div>
                             <div class="pcd-case-block__actions">
                                 @unless ($isCaseClosed)
                                     <button
                                         type="button"
                                         class="pcd-case-block__view"
-                                        x-on:click="openEditCaseReferralBackgroundModal()"
-                                        aria-label="Edit referral and background"
-                                        title="Edit referral and background"
+                                        x-on:click="openEditCaseReferralModal()"
+                                        aria-label="Edit referral"
+                                        title="Edit referral"
                                     >
                                         <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                                     </button>
@@ -667,9 +735,9 @@
                                     <button
                                         type="button"
                                         class="pcd-case-block__view"
-                                        x-on:click="openEditCaseReferralBackgroundModal()"
-                                        aria-label="Edit referral and background"
-                                        title="Edit referral and background"
+                                        x-on:click="openEditCaseReferralModal()"
+                                        aria-label="Edit reason for referral"
+                                        title="Edit reason for referral"
                                     >
                                         <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                                     </button>
@@ -696,9 +764,9 @@
                                     <button
                                         type="button"
                                         class="pcd-case-block__view"
-                                        x-on:click="openEditCaseReferralBackgroundModal()"
-                                        aria-label="Edit referral and background"
-                                        title="Edit referral and background"
+                                        x-on:click="openEditCaseActivitiesModal()"
+                                        aria-label="Edit activities"
+                                        title="Edit activities"
                                     >
                                         <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                                     </button>
@@ -773,7 +841,7 @@
                         <p class="pcd-empty-sub">Add the first session to start tracking progress.</p>
                     </div>
                 @else
-<div
+                    <div
                         class="pcd-sessions-interactive"
                         x-data="window.pcdSessionsInteractive ? pcdSessionsInteractive(@js($selectedSessionId)) : {}"
                         x-on:session-carousel-scroll-to.window="scrollToSession($event.detail.sessionId ?? $event.detail[0])"
@@ -798,12 +866,12 @@
                                     <button
                                         type="button"
                                         wire:key="session-card-{{ $session->id }}"
-                                        data-session-id="{{ $session->id }}"
-                                        role="tab"
-                                        aria-selected="{{ $selectedSessionId === (int) $session->id ? 'true' : 'false' }}"
                                         wire:click="selectSession({{ (int) $session->id }})"
                                         wire:loading.attr="disabled"
                                         wire:target="selectSession"
+                                        data-session-id="{{ $session->id }}"
+                                        role="tab"
+                                        aria-selected="{{ $selectedSessionId === (int) $session->id ? 'true' : 'false' }}"
                                         class="pcd-session-card{{ $selectedSessionId === (int) $session->id ? ' pcd-session-card--active' : '' }}"
                                     >
                                         <span class="pcd-session-card__ordinal">#{{ $session->case_ordinal }}</span>
@@ -1153,7 +1221,9 @@
 
     @include('filament.physio.patients.partials.edit-case-notes-modal')
 
-    @include('filament.physio.patients.partials.edit-case-referral-background-modal')
+    @include('filament.physio.patients.partials.edit-case-referral-modal')
+
+    @include('filament.physio.patients.partials.edit-case-activities-modal')
 
     @include('filament.physio.patients.partials.edit-case-discharge-modal')
 
