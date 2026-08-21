@@ -27,6 +27,10 @@ services:
       REDIS_PORT: 6379
       CACHE_STORE: "${CACHE_STORE:-redis}"
       SESSION_DRIVER: "${SESSION_DRIVER:-redis}"
+      # Base compose loads .env.production; force local HTTP cookie scope or browsers
+      # drop theralink-session on localhost → CSRF 419 on every login POST.
+      SESSION_DOMAIN: "${SESSION_DOMAIN:-}"
+      SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
       QUEUE_CONNECTION: "${QUEUE_CONNECTION:-redis}"
       LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
       LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
@@ -73,6 +77,8 @@ services:
       REDIS_HOST: redis.
       CACHE_STORE: redis
       SESSION_DRIVER: redis
+      SESSION_DOMAIN: "${SESSION_DOMAIN:-}"
+      SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
       QUEUE_CONNECTION: redis
       LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
       LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
@@ -104,6 +110,8 @@ services:
       REDIS_HOST: redis.
       CACHE_STORE: redis
       SESSION_DRIVER: redis
+      SESSION_DOMAIN: "${SESSION_DOMAIN:-}"
+      SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
       QUEUE_CONNECTION: redis
       LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
       LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
