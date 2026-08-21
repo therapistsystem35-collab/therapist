@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Templates\Interface\Repositories\ITemplateRepository;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
 
 it('does not return custom templates belonging to another therapist', function () {
     $therapist1 = makeTherapistProfile();
@@ -133,4 +134,34 @@ it('loads template fields ordered by order_indx', function () {
 
     expect($loaded)->not->toBeNull()
         ->and($loaded->fields->first()->label)->toBe('First');
+});
+
+it('lists only default templates for admin library', function () {
+    $admin = User::factory()->admin()->create();
+    $therapist = makeTherapistProfile();
+
+    Template::query()->create([
+        'user_id' => $admin->id,
+        'name' => 'Admin default',
+        'desc' => null,
+        'type' => 'system',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => true,
+    ]);
+
+    Template::query()->create([
+        'user_id' => $therapist->user_id,
+        'name' => 'Physio custom',
+        'desc' => null,
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+    ]);
+
+    $results = app(ITemplateRepository::class)->listAllForAdmin();
+
+    expect($results)->toHaveCount(1)
+        ->and($results->first()->name)->toBe('Admin default');
 });
