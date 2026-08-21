@@ -2234,7 +2234,7 @@ svg.pcd-icon.pcd-icon--md {
 
 .pcd-session-card--active {
     border-color: #1A6B9E;
-    background: #E8F6F1;
+    background: #E8F2F8;
     box-shadow: 0 0 0 1px #1A6B9E;
 }
 
@@ -2301,12 +2301,20 @@ svg.pcd-icon.pcd-icon--md {
 }
 
 .pcd-session-panel-body {
-    margin-top: 0.25rem;
+    margin: 0.5rem 1rem 1rem;
     border: 1px solid #a8cce0;
     padding: 1.25rem 0.75rem 0.85rem;
     background: var(--pcd-sessions-surface);
-    border-radius: var(--physio-radius-md);
+    border-radius: var(--physio-radius-md, 12px);
+    overflow: hidden;
     box-shadow: none;
+}
+
+@media (min-width: 768px) {
+    .pcd-session-panel-body {
+        margin: 0.5rem 1.25rem 1.25rem;
+        padding: 1.5rem 1rem 1rem;
+    }
 }
 
 .pcd-session-panel-frame {
@@ -2372,6 +2380,7 @@ svg.pcd-icon.pcd-icon--md {
 
 @media (min-width: 768px) {
     .pcd-session-panel-body {
+        margin: 0.5rem 1.25rem 1.25rem;
         padding: 1.5rem 1rem 1rem;
     }
 }

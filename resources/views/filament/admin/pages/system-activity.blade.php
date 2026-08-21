@@ -265,10 +265,12 @@
                                     <td data-label="Details">
                                         <button
                                             type="button"
-                                            class="system-activity-page__details-button"
+                                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
                                             wire:click="viewDetails({{ $row['id'] }}, {{ $row['row_number'] }})"
                                             aria-label="View details for event #{{ $row['row_number'] }}"
-                                        >View details</button>
+                                        >
+                                            <span class="pcd-btn__label">View details</span>
+                                        </button>
                                     </td>
                                 </tr>
                             @endforeach

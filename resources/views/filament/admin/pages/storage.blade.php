@@ -284,19 +284,13 @@
                                         disabled
                                         aria-disabled="true"
                                         title="Adjust quota is not available from this page yet"
-                                        style="font-size:12px; padding:5px 12px;
-                                               border-radius:6px; border:1px solid #e5e7eb;
-                                               background:#f3f4f6; color:#9ca3af;
-                                               cursor:not-allowed; font-weight:500;
-                                               opacity:0.65;">
-                                        Adjust quota
+                                        class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
+                                    >
+                                        <span class="pcd-btn__label">Adjust quota</span>
                                     </button>
                                     <a href="{{ $viewUrl }}"
-                                       style="font-size:12px; padding:5px 12px;
-                                              border-radius:6px; border:1px solid #bfdbfe;
-                                              background:#eff6ff; color:#1a7abf;
-                                              text-decoration:none; font-weight:500;">
-                                        View
+                                       class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact">
+                                        <span class="pcd-btn__label">View</span>
                                     </a>
                                 </div>
                             </td>
@@ -377,16 +371,13 @@
                             disabled
                             aria-disabled="true"
                             title="Adjust quota is not available from this page yet"
-                            style="font-size:12px; padding:5px 12px; border-radius:6px;
-                                   border:1px solid #e5e7eb; background:#f3f4f6;
-                                   color:#9ca3af; cursor:not-allowed; opacity:0.65;">
-                            Adjust quota
+                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
+                        >
+                            <span class="pcd-btn__label">Adjust quota</span>
                         </button>
                         <a href="{{ $viewUrl }}"
-                           style="font-size:12px; padding:5px 12px; border-radius:6px;
-                                  border:1px solid #bfdbfe; background:#eff6ff;
-                                  color:#1a7abf; text-decoration:none;">
-                            View
+                           class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact">
+                            <span class="pcd-btn__label">View</span>
                         </a>
                     </div>
                 </div>

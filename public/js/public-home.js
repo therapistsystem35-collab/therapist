@@ -727,6 +727,222 @@
     }
 
     /* ==========================================================
+       6. WAITING LIST — in-place AJAX submit (no full-page reload)
+       ========================================================== */
+    function initWaitingListForm() {
+        var section = document.querySelector('[data-waiting-list-section]');
+        var form = document.querySelector('[data-waiting-list-form]');
+        if (!form || !section) {
+            return;
+        }
+
+        var phonePattern = /^[0-9+().\-\s]{3,30}$/;
+        var emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        var submitBtn = form.querySelector('[data-waiting-list-submit]');
+        var feedback = section.querySelector('[data-waiting-list-feedback]');
+        var nameMax = parseInt(form.getAttribute('data-full-name-max') || '120', 10);
+        var phoneMax = parseInt(form.getAttribute('data-phone-max') || '30', 10);
+        var emailMax = parseInt(form.getAttribute('data-email-max') || '254', 10);
+        var submitLabel = submitBtn ? submitBtn.textContent : 'Join waiting list';
+        var submitting = false;
+
+        function field(name) {
+            return form.querySelector('[data-waiting-list-field="' + name + '"]');
+        }
+
+        function errorEl(name) {
+            return form.querySelector('[data-waiting-list-error="' + name + '"]');
+        }
+
+        function setError(name, message) {
+            var input = field(name);
+            var err = errorEl(name);
+            if (!input || !err) {
+                return;
+            }
+            if (message) {
+                err.textContent = message;
+                err.hidden = false;
+                input.setAttribute('aria-invalid', 'true');
+            } else {
+                err.textContent = '';
+                err.hidden = true;
+                input.removeAttribute('aria-invalid');
+            }
+        }
+
+        function clearFieldErrors() {
+            ['full_name', 'phone', 'email'].forEach(function (name) {
+                setError(name, '');
+            });
+            form.querySelectorAll('[data-waiting-list-server-error]').forEach(function (el) {
+                el.remove();
+            });
+        }
+
+        function setFeedback(message, type) {
+            if (!feedback) {
+                return;
+            }
+
+            feedback.innerHTML = '';
+            if (!message) {
+                return;
+            }
+
+            var p = document.createElement('p');
+            p.className = 'tl-waiting-list__alert tl-waiting-list__alert--' + type;
+            p.setAttribute('role', type === 'success' ? 'status' : 'alert');
+            p.textContent = message;
+            feedback.appendChild(p);
+        }
+
+        function setSubmitting(isSubmitting) {
+            submitting = isSubmitting;
+            if (!submitBtn) {
+                return;
+            }
+            submitBtn.disabled = isSubmitting;
+            submitBtn.textContent = isSubmitting ? 'Submitting…' : submitLabel;
+        }
+
+        function validate() {
+            var fullName = (field('full_name').value || '').trim();
+            var phone = (field('phone').value || '').trim();
+            var email = (field('email').value || '').trim();
+            var ok = true;
+
+            if (fullName.length < 2) {
+                setError('full_name', 'Enter your full name.');
+                ok = false;
+            } else if (fullName.length > nameMax) {
+                setError('full_name', 'Full name must be at most ' + nameMax + ' characters.');
+                ok = false;
+            } else {
+                setError('full_name', '');
+            }
+
+            if (phone.length === 0) {
+                setError('phone', 'Enter your phone number.');
+                ok = false;
+            } else if (phone.length > phoneMax || !phonePattern.test(phone)) {
+                setError('phone', 'Enter a phone number using normal international phone formatting.');
+                ok = false;
+            } else {
+                setError('phone', '');
+            }
+
+            if (email !== '' && (email.length > emailMax || !emailPattern.test(email))) {
+                setError('email', 'Enter a valid email address, or leave it blank.');
+                ok = false;
+            } else {
+                setError('email', '');
+            }
+
+            return ok;
+        }
+
+        function applyServerErrors(errors) {
+            var firstInvalid = null;
+            ['full_name', 'phone', 'email'].forEach(function (name) {
+                if (errors && errors[name] && errors[name][0]) {
+                    setError(name, errors[name][0]);
+                    if (!firstInvalid) {
+                        firstInvalid = field(name);
+                    }
+                }
+            });
+            if (firstInvalid) {
+                firstInvalid.focus({ preventScroll: true });
+            }
+        }
+
+        ['full_name', 'phone', 'email'].forEach(function (name) {
+            var input = field(name);
+            if (!input) {
+                return;
+            }
+            input.addEventListener('blur', function () {
+                validate();
+            });
+            input.addEventListener('input', function () {
+                setError(name, '');
+            });
+        });
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            if (submitting) {
+                return;
+            }
+
+            clearFieldErrors();
+            setFeedback('', 'error');
+
+            if (!validate()) {
+                var firstInvalid = form.querySelector('[aria-invalid="true"]');
+                if (firstInvalid) {
+                    firstInvalid.focus({ preventScroll: true });
+                }
+                return;
+            }
+
+            setSubmitting(true);
+
+            var tokenInput = form.querySelector('input[name="_token"]');
+            var headers = {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            };
+            if (tokenInput && tokenInput.value) {
+                headers['X-CSRF-TOKEN'] = tokenInput.value;
+            }
+
+            fetch(form.action, {
+                method: 'POST',
+                headers: headers,
+                body: new FormData(form),
+                credentials: 'same-origin',
+            })
+                .then(function (response) {
+                    return response.json().then(function (data) {
+                        return { ok: response.ok, status: response.status, data: data };
+                    }).catch(function () {
+                        return { ok: false, status: response.status, data: null };
+                    });
+                })
+                .then(function (result) {
+                    if (result.ok && result.data && result.data.ok) {
+                        setFeedback(result.data.message || 'You are on the waitlist.', 'success');
+                        form.hidden = true;
+                        form.reset();
+                        return;
+                    }
+
+                    if (result.status === 422 && result.data && result.data.errors) {
+                        applyServerErrors(result.data.errors);
+                        return;
+                    }
+
+                    setFeedback(
+                        (result.data && result.data.message) ||
+                            'We could not save your details right now. Please try again in a moment.',
+                        'error'
+                    );
+                })
+                .catch(function () {
+                    setFeedback(
+                        'We could not save your details right now. Please try again in a moment.',
+                        'error'
+                    );
+                })
+                .finally(function () {
+                    setSubmitting(false);
+                });
+        });
+    }
+
+    /* ==========================================================
        INIT on DOMContentLoaded
        ========================================================== */
     if (document.readyState === 'loading') {
@@ -736,6 +952,7 @@
             initBillingToggle();
             initTestimonialsCarousel();
             initFeatureShowcase();
+            initWaitingListForm();
         });
     } else {
         initHeroReveal();
@@ -743,5 +960,6 @@
         initBillingToggle();
         initTestimonialsCarousel();
         initFeatureShowcase();
+        initWaitingListForm();
     }
 })();

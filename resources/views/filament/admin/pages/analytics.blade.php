@@ -67,19 +67,23 @@
                     >
                     <button
                         type="button"
-                        class="admin-analytics__action-btn"
+                        class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
                         wire:click="applyFilters"
                         @disabled(! $this->canApplyCustomDateRange())
                         wire:loading.attr="disabled"
                         wire:target="applyFilters"
-                    >Apply</button>
+                    >
+                        <span class="pcd-btn__label">Apply</span>
+                    </button>
                     @if (! blank($dateFrom) && ! blank($dateTo))
                         <button
                             type="button"
-                            class="admin-analytics__action-btn admin-analytics__action-btn--ghost"
+                            class="pcd-btn pcd-btn--ghost pcd-btn--section-edit"
                             wire:click="clearDateRange"
                             aria-label="Clear date range"
-                        >Clear</button>
+                        >
+                            <span class="pcd-btn__label">Clear</span>
+                        </button>
                     @endif
                 </div>
             </div>
@@ -92,9 +96,9 @@
                     'date_from' => $dateFrom !== '' ? $dateFrom : null,
                     'date_to' => $dateTo !== '' ? $dateTo : null,
                 ])) }}"
-                class="admin-analytics__action-btn admin-analytics__action-btn--primary"
+                class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
             >
-                Export CSV
+                <span class="pcd-btn__label">Export CSV</span>
             </a>
         </div>
     </section>

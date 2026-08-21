@@ -2,12 +2,18 @@
     'src' => null,
     'alt' => '',
     'fallback' => null,
+    'fallbackClass' => null,
 ])
 
 @php
     $classes = \TailwindMerge\Laravel\Facades\TailwindMerge::merge(
         'relative flex size-8 shrink-0 overflow-hidden rounded-full',
         $attributes->get('class'),
+    );
+
+    $fallbackClasses = \TailwindMerge\Laravel\Facades\TailwindMerge::merge(
+        'flex size-full items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground',
+        $fallbackClass,
     );
 @endphp
 
@@ -17,7 +23,7 @@
             class="aspect-square size-full object-cover" />
     @else
         <span
-            class="flex size-full items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground"
+            class="{{ $fallbackClasses }}"
             aria-hidden="true">
             {{ $fallback ?? $slot }}
         </span>

@@ -47,6 +47,7 @@
 
     {{-- Homepage-specific: hero, sections, plan cards --}}
     <link rel="stylesheet" href="{{ asset('css/public-home.css') }}?v={{ filemtime(public_path('css/public-home.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/filament/public/waiting-list.css') }}?v={{ filemtime(public_path('css/filament/public/waiting-list.css')) }}">
 
     {{-- Structured data — SoftwareApplication (TheraLink is practice-management
          software, not a healthcare provider; per the Policies page's own wording). --}}
@@ -242,6 +243,10 @@
     </div>
 </section>
 
+@if ($showWaitingList ?? false)
+    @include('public.partials.waiting-list-section')
+@endif
+
 {{-- Destinations strip removed — footer and nav cover key links --}}
 
 {{-- SVG sprite — used by the plans partial --}}
@@ -389,8 +394,8 @@
                                 <img
                                     src="{{ asset('Images/spin-images/'.$feature['image']) }}"
                                     alt="{{ $feature['title'] }} in TheraLink"
-                                    width="1254"
-                                    height="1254"
+                                    width="1600"
+                                    height="900"
                                     loading="eager"
                                     decoding="sync"
                                 >

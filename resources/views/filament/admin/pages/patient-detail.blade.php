@@ -85,10 +85,10 @@
                             href="{{ \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl(['therapist_id' => encrypt((int) $contextPatient->therapist->therapistProfile->id)]) }}"
                             target="_blank"
                             rel="noopener"
-                            class="patient-detail__btn patient-detail__btn--secondary"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
                         >
-                            View in therapist panel
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <span class="pcd-btn__label">View in therapist panel</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pcd-icon pcd-icon--sm" aria-hidden="true">
                                 <path d="M14 3h7v7"/>
                                 <path d="M10 14 21 3"/>
                                 <path d="M21 14v7H3V3h7"/>
@@ -110,7 +110,9 @@
                                     <p class="patient-detail__card-hint">Admins can update all portal identity fields. Clinical data belongs to the therapist record.</p>
                                 </div>
                                 @if (! $this->editingIdentity)
-                                    <button type="button" class="patient-detail__edit-btn" wire:click="startEditIdentity">Edit</button>
+                                    <button type="button" class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact" wire:click="startEditIdentity">
+                                        <span class="pcd-btn__label">Edit</span>
+                                    </button>
                                 @endif
                             </header>
 
@@ -230,9 +232,11 @@
                                     </div>
                                 </div>
                                 <div class="patient-detail__edit-actions">
-                                    <button type="button" class="patient-detail__btn patient-detail__btn--secondary" wire:click="cancelEditIdentity">Cancel</button>
+                                    <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit" wire:click="cancelEditIdentity">
+                                        <span class="pcd-btn__label">Cancel</span>
+                                    </button>
                                     <button type="button"
-                                            class="patient-detail__btn patient-detail__btn--primary"
+                                            class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
                                             x-bind:disabled="saveIdentitySubmitting"
                                             x-on:click="runWire('saveIdentitySubmitting', () => $wire.saveIdentity())">
                                         <x-loading.busy-button alpine-busy="saveIdentitySubmitting" idle-label="Save" busy-label="Saving…" />

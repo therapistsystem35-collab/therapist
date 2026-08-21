@@ -141,10 +141,12 @@
                                     <td class="contact-submissions-page__actions" data-label="Actions">
                                         <button
                                             type="button"
-                                            class="contact-submissions-page__view-button"
+                                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
                                             wire:click="viewDetails({{ $submission['id'] }})"
                                             aria-label="View details for {{ $submission['name'] }}"
-                                        >View Details</button>
+                                        >
+                                            <span class="pcd-btn__label">View Details</span>
+                                        </button>
                                     </td>
                                 </tr>
                             @endforeach
