@@ -727,10 +727,10 @@
     width: min(100%, 1080px);
     margin: 0 auto;
     padding: clamp(26px, 4vw, 38px);
-    border: 1px solid transparent;
+    border: 1px solid color-mix(in srgb, var(--tl-blue) 18%, transparent);
     border-radius: var(--policy-radius);
-    background: var(--tl-section-solid-blue);
-    box-shadow: 0 12px 30px rgba(10, 31, 46, 0.18);
+    background: color-mix(in srgb, var(--tl-blue) 10%, var(--tl-surface, #fff));
+    box-shadow: 0 8px 22px rgba(32, 127, 191, 0.08);
 }
 
 .tl-policies-contact > div:first-child {
@@ -738,7 +738,7 @@
 }
 
 .tl-policies-contact .tl-policies-eyebrow {
-    color: var(--tl-on-solid-muted);
+    color: var(--tl-blue);
 }
 
 .tl-policies-contact h2 {
@@ -747,12 +747,12 @@
     font-size: clamp(1.65rem, 2.6vw, 2.3rem);
     letter-spacing: -0.025em;
     line-height: 1.18;
-    color: var(--tl-on-solid);
+    color: var(--policy-text);
 }
 
 .tl-policies-contact p:not(.tl-policies-eyebrow) {
     margin: 0;
-    color: var(--tl-on-solid-muted);
+    color: var(--policy-secondary);
     line-height: 1.65;
 }
 
@@ -762,18 +762,17 @@
     gap: 10px;
 }
 
-/* Cream primary — blue-on-blue primary fill would disappear on this band. */
 .tl-policies-contact .tl-btn--primary {
-    color: var(--hero-grad-1);
-    background: var(--hero-cream);
-    border-color: var(--hero-cream);
-    box-shadow: 0 8px 20px rgba(10, 31, 46, 0.22);
+    color: #fff;
+    background: var(--tl-blue);
+    border-color: var(--tl-blue);
+    box-shadow: 0 6px 16px rgba(32, 127, 191, 0.22);
 }
 
 .tl-policies-contact .tl-btn--primary:hover {
-    color: var(--hero-grad-1);
-    background: color-mix(in srgb, var(--hero-cream) 92%, var(--hero-accent-green));
-    border-color: var(--hero-cream);
+    color: #fff;
+    background: var(--tl-blue-dark, #0B4F8A);
+    border-color: var(--tl-blue-dark, #0B4F8A);
 }
 
 @media (hover: hover) and (pointer: fine) {
