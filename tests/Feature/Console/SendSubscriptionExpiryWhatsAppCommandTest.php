@@ -8,6 +8,7 @@ use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -120,6 +121,37 @@ it('sends only once for the same therapist and captured expiry timestamp', funct
         ->and(SubscriptionExpiryWhatsAppDelivery::query()->count())->toBe(1)
         ->and(SubscriptionExpiryWhatsAppDelivery::query()->value('status'))
         ->toBe(SubscriptionExpiryWhatsAppDelivery::STATUS_SENT);
+});
+
+it('marks the delivery skipped and does not send when whatsapp reminders are disabled', function (): void {
+    $user = User::factory()->therapist()->create([
+        'first_name' => 'Maya',
+        'last_name' => 'Haddad',
+        'phone' => '+96170123456',
+    ]);
+    assignTherapistBasicAutomationPlan($user);
+    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => now()->addHours(23)->addMinutes(30),
+    ]);
+
+    app(IAdminSettingService::class)->getOrCreate()->forceFill([
+        'whatsapp_reminders_enabled' => false,
+    ])->save();
+
+    $this->artisan(SendSubscriptionExpiryWhatsAppCommand::class)->assertSuccessful();
+
+    $delivery = SubscriptionExpiryWhatsAppDelivery::query()->first();
+
+    expect($this->channel->attempts)->toBeEmpty()
+        ->and($this->channel->sent)->toBeEmpty()
+        ->and($delivery)->not->toBeNull()
+        ->and((int) $delivery->therapist_profile_id)->toBe((int) $profile->id)
+        ->and($delivery->status)->toBe(SubscriptionExpiryWhatsAppDelivery::STATUS_SKIPPED)
+        ->and($delivery->sent_at)->toBeNull()
+        ->and(AuditLog::query()
+            ->where('action', 'therapist.subscription_expiry_whatsapp_skipped_reminders_disabled')
+            ->where('entity_id', $user->id)
+            ->exists())->toBeTrue();
 });
 
 it('logs and isolates a delivery failure while other therapists and in-app alerts continue', function (): void {

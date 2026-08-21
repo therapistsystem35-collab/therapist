@@ -16,6 +16,7 @@ class AdminSetting extends Model
     protected $fillable = [
         'maintenance_mode',
         'plans_purchase_enabled',
+        'whatsapp_reminders_enabled',
         'payment_reminder',
         'expiry_reminders',
         'activation_sends_per_therapist_per_hour',
@@ -27,6 +28,7 @@ class AdminSetting extends Model
         return [
             'maintenance_mode' => 'boolean',
             'plans_purchase_enabled' => 'boolean',
+            'whatsapp_reminders_enabled' => 'boolean',
             'payment_reminder' => 'boolean',
             'expiry_reminders' => 'boolean',
             'activation_sends_per_therapist_per_hour' => 'integer',

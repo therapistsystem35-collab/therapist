@@ -172,10 +172,6 @@
         'profileForm_work_phone',
         'profileForm_clinical_note',
     ];
-    $insuranceDraftFields = [
-        'profileForm_family_history',
-        'profileForm_diagnosis',
-    ];
     $subjectivePatientId = (int) $patient->id;
     $bookingFields = [
         'bookingDate',
@@ -195,7 +191,7 @@
     const bookingFields = @js($bookingFields);
 
     window.physioSubjectiveInfoPage = () => ({
-        activeTab: null,
+        activeTab: 'overview',
         infoOpen: true,
         bookingModalOpen: false,
         bookingSubmitting: false,
@@ -219,7 +215,7 @@
                 });
                 return;
             }
-            this.activeTab = this.activeTab === tab ? null : tab;
+            this.activeTab = tab;
         },
         openBookingModal() {
             if (this.bookingSubmitting) {
@@ -249,7 +245,7 @@
 @endscript
 <div class="si-page patients-page page-container pp-page"
      x-data="window.physioSubjectiveInfoPage ? physioSubjectiveInfoPage() : {
-         activeTab: null,
+         activeTab: 'overview',
          infoOpen: true,
          bookingModalOpen: false,
          bookingSubmitting: false,
@@ -285,7 +281,6 @@
             <nav class="pp-tabs" role="tablist" aria-label="Subjective info sections">
                 <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'overview' }" :aria-selected="activeTab === 'overview'" x-on:click="goToTab('overview')">Overview</button>
                 <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'clinical' }" :aria-selected="activeTab === 'clinical'" x-on:click="goToTab('clinical')">Clinical Intake</button>
-                <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'insurance' }" :aria-selected="activeTab === 'insurance'" x-on:click="goToTab('insurance')">Insurance &amp; Referral</button>
             </nav>
 
             <div x-show="activeTab === null" x-cloak class="pp-tab-panel si-tab-empty">
@@ -294,7 +289,7 @@
                         <x-physio.icon name="file-text" class="pp-icon pp-icon--empty" />
                     </div>
                     <p class="si-tab-empty__title">Select a section</p>
-                    <p class="si-tab-empty__sub">Choose Overview, Clinical Intake, or Insurance &amp; Referral above to view and edit details.</p>
+                    <p class="si-tab-empty__sub">Choose Overview or Clinical Intake above to view and edit details.</p>
                 </div>
             </div>
 
@@ -571,79 +566,6 @@
             </div>
 
             </div>{{-- /clinical tab --}}
-
-            {{-- ═══ INSURANCE & REFERRAL TAB ═══ --}}
-            <div x-show="activeTab === 'insurance'" x-cloak class="pp-tab-panel">
-
-            <div
-                class="pp-card si-insurance-card"
-                x-data="theralinkSubjectiveDraftForm({
-                    key: @js('subjective-insurance-referral:'.$patient->id),
-                    fields: @js($insuranceDraftFields),
-                    submitMethod: 'saveInsuranceReferralDetails',
-                })"
-                x-on:insurance-referral-form-saved.window="handleSaved()"
-            >
-                <div class="pp-card-head">
-                    <div>
-                        <p class="pp-section-label">Insurance &amp; Referral</p>
-                        <p class="pp-section-sub">Edit fields directly — save when something changes</p>
-                    </div>
-                </div>
-
-                <form
-                    class="si-insurance-form"
-                    x-on:submit.prevent="saveForm()"
-                    x-on:input="markDirty()"
-                    x-on:change="markDirty()"
-                >
-                    <fieldset class="si-overview-form__body" x-bind:disabled="submitting">
-                        <div class="si-clinical-block" id="section-referral-diagnosis">
-                            <div class="si-clinical-block__head">
-                                <p class="si-clinical-block__title">Patient-level referral fields</p>
-                                <p class="si-clinical-block__desc">These remain shared across all cases for this patient</p>
-                            </div>
-                            <div class="si-overview-grid si-overview-grid--two">
-                                <div>
-                                    <label class="pp-inp-label" for="rf-fh">FH — Family history</label>
-                                    <textarea id="rf-fh" rows="2" class="pp-inp" wire:model="profileForm_family_history" placeholder="Relevant family medical history…"></textarea>
-                                    @error('profileForm.family_history')<p class="si-field-error">{{ $message }}</p>@enderror
-                                </div>
-                                <div class="si-overview-grid__full">
-                                    <label class="pp-inp-label" for="rf-dx">Referral Diagnosis</label>
-                                    <textarea id="rf-dx" rows="3" class="pp-inp" wire:model="profileForm_diagnosis" placeholder="Clinical diagnosis…"></textarea>
-                                    @error('profileForm.diagnosis')<p class="si-field-error">{{ $message }}</p>@enderror
-                                </div>
-                            </div>
-                        </div>
-                    </fieldset>
-
-                    <div class="pp-form-actions si-overview-form__actions" x-bind:class="{ 'is-active': dirty }">
-                        <p class="si-overview-form__hint" x-show="!dirty" x-cloak>No unsaved changes</p>
-                        <p class="si-overview-form__hint si-overview-form__hint--dirty" x-show="dirty" x-cloak>Unsaved changes</p>
-                        <p class="si-overview-form__hint" x-show="restored" x-cloak>Restored unsaved changes</p>
-                        <button
-                            type="button"
-                            class="pp-btn-cancel"
-                            x-show="dirty"
-                            x-cloak
-                            x-bind:disabled="submitting"
-                            x-on:click="discardChanges()"
-                        >
-                            Discard
-                        </button>
-                        <button
-                            type="submit"
-                            class="pp-btn-primary"
-                            x-bind:disabled="!dirty || submitting"
-                        >
-                            <x-loading.busy-button alpine-busy="submitting" idle-label="Save changes" busy-label="Saving…" />
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            </div>{{-- /insurance tab --}}
 
   @include('filament.physio.patients.partials.guardian-handoff-confirm-modal')
   @include('filament.physio.patients.partials.booking-appointment-form-modal')

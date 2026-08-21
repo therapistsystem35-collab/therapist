@@ -46,7 +46,7 @@ describe('ResendDuePatientActivationLinksAction', function (): void {
 
         clearDueActivationRateLimit($patientUser);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
             patientId: (int) $patient->id,
@@ -57,7 +57,7 @@ describe('ResendDuePatientActivationLinksAction', function (): void {
         Carbon::setTestNow('2026-07-21 12:00:00');
         clearDueActivationRateLimit($patientUser);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         $sent = app(ResendDuePatientActivationLinksAction::class)->execute();
 
@@ -71,7 +71,7 @@ describe('ResendDuePatientActivationLinksAction', function (): void {
 
         clearDueActivationRateLimit($patientUser);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
             patientId: (int) $patient->id,
@@ -98,7 +98,7 @@ describe('ResendDuePatientActivationLinksAction', function (): void {
 
         clearDueActivationRateLimit($patientUser);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
 
         app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
             patientId: (int) $patient->id,

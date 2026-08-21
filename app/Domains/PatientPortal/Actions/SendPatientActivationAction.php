@@ -10,6 +10,7 @@ use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\PatientPortal\Services\PatientPortalActivationService;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use RuntimeException;
 
@@ -22,6 +23,7 @@ final class SendPatientActivationAction
         private readonly IPatientPortalRepository $repository,
         private readonly IAccountActivationService $activationService,
         private readonly PatientPortalActivationService $portalActivationService,
+        private readonly IAdminSettingService $adminSettingService,
         private readonly IAuditLogService $auditLogService,
     ) {}
 
@@ -40,6 +42,10 @@ final class SendPatientActivationAction
             return;
         }
 
+        if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
+            return;
+        }
+
         $this->activationService->recordActivationPhone($patientUser, $data->phone);
 
         $targetUser = $this->activationService->resolveActivationTargetUser($patientUser->fresh());
@@ -48,9 +54,10 @@ final class SendPatientActivationAction
 
         $hadPriorSend = $this->activationService->hadPriorActivationSend($patientUser);
 
-        PatientPortalAccountCreated::dispatch($patientUser->fresh(), $data->actorUserId);
+        $responses = PatientPortalAccountCreated::dispatch($patientUser->fresh(), $data->actorUserId);
+        $sent = ! in_array(false, $responses, true);
 
-        if ($hadPriorSend) {
+        if ($hadPriorSend && $sent) {
             $this->auditLogService->log(
                 'patient.portal_activation_resent',
                 $patient,

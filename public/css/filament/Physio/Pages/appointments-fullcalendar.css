@@ -29,10 +29,6 @@
     --appt-status-cancelled-text: #6b7280;
     --appt-status-cancelled-accent: #9ca3af;
 
-    --appt-status-overdue-bg: #fef9c3;
-    --appt-status-overdue-text: #854d0e;
-    --appt-status-overdue-accent: #ca8a04;
-
     /* ── Location theme tokens removed from chromatic use — icons are
        monochrome via --appt-fc-muted. ClassNames appt-loc-fc-event--*
        remain as CSS hooks for the icon masks below. ── */
@@ -60,10 +56,6 @@
     --appt-status-cancelled-bg: rgba(148, 163, 184, 0.12);
     --appt-status-cancelled-text: #94a3b8;
     --appt-status-cancelled-accent: #64748b;
-
-    --appt-status-overdue-bg: rgba(234, 179, 8, 0.28);
-    --appt-status-overdue-text: #fde68a;
-    --appt-status-overdue-accent: #eab308;
 }
 
 .appointments-page .appt-fc-root {
@@ -122,7 +114,7 @@
     font-size: var(--physio-font-xs);
     font-weight: 500;
     padding: 2px 6px;
-    cursor: pointer;
+    cursor: grab;
     box-shadow: none;
     /* Default = scheduled; status classes override */
     background-color: var(--appt-status-scheduled-bg) !important;
@@ -165,13 +157,6 @@
     border-left-color: var(--appt-status-cancelled-accent) !important;
     color: var(--appt-status-cancelled-text) !important;
     opacity: 0.9;
-}
-
-/* Overdue = scheduled past end — yellow warning, still a scheduled row */
-.appointments-page .appt-fc-root .fc-event.appt-fc-event--overdue {
-    background-color: var(--appt-status-overdue-bg) !important;
-    border-left-color: var(--appt-status-overdue-accent) !important;
-    color: var(--appt-status-overdue-text) !important;
 }
 
 /* ── Location marker (Clinic / Private) ──────────────────────────────

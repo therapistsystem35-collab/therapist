@@ -366,7 +366,7 @@
                         'title' => 'Subjective Info',
                         'count' => 'Intake forms',
                         'filled' => true,
-                        'desc' => 'Overview, clinical, insurance',
+                        'desc' => 'Overview and clinical intake',
                     ],
                     [
                         'href' => $medicalHistoryUrl,

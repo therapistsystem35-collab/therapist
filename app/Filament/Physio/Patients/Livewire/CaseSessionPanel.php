@@ -183,6 +183,8 @@ class CaseSessionPanel extends Component
         $this->initSessionEditFields($session);
         $this->resetPaymentForm();
         $this->initializeAssignedTemplateSupport();
+
+        $this->dispatch('session-panel-mounted', sessionId: $this->sessionId);
     }
 
     protected function templateAssignmentContext(): string

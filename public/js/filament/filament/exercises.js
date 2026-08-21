@@ -188,6 +188,7 @@ window.physioExercisesPage = function (options) {
         editModalOpen: false,
         editSubmitting: false,
         editingExerciseIdLocal: null,
+        createExerciseDraftHadAttachments: false,
         editDraft: emptyEditDraft(),
         loadingList: false,
         openCreateExerciseModal: function () {
@@ -202,6 +203,7 @@ window.physioExercisesPage = function (options) {
             }
 
             this.createSubmitting = false;
+            this.createExerciseDraftHadAttachments = false;
             this.createModalOpen = true;
             var self = this;
             var wire = resolveWire(this);
@@ -328,6 +330,15 @@ window.physioExercisesPage = function (options) {
                         wireResetMethod: 'resetCreateForm',
                         isSubmitting: function (component) {
                             return component.createSubmitting;
+                        },
+                        snapshotExtra: function (wire) {
+                            return {
+                                createDocumentsHadAttachments: Array.isArray(wire.createDocuments)
+                                    && wire.createDocuments.length > 0,
+                            };
+                        },
+                        applyExtra: function (wire, draft, component) {
+                            component.createExerciseDraftHadAttachments = !!draft.createDocumentsHadAttachments;
                         },
                     }));
                 }

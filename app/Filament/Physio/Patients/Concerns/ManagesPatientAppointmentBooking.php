@@ -10,6 +10,7 @@ use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use Exception;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Inline appointment booking modal (Pattern A) for patient profile-style pages.
@@ -161,22 +162,28 @@ trait ManagesPatientAppointmentBooking
     {
         $this->syncBookingTimeFromFields();
 
-        $this->validate([
-            'bookingDate' => ['required', 'date', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'bookingTimeHour' => ['required', 'numeric', 'min:1', 'max:12'],
-            'bookingTimeMinute' => ['required', 'numeric', 'min:0', 'max:59'],
-            'bookingTimePeriod' => ['required', 'in:AM,PM'],
-            'bookingTime' => ['required', 'date_format:H:i'],
-            'bookingDuration' => [
-                'required',
-                'integer',
-                'min:'.AppointmentFieldGuard::DURATION_MIN,
-                'max:'.AppointmentFieldGuard::DURATION_MAX,
-            ],
-            'bookingType' => ['required', 'in:'.implode(',', AppointmentType::values())],
-            'bookingLocationType' => ['required', 'in:'.implode(',', AppointmentLocationType::values())],
-            'bookingNotes' => ['nullable', 'string', 'max:'.AppointmentFieldGuard::NOTES_MAX],
-        ]);
+        try {
+            $this->validate([
+                'bookingDate' => ['required', 'date', 'date_format:Y-m-d'],
+                'bookingTimeHour' => ['required', 'numeric', 'min:1', 'max:12'],
+                'bookingTimeMinute' => ['required', 'numeric', 'min:0', 'max:59'],
+                'bookingTimePeriod' => ['required', 'in:AM,PM'],
+                'bookingTime' => ['required', 'date_format:H:i'],
+                'bookingDuration' => [
+                    'required',
+                    'integer',
+                    'min:'.AppointmentFieldGuard::DURATION_MIN,
+                    'max:'.AppointmentFieldGuard::DURATION_MAX,
+                ],
+                'bookingType' => ['required', 'in:'.implode(',', AppointmentType::values())],
+                'bookingLocationType' => ['required', 'in:'.implode(',', AppointmentLocationType::values())],
+                'bookingNotes' => ['nullable', 'string', 'max:'.AppointmentFieldGuard::NOTES_MAX],
+            ]);
+        } catch (ValidationException $e) {
+            $this->notifyError($e->validator->errors()->first() ?? 'Please check the form and try again.');
+
+            return;
+        }
 
         try {
             $data = new CreateAppointmentData(

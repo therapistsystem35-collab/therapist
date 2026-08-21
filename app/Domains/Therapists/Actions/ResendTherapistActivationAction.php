@@ -48,11 +48,25 @@ final class ResendTherapistActivationAction
         $hadPriorSend = $this->activationService->hadPriorActivationSend($user);
 
         try {
-            $this->sendMessageAction->execute($user);
+            $sent = $this->sendMessageAction->execute($user);
         } catch (MessageDeliveryException $exception) {
             $this->activationService->releaseActivationSendSlot($user);
 
             throw $exception;
+        }
+
+        if (! $sent) {
+            $this->activationService->releaseActivationSendSlot($user);
+
+            $this->auditLogService->log(
+                'therapist.activation_message_skipped_whatsapp_disabled',
+                $user,
+                $data->actorUserId,
+                [],
+                ['phone_last4' => substr($phone, -4)],
+            );
+
+            return false;
         }
 
         $this->auditLogService->log(

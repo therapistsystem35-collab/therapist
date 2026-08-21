@@ -153,6 +153,9 @@
                             @error('createDocuments') <span class="tm-error">{{ $message }}</span> @enderror
                             @error('createDocuments.*') <span class="tm-error">{{ $message }}</span> @enderror
                             <p class="tm-hint">Optional · PDF, JPEG, PNG, or WebP — max 5 files, 25 MB each</p>
+                            <p class="tm-hint" x-show="createExerciseDraftRestored && createExerciseDraftHadAttachments" x-cloak>
+                                Previous attachment selections could not be restored. Please re-attach them before saving.
+                            </p>
                         </x-loading.upload-progress>
                     </div>
 

@@ -208,8 +208,9 @@ function buildCalendar($wire) {
         eventTextColor: 'inherit',
         dayMaxEvents: window.matchMedia('(max-width: 480px)').matches ? 1 : 3,
         editable: true,
+        eventStartEditable: true,
         eventDurationEditable: true,
-        eventAllow: (_dropInfo, draggedEvent) => draggedEvent.extendedProps.status === 'scheduled',
+        eventAllow: () => true,
         events: (info) => $wire.getCalendarEvents(info.startStr, info.endStr),
         dateClick: (info) => {
             const dateStr = info.dateStr.slice(0, 10);
@@ -232,7 +233,7 @@ function buildCalendar($wire) {
         },
         eventDrop: (info) => {
             const id = info.event.extendedProps.appointment_id;
-            const start = info.event.start;
+            const start = resolveEventStartAfterChange(info);
 
             if (!id || !start) {
                 info.revert();
@@ -240,18 +241,21 @@ function buildCalendar($wire) {
                 return;
             }
 
-            const newDate = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
-            const newTime = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`;
+            const { newDate, newTime } = formatDropDateTime(start);
 
             $wire.rescheduleFromCalendar(id, newDate, newTime).then((ok) => {
                 if (ok === false) {
                     info.revert();
+
+                    return;
                 }
+
+                refetchEvents();
             });
         },
         eventResize: (info) => {
             const id = info.event.extendedProps.appointment_id;
-            const start = info.event.start;
+            const start = resolveEventStartAfterChange(info);
             const end = info.event.end;
 
             if (!id || !start || !end) {
@@ -268,13 +272,16 @@ function buildCalendar($wire) {
                 return;
             }
 
-            const newDate = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
-            const newTime = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`;
+            const { newDate, newTime } = formatDropDateTime(start);
 
             $wire.resizeFromCalendar(id, newDate, newTime, newDuration).then((ok) => {
                 if (ok === false) {
                     info.revert();
+
+                    return;
                 }
+
+                refetchEvents();
             });
         },
     });
@@ -288,6 +295,43 @@ function refetchEvents() {
     if (calendar) {
         calendar.refetchEvents();
     }
+}
+
+/**
+ * Month view drops only change the day — preserve the original clock time.
+ *
+ * @param {import('@fullcalendar/core').EventDropArg | import('@fullcalendar/core').EventResizeDoneArg} info
+ * @returns {Date | null}
+ */
+function resolveEventStartAfterChange(info) {
+    const start = info.event.start;
+
+    if (!start) {
+        return null;
+    }
+
+    const oldStart = info.oldEvent?.start;
+    const viewType = info.view?.type ?? calendar?.view?.type;
+
+    if (viewType === 'dayGridMonth' && oldStart) {
+        const adjusted = new Date(start);
+        adjusted.setHours(oldStart.getHours(), oldStart.getMinutes(), 0, 0);
+
+        return adjusted;
+    }
+
+    return start;
+}
+
+/**
+ * @param {Date} start
+ * @returns {{ newDate: string, newTime: string }}
+ */
+function formatDropDateTime(start) {
+    const newDate = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+    const newTime = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`;
+
+    return { newDate, newTime };
 }
 
 function syncNavigation(payload) {

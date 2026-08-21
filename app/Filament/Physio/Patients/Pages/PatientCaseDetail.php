@@ -13,6 +13,9 @@ use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\Actions\UpdateCaseReferralBackgroundAction;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
+use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
+use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
@@ -79,6 +82,18 @@ class PatientCaseDetail extends Page
     #[Locked]
     public ?int $selectedSessionId = null;
 
+    /** @var list<int> Session panel ids mounted and kept in DOM for this page visit. */
+    public array $cachedSessionIds = [];
+
+    public bool $sessionPanelLoading = false;
+
+    public ?int $sessionPanelLoadingSessionId = null;
+
+    private const SESSION_PREFETCH_RADIUS = 2;
+
+    /** Max mounted session panels per case page visit (LRU eviction beyond this). */
+    private const SESSION_CACHE_MAX_PANELS = 10;
+
     public bool $showSessionModal = false;
 
     public string $sessionForm_date = '';
@@ -113,21 +128,25 @@ class PatientCaseDetail extends Page
 
     public ?string $caseFieldEdit_discharge_summary = null;
 
-    public ?string $caseReferralEdit_referred_by_dr = null;
+    public ?string $caseReferralEdit_reffered_by = null;
 
-    public ?string $caseReferralEdit_date_of_referral = null;
+    public ?string $caseReferralEdit_referred_date = null;
 
-    public ?string $caseReferralEdit_chief_complaint = null;
+    public ?string $caseReferralEdit_note = null;
 
-    public ?string $caseReferralEdit_past_medical_history = null;
+    public ?string $caseReferralEdit_pmh = null;
 
     public ?string $caseReferralEdit_general_health_status = null;
 
-    public ?string $caseReferralEdit_activities_personal = null;
+    public ?string $caseReferralEdit_family_history = null;
 
-    public ?string $caseReferralEdit_activities_work = null;
+    public ?string $caseReferralEdit_diagnosis = null;
 
-    public ?string $caseReferralEdit_activities_devices = null;
+    public ?string $caseActivitiesEdit_activities_personal = null;
+
+    public ?string $caseActivitiesEdit_activities_work = null;
+
+    public ?string $caseActivitiesEdit_activities_devices = null;
 
     public ?string $caseEdit_status = null;
 
@@ -228,6 +247,8 @@ class PatientCaseDetail extends Page
 
         if ($this->selectedSessionId === $sessionId) {
             $this->selectedSessionId = null;
+            $this->sessionPanelLoading = false;
+            $this->sessionPanelLoadingSessionId = null;
 
             return;
         }
@@ -238,7 +259,62 @@ class PatientCaseDetail extends Page
             return;
         }
 
+        $wasCached = $this->isSessionPanelCached($sessionId);
+        $this->cacheSessionPanel($sessionId);
+
+        $this->sessionPanelLoading = ! $wasCached;
+        $this->sessionPanelLoadingSessionId = $wasCached ? null : $sessionId;
         $this->selectedSessionId = (int) $session->id;
+        $this->dispatch('session-carousel-scroll-to', sessionId: $this->selectedSessionId);
+
+        if ($wasCached) {
+            $this->prefetchAdjacentSessions($this->selectedSessionId);
+        }
+    }
+
+    public function prefetchAdjacentSessions(?int $centerSessionId = null): void
+    {
+        $center = $centerSessionId ?? $this->selectedSessionId;
+
+        if ($center === null || $center <= 0) {
+            return;
+        }
+
+        $sessionIds = $this->sessions
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+
+        if ($sessionIds === []) {
+            return;
+        }
+
+        $index = array_search($center, $sessionIds, true);
+
+        if ($index === false) {
+            return;
+        }
+
+        $start = max(0, $index - self::SESSION_PREFETCH_RADIUS);
+        $end = min(count($sessionIds) - 1, $index + self::SESSION_PREFETCH_RADIUS);
+
+        for ($i = $start; $i <= $end; $i++) {
+            $this->cacheSessionPanel($sessionIds[$i]);
+        }
+    }
+
+    #[On('session-panel-mounted')]
+    public function onSessionPanelMounted(int $sessionId): void
+    {
+        if ($this->sessionPanelLoadingSessionId === $sessionId) {
+            $this->sessionPanelLoading = false;
+            $this->sessionPanelLoadingSessionId = null;
+        }
+
+        if ($this->selectedSessionId === $sessionId) {
+            $this->prefetchAdjacentSessions($sessionId);
+        }
     }
 
     #[On('session-deleted')]
@@ -246,7 +322,73 @@ class PatientCaseDetail extends Page
     {
         if ($this->selectedSessionId === $sessionId) {
             $this->selectedSessionId = null;
+            $this->sessionPanelLoading = false;
+            $this->sessionPanelLoadingSessionId = null;
         }
+
+        $this->evictCachedSessionPanel($sessionId);
+    }
+
+    private function isSessionPanelCached(int $sessionId): bool
+    {
+        return in_array($sessionId, $this->cachedSessionIds, true);
+    }
+
+    private function cacheSessionPanel(int $sessionId): void
+    {
+        if ($sessionId <= 0) {
+            return;
+        }
+
+        if ($this->isSessionPanelCached($sessionId)) {
+            $this->touchCachedSessionPanel($sessionId);
+
+            return;
+        }
+
+        $this->cachedSessionIds[] = $sessionId;
+        $this->enforceSessionCacheLimit();
+    }
+
+    private function touchCachedSessionPanel(int $sessionId): void
+    {
+        if (! $this->isSessionPanelCached($sessionId)) {
+            return;
+        }
+
+        $this->cachedSessionIds = array_values(array_filter(
+            $this->cachedSessionIds,
+            static fn (int $cachedSessionId): bool => $cachedSessionId !== $sessionId,
+        ));
+        $this->cachedSessionIds[] = $sessionId;
+    }
+
+    private function enforceSessionCacheLimit(): void
+    {
+        while (count($this->cachedSessionIds) > self::SESSION_CACHE_MAX_PANELS) {
+            $evictId = null;
+
+            foreach ($this->cachedSessionIds as $cachedSessionId) {
+                if ($cachedSessionId !== $this->selectedSessionId) {
+                    $evictId = $cachedSessionId;
+                    break;
+                }
+            }
+
+            if ($evictId === null) {
+                break;
+            }
+
+            $this->evictCachedSessionPanel($evictId);
+        }
+    }
+
+    private function evictCachedSessionPanel(int $sessionId): void
+    {
+        $this->cachedSessionIds = array_values(array_filter(
+            $this->cachedSessionIds,
+            static fn (int $cachedSessionId): bool => $cachedSessionId !== $sessionId,
+        ));
     }
 
     private function resolveInitialSelectedSession(): void
@@ -385,7 +527,8 @@ class PatientCaseDetail extends Page
             ? strtolower(trim((string) $case->severity))
             : null;
         $this->caseEdit_body_area = $case->body_area;
-        $this->fillCaseReferralBackgroundFields($case);
+        $this->fillCaseReferralFieldsFromPatient($this->ensurePatient());
+        $this->fillCaseActivitiesFields($case);
     }
 
     public function openSessionModal(): void
@@ -627,72 +770,119 @@ class PatientCaseDetail extends Page
         $this->notifySuccess('Notes updated.');
     }
 
-    public function openEditCaseReferralBackground(): void
+    public function openEditCaseReferral(): void
     {
         if (! $this->assertCaseOpenForMutation()) {
-            $this->dispatch('close-edit-case-referral-background-modal');
+            $this->dispatch('close-edit-case-referral-modal');
 
             return;
         }
 
-        $case = $this->ensureCase();
-        $this->fillCaseReferralBackgroundFields($case);
-        $this->resetErrorBag($this->caseReferralBackgroundErrorBagKeys());
+        $this->fillCaseReferralFieldsFromPatient($this->ensurePatient());
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailReferralRules()));
     }
 
-    public function resetEditCaseReferralBackground(): void
+    public function resetEditCaseReferral(): void
     {
-        $this->caseReferralEdit_referred_by_dr = null;
-        $this->caseReferralEdit_date_of_referral = null;
-        $this->caseReferralEdit_chief_complaint = null;
-        $this->caseReferralEdit_past_medical_history = null;
+        $this->caseReferralEdit_reffered_by = null;
+        $this->caseReferralEdit_referred_date = null;
+        $this->caseReferralEdit_note = null;
+        $this->caseReferralEdit_pmh = null;
+        $this->caseReferralEdit_family_history = null;
         $this->caseReferralEdit_general_health_status = null;
-        $this->caseReferralEdit_activities_personal = null;
-        $this->caseReferralEdit_activities_work = null;
-        $this->caseReferralEdit_activities_devices = null;
-        $this->resetErrorBag($this->caseReferralBackgroundErrorBagKeys());
+        $this->caseReferralEdit_diagnosis = null;
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailReferralRules()));
     }
 
-    public function saveCaseReferralBackground(): void
+    public function saveCaseReferral(): void
     {
         if (! $this->assertCaseOpenForMutation()) {
-            $this->dispatch('close-edit-case-referral-background-modal');
+            $this->dispatch('close-edit-case-referral-modal');
+
+            return;
+        }
+
+        $patient = $this->ensurePatient();
+        $this->authorize('update', $patient);
+
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::caseDetailReferralRules(),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
+
+        app(UpdatePatientProfileDetailsAction::class)->executeAttributes(
+            $patient,
+            PatientProfileSectionAttributes::onlyAllowed([
+                'reffered_by' => $this->blankToNull($this->caseReferralEdit_reffered_by),
+                'referred_date' => $this->blankToNull($this->caseReferralEdit_referred_date),
+                'note' => $this->blankToNull($this->caseReferralEdit_note),
+                'pmh' => $this->blankToNull($this->caseReferralEdit_pmh),
+                'family_history' => $this->blankToNull($this->caseReferralEdit_family_history),
+                'general_health_status' => $this->blankToNull($this->caseReferralEdit_general_health_status),
+                'diagnosis' => $this->blankToNull($this->caseReferralEdit_diagnosis),
+            ]),
+        );
+
+        unset($this->patient, $this->case);
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailReferralRules()));
+        $this->dispatch('close-edit-case-referral-modal');
+        $this->notifySuccess('Referral updated.');
+    }
+
+    public function openEditCaseActivities(): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            $this->dispatch('close-edit-case-activities-modal');
+
+            return;
+        }
+
+        $this->fillCaseActivitiesFields($this->ensureCase());
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailActivitiesRules()));
+    }
+
+    public function resetEditCaseActivities(): void
+    {
+        $this->caseActivitiesEdit_activities_personal = null;
+        $this->caseActivitiesEdit_activities_work = null;
+        $this->caseActivitiesEdit_activities_devices = null;
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailActivitiesRules()));
+    }
+
+    public function saveCaseActivities(): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            $this->dispatch('close-edit-case-activities-modal');
 
             return;
         }
 
         $case = $this->ensureCase();
 
-        $this->validate([
-            'caseReferralEdit_referred_by_dr' => ['nullable', 'string', 'max:255'],
-            'caseReferralEdit_date_of_referral' => ['nullable', 'date', 'before_or_equal:today'],
-            'caseReferralEdit_chief_complaint' => ['nullable', 'string', 'max:5000'],
-            'caseReferralEdit_past_medical_history' => ['nullable', 'string', 'max:5000'],
-            'caseReferralEdit_general_health_status' => ['nullable', 'string', 'max:5000'],
-            'caseReferralEdit_activities_personal' => ['nullable', 'string', 'max:5000'],
-            'caseReferralEdit_activities_work' => ['nullable', 'string', 'max:5000'],
-            'caseReferralEdit_activities_devices' => ['nullable', 'string', 'max:5000'],
-        ]);
+        $this->validate(
+            UpdatePhysioPatientProfileRequest::caseDetailActivitiesRules(),
+            UpdatePhysioPatientProfileRequest::messages(),
+        );
 
         app(UpdateCaseReferralBackgroundAction::class)->execute(
             $case,
             new UpdateCaseReferralBackgroundData(
-                referredByDr: $this->caseReferralEdit_referred_by_dr,
-                dateOfReferral: $this->caseReferralEdit_date_of_referral,
-                chiefComplaint: $this->caseReferralEdit_chief_complaint,
-                pastMedicalHistory: $this->caseReferralEdit_past_medical_history,
-                generalHealthStatus: $this->caseReferralEdit_general_health_status,
-                activitiesPersonal: $this->caseReferralEdit_activities_personal,
-                activitiesWork: $this->caseReferralEdit_activities_work,
-                activitiesDevices: $this->caseReferralEdit_activities_devices,
+                referredByDr: $case->referred_by_dr,
+                dateOfReferral: $case->date_of_referral?->format('Y-m-d'),
+                chiefComplaint: $case->chief_complaint,
+                pastMedicalHistory: $case->past_medical_history,
+                generalHealthStatus: $case->general_health_status,
+                activitiesPersonal: $this->caseActivitiesEdit_activities_personal,
+                activitiesWork: $this->caseActivitiesEdit_activities_work,
+                activitiesDevices: $this->caseActivitiesEdit_activities_devices,
             ),
             auth()->id() !== null ? (int) auth()->id() : null,
         );
 
         unset($this->case);
-        $this->resetErrorBag($this->caseReferralBackgroundErrorBagKeys());
-        $this->dispatch('close-edit-case-referral-background-modal');
-        $this->notifySuccess('Referral & background updated.');
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailActivitiesRules()));
+        $this->dispatch('close-edit-case-activities-modal');
+        $this->notifySuccess('Activities updated.');
     }
 
     public function openEditCaseDischargeSummary(): void
@@ -775,33 +965,49 @@ class PatientCaseDetail extends Page
         return $trimmed === '' ? null : $trimmed;
     }
 
-    private function fillCaseReferralBackgroundFields(Injury $case): void
+    public function combinedReferralDisplay(): string
     {
-        $this->caseReferralEdit_referred_by_dr = $case->referred_by_dr;
-        $this->caseReferralEdit_date_of_referral = $case->date_of_referral?->format('Y-m-d');
-        $this->caseReferralEdit_chief_complaint = $case->chief_complaint;
-        $this->caseReferralEdit_past_medical_history = $case->past_medical_history;
-        $this->caseReferralEdit_general_health_status = $case->general_health_status;
-        $this->caseReferralEdit_activities_personal = $case->activities_personal;
-        $this->caseReferralEdit_activities_work = $case->activities_work;
-        $this->caseReferralEdit_activities_devices = $case->activities_devices;
+        $patient = $this->patient;
+        if ($patient === null) {
+            return 'No referral details';
+        }
+
+        $referral = collect([
+            filled($patient->reffered_by) ? 'Referred by Dr.: '.$patient->reffered_by : null,
+            filled($patient->referred_date) ? 'Date of referral: '.$patient->referred_date?->format('M d, Y') : null,
+        ])->filter()->implode("\n");
+
+        $reason = collect([
+            filled($patient->note) ? "Chief Complaint:\n".$patient->note : null,
+            filled($patient->pmh) ? "Past Medical History:\n".$patient->pmh : null,
+            filled($patient->family_history) ? "Family History:\n".$patient->family_history : null,
+            filled($patient->general_health_status) ? "General Health Status:\n".$patient->general_health_status : null,
+            filled($patient->diagnosis) ? "Referral Diagnosis:\n".$patient->diagnosis : null,
+        ])->filter()->implode("\n\n");
+
+        $combined = collect([$referral, $reason])
+            ->filter(static fn (string $block): bool => $block !== '')
+            ->implode("\n\n");
+
+        return $combined !== '' ? $combined : 'No referral details';
     }
 
-    /**
-     * @return list<string>
-     */
-    private function caseReferralBackgroundErrorBagKeys(): array
+    private function fillCaseReferralFieldsFromPatient(Patient $patient): void
     {
-        return [
-            'caseReferralEdit_referred_by_dr',
-            'caseReferralEdit_date_of_referral',
-            'caseReferralEdit_chief_complaint',
-            'caseReferralEdit_past_medical_history',
-            'caseReferralEdit_general_health_status',
-            'caseReferralEdit_activities_personal',
-            'caseReferralEdit_activities_work',
-            'caseReferralEdit_activities_devices',
-        ];
+        $this->caseReferralEdit_reffered_by = $patient->reffered_by;
+        $this->caseReferralEdit_referred_date = $patient->referred_date?->format('Y-m-d');
+        $this->caseReferralEdit_note = $patient->note;
+        $this->caseReferralEdit_pmh = $patient->pmh;
+        $this->caseReferralEdit_family_history = $patient->family_history;
+        $this->caseReferralEdit_general_health_status = $patient->general_health_status;
+        $this->caseReferralEdit_diagnosis = $patient->diagnosis;
+    }
+
+    private function fillCaseActivitiesFields(Injury $case): void
+    {
+        $this->caseActivitiesEdit_activities_personal = $case->activities_personal;
+        $this->caseActivitiesEdit_activities_work = $case->activities_work;
+        $this->caseActivitiesEdit_activities_devices = $case->activities_devices;
     }
 
     public function openCloseCaseModal(): void

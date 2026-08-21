@@ -24,6 +24,11 @@ function makeTherapistExportFixture(): array
         'therapist_id' => $therapist->id,
         'diagnosis' => 'Patient-level referral diagnosis',
         'family_history' => 'Patient-level family history',
+        'reffered_by' => 'Dr. Export Patient',
+        'referred_date' => '2026-07-15',
+        'note' => 'Export patient chief complaint',
+        'pmh' => 'Export patient PMH',
+        'general_health_status' => 'Export patient GHS',
     ]);
 
     $case = Injury::factory()->forPatient($patient)->create([
@@ -114,10 +119,12 @@ it('generates a ready export with the expected zip structure', function (): void
         ->and($decoded['patient']['first_name'])->toBe($patient->user->first_name)
         ->and($decoded['referral']['referral_diagnosis'])->toBe('Patient-level referral diagnosis')
         ->and($decoded['referral']['family_history'])->toBe('Patient-level family history')
+        ->and($decoded['referral']['reffered_by'])->toBe('Dr. Export Patient')
+        ->and($decoded['referral']['chief_complaint'])->toBe('Export patient chief complaint')
         ->and($decoded['cases'])->toHaveCount(1)
-        ->and($decoded['cases'][0]['referred_by_dr'])->toBe('Dr. Export')
-        ->and($decoded['cases'][0]['chief_complaint'])->toBe('Export chief complaint')
         ->and($decoded['cases'][0]['activities_personal'])->toBe('Export personal activities')
+        ->and($decoded['cases'][0])->not->toHaveKey('referred_by_dr')
+        ->and($decoded['cases'][0])->not->toHaveKey('chief_complaint')
         ->and($decoded['cases'][0]['sessions'])->toHaveCount(1);
 
     $zip->close();

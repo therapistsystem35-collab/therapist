@@ -186,23 +186,23 @@
                     <div class="field-value">@arabicText($case->diagnose)</div>
                 </div>
             @endif
-            @if ($case->referred_by_dr || $case->date_of_referral || $case->chief_complaint || $case->past_medical_history || $case->general_health_status)
+            @if ($patient->reffered_by || $patient->referred_date || $patient->note || $patient->pmh || $patient->general_health_status)
                 <div class="field-block">
-                    <div class="field-label">Referral &amp; background</div>
-                    @if ($case->referred_by_dr)
-                        <div class="field-value">Referred by Dr.: @arabicText($case->referred_by_dr)</div>
+                    <div class="field-label">Referral &amp; background (patient-level)</div>
+                    @if ($patient->reffered_by)
+                        <div class="field-value">Referred by Dr.: @arabicText($patient->reffered_by)</div>
                     @endif
-                    @if ($case->date_of_referral)
-                        <div class="field-value">Date of referral: {{ Carbon::parse($case->date_of_referral)->format('M d, Y') }}</div>
+                    @if ($patient->referred_date)
+                        <div class="field-value">Date of referral: {{ Carbon::parse($patient->referred_date)->format('M d, Y') }}</div>
                     @endif
-                    @if ($case->chief_complaint)
-                        <div class="field-value">@arabicText($case->chief_complaint)</div>
+                    @if ($patient->note)
+                        <div class="field-value">@arabicText($patient->note)</div>
                     @endif
-                    @if ($case->past_medical_history)
-                        <div class="field-value">@arabicText($case->past_medical_history)</div>
+                    @if ($patient->pmh)
+                        <div class="field-value">@arabicText($patient->pmh)</div>
                     @endif
-                    @if ($case->general_health_status)
-                        <div class="field-value">@arabicText($case->general_health_status)</div>
+                    @if ($patient->general_health_status)
+                        <div class="field-value">@arabicText($patient->general_health_status)</div>
                     @endif
                 </div>
             @endif

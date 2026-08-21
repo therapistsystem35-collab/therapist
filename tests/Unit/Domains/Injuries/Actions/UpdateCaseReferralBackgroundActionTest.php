@@ -8,6 +8,46 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 
+it('updates case-scoped activities without changing dormant injury referral columns or patient referral fields', function (): void {
+    $patient = makePatient();
+    $patient->forceFill([
+        'reffered_by' => 'Legacy Referrer',
+        'note' => 'Legacy chief complaint',
+    ])->save();
+
+    $case = Injury::factory()->forPatient($patient)->create([
+        'referred_by_dr' => 'Dormant injury referrer',
+        'chief_complaint' => 'Dormant injury complaint',
+        'activities_personal' => null,
+        'activities_work' => null,
+        'activities_devices' => null,
+    ]);
+
+    $updated = app(UpdateCaseReferralBackgroundAction::class)->execute(
+        $case,
+        new UpdateCaseReferralBackgroundData(
+            referredByDr: $case->referred_by_dr,
+            dateOfReferral: $case->date_of_referral?->format('Y-m-d'),
+            chiefComplaint: $case->chief_complaint,
+            pastMedicalHistory: $case->past_medical_history,
+            generalHealthStatus: $case->general_health_status,
+            activitiesPersonal: 'Case-specific personal activities',
+            activitiesWork: 'Case-specific work activities',
+            activitiesDevices: 'Case-specific devices',
+        ),
+        actorUserId: 123,
+    );
+
+    expect($updated->activities_personal)->toBe('Case-specific personal activities')
+        ->and($updated->referred_by_dr)->toBe('Dormant injury referrer')
+        ->and($updated->chief_complaint)->toBe('Dormant injury complaint');
+
+    $patient->refresh();
+
+    expect($patient->reffered_by)->toBe('Legacy Referrer')
+        ->and($patient->note)->toBe('Legacy chief complaint');
+});
+
 it('updates case-scoped referral and background fields without touching legacy patient columns', function (): void {
     $patient = makePatient();
     $patient->forceFill([

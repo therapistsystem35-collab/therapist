@@ -7,6 +7,7 @@ namespace App\Core\Auth\Actions;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -17,6 +18,7 @@ final class SendLoginReadyMessageAction
     public function __construct(
         private readonly IMessageChannel $messageChannel,
         private readonly IAuditLogService $auditLogService,
+        private readonly IAdminSettingService $adminSettingService,
     ) {}
 
     public function execute(User $user): void
@@ -24,6 +26,26 @@ final class SendLoginReadyMessageAction
         $phone = trim((string) ($user->phone ?? ''));
 
         if ($phone === '') {
+            return;
+        }
+
+        if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
+            $action = match ($user->role) {
+                UserRole::Therapist => 'therapist.login_ready_message_skipped_whatsapp_disabled',
+                UserRole::Patient => 'patient.login_ready_message_skipped_whatsapp_disabled',
+                default => null,
+            };
+
+            if ($action !== null) {
+                $this->auditLogService->log(
+                    $action,
+                    $user,
+                    null,
+                    [],
+                    ['user_id' => (int) $user->id],
+                );
+            }
+
             return;
         }
 

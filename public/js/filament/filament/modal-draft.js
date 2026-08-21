@@ -313,6 +313,36 @@
         sessionForm_paymentDate: null,
     };
 
+    /**
+     * Push current DOM values into Livewire before saving a wire:ignore form.
+     * wire:model.blur fields do not sync until blur; this avoids stale saves.
+     *
+     * @param {object} wire Livewire component proxy
+     * @param {HTMLFormElement} formEl
+     * @param {Record<string, string>} mapping CSS selector -> Livewire property
+     */
+    window.theralinkSyncFormFieldsToWire = (wire, formEl, mapping) => {
+        if (wire == null || formEl == null || mapping == null) {
+            return;
+        }
+
+        for (const [selector, field] of Object.entries(mapping)) {
+            const el = formEl.querySelector(selector);
+
+            if (!el) {
+                continue;
+            }
+
+            let value = el.value;
+
+            if (el.type === 'checkbox') {
+                value = el.checked;
+            }
+
+            wireSet(wire, field, value);
+        }
+    };
+
     window.theralinkModalDraftApplySessionDefaults = (wire) => {
         const defaults = window.theralinkModalDraftSessionDefaults;
         const today = new Date().toISOString().slice(0, 10);

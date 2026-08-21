@@ -209,28 +209,28 @@
         </div>
         <div class="field-block">
             <div class="field-label">Referred by Dr.</div>
-            <div class="field-value pre-line">@if ($case->referred_by_dr){!! $pdfText($case->referred_by_dr) !!}@else — @endif</div>
+            <div class="field-value pre-line">@if ($patient->reffered_by){!! $pdfText($patient->reffered_by) !!}@else — @endif</div>
         </div>
         <div class="field-block">
             <div class="field-label">Date of referral</div>
-            <div class="field-value">@if ($case->date_of_referral){{ $case->date_of_referral->format('M d, Y') }}@else — @endif</div>
+            <div class="field-value">@if ($patient->referred_date){{ $patient->referred_date->format('M d, Y') }}@else — @endif</div>
         </div>
-        @if ($case->chief_complaint)
+        @if ($patient->note)
             <div class="field-block">
                 <div class="field-label">Chief Complaint</div>
-                <div class="field-value pre-line">{!! $pdfText($case->chief_complaint) !!}</div>
+                <div class="field-value pre-line">{!! $pdfText($patient->note) !!}</div>
             </div>
         @endif
-        @if ($case->past_medical_history)
+        @if ($patient->pmh)
             <div class="field-block">
                 <div class="field-label">Past Medical History</div>
-                <div class="field-value pre-line">{!! $pdfText($case->past_medical_history) !!}</div>
+                <div class="field-value pre-line">{!! $pdfText($patient->pmh) !!}</div>
             </div>
         @endif
-        @if ($case->general_health_status)
+        @if ($patient->general_health_status)
             <div class="field-block">
                 <div class="field-label">General Health Status</div>
-                <div class="field-value pre-line">{!! $pdfText($case->general_health_status) !!}</div>
+                <div class="field-value pre-line">{!! $pdfText($patient->general_health_status) !!}</div>
             </div>
         @endif
         @if ($case->activities_personal || $case->activities_work || $case->activities_devices)
