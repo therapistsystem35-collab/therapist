@@ -14,6 +14,14 @@
 @section('message', "Something went wrong on our end. We're working to fix it. Please try again later.")
 
 @section('actions')
-    <a href="{{ url()->current() }}" class="error-btn error-btn--primary">Try Again</a>
-    <a href="{{ url('/login') }}" class="error-btn error-btn--secondary">Return to Login</a>
+    @auth
+        <form method="POST" action="{{ route('logout') }}" class="error-card__form">
+            @csrf
+            <button type="submit" class="error-btn error-btn--primary">Go Back to Login</button>
+        </form>
+    @else
+        <a href="{{ url('/login') }}" class="error-btn error-btn--primary">Go Back to Login</a>
+    @endauth
+
+    <a href="{{ request()->fullUrlWithQuery(['retry' => time()]) }}" class="error-btn error-btn--secondary">Try Again</a>
 @endsection

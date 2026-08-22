@@ -25,11 +25,25 @@ jobs:
             mkdir -p /tmp
             exec 9>/tmp/therapist-deploy.lock
             flock -w 300 9
+            COMPOSE="docker compose --env-file .env.production -f docker-compose.prod.yml -f docker-compose.traefik.yml"
 
             git fetch origin main
             git reset --hard origin/main
             rsync -a --delete public/ nginx-public/ --exclude='build' --exclude='storage'
-            docker compose --env-file .env.production -f docker-compose.prod.yml -f docker-compose.traefik.yml build app queue scheduler
+            $COMPOSE build app queue scheduler
+
+            asset_container="$($COMPOSE create --no-start app)"
+            cleanup_asset_container() {
+              docker rm -f "$asset_container" >/dev/null 2>&1 || true
+            }
+            trap cleanup_asset_container EXIT
+            rm -rf nginx-public/build.tmp
+            mkdir -p nginx-public/build.tmp
+            docker cp "$asset_container:/var/www/html/public/build/." nginx-public/build.tmp/
+            rm -rf nginx-public/build
+            mv nginx-public/build.tmp nginx-public/build
+            cleanup_asset_container
+            trap - EXIT
 
             # Overlapping deploys can leave hashed recreate leftovers that block
             # names such as therapist-scheduler-1 / therapist-queue-1.
@@ -41,6 +55,45 @@ jobs:
               | xargs -r docker rm -f \
               || true
 
-            docker compose --env-file .env.production -f docker-compose.prod.yml -f docker-compose.traefik.yml up -d --force-recreate --remove-orphans app queue scheduler nginx
-            docker compose --env-file .env.production -f docker-compose.prod.yml exec -T app php artisan config:clear
-            docker compose --env-file .env.production -f docker-compose.prod.yml exec -T app php artisan view:clear
+            $COMPOSE up -d --force-recreate --remove-orphans app queue scheduler nginx
+            $COMPOSE exec -T app php artisan filament:assets
+            $COMPOSE exec -T app php artisan config:clear
+            $COMPOSE exec -T app php artisan view:clear
+
+            manifest_files="$($COMPOSE exec -T app php -r '$manifest = json_decode(file_get_contents("public/build/manifest.json"), true, flags: JSON_THROW_ON_ERROR); foreach ($manifest as $entry) { if (isset($entry["file"])) { echo $entry["file"], PHP_EOL; } }')"
+            printf '%s\n' "$manifest_files" | while IFS= read -r file; do
+              [ -n "$file" ] || continue
+              url="https://theralink.cloud/build/$file"
+              response="$(curl -sS -o /tmp/therapist-asset-check-body -w '%{http_code}|%{content_type}' "$url")"
+              status="${response%%|*}"
+              content_type="${response#*|}"
+
+              case "$file" in
+                *.css)
+                  expected_type='text/css'
+                  ;;
+                *.js)
+                  expected_type='application/javascript'
+                  ;;
+                *)
+                  expected_type=''
+                  ;;
+              esac
+
+              if [ "$status" != "200" ]; then
+                echo "Asset verification failed: $url returned HTTP $status ($content_type)"
+                exit 1
+              fi
+
+              if [ -n "$expected_type" ] && ! printf '%s' "$content_type" | grep -q "^$expected_type"; then
+                echo "Asset verification failed: $url returned content-type $content_type, expected $expected_type"
+                exit 1
+              fi
+
+              if printf '%s' "$content_type" | grep -q '^text/html'; then
+                echo "Asset verification failed: $url returned HTML, expected a static asset"
+                exit 1
+              fi
+
+              echo "Verified $url ($content_type)"
+            done
