@@ -7,7 +7,7 @@
     <title>{{ __('public/policies.meta_title') }}</title>
     <meta
         name="description"
-        content="{!! __('public/policies.meta_description') !!}"
+        content="{{ __('public/policies.meta_description') }}"
     >
     @php
         $publicPoliciesUrl = url('/'.($locale ?? 'en').'/policies');
@@ -17,14 +17,14 @@
     <meta property="og:title" content="{{ __('public/policies.og_title') }}">
     <meta
         property="og:description"
-        content="{!! __('public/policies.og_description') !!}"
+        content="{{ __('public/policies.og_description') }}"
     >
     <meta property="og:url" content="{{ $publicPoliciesUrl }}">
     <meta property="og:locale" content="{{ $ogLocale }}">
     <meta property="og:image" content="https://theralink.cloud/Images/homepage.webp">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ __('public/policies.twitter_title') }}">
-    <meta name="twitter:description" content="{!! __('public/policies.twitter_description') !!}">
+    <meta name="twitter:description" content="{{ __('public/policies.twitter_description') }}">
     <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.webp">
     <link rel="canonical" href="{{ $publicPoliciesUrl }}">
     <link rel="alternate" hreflang="en" href="{{ url('/en/policies') }}">

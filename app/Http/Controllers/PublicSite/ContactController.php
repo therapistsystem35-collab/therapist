@@ -22,16 +22,16 @@ use Throwable;
 
 final class ContactController extends Controller
 {
-    public static function rateLimitMessage(): string
+    public static function rateLimitMessage(?string $locale = null): string
     {
-        return PublicTranslator::trans('public/contact.rate_limit_message');
+        return PublicTranslator::trans('public/contact.rate_limit_message', locale: $locale);
     }
 
-    public static function sendFailureMessage(): string
+    public static function sendFailureMessage(?string $locale = null): string
     {
         return PublicTranslator::trans('public/contact.failure_message', [
             'email' => (string) config('contact.to_email'),
-        ]);
+        ], $locale);
     }
 
     public function show(Request $request, ContactPageData $pageData): View
@@ -75,11 +75,11 @@ final class ContactController extends Controller
                     'subject',
                     'message',
                 ]))
-                ->with('contact_error', self::sendFailureMessage());
+                ->with('contact_error', self::sendFailureMessage($locale));
         }
 
         return redirect()
             ->route('contact.show', ['locale' => $locale], status: 303)
-            ->with('contact_success', PublicTranslator::trans('public/contact.success_message'));
+            ->with('contact_success', PublicTranslator::trans('public/contact.success_message', locale: $locale));
     }
 }

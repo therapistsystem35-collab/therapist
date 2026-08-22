@@ -29,6 +29,7 @@ body.tl-contact-page .flag-select__trigger {
     min-height: 2.5rem;
     align-items: center;
     justify-content: center;
+    padding-inline: 0.65rem;
     border: 1px solid #d1d5db;
     border-radius: 0.6rem;
     background: #ffffff;
@@ -80,7 +81,7 @@ body.tl-contact-page .flag-select__panel {
     position: absolute;
     z-index: 40;
     top: calc(100% + 6px);
-    left: 0;
+    inset-inline-start: 0;
     width: min(360px, 84vw);
     overflow: hidden;
     border: 1px solid var(--tl-input-border);
@@ -114,7 +115,7 @@ body.tl-contact-page .flag-select__option {
     background: transparent;
     color: var(--tl-text);
     font: inherit;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
 }
 
@@ -155,6 +156,18 @@ body.tl-contact-page .tl-contact-field[data-field-state="invalid"] .phone-countr
 body.tl-contact-page .phone-country-input__local > input[aria-invalid="true"] {
     border-color: var(--tl-contact-error);
     box-shadow: inset 4px 0 0 var(--tl-contact-error);
+}
+
+html[dir="rtl"] body.tl-contact-page .phone-country-input {
+    gap: 10px;
+}
+
+html[dir="rtl"] body.tl-contact-page .flag-select {
+    flex-shrink: 0;
+}
+
+html[dir="rtl"] body.tl-contact-page .flag-select__trigger {
+    min-width: 96px;
 }
 
 @media (max-width: 430px) {

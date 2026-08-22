@@ -211,6 +211,40 @@
     height: 3rem;
 }
 
+/* Keep short end-of-day blocks readable (e.g. 11:55 PM) */
+.appointments-page .appt-fc-root .fc-timegrid-event-harness > .fc-timegrid-event {
+    min-height: 1.75rem;
+}
+
+.appointments-page .appt-fc-root .fc-timegrid-event .fc-event-main {
+    min-height: 1.5rem;
+    display: flex;
+    align-items: center;
+}
+
+/* Month view — never let a single-day event bleed into the next column */
+.appointments-page .appt-fc-root .fc-daygrid-day-events {
+    overflow: hidden;
+}
+
+.appointments-page .appt-fc-root .fc-daygrid-event-harness {
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.appointments-page .appt-fc-root .fc-daygrid-event,
+.appointments-page .appt-fc-root .fc-daygrid-block-event {
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.appointments-page .appt-fc-root .fc-event.appt-fc-event--continues-next-day .fc-event-time::after {
+    content: '+';
+    margin-left: 0.15rem;
+    font-weight: 700;
+    opacity: 0.85;
+}
+
 .appointments-page .appt-fc-root .fc-more-link {
     color: var(--appt-fc-brand-blue);
     font-weight: 600;

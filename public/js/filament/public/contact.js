@@ -226,8 +226,7 @@
             var label = form.querySelector('[data-submit-label]');
             var spinner = form.querySelector('[data-submit-loader]');
 
-            if (!validateAll(form, { initial: false }, i18n) || !form.checkValidity()) {
-                form.reportValidity();
+            if (!validateAll(form, { initial: false }, i18n)) {
                 return;
             }
 

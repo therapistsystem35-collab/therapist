@@ -7,6 +7,7 @@
     dialog-id="appointment-form"
 >
     <form wire:ignore
+        data-appt-form
         x-on:submit.prevent="
             if (saveAppointmentSubmitting) return;
             if (typeof window.theralinkSyncFormFieldsToWire === 'function') {
@@ -33,24 +34,26 @@
         >
             <div class="tm-section">
                 <p class="tm-section__title">Patient</p>
-                @if ($isEditing)
-                    <div class="tm-field tm-field--full">
-                        <div class="tm-prefill-card">
-                            <div class="tm-prefill-card__body">
-                                <div class="tm-prefill-card__name">
-                                    {{ $editingPatientName !== '' ? $editingPatientName : '—' }}
-                                </div>
-                            </div>
+                <div class="tm-field tm-field--full" x-show="$wire.isEditing" x-cloak>
+                    <div class="tm-prefill-card">
+                        <div class="tm-prefill-card__body">
+                            <div
+                                class="tm-prefill-card__name"
+                                x-text="($wire.editingPatientName || '').trim() !== '' ? $wire.editingPatientName : '—'"
+                            ></div>
                         </div>
-                        <p class="tm-hint" style="margin:0.35rem 0 0;font-size:0.75rem;">
-                            Patient cannot be changed on an existing appointment.
-                        </p>
                     </div>
-                @else
-                    <div
-                        class="tm-field tm-field--full"
-                        wire:key="appt-patient-picker"
-                        x-data="{
+                    <p class="tm-hint tm-hint--compact">
+                        Patient cannot be changed on an existing appointment.
+                    </p>
+                </div>
+
+                <div
+                    class="tm-field tm-field--full"
+                    x-show="! $wire.isEditing"
+                    x-cloak
+                    wire:key="appt-patient-picker"
+                    x-data="{
                             open: false,
                             draft: @js($newPatient),
                             init() {
@@ -188,8 +191,7 @@
                         @error('newPatient')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
-                    </div>
-                @endif
+                </div>
             </div>
 
             <div class="tm-divider"></div>
@@ -217,7 +219,7 @@
                         <span class="tm-label">
                             Time <span class="tm-required">*</span>
                         </span>
-                        <div style="display:grid;grid-template-columns:3.25rem auto 3.25rem minmax(0,1fr);gap:0.35rem;align-items:center;">
+                        <div class="appt-time-picker">
                             <input
                                 id="appt-time-hour"
                                 type="text"
@@ -228,10 +230,9 @@
                                 required
                                 pattern="[0-9]{1,2}"
                                 aria-label="Hour"
-                                class="tm-input @error('newTimeHour') is-invalid @enderror @error('newTime') is-invalid @enderror"
-                                style="text-align:center;padding-left:0.5rem;padding-right:0.5rem;"
+                                class="tm-input appt-time-picker__segment appt-time-picker__segment--hour @error('newTimeHour') is-invalid @enderror @error('newTime') is-invalid @enderror"
                             >
-                            <span style="text-align:center;color:#6b7280;font-weight:600;">:</span>
+                            <span class="appt-time-picker__separator" aria-hidden="true">:</span>
                             <input
                                 id="appt-time-minute"
                                 type="text"
@@ -242,29 +243,25 @@
                                 required
                                 pattern="[0-9]{1,2}"
                                 aria-label="Minute"
-                                class="tm-input @error('newTimeMinute') is-invalid @enderror @error('newTime') is-invalid @enderror"
-                                style="text-align:center;padding-left:0.5rem;padding-right:0.5rem;"
+                                class="tm-input appt-time-picker__segment appt-time-picker__segment--minute @error('newTimeMinute') is-invalid @enderror @error('newTime') is-invalid @enderror"
                             >
                             <div
-                                class="tm-type-grid"
-                                style="grid-template-columns:1fr 1fr;gap:0.35rem;margin:0;"
+                                class="appt-time-picker__period tm-type-grid"
                                 role="group"
                                 aria-label="AM or PM"
                                 x-data="{ period: @entangle('newTimePeriod').live }"
                             >
                                 <button
                                     type="button"
-                                    class="tm-choice-btn"
+                                    class="tm-choice-btn appt-time-picker__period-btn"
                                     x-bind:class="{ 'is-selected': period === 'AM' }"
                                     x-on:click="period = 'AM'; typeof $root.appointmentDraftQueueSave === 'function' && $root.appointmentDraftQueueSave($wire)"
-                                    style="min-height:40px;padding:0.35rem 0.5rem;font-size:0.8125rem;"
                                 >AM</button>
                                 <button
                                     type="button"
-                                    class="tm-choice-btn"
+                                    class="tm-choice-btn appt-time-picker__period-btn"
                                     x-bind:class="{ 'is-selected': period === 'PM' }"
                                     x-on:click="period = 'PM'; typeof $root.appointmentDraftQueueSave === 'function' && $root.appointmentDraftQueueSave($wire)"
-                                    style="min-height:40px;padding:0.35rem 0.5rem;font-size:0.8125rem;"
                                 >PM</button>
                             </div>
                         </div>

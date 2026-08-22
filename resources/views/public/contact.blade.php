@@ -4,22 +4,22 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0A1F2E">
-    <title>{!! __('public/contact.meta_title') !!}</title>
+    <title>{{ __('public/contact.meta_title') }}</title>
     @include('partials.favicon')
-    <meta name="description" content="{!! __('public/contact.meta_description') !!}">
+    <meta name="description" content="{{ __('public/contact.meta_description') }}">
     @php
         $publicContactUrl = url('/'.($locale ?? 'en').'/contact');
         $ogLocale = ($locale ?? 'en') === 'ar' ? 'ar_SA' : 'en_US';
     @endphp
     <meta property="og:type" content="website">
     <meta property="og:title" content="{{ __('public/contact.og_title') }}">
-    <meta property="og:description" content="{!! __('public/contact.og_description') !!}">
+    <meta property="og:description" content="{{ __('public/contact.og_description') }}">
     <meta property="og:url" content="{{ $publicContactUrl }}">
     <meta property="og:locale" content="{{ $ogLocale }}">
     <meta property="og:image" content="https://theralink.cloud/Images/homepage.webp">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ __('public/contact.twitter_title') }}">
-    <meta name="twitter:description" content="{!! __('public/contact.twitter_description') !!}">
+    <meta name="twitter:description" content="{{ __('public/contact.twitter_description') }}">
     <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.webp">
     <link rel="canonical" href="{{ $publicContactUrl }}">
     <link rel="alternate" hreflang="en" href="{{ url('/en/contact') }}">
@@ -41,7 +41,6 @@
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">
     <link rel="stylesheet" href="{{ asset('css/filament/public/contact.css') }}">
     <link rel="stylesheet" href="{{ asset('css/public/contact-phone-picker.css') }}">
-    <script src="{{ asset('js/filament/public/contact.js') }}" defer></script>
 </head>
 <body class="tl-contact-page">
     @include('partials.public-nav')
@@ -114,7 +113,7 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('contact.store', ['locale' => $locale]) }}" class="tl-contact-form" data-contact-form>
+                    <form method="POST" action="{{ route('contact.store', ['locale' => $locale]) }}" class="tl-contact-form" data-contact-form novalidate>
                         @csrf
                         <input type="hidden" name="_contact_token" value="{{ $formToken }}">
 
@@ -329,5 +328,6 @@
         ],
         'includeFlagSelect' => true,
     ])
+    <script src="{{ asset('js/filament/public/contact.js') }}" defer></script>
 </body>
 </html>

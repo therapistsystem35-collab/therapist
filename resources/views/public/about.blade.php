@@ -4,28 +4,28 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0A1F2E">
-    <title>{!! __('public/about.meta_title') !!}</title>
+    <title>{{ __('public/about.meta_title') }}</title>
     @include('partials.favicon')
     <meta
         name="description"
-        content="{!! __('public/about.meta_description') !!}"
+        content="{{ __('public/about.meta_description') }}"
     >
     @php
         $publicAboutUrl = url('/'.($locale ?? 'en').'/about');
         $ogLocale = ($locale ?? 'en') === 'ar' ? 'ar_SA' : 'en_US';
     @endphp
     <meta property="og:type" content="website">
-    <meta property="og:title" content="{!! __('public/about.og_title') !!}">
+    <meta property="og:title" content="{{ __('public/about.og_title') }}">
     <meta
         property="og:description"
-        content="{!! __('public/about.og_description') !!}"
+        content="{{ __('public/about.og_description') }}"
     >
     <meta property="og:url" content="{{ $publicAboutUrl }}">
     <meta property="og:locale" content="{{ $ogLocale }}">
     <meta property="og:image" content="https://theralink.cloud/Images/homepage.webp">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{!! __('public/about.twitter_title') !!}">
-    <meta name="twitter:description" content="{!! __('public/about.twitter_description') !!}">
+    <meta name="twitter:title" content="{{ __('public/about.twitter_title') }}">
+    <meta name="twitter:description" content="{{ __('public/about.twitter_description') }}">
     <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.webp">
     <link rel="canonical" href="{{ $publicAboutUrl }}">
     <link rel="alternate" hreflang="en" href="{{ url('/en/about') }}">

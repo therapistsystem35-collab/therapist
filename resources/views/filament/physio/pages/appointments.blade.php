@@ -149,8 +149,11 @@
                     this.showDetail = false;
                     this.appointmentModalOpen = true;
                     this.$nextTick(() => {
+                        const form = document.querySelector('#appointment-form form[data-appt-form]');
                         if (this.appointmentDraftHasStored($wire)) {
                             this.appointmentDraftRestore($wire);
+                        } else if (form && typeof window.theralinkSyncWireToFormFields === 'function') {
+                            window.theralinkSyncWireToFormFields($wire, form);
                         }
                     });
                 })

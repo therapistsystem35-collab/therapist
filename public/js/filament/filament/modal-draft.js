@@ -343,6 +343,40 @@
         }
     };
 
+    /**
+     * Push Livewire values into a wire:ignore form after openEdit / openSlideover.
+     *
+     * @param {object} wire Livewire component proxy
+     * @param {HTMLFormElement} formEl
+     * @param {Record<string, string>} mapping CSS selector -> Livewire property
+     */
+    window.theralinkSyncWireToFormFields = (wire, formEl, mapping = null) => {
+        if (wire == null || formEl == null) {
+            return;
+        }
+
+        const defaultMapping = {
+            '#appt-date': 'newDate',
+            '#appt-time-hour': 'newTimeHour',
+            '#appt-time-minute': 'newTimeMinute',
+            '#appt-dur': 'newDuration',
+            '#appt-notes': 'newNotes',
+            '#appt-patient': 'newPatient',
+        };
+
+        const fieldMap = mapping ?? defaultMapping;
+
+        for (const [selector, field] of Object.entries(fieldMap)) {
+            const el = formEl.querySelector(selector);
+
+            if (!el || typeof wire[field] === 'undefined') {
+                continue;
+            }
+
+            el.value = wire[field] ?? '';
+        }
+    };
+
     window.theralinkModalDraftApplySessionDefaults = (wire) => {
         const defaults = window.theralinkModalDraftSessionDefaults;
         const today = new Date().toISOString().slice(0, 10);
