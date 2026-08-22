@@ -11,11 +11,11 @@
     <meta property="og:title" content="Contact Us | TheraLink">
     <meta property="og:description" content="Contact TheraLink about platform access, plans, account help, product questions, privacy, security, or feedback.">
     <meta property="og:url" content="https://theralink.cloud/contact">
-    <meta property="og:image" content="https://theralink.cloud/Images/homepage.png">
+    <meta property="og:image" content="https://theralink.cloud/Images/homepage.webp">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Contact Us | TheraLink">
     <meta name="twitter:description" content="Contact TheraLink about platform access, plans, account help, product questions, privacy, security, or feedback.">
-    <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.png">
+    <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.webp">
     <link rel="canonical" href="https://theralink.cloud/contact">
     <script type="application/ld+json" nonce="{{ $cspNonce }}">
     {
@@ -23,7 +23,7 @@
         "@@type": "Organization",
         "name": "TheraLink",
         "url": "https://theralink.cloud",
-        "logo": "https://theralink.cloud/Images/Logo-dashboards.png",
+        "logo": "https://theralink.cloud/Images/Logo-dashboards.webp",
         {{-- add verified social/profile URLs here --}}
         "sameAs": []
     }

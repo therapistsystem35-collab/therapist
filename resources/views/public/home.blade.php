@@ -16,11 +16,11 @@
     <meta property="og:title" content="Physiotherapy Practice Management Software | TheraLink">
     <meta property="og:description" content="Physiotherapy practice management software for clinics in Lebanon. TheraLink organises patient records, appointments, sessions, and progress in one connected workspace.">
     <meta property="og:url" content="https://theralink.cloud/home">
-    <meta property="og:image" content="https://theralink.cloud/Images/homepage.png">
+    <meta property="og:image" content="https://theralink.cloud/Images/homepage.webp">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Physiotherapy Practice Management Software | TheraLink">
     <meta name="twitter:description" content="Physiotherapy practice management software for clinics in Lebanon. TheraLink organises patient records, appointments, sessions, and progress in one connected workspace.">
-    <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.png">
+    <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.webp">
 
     {{-- Favicon --}}
     @include('partials.favicon')
@@ -30,17 +30,10 @@
           as="font" type="font/woff2" crossorigin>
 
     {{-- Hero lifestyle scene — LCP candidate on homepage. --}}
-    <link rel="preload" href="{{ asset('Images/homepage.png') }}" as="image" type="image/png">
+    <link rel="preload" href="{{ asset('Images/homepage.webp') }}" as="image" type="image/webp">
 
-    {{-- Feature wheel previews — above-the-fold showcase screenshots. --}}
-    <link rel="preload" href="{{ asset('Images/spin-images/patient records.png') }}" as="image" type="image/png">
-    <link rel="preload" href="{{ asset('Images/spin-images/appointment.png') }}" as="image" type="image/png">
-    <link rel="preload" href="{{ asset('Images/spin-images/cases and sessions.png') }}" as="image" type="image/png">
-    <link rel="preload" href="{{ asset('Images/spin-images/exercises.png') }}" as="image" type="image/png">
-    <link rel="preload" href="{{ asset('Images/spin-images/patient-file.png') }}" as="image" type="image/png">
-    <link rel="preload" href="{{ asset('Images/spin-images/whatsapp.png') }}" as="image" type="image/png">
-    <link rel="preload" href="{{ asset('Images/spin-images/analysis.png') }}" as="image" type="image/png">
-    <link rel="preload" href="{{ asset('Images/spin-images/income.png') }}" as="image" type="image/png">
+    {{-- Feature wheel default preview — the remaining screenshots lazy-load. --}}
+    <link rel="preload" href="{{ asset('Images/spin-images/patient records.webp') }}" as="image" type="image/webp">
 
 
     {{-- Shared nav / footer / .tl-btn tokens from home.css --}}
@@ -71,7 +64,7 @@
         "@@type": "Organization",
         "name": "TheraLink",
         "url": "https://theralink.cloud",
-        "logo": "https://theralink.cloud/Images/Logo-dashboards.png",
+        "logo": "https://theralink.cloud/Images/Logo-dashboards.webp",
         {{-- add verified social/profile URLs here --}}
         "sameAs": []
     }
@@ -162,7 +155,7 @@
     <div class="tl-ph-hero__media" aria-hidden="true">
         <img
             class="tl-ph-hero__bg"
-            src="{{ asset('Images/homepage.png') }}"
+            src="{{ asset('Images/homepage.webp') }}"
             alt=""
             width="1672"
             height="941"
@@ -206,7 +199,7 @@
                 <div class="tl-ph-hero__mobile-photo">
                     <img
                         class="tl-ph-hero__mobile-photo-image"
-                        src="{{ asset('Images/homepage.png') }}"
+                        src="{{ asset('Images/homepage.webp') }}"
                         alt=""
                         width="1672"
                         height="941"
@@ -437,56 +430,56 @@
                 'title' => 'Patient records',
                 'copy' => 'Identity, history, medications, notes, and documents in one clinical folder per patient.',
                 'icon' => 'heroicon-o-user-group',
-                'image' => 'patient records.png',
+                'image' => 'patient records.webp',
             ],
             [
                 'slug' => 'appointments',
                 'title' => 'Appointment calendar',
                 'copy' => 'Month, week, and day views linked to patients and cases — including walk-ins and reschedules.',
                 'icon' => 'heroicon-o-calendar-days',
-                'image' => 'appointment.png',
+                'image' => 'appointment.webp',
             ],
             [
                 'slug' => 'cases-sessions',
                 'title' => 'Cases & sessions',
                 'copy' => 'Track each rehab episode with visit notes, pain scores, exercises, and a body pain map.',
                 'icon' => 'heroicon-o-clipboard-document-list',
-                'image' => 'cases and sessions.png',
+                'image' => 'cases and sessions.webp',
             ],
             [
                 'slug' => 'exercises',
                 'title' => 'Exercise library',
                 'copy' => 'Shared catalog plus your private exercises — attach sets and reps straight to the session.',
                 'icon' => 'heroicon-o-heart',
-                'image' => 'exercises.png',
+                'image' => 'exercises.webp',
             ],
             [
                 'slug' => 'templates',
                 'title' => 'Clinical templates',
                 'copy' => 'Reusable assessment forms filled against the patient or case — less reinventing paperwork.',
                 'icon' => 'heroicon-o-document-text',
-                'image' => 'patient-file.png',
+                'image' => 'patient-file.webp',
             ],
             [
                 'slug' => 'reminders',
                 'title' => 'WhatsApp reminders',
                 'copy' => 'Automatic patient reminders before visits so follow-ups do not slip through.',
                 'icon' => 'heroicon-o-bell-alert',
-                'image' => 'whatsapp.png',
+                'image' => 'whatsapp.webp',
             ],
             [
                 'slug' => 'analytics',
                 'title' => 'Practice analytics',
                 'copy' => 'Sessions, cases, peak hours, body areas, and inactive patients — scoped to your practice.',
                 'icon' => 'heroicon-o-chart-bar',
-                'image' => 'analysis.png',
+                'image' => 'analysis.webp',
             ],
             [
                 'slug' => 'income',
                 'title' => 'Income tracking',
                 'copy' => 'Log session fees and expenses, see net profit, and export statements when you need them.',
                 'icon' => 'heroicon-o-banknotes',
-                'image' => 'income.png',
+                'image' => 'income.webp',
             ],
         ];
     @endphp
@@ -565,10 +558,10 @@
                                 <img
                                     src="{{ asset('Images/spin-images/'.$feature['image']) }}"
                                     alt="{{ $feature['title'] }} in TheraLink"
-                                    width="1600"
-                                    height="900"
-                                    loading="eager"
-                                    decoding="sync"
+                                    width="895"
+                                    height="560"
+                                    loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
+                                    decoding="{{ $index === 0 ? 'sync' : 'async' }}"
                                 >
                             @else
                                 <div

@@ -17,11 +17,11 @@
         content="Learn why TheraLink was built to help physiotherapy clinics in Lebanon organise patient records, appointments, sessions, and progress in one connected workspace."
     >
     <meta property="og:url" content="https://theralink.cloud/about">
-    <meta property="og:image" content="https://theralink.cloud/Images/homepage.png">
+    <meta property="og:image" content="https://theralink.cloud/Images/homepage.webp">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="About TheraLink | Physiotherapy Practice Management Software">
     <meta name="twitter:description" content="Learn why TheraLink was built to help physiotherapy clinics in Lebanon organise patient records, appointments, sessions, and progress in one connected workspace.">
-    <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.png">
+    <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.webp">
     <link rel="canonical" href="https://theralink.cloud/about">
     <script type="application/ld+json" nonce="{{ $cspNonce }}">
     {
@@ -29,7 +29,7 @@
         "@@type": "Organization",
         "name": "TheraLink",
         "url": "https://theralink.cloud",
-        "logo": "https://theralink.cloud/Images/Logo-dashboards.png",
+        "logo": "https://theralink.cloud/Images/Logo-dashboards.webp",
         {{-- add verified social/profile URLs here --}}
         "sameAs": []
     }
@@ -104,7 +104,7 @@
                         <span>Therapist</span>
                     </div>
                     <div class="tl-connection-map__hub" aria-hidden="true">
-                        <img class="tl-connection-map__hub-logo" src="{{ asset('Images/Logo-dashboards.png') }}" alt="TheraLink" decoding="async">
+                        <img class="tl-connection-map__hub-logo" src="{{ asset('Images/Logo-dashboards.webp') }}" alt="TheraLink" decoding="async">
                     </div>
                     <div class="tl-connection-map__node tl-connection-map__node--support tl-connection-map__node--appointments" aria-hidden="true">
                         <x-heroicon-o-calendar-days class="tl-about-icon" width="24" height="24" />

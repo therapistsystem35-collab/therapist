@@ -3,7 +3,7 @@
 <header class="tl-nav" data-public-nav>
     <a class="tl-nav__logo" href="{{ url('/home') }}">
         <span class="tl-nav__logo-crop">
-            <img class="tl-nav__logo-img" src="{{ asset('Images/Logo-dashboards.png') }}" alt="TheraLink" decoding="async">
+            <img class="tl-nav__logo-img" src="{{ asset('Images/Logo-dashboards.webp') }}" alt="TheraLink" decoding="async">
         </span>
     </a>
 

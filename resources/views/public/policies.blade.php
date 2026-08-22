@@ -16,11 +16,11 @@
         content="TheraLink privacy and platform policies — what we collect, how data is protected, and how to reach us with questions."
     >
     <meta property="og:url" content="https://theralink.cloud/policies">
-    <meta property="og:image" content="https://theralink.cloud/Images/homepage.png">
+    <meta property="og:image" content="https://theralink.cloud/Images/homepage.webp">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Policies &amp; Legal | TheraLink">
     <meta name="twitter:description" content="TheraLink privacy and platform policies — what we collect, how data is protected, and how to reach us with questions.">
-    <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.png">
+    <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.webp">
     <link rel="canonical" href="https://theralink.cloud/policies">
     <script type="application/ld+json" nonce="{{ $cspNonce }}">
     {
@@ -28,7 +28,7 @@
         "@@type": "Organization",
         "name": "TheraLink",
         "url": "https://theralink.cloud",
-        "logo": "https://theralink.cloud/Images/Logo-dashboards.png",
+        "logo": "https://theralink.cloud/Images/Logo-dashboards.webp",
         {{-- add verified social/profile URLs here --}}
         "sameAs": []
     }
