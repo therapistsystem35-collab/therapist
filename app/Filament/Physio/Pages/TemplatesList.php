@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
@@ -77,17 +78,17 @@ class TemplatesList extends Page
 
     public function detailsUrlFor(Template $template): string
     {
-        return TemplateDetails::getUrl(['template' => (int) $template->id], panel: 'physio');
+        return TemplateDetails::getUrl(['template_id' => EncryptedId::encode((int) $template->id)], panel: 'physio');
     }
 
     public function editUrlFor(Template $template): string
     {
-        return EditTemplate::getUrl(['template' => (int) $template->id], panel: 'physio');
+        return EditTemplate::getUrl(['template_id' => EncryptedId::encode((int) $template->id)], panel: 'physio');
     }
 
     public function previewUrlFor(Template $template): string
     {
-        return PreviewTemplate::getUrl(['template' => (int) $template->id], panel: 'physio');
+        return PreviewTemplate::getUrl(['template_id' => EncryptedId::encode((int) $template->id)], panel: 'physio');
     }
 
     public function confirmTemplateAction(int $templateId): void
@@ -122,23 +123,50 @@ class TemplatesList extends Page
             return;
         }
 
+        if ($template->type === TemplateType::System) {
+            if ($this->isSystemTemplateHidden($template)) {
+                $this->templateService->unhideSystemTemplateForTherapist($template, (int) auth()->id());
+                $this->notifySuccess('Template activated.');
+            } else {
+                $this->templateService->hideSystemTemplateForTherapist($template, (int) auth()->id());
+                $this->notifySuccess('Template deactivated.');
+            }
+
+            $this->closeActionModal();
+            $this->loadTemplates();
+
+            return;
+        }
+
+        if (! $this->isActiveForTherapist($template)) {
+            $this->templateService->activateTemplate($template, (int) auth()->id());
+            $this->notifySuccess('Template activated.');
+            $this->closeActionModal();
+            $this->loadTemplates();
+
+            return;
+        }
+
         if ($this->templateService->canHardDelete($template)) {
             $this->templateService->deleteCustomTemplate($template);
             $this->notifySuccess('Template deleted.');
         } else {
-            if (! $template->isActive()) {
-                $this->notifyWarning('Template is already inactive.');
-                $this->closeActionModal();
-
-                return;
-            }
-
             $this->templateService->deactivateTemplate($template, (int) auth()->id());
             $this->notifySuccess('Template deactivated.');
         }
 
         $this->closeActionModal();
         $this->loadTemplates();
+    }
+
+    public function isActiveForTherapist(Template $template): bool
+    {
+        return $this->templateService->isActiveForTherapist($template, (int) auth()->id());
+    }
+
+    public function isSystemTemplateHidden(Template $template): bool
+    {
+        return $this->templateService->isSystemTemplateHiddenForTherapist($template, (int) auth()->id());
     }
 
     public function canHardDelete(Template $template): bool
@@ -164,12 +192,16 @@ class TemplatesList extends Page
 
     public function hasContextualAction(Template $template): bool
     {
-        return $template->type === TemplateType::Custom;
+        return true;
     }
 
     public function contextualActionLabel(Template $template): string
     {
-        if (! $this->hasContextualAction($template)) {
+        if (! $this->isActiveForTherapist($template)) {
+            return 'Activate';
+        }
+
+        if ($template->type === TemplateType::System) {
             return 'Deactivate';
         }
 
@@ -178,23 +210,11 @@ class TemplatesList extends Page
 
     public function contextualActionDisabled(Template $template): bool
     {
-        if (! $this->hasContextualAction($template)) {
-            return true;
-        }
-
-        return ! $this->canHardDelete($template) && ! $template->isActive();
+        return false;
     }
 
     public function contextualActionDisabledReason(Template $template): ?string
     {
-        if (! $this->hasContextualAction($template)) {
-            return "Shared templates are managed by the clinic and can't be deleted or deactivated here.";
-        }
-
-        if ($this->contextualActionDisabled($template)) {
-            return 'This template is already inactive.';
-        }
-
         return null;
     }
 
@@ -204,6 +224,14 @@ class TemplatesList extends Page
 
         if ($template === null) {
             return 'Template action';
+        }
+
+        if (! $this->isActiveForTherapist($template)) {
+            return 'Activate template';
+        }
+
+        if ($template->type === TemplateType::System) {
+            return 'Deactivate template';
         }
 
         return $this->canHardDelete($template)
@@ -219,11 +247,19 @@ class TemplatesList extends Page
             return 'Confirm this template action.';
         }
 
+        if (! $this->isActiveForTherapist($template)) {
+            return 'This template will appear again when assigning forms to patients.';
+        }
+
+        if ($template->type === TemplateType::System) {
+            return 'This shared template will stay in your library as inactive and will no longer appear when assigning forms to patients. Existing case entries are not affected.';
+        }
+
         if ($this->canHardDelete($template)) {
             return 'This template has no filled entries yet, so it will be permanently deleted.';
         }
 
-        return 'Existing filled entries stay intact, but this template will no longer appear in future assessment pickers.';
+        return 'Existing filled entries stay intact, but this template will no longer appear when assigning forms to patients.';
     }
 
     /**
@@ -253,12 +289,12 @@ class TemplatesList extends Page
 
     public function templateStatusLabel(Template $template): string
     {
-        return $template->isActive() ? 'Active' : 'Inactive';
+        return $this->isActiveForTherapist($template) ? 'Active' : 'Inactive';
     }
 
     public function templateStatusVariant(Template $template): string
     {
-        return $template->isActive() ? 'active' : 'inactive';
+        return $this->isActiveForTherapist($template) ? 'active' : 'inactive';
     }
 
     public function templateQuestionCount(Template $template): int

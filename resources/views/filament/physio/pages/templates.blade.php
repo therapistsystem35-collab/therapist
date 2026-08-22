@@ -65,7 +65,7 @@
         <div class="templates-list" role="list">
             @forelse ($templates as $template)
                 <article
-                    class="template-card template-library-card"
+                    class="template-card template-library-card{{ $this->isActiveForTherapist($template) ? '' : ' template-library-card--inactive' }}"
                     role="listitem"
                     wire:key="physio-template-{{ $template->id }}"
                     x-show="matches(@js($template->name), @js($template->desc ?? ''))"
@@ -73,7 +73,7 @@
                 >
                     @php $questionCount = $this->templateQuestionCount($template); @endphp
                     <div class="template-library-body">
-                        <div class="template-icon {{ $template->isActive() ? '' : 'accent' }}" aria-hidden="true">
+                        <div class="template-icon{{ $this->isActiveForTherapist($template) ? '' : ' template-icon--muted' }}" aria-hidden="true">
                             <x-dynamic-component :component="$this->templateIcon($template)" class="template-icon__svg" />
                         </div>
                         <div class="template-card-main">

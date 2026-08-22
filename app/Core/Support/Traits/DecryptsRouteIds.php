@@ -64,4 +64,28 @@ trait DecryptsRouteIds
 
         return EncryptedId::encode($sessionId);
     }
+
+    protected function decryptTemplateId(): int
+    {
+        $raw = request()->query('template_id');
+        abort_if(blank($raw), 404);
+
+        return EncryptedId::decode($raw);
+    }
+
+    protected function decryptOptionalTemplateId(): ?int
+    {
+        $raw = request()->query('template_id');
+
+        if (blank($raw)) {
+            return null;
+        }
+
+        return EncryptedId::decode($raw);
+    }
+
+    protected function encryptedTemplateId(int $templateId): string
+    {
+        return EncryptedId::encode($templateId);
+    }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Templates;
 
+use App\Core\Support\EncryptedId;
+use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Templates\Actions\CreateCustomTemplateAction;
 use App\Domains\Templates\Actions\UpdateCustomTemplateAction;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
@@ -22,6 +24,7 @@ use Throwable;
 
 class EditTemplate extends Page
 {
+    use DecryptsRouteIds;
     use NotifiesWithFilament;
 
     private const DRAFT_SESSION_KEY = 'physio.templates.builder_draft';
@@ -76,13 +79,13 @@ class EditTemplate extends Page
         $this->formEntryService = $formEntryService;
     }
 
-    public function mount(?int $template = null): void
+    public function mount(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $templateId = $template ?? request()->integer('template');
+        $templateId = $this->decryptOptionalTemplateId();
 
-        if ($templateId > 0) {
+        if ($templateId !== null && $templateId > 0) {
             $template = $this->templateService->findVisibleToTherapist($templateId, (int) auth()->id());
 
             abort_unless(
@@ -234,7 +237,7 @@ class EditTemplate extends Page
         $parameters = ['draft' => 1];
 
         if ($this->templateId !== null) {
-            $parameters['template'] = $this->templateId;
+            $parameters['template_id'] = EncryptedId::encode($this->templateId);
         }
 
         return $this->redirect(PreviewTemplate::getUrl($parameters, panel: 'physio'), navigate: false);

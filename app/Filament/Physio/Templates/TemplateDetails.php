@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Templates;
 
+use App\Core\Support\EncryptedId;
+use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Templates\Interface\Services\ITemplateService;
@@ -19,6 +21,7 @@ use Livewire\Attributes\Locked;
 
 class TemplateDetails extends Page
 {
+    use DecryptsRouteIds;
     use NotifiesWithFilament;
 
     protected static string|BackedEnum|null $navigationIcon = null;
@@ -51,12 +54,11 @@ class TemplateDetails extends Page
         $this->formEntryService = $formEntryService;
     }
 
-    public function mount(?int $template = null): void
+    public function mount(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
-        $templateId = $template ?? request()->integer('template');
-        abort_unless($templateId > 0, 404);
+        $templateId = $this->decryptTemplateId();
 
         $template = $this->templateService->findVisibleToTherapist($templateId, (int) auth()->id());
         abort_unless($template !== null, 404);
@@ -117,12 +119,12 @@ class TemplateDetails extends Page
 
     public function editUrl(): string
     {
-        return EditTemplate::getUrl(['template' => $this->templateId], panel: 'physio');
+        return EditTemplate::getUrl(['template_id' => EncryptedId::encode($this->templateId)], panel: 'physio');
     }
 
     public function previewUrl(): string
     {
-        return PreviewTemplate::getUrl(['template' => $this->templateId], panel: 'physio');
+        return PreviewTemplate::getUrl(['template_id' => EncryptedId::encode($this->templateId)], panel: 'physio');
     }
 
     public function canEdit(): bool
@@ -155,14 +157,43 @@ class TemplateDetails extends Page
         return $labels !== [] ? implode(', ', $labels) : 'None';
     }
 
+    public function isActiveForTherapist(): bool
+    {
+        if ($this->loadedTemplate === null) {
+            return false;
+        }
+
+        return $this->templateService->isActiveForTherapist($this->loadedTemplate, (int) auth()->id());
+    }
+
     public function canToggleTemplateActive(): bool
     {
+        if ($this->loadedTemplate === null) {
+            return false;
+        }
+
+        if ($this->loadedTemplate->type === TemplateType::System) {
+            return true;
+        }
+
         return $this->canEdit();
     }
 
     public function toggleTemplateActive(): void
     {
         if ($this->loadedTemplate === null || ! $this->canToggleTemplateActive()) {
+            return;
+        }
+
+        if ($this->loadedTemplate->type === TemplateType::System) {
+            if ($this->templateService->isSystemTemplateHiddenForTherapist($this->loadedTemplate, (int) auth()->id())) {
+                $this->templateService->unhideSystemTemplateForTherapist($this->loadedTemplate, (int) auth()->id());
+                $this->notifySuccess('Template activated.');
+            } else {
+                $this->templateService->hideSystemTemplateForTherapist($this->loadedTemplate, (int) auth()->id());
+                $this->notifySuccess('Template deactivated.');
+            }
+
             return;
         }
 

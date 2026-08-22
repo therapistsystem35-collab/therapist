@@ -130,3 +130,84 @@ it('deactivates a used custom template from the consolidated list action', funct
     expect($template->fresh()->is_active)->toBeFalse()
         ->and(FormAnswer::query()->where('template_field_id', $field->id)->exists())->toBeTrue();
 });
+
+it('deactivates a shared system template on the list but keeps it visible as inactive', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $system = Template::query()->create([
+        'user_id' => null,
+        'name' => 'Pain Assessment',
+        'desc' => 'Shared system template',
+        'type' => 'system',
+        'applies_to_case' => true,
+        'applies_to_session' => true,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(TemplatesList::class)
+        ->assertSee('Pain Assessment')
+        ->call('confirmTemplateAction', $system->id)
+        ->call('performTemplateAction')
+        ->assertSee('Pain Assessment')
+        ->assertSee('Inactive')
+        ->assertSee('Activate');
+
+    expect(Template::query()->whereKey($system->id)->exists())->toBeTrue()
+        ->and($system->fresh()->is_active)->toBeTrue()
+        ->and(app(\App\Domains\Templates\Interface\Services\ITemplateService::class)
+            ->isActiveForTherapist($system, (int) $therapist->user_id))
+        ->toBeFalse();
+});
+
+it('reactivates a deactivated shared system template from the list', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $system = Template::query()->create([
+        'user_id' => null,
+        'name' => 'ROM & Strength Assessment',
+        'desc' => null,
+        'type' => 'system',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    app(\App\Domains\Templates\Interface\Repositories\ITemplateRepository::class)
+        ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
+
+    Livewire::actingAs($user)
+        ->test(TemplatesList::class)
+        ->assertSee('ROM & Strength Assessment')
+        ->assertSee('Inactive')
+        ->call('confirmTemplateAction', $system->id)
+        ->call('performTemplateAction')
+        ->assertSee('Active')
+        ->assertSee('Deactivate');
+
+    expect(app(\App\Domains\Templates\Interface\Services\ITemplateService::class)
+        ->isActiveForTherapist($system, (int) $therapist->user_id))
+        ->toBeTrue();
+});
+
+it('cannot delete a shared system template from the list action', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $system = Template::query()->create([
+        'user_id' => null,
+        'name' => 'Inspection & Palpation',
+        'desc' => null,
+        'type' => 'system',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    expect(app(\App\Domains\Templates\Interface\Services\ITemplateService::class)->canHardDelete($system))->toBeFalse();
+});

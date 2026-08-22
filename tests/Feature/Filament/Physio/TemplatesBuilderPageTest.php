@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Injuries\Models\Injury;
+use App\Core\Support\EncryptedId;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
@@ -137,7 +138,8 @@ it('updates an unused custom template from the consolidated builder page', funct
     ]);
 
     Livewire::actingAs($user)
-        ->test(EditTemplate::class, ['template' => $template->id])
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(EditTemplate::class)
         ->set('newTemplate_name', 'Editable template updated')
         ->set('newTemplate_desc', 'After update')
         ->set('newTemplate_fields', [
@@ -183,7 +185,8 @@ it('allows metadata-only edits on a used custom template', function (): void {
     $existingField = $template->fields->firstOrFail();
 
     Livewire::actingAs($user)
-        ->test(EditTemplate::class, ['template' => $template->id])
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(EditTemplate::class)
         ->assertSet('newTemplate_name', 'Used builder template')
         ->assertSet('newTemplate_desc', 'Before metadata update')
         ->call('fieldsAreLocked')
@@ -210,7 +213,8 @@ it('rejects field mutation attempts on a used custom template', function (): voi
     $answerCount = FormAnswer::query()->where('template_field_id', $field->id)->count();
 
     Livewire::actingAs($user)
-        ->test(EditTemplate::class, ['template' => $template->id])
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(EditTemplate::class)
         ->set('newTemplate_fields', [
             [
                 'id' => $field->id,
@@ -435,7 +439,8 @@ it('shows a fallback locked message when the locking entry has no case usage to 
     $template = makeUsedTemplateForBuilderEdit((int) $therapist->user_id, (int) $patient->user_id);
 
     Livewire::actingAs($user)
-        ->test(EditTemplate::class, ['template' => $template->id])
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(EditTemplate::class)
         ->assertSee('Existing filled patient entries reference some of these questions');
 });
 
@@ -481,7 +486,8 @@ it('shows the real case usage count in the locked message for a template used on
     ]);
 
     Livewire::actingAs($user)
-        ->test(EditTemplate::class, ['template' => $template->id])
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(EditTemplate::class)
         ->assertSee('1 existing patient entry references some of these questions');
 });
 
@@ -528,7 +534,8 @@ it('adds a new question and reorders it ahead of an answered question on a templ
     $answeredField = $template->fields->firstOrFail();
 
     Livewire::actingAs($user)
-        ->test(EditTemplate::class, ['template' => $template->id])
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(EditTemplate::class)
         ->set('newTemplate_fields', [
             [
                 'id' => $answeredField->id,
@@ -585,7 +592,8 @@ it('archives an answered question but hard-deletes an unanswered question when b
     // via the builder's Delete button; a replacement field keeps the
     // "at least one question" save rule satisfied.
     Livewire::actingAs($user)
-        ->test(EditTemplate::class, ['template' => $template->id])
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(EditTemplate::class)
         ->set('newTemplate_fields', [
             [
                 'id' => null,
@@ -623,7 +631,8 @@ it('keeps add/delete/reorder controls available on a template with answers, flag
     ]);
 
     $html = Livewire::actingAs($user)
-        ->test(EditTemplate::class, ['template' => $template->id])
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(EditTemplate::class)
         ->html();
 
     expect($html)->toContain('wire:click="addField"')

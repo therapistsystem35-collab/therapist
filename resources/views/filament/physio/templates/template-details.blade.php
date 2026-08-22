@@ -49,12 +49,12 @@
                 <div class="template-details-meta-row">
                     <dt>Status</dt>
                     <dd class="template-details-status-cell">
-                        <span class="template-details-status-badge {{ $template?->isActive() ? 'template-details-status-badge--active' : 'template-details-status-badge--inactive' }}">
-                            {{ $template?->isActive() ? 'Active' : 'Inactive' }}
+                        <span class="template-details-status-badge {{ $this->isActiveForTherapist() ? 'template-details-status-badge--active' : 'template-details-status-badge--inactive' }}">
+                            {{ $this->isActiveForTherapist() ? 'Active' : 'Inactive' }}
                         </span>
                         @if ($this->canToggleTemplateActive())
                             <button type="button" class="template-details-status-toggle" wire:click="toggleTemplateActive">
-                                {{ $template?->isActive() ? 'Deactivate' : 'Activate' }}
+                                {{ $this->isActiveForTherapist() ? 'Deactivate' : 'Activate' }}
                             </button>
                         @endif
                     </dd>

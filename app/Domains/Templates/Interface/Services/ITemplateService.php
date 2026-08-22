@@ -54,6 +54,16 @@ interface ITemplateService
 
     public function canHardDelete(Template $template): bool;
 
+    public function canHideSystemTemplate(Template $template, int $therapistId): bool;
+
+    public function hideSystemTemplateForTherapist(Template $template, int $therapistId): void;
+
+    public function unhideSystemTemplateForTherapist(Template $template, int $therapistId): void;
+
+    public function isSystemTemplateHiddenForTherapist(Template|int $template, int $therapistId): bool;
+
+    public function isActiveForTherapist(Template $template, int $therapistId): bool;
+
     public function canEditCustomTemplateMetadata(Template $template, int $actingUserId): bool;
 
     public function canMutateCustomTemplateFields(Template $template, int $actingUserId): bool;

@@ -329,6 +329,40 @@
     align-items: stretch;
 }
 
+.template-library-card--inactive {
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+    border-color: #cbd5e1;
+    border-style: dashed;
+    box-shadow: none;
+}
+
+.template-library-card--inactive:hover {
+    transform: none;
+    border-color: #94a3b8;
+    box-shadow: none;
+}
+
+.template-library-card--inactive .template-icon,
+.template-library-card--inactive .template-title,
+.template-library-card--inactive .template-description,
+.template-library-card--inactive .template-stats-row,
+.template-library-card--inactive .template-category-chip,
+.template-library-card--inactive .template-ownership-caption {
+    opacity: 0.58;
+}
+
+.template-library-card--inactive .template-status-pill,
+.template-library-card--inactive .template-card-actions {
+    opacity: 1;
+}
+
+.template-icon--muted,
+.template-library-card--inactive .template-icon {
+    background: #e2e8f0;
+    color: #94a3b8;
+    opacity: 1;
+}
+
 .template-library-body {
     display: flex;
     align-items: flex-start;

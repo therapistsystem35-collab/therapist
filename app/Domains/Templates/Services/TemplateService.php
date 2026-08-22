@@ -33,7 +33,7 @@ class TemplateService implements ITemplateService
     public function getAvailableTemplates(int $therapistId, string $context): array
     {
         return [
-            'system' => $this->templateRepository->getSystemTemplates($context),
+            'system' => $this->templateRepository->getSystemTemplates($context, $therapistId),
             'custom' => $this->templateRepository->getCustomTemplates($therapistId, $context),
         ];
     }
@@ -224,6 +224,68 @@ class TemplateService implements ITemplateService
         }
 
         return ! $this->templateRepository->templateHasAnsweredData($template);
+    }
+
+    public function canHideSystemTemplate(Template $template, int $therapistId): bool
+    {
+        return $template->type === TemplateType::System
+            && $template->isActive()
+            && ! $this->templateRepository->isSystemTemplateHiddenForTherapist((int) $template->id, $therapistId);
+    }
+
+    public function hideSystemTemplateForTherapist(Template $template, int $therapistId): void
+    {
+        if ($template->type !== TemplateType::System) {
+            throw new Exception('Only shared templates can be hidden from your library.');
+        }
+
+        $this->templateRepository->hideSystemTemplateForTherapist((int) $template->id, $therapistId);
+
+        $this->auditLogService->log(
+            'template.hidden_for_therapist',
+            $template,
+            $therapistId,
+            newValues: [
+                'template_id' => $template->id,
+                'therapist_id' => $therapistId,
+            ],
+        );
+    }
+
+    public function unhideSystemTemplateForTherapist(Template $template, int $therapistId): void
+    {
+        if ($template->type !== TemplateType::System) {
+            throw new Exception('Only shared templates can be restored to your library.');
+        }
+
+        $this->templateRepository->unhideSystemTemplateForTherapist((int) $template->id, $therapistId);
+
+        $this->auditLogService->log(
+            'template.unhidden_for_therapist',
+            $template,
+            $therapistId,
+            newValues: [
+                'template_id' => $template->id,
+                'therapist_id' => $therapistId,
+            ],
+        );
+    }
+
+    public function isSystemTemplateHiddenForTherapist(Template|int $template, int $therapistId): bool
+    {
+        $templateId = $template instanceof Template ? (int) $template->id : $template;
+
+        return $this->templateRepository->isSystemTemplateHiddenForTherapist($templateId, $therapistId);
+    }
+
+    public function isActiveForTherapist(Template $template, int $therapistId): bool
+    {
+        if ($template->type === TemplateType::System) {
+            return $template->isActive()
+                && ! $this->isSystemTemplateHiddenForTherapist($template, $therapistId);
+        }
+
+        return $template->isActive();
     }
 
     public function canEditCustomTemplateMetadata(Template $template, int $actingUserId): bool

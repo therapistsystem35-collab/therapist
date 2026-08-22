@@ -163,7 +163,35 @@ it('throws when deactivating a template the caller does not own and leaves is_ac
     expect($template->fresh()->is_active)->toBeTrue();
 });
 
-it('forbids non-admin users from deactivating system templates', function () {
+it('allows a therapist to hide a shared system template without changing global is_active', function () {
+    $therapist = makeTherapistProfile();
+
+    $system = Template::query()->create([
+        'user_id' => null,
+        'name' => 'System intake',
+        'desc' => null,
+        'type' => 'system',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    app(ITemplateService::class)->hideSystemTemplateForTherapist(
+        $system,
+        (int) $therapist->user_id,
+    );
+
+    expect($system->fresh()->is_active)->toBeTrue()
+        ->and(app(ITemplateRepository::class)->isSystemTemplateHiddenForTherapist((int) $system->id, (int) $therapist->user_id))
+        ->toBeTrue()
+        ->and(app(ITemplateRepository::class)->listVisibleToTherapist((int) $therapist->user_id)->pluck('id'))
+        ->toContain($system->id)
+        ->and(app(ITemplateRepository::class)->getSystemTemplates('case', (int) $therapist->user_id)->pluck('id'))
+        ->not->toContain($system->id);
+});
+
+it('forbids non-admin users from deactivating system templates globally', function () {
     $therapist = makeTherapistProfile();
 
     $system = Template::query()->create([
