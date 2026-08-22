@@ -15,6 +15,8 @@ interface IAdminSettingService
 
     public function isPlansPurchaseEnabled(): bool;
 
+    public function isWaitingListEnabled(): bool;
+
     public function areWhatsAppRemindersEnabled(): bool;
 
     public function updateGeneral(UpdateGeneralSettingsDTO $dto): AdminSetting;

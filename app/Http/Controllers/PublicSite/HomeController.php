@@ -11,11 +11,14 @@ use Illuminate\Routing\Controller;
 
 final class HomeController extends Controller
 {
-    public function __invoke(SubscriptionPlanPreviewService $previewService): View
+    public function __invoke(
+        SubscriptionPlanPreviewService $previewService,
+        WaitingListVisibility $waitingListVisibility,
+    ): View
     {
         return view('public.home', [
             'plansPreview' => $previewService->buildPreviewPayload(activeOnly: true),
-            'showWaitingList' => WaitingListVisibility::isOpen(),
+            'showWaitingList' => $waitingListVisibility->isOpen(),
         ]);
     }
 }

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\PublicSite;
 
 use App\Core\Logging\LogRedactor;
-use App\Domains\WaitingList\Actions\JoinWaitingListAction;
-use App\Domains\WaitingList\DTOs\JoinWaitingListData;
+use App\Domains\Contact\DTOs\ContactSubmissionData;
+use App\Domains\Contact\Services\Contracts\IContactSubmissionService;
 use App\Domains\WaitingList\Support\WaitingListVisibility;
 use App\Http\Requests\PublicSite\JoinWaitingListRequest;
 use Illuminate\Http\JsonResponse;
@@ -24,24 +24,27 @@ final class WaitingListController extends Controller
 
     public const SUCCESS_MESSAGE = 'You are on the waitlist. We will be in touch soon.';
 
+    public function __construct(
+        private readonly IContactSubmissionService $contactSubmissionService,
+        private readonly WaitingListVisibility $visibility,
+    ) {}
+
     public function store(
         JoinWaitingListRequest $request,
-        JoinWaitingListAction $joinWaitingList,
     ): RedirectResponse|JsonResponse {
-        if (! WaitingListVisibility::isOpen()) {
+        if (! $this->visibility->isOpen()) {
             throw new NotFoundHttpException;
         }
 
         $validated = $request->validated();
-        $phoneDigits = preg_replace('/\D+/', '', $validated['phone']) ?? '';
 
         try {
-            $joinWaitingList->execute(new JoinWaitingListData(
+            $this->contactSubmissionService->submit(ContactSubmissionData::forWaitingList(
                 fullName: $validated['full_name'],
                 phone: $validated['phone'],
-                phoneDigits: $phoneDigits,
                 email: $validated['email'] ?? null,
                 ipAddress: $request->ip(),
+                userAgent: substr((string) $request->userAgent(), 0, 255),
             ));
         } catch (Throwable $exception) {
             Log::error('waiting_list.join_failed', [

@@ -30,6 +30,11 @@ class AdminSettingService implements IAdminSettingService
         return (bool) $this->getOrCreate()->plans_purchase_enabled;
     }
 
+    public function isWaitingListEnabled(): bool
+    {
+        return (bool) $this->getOrCreate()->waiting_list_enabled;
+    }
+
     public function areWhatsAppRemindersEnabled(): bool
     {
         return (bool) $this->getOrCreate()->whatsapp_reminders_enabled;

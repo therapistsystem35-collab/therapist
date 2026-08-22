@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domains\Contact\Repositories\ContactSubmissionRepository;
+use App\Domains\Contact\Repositories\ContactSubmissionReadStatusRepository;
 use App\Domains\Contact\Repositories\Contracts\IContactSubmissionRepository;
+use App\Domains\Contact\Repositories\Contracts\IContactSubmissionReadStatusRepository;
 use App\Domains\Contact\Services\ContactSubmissionAdminService;
 use App\Domains\Contact\Services\ContactSubmissionService;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
@@ -22,6 +24,7 @@ class ContactServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(IContactSubmissionRepository::class, ContactSubmissionRepository::class);
+        $this->app->bind(IContactSubmissionReadStatusRepository::class, ContactSubmissionReadStatusRepository::class);
         $this->app->bind(IContactSubmissionAdminService::class, ContactSubmissionAdminService::class);
         $this->app->bind(IContactSubmissionService::class, ContactSubmissionService::class);
     }

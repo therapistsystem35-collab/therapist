@@ -60,10 +60,11 @@ class SystemSettings extends Page
         return null;
     }
 
-    /** @var array{maintenance_mode: bool, plans_purchase_enabled: bool, whatsapp_reminders_enabled: bool} */
+    /** @var array{maintenance_mode: bool, plans_purchase_enabled: bool, waiting_list_enabled: bool, whatsapp_reminders_enabled: bool} */
     public array $formGeneral = [
         'maintenance_mode' => false,
         'plans_purchase_enabled' => true,
+        'waiting_list_enabled' => true,
         'whatsapp_reminders_enabled' => true,
     ];
 
@@ -100,6 +101,7 @@ class SystemSettings extends Page
         $this->formGeneral = [
             'maintenance_mode' => (bool) $row->maintenance_mode,
             'plans_purchase_enabled' => (bool) $row->plans_purchase_enabled,
+            'waiting_list_enabled' => (bool) $row->waiting_list_enabled,
             'whatsapp_reminders_enabled' => (bool) $row->whatsapp_reminders_enabled,
         ];
 
@@ -157,6 +159,7 @@ class SystemSettings extends Page
         return [
             'formGeneral.maintenance_mode' => 'maintenance mode',
             'formGeneral.plans_purchase_enabled' => 'plans purchasing',
+            'formGeneral.waiting_list_enabled' => 'waiting list homepage visibility',
             'formGeneral.whatsapp_reminders_enabled' => 'whatsapp reminders and activation messages',
             'formNotifications.payment_reminder' => 'payment reminders',
             'formNotifications.expiry_reminders' => 'expiry reminders',
@@ -334,6 +337,7 @@ class SystemSettings extends Page
         return [
             'formGeneral.maintenance_mode' => ['boolean'],
             'formGeneral.plans_purchase_enabled' => ['boolean'],
+            'formGeneral.waiting_list_enabled' => ['boolean'],
             'formGeneral.whatsapp_reminders_enabled' => ['boolean'],
         ];
     }

@@ -11,6 +11,7 @@ use App\Http\Controllers\CspViolationReportController;
 use App\Http\Controllers\Physio\ExerciseLibraryJsonController;
 use App\Http\Controllers\Physio\ExerciseSessionUsageJsonController;
 use App\Http\Controllers\PublicSite\ContactController;
+use App\Http\Controllers\PublicSite\CsrfTokenController;
 use App\Http\Controllers\PublicSite\HomeController;
 use App\Http\Controllers\PublicSite\WaitingListController;
 use App\Http\Middleware\ProtectContactForm;
@@ -29,6 +30,8 @@ Route::middleware('web')->group(function (): void {
     Route::get('/home', HomeController::class)->name('public.home');
     Route::view('/about', 'public.about')->name('about');
     Route::view('/policies', 'public.policies')->name('policies');
+
+    Route::get('/csrf-token', CsrfTokenController::class)->name('csrf-token');
 
     Route::get('/contact', [ContactController::class, 'show'])->name('contact.show');
     Route::post('/contact', [ContactController::class, 'store'])

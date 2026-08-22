@@ -12,6 +12,7 @@ enum ContactEnquiryType: string
     case ProductQuestion = 'product_question';
     case PrivacyOrSecurity = 'privacy_or_security';
     case Feedback = 'feedback';
+    case WaitingList = 'waiting_list';
     case Other = 'other';
 
     public function label(): string
@@ -23,6 +24,7 @@ enum ContactEnquiryType: string
             self::ProductQuestion => 'Product question',
             self::PrivacyOrSecurity => 'Privacy or security',
             self::Feedback => 'Feedback',
+            self::WaitingList => 'Waiting list',
             self::Other => 'Other',
         };
     }
