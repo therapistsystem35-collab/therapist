@@ -37,7 +37,12 @@ jobs:
             rsync -a --delete public/ nginx-public/ --exclude='build' --exclude='storage'
             $COMPOSE build app queue scheduler
 
-            asset_container="$($COMPOSE create app)"
+            $COMPOSE create app >/dev/null
+            asset_container="$($COMPOSE ps -a -q app)"
+            if [ -z "$asset_container" ]; then
+              echo "Failed to resolve asset_container ID for app service" >&2
+              exit 1
+            fi
             cleanup_asset_container() {
               docker rm -f "$asset_container" >/dev/null 2>&1 || true
             }
