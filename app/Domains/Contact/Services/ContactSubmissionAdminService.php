@@ -8,6 +8,7 @@ use App\Domains\Contact\DTOs\ContactSubmissionFilterData;
 use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Models\ContactSubmission;
 use App\Domains\Contact\Repositories\Contracts\IContactSubmissionRepository;
+use App\Domains\Contact\Repositories\Contracts\IContactSubmissionReadStatusRepository;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
 use App\Domains\Contact\Support\ContactSubmissionRowPresenter;
 use Carbon\CarbonImmutable;
@@ -19,6 +20,7 @@ final class ContactSubmissionAdminService implements IContactSubmissionAdminServ
 {
     public function __construct(
         private readonly IContactSubmissionRepository $repository,
+        private readonly IContactSubmissionReadStatusRepository $readStatusRepository,
     ) {}
 
     public function buildFilter(
@@ -68,6 +70,16 @@ final class ContactSubmissionAdminService implements IContactSubmissionAdminServ
     public function find(int $id): ?ContactSubmission
     {
         return $this->repository->find($id);
+    }
+
+    public function getUnviewedCount(): int
+    {
+        return $this->readStatusRepository->countUnviewed();
+    }
+
+    public function markAsViewed(ContactSubmission $submission): void
+    {
+        $this->readStatusRepository->markViewed($submission);
     }
 
     /** @return array{0: ?CarbonImmutable, 1: ?CarbonImmutable} */

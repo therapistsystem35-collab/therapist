@@ -128,6 +128,15 @@
                                 </div>
 
                                 <div class="tm-field">
+                                    <span class="tm-label">Show waiting list on homepage</span>
+                                    <label class="tm-toggle" for="waiting-list-enabled">
+                                        <input id="waiting-list-enabled" type="checkbox" wire:model.live="formGeneral.waiting_list_enabled" />
+                                        <span class="tm-toggle__track" aria-hidden="true"></span>
+                                        <span class="tm-toggle__text">Enable</span>
+                                    </label>
+                                </div>
+
+                                <div class="tm-field">
                                     <span class="tm-label">WhatsApp Reminders &amp; Activation Messages</span>
                                     <label class="tm-toggle" for="whatsapp-reminders-enabled">
                                         <input id="whatsapp-reminders-enabled" type="checkbox" wire:model.live="formGeneral.whatsapp_reminders_enabled" />

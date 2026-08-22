@@ -6,6 +6,13 @@
     $waitingListModalOpen = $errors->hasAny(['full_name', 'phone', 'email'])
         || session()->has('waiting_list_success')
         || session()->has('waiting_list_error');
+    $waitingListSubmittedName = trim((string) ($waitingListValues['full_name'] ?? ''));
+    $waitingListFirstName = $waitingListSubmittedName !== ''
+        ? (preg_split('/\s+/', $waitingListSubmittedName)[0] ?? null)
+        : null;
+    $waitingListSuccessHeadline = $waitingListFirstName
+        ? "You're on the list, {$waitingListFirstName}."
+        : "You're on the list.";
 @endphp
 
 <section
@@ -91,9 +98,13 @@
                 <div class="tl-waiting-list__modal-body">
                     <div data-waiting-list-feedback aria-live="polite">
                         @if (session('waiting_list_success'))
-                            <p class="tl-waiting-list__alert tl-waiting-list__alert--success" role="status">
-                                {{ session('waiting_list_success') }}
-                            </p>
+                            <div class="tl-waiting-list__alert tl-waiting-list__alert--success tl-waiting-list__alert--confirmed" role="status">
+                                <p class="tl-waiting-list__alert-eyebrow">Waitlist confirmed</p>
+                                <h3 class="tl-waiting-list__alert-title">{{ $waitingListSuccessHeadline }}</h3>
+                                <p class="tl-waiting-list__alert-body">
+                                    We'll message you soon so you're ready to start using TheraLink from September 1, 2026.
+                                </p>
+                            </div>
                         @endif
 
                         @if (session('waiting_list_error'))
@@ -112,6 +123,7 @@
                         data-full-name-max="{{ $nameMax }}"
                         data-phone-max="{{ $phoneMax }}"
                         data-email-max="{{ $emailMax }}"
+                        data-csrf-token-url="{{ route('csrf-token') }}"
                         @if (session('waiting_list_success')) hidden @endif
                     >
                         @csrf

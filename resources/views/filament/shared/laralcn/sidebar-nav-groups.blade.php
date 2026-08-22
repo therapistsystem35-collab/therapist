@@ -64,6 +64,7 @@
                                 $shouldOpenUrlInNewTab = $item->shouldOpenUrlInNewTab();
                                 $urlPath = trim((string) (parse_url((string) $url, PHP_URL_PATH) ?? ''), '/');
                                 $isNotificationsItem = $urlPath === 'notifications' || str_ends_with($urlPath, '/notifications');
+                                $isContactSubmissionsItem = $urlPath === 'contact-submissions' || str_ends_with($urlPath, '/contact-submissions');
                             @endphp
                             <x-laralcn.sidebar.menu-item wire:key="laralcn-nav-{{ md5($url.$label) }}">
                                 <x-laralcn.sidebar.menu-button
@@ -80,6 +81,9 @@
                                 </x-laralcn.sidebar.menu-button>
                                 @if ($isNotificationsItem)
                                     @livewire(\App\Livewire\NotificationBadge::class, ['variant' => 'laralcn'], key('laralcn-notification-badge-'.$panelId.'-'.md5($url)))
+                                @endif
+                                @if ($isContactSubmissionsItem)
+                                    @livewire(\App\Livewire\ContactSubmissionBadge::class, ['variant' => 'laralcn'], key('laralcn-contact-submission-badge-'.$panelId.'-'.md5($url)))
                                 @endif
                             </x-laralcn.sidebar.menu-item>
                         @endforeach
@@ -107,6 +111,7 @@
                         $shouldOpenUrlInNewTab = $item->shouldOpenUrlInNewTab();
                         $urlPath = trim((string) (parse_url((string) $url, PHP_URL_PATH) ?? ''), '/');
                         $isNotificationsItem = $urlPath === 'notifications' || str_ends_with($urlPath, '/notifications');
+                        $isContactSubmissionsItem = $urlPath === 'contact-submissions' || str_ends_with($urlPath, '/contact-submissions');
                     @endphp
                     <x-laralcn.sidebar.menu-item wire:key="laralcn-nav-{{ md5($url.$label) }}">
                         <x-laralcn.sidebar.menu-button
@@ -123,6 +128,9 @@
                         </x-laralcn.sidebar.menu-button>
                         @if ($isNotificationsItem)
                             @livewire(\App\Livewire\NotificationBadge::class, ['variant' => 'laralcn'], key('laralcn-notification-badge-'.$panelId.'-'.md5($url)))
+                        @endif
+                        @if ($isContactSubmissionsItem)
+                            @livewire(\App\Livewire\ContactSubmissionBadge::class, ['variant' => 'laralcn'], key('laralcn-contact-submission-badge-'.$panelId.'-'.md5($url)))
                         @endif
                     </x-laralcn.sidebar.menu-item>
                 @endforeach

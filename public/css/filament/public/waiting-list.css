@@ -100,10 +100,185 @@
     color: #166534;
 }
 
+.tl-waiting-list__alert--confirmed {
+    background:
+        linear-gradient(160deg, rgba(32, 127, 191, 0.08), transparent 58%),
+        rgba(76, 175, 147, 0.1);
+    color: var(--marketing-ink, #0f172a);
+}
+
+.tl-waiting-list__alert-eyebrow,
+.tl-waiting-list-success__eyebrow {
+    margin: 0 0 0.4rem;
+    color: var(--tl-blue, #207fbf);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0;
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+
+.tl-waiting-list__alert-title {
+    margin: 0;
+    color: var(--marketing-ink, #0f172a);
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0;
+    line-height: 1.25;
+}
+
+.tl-waiting-list__alert-body {
+    margin: 0.4rem 0 0;
+    color: var(--marketing-muted, #64748b);
+}
+
 .tl-waiting-list__alert--error {
     background: #fef2f2;
     border: 1px solid #fecaca;
     color: #991b1b;
+}
+
+.tl-waiting-list-success {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    padding: clamp(1rem, 4vw, 2rem);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+}
+
+.tl-waiting-list-success.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.tl-waiting-list-success__backdrop {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    background: rgba(15, 23, 42, 0.48);
+    cursor: pointer;
+}
+
+.tl-waiting-list-success__panel {
+    position: relative;
+    width: min(31rem, 100%);
+    padding: clamp(1.5rem, 4vw, 2rem);
+    border: 1px solid rgba(76, 175, 147, 0.26);
+    border-radius: 1.25rem;
+    background: #ffffff;
+    box-shadow: 0 30px 70px rgba(15, 23, 42, 0.24);
+    color: var(--marketing-ink, #0f172a);
+    text-align: center;
+    transform: translateY(0.75rem) scale(0.98);
+    transition: transform 0.18s ease;
+}
+
+.tl-waiting-list-success.is-visible .tl-waiting-list-success__panel {
+    transform: translateY(0) scale(1);
+}
+
+.tl-waiting-list-success__close {
+    position: absolute;
+    top: 0.9rem;
+    right: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.65rem;
+    height: 2.65rem;
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    border-radius: 999px;
+    background: #f8fafc;
+    color: var(--marketing-ink, #0f172a);
+    cursor: pointer;
+    font-size: 1.65rem;
+    line-height: 1;
+}
+
+.tl-waiting-list-success__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.75rem;
+    height: 3.75rem;
+    margin-bottom: 1.05rem;
+    border-radius: 999px;
+    background: rgba(32, 127, 191, 0.12);
+    color: var(--tl-blue, #207fbf);
+}
+
+.tl-waiting-list-success__pulse {
+    width: 2.25rem;
+    height: 2.25rem;
+    overflow: visible;
+}
+
+.tl-waiting-list-success__pulse path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 72;
+    stroke-dashoffset: 72;
+}
+
+.tl-waiting-list-success.is-visible .tl-waiting-list-success__pulse--animate path {
+    animation: tl-waiting-list-pulse-trace 0.7s ease-out 0.08s forwards;
+}
+
+@keyframes tl-waiting-list-pulse-trace {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+.tl-waiting-list-success h2 {
+    margin: 0;
+    color: var(--marketing-ink, #0f172a);
+    font-size: clamp(1.45rem, 4vw, 2rem);
+    line-height: 1.15;
+    font-weight: 800;
+}
+
+.tl-waiting-list-success p {
+    margin: 0.85rem auto 1.4rem;
+    max-width: 25rem;
+    color: var(--marketing-muted, #64748b);
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.tl-waiting-list-success .tl-waiting-list-success__eyebrow {
+    margin: 0 0 0.45rem;
+    color: var(--tl-blue, #207fbf);
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.tl-waiting-list-success__ok {
+    min-width: 8rem;
+    justify-content: center;
+}
+
+html.tl-success-modal-open,
+body.tl-success-modal-open {
+    overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tl-waiting-list-success__pulse path {
+        stroke-dashoffset: 0;
+    }
+
+    .tl-waiting-list-success.is-visible .tl-waiting-list-success__pulse--animate path {
+        animation: none;
+    }
 }
 
 .tl-waiting-list__form {
@@ -255,6 +430,14 @@
 }
 
 @media (max-width: 640px) {
+    .tl-waiting-list-success__panel {
+        padding: 1.4rem;
+    }
+
+    .tl-waiting-list-success__ok {
+        width: 100%;
+    }
+
     .tl-waiting-list__benefits {
         grid-template-columns: 1fr;
         gap: 0.75rem;

@@ -4,17 +4,25 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\PublicSite;
 
-use App\Domains\WaitingList\Models\WaitingListEntry;
+use App\Domains\Contact\Enums\ContactEnquiryType;
+use App\Domains\WaitingList\Support\WaitingListPhoneNormalizer;
 use App\Domains\WaitingList\Support\WaitingListVisibility;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Validator;
 
 final class JoinWaitingListRequest extends FormRequest
 {
+    public function __construct(
+        private readonly WaitingListPhoneNormalizer $phoneNormalizer,
+        private readonly WaitingListVisibility $visibility,
+    ) {
+        parent::__construct();
+    }
+
     public function authorize(): bool
     {
-        return WaitingListVisibility::isOpen();
+        return $this->visibility->isOpen();
     }
 
     /**
@@ -50,7 +58,6 @@ final class JoinWaitingListRequest extends FormRequest
                 'max:'.$emailMax,
                 'not_regex:/[\x00-\x1F\x7F]/u',
                 'email:rfc',
-                Rule::unique('waiting_list_entries', 'email'),
             ],
         ];
     }
@@ -73,7 +80,6 @@ final class JoinWaitingListRequest extends FormRequest
             'phone.regex' => 'Enter a phone number using normal international phone formatting.',
             'email.max' => "Email must be at most {$emailMax} characters.",
             'email.email' => 'Enter a valid email address, or leave it blank.',
-            'email.unique' => 'This email is already on the waiting list.',
         ];
     }
 
@@ -97,18 +103,13 @@ final class JoinWaitingListRequest extends FormRequest
             }
 
             $phone = (string) $this->input('phone', '');
-            $digits = preg_replace('/\D+/', '', $phone) ?? '';
+            $digits = $this->phoneNormalizer->digits($phone);
 
-            if ($digits !== '' && WaitingListEntry::query()->where('phone_digits', $digits)->exists()) {
+            if ($digits !== '' && DB::table('contact_submissions')
+                ->where('enquiry_type', ContactEnquiryType::WaitingList->value)
+                ->where('phone_digits', $digits)
+                ->exists()) {
                 $validator->errors()->add('phone', 'This phone number is already on the waiting list.');
-            }
-
-            $ip = $this->ip();
-            if (is_string($ip) && $ip !== '' && WaitingListEntry::query()->where('ip_address', $ip)->exists()) {
-                $validator->errors()->add(
-                    'full_name',
-                    'A waiting-list request from this network has already been submitted.',
-                );
             }
         });
     }

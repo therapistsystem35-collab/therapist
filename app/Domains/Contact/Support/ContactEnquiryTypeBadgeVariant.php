@@ -26,6 +26,7 @@ final class ContactEnquiryTypeBadgeVariant
             ContactEnquiryType::ProductQuestion => 'info',
             ContactEnquiryType::PrivacyOrSecurity => 'danger',
             ContactEnquiryType::Feedback => 'neutral',
+            ContactEnquiryType::WaitingList => 'primary',
             ContactEnquiryType::Other => 'muted',
         };
     }

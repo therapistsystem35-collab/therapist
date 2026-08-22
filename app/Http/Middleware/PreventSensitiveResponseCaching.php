@@ -35,6 +35,12 @@ final class PreventSensitiveResponseCaching
         'livewire/update',
     ];
 
+    private const PUBLIC_FORM_PATHS = [
+        'home',
+        'contact',
+        'csrf-token',
+    ];
+
     public function handle(Request $request, Closure $next): Response
     {
         try {
@@ -66,6 +72,10 @@ final class PreventSensitiveResponseCaching
         }
 
         if ($request->is(self::SENSITIVE_PREFIXES)) {
+            return true;
+        }
+
+        if ($request->is(self::PUBLIC_FORM_PATHS)) {
             return true;
         }
 

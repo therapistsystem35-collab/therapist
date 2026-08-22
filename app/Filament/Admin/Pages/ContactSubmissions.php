@@ -166,6 +166,9 @@ final class ContactSubmissions extends Page
 
         $this->authorize('view', $submission);
 
+        $this->contactSubmissionService->markAsViewed($submission);
+        $this->dispatch('refresh-sidebar');
+
         $this->viewingSubmission = $this->contactSubmissionService->findPresented($submissionId) ?? [];
         $this->showDetailsModal = true;
     }

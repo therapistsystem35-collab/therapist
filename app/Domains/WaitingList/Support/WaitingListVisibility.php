@@ -4,18 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domains\WaitingList\Support;
 
-use Carbon\CarbonImmutable;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 
 final class WaitingListVisibility
 {
-    public static function isOpen(?CarbonImmutable $now = null): bool
-    {
-        $now ??= CarbonImmutable::now(config('app.timezone'));
-        $hideFrom = CarbonImmutable::parse(
-            (string) config('waiting_list.hide_from', '2026-09-01'),
-            config('app.timezone'),
-        )->startOfDay();
+    public function __construct(
+        private readonly IAdminSettingService $adminSettingService,
+    ) {}
 
-        return $now->lt($hideFrom);
+    public function isOpen(): bool
+    {
+        return $this->adminSettingService->isWaitingListEnabled();
     }
 }

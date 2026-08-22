@@ -13,6 +13,7 @@ class ContactSubmission extends Model
         'name',
         'email',
         'phone',
+        'phone_digits',
         'enquiry_type',
         'subject',
         'message',

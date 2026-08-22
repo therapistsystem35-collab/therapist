@@ -817,6 +817,8 @@
             }
         }
 
+        document.addEventListener('theralink:waiting-list-close', closeModal);
+
         trigger.addEventListener('click', openModal);
 
         closeButtons.forEach(function (button) {
@@ -887,6 +889,7 @@
         var nameMax = parseInt(form.getAttribute('data-full-name-max') || '120', 10);
         var phoneMax = parseInt(form.getAttribute('data-phone-max') || '30', 10);
         var emailMax = parseInt(form.getAttribute('data-email-max') || '254', 10);
+        var csrfTokenUrl = form.getAttribute('data-csrf-token-url') || '/csrf-token';
         var submitLabel = submitBtn ? submitBtn.textContent : 'Join waiting list';
         var submitting = false;
 
@@ -964,6 +967,93 @@
             feedback.appendChild(p);
         }
 
+        function firstNameFromFullName(fullName) {
+            var trimmed = (fullName || '').trim();
+            if (!trimmed) {
+                return '';
+            }
+
+            return trimmed.split(/\s+/)[0] || '';
+        }
+
+        function showSuccessDialog(firstName) {
+            var shell = document.querySelector('[data-waiting-list-success-dialog]');
+            var closeButton = null;
+            var okButton = null;
+
+            if (!shell) {
+                shell = document.createElement('div');
+                shell.className = 'tl-waiting-list-success';
+                shell.setAttribute('data-waiting-list-success-dialog', '');
+                shell.setAttribute('role', 'dialog');
+                shell.setAttribute('aria-modal', 'true');
+                shell.setAttribute('aria-labelledby', 'tl-waiting-list-success-title');
+                shell.setAttribute('aria-describedby', 'tl-waiting-list-success-message');
+                shell.hidden = true;
+                shell.innerHTML = [
+                    '<button type="button" class="tl-waiting-list-success__backdrop" data-waiting-list-success-close tabindex="-1" aria-label="Close confirmation"></button>',
+                    '<div class="tl-waiting-list-success__panel" tabindex="-1">',
+                    '<button type="button" class="tl-waiting-list-success__close" data-waiting-list-success-close aria-label="Close confirmation"><span aria-hidden="true">&times;</span></button>',
+                    '<div class="tl-waiting-list-success__icon" aria-hidden="true">',
+                    '<svg class="tl-waiting-list-success__pulse tl-waiting-list-success__pulse--animate" viewBox="0 0 48 48" focusable="false" aria-hidden="true">',
+                    '<path d="M6 25h8l4-10 7 20 5-14 4 4h8" />',
+                    '</svg>',
+                    '</div>',
+                    '<p class="tl-waiting-list-success__eyebrow">Waitlist confirmed</p>',
+                    '<h2 id="tl-waiting-list-success-title"></h2>',
+                    '<p id="tl-waiting-list-success-message">We\'ll message you soon so you\'re ready to start using TheraLink from September 1, 2026.</p>',
+                    '<button type="button" class="tl-btn tl-btn--primary tl-waiting-list-success__ok" data-waiting-list-success-close>Got it</button>',
+                    '</div>',
+                ].join('');
+                document.body.appendChild(shell);
+            }
+
+            var panel = shell.querySelector('.tl-waiting-list-success__panel');
+            var titleEl = shell.querySelector('#tl-waiting-list-success-title');
+            var messageEl = shell.querySelector('#tl-waiting-list-success-message');
+            closeButton = shell.querySelector('.tl-waiting-list-success__close');
+            okButton = shell.querySelector('.tl-waiting-list-success__ok');
+
+            function closeSuccessDialog() {
+                shell.classList.remove('is-visible');
+                document.documentElement.classList.remove('tl-success-modal-open');
+                document.body.classList.remove('tl-success-modal-open');
+                window.setTimeout(function () {
+                    shell.hidden = true;
+                }, 180);
+            }
+
+            shell.querySelectorAll('[data-waiting-list-success-close]').forEach(function (button) {
+                button.onclick = closeSuccessDialog;
+            });
+
+            shell.onkeydown = function (event) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeSuccessDialog();
+                }
+            };
+
+            if (titleEl) {
+                titleEl.textContent = firstName
+                    ? "You're on the list, " + firstName + '.'
+                    : "You're on the list.";
+            }
+
+            if (messageEl) {
+                messageEl.textContent = "We'll message you soon so you're ready to start using TheraLink from September 1, 2026.";
+            }
+
+            shell.hidden = false;
+            document.documentElement.classList.add('tl-success-modal-open');
+            document.body.classList.add('tl-success-modal-open');
+
+            window.requestAnimationFrame(function () {
+                shell.classList.add('is-visible');
+                (okButton || closeButton || panel).focus({ preventScroll: true });
+            });
+        }
+
         function setSubmitting(isSubmitting) {
             submitting = isSubmitting;
             if (!submitBtn) {
@@ -971,6 +1061,76 @@
             }
             submitBtn.disabled = isSubmitting;
             submitBtn.textContent = isSubmitting ? 'Submitting…' : submitLabel;
+        }
+
+        function csrfInput() {
+            return form.querySelector('input[name="_token"]');
+        }
+
+        function currentCsrfToken() {
+            var tokenInput = csrfInput();
+            return tokenInput && tokenInput.value ? tokenInput.value : '';
+        }
+
+        function syncCsrfToken(token) {
+            var tokenInput = csrfInput();
+            if (tokenInput && token) {
+                tokenInput.value = token;
+            }
+            return token || currentCsrfToken();
+        }
+
+        function refreshCsrfToken() {
+            return fetch(csrfTokenUrl, {
+                method: 'GET',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                credentials: 'same-origin',
+                cache: 'no-store',
+            })
+                .then(function (response) {
+                    if (!response.ok) {
+                        return currentCsrfToken();
+                    }
+
+                    return response.json().then(function (data) {
+                        return syncCsrfToken(data && data.token ? data.token : '');
+                    });
+                })
+                .catch(function () {
+                    return currentCsrfToken();
+                });
+        }
+
+        function submitWaitingList(token) {
+            var formData = new FormData(form);
+            if (token) {
+                formData.set('_token', token);
+            }
+
+            var headers = {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            };
+            if (token) {
+                headers['X-CSRF-TOKEN'] = token;
+            }
+
+            return fetch(form.action, {
+                method: 'POST',
+                headers: headers,
+                body: formData,
+                credentials: 'same-origin',
+            })
+                .then(function (response) {
+                    return response.json().then(function (data) {
+                        return { ok: response.ok, status: response.status, data: data };
+                    }).catch(function () {
+                        return { ok: false, status: response.status, data: null };
+                    });
+                });
         }
 
         function validate() {
@@ -1065,38 +1225,27 @@
 
             setSubmitting(true);
 
-            var tokenInput = form.querySelector('input[name="_token"]');
-            var headers = {
-                Accept: 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-            };
-            if (tokenInput && tokenInput.value) {
-                headers['X-CSRF-TOKEN'] = tokenInput.value;
-            }
-
-            fetch(form.action, {
-                method: 'POST',
-                headers: headers,
-                body: new FormData(form),
-                credentials: 'same-origin',
-            })
-                .then(function (response) {
-                    return response.json().then(function (data) {
-                        return { ok: response.ok, status: response.status, data: data };
-                    }).catch(function () {
-                        return { ok: false, status: response.status, data: null };
-                    });
+            refreshCsrfToken()
+                .then(function (token) {
+                    return submitWaitingList(token);
                 })
                 .then(function (result) {
                     if (result.ok && result.data && result.data.ok) {
-                        setFeedback(result.data.message || 'You are on the waitlist.', 'success');
-                        form.hidden = true;
+                        var firstName = firstNameFromFullName(field('full_name').value || '');
+                        setFeedback('', 'success');
                         form.reset();
+                        document.dispatchEvent(new CustomEvent('theralink:waiting-list-close'));
+                        showSuccessDialog(firstName);
                         return;
                     }
 
                     if (result.status === 422 && result.data && result.data.errors) {
                         applyServerErrors(result.data.errors);
+                        return;
+                    }
+
+                    if (result.status === 419) {
+                        setFeedback('Your form session expired. Please try again.', 'error');
                         return;
                     }
 

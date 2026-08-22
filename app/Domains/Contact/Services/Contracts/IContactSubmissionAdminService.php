@@ -32,4 +32,8 @@ interface IContactSubmissionAdminService
     public function findPresented(int $id): ?array;
 
     public function find(int $id): ?ContactSubmission;
+
+    public function getUnviewedCount(): int;
+
+    public function markAsViewed(ContactSubmission $submission): void;
 }
