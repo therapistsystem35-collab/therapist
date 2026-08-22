@@ -6,6 +6,7 @@
     'placeholder' => '81 234 567',
     'describedby' => null,
     'invalid' => false,
+    'e164Max' => 30,
 ])
 
 @php
@@ -100,6 +101,7 @@
         name="{{ $name }}"
         type="hidden"
         value="{{ $value }}"
+        maxlength="{{ $e164Max }}"
         data-static-hidden
         @if($invalid) aria-invalid="true" @endif
     >

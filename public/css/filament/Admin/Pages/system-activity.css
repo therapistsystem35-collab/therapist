@@ -44,7 +44,7 @@
 .system-activity-page__filter-label {
     color: var(--sa-ink-soft);
     font-size: 0.78rem;
-    font-weight: 750;
+    font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
@@ -142,7 +142,7 @@
 .system-activity-page__combobox summary span {
     color: var(--sa-ink-muted);
     font-size: 0.72rem;
-    font-weight: 750;
+    font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
@@ -174,7 +174,7 @@
     background: transparent;
     cursor: pointer;
     font-size: 0.82rem;
-    font-weight: 650;
+    font-weight: 600;
     text-align: left;
 }
 
@@ -259,7 +259,7 @@
     color: var(--sa-ink-soft);
     background: rgb(244 247 250 / 0.82);
     font-size: 0.72rem;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.055em;
     text-transform: uppercase;
 }
@@ -296,18 +296,18 @@
     color: var(--sa-ink-muted);
     background: #f3f6fa;
     font-size: 0.72rem;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .system-activity-page__actor,
 .system-activity-page__entity-type {
     color: var(--sa-ink);
-    font-weight: 750;
+    font-weight: 700;
 }
 
 .system-activity-page__entity-link {
     color: var(--sa-blue);
-    font-weight: 800;
+    font-weight: 700;
     text-decoration: none;
 }
 
@@ -319,7 +319,7 @@
     display: block;
     color: var(--sa-ink);
     font-size: 0.92rem;
-    font-weight: 720;
+    font-weight: 700;
 }
 
 .system-activity-page__badge {
@@ -330,7 +330,7 @@
     color: var(--sa-green);
     background: var(--sa-green-soft);
     font-size: 0.72rem;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .system-activity-page__details-button {
@@ -341,7 +341,7 @@
     background: var(--sa-blue-soft);
     cursor: pointer;
     font-size: 0.78rem;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .system-activity-page__details-button:hover {
@@ -353,7 +353,7 @@
     cursor: pointer;
     color: var(--sa-blue);
     font-size: 0.8rem;
-    font-weight: 750;
+    font-weight: 700;
 }
 
 .system-activity-page__details {
@@ -400,7 +400,7 @@
     margin: 0;
     color: var(--sa-ink);
     font-size: 0.9rem;
-    font-weight: 850;
+    font-weight: 700;
 }
 
 .system-activity-page__details-body dl {
@@ -417,7 +417,7 @@
 .system-activity-page__details-body dt {
     color: var(--sa-ink-muted);
     font-size: 0.7rem;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.045em;
     text-transform: uppercase;
 }
@@ -471,7 +471,7 @@
 .system-activity-page__empty-title {
     margin: 0;
     color: var(--sa-ink);
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .system-activity-page__pagination {
@@ -530,7 +530,7 @@
         content: attr(data-label);
         color: var(--sa-ink-muted);
         font-size: 0.72rem;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: 0.045em;
         text-transform: uppercase;
     }

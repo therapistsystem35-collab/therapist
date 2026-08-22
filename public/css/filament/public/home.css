@@ -1,12 +1,12 @@
 /* =====================================================
-   Fraunces — self-hosted serif display face (hero + section headings).
+   Manrope — self-hosted sans face, headings + body (public site).
    ===================================================== */
 @font-face {
-    font-family: 'Fraunces';
+    font-family: 'Manrope';
     font-style: normal;
-    font-weight: 500 700;
+    font-weight: 400 700;
     font-display: swap;
-    src: url('/fonts/fraunces/fraunces-latin-wght-normal.woff2') format('woff2');
+    src: url('/fonts/manrope/manrope-latin-wght-normal.woff2') format('woff2');
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
                    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
                    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -51,8 +51,7 @@
     --tl-nav-clearance: calc(var(--tl-nav-top-offset) + var(--tl-nav-height));
     --tl-nav-scroll-clearance: calc(var(--tl-nav-clearance) + 16px);
     --tl-hero-safe-top: calc(var(--tl-nav-clearance) + 26px);
-    --tl-font: "Inter Variable", "Inter", "Segoe UI", sans-serif;
-    --tl-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", "URW Palladio L", serif;
+    --tl-font: "Manrope", "Segoe UI", sans-serif;
 
     /* ─── Marketing design tokens ─────────────────────────────────────────
        Used by public-home.css and referenced on About / Policies / Contact
@@ -1241,7 +1240,7 @@ svg.tl-home-icon {
 .tl-about__copy h2,
 .tl-cta h2 {
     margin: 0 0 14px;
-    font-family: var(--tl-display);
+    font-family: var(--tl-font);
     font-weight: 700;
     letter-spacing: -0.05em;
     line-height: 0.94;
@@ -1339,7 +1338,7 @@ svg.tl-home-icon {
 .tl-cinematic-destination h2 {
     margin: 0 0 7px;
     color: var(--tl-navy);
-    font-family: var(--tl-display);
+    font-family: var(--tl-font);
     font-size: 1.45rem;
     line-height: 1.05;
 }
@@ -1537,7 +1536,7 @@ svg.tl-home-icon {
 
 .tl-price {
     margin: 0;
-    font-family: var(--tl-display);
+    font-family: var(--tl-font);
     font-size: clamp(2rem, 4vw, 3rem);
     font-weight: 700;
     letter-spacing: -0.05em;
@@ -1835,7 +1834,7 @@ svg.tl-home-icon {
 }
 
 .tl-footer__brand-name {
-    font-family: var(--tl-display);
+    font-family: var(--tl-font);
     font-size: 1.375rem;
     font-weight: 600;
     letter-spacing: -0.02em;

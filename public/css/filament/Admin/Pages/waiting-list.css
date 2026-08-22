@@ -105,9 +105,9 @@
     padding: 0.75rem 0.85rem;
     border-bottom: 1px solid var(--wl-border);
     color: var(--wl-text-muted);
-    font-size: 0.75rem;
-    font-weight: 650;
-    letter-spacing: 0.04em;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
@@ -160,7 +160,7 @@
     .waiting-list-page__table td::before {
         content: attr(data-label);
         font-size: 0.75rem;
-        font-weight: 650;
+        font-weight: 600;
         color: var(--wl-text-muted);
         text-transform: uppercase;
         letter-spacing: 0.03em;

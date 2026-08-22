@@ -68,10 +68,10 @@ main.fi-main:has(.admins-page) {
 .admins-page__table thead th {
     text-align: left;
     padding: 0.7rem 1rem;
-    font-size: 0.6875rem;
-    letter-spacing: 0.08em;
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--color-muted);
     background: #fafbfc;
     border-bottom: 1px solid var(--color-border);
@@ -131,7 +131,7 @@ main.fi-main:has(.admins-page) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-weight: 800;
+    font-weight: 700;
     font-size: 0.75rem;
 }
 

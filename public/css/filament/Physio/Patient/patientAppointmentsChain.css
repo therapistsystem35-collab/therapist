@@ -241,7 +241,7 @@
 
 .pac-cal__day--today .pac-cal__day-num {
     color: var(--pac-primary);
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .pac-cal__day--has {
@@ -282,7 +282,7 @@
     background: var(--pac-primary);
     color: #fff;
     font-size: 0.5625rem;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1;
 }
 

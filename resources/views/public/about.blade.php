@@ -18,11 +18,8 @@
     >
     <meta property="og:url" content="{{ url('/about') }}">
     <link rel="canonical" href="{{ url('/about') }}">
-    <link rel="preload" href="{{ asset('fonts/fraunces/fraunces-latin-wght-normal.woff2') }}"
+    <link rel="preload" href="{{ asset('fonts/manrope/manrope-latin-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="{{ asset('fonts/filament/filament/inter/inter-latin-wght-normal-NRMW37G5.woff2') }}"
-          as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('fonts/filament/filament/inter/index.css') }}">
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">
     <link rel="stylesheet" href="{{ asset('css/filament/public/about.css') }}">
 </head>

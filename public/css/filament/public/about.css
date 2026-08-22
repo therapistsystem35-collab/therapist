@@ -54,7 +54,7 @@
 .tl-about-page h1,
 .tl-about-page h2 {
     margin: 0;
-    font-family: var(--tl-display);
+    font-family: var(--tl-font);
     text-wrap: balance;
 }
 
@@ -68,7 +68,7 @@
 
 .tl-about-page h3 {
     margin: 0;
-    font-family: var(--tl-display);
+    font-family: var(--tl-font);
     font-weight: 600;
     letter-spacing: -0.01em;
     color: var(--tl-about-text);
@@ -140,7 +140,7 @@
 /* Hero headline contrast over the light-green title band. */
 body.tl-about-page .tl-about-hero h1 {
     max-width: 18ch;
-    font-family: var(--tl-display);
+    font-family: var(--tl-font);
     font-size: clamp(2rem, 4.2vw, 3.25rem);
     font-weight: 600;
     letter-spacing: -0.02em;
@@ -508,7 +508,7 @@ body.tl-about-page .tl-about-hero h1 {
 
 .tl-about-sticky h3 {
     margin: 0 0 0.55rem;
-    font-family: var(--tl-display);
+    font-family: var(--tl-font);
     font-size: 1.15rem;
     font-weight: 650;
     letter-spacing: -0.02em;

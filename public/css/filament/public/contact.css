@@ -47,7 +47,7 @@ body.tl-contact-page {
 
 .tl-contact-page-title {
     margin: 0;
-    font-family: var(--tl-display);
+    font-family: var(--tl-font);
     font-size: clamp(1.5rem, 3vw, 1.875rem);
     font-weight: 700;
     letter-spacing: -0.03em;
@@ -101,7 +101,7 @@ body.tl-contact-page {
 
 .tl-contact-aside h2 {
     margin: 0;
-    font-family: var(--tl-display);
+    font-family: var(--tl-font);
     font-size: 1.05rem;
     font-weight: 700;
     letter-spacing: -0.02em;

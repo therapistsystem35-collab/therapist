@@ -126,7 +126,7 @@
 .storage-page__summary-label {
     margin: 0;
     font-size: 0.78rem;
-    font-weight: 900;
+    font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: #6b7280;
@@ -138,7 +138,7 @@
 
 .storage-page__summary-value {
     margin: 0.1rem 0 0;
-    font-weight: 950;
+    font-weight: 700;
     letter-spacing: -0.03em;
     font-size: 1.65rem;
     color: #111827;
@@ -153,7 +153,7 @@
     margin: 0;
     color: #6b7280;
     font-size: 0.88rem;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .dark .storage-page__summary-meta {
@@ -195,10 +195,10 @@
 .storage-page__table thead th {
     text-align: left;
     padding: 0.85rem 1rem;
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    font-weight: 900;
+    font-weight: 600;
     color: #6b7280;
     background: #fafbfc;
     border-bottom: 1px solid #e5e7eb;
@@ -259,7 +259,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-weight: 950;
+    font-weight: 700;
     font-size: 0.82rem;
     flex: 0 0 auto;
 }
@@ -279,7 +279,7 @@
 
 .storage-page__therapist-name {
     margin: 0;
-    font-weight: 950;
+    font-weight: 700;
     letter-spacing: -0.01em;
     line-height: 1.2;
 }
@@ -312,7 +312,7 @@
 }
 
 .storage-page__progress-percent {
-    font-weight: 950;
+    font-weight: 700;
     color: #111827;
     letter-spacing: -0.01em;
 }
@@ -320,7 +320,7 @@
 .storage-page__progress-muted {
     font-size: 0.8rem;
     color: #6b7280;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .dark .storage-page__progress-percent {
@@ -432,7 +432,7 @@
     border-radius: 0.8rem;
     text-decoration: none;
     color: #111827;
-    font-weight: 850;
+    font-weight: 700;
     font-size: 0.9rem;
     border: 1px solid transparent;
 }
@@ -467,7 +467,7 @@
 .storage-page__visual-title {
     margin: 0;
     font-size: 1rem;
-    font-weight: 950;
+    font-weight: 700;
     letter-spacing: -0.01em;
     color: #111827;
 }
@@ -512,7 +512,7 @@
 
 .storage-page__visual-name {
     margin: 0;
-    font-weight: 950;
+    font-weight: 700;
     letter-spacing: -0.01em;
     line-height: 1.2;
 }
@@ -540,7 +540,7 @@
     margin: 0;
     color: #6b7280;
     font-size: 0.9rem;
-    font-weight: 850;
+    font-weight: 700;
 }
 
 .dark .storage-page__visual-meta {

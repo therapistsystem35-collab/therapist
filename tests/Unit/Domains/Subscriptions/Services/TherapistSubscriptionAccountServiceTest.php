@@ -37,8 +37,11 @@ it('reports active subscription when subscription_ends_at is in the future', fun
 
     expect($context['has_active_subscription'])->toBeTrue()
         ->and($context['current_plan']['plan_name'])->toBe('Professional')
+        ->and($context['current_plan']['duration_months'])->toBe(12)
         ->and($context['current_plan']['duration_label'])->toBe('12 months')
         ->and($context['current_plan']['total_price_label'])->toBe('$300')
+        ->and($context['current_plan']['display_price_label'])->toBe('$25')
+        ->and($context['current_plan']['supporting_price_label'])->toBe('billed annually · $300')
         ->and($context['current_plan']['max_patients'])->toBe(100)
         ->and($context['days_remaining'])->toBe(20)
         ->and($context['can_cancel_subscription'])->toBeTrue()

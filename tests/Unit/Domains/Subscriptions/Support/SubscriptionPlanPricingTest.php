@@ -38,6 +38,12 @@ it('never returns a negative total', function () {
     expect(SubscriptionPlanPricing::computeTotal(10.0, 1, $discount))->toBe(0.0);
 });
 
+it('rounds annual totals to the nearest monthly equivalent whole currency unit', function () {
+    expect(SubscriptionPlanPricing::monthlyEquivalent(153.0, 12))->toBe(13.0)
+        ->and(SubscriptionPlanPricing::monthlyEquivalent(500.0, 12))->toBe(42.0)
+        ->and(SubscriptionPlanPricing::monthlyEquivalent(12.75, 1))->toBe(12.75);
+});
+
 it('detects whether a plan supports a billing period', function () {
     $plan = new SubscriptionPlan([
         'has_1_month' => true,

@@ -67,17 +67,24 @@
             );
         }
 
-        var qualifier = selectedMonths === 1 ? '/ month' : 'for ' + periodLabel(selectedMonths);
         var html = '<p class="tl-public-plans__price">';
 
         if (period.has_discount) {
-            html += '<span class="tl-public-plans__price-original">' + escapeHtml(period.base_total_label) + '</span>' +
-                '<span class="tl-public-plans__price-amount">' + escapeHtml(period.discounted_total_label) + '</span>';
+            html += '<span class="tl-public-plans__price-original">' + escapeHtml(period.base_display_label) + '</span>' +
+                '<span class="tl-public-plans__price-amount">' + escapeHtml(period.discounted_display_label) + '</span>';
         } else {
-            html += '<span class="tl-public-plans__price-amount">' + escapeHtml(period.base_total_label) + '</span>';
+            html += '<span class="tl-public-plans__price-amount">' + escapeHtml(period.base_display_label) + '</span>';
         }
 
-        html += '<span class="tl-public-plans__price-qualifier">' + escapeHtml(qualifier) + '</span></p>';
+        html += '<span class="tl-public-plans__price-qualifier">/ month</span>';
+
+        if (period.supporting_price_label) {
+            html += '<span class="tl-public-plans__price-supporting">' +
+                escapeHtml(period.supporting_price_label) +
+                '</span>';
+        }
+
+        html += '</p>';
 
         return html;
     }

@@ -329,7 +329,7 @@ main.fi-main:has(.therapists-page) {
     border: 1px solid rgba(62, 106, 179, 0.6);
     color: #ffffff;
     font-size: 0.93rem;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
     user-select: none;
 }
@@ -402,10 +402,10 @@ main.fi-main:has(.therapists-page) {
 .therapists-page__table thead th {
     text-align: left;
     padding: 0.7rem 1rem;
-    font-size: 0.6875rem;
-    letter-spacing: 0.08em;
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    font-weight: 500;
+    font-weight: 600;
     color: #6b7280;
     background: #fafbfc;
     border-bottom: 1px solid #e5e7eb;
@@ -538,7 +538,7 @@ main.fi-main:has(.therapists-page) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-weight: 900;
+    font-weight: 700;
     font-size: 0.82rem;
     flex: 0 0 auto;
 }
@@ -653,7 +653,7 @@ main.fi-main:has(.therapists-page) {
 }
 
 .therapists-page__storage-usage {
-    font-weight: 850;
+    font-weight: 700;
     letter-spacing: -0.01em;
 }
 
@@ -843,7 +843,7 @@ main.fi-main:has(.therapists-page) {
     border-radius: 0.8rem;
     text-decoration: none;
     color: #111827;
-    font-weight: 750;
+    font-weight: 700;
     font-size: 0.9rem;
     border: 1px solid transparent;
 }
@@ -910,7 +910,7 @@ main.fi-main:has(.therapists-page) {
 .therapists-page__details-title {
     margin: 0;
     font-size: 1.0rem;
-    font-weight: 900;
+    font-weight: 700;
     letter-spacing: -0.01em;
     color: #111827;
 }
@@ -959,7 +959,7 @@ main.fi-main:has(.therapists-page) {
 .therapists-page__metric-label {
     margin: 0;
     font-size: 0.72rem;
-    font-weight: 900;
+    font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: #6b7280;
@@ -971,7 +971,7 @@ main.fi-main:has(.therapists-page) {
 
 .therapists-page__metric-value {
     margin: 0.35rem 0 0;
-    font-weight: 950;
+    font-weight: 700;
     font-size: 1.1rem;
     letter-spacing: -0.02em;
     color: #111827;

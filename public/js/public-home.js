@@ -266,28 +266,33 @@
                 );
             }
 
-            var qualifier = selectedMonths === 1 ? '/ month' : 'for ' + periodLabel(selectedMonths);
             var html = '<p class="tl-public-plans__price">';
 
             if (period.has_discount) {
                 html +=
                     '<span class="tl-public-plans__price-original">' +
-                    escapeHtml(period.base_total_label) +
+                    escapeHtml(period.base_display_label) +
                     '</span>' +
                     '<span class="tl-public-plans__price-amount">' +
-                    escapeHtml(period.discounted_total_label) +
+                    escapeHtml(period.discounted_display_label) +
                     '</span>';
             } else {
                 html +=
                     '<span class="tl-public-plans__price-amount">' +
-                    escapeHtml(period.base_total_label) +
+                    escapeHtml(period.base_display_label) +
                     '</span>';
             }
 
             html +=
-                '<span class="tl-public-plans__price-qualifier">' +
-                escapeHtml(qualifier) +
-                '</span></p>';
+                '<span class="tl-public-plans__price-qualifier">/ month</span>';
+
+            if (period.supporting_price_label) {
+                html += '<span class="tl-public-plans__price-supporting">' +
+                    escapeHtml(period.supporting_price_label) +
+                    '</span>';
+            }
+
+            html += '</p>';
 
             return html;
         }
@@ -444,6 +449,8 @@
         var disc = root.querySelector('[data-wheel-disc]');
         var hubTitle = root.querySelector('[data-wheel-hub-title]');
         var spinBtn = root.querySelector('[data-wheel-spin]');
+        var mobileTitle = root.querySelector('[data-feature-mobile-title]');
+        var mobileCopy = root.querySelector('[data-feature-mobile-copy]');
         var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-feature-tab]'));
         var panels = Array.prototype.slice.call(root.querySelectorAll('[data-feature-panel]'));
 
@@ -550,6 +557,14 @@
 
             if (hubTitle) {
                 hubTitle.textContent = panels[activeIndex].getAttribute('data-feature-title') || '';
+            }
+
+            if (mobileTitle) {
+                mobileTitle.textContent = panels[activeIndex].getAttribute('data-feature-title') || '';
+            }
+
+            if (mobileCopy) {
+                mobileCopy.textContent = panels[activeIndex].getAttribute('data-feature-copy') || '';
             }
         }
 
@@ -727,7 +742,136 @@
     }
 
     /* ==========================================================
-       6. WAITING LIST — in-place AJAX submit (no full-page reload)
+       6. WAITING LIST MODAL
+       Plain JS modal controller for the public home page. We do not rely
+       on Alpine here because the public Vite app bundle is currently empty.
+       ========================================================== */
+    function initWaitingListModal() {
+        var section = document.querySelector('[data-waiting-list-modal]');
+        if (!section) {
+            return;
+        }
+
+        var trigger = section.querySelector('[data-waiting-list-open]');
+        var shell = section.querySelector('[data-waiting-list-modal-shell]');
+        var dialog = section.querySelector('[data-waiting-list-dialog]');
+        var closeButtons = Array.prototype.slice.call(section.querySelectorAll('[data-waiting-list-close]'));
+        var isOpen = section.getAttribute('data-waiting-list-modal-open') === 'true';
+        var lastFocused = null;
+
+        if (!trigger || !shell || !dialog) {
+            return;
+        }
+
+        function focusable() {
+            return Array.prototype.slice.call(
+                dialog.querySelectorAll(
+                    'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                )
+            ).filter(function (node) {
+                return !node.hidden && node.offsetParent !== null;
+            });
+        }
+
+        function toggleBodyLock(locked) {
+            document.documentElement.classList.toggle('tl-modal-open', locked);
+            document.body.classList.toggle('tl-modal-open', locked);
+        }
+
+        function sync(open) {
+            isOpen = open;
+            section.setAttribute('data-waiting-list-modal-open', open ? 'true' : 'false');
+            shell.hidden = !open;
+            trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            toggleBodyLock(open);
+        }
+
+        function focusFirst() {
+            var nodes = focusable();
+
+            if (nodes.length) {
+                nodes[0].focus({ preventScroll: true });
+                return;
+            }
+
+            dialog.focus({ preventScroll: true });
+        }
+
+        function openModal() {
+            lastFocused = document.activeElement;
+            sync(true);
+            window.requestAnimationFrame(function () {
+                focusFirst();
+            });
+        }
+
+        function closeModal() {
+            var focusTarget = trigger || lastFocused;
+
+            sync(false);
+
+            if (focusTarget && typeof focusTarget.focus === 'function') {
+                window.requestAnimationFrame(function () {
+                    focusTarget.focus({ preventScroll: true });
+                });
+            }
+        }
+
+        trigger.addEventListener('click', openModal);
+
+        closeButtons.forEach(function (button) {
+            button.addEventListener('click', closeModal);
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (!isOpen) {
+                return;
+            }
+
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeModal();
+                return;
+            }
+
+            if (event.key !== 'Tab') {
+                return;
+            }
+
+            var nodes = focusable();
+
+            if (!nodes.length) {
+                event.preventDefault();
+                dialog.focus({ preventScroll: true });
+                return;
+            }
+
+            var first = nodes[0];
+            var last = nodes[nodes.length - 1];
+
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus({ preventScroll: true });
+                return;
+            }
+
+            if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus({ preventScroll: true });
+            }
+        });
+
+        sync(isOpen);
+
+        if (isOpen) {
+            window.requestAnimationFrame(function () {
+                focusFirst();
+            });
+        }
+    }
+
+    /* ==========================================================
+       7. WAITING LIST — in-place AJAX submit (no full-page reload)
        ========================================================== */
     function initWaitingListForm() {
         var section = document.querySelector('[data-waiting-list-section]');
@@ -747,7 +891,22 @@
         var submitting = false;
 
         function field(name) {
+            if (name === 'phone') {
+                return form.querySelector('[data-waiting-list-field="phone"]')
+                    || form.querySelector('input[name="phone"]');
+            }
+
             return form.querySelector('[data-waiting-list-field="' + name + '"]');
+        }
+
+        function phoneUi() {
+            var root = form.querySelector('.phone-country-input');
+
+            return {
+                root: root,
+                local: root ? root.querySelector('[data-static-local]') : null,
+                trigger: root ? root.querySelector('[data-static-flag-trigger]') : null,
+            };
         }
 
         function errorEl(name) {
@@ -757,17 +916,25 @@
         function setError(name, message) {
             var input = field(name);
             var err = errorEl(name);
+            var phoneControls = name === 'phone' ? phoneUi() : null;
+            var targetInput = phoneControls && phoneControls.local ? phoneControls.local : input;
             if (!input || !err) {
                 return;
             }
             if (message) {
                 err.textContent = message;
                 err.hidden = false;
-                input.setAttribute('aria-invalid', 'true');
+                targetInput.setAttribute('aria-invalid', 'true');
+                if (phoneControls && phoneControls.trigger) {
+                    phoneControls.trigger.setAttribute('aria-invalid', 'true');
+                }
             } else {
                 err.textContent = '';
                 err.hidden = true;
-                input.removeAttribute('aria-invalid');
+                targetInput.removeAttribute('aria-invalid');
+                if (phoneControls && phoneControls.trigger) {
+                    phoneControls.trigger.removeAttribute('aria-invalid');
+                }
             }
         }
 
@@ -808,7 +975,12 @@
 
         function validate() {
             var fullName = (field('full_name').value || '').trim();
-            var phone = (field('phone').value || '').trim();
+            var phoneInput = field('phone');
+            var phone = (phoneInput && window.theralinkReadPhoneE164
+                ? window.theralinkReadPhoneE164(phoneInput)
+                : phoneInput && phoneInput.value
+                    ? phoneInput.value
+                    : '').trim();
             var email = (field('email').value || '').trim();
             var ok = true;
 
@@ -857,15 +1029,19 @@
             }
         }
 
-        ['full_name', 'phone', 'email'].forEach(function (name) {
+            ['full_name', 'phone', 'email'].forEach(function (name) {
             var input = field(name);
-            if (!input) {
+            var phoneControls = name === 'phone' ? phoneUi() : null;
+            var blurTarget = phoneControls && phoneControls.local ? phoneControls.local : input;
+            var inputTarget = phoneControls && phoneControls.local ? phoneControls.local : input;
+
+            if (!input || !blurTarget || !inputTarget) {
                 return;
             }
-            input.addEventListener('blur', function () {
+            blurTarget.addEventListener('blur', function () {
                 validate();
             });
-            input.addEventListener('input', function () {
+            inputTarget.addEventListener('input', function () {
                 setError(name, '');
             });
         });
@@ -952,6 +1128,7 @@
             initBillingToggle();
             initTestimonialsCarousel();
             initFeatureShowcase();
+            initWaitingListModal();
             initWaitingListForm();
         });
     } else {
@@ -960,6 +1137,7 @@
         initBillingToggle();
         initTestimonialsCarousel();
         initFeatureShowcase();
+        initWaitingListModal();
         initWaitingListForm();
     }
 })();

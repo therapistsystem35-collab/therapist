@@ -188,7 +188,7 @@ html.tl-plans-interactive .tl-content-theme .tl-public-plans__billing-bar {
 
 .tl-content-theme .tl-public-plans__price-amount {
     color: var(--tl-content-primary);
-    font-family: var(--tl-display);
+    font-family: var(--tl-font);
     font-size: var(--tl-type-price);
     font-weight: 700;
     letter-spacing: -0.035em;
@@ -201,13 +201,21 @@ html.tl-plans-interactive .tl-content-theme .tl-public-plans__billing-bar {
     font-size: var(--tl-type-caption);
 }
 
+.tl-content-theme .tl-public-plans__price-supporting {
+    flex: 0 0 100%;
+    color: var(--tl-content-secondary);
+    font-size: var(--tl-type-caption);
+    font-weight: 500;
+    line-height: 1.45;
+}
+
 .tl-content-theme .tl-public-plans__contact-price {
     margin: 0;
 }
 
 .tl-content-theme .tl-public-plans__contact-price strong {
     color: var(--tl-content-primary);
-    font-family: var(--tl-display);
+    font-family: var(--tl-font);
     font-size: var(--tl-type-h2);
     font-weight: 700;
 }

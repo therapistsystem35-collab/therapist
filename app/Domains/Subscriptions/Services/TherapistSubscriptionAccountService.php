@@ -67,8 +67,11 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
     /**
      * @return array{
      *     plan_name: string,
+     *     duration_months: int|null,
      *     duration_label: string,
      *     total_price_label: string,
+     *     display_price_label: string,
+     *     supporting_price_label: string,
      *     status_label: string,
      *     registered_at_label: string,
      *     max_patients: int|null,
@@ -96,8 +99,11 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
 
         return [
             'plan_name' => $planName !== '—' ? $planName : 'Current plan',
+            'duration_months' => $subscription->duration !== null ? (int) $subscription->duration : null,
             'duration_label' => SubscriptionTableRowFormatter::formatDuration($subscription->duration),
             'total_price_label' => SubscriptionTableRowFormatter::formatMoney($subscription->total_price),
+            'display_price_label' => $this->formatSubscriptionDisplayPrice($subscription),
+            'supporting_price_label' => $this->formatSubscriptionSupportingPrice($subscription),
             'status_label' => $statusLabel,
             'registered_at_label' => $subscription->created_at?->format('M j, Y') ?? '—',
             'max_patients' => $maxPatients,
@@ -125,6 +131,30 @@ final class TherapistSubscriptionAccountService implements ITherapistSubscriptio
 
         return $subscription->plan?->name
             ?? (is_array($subscription->plan_json) ? (string) ($subscription->plan_json['name'] ?? '—') : '—');
+    }
+
+    private function formatSubscriptionDisplayPrice(Subscription $subscription): string
+    {
+        $duration = (int) ($subscription->duration ?? 0);
+        $total = (float) $subscription->total_price;
+
+        if ($duration === 12) {
+            return SubscriptionPlanPricing::formatMoney(
+                SubscriptionPlanPricing::monthlyEquivalent($total, $duration),
+            );
+        }
+
+        return SubscriptionTableRowFormatter::formatMoney($total);
+    }
+
+    private function formatSubscriptionSupportingPrice(Subscription $subscription): string
+    {
+        $duration = (int) ($subscription->duration ?? 0);
+        $total = SubscriptionTableRowFormatter::formatMoney($subscription->total_price);
+
+        return $duration === 12
+            ? 'billed annually · '.$total
+            : 'billed monthly';
     }
 
     private function resolveDaysRemaining(?Carbon $endsAt): ?int

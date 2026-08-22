@@ -34,25 +34,30 @@
                     <div class="plans-view-mode__price-stack">
                         <span
                             class="plans-view-mode__price-original"
-                            x-text="planPeriodById({{ $planId }})?.base_total_label"
+                            x-text="periodDisplayLabel(planPeriodById({{ $planId }}), false)"
                         ></span>
                         <span
                             class="plans-view-mode__price-amount"
-                            x-text="planPeriodById({{ $planId }})?.discounted_total_label"
+                            x-text="periodDisplayLabel(planPeriodById({{ $planId }}), true)"
                         ></span>
+                        <span class="plans-view-mode__price-qualifier">/ month</span>
                     </div>
                 </template>
                 <template x-if="! planPeriodById({{ $planId }})?.has_discount">
-                    <span
-                        class="plans-view-mode__price-amount"
-                        x-text="planPeriodById({{ $planId }})?.base_total_label"
-                    ></span>
+                    <div class="plans-view-mode__price-stack">
+                        <span
+                            class="plans-view-mode__price-amount"
+                            x-text="periodDisplayLabel(planPeriodById({{ $planId }}), false)"
+                        ></span>
+                        <span class="plans-view-mode__price-qualifier">/ month</span>
+                    </div>
                 </template>
-                <p class="plans-view-mode__price-period">
-                    for <span x-text="periodLabel(selectedMonths)"></span>
-                </p>
-                <p class="plans-view-mode__price-monthly">
-                    <span>{{ $plan['monthly_price_label'] }}</span> / month
+                <p
+                    class="plans-view-mode__price-period"
+                    x-show="periodSupportingLabel(planPeriodById({{ $planId }})) !== ''"
+                    x-cloak
+                >
+                    <span x-text="periodSupportingLabel(planPeriodById({{ $planId }}))"></span>
                 </p>
             </div>
         </template>
