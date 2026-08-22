@@ -31,10 +31,8 @@
 
     /* ==========================================================
        1. HERO STAGGERED REVEAL
-       Adds .hero-ready only after the hero background (and any in-hero
-       brand icon images) have finished loading/decoding, with a 2 s
-       safety fallback. Double-rAF then starts the CSS entrance +
-       connector walk so cards/lines never flash over a partial photo.
+       Adds .hero-ready after hero assets load (2 s fallback), then
+       builds ONE SVG path through live card positions and traces it.
        ========================================================== */
     var HERO_ASSET_FALLBACK_MS = 2000;
 
@@ -89,19 +87,151 @@
         return Promise.all(images.map(whenHeroImageReady));
     }
 
-    function startHeroChainWalk(hero) {
-        var walkMotion = document.getElementById('tlHeroWalk');
-        var walker = hero.querySelector('.tl-ph-hero__walker');
-        var chainStartMs = 880;
+    function roundCoord(value) {
+        return Math.round(value * 10) / 10;
+    }
 
-        setTimeout(function () {
+    function smoothPathThrough(points) {
+        if (!points.length) {
+            return '';
+        }
+
+        if (points.length === 1) {
+            return 'M ' + roundCoord(points[0].x) + ' ' + roundCoord(points[0].y);
+        }
+
+        var d = 'M ' + roundCoord(points[0].x) + ' ' + roundCoord(points[0].y);
+
+        for (var i = 0; i < points.length - 1; i += 1) {
+            var p0 = points[i === 0 ? 0 : i - 1];
+            var p1 = points[i];
+            var p2 = points[i + 1];
+            var p3 = points[i + 2] || p2;
+            var cp1x = p1.x + (p2.x - p0.x) / 6;
+            var cp1y = p1.y + (p2.y - p0.y) / 6;
+            var cp2x = p2.x - (p3.x - p1.x) / 6;
+            var cp2y = p2.y - (p3.y - p1.y) / 6;
+
+            d += ' C '
+                + roundCoord(cp1x) + ' ' + roundCoord(cp1y) + ', '
+                + roundCoord(cp2x) + ' ' + roundCoord(cp2y) + ', '
+                + roundCoord(p2.x) + ' ' + roundCoord(p2.y);
+        }
+
+        return d;
+    }
+
+    function collectHeroThreadPoints(visual, cards) {
+        var isDesktop = window.matchMedia('(min-width: 961px)').matches;
+        var points = [];
+
+        for (var i = 0; i < cards.length; i += 1) {
+            var card = cards[i];
+            // offset* ignores CSS translate/scale used by the entrance animation.
+            var y = card.offsetTop + card.offsetHeight / 2;
+            var x = isDesktop
+                ? card.offsetLeft
+                : card.offsetLeft + card.offsetWidth;
+
+            points.push({ x: x, y: y });
+        }
+
+        if (!points.length) {
+            return points;
+        }
+
+        // Lead-in from above the first card so the stroke starts at the top.
+        points.unshift({
+            x: points[0].x,
+            y: Math.max(4, points[0].y - Math.min(36, points[0].y * 0.45)),
+        });
+
+        return points;
+    }
+
+    function layoutHeroThread(hero) {
+        var visual = hero.querySelector('.tl-ph-hero__visual');
+        var svg = hero.querySelector('.tl-ph-hero__thread');
+        var path = hero.querySelector('.tl-ph-hero__thread-path');
+        var cards = hero.querySelectorAll('.tl-ph-hero__fcard');
+
+        if (!visual || !svg || !path || !cards.length) {
+            return null;
+        }
+
+        var width = Math.max(1, visual.clientWidth);
+        var height = Math.max(1, visual.clientHeight);
+
+        svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+        svg.setAttribute('width', String(width));
+        svg.setAttribute('height', String(height));
+
+        var points = collectHeroThreadPoints(visual, cards);
+        var d = smoothPathThrough(points);
+
+        if (!d) {
+            return null;
+        }
+
+        path.setAttribute('d', d);
+        return path;
+    }
+
+    function showHeroThread(path) {
+        if (!path) {
+            return;
+        }
+
+        path.style.transition = 'none';
+        path.style.strokeDasharray = 'none';
+        path.style.strokeDashoffset = '0';
+    }
+
+    function drawHeroThread(path, durationMs) {
+        if (!path || typeof path.getTotalLength !== 'function') {
+            return;
+        }
+
+        var length = 0;
+
+        try {
+            length = path.getTotalLength();
+        } catch (error) {
+            showHeroThread(path);
+            return;
+        }
+
+        if (!(length > 0)) {
+            showHeroThread(path);
+            return;
+        }
+
+        path.style.transition = 'none';
+        path.style.strokeDasharray = String(length);
+        path.style.strokeDashoffset = String(length);
+        // Force paint of the hidden stroke before animating.
+        path.getBoundingClientRect();
+
+        requestAnimationFrame(function () {
+            path.style.transition = 'stroke-dashoffset ' + (durationMs / 1000) + 's linear';
+            path.style.strokeDashoffset = '0';
+        });
+    }
+
+    function startHeroThread(hero) {
+        var chainStartMs = 900;
+        var walkDurMs = 2800;
+
+        window.setTimeout(function () {
+            var path = layoutHeroThread(hero);
             hero.classList.add('hero-chain-walking');
 
-            if (walkMotion && typeof walkMotion.beginElement === 'function') {
-                walkMotion.beginElement();
-            } else if (walker) {
-                walker.setAttribute('opacity', '1');
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                showHeroThread(path);
+                return;
             }
+
+            drawHeroThread(path, walkDurMs);
         }, chainStartMs);
     }
 
@@ -115,21 +245,14 @@
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             hero.classList.add('hero-ready');
             hero.classList.add('hero-chain-walking');
-
-            var walker = hero.querySelector('.tl-ph-hero__walker');
-            if (walker) {
-                walker.setAttribute('opacity', '1');
-            }
-
+            showHeroThread(layoutHeroThread(hero));
             return;
         }
 
-        // Double-rAF: first frame lets the browser paint the hidden initial
-        // state, second frame flips the trigger for the CSS transition.
         requestAnimationFrame(function () {
             requestAnimationFrame(function () {
                 hero.classList.add('hero-ready');
-                startHeroChainWalk(hero);
+                startHeroThread(hero);
             });
         });
     }
@@ -150,6 +273,18 @@
         waitForHeroAssets(hero).then(function () {
             window.clearTimeout(fallbackTimer);
             markHeroReady(hero);
+        });
+
+        var resizeTimer = null;
+        window.addEventListener('resize', function () {
+            window.clearTimeout(resizeTimer);
+            resizeTimer = window.setTimeout(function () {
+                if (!hero.classList.contains('hero-chain-walking')) {
+                    return;
+                }
+
+                showHeroThread(layoutHeroThread(hero));
+            }, 160);
         });
     }
 
@@ -467,11 +602,60 @@
     }
 
     /* ==========================================================
+       5a. FEATURE PREVIEW IMAGES — skeleton until fully loaded
+       ========================================================== */
+    function initFeatureImageSkeletons() {
+        var medias = document.querySelectorAll('[data-feature-media]');
+
+        if (!medias.length) {
+            return;
+        }
+
+        function markReady(media) {
+            media.classList.remove('is-loading');
+            media.classList.add('is-ready');
+        }
+
+        medias.forEach(function (media) {
+            var img = media.querySelector('[data-feature-image]');
+
+            if (!img) {
+                markReady(media);
+                return;
+            }
+
+            function finish() {
+                if (typeof img.decode === 'function') {
+                    img.decode().then(function () {
+                        markReady(media);
+                    }).catch(function () {
+                        markReady(media);
+                    });
+                    return;
+                }
+
+                markReady(media);
+            }
+
+            if (img.complete && img.naturalWidth > 0) {
+                finish();
+                return;
+            }
+
+            img.addEventListener('load', finish, { once: true });
+            img.addEventListener('error', function () {
+                markReady(media);
+            }, { once: true });
+        });
+    }
+
+    /* ==========================================================
        5. FEATURE WHEEL SPINNER
        Decorative disc + spokes positioned in JS (siblings of the
        disc). Click / drag / Spin updates rotation + right preview.
        ========================================================== */
     function initFeatureShowcase() {
+        initFeatureImageSkeletons();
         var root = document.querySelector('[data-feature-showcase]');
 
         if (!root) {

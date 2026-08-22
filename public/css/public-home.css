@@ -454,63 +454,27 @@
     }
 
     /*
-     * Chain: card 1 → walker + line draw (3.2s) → cards 2–5 at 25/50/75/100% of walk.
+     * Hero feature cards: stagger in while the single thread draws top → bottom.
      */
     :root {
-        --hp-hero-chain-start: 0.48s;
+        --hp-hero-chain-start: 0.5s;
         --hp-hero-card-dur: 0.4s;
-        --hp-hero-walk-dur: 3.2s;
+        --hp-hero-walk-dur: 2.8s;
         --hp-hero-walk-start: calc(var(--hp-hero-chain-start) + var(--hp-hero-card-dur));
     }
 
-    .js-ready .tl-ph-hero__connector {
-        stroke-dasharray: 1;
-        stroke-dashoffset: 1;
+    .js-ready .tl-ph-hero__thread-path {
+        opacity: 0;
     }
 
-    .js-ready .hero-chain-walking .tl-ph-hero__connector {
-        animation: tl-hero-chain-draw var(--hp-hero-walk-dur) linear infinite;
-        animation-fill-mode: none;
-    }
-
-    .js-ready .hero-chain-walking .tl-ph-hero__walker {
+    .js-ready .hero-chain-walking .tl-ph-hero__thread-path {
         opacity: 1;
-        transition: opacity 0.15s ease-out;
     }
 
-@keyframes tl-hero-chain-draw {
-    from { stroke-dashoffset: 1; }
-    to   { stroke-dashoffset: 0; }
-}
-
-@keyframes tl-hero-mobile-connector-draw {
-    from {
-        stroke-dashoffset: 1;
+    .js-ready .tl-ph-hero__fcard {
         opacity: 0;
-    }
-
-    to {
-        stroke-dashoffset: 0;
-        opacity: 0.78;
-    }
-}
-
-@keyframes tl-hero-mobile-node-in {
-    from {
-        opacity: 0;
-        scale: 0.72;
-    }
-
-    to {
-        opacity: 0.78;
-        scale: 1;
-    }
-}
-
-.js-ready .tl-ph-hero__fcard {
-        opacity: 0;
-        translate: 0 15px;
-        scale: 0.97;
+        translate: 0 12px;
+        scale: 0.98;
         transition:
             opacity var(--hp-hero-card-dur) ease-out,
             translate var(--hp-hero-card-dur) ease-out,
@@ -542,64 +506,6 @@
     .js-ready .hero-ready .tl-ph-hero__fcard--progress {
         transition-delay: calc(var(--hp-hero-walk-start) + var(--hp-hero-walk-dur));
     }
-
-    .js-ready .tl-ph-hero__connectors--mobile .tl-ph-hero__connector {
-        stroke-dasharray: 1;
-        stroke-dashoffset: 1;
-        opacity: 0;
-    }
-
-    .js-ready .tl-ph-hero__connectors--mobile .tl-ph-hero__connector-node {
-        opacity: 0;
-        transform-box: fill-box;
-        transform-origin: center;
-        scale: 0.72;
-    }
-
-    .js-ready .hero-ready .tl-ph-hero__connectors--mobile .tl-ph-hero__connector-segment--1 {
-        animation: tl-hero-mobile-connector-draw 0.42s ease-out both;
-        animation-delay: calc(var(--hp-hero-walk-start) + var(--hp-hero-walk-dur) * 0.25);
-    }
-
-    .js-ready .hero-ready .tl-ph-hero__connectors--mobile .tl-ph-hero__connector-segment--2 {
-        animation: tl-hero-mobile-connector-draw 0.42s ease-out both;
-        animation-delay: calc(var(--hp-hero-walk-start) + var(--hp-hero-walk-dur) * 0.5);
-    }
-
-    .js-ready .hero-ready .tl-ph-hero__connectors--mobile .tl-ph-hero__connector-segment--3 {
-        animation: tl-hero-mobile-connector-draw 0.42s ease-out both;
-        animation-delay: calc(var(--hp-hero-walk-start) + var(--hp-hero-walk-dur) * 0.75);
-    }
-
-    .js-ready .hero-ready .tl-ph-hero__connectors--mobile .tl-ph-hero__connector-segment--4 {
-        animation: tl-hero-mobile-connector-draw 0.42s ease-out both;
-        animation-delay: calc(var(--hp-hero-walk-start) + var(--hp-hero-walk-dur));
-    }
-
-    .js-ready .hero-ready .tl-ph-hero__connectors--mobile .tl-ph-hero__connector-node--1 {
-        animation: tl-hero-mobile-node-in 0.24s ease-out both;
-        animation-delay: var(--hp-hero-chain-start);
-    }
-
-    .js-ready .hero-ready .tl-ph-hero__connectors--mobile .tl-ph-hero__connector-node--2 {
-        animation: tl-hero-mobile-node-in 0.24s ease-out both;
-        animation-delay: calc(var(--hp-hero-walk-start) + var(--hp-hero-walk-dur) * 0.25);
-    }
-
-    .js-ready .hero-ready .tl-ph-hero__connectors--mobile .tl-ph-hero__connector-node--3 {
-        animation: tl-hero-mobile-node-in 0.24s ease-out both;
-        animation-delay: calc(var(--hp-hero-walk-start) + var(--hp-hero-walk-dur) * 0.5);
-    }
-
-    .js-ready .hero-ready .tl-ph-hero__connectors--mobile .tl-ph-hero__connector-node--4 {
-        animation: tl-hero-mobile-node-in 0.24s ease-out both;
-        animation-delay: calc(var(--hp-hero-walk-start) + var(--hp-hero-walk-dur) * 0.75);
-    }
-
-    .js-ready .hero-ready .tl-ph-hero__connectors--mobile .tl-ph-hero__connector-node--5 {
-        animation: tl-hero-mobile-node-in 0.24s ease-out both;
-        animation-delay: calc(var(--hp-hero-walk-start) + var(--hp-hero-walk-dur));
-    }
 }
 
 /* --- Cards + connectors (right side overlay) --- */
@@ -619,7 +525,7 @@
     min-height: inherit;
 }
 
-.tl-ph-hero__connectors {
+.tl-ph-hero__thread {
     position: absolute;
     inset: 0;
     z-index: 1;
@@ -629,39 +535,12 @@
     pointer-events: none;
 }
 
-.tl-ph-hero__connectors--mobile {
-    display: none;
-}
-
-.tl-ph-hero__connectors--mobile-lg,
-.tl-ph-hero__connectors--mobile-md,
-.tl-ph-hero__connectors--mobile-sm,
-.tl-ph-hero__connectors--mobile-xs {
-    display: none;
-}
-
-.tl-ph-hero__connector {
+.tl-ph-hero__thread-path {
     fill: none;
     stroke: var(--tl-hero-connector-blue);
-    stroke-width: 1.5;
+    stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
-    vector-effect: non-scaling-stroke;
-    opacity: 0.78;
-}
-
-.tl-ph-hero__connector-node {
-    fill: var(--tl-hero-connector-blue);
-    opacity: 0.78;
-    vector-effect: non-scaling-stroke;
-}
-
-.tl-ph-hero__walker {
-    fill: var(--tl-hero-connector-blue);
-    stroke: rgba(255, 255, 255, 0.9);
-    stroke-width: 1;
-    vector-effect: non-scaling-stroke;
-    opacity: 0.85;
 }
 
 .tl-ph-hero__fcard {
@@ -782,36 +661,60 @@
         position: absolute;
     }
 
-    /* Staggered S-curve — each card edge meets one visible thread junction. */
+    /*
+     * Staggered S-curve — each card edge meets one visible thread junction.
+     * Float starts after entrance + walk so transform animation does not fight
+     * the translate/scale reveal.
+     */
     .tl-ph-hero__fcard--appointments {
         top: 2%;
         right: 2%;
-        animation: tl-hero-float-appointments 6s ease-in-out infinite;
     }
 
     .tl-ph-hero__fcard--whatsapp {
         top: 18%;
         right: 34%;
         border-color: rgba(76, 175, 147, 0.22);
-        animation: tl-hero-float-whatsapp 6.8s ease-in-out infinite 1.2s;
     }
 
     .tl-ph-hero__fcard--session-notes {
         top: 36%;
         right: 3%;
-        animation: tl-hero-float-session-notes 7.5s ease-in-out infinite 0.6s;
     }
 
     .tl-ph-hero__fcard--patient-records {
         top: 55%;
         right: 30%;
-        animation: tl-hero-float-patient-records 8s ease-in-out infinite 0.3s;
     }
 
     .tl-ph-hero__fcard--progress {
         top: 78%;
         right: 2%;
-        animation: tl-hero-float-progress 7s ease-in-out infinite 1.5s;
+    }
+
+    .js-ready .hero-ready .tl-ph-hero__fcard--appointments {
+        animation: tl-hero-float-appointments 6s ease-in-out infinite;
+        animation-delay: calc(var(--hp-hero-chain-start) + var(--hp-hero-card-dur) + 0.15s);
+    }
+
+    .js-ready .hero-ready .tl-ph-hero__fcard--whatsapp {
+        animation: tl-hero-float-whatsapp 6.8s ease-in-out infinite;
+        animation-delay: calc(var(--hp-hero-walk-start) + var(--hp-hero-walk-dur) * 0.25 + var(--hp-hero-card-dur) + 0.15s);
+    }
+
+    .js-ready .hero-ready .tl-ph-hero__fcard--session-notes {
+        animation: tl-hero-float-session-notes 7.5s ease-in-out infinite;
+        animation-delay: calc(var(--hp-hero-walk-start) + var(--hp-hero-walk-dur) * 0.5 + var(--hp-hero-card-dur) + 0.15s);
+    }
+
+    .js-ready .hero-ready .tl-ph-hero__fcard--patient-records {
+        animation: tl-hero-float-patient-records 8s ease-in-out infinite;
+        animation-delay: calc(var(--hp-hero-walk-start) + var(--hp-hero-walk-dur) * 0.75 + var(--hp-hero-card-dur) + 0.15s);
+    }
+
+    .js-ready .hero-ready .tl-ph-hero__fcard--progress {
+        animation: tl-hero-float-progress 7s ease-in-out infinite;
+        animation-delay: calc(var(--hp-hero-walk-start) + var(--hp-hero-walk-dur) + var(--hp-hero-card-dur) + 0.15s);
     }
 }
 
@@ -845,17 +748,11 @@
         animation: none !important;
     }
 
-    .js-ready .hero-chain-walking .tl-ph-hero__connector {
-        animation: none;
+    .js-ready .tl-ph-hero__thread-path {
+        opacity: 1;
+        stroke-dasharray: none;
         stroke-dashoffset: 0;
-    }
-
-    .js-ready .tl-ph-hero__connectors--mobile .tl-ph-hero__connector,
-    .js-ready .tl-ph-hero__connectors--mobile .tl-ph-hero__connector-node {
-        animation: none !important;
-        stroke-dashoffset: 0;
-        opacity: 0.78;
-        scale: 1;
+        transition: none;
     }
 }
 
@@ -1293,12 +1190,69 @@
     overflow: hidden;
 }
 
+.tl-feature-showcase__skeleton {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+        linear-gradient(
+            110deg,
+            #e8eef5 0%,
+            #e8eef5 35%,
+            #f4f7fb 50%,
+            #e8eef5 65%,
+            #e8eef5 100%
+        );
+    background-size: 200% 100%;
+    animation: tl-feature-skeleton-shimmer 1.15s ease-in-out infinite;
+    transition: opacity 0.2s ease;
+}
+
+.tl-feature-showcase__media.is-ready .tl-feature-showcase__skeleton {
+    opacity: 0;
+    pointer-events: none;
+    animation: none;
+}
+
+.tl-feature-showcase__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    opacity: 0;
+    transition: opacity 0.22s ease;
+}
+
+.tl-feature-showcase__media.is-ready .tl-feature-showcase__img {
+    opacity: 1;
+}
+
 .tl-feature-showcase__media img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: top center;
+}
+
+@keyframes tl-feature-skeleton-shimmer {
+    0% {
+        background-position: 100% 0;
+    }
+    100% {
+        background-position: -100% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tl-feature-showcase__skeleton {
+        animation: none;
+    }
+
+    .tl-feature-showcase__img {
+        transition: none;
+    }
 }
 
 .tl-feature-showcase__placeholder {
@@ -2588,14 +2542,6 @@ body.tl-modal-open {
         margin-bottom: 0;
     }
 
-    .tl-ph-hero__connectors--desktop {
-        display: none;
-    }
-
-    .tl-ph-hero__connectors--mobile-lg {
-        display: block;
-    }
-
     .tl-ph-hero__mobile-photo {
         display: none;
     }
@@ -2777,14 +2723,6 @@ body.tl-modal-open {
 }
 
 @media (max-width: 768px) {
-    .tl-ph-hero__connectors--mobile-lg {
-        display: none;
-    }
-
-    .tl-ph-hero__connectors--mobile-md {
-        display: block;
-    }
-
     .tl-ph-hero__fcard {
         max-width: min(calc(100% - 1.75rem), 14.5rem);
     }
@@ -2869,14 +2807,6 @@ body.tl-modal-open {
 
     .tl-ph-hero__scene {
         min-height: 0;
-    }
-
-    .tl-ph-hero__connectors--mobile-md {
-        display: none;
-    }
-
-    .tl-ph-hero__connectors--mobile-sm {
-        display: block;
     }
 
     .tl-ph-hero__fcard {
@@ -3131,14 +3061,6 @@ body.tl-modal-open {
 }
 
 @media (max-width: 430px) {
-    .tl-ph-hero__connectors--mobile-sm {
-        display: none;
-    }
-
-    .tl-ph-hero__connectors--mobile-xs {
-        display: block;
-    }
-
     .tl-ph-hero__fcard {
         max-width: min(calc(100% - 1.4rem), 11.75rem);
     }

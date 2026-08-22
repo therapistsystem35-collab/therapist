@@ -99,11 +99,11 @@
                 hero.classList.remove('hero-loading');
                 hero.classList.add('hero-ready');
                 hero.classList.add('hero-chain-walking');
-                var w = hero.querySelector('.tl-ph-hero__walker');
-                if (w) { w.setAttribute('opacity', '1'); }
-                var walkMotion = document.getElementById('tlHeroWalk');
-                if (walkMotion && typeof walkMotion.beginElement === 'function') {
-                    walkMotion.beginElement();
+                var path = hero.querySelector('.tl-ph-hero__thread-path');
+                if (path) {
+                    path.style.opacity = '1';
+                    path.style.strokeDasharray = 'none';
+                    path.style.strokeDashoffset = '0';
                 }
             }
             // Fallback: reveal any data-reveal elements not yet revealed by the observer
@@ -220,170 +220,9 @@
                     >
                 </div>
 
-                <svg
-                    class="tl-ph-hero__connectors tl-ph-hero__connectors--desktop"
-                    viewBox="0 0 100 100"
-                    preserveAspectRatio="none"
-                    focusable="false"
-                    aria-hidden="true"
-                >
-                    {{-- One continuous thread through all five card-edge junctions. --}}
-                    <path
-                        id="tl-hero-chain-path"
-                        class="tl-ph-hero__connector"
-                        pathLength="1"
-                        d="M 71 9 C 84 12, 85 20, 66 25 C 78 31, 81 37, 70 43 C 58 49, 57 56, 70 62 C 82 70, 90 88, 84 98"
-                    />
-                    <circle class="tl-ph-hero__connector-node" cx="71" cy="9" r="1"/>
-                    <circle class="tl-ph-hero__connector-node" cx="66" cy="25" r="1"/>
-                    <circle class="tl-ph-hero__connector-node" cx="70" cy="43" r="1"/>
-                    <circle class="tl-ph-hero__connector-node" cx="70" cy="62" r="1"/>
-                    <circle class="tl-ph-hero__connector-node" cx="84" cy="98" r="1"/>
-                    <circle class="tl-ph-hero__walker" cx="71" cy="9" r="1.4" opacity="0">
-                        <animateMotion id="tlHeroWalk" dur="3.2s" begin="indefinite" repeatCount="indefinite" calcMode="linear">
-                            <mpath href="#tl-hero-chain-path"/>
-                        </animateMotion>
-                    </circle>
-                </svg>
-
-                <svg
-                    class="tl-ph-hero__connectors tl-ph-hero__connectors--mobile tl-ph-hero__connectors--mobile-lg"
-                    viewBox="0 0 100 100"
-                    preserveAspectRatio="none"
-                    focusable="false"
-                    aria-hidden="true"
-                >
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--1"
-                        pathLength="1"
-                        d="M 31 58 C 34 61, 39 64, 40 67"
-                    />
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--2"
-                        pathLength="1"
-                        d="M 40 67 C 39 72, 32 74, 30 77"
-                    />
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--3"
-                        pathLength="1"
-                        d="M 30 77 C 31 81, 39 83, 41 86"
-                    />
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--4"
-                        pathLength="1"
-                        d="M 41 86 C 40 90, 34 92, 32 95"
-                    />
-
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--1" cx="31" cy="58" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--2" cx="40" cy="67" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--3" cx="30" cy="77" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--4" cx="41" cy="86" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--5" cx="32" cy="95" r="1" />
-                </svg>
-
-                <svg
-                    class="tl-ph-hero__connectors tl-ph-hero__connectors--mobile tl-ph-hero__connectors--mobile-md"
-                    viewBox="0 0 100 100"
-                    preserveAspectRatio="none"
-                    focusable="false"
-                    aria-hidden="true"
-                >
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--1"
-                        pathLength="1"
-                        d="M 25 60 C 28 63, 32 66, 33 69"
-                    />
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--2"
-                        pathLength="1"
-                        d="M 33 69 C 33 73, 26 75, 24 78"
-                    />
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--3"
-                        pathLength="1"
-                        d="M 24 78 C 25 82, 33 84, 35 87"
-                    />
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--4"
-                        pathLength="1"
-                        d="M 35 87 C 35 91, 29 93, 27 95"
-                    />
-
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--1" cx="25" cy="60" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--2" cx="33" cy="69" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--3" cx="24" cy="78" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--4" cx="35" cy="87" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--5" cx="27" cy="95" r="1" />
-                </svg>
-
-                <svg
-                    class="tl-ph-hero__connectors tl-ph-hero__connectors--mobile tl-ph-hero__connectors--mobile-sm"
-                    viewBox="0 0 100 100"
-                    preserveAspectRatio="none"
-                    focusable="false"
-                    aria-hidden="true"
-                >
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--1"
-                        pathLength="1"
-                        d="M 23 64 C 26 67, 30 70, 31 73"
-                    />
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--2"
-                        pathLength="1"
-                        d="M 31 73 C 31 77, 24 79, 22 82"
-                    />
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--3"
-                        pathLength="1"
-                        d="M 22 82 C 23 85, 31 87, 32 90"
-                    />
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--4"
-                        pathLength="1"
-                        d="M 32 90 C 32 93, 26 95, 24 97"
-                    />
-
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--1" cx="23" cy="64" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--2" cx="31" cy="73" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--3" cx="22" cy="82" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--4" cx="32" cy="90" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--5" cx="24" cy="97" r="1" />
-                </svg>
-
-                <svg
-                    class="tl-ph-hero__connectors tl-ph-hero__connectors--mobile tl-ph-hero__connectors--mobile-xs"
-                    viewBox="0 0 100 100"
-                    preserveAspectRatio="none"
-                    focusable="false"
-                    aria-hidden="true"
-                >
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--1"
-                        pathLength="1"
-                        d="M 22 66 C 25 69, 29 72, 30 75"
-                    />
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--2"
-                        pathLength="1"
-                        d="M 30 75 C 30 79, 24 81, 22 84"
-                    />
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--3"
-                        pathLength="1"
-                        d="M 22 84 C 23 87, 30 89, 31 92"
-                    />
-                    <path
-                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--4"
-                        pathLength="1"
-                        d="M 31 92 C 31 95, 25 97, 23 98"
-                    />
-
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--1" cx="22" cy="66" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--2" cx="30" cy="75" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--3" cx="22" cy="84" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--4" cx="31" cy="92" r="1" />
-                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--5" cx="23" cy="98" r="1" />
+                {{-- Single connector thread — path `d` is computed from live card positions. --}}
+                <svg class="tl-ph-hero__thread" focusable="false" aria-hidden="true">
+                    <path class="tl-ph-hero__thread-path" />
                 </svg>
 
                 @foreach ($heroFeatureCards as $card)
@@ -566,15 +405,18 @@
                         data-feature-title="{{ $feature['title'] }}"
                         data-feature-copy="{{ $feature['copy'] }}"
                     >
-                        <figure class="tl-feature-showcase__media">
+                        <figure class="tl-feature-showcase__media{{ ! empty($feature['image']) ? ' is-loading' : '' }}" @if (! empty($feature['image'])) data-feature-media @endif>
                             @if (! empty($feature['image']))
+                                <span class="tl-feature-showcase__skeleton" aria-hidden="true"></span>
                                 <img
+                                    class="tl-feature-showcase__img"
                                     src="{{ asset('Images/spin-images/'.$feature['image']) }}"
                                     alt="{{ __('public/features.screenshot_alt', ['title' => $feature['title']]) }}"
                                     width="895"
                                     height="560"
                                     loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
-                                    decoding="{{ $index === 0 ? 'sync' : 'async' }}"
+                                    decoding="async"
+                                    data-feature-image
                                 >
                             @else
                                 <div
@@ -737,7 +579,7 @@
     </section>
 
     {{-- ========================================================
-         TESTIMONIALS — infinite auto carousel (no names)
+         PRELAUNCH TESTIMONIALS — waitlist therapist POV (no names / ratings)
          ======================================================== --}}
     @php
         $homeTestimonials = [
@@ -769,11 +611,6 @@
                         <div class="tl-testimonials__set" @if ($set === 2) aria-hidden="true" @endif>
                             @foreach ($homeTestimonials as $quote)
                                 <blockquote class="tl-testimonial-card">
-                                    <div class="tl-testimonial-card__stars" aria-label="{{ __('public/features.testimonial_rating_aria_label') }}">
-                                        @for ($i = 0; $i < 5; $i++)
-                                            <x-heroicon-s-star class="tl-testimonial-card__star" width="16" height="16" aria-hidden="true" />
-                                        @endfor
-                                    </div>
                                     <p class="tl-testimonial-card__quote">{{ $quote }}</p>
                                 </blockquote>
                             @endforeach
@@ -903,7 +740,7 @@
 ])
 
 {{-- Single vanilla-JS file: billing-period toggle + IntersectionObserver scroll reveal --}}
-<script defer src="{{ asset('js/public-home.js') }}"></script>
+<script defer src="{{ asset('js/public-home.js') }}?v={{ filemtime(public_path('js/public-home.js')) }}"></script>
 
 </body>
 </html>
