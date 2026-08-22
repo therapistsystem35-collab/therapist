@@ -57,7 +57,7 @@ it('subscribes via demo payment and cancels prior active rows', function (): voi
         SubscriptionDurationCalculator::daysFromMonths(12),
     );
 
-    $subscription = app(TherapistSelfSubscriptionService::class)->subscribeViaDemoPayment(
+    $result = app(TherapistSelfSubscriptionService::class)->subscribe(
         new SubscribeTherapistPlanData(
             therapistProfileId: (int) $profile->id,
             therapistUserId: (int) $user->id,
@@ -65,6 +65,11 @@ it('subscribes via demo payment and cancels prior active rows', function (): voi
             durationMonths: 12,
         ),
     );
+
+    $subscription = $result->subscription;
+
+    expect($result->redirectToWhish)->toBeFalse()
+        ->and($subscription)->not->toBeNull();
 
     $profile->refresh();
     $previous->refresh();
@@ -111,7 +116,7 @@ it('rejects self-subscribe when patient count exceeds plan max_patients', functi
 
     $service = app(TherapistSelfSubscriptionService::class);
 
-    expect(fn () => $service->subscribeViaDemoPayment(selfSubscribeData($profile, $plan)))
+    expect(fn () => $service->subscribe(selfSubscribeData($profile, $plan)))
         ->toThrow(\DomainException::class, 'This plan allows up to 2 patients, but you already have 3.');
 
     expect(Subscription::query()->where('therapist_id', $user->id)->count())->toBe(0)
@@ -141,7 +146,7 @@ it('rejects self-subscribe when storage usage exceeds plan max_storage_mb', func
 
     $service = app(TherapistSelfSubscriptionService::class);
 
-    expect(fn () => $service->subscribeViaDemoPayment(selfSubscribeData($profile, $plan)))
+    expect(fn () => $service->subscribe(selfSubscribeData($profile, $plan)))
         ->toThrow(\DomainException::class, 'This plan allows 10 MB of storage, but you already use 11 MB.');
 
     expect(Subscription::query()->where('therapist_id', $user->id)->count())->toBe(0);
@@ -172,11 +177,15 @@ it('allows self-subscribe when usage equals plan limits', function (): void {
         'file_path' => 'patients/1/exact.pdf',
     ]);
 
-    $subscription = app(TherapistSelfSubscriptionService::class)->subscribeViaDemoPayment(
+    $result = app(TherapistSelfSubscriptionService::class)->subscribe(
         selfSubscribeData($profile, $plan),
     );
 
-    expect($subscription->status)->toBe(SubscriptionStatus::Active)
+    $subscription = $result->subscription;
+
+    expect($result->redirectToWhish)->toBeFalse()
+        ->and($subscription)->not->toBeNull()
+        ->and($subscription->status)->toBe(SubscriptionStatus::Active)
         ->and($profile->fresh()->max_patients)->toBe(2)
         ->and($profile->fresh()->max_storage)->toBe(10);
 });
@@ -201,7 +210,7 @@ it('rejects self-subscribe when profile limits are unlimited but plan caps are b
 
     $service = app(TherapistSelfSubscriptionService::class);
 
-    expect(fn () => $service->subscribeViaDemoPayment(selfSubscribeData($profile, $plan)))
+    expect(fn () => $service->subscribe(selfSubscribeData($profile, $plan)))
         ->toThrow(\DomainException::class, 'you already have 3');
 });
 
@@ -227,7 +236,7 @@ it('allows self-subscribe with unlimited plan limits and writes -1 to profile', 
         'therapist_id' => $user->id,
     ]);
 
-    app(TherapistSelfSubscriptionService::class)->subscribeViaDemoPayment(
+    app(TherapistSelfSubscriptionService::class)->subscribe(
         selfSubscribeData($profile, $plan),
     );
 

@@ -1,0 +1,234 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Subscriptions\Whish\Services;
+
+use App\Domains\Subscriptions\Enums\DiscountType;
+use App\Domains\Subscriptions\Enums\PaymentStatus;
+use App\Domains\Subscriptions\Enums\SubscriptionStatus;
+use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Interface\Repositories\IPaymentRepository;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
+use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
+use App\Domains\Subscriptions\Support\SubscriptionPlanUsageGuard;
+use App\Domains\Subscriptions\Whish\Enums\WhishPaymentIntentStatus;
+use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
+use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+
+final class WhishSubscriptionFulfillmentService
+{
+    public const PROVIDER = 'whish';
+
+    public function __construct(
+        private readonly ITherapistRepository $therapistRepository,
+        private readonly ISubscriptionRepository $subscriptionRepository,
+        private readonly IDiscountSubscriptionPlanRepository $discountRepository,
+        private readonly IPaymentRepository $paymentRepository,
+        private readonly IAuditLogService $auditLogService,
+        private readonly SubscriptionPlanUsageGuard $planUsageGuard,
+    ) {}
+
+    public function fulfillSubscriptionIntent(WhishPaymentIntent $intent): WhishPaymentIntent
+    {
+        if ($intent->purpose !== WhishPaymentPurpose::Subscription) {
+            throw new DomainException('Intent is not a subscription checkout.');
+        }
+
+        if ($intent->status === WhishPaymentIntentStatus::Success && $intent->subscription_id !== null) {
+            return $intent->fresh() ?? $intent;
+        }
+
+        $context = $intent->context ?? [];
+        $therapistProfileId = (int) ($context['therapist_profile_id'] ?? 0);
+        $therapistUserId = (int) ($context['therapist_user_id'] ?? 0);
+        $planId = (int) ($context['plan_id'] ?? 0);
+        $durationMonths = (int) ($context['duration_months'] ?? 0);
+
+        if ($therapistProfileId <= 0 || $therapistUserId <= 0 || $planId <= 0 || $durationMonths <= 0) {
+            throw new DomainException('Subscription intent context is incomplete.');
+        }
+
+        $profile = $this->therapistRepository->findById($therapistProfileId);
+
+        if ((int) $profile->user_id !== $therapistUserId) {
+            throw new DomainException('Therapist account mismatch.');
+        }
+
+        $plan = SubscriptionPlan::query()->find($planId);
+
+        if ($plan === null || ! $plan->is_active) {
+            throw new DomainException('Selected plan is invalid or inactive.');
+        }
+
+        if ((float) $plan->price <= 0) {
+            throw new DomainException('Selected plan is not available for self-service checkout.');
+        }
+
+        if (! SubscriptionPlanPricing::planSupportsPeriod($plan, $durationMonths)) {
+            throw new DomainException('The selected duration is not available for this plan.');
+        }
+
+        $this->planUsageGuard->assertFitsCurrentUsage(
+            $plan,
+            $therapistUserId,
+            SubscriptionPlanUsageGuard::AUDIENCE_THERAPIST,
+        );
+
+        $discount = $this->resolveDiscountForPeriod($planId, $durationMonths);
+        $daysToAdd = SubscriptionDurationCalculator::daysFromMonths($durationMonths);
+        $newEndsAt = SubscriptionDurationCalculator::fromNow($daysToAdd);
+        $totalPrice = round((float) $intent->amount, 2);
+        $profileLimits = SubscriptionPlanUsageGuard::profileLimitsFromPlan($plan);
+
+        $subscription = DB::transaction(function () use (
+            $intent,
+            $profile,
+            $plan,
+            $discount,
+            $therapistUserId,
+            $planId,
+            $durationMonths,
+            $newEndsAt,
+            $totalPrice,
+            $profileLimits,
+        ): Subscription {
+            $locked = WhishPaymentIntent::query()->whereKey($intent->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === WhishPaymentIntentStatus::Success && $locked->subscription_id !== null) {
+                return Subscription::query()->findOrFail((int) $locked->subscription_id);
+            }
+
+            $this->subscriptionRepository->cancelActiveRowsForTherapist($therapistUserId);
+
+            $subscription = $this->subscriptionRepository->create([
+                'therapist_id' => $therapistUserId,
+                'plan_id' => $planId,
+                'duration' => $durationMonths,
+                'plan_json' => $this->buildPlanSnapshot($plan),
+                'discount_json' => $discount !== null ? $this->buildDiscountSnapshot($discount) : null,
+                'discount_id' => $discount?->id,
+                'total_price' => $totalPrice,
+                'status' => SubscriptionStatus::Active,
+            ]);
+
+            $payment = $this->paymentRepository->create([
+                'subscription_id' => (int) $subscription->id,
+                'amount' => $totalPrice,
+                'currency' => strtoupper((string) $intent->currency),
+                'payment_provider' => self::PROVIDER,
+                'transaction_id' => $intent->external_id,
+                'status' => PaymentStatus::Paid,
+                'paid_at' => now(),
+                'failed_at' => null,
+                'invoice_number' => sprintf('INV-%s-%06d', now()->format('Y'), (int) $subscription->id),
+                'notes' => 'Whish Pay — subscription checkout.',
+                'provider_response' => [
+                    'gateway' => self::PROVIDER,
+                    'external_id' => $intent->external_id,
+                    'payer_phone' => $intent->payer_phone,
+                    'collect_status' => 'success',
+                ],
+            ]);
+
+            $this->therapistRepository->update($profile, [
+                'subscription_ends_at' => $newEndsAt,
+                'max_patients' => $profileLimits['max_patients'],
+                'max_storage' => $profileLimits['max_storage'],
+            ]);
+
+            $locked->forceFill([
+                'status' => WhishPaymentIntentStatus::Success,
+                'subscription_id' => (int) $subscription->id,
+                'payment_id' => (int) $payment->id,
+                'last_error' => null,
+            ])->save();
+
+            $locked->appendEvent('subscription.fulfilled', [
+                'subscription_id' => (int) $subscription->id,
+                'payment_id' => (int) $payment->id,
+                'subscription_ends_at' => $newEndsAt->toIso8601String(),
+            ]);
+
+            return $subscription;
+        });
+
+        $this->auditLogService->log(
+            'therapist.subscription_subscribed_whish',
+            $profile,
+            null,
+            [],
+            [
+                'subscription_id' => (int) $subscription->id,
+                'plan_id' => $planId,
+                'duration_months' => $durationMonths,
+                'total_price' => $totalPrice,
+                'external_id' => $intent->external_id,
+                'subscription_ends_at' => $newEndsAt->toIso8601String(),
+            ],
+        );
+
+        return $intent->fresh() ?? $intent;
+    }
+
+    private function resolveDiscountForPeriod(int $planId, int $durationMonths): ?DiscountSubscriptionPlan
+    {
+        $discount = $this->discountRepository->findActiveForPlan($planId);
+
+        if ($discount === null) {
+            return null;
+        }
+
+        if (! SubscriptionPlanPricing::isDiscountCurrentlyValid($discount)) {
+            return null;
+        }
+
+        if (! SubscriptionPlanPricing::discountAppliesToPeriod($discount, $durationMonths)) {
+            return null;
+        }
+
+        return $discount;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildPlanSnapshot(SubscriptionPlan $plan): array
+    {
+        return [
+            'id' => (int) $plan->id,
+            'name' => $plan->name,
+            'price' => (float) $plan->price,
+            'max_patients' => (int) $plan->max_patients,
+            'max_storage_mb' => (int) $plan->max_storage_mb,
+            'has_1_month' => (bool) $plan->has_1_month,
+            'has_12_month' => (bool) $plan->has_12_month,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildDiscountSnapshot(DiscountSubscriptionPlan $discount): array
+    {
+        return [
+            'id' => (int) $discount->id,
+            'discount_type' => $discount->discount_type instanceof DiscountType
+                ? $discount->discount_type->value
+                : (string) $discount->discount_type,
+            'discount_value' => (float) $discount->discount_value,
+            'is_active' => (bool) $discount->is_active,
+            'expiry_date' => $discount->expiry_date?->format('Y-m-d'),
+            'has_1_month' => (bool) $discount->has_1_month,
+            'has_12_month' => (bool) $discount->has_12_month,
+        ];
+    }
+}

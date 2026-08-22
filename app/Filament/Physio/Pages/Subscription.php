@@ -264,7 +264,7 @@ class Subscription extends Page
         );
 
         try {
-            $subscription = $action->execute(new SubscribeTherapistPlanData(
+            $result = $action->execute(new SubscribeTherapistPlanData(
                 therapistProfileId: (int) $profile->id,
                 therapistUserId: (int) $user->id,
                 planId: $planId,
@@ -274,6 +274,23 @@ class Subscription extends Page
             Notification::make()
                 ->title('Unable to complete subscription')
                 ->body($exception->getMessage())
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        if ($result->redirectToWhish && filled($result->collectUrl)) {
+            $this->redirect($result->collectUrl, navigate: false);
+
+            return;
+        }
+
+        $subscription = $result->subscription;
+        if ($subscription === null) {
+            Notification::make()
+                ->title('Unable to complete subscription')
+                ->body('Checkout did not return a subscription.')
                 ->danger()
                 ->send();
 

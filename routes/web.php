@@ -14,6 +14,7 @@ use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\PublicSite\CsrfTokenController;
 use App\Http\Controllers\PublicSite\HomeController;
 use App\Http\Controllers\PublicSite\WaitingListController;
+use App\Http\Controllers\Whish\WhishCallbackController;
 use App\Http\Middleware\ProtectContactForm;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
@@ -41,6 +42,19 @@ Route::middleware('web')->group(function (): void {
     Route::post('/waiting-list', [WaitingListController::class, 'store'])
         ->middleware('throttle:waiting-list')
         ->name('waiting-list.store');
+
+    Route::get('/whish/callback/success', [WhishCallbackController::class, 'success'])
+        ->middleware('throttle:60,1')
+        ->name('whish.callback.success');
+    Route::get('/whish/callback/failure', [WhishCallbackController::class, 'failure'])
+        ->middleware('throttle:60,1')
+        ->name('whish.callback.failure');
+    Route::get('/whish/redirect/success', [WhishCallbackController::class, 'redirectSuccess'])
+        ->middleware('throttle:60,1')
+        ->name('whish.redirect.success');
+    Route::get('/whish/redirect/failure', [WhishCallbackController::class, 'redirectFailure'])
+        ->middleware('throttle:60,1')
+        ->name('whish.redirect.failure');
 });
 
 Route::middleware('web')->group(function (): void {

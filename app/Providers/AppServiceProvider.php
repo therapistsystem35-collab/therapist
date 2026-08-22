@@ -153,6 +153,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\Subscriptions\Whish\Services\Contracts\IWhishCheckoutService::class,
+            \App\Domains\Subscriptions\Whish\Services\WhishCheckoutService::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Subscriptions\Interface\Services\IDiscountSubscriptionPlanService::class,
             \App\Domains\Subscriptions\Services\DiscountSubscriptionPlanService::class,
         );

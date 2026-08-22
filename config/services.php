@@ -63,4 +63,18 @@ return [
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
     ],
 
+    'whish' => [
+        'enabled' => (bool) env('WHISH_ENABLED', false),
+        'base_url' => env('WHISH_BASE_URL', 'https://api.whish.money/itel-service/api'),
+        'channel' => env('WHISH_CHANNEL'),
+        'secret' => env('WHISH_SECRET'),
+        'website_url' => env('WHISH_WEBSITE_URL', 'https://theralink.cloud/home'),
+        'currency' => env('WHISH_CURRENCY', 'USD'),
+        'public_base_url' => env('WHISH_PUBLIC_BASE_URL'),
+        'user_agent' => env(
+            'WHISH_USER_AGENT',
+            'TheraLink/1.0 (https://theralink.cloud; info@theralink.cloud)',
+        ),
+    ],
+
 ];

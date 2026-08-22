@@ -13,7 +13,18 @@
         $plansPurchaseEnabled = $this->plansPurchaseEnabled;
         $cancellationGraceEndsAtLabel = $accountContext['cancellation_grace_ends_at_label']
             ?? now()->addDays(7)->format('M j, Y');
+        $whishFlash = session('whish_flash');
     @endphp
+
+    @if (is_array($whishFlash) && filled($whishFlash['message'] ?? null))
+        <div
+            class="plans-view-mode__whish-flash plans-view-mode__whish-flash--{{ $whishFlash['type'] ?? 'info' }}"
+            role="{{ ($whishFlash['type'] ?? '') === 'error' ? 'alert' : 'status' }}"
+            style="margin-bottom: 1rem; padding: 0.875rem 1rem; border-radius: 0.75rem; font-size: 0.875rem; {{ ($whishFlash['type'] ?? '') === 'error' ? 'background:#fef2f2;color:#991b1b;border:1px solid #fecaca;' : 'background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;' }}"
+        >
+            {{ $whishFlash['message'] }}
+        </div>
+    @endif
 
     <div
         class="plans-view-mode"

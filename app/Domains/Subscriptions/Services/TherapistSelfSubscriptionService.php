@@ -6,6 +6,7 @@ namespace App\Domains\Subscriptions\Services;
 
 use App\Core\Support\PaymentMutationDedupGuard;
 use App\Domains\Subscriptions\DTO\SubscribeTherapistPlanData;
+use App\Domains\Subscriptions\DTO\TherapistSubscribeResult;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
@@ -18,6 +19,10 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Subscriptions\Support\SubscriptionPlanUsageGuard;
+use App\Domains\Subscriptions\Whish\DTOs\StartWhishCheckoutData;
+use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
+use App\Domains\Subscriptions\Whish\Services\Contracts\IWhishCheckoutService;
+use App\Domains\Subscriptions\Whish\WhishPayClient;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use DomainException;
@@ -33,9 +38,11 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
         private readonly IAuditLogService $auditLogService,
         private readonly SubscriptionPlanUsageGuard $planUsageGuard,
         private readonly PaymentMutationDedupGuard $paymentMutationDedupGuard,
+        private readonly WhishPayClient $whishPayClient,
+        private readonly IWhishCheckoutService $whishCheckoutService,
     ) {}
 
-    public function subscribeViaDemoPayment(SubscribeTherapistPlanData $data): Subscription
+    public function subscribe(SubscribeTherapistPlanData $data): TherapistSubscribeResult
     {
         $profile = $this->therapistRepository->findById($data->therapistProfileId);
 
@@ -65,8 +72,6 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
 
         $discount = $this->resolveDiscountForPeriod($data->planId, $data->durationMonths);
 
-        $daysToAdd = SubscriptionDurationCalculator::daysFromMonths($data->durationMonths);
-        $newEndsAt = SubscriptionDurationCalculator::fromNow($daysToAdd);
         $totalPrice = SubscriptionPlanPricing::computeTotal(
             (float) $plan->price,
             $data->durationMonths,
@@ -80,6 +85,46 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
             amount: $totalPrice,
         );
 
+        if ($this->whishPayClient->isConfigured()) {
+            $checkout = $this->whishCheckoutService->startCheckout(new StartWhishCheckoutData(
+                purpose: WhishPaymentPurpose::Subscription->value,
+                amount: $totalPrice,
+                currency: (string) config('services.whish.currency', 'USD'),
+                invoice: sprintf(
+                    'TheraLink %s — %d month(s)',
+                    (string) $plan->name,
+                    $data->durationMonths,
+                ),
+                initiatedByUserId: $data->therapistUserId,
+                context: [
+                    'therapist_profile_id' => $data->therapistProfileId,
+                    'therapist_user_id' => $data->therapistUserId,
+                    'plan_id' => $data->planId,
+                    'duration_months' => $data->durationMonths,
+                    'discount_id' => $discount?->id,
+                ],
+            ));
+
+            return new TherapistSubscribeResult(
+                redirectToWhish: true,
+                collectUrl: $checkout->collectUrl,
+                externalId: $checkout->intent->external_id,
+                subscription: null,
+            );
+        }
+
+        return $this->subscribeViaDemoPayment($data, $plan, $discount, $totalPrice);
+    }
+
+    private function subscribeViaDemoPayment(
+        SubscribeTherapistPlanData $data,
+        SubscriptionPlan $plan,
+        ?DiscountSubscriptionPlan $discount,
+        float $totalPrice,
+    ): TherapistSubscribeResult {
+        $profile = $this->therapistRepository->findById($data->therapistProfileId);
+        $daysToAdd = SubscriptionDurationCalculator::daysFromMonths($data->durationMonths);
+        $newEndsAt = SubscriptionDurationCalculator::fromNow($daysToAdd);
         $profileLimits = SubscriptionPlanUsageGuard::profileLimitsFromPlan($plan);
 
         $subscription = DB::transaction(function () use ($profile, $plan, $discount, $data, $newEndsAt, $totalPrice, $profileLimits): Subscription {
@@ -121,8 +166,12 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
             ],
         );
 
-
-        return $subscription;
+        return new TherapistSubscribeResult(
+            redirectToWhish: false,
+            collectUrl: null,
+            externalId: null,
+            subscription: $subscription,
+        );
     }
 
     private function resolveDiscountForPeriod(int $planId, int $durationMonths): ?DiscountSubscriptionPlan
