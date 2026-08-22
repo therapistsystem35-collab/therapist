@@ -67,13 +67,49 @@ it('returns only system templates for a given context', function () {
         'is_default' => true,
     ]);
 
-    $results = app(ITemplateRepository::class)->getSystemTemplates('case');
+    $therapist = makeTherapistProfile();
+
+    $results = app(ITemplateRepository::class)->getSystemTemplates('case', (int) $therapist->user_id);
 
     expect($results)->toHaveCount(1)
         ->and($results->first()->name)->toBe('System case');
 });
 
+it('excludes therapist-hidden system templates from picker queries', function () {
+    $therapist = makeTherapistProfile();
+
+    $hidden = Template::query()->create([
+        'user_id' => null,
+        'name' => 'Hidden system',
+        'desc' => null,
+        'type' => 'system',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    Template::query()->create([
+        'user_id' => null,
+        'name' => 'Visible system',
+        'desc' => null,
+        'type' => 'system',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    app(ITemplateRepository::class)->hideSystemTemplateForTherapist((int) $hidden->id, (int) $therapist->user_id);
+
+    $results = app(ITemplateRepository::class)->getSystemTemplates('case', (int) $therapist->user_id);
+
+    expect($results)->toHaveCount(1)
+        ->and($results->first()->name)->toBe('Visible system');
+});
+
 it('excludes inactive system templates from picker queries', function () {
+    $therapist = makeTherapistProfile();
     Template::query()->create([
         'user_id' => null,
         'name' => 'Inactive system',
@@ -96,7 +132,7 @@ it('excludes inactive system templates from picker queries', function () {
         'is_active' => true,
     ]);
 
-    $results = app(ITemplateRepository::class)->getSystemTemplates('case');
+    $results = app(ITemplateRepository::class)->getSystemTemplates('case', (int) $therapist->user_id);
 
     expect($results)->toHaveCount(1)
         ->and($results->first()->name)->toBe('Active system');

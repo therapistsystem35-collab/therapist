@@ -13,7 +13,7 @@ interface ITemplateRepository
     /**
      * @return Collection<int, Template>
      */
-    public function getSystemTemplates(string $context): Collection;
+    public function getSystemTemplates(string $context, int $therapistId): Collection;
 
     /**
      * @return Collection<int, Template>
@@ -78,4 +78,10 @@ interface ITemplateRepository
     public function updateField(TemplateField $field, array $attributes): TemplateField;
 
     public function deleteField(TemplateField $field): void;
+
+    public function hideSystemTemplateForTherapist(int $templateId, int $therapistId): void;
+
+    public function unhideSystemTemplateForTherapist(int $templateId, int $therapistId): void;
+
+    public function isSystemTemplateHiddenForTherapist(int $templateId, int $therapistId): bool;
 }

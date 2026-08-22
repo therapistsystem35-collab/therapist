@@ -57,7 +57,7 @@
                 <div class="template-preview-footer">
                     <p class="template-preview-note">Submit is disabled in preview mode.</p>
                     <div class="template-preview-footer-actions">
-                        <a href="{{ $this->backUrl() }}" class="template-details-secondary-btn" wire:navigate="false">Back to builder</a>
+                        <a href="{{ $this->backUrl() }}" class="template-details-secondary-btn" wire:navigate="false">{{ $this->backLabel() }}</a>
                         <button type="button" class="template-preview-submit" disabled>Submit form</button>
                     </div>
                 </div>

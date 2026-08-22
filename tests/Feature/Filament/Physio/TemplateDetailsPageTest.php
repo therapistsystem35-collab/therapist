@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
@@ -24,7 +25,8 @@ it('shows zero usage count in the overview when the template is not assigned to 
     ]);
 
     Livewire::actingAs($user)
-        ->test(TemplateDetails::class, ['template' => $template->id])
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(TemplateDetails::class)
         ->assertSuccessful()
         ->assertSee('Times used')
         ->assertSeeHtml('<dd>0</dd>')
@@ -60,7 +62,8 @@ it('shows assigned case usage count in the overview without rendering the case u
     ]);
 
     Livewire::actingAs($user)
-        ->test(TemplateDetails::class, ['template' => $template->id])
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(TemplateDetails::class)
         ->assertSuccessful()
         ->assertSee('Times used')
         ->assertSeeHtml('<dd>1</dd>')
@@ -89,19 +92,20 @@ it('toggles the template-level active status from the details page for an owned 
     ]);
 
     Livewire::actingAs($user)
-        ->test(TemplateDetails::class, ['template' => $template->id])
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(TemplateDetails::class)
         ->call('toggleTemplateActive');
 
     expect($template->fresh()->isActive())->toBeFalse();
 });
 
-it('does not allow toggling the active status of a system template it does not own', function (): void {
+it('deactivates a shared system template from the details page without removing it from the library', function (): void {
     $therapist = makeTherapistProfile();
     $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
 
     $system = Template::query()->create([
         'user_id' => null,
-        'name' => 'System shared template',
+        'name' => 'ROM & Strength Assessment',
         'desc' => null,
         'type' => 'system',
         'applies_to_case' => true,
@@ -111,9 +115,40 @@ it('does not allow toggling the active status of a system template it does not o
     ]);
 
     Livewire::actingAs($user)
-        ->test(TemplateDetails::class, ['template' => $system->id])
-        ->assertSuccessful()
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $system->id)])
+        ->test(TemplateDetails::class)
         ->call('toggleTemplateActive');
 
-    expect($system->fresh()->isActive())->toBeTrue();
+    expect($system->fresh()->isActive())->toBeTrue()
+        ->and(app(\App\Domains\Templates\Interface\Services\ITemplateService::class)
+            ->isActiveForTherapist($system, (int) $therapist->user_id))
+        ->toBeFalse();
+});
+
+it('reactivates a deactivated shared system template from the details page', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
+
+    $system = Template::query()->create([
+        'user_id' => null,
+        'name' => 'ROM & Strength Assessment',
+        'desc' => null,
+        'type' => 'system',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    app(\App\Domains\Templates\Interface\Repositories\ITemplateRepository::class)
+        ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
+
+    Livewire::actingAs($user)
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $system->id)])
+        ->test(TemplateDetails::class)
+        ->call('toggleTemplateActive');
+
+    expect(app(\App\Domains\Templates\Interface\Services\ITemplateService::class)
+        ->isActiveForTherapist($system, (int) $therapist->user_id))
+        ->toBeTrue();
 });

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Templates;
 
+use App\Core\Support\EncryptedId;
+use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
@@ -16,6 +18,8 @@ use Livewire\Attributes\Locked;
 
 class PreviewTemplate extends Page
 {
+    use DecryptsRouteIds;
+
     private const DRAFT_SESSION_KEY = 'physio.templates.builder_draft';
 
     protected static ?string $navigationLabel = null;
@@ -44,7 +48,7 @@ class PreviewTemplate extends Page
         $this->templateService = $templateService;
     }
 
-    public function mount(?int $template = null, ?int $draft = null): void
+    public function mount(?int $draft = null): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
@@ -69,8 +73,7 @@ class PreviewTemplate extends Page
             return;
         }
 
-        $templateId = $template ?? request()->integer('template');
-        abort_unless($templateId > 0, 404);
+        $templateId = $this->decryptTemplateId();
 
         $template = $this->templateService->findVisibleToTherapist($templateId, (int) auth()->id());
         abort_unless($template !== null, 404);
@@ -122,7 +125,7 @@ class PreviewTemplate extends Page
         } elseif ($this->loadedTemplate !== null) {
             $items[] = [
                 'label' => $this->loadedTemplate->name,
-                'url' => TemplateDetails::getUrl(['template' => $this->templateId], panel: 'physio'),
+                'url' => TemplateDetails::getUrl(['template_id' => EncryptedId::encode($this->templateId)], panel: 'physio'),
             ];
         }
 
@@ -134,19 +137,42 @@ class PreviewTemplate extends Page
         return $items;
     }
 
+    public function backLabel(): string
+    {
+        if ($this->isDraftPreview()) {
+            return 'Back to builder';
+        }
+
+        if (
+            $this->loadedTemplate !== null
+            && $this->templateService->canEditCustomTemplateMetadata($this->loadedTemplate, (int) auth()->id())
+        ) {
+            return 'Back to builder';
+        }
+
+        return 'Back to details';
+    }
+
     public function backUrl(): string
     {
-        $parameters = [];
-
-        if ($this->templateId !== null) {
-            $parameters['template'] = $this->templateId;
-        }
-
         if ($this->isDraftPreview()) {
-            $parameters['draft'] = 1;
+            $parameters = ['draft' => 1];
+
+            if ($this->templateId !== null) {
+                $parameters['template_id'] = EncryptedId::encode($this->templateId);
+            }
+
+            return EditTemplate::getUrl($parameters, panel: 'physio');
         }
 
-        return EditTemplate::getUrl($parameters, panel: 'physio');
+        if (
+            $this->loadedTemplate !== null
+            && ! $this->templateService->canEditCustomTemplateMetadata($this->loadedTemplate, (int) auth()->id())
+        ) {
+            return TemplateDetails::getUrl(['template_id' => EncryptedId::encode($this->templateId)], panel: 'physio');
+        }
+
+        return EditTemplate::getUrl(['template_id' => EncryptedId::encode($this->templateId)], panel: 'physio');
     }
 
     public function templateName(): string

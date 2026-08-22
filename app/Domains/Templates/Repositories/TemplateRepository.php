@@ -10,15 +10,19 @@ use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class TemplateRepository implements ITemplateRepository
 {
-    public function getSystemTemplates(string $context): Collection
+    public function getSystemTemplates(string $context, int $therapistId): Collection
     {
+        $hiddenIds = $this->hiddenSystemTemplateIdsForTherapist($therapistId);
+
         return Template::query()
             ->active()
             ->where('type', TemplateType::System->value)
             ->where($this->contextColumn($context), true)
+            ->when($hiddenIds !== [], fn ($query) => $query->whereNotIn('id', $hiddenIds))
             ->orderBy('name')
             ->get();
     }
@@ -193,6 +197,48 @@ class TemplateRepository implements ITemplateRepository
     public function deleteField(TemplateField $field): void
     {
         $field->delete();
+    }
+
+    public function hideSystemTemplateForTherapist(int $templateId, int $therapistId): void
+    {
+        DB::table('therapist_hidden_templates')->updateOrInsert(
+            [
+                'therapist_id' => $therapistId,
+                'template_id' => $templateId,
+            ],
+            [
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        );
+    }
+
+    public function unhideSystemTemplateForTherapist(int $templateId, int $therapistId): void
+    {
+        DB::table('therapist_hidden_templates')
+            ->where('therapist_id', $therapistId)
+            ->where('template_id', $templateId)
+            ->delete();
+    }
+
+    public function isSystemTemplateHiddenForTherapist(int $templateId, int $therapistId): bool
+    {
+        return DB::table('therapist_hidden_templates')
+            ->where('therapist_id', $therapistId)
+            ->where('template_id', $templateId)
+            ->exists();
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function hiddenSystemTemplateIdsForTherapist(int $therapistId): array
+    {
+        return DB::table('therapist_hidden_templates')
+            ->where('therapist_id', $therapistId)
+            ->pluck('template_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
     }
 
     private function contextColumn(string $context): string
