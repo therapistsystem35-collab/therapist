@@ -16,8 +16,24 @@
         property="og:description"
         content="Learn why TheraLink was built to help physiotherapy clinics in Lebanon organise patient records, appointments, sessions, and progress in one connected workspace."
     >
-    <meta property="og:url" content="{{ url('/about') }}">
-    <link rel="canonical" href="{{ url('/about') }}">
+    <meta property="og:url" content="https://theralink.cloud/about">
+    <meta property="og:image" content="https://theralink.cloud/Images/homepage.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="About TheraLink | Physiotherapy Practice Management Software">
+    <meta name="twitter:description" content="Learn why TheraLink was built to help physiotherapy clinics in Lebanon organise patient records, appointments, sessions, and progress in one connected workspace.">
+    <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.png">
+    <link rel="canonical" href="https://theralink.cloud/about">
+    <script type="application/ld+json" nonce="{{ $cspNonce }}">
+    {
+        "@@context": "https://schema.org",
+        "@@type": "Organization",
+        "name": "TheraLink",
+        "url": "https://theralink.cloud",
+        "logo": "https://theralink.cloud/Images/Logo-dashboards.png",
+        {{-- add verified social/profile URLs here --}}
+        "sameAs": []
+    }
+    </script>
     <link rel="preload" href="{{ asset('fonts/manrope/manrope-latin-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">

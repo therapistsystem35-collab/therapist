@@ -15,8 +15,24 @@
         property="og:description"
         content="TheraLink privacy and platform policies — what we collect, how data is protected, and how to reach us with questions."
     >
-    <meta property="og:url" content="{{ url('/policies') }}">
-    <link rel="canonical" href="{{ url('/policies') }}">
+    <meta property="og:url" content="https://theralink.cloud/policies">
+    <meta property="og:image" content="https://theralink.cloud/Images/homepage.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Policies &amp; Legal | TheraLink">
+    <meta name="twitter:description" content="TheraLink privacy and platform policies — what we collect, how data is protected, and how to reach us with questions.">
+    <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.png">
+    <link rel="canonical" href="https://theralink.cloud/policies">
+    <script type="application/ld+json" nonce="{{ $cspNonce }}">
+    {
+        "@@context": "https://schema.org",
+        "@@type": "Organization",
+        "name": "TheraLink",
+        "url": "https://theralink.cloud",
+        "logo": "https://theralink.cloud/Images/Logo-dashboards.png",
+        {{-- add verified social/profile URLs here --}}
+        "sameAs": []
+    }
+    </script>
     @include('partials.favicon')
     <link rel="preload" href="{{ asset('fonts/manrope/manrope-latin-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
@@ -147,6 +163,46 @@
                     <div class="tl-policy-section-heading">
                         <h3>Common situations, straight answers</h3>
                     </div>
+                    <script type="application/ld+json" nonce="{{ $cspNonce }}">
+                    {
+                        "@@context": "https://schema.org",
+                        "@@type": "FAQPage",
+                        "mainEntity": [
+                            {
+                                "@@type": "Question",
+                                "name": "Lost or stolen device",
+                                "acceptedAnswer": {
+                                    "@@type": "Answer",
+                                    "text": "Nothing is stored on the device. TheraLink runs in the browser, so a lost device exposes nothing on its own. Log in from another machine and, if you're worried, reset your password — that automatically signs out every other active session."
+                                }
+                            },
+                            {
+                                "@@type": "Question",
+                                "name": "Forgotten password",
+                                "acceptedAnswer": {
+                                    "@@type": "Answer",
+                                    "text": "Reset via a one-time code sent to your phone or email. Once you set a new password, every other session is signed out automatically."
+                                }
+                            },
+                            {
+                                "@@type": "Question",
+                                "name": "A lapsed subscription",
+                                "acceptedAnswer": {
+                                    "@@type": "Answer",
+                                    "text": "Your data isn't touched. Access narrows to your subscription and settings pages until you renew, and you can still request a full export at any time. Nothing is deleted for non-payment."
+                                }
+                            },
+                            {
+                                "@@type": "Question",
+                                "name": "Leaving TheraLink",
+                                "acceptedAnswer": {
+                                    "@@type": "Answer",
+                                    "text": "You can request a full data export before closing your account. We'll confirm the right next steps with you so your records are handled clearly and nothing important is lost."
+                                }
+                            }
+                        ]
+                    }
+                    </script>
                     <div class="tl-scenario-accordion" aria-label="Security and account situations">
                         <details class="tl-scenario-disclosure">
                             <summary>Lost or stolen device</summary>

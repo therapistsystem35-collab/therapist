@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
-        <loc>https://theralink.app/home</loc>
+        <loc>https://theralink.cloud/home</loc>
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
     </url>
     <url>
-        <loc>https://theralink.app/about</loc>
+        <loc>https://theralink.cloud/about</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
     <url>
-        <loc>https://theralink.app/contact</loc>
+        <loc>https://theralink.cloud/contact</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
     </url>
     <url>
-        <loc>https://theralink.app/policies</loc>
+        <loc>https://theralink.cloud/policies</loc>
         <changefreq>yearly</changefreq>
         <priority>0.4</priority>
     </url>
