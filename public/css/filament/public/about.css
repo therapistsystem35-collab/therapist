@@ -252,6 +252,7 @@ body.tl-about-page .tl-about-hero h1 {
     width: 100%;
     height: 100%;
     overflow: visible;
+    pointer-events: none;
 }
 
 .tl-connection-map__paths path {
@@ -261,10 +262,14 @@ body.tl-about-page .tl-about-hero h1 {
 
 .tl-connection-map__connector {
     stroke: url(#about-connection-gradient);
-    stroke-width: clamp(1.6px, 0.5vw, 3px);
+    stroke-width: clamp(1.8px, 0.45vw, 2.75px);
     stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.92;
+}
+
+.tl-connection-map__connector.is-drawn {
     stroke-dasharray: 7 9;
-    animation: tl-about-path-flow 10s linear infinite;
 }
 
 .tl-connection-map__endpoint {
@@ -274,7 +279,18 @@ body.tl-about-page .tl-about-hero h1 {
     transform-box: fill-box;
     transform-origin: center;
     filter: drop-shadow(0 0 5px rgba(76, 175, 147, 0.55));
-    animation: tl-about-endpoint-pulse 2.8s ease-in-out infinite;
+    opacity: 0;
+}
+
+.tl-connection-map__endpoint.is-visible {
+    opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .tl-connection-map.is-traced .tl-connection-map__endpoint.is-visible {
+        animation: tl-about-endpoint-pulse 2.8s ease-in-out infinite;
+        animation-delay: 0.4s;
+    }
 }
 
 .tl-connection-map__node,
@@ -730,12 +746,6 @@ body.tl-about-page .tl-about-hero h1 {
     to {
         opacity: 1;
         transform: translateY(0);
-    }
-}
-
-@keyframes tl-about-path-flow {
-    to {
-        stroke-dashoffset: -96;
     }
 }
 

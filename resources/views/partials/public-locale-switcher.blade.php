@@ -1,5 +1,6 @@
 @php
     $menuId = $menuId ?? 'tl-nav-locale-menu';
+    $variant = $variant ?? 'bar';
     $localeOptions = [
         'en' => [
             'label' => __('public/nav.locale_en'),
@@ -13,7 +14,7 @@
     $triggerId = $menuId.'-trigger';
 @endphp
 
-<div class="tl-nav__locale" data-locale-switcher>
+<div class="tl-nav__locale tl-nav__locale--{{ $variant }}" data-locale-switcher>
     <button
         type="button"
         class="tl-nav__locale-trigger"

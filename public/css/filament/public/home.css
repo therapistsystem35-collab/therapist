@@ -2530,22 +2530,8 @@ body.tl-static .tl-webgl-note {
     }
 
     html.tl-nav-enhanced .tl-nav__links--desktop,
-    html.tl-nav-enhanced .tl-nav__signin {
-        display: none;
-    }
-
     html.tl-nav-enhanced .tl-nav__actions {
-        margin-inline-start: auto;
-        gap: 8px;
-    }
-
-    .tl-nav__locale-menu {
-        min-width: 10.5rem;
-    }
-
-    .tl-nav__locale-trigger {
-        min-height: 2.05rem;
-        padding-inline: 0.6rem;
+        display: none;
     }
 
     html.tl-nav-enhanced .tl-nav__menu-button {
@@ -2570,6 +2556,51 @@ body.tl-static .tl-webgl-note {
         box-shadow: 0 16px 40px rgba(31, 42, 55, 0.14);
     }
 
+    .tl-nav__mobile-locale {
+        margin-block: 4px 2px;
+        padding-block: 8px 4px;
+        border-block-start: 1px solid rgba(31, 42, 55, 0.08);
+    }
+
+    .tl-nav__mobile-menu .tl-nav__locale {
+        width: 100%;
+    }
+
+    .tl-nav__mobile-menu .tl-nav__locale-trigger {
+        width: 100%;
+        justify-content: flex-start;
+        min-height: 46px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border-color: rgba(31, 42, 55, 0.12);
+        background: rgba(248, 250, 252, 0.95);
+        font-size: 0.82rem;
+        gap: 0.55rem;
+    }
+
+    .tl-nav__mobile-menu .tl-nav__locale-trigger-chevron {
+        margin-inline-start: auto;
+    }
+
+    .tl-nav__mobile-menu .tl-nav__locale-trigger:hover,
+    .tl-nav__mobile-menu .tl-nav__locale-trigger:focus-visible,
+    .tl-nav__mobile-menu .tl-nav__locale-trigger[aria-expanded="true"] {
+        border-color: color-mix(in srgb, var(--tl-blue) 36%, transparent);
+        background: #fff;
+        box-shadow: none;
+    }
+
+    .tl-nav__mobile-menu .tl-nav__locale-menu {
+        position: static;
+        inset: auto;
+        min-width: 0;
+        width: 100%;
+        margin-top: 0.4rem;
+        box-shadow: none;
+        border: 1px solid rgba(31, 42, 55, 0.1);
+        background: #f8fafc;
+    }
+
     .tl-nav__mobile-menu a {
         display: flex;
         align-items: center;
@@ -2582,13 +2613,13 @@ body.tl-static .tl-webgl-note {
         text-decoration: none;
     }
 
-    .tl-nav__mobile-menu a:not(.tl-btn):hover,
-    .tl-nav__mobile-menu a:not(.tl-btn):focus-visible {
+    .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):hover,
+    .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):focus-visible {
         color: var(--tl-blue-dark);
         background: var(--tl-pale-blue);
     }
 
-    .tl-nav__mobile-menu a:not(.tl-btn)[aria-current="page"] {
+    .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option)[aria-current="page"] {
         color: var(--tl-surface);
         background: var(--tl-blue);
         box-shadow: inset 3px 0 0 var(--tl-green);
@@ -2611,29 +2642,29 @@ body.tl-static .tl-webgl-note {
         border-color: rgba(31, 42, 55, 0.1);
     }
 
-    body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn),
-    body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn),
-    body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn),
-    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn) {
+    body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option),
+    body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option),
+    body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option),
+    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option) {
         color: var(--tl-text);
     }
 
-    body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn):hover,
-    body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn):focus-visible,
-    body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn):hover,
-    body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn):focus-visible,
-    body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn):hover,
-    body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn):focus-visible,
-    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):hover,
-    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):focus-visible {
+    body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):hover,
+    body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):focus-visible,
+    body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):hover,
+    body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):focus-visible,
+    body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):hover,
+    body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):focus-visible,
+    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):hover,
+    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option):focus-visible {
         color: var(--tl-blue-dark);
         background: var(--tl-pale-blue);
     }
 
-    body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn)[aria-current="page"],
-    body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn)[aria-current="page"],
-    body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn)[aria-current="page"],
-    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn)[aria-current="page"] {
+    body.tl-home-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option)[aria-current="page"],
+    body.tl-about-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option)[aria-current="page"],
+    body.tl-policies-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option)[aria-current="page"],
+    body.tl-contact-page .tl-nav__mobile-menu a:not(.tl-btn):not(.tl-nav__locale-option)[aria-current="page"] {
         color: var(--tl-surface);
         background: var(--tl-blue);
         box-shadow: inset 3px 0 0 var(--tl-green);

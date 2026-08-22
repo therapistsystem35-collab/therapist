@@ -44,8 +44,8 @@
     </script>
     <link rel="preload" href="{{ asset('fonts/manrope/manrope-latin-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/filament/public/about.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}?v={{ filemtime(public_path('css/filament/public/home.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/filament/public/about.css') }}?v={{ filemtime(public_path('css/filament/public/about.css')) }}">
 </head>
 <body class="tl-about-page">
     @include('partials.public-nav')
@@ -74,13 +74,13 @@
                     class="tl-connection-map"
                     role="img"
                     aria-label="{{ __('public/about.connection_map_aria_label') }}"
+                    data-connection-map
                 >
                     <svg
                         class="tl-connection-map__paths"
-                        viewBox="0 0 620 554"
-                        preserveAspectRatio="xMidYMid meet"
                         aria-hidden="true"
                         focusable="false"
+                        data-connection-svg
                     >
                         <defs>
                             <linearGradient id="about-connection-gradient" x1="0" y1="0" x2="1" y2="1">
@@ -88,45 +88,34 @@
                                 <stop offset="1" stop-color="#4CAF93" />
                             </linearGradient>
                         </defs>
-                        {{-- Hub-to-node connectors (coords match 1.12 aspect-ratio + CSS node positions) --}}
-                        <path class="tl-connection-map__connector" d="M248 221.8 C215.7 166.2 176.5 131.3 117.6 105.6" />
-                        <path class="tl-connection-map__connector" d="M310 194 C330 163.8 330 137.8 310 107.6" />
-                        <path class="tl-connection-map__connector" d="M393 277 C431.9 297 465.3 297 504.2 277" />
-                        <path class="tl-connection-map__connector" d="M372 332.2 C404.3 387.8 443.5 422.7 502.4 448.4" />
-                        <path class="tl-connection-map__connector" d="M310 360 C290 393.6 290 422.4 310 456" />
-                        <path class="tl-connection-map__connector" d="M227 277 C188.1 257 154.7 257 115.8 277" />
-                        <circle class="tl-connection-map__endpoint" cx="117.6" cy="105.6" r="4.5" />
-                        <circle class="tl-connection-map__endpoint" cx="310" cy="107.6" r="4.5" />
-                        <circle class="tl-connection-map__endpoint" cx="504.2" cy="277" r="4.5" />
-                        <circle class="tl-connection-map__endpoint" cx="502.4" cy="448.4" r="4.5" />
-                        <circle class="tl-connection-map__endpoint" cx="310" cy="456" r="4.5" />
-                        <circle class="tl-connection-map__endpoint" cx="115.8" cy="277" r="4.5" />
+                        <g data-connection-lines></g>
+                        <g data-connection-ends></g>
                     </svg>
 
-                    <div class="tl-connection-map__node tl-connection-map__node--person tl-connection-map__node--patient" aria-hidden="true">
+                    <div class="tl-connection-map__node tl-connection-map__node--person tl-connection-map__node--patient" data-connection-node aria-hidden="true">
                         <x-heroicon-o-user class="tl-about-icon" width="24" height="24" />
                         <span>{{ __('public/about.map_patient') }}</span>
                     </div>
-                    <div class="tl-connection-map__node tl-connection-map__node--person tl-connection-map__node--therapist" aria-hidden="true">
+                    <div class="tl-connection-map__node tl-connection-map__node--person tl-connection-map__node--therapist" data-connection-node aria-hidden="true">
                         <x-heroicon-o-user-circle class="tl-about-icon" width="24" height="24" />
                         <span>{{ __('public/about.map_therapist') }}</span>
                     </div>
-                    <div class="tl-connection-map__hub" aria-hidden="true">
+                    <div class="tl-connection-map__hub" data-connection-hub aria-hidden="true">
                         <img class="tl-connection-map__hub-logo" src="{{ asset('Images/Logo-dashboards.webp') }}" alt="{{ __('public/nav.logo_alt') }}" decoding="async">
                     </div>
-                    <div class="tl-connection-map__node tl-connection-map__node--support tl-connection-map__node--appointments" aria-hidden="true">
+                    <div class="tl-connection-map__node tl-connection-map__node--support tl-connection-map__node--appointments" data-connection-node aria-hidden="true">
                         <x-heroicon-o-calendar-days class="tl-about-icon" width="24" height="24" />
                         <span>{{ __('public/about.map_appointments') }}</span>
                     </div>
-                    <div class="tl-connection-map__node tl-connection-map__node--support tl-connection-map__node--records" aria-hidden="true">
+                    <div class="tl-connection-map__node tl-connection-map__node--support tl-connection-map__node--records" data-connection-node aria-hidden="true">
                         <x-heroicon-o-identification class="tl-about-icon" width="24" height="24" />
                         <span>{{ __('public/about.map_records') }}</span>
                     </div>
-                    <div class="tl-connection-map__node tl-connection-map__node--support tl-connection-map__node--sessions" aria-hidden="true">
+                    <div class="tl-connection-map__node tl-connection-map__node--support tl-connection-map__node--sessions" data-connection-node aria-hidden="true">
                         <x-heroicon-o-clipboard-document-list class="tl-about-icon" width="24" height="24" />
                         <span>{{ __('public/about.map_sessions') }}</span>
                     </div>
-                    <div class="tl-connection-map__node tl-connection-map__node--support tl-connection-map__node--reports" aria-hidden="true">
+                    <div class="tl-connection-map__node tl-connection-map__node--support tl-connection-map__node--reports" data-connection-node aria-hidden="true">
                         <x-heroicon-o-document-chart-bar class="tl-about-icon" width="24" height="24" />
                         <span>{{ __('public/about.map_reports') }}</span>
                     </div>
@@ -274,5 +263,6 @@
     @include('partials.public-footer')
 
     @include('partials.public-i18n-script')
+    <script defer src="{{ asset('js/filament/public/about-connection-map.js') }}?v={{ filemtime(public_path('js/filament/public/about-connection-map.js')) }}" nonce="{{ $cspNonce }}"></script>
 </body>
 </html>

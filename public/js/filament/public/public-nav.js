@@ -130,6 +130,11 @@
     toggle.addEventListener('click', onToggle);
     menu.querySelectorAll('a').forEach(function (link) {
         link.addEventListener('click', function () {
+            // Keep the drawer open while picking a language; navigation links still close it.
+            if (link.hasAttribute('data-locale-option')) {
+                return;
+            }
+
             setOpen(false, false);
         });
     });

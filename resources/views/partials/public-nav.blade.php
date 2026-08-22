@@ -49,6 +49,7 @@
             'currentLocale' => $currentLocale,
             'localeUrls' => $localeUrls,
             'menuId' => 'tl-nav-locale-menu-desktop',
+            'variant' => 'bar',
         ])
 
         <a
@@ -84,6 +85,16 @@
         <a href="{{ route('about', ['locale' => $currentLocale]) }}" @if (request()->routeIs('about')) aria-current="page" @endif>{{ __('public/nav.about') }}</a>
         <a href="{{ route('policies', ['locale' => $currentLocale]) }}" @if (request()->routeIs('policies')) aria-current="page" @endif>{{ __('public/nav.policies') }}</a>
         <a href="{{ route('contact.show', ['locale' => $currentLocale]) }}" @if (request()->routeIs('contact.show')) aria-current="page" @endif>{{ __('public/nav.contact') }}</a>
+
+        <div class="tl-nav__mobile-locale">
+            @include('partials.public-locale-switcher', [
+                'currentLocale' => $currentLocale,
+                'localeUrls' => $localeUrls,
+                'menuId' => 'tl-nav-locale-menu-mobile',
+                'variant' => 'drawer',
+            ])
+        </div>
+
         <a href="{{ url('/login') }}" class="tl-btn tl-btn--nav" @if (request()->is('login')) aria-current="page" @endif>{{ __('public/nav.sign_in') }}</a>
     </nav>
 </header>
@@ -97,7 +108,7 @@
             }
 
             .tl-nav .tl-nav__links--desktop,
-            .tl-nav .tl-nav__signin {
+            .tl-nav .tl-nav__actions {
                 display: none;
             }
 
@@ -109,7 +120,7 @@
                 max-height: none;
             }
 
-            .tl-nav__locale-menu {
+            .tl-nav__mobile-menu .tl-nav__locale-menu {
                 position: static;
                 display: grid !important;
                 margin-top: 0.35rem;
