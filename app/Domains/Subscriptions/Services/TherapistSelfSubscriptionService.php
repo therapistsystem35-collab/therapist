@@ -53,6 +53,10 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
             throw new DomainException('Selected plan is not available for self-service checkout.');
         }
 
+        if ((bool) $plan->is_free_trial) {
+            throw new DomainException('Selected plan is not available for self-service checkout.');
+        }
+
         if (! SubscriptionPlanPricing::planSupportsPeriod($plan, $data->durationMonths)) {
             throw new DomainException('The selected duration is not available for this plan.');
         }

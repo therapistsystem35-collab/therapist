@@ -394,6 +394,7 @@ class PatientDetail extends Page
                 'portal_access' => 'Not yet activated',
                 'created_by' => $createdByName !== '' ? $createdByName : null,
                 'created_on' => $createdAt !== null ? $createdAt->format('M d, Y') : null,
+                'last_login_at' => $user?->last_login_at?->format('M j, Y · H:i') ?? '—',
                 'has_claimed_account' => $portalBadge === PortalAccessBadge::Active,
                 'awaiting_first_login' => $portalBadge === PortalAccessBadge::AwaitingFirstLogin,
                 'portal_pending' => $portalBadge === PortalAccessBadge::ActivationPending,

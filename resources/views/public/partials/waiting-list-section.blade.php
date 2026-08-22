@@ -11,8 +11,8 @@
         ? (preg_split('/\s+/', $waitingListSubmittedName)[0] ?? null)
         : null;
     $waitingListSuccessHeadline = $waitingListFirstName
-        ? "You're on the list, {$waitingListFirstName}."
-        : "You're on the list.";
+        ? __('public/waitlist.success_headline_named', ['name' => $waitingListFirstName])
+        : __('public/waitlist.success_headline');
 @endphp
 
 <section
@@ -30,11 +30,11 @@
                     <span class="tl-waiting-list__eyebrow-badge" aria-hidden="true">
                         <x-heroicon-o-bell-alert class="tl-home-icon" width="14" height="14" />
                     </span>
-                    <span>Early access</span>
+                    <span>{{ __('public/waitlist.kicker') }}</span>
                 </p>
-                <h2 id="tl-waiting-list-heading">Physiotherapist? Join the TheraLink waiting list</h2>
+                <h2 id="tl-waiting-list-heading">{{ __('public/waitlist.section_heading') }}</h2>
                 <p class="tl-waiting-list__lead">
-                    This data will be taken only to contact you when launch is on September 1, 2026.
+                    {{ __('public/waitlist.launch_copy') }}
                 </p>
             </div>
 
@@ -47,9 +47,9 @@
             >
                 <span class="tl-waiting-list__trigger-launch" aria-hidden="true">
                     <x-heroicon-o-calendar-days class="tl-home-icon" width="14" height="14" />
-                    <span>Sep 1</span>
+                    <span>{{ __('public/waitlist.launch_chip') }}</span>
                 </span>
-                Join waiting list
+                {{ __('public/waitlist.join_cta') }}
                 <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
             </button>
         </article>
@@ -64,7 +64,7 @@
                 class="tl-waiting-list__modal-backdrop"
                 data-waiting-list-close
                 tabindex="-1"
-                aria-label="Close waiting list dialog"
+                aria-label="{{ __('public/waitlist.close_dialog_aria_label') }}"
             ></button>
 
             <div
@@ -82,15 +82,15 @@
                             <span class="tl-waiting-list__eyebrow-badge" aria-hidden="true">
                                 <x-heroicon-o-bell-alert class="tl-home-icon" width="14" height="14" />
                             </span>
-                            <span>Early access</span>
+                            <span>{{ __('public/waitlist.kicker') }}</span>
                         </p>
-                        <h2 id="tl-waiting-list-modal-heading">Join the TheraLink waiting list</h2>
+                        <h2 id="tl-waiting-list-modal-heading">{{ __('public/waitlist.modal_heading') }}</h2>
                         <p class="tl-waiting-list__lead">
-                            This data will be taken only to contact you when launch is on September 1, 2026.
+                            {{ __('public/waitlist.launch_copy') }}
                         </p>
                     </div>
 
-                    <button type="button" class="tl-waiting-list__close" data-waiting-list-close aria-label="Close waiting list dialog">
+                    <button type="button" class="tl-waiting-list__close" data-waiting-list-close aria-label="{{ __('public/waitlist.close_dialog_aria_label') }}">
                         <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
@@ -99,10 +99,10 @@
                     <div data-waiting-list-feedback aria-live="polite">
                         @if (session('waiting_list_success'))
                             <div class="tl-waiting-list__alert tl-waiting-list__alert--success tl-waiting-list__alert--confirmed" role="status">
-                                <p class="tl-waiting-list__alert-eyebrow">Waitlist confirmed</p>
+                                <p class="tl-waiting-list__alert-eyebrow">{{ __('public/waitlist.confirmed_kicker') }}</p>
                                 <h3 class="tl-waiting-list__alert-title">{{ $waitingListSuccessHeadline }}</h3>
                                 <p class="tl-waiting-list__alert-body">
-                                    We'll message you soon so you're ready to start using TheraLink from September 1, 2026.
+                                    {{ __('public/waitlist.confirmed_copy') }}
                                 </p>
                             </div>
                         @endif
@@ -131,7 +131,7 @@
                         <div class="tl-waiting-list__grid">
                             <div class="tl-waiting-list__field">
                                 <label for="waiting-list-full-name">
-                                    Full name <span class="tl-waiting-list__required">*</span>
+                                    {{ __('public/waitlist.full_name_label') }} <span class="tl-waiting-list__required">{{ __('public/waitlist.required_marker') }}</span>
                                 </label>
                                 <input
                                     id="waiting-list-full-name"
@@ -152,7 +152,7 @@
 
                             <div class="tl-waiting-list__field">
                                 <label for="waiting-list-phone">
-                                    Phone <span class="tl-waiting-list__required">*</span>
+                                    {{ __('public/waitlist.phone_label') }} <span class="tl-waiting-list__required">{{ __('public/waitlist.required_marker') }}</span>
                                 </label>
                                 <x-phone-country-input-static
                                     id="waiting-list-phone"
@@ -160,7 +160,7 @@
                                     :value="$waitingListValues['phone'] ?? ''"
                                     class="tl-waiting-list__phone-local"
                                     :e164-max="$phoneMax"
-                                    placeholder="+961 70 123 456"
+                                    :placeholder="__('public/waitlist.phone_placeholder')"
                                     describedby="{{ $errors->has('phone') ? 'waiting-list-phone-error' : null }}"
                                     :invalid="$errors->has('phone')"
                                 />
@@ -172,7 +172,7 @@
 
                             <div class="tl-waiting-list__field tl-waiting-list__field--full">
                                 <label for="waiting-list-email">
-                                    Email <span class="tl-waiting-list__optional">(optional)</span>
+                                    {{ __('public/waitlist.email_label') }} <span class="tl-waiting-list__optional">{{ __('public/waitlist.optional_label') }}</span>
                                 </label>
                                 <input
                                     id="waiting-list-email"
@@ -192,7 +192,7 @@
 
                         <div class="tl-waiting-list__actions">
                             <button type="submit" class="tl-btn tl-btn--primary" data-waiting-list-submit>
-                                Join waiting list
+                                {{ __('public/waitlist.join_cta') }}
                             </button>
                         </div>
                     </form>

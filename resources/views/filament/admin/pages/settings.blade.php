@@ -114,7 +114,9 @@
                                     <label class="tm-toggle" for="maintenance-mode">
                                         <input id="maintenance-mode" type="checkbox" wire:model.live="formGeneral.maintenance_mode" />
                                         <span class="tm-toggle__track" aria-hidden="true"></span>
-                                        <span class="tm-toggle__text">Enable</span>
+                                        <span class="tm-toggle__text">
+                                            {{ data_get($this, 'formGeneral.maintenance_mode') ? 'On' : 'Off' }}
+                                        </span>
                                     </label>
                                 </div>
 
@@ -123,7 +125,9 @@
                                     <label class="tm-toggle" for="plans-purchase-enabled">
                                         <input id="plans-purchase-enabled" type="checkbox" wire:model.live="formGeneral.plans_purchase_enabled" />
                                         <span class="tm-toggle__track" aria-hidden="true"></span>
-                                        <span class="tm-toggle__text">Enable</span>
+                                        <span class="tm-toggle__text">
+                                            {{ data_get($this, 'formGeneral.plans_purchase_enabled') ? 'On' : 'Off' }}
+                                        </span>
                                     </label>
                                 </div>
 
@@ -132,7 +136,9 @@
                                     <label class="tm-toggle" for="waiting-list-enabled">
                                         <input id="waiting-list-enabled" type="checkbox" wire:model.live="formGeneral.waiting_list_enabled" />
                                         <span class="tm-toggle__track" aria-hidden="true"></span>
-                                        <span class="tm-toggle__text">Enable</span>
+                                        <span class="tm-toggle__text">
+                                            {{ data_get($this, 'formGeneral.waiting_list_enabled') ? 'On' : 'Off' }}
+                                        </span>
                                     </label>
                                 </div>
 
@@ -141,7 +147,9 @@
                                     <label class="tm-toggle" for="whatsapp-reminders-enabled">
                                         <input id="whatsapp-reminders-enabled" type="checkbox" wire:model.live="formGeneral.whatsapp_reminders_enabled" />
                                         <span class="tm-toggle__track" aria-hidden="true"></span>
-                                        <span class="tm-toggle__text">Enable</span>
+                                        <span class="tm-toggle__text">
+                                            {{ data_get($this, 'formGeneral.whatsapp_reminders_enabled') ? 'On' : 'Off' }}
+                                        </span>
                                     </label>
                                 </div>
                             </div>

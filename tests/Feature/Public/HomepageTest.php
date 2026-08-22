@@ -32,7 +32,7 @@ it('shows only active plans in tier display order', function (): void {
         'has_1_month' => true,
     ]);
 
-    $this->get('/home')
+    $this->get('/en/home')
         ->assertOk()
         ->assertSee('A plan for the size of your practice.')
         ->assertSeeInOrder(['Alpha Practice Plan', 'Zulu Practice Plan', 'Conversation Plan'])
@@ -51,7 +51,7 @@ it('renders real pricing periods and public limits without exposing internal fie
         'has_12_month' => true,
     ]);
 
-    $this->get('/home')
+    $this->get('/en/home')
         ->assertOk()
         ->assertSee('Active Care Plan')
         ->assertSee('$25')
@@ -73,7 +73,7 @@ it('renders plan descriptions behind a view more disclosure', function (): void 
         'has_1_month' => true,
     ]);
 
-    $this->get('/home')
+    $this->get('/en/home')
         ->assertOk()
         ->assertSee('Detailed Care Plan')
         ->assertSee('View more')
@@ -89,7 +89,7 @@ it('uses contact us instead of invented pricing for a zero-price plan', function
         'has_1_month' => true,
     ]);
 
-    $this->get('/home')
+    $this->get('/en/home')
         ->assertOk()
         ->assertSee('Conversation Plan')
         ->assertSee('Contact us')
@@ -121,7 +121,7 @@ it('excludes the admin-assigned free trial from public plan previews', function 
     expect(collect($payload['plans'])->pluck('name')->all())
         ->toBe(['Visible Care Plan']);
 
-    $this->get('/home')
+    $this->get('/en/home')
         ->assertOk()
         ->assertSee('Visible Care Plan')
         ->assertDontSee('Free Trial');
@@ -135,7 +135,7 @@ it('shows a custom clinic contact card alongside active plans', function (): voi
         'has_1_month' => true,
     ]);
 
-    $this->get('/home')
+    $this->get('/en/home')
         ->assertOk()
         ->assertSee('tl-public-plans__card--custom', false)
         ->assertSee('For clinics')
@@ -174,7 +174,7 @@ it('shows only the currently valid Admin-managed discount for a plan', function 
         'has_12_month' => false,
     ]);
 
-    $this->get('/home')
+    $this->get('/en/home')
         ->assertOk()
         ->assertSee('10% off')
         ->assertSee('Valid until')
@@ -187,12 +187,12 @@ it('omits the complete plans section when no active plans exist', function (): v
         'has_1_month' => true,
     ]);
 
-    $this->get('/home')
+    $this->get('/en/home')
         ->assertOk()
         ->assertDontSee('A plan for the size of your practice.')
         ->assertDontSee('id="plans"', false)
-        ->assertSeeText('Connecting therapists and patients through organized care.')
-        ->assertSeeText('The organized way to run your practice.');
+        ->assertSee(__('public/hero.eyebrow_line_1'))
+        ->assertSee(__('public/hero.eyebrow_line_2'));
 });
 
 it('escapes admin-entered plan names and does not render descriptions as html', function (): void {
@@ -203,7 +203,7 @@ it('escapes admin-entered plan names and does not render descriptions as html', 
         'has_1_month' => true,
     ]);
 
-    $this->get('/home')
+    $this->get('/en/home')
         ->assertOk()
         ->assertSee('Plan &lt;b&gt;Bold&lt;/b&gt;', false)
         ->assertDontSee('<b>Bold</b>', false)
@@ -217,11 +217,11 @@ it('reflects plan activation changes on the next request without stale results',
         'has_1_month' => true,
     ]);
 
-    $this->get('/home')->assertOk()->assertSee('Fresh Admin Plan');
+    $this->get('/en/home')->assertOk()->assertSee('Fresh Admin Plan');
 
     $plan->update(['is_active' => false]);
 
-    $this->get('/home')
+    $this->get('/en/home')
         ->assertOk()
         ->assertDontSee('Fresh Admin Plan')
         ->assertDontSee('Plans designed around the way your practice works.');
@@ -260,13 +260,12 @@ it('loads public plan previews in a fixed number of queries', function (): void 
 });
 
 it('positions TheraLink for therapy practices with transparent physiotherapy-first availability', function (): void {
-    $this->get('/home')
+    $this->get('/en/home')
         ->assertOk()
-        ->assertSeeText('Connecting therapists and patients through organized care.')
-        ->assertSeeText('The organized way to run your practice.')
+        ->assertSee(__('public/hero.eyebrow_line_1'))
+        ->assertSee(__('public/hero.eyebrow_line_2'))
         ->assertDontSee('Practice use cases')
         ->assertDontSee('Solo therapist')
-        ->assertDontSee('Start free trial')
         ->assertDontSee('Register')
         ->assertDontSee('Create account')
         ->assertDontSee('Buy now');
@@ -275,12 +274,12 @@ it('positions TheraLink for therapy practices with transparent physiotherapy-fir
 it('keeps public pages available without authentication', function (string $uri): void {
     $this->get($uri)->assertOk();
 })->with([
-    '/home',
-    '/about',
-    '/policies',
-    '/contact',
+    '/en/home',
+    '/en/about',
+    '/en/policies',
+    '/en/contact',
 ]);
 
-it('redirects the site root to the public home page', function (): void {
-    $this->get('/')->assertRedirect('/home');
+it('redirects the site root to the english public home page', function (): void {
+    $this->get('/')->assertRedirect('/en/home')->assertStatus(302);
 });

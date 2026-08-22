@@ -60,7 +60,7 @@ final class WaitingListController extends Controller
             }
 
             return redirect()
-                ->to(route('public.home').'#waiting-list')
+                ->to(self::homeWaitingListUrl().'#waiting-list')
                 ->withInput($request->safe()->only(['full_name', 'phone', 'email']))
                 ->with('waiting_list_error', self::FAILURE_MESSAGE);
         }
@@ -73,7 +73,18 @@ final class WaitingListController extends Controller
         }
 
         return redirect()
-            ->to(route('public.home').'#waiting-list')
+            ->to(self::homeWaitingListUrl().'#waiting-list')
             ->with('waiting_list_success', self::SUCCESS_MESSAGE);
+    }
+
+    private static function homeWaitingListUrl(): string
+    {
+        $locale = app()->getLocale();
+
+        if (! in_array($locale, ['en', 'ar'], true)) {
+            $locale = 'en';
+        }
+
+        return route('public.home', ['locale' => $locale]);
     }
 }

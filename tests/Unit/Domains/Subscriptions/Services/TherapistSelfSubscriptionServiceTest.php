@@ -94,6 +94,25 @@ it('subscribes via demo payment and cancels prior active rows', function (): voi
     Carbon::setTestNow();
 });
 
+it('rejects self-subscribe for admin-only free trial plans', function (): void {
+    $user = User::factory()->therapist()->create();
+    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Free Trial',
+        'price' => 0.0,
+        'is_active' => true,
+        'has_1_month' => false,
+        'has_12_month' => false,
+        'duration_days' => 3,
+        'is_free_trial' => true,
+    ]);
+
+    $service = app(TherapistSelfSubscriptionService::class);
+
+    expect(fn () => $service->subscribeViaDemoPayment(selfSubscribeData($profile, $plan)))
+        ->toThrow(\DomainException::class, 'Selected plan is not available for self-service checkout.');
+});
+
 it('rejects self-subscribe when patient count exceeds plan max_patients', function (): void {
     $user = User::factory()->therapist()->create();
     $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create();

@@ -10,6 +10,8 @@ use App\Domains\Contact\DTOs\ContactSubmissionData;
 use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Support\ContactPageData;
 use App\Http\Requests\PublicSite\ContactSubmissionRequest;
+use App\Support\Localization\PublicLocale;
+use App\Support\Localization\PublicTranslator;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,12 +22,16 @@ use Throwable;
 
 final class ContactController extends Controller
 {
-    public const RATE_LIMIT_MESSAGE = 'Too many contact requests have been submitted. Please wait before trying again, or email us directly.';
+    public static function rateLimitMessage(): string
+    {
+        return PublicTranslator::trans('public/contact.rate_limit_message');
+    }
 
     public static function sendFailureMessage(): string
     {
-        return 'We couldn’t send your message right now. Please try again, or email us directly at '
-            .config('contact.to_email').'.';
+        return PublicTranslator::trans('public/contact.failure_message', [
+            'email' => (string) config('contact.to_email'),
+        ]);
     }
 
     public function show(Request $request, ContactPageData $pageData): View
@@ -39,6 +45,7 @@ final class ContactController extends Controller
     ): RedirectResponse {
         $validated = $request->validated();
         $userAgent = $request->userAgent();
+        $locale = PublicLocale::normalize((string) $request->route('locale'));
 
         try {
             $submitContactForm->execute(new ContactSubmissionData(
@@ -59,7 +66,7 @@ final class ContactController extends Controller
             ]);
 
             return redirect()
-                ->route('contact.show', status: 303)
+                ->route('contact.show', ['locale' => $locale], status: 303)
                 ->withInput($request->safe()->only([
                     'name',
                     'email',
@@ -72,7 +79,7 @@ final class ContactController extends Controller
         }
 
         return redirect()
-            ->route('contact.show', status: 303)
-            ->with('contact_success', 'Thank you. Your message has been received by the TheraLink team.');
+            ->route('contact.show', ['locale' => $locale], status: 303)
+            ->with('contact_success', PublicTranslator::trans('public/contact.success_message'));
     }
 }

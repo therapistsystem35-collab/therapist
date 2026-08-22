@@ -29,7 +29,7 @@
     style="--tl-logo-loader-width: {{ $width }};"
     role="status"
 >
-    <span class="tl-logo-loader__sr-only">Loading</span>
+    <span class="tl-logo-loader__sr-only">{{ __('public/hero.loading') }}</span>
     <div class="tl-logo-loader__frame" aria-hidden="true">
         <img
             class="tl-logo-loader__img tl-logo-loader__img--base"

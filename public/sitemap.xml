@@ -1,23 +1,68 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
     <url>
-        <loc>https://theralink.cloud/home</loc>
+        <loc>https://theralink.cloud/en/home</loc>
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
+        <xhtml:link rel="alternate" hreflang="en" href="https://theralink.cloud/en/home"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://theralink.cloud/ar/home"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://theralink.cloud/en/home"/>
     </url>
     <url>
-        <loc>https://theralink.cloud/about</loc>
+        <loc>https://theralink.cloud/ar/home</loc>
+        <changefreq>weekly</changefreq>
+        <priority>1.0</priority>
+        <xhtml:link rel="alternate" hreflang="en" href="https://theralink.cloud/en/home"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://theralink.cloud/ar/home"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://theralink.cloud/en/home"/>
+    </url>
+    <url>
+        <loc>https://theralink.cloud/en/about</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="en" href="https://theralink.cloud/en/about"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://theralink.cloud/ar/about"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://theralink.cloud/en/about"/>
     </url>
     <url>
-        <loc>https://theralink.cloud/contact</loc>
+        <loc>https://theralink.cloud/ar/about</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="en" href="https://theralink.cloud/en/about"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://theralink.cloud/ar/about"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://theralink.cloud/en/about"/>
+    </url>
+    <url>
+        <loc>https://theralink.cloud/en/contact</loc>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
+        <xhtml:link rel="alternate" hreflang="en" href="https://theralink.cloud/en/contact"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://theralink.cloud/ar/contact"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://theralink.cloud/en/contact"/>
     </url>
     <url>
-        <loc>https://theralink.cloud/policies</loc>
+        <loc>https://theralink.cloud/ar/contact</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+        <xhtml:link rel="alternate" hreflang="en" href="https://theralink.cloud/en/contact"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://theralink.cloud/ar/contact"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://theralink.cloud/en/contact"/>
+    </url>
+    <url>
+        <loc>https://theralink.cloud/en/policies</loc>
         <changefreq>yearly</changefreq>
         <priority>0.4</priority>
+        <xhtml:link rel="alternate" hreflang="en" href="https://theralink.cloud/en/policies"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://theralink.cloud/ar/policies"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://theralink.cloud/en/policies"/>
+    </url>
+    <url>
+        <loc>https://theralink.cloud/ar/policies</loc>
+        <changefreq>yearly</changefreq>
+        <priority>0.4</priority>
+        <xhtml:link rel="alternate" hreflang="en" href="https://theralink.cloud/en/policies"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://theralink.cloud/ar/policies"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://theralink.cloud/en/policies"/>
     </url>
 </urlset>

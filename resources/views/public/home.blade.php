@@ -1,25 +1,34 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ $locale ?? app()->getLocale() }}" dir="{{ $direction ?? 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#FAFBFD">
-    <title>Physiotherapy Practice Management Software | TheraLink</title>
+    <title>{{ __('public/seo.title') }}</title>
     <meta
         name="description"
-        content="Physiotherapy practice management software for clinics in Lebanon. TheraLink organises patient records, appointments, sessions, and progress in one connected workspace."
+        content="{{ __('public/seo.description') }}"
     >
 
+    @php
+        $publicHomeUrl = url('/'.($locale ?? 'en').'/home');
+        $ogLocale = ($locale ?? 'en') === 'ar' ? 'ar_SA' : 'en_US';
+    @endphp
+
     {{-- Canonical + Open Graph --}}
-    <link rel="canonical" href="https://theralink.cloud/home">
+    <link rel="canonical" href="{{ $publicHomeUrl }}">
+    <link rel="alternate" hreflang="en" href="{{ url('/en/home') }}">
+    <link rel="alternate" hreflang="ar" href="{{ url('/ar/home') }}">
+    <link rel="alternate" hreflang="x-default" href="{{ url('/en/home') }}">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Physiotherapy Practice Management Software | TheraLink">
-    <meta property="og:description" content="Physiotherapy practice management software for clinics in Lebanon. TheraLink organises patient records, appointments, sessions, and progress in one connected workspace.">
-    <meta property="og:url" content="https://theralink.cloud/home">
+    <meta property="og:title" content="{{ __('public/seo.og_title') }}">
+    <meta property="og:description" content="{{ __('public/seo.og_description') }}">
+    <meta property="og:url" content="{{ $publicHomeUrl }}">
+    <meta property="og:locale" content="{{ $ogLocale }}">
     <meta property="og:image" content="https://theralink.cloud/Images/homepage.webp">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Physiotherapy Practice Management Software | TheraLink">
-    <meta name="twitter:description" content="Physiotherapy practice management software for clinics in Lebanon. TheraLink organises patient records, appointments, sessions, and progress in one connected workspace.">
+    <meta name="twitter:title" content="{{ __('public/seo.twitter_title') }}">
+    <meta name="twitter:description" content="{{ __('public/seo.twitter_description') }}">
     <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.webp">
 
     {{-- Favicon --}}
@@ -27,6 +36,10 @@
 
     {{-- Manrope — self-hosted WOFF2, single face for headings + body. --}}
     <link rel="preload" href="{{ asset('fonts/manrope/manrope-latin-wght-normal.woff2') }}"
+          as="font" type="font/woff2" crossorigin>
+
+    {{-- IBM Plex Sans Arabic — self-hosted WOFF2 for RTL locale. --}}
+    <link rel="preload" href="{{ asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
 
     {{-- Hero lifestyle scene — LCP candidate on homepage. --}}
@@ -50,19 +63,19 @@
     {
         "@@context": "https://schema.org",
         "@@type": "SoftwareApplication",
-        "name": "TheraLink",
-        "url": "https://theralink.cloud/home",
-        "description": "Physiotherapy practice management software that organises patient records, appointments, sessions, and progress in one connected workspace.",
-        "applicationCategory": "MedicalApplication",
-        "operatingSystem": "Web",
-        "inLanguage": "en"
+        "name": @json(__('public/seo.schema_name')),
+        "url": @json($publicHomeUrl),
+        "description": @json(__('public/seo.schema_description')),
+        "applicationCategory": @json(__('public/seo.schema_application_category')),
+        "operatingSystem": @json(__('public/seo.schema_operating_system')),
+        "inLanguage": @json($locale ?? 'en')
     }
     </script>
     <script type="application/ld+json" nonce="{{ $cspNonce }}">
     {
         "@@context": "https://schema.org",
         "@@type": "Organization",
-        "name": "TheraLink",
+        "name": @json(__('public/seo.organization_name')),
         "url": "https://theralink.cloud",
         "logo": "https://theralink.cloud/Images/Logo-dashboards.webp",
         {{-- add verified social/profile URLs here --}}
@@ -111,36 +124,36 @@
     $heroFeatureCards = [
         [
             'slug' => 'appointments',
-            'title' => 'Appointments',
-            'copy' => 'Stay on top of your schedule and never miss a session.',
+            'title' => __('public/hero.card_appointments_title'),
+            'copy' => __('public/hero.card_appointments_copy'),
             'icon' => 'heroicon-o-calendar-days',
             'tone' => 'blue',
         ],
         [
             'slug' => 'whatsapp',
-            'title' => 'WhatsApp Reminders',
-            'copy' => 'Send automatic reminders and keep patients engaged.',
+            'title' => __('public/hero.card_whatsapp_title'),
+            'copy' => __('public/hero.card_whatsapp_copy'),
             'icon_asset' => 'Images/icons/whatsapp.svg',
             'tone' => 'green',
         ],
         [
             'slug' => 'session-notes',
-            'title' => 'Session Notes',
-            'copy' => 'Capture notes and plan better care, every time.',
+            'title' => __('public/hero.card_session_notes_title'),
+            'copy' => __('public/hero.card_session_notes_copy'),
             'icon' => 'heroicon-o-clipboard-document-list',
             'tone' => 'blue',
         ],
         [
             'slug' => 'patient-records',
-            'title' => 'Patient Records',
-            'copy' => 'All patient information organized and accessible.',
+            'title' => __('public/hero.card_patient_records_title'),
+            'copy' => __('public/hero.card_patient_records_copy'),
             'icon' => 'heroicon-o-user-group',
             'tone' => 'green',
         ],
         [
             'slug' => 'progress',
-            'title' => 'Progress Tracking',
-            'copy' => 'Track outcomes and celebrate every win with your patients.',
+            'title' => __('public/hero.card_progress_title'),
+            'copy' => __('public/hero.card_progress_copy'),
             'icon' => 'heroicon-o-chart-bar',
             'tone' => 'blue',
         ],
@@ -169,26 +182,26 @@
         {{-- Copy overlaid on the image's light left side --}}
         <div class="tl-ph-hero__copy">
             <p class="tl-ph-hero__eyebrow" data-hero-animate>
-                <span class="tl-ph-hero__eyebrow-line">Connecting therapists and patients</span>
-                <span class="tl-ph-hero__eyebrow-line tl-ph-hero__eyebrow-line--accent">Through organized care.</span>
+                <span class="tl-ph-hero__eyebrow-line">{{ __('public/hero.eyebrow_line_1') }}</span>
+                <span class="tl-ph-hero__eyebrow-line tl-ph-hero__eyebrow-line--accent">{{ __('public/hero.eyebrow_line_2') }}</span>
             </p>
 
             <h1 id="tl-ph-hero-heading" class="tl-ph-hero__heading" data-hero-animate>
-                <span class="tl-ph-hero__heading-line">More time for care.</span>
-                <span class="tl-ph-hero__heading-line tl-ph-hero__heading-line--accent">Less time for admin.</span>
+                <span class="tl-ph-hero__heading-line">{{ __('public/hero.heading_line_1') }}</span>
+                <span class="tl-ph-hero__heading-line tl-ph-hero__heading-line--accent">{{ __('public/hero.heading_line_2') }}</span>
             </h1>
 
             <p class="tl-ph-hero__support" data-hero-animate>
-                TheraLink helps therapists organize appointments, capture notes, and manage patient care&mdash;so you can focus on what matters most.
+                {!! __('public/hero.support') !!}
             </p>
 
             <div class="tl-ph-hero__actions" data-hero-animate>
-                <a href="{{ url('/contact') }}" class="tl-btn tl-ph-hero__cta tl-ph-hero__cta--primary">
-                    Start free trial
+                <a href="{{ route('contact.show', ['locale' => $locale ?? 'en']) }}" class="tl-btn tl-ph-hero__cta tl-ph-hero__cta--primary">
+                    {{ __('public/hero.primary_cta') }}
                     <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
                 </a>
                 <a href="#features" class="tl-btn tl-ph-hero__cta tl-ph-hero__cta--ghost">
-                    Explore features
+                    {{ __('public/hero.secondary_cta') }}
                 </a>
             </div>
         </div>
@@ -427,57 +440,57 @@
         $homeFeatures = [
             [
                 'slug' => 'patients',
-                'title' => 'Patient records',
-                'copy' => 'Identity, history, medications, notes, and documents in one clinical folder per patient.',
+                'title' => __('public/features.patient_records_title'),
+                'copy' => __('public/features.patient_records_copy'),
                 'icon' => 'heroicon-o-user-group',
                 'image' => 'patient records.webp',
             ],
             [
                 'slug' => 'appointments',
-                'title' => 'Appointment calendar',
-                'copy' => 'Month, week, and day views linked to patients and cases — including walk-ins and reschedules.',
+                'title' => __('public/features.appointment_calendar_title'),
+                'copy' => __('public/features.appointment_calendar_copy'),
                 'icon' => 'heroicon-o-calendar-days',
                 'image' => 'appointment.webp',
             ],
             [
                 'slug' => 'cases-sessions',
-                'title' => 'Cases & sessions',
-                'copy' => 'Track each rehab episode with visit notes, pain scores, exercises, and a body pain map.',
+                'title' => __('public/features.cases_sessions_title'),
+                'copy' => __('public/features.cases_sessions_copy'),
                 'icon' => 'heroicon-o-clipboard-document-list',
                 'image' => 'cases and sessions.webp',
             ],
             [
                 'slug' => 'exercises',
-                'title' => 'Exercise library',
-                'copy' => 'Shared catalog plus your private exercises — attach sets and reps straight to the session.',
+                'title' => __('public/features.exercise_library_title'),
+                'copy' => __('public/features.exercise_library_copy'),
                 'icon' => 'heroicon-o-heart',
                 'image' => 'exercises.webp',
             ],
             [
                 'slug' => 'templates',
-                'title' => 'Clinical templates',
-                'copy' => 'Reusable assessment forms filled against the patient or case — less reinventing paperwork.',
+                'title' => __('public/features.clinical_templates_title'),
+                'copy' => __('public/features.clinical_templates_copy'),
                 'icon' => 'heroicon-o-document-text',
                 'image' => 'patient-file.webp',
             ],
             [
                 'slug' => 'reminders',
-                'title' => 'WhatsApp reminders',
-                'copy' => 'Automatic patient reminders before visits so follow-ups do not slip through.',
+                'title' => __('public/features.whatsapp_reminders_title'),
+                'copy' => __('public/features.whatsapp_reminders_copy'),
                 'icon' => 'heroicon-o-bell-alert',
                 'image' => 'whatsapp.webp',
             ],
             [
                 'slug' => 'analytics',
-                'title' => 'Practice analytics',
-                'copy' => 'Sessions, cases, peak hours, body areas, and inactive patients — scoped to your practice.',
+                'title' => __('public/features.practice_analytics_title'),
+                'copy' => __('public/features.practice_analytics_copy'),
                 'icon' => 'heroicon-o-chart-bar',
                 'image' => 'analysis.webp',
             ],
             [
                 'slug' => 'income',
-                'title' => 'Income tracking',
-                'copy' => 'Log session fees and expenses, see net profit, and export statements when you need them.',
+                'title' => __('public/features.income_tracking_title'),
+                'copy' => __('public/features.income_tracking_copy'),
                 'icon' => 'heroicon-o-banknotes',
                 'image' => 'income.webp',
             ],
@@ -486,8 +499,8 @@
 
     <section class="tl-section tl-section--features" id="features" aria-labelledby="tl-features-heading">
         <div class="tl-section__heading tl-reveal">
-            <p class="tl-kicker">Key features</p>
-            <h2 id="tl-features-heading">Everything your practice needs in one workspace.</h2>
+            <p class="tl-kicker">{{ __('public/features.kicker') }}</p>
+            <h2 id="tl-features-heading">{{ __('public/features.heading') }}</h2>
         </div>
 
         <div
@@ -496,7 +509,7 @@
             data-feature-count="{{ count($homeFeatures) }}"
             data-reveal
         >
-            <div class="tl-wheel" aria-label="Feature spinner">
+            <div class="tl-wheel" aria-label="{{ __('public/features.spinner_aria_label') }}">
                 <span class="tl-wheel__pointer" aria-hidden="true"></span>
 
                 <div class="tl-wheel__viewport" data-wheel-viewport>
@@ -507,8 +520,8 @@
                     </div>
 
                     <div class="tl-wheel__hub">
-                        <button type="button" class="tl-wheel__spin" data-wheel-spin aria-label="Spin the feature wheel">
-                            <span class="tl-wheel__spin-kicker">Spin</span>
+                        <button type="button" class="tl-wheel__spin" data-wheel-spin aria-label="{{ __('public/features.spin_aria_label') }}">
+                            <span class="tl-wheel__spin-kicker">{{ __('public/features.spin_label') }}</span>
                             <span class="tl-wheel__spin-title" data-wheel-hub-title>{{ $homeFeatures[0]['title'] }}</span>
                         </button>
                     </div>
@@ -533,12 +546,12 @@
                 </div>
 
                 <div class="tl-wheel__mobile-caption" data-feature-mobile-caption>
-                    <p class="tl-wheel__mobile-caption-kicker">Selected feature</p>
+                    <p class="tl-wheel__mobile-caption-kicker">{{ __('public/features.selected_feature_kicker') }}</p>
                     <h3 class="tl-wheel__mobile-caption-title" data-feature-mobile-title>{{ $homeFeatures[0]['title'] }}</h3>
                     <p class="tl-wheel__mobile-caption-copy" data-feature-mobile-copy>{{ $homeFeatures[0]['copy'] }}</p>
                 </div>
 
-                <p class="tl-wheel__hint">Drag the wheel, click a spoke, or hit Spin</p>
+                <p class="tl-wheel__hint">{{ __('public/features.wheel_hint') }}</p>
             </div>
 
             <div class="tl-feature-showcase__stage" aria-live="polite">
@@ -557,7 +570,7 @@
                             @if (! empty($feature['image']))
                                 <img
                                     src="{{ asset('Images/spin-images/'.$feature['image']) }}"
-                                    alt="{{ $feature['title'] }} in TheraLink"
+                                    alt="{{ __('public/features.screenshot_alt', ['title' => $feature['title']]) }}"
                                     width="895"
                                     height="560"
                                     loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
@@ -567,12 +580,12 @@
                                 <div
                                     class="tl-feature-showcase__placeholder"
                                     role="img"
-                                    aria-label="{{ $feature['title'] }} screenshot placeholder"
+                                    aria-label="{{ __('public/features.screenshot_placeholder_aria_label', ['title' => $feature['title']]) }}"
                                 >
                                     <span class="tl-feature-showcase__placeholder-icon" aria-hidden="true">
                                         <x-dynamic-component :component="$feature['icon']" class="tl-home-icon" width="28" height="28" />
                                     </span>
-                                    <span class="tl-feature-showcase__placeholder-label">Add screenshot</span>
+                                    <span class="tl-feature-showcase__placeholder-label">{{ __('public/features.add_screenshot') }}</span>
                                     <span class="tl-feature-showcase__placeholder-file">{{ $feature['slug'] }}.png</span>
                                 </div>
                             @endif
@@ -593,130 +606,130 @@
          ======================================================== --}}
     <section class="tl-section tl-section--bridge" id="problem-solution" aria-labelledby="tl-bridge-heading">
         <div class="tl-section__heading tl-reveal">
-            <p class="tl-kicker">Problem &rarr; Solution</p>
-            <h2 id="tl-bridge-heading">Care falls apart when the practice lives in fragments.</h2>
+            <p class="tl-kicker">{!! __('public/features.problem_solution_kicker') !!}</p>
+            <h2 id="tl-bridge-heading">{{ __('public/features.problem_solution_heading') }}</h2>
         </div>
 
         <div class="tl-swap" data-reveal>
             <div class="tl-swap__legend" aria-hidden="true">
-                <span class="tl-swap__legend-from">Before</span>
+                <span class="tl-swap__legend-from">{{ __('public/features.before_label') }}</span>
                 <span class="tl-swap__legend-gap"></span>
-                <span class="tl-swap__legend-to">With TheraLink</span>
+                <span class="tl-swap__legend-to">{{ __('public/features.with_theralink_label') }}</span>
             </div>
 
             <ul class="tl-swap__list">
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
-                        <span class="tl-swap__tag tl-swap__tag--from">Before</span>
+                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('public/features.before_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-folder-open class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>Patient information scattered everywhere</span>
+                        <span>{{ __('public/features.problem_patient_information') }}</span>
                     </div>
                     <span class="tl-swap__arrow" aria-hidden="true">
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
-                        <span class="tl-swap__tag tl-swap__tag--to">With TheraLink</span>
+                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('public/features.with_theralink_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-folder class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>Patient records in one place</span>
+                        <span>{{ __('public/features.solution_patient_records') }}</span>
                     </div>
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
-                        <span class="tl-swap__tag tl-swap__tag--from">Before</span>
+                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('public/features.before_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-calendar-days class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>Manual appointment management</span>
+                        <span>{{ __('public/features.problem_manual_appointments') }}</span>
                     </div>
                     <span class="tl-swap__arrow" aria-hidden="true">
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
-                        <span class="tl-swap__tag tl-swap__tag--to">With TheraLink</span>
+                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('public/features.with_theralink_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-calendar class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>Appointments tied to the clinical file</span>
+                        <span>{{ __('public/features.solution_clinical_file_appointments') }}</span>
                     </div>
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
-                        <span class="tl-swap__tag tl-swap__tag--from">Before</span>
+                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('public/features.before_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-chart-bar class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>Difficult treatment and progress tracking</span>
+                        <span>{{ __('public/features.problem_progress_tracking') }}</span>
                     </div>
                     <span class="tl-swap__arrow" aria-hidden="true">
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
-                        <span class="tl-swap__tag tl-swap__tag--to">With TheraLink</span>
+                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('public/features.with_theralink_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-presentation-chart-line class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>Progress tracked from work already logged</span>
+                        <span>{{ __('public/features.solution_progress_tracking') }}</span>
                     </div>
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
-                        <span class="tl-swap__tag tl-swap__tag--from">Before</span>
+                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('public/features.before_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-clipboard-document-list class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>Too much paperwork</span>
+                        <span>{{ __('public/features.problem_paperwork') }}</span>
                     </div>
                     <span class="tl-swap__arrow" aria-hidden="true">
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
-                        <span class="tl-swap__tag tl-swap__tag--to">With TheraLink</span>
+                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('public/features.with_theralink_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-document-check class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>Notes and reports without the paperwork pile</span>
+                        <span>{{ __('public/features.solution_notes_reports') }}</span>
                     </div>
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
-                        <span class="tl-swap__tag tl-swap__tag--from">Before</span>
+                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('public/features.before_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-bell-alert class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>Forgetting follow-ups</span>
+                        <span>{{ __('public/features.problem_followups') }}</span>
                     </div>
                     <span class="tl-swap__arrow" aria-hidden="true">
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
-                        <span class="tl-swap__tag tl-swap__tag--to">With TheraLink</span>
+                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('public/features.with_theralink_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-bell class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>Follow-ups that stay on schedule</span>
+                        <span>{{ __('public/features.solution_followups') }}</span>
                     </div>
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
-                        <span class="tl-swap__tag tl-swap__tag--from">Before</span>
+                        <span class="tl-swap__tag tl-swap__tag--from">{{ __('public/features.before_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-clock class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>Spending time on administration instead of patients</span>
+                        <span>{{ __('public/features.problem_admin_time') }}</span>
                     </div>
                     <span class="tl-swap__arrow" aria-hidden="true">
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
-                        <span class="tl-swap__tag tl-swap__tag--to">With TheraLink</span>
+                        <span class="tl-swap__tag tl-swap__tag--to">{{ __('public/features.with_theralink_label') }}</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-heart class="tl-home-icon" width="18" height="18" />
                         </span>
-                        <span>More chair-side time, less admin</span>
+                        <span>{{ __('public/features.solution_chair_side_time') }}</span>
                     </div>
                 </li>
             </ul>
@@ -728,19 +741,19 @@
          ======================================================== --}}
     @php
         $homeTestimonials = [
-            'Appointments, notes, and progress finally live in one place. Less chasing files, more time with patients.',
-            'Patient invites over WhatsApp just work. The portal stays simple — they see what they need, nothing extra.',
-            'Session history is easy to find when I write reports. I stop digging through folders every week.',
-            'The calendar and clinical record stay connected. Fewer no-shows, clearer follow-ups.',
-            'We onboarded quickly and the workspace feels built for physiotherapy, not a generic clinic tool.',
-            'Plans and exercises stay with the patient record. Handoffs between therapists are much cleaner.',
+            __('public/features.testimonial_1'),
+            __('public/features.testimonial_2'),
+            __('public/features.testimonial_3'),
+            __('public/features.testimonial_4'),
+            __('public/features.testimonial_5'),
+            __('public/features.testimonial_6'),
         ];
     @endphp
 
     <section class="tl-section tl-section--trust" id="testimonials" aria-labelledby="tl-testimonials-heading">
         <div class="tl-section__heading tl-reveal">
-            <p class="tl-kicker">Testimonials</p>
-            <h2 id="tl-testimonials-heading">What practices say about TheraLink.</h2>
+            <p class="tl-kicker">{{ __('public/features.testimonials_kicker') }}</p>
+            <h2 id="tl-testimonials-heading">{{ __('public/features.testimonials_heading') }}</h2>
         </div>
 
         <div
@@ -748,7 +761,7 @@
             data-testimonials-carousel
             role="region"
             aria-roledescription="carousel"
-            aria-label="Practice testimonials"
+            aria-label="{{ __('public/features.testimonials_aria_label') }}"
         >
             <div class="tl-testimonials__viewport">
                 <div class="tl-testimonials__track">
@@ -756,7 +769,7 @@
                         <div class="tl-testimonials__set" @if ($set === 2) aria-hidden="true" @endif>
                             @foreach ($homeTestimonials as $quote)
                                 <blockquote class="tl-testimonial-card">
-                                    <div class="tl-testimonial-card__stars" aria-label="5 out of 5 stars">
+                                    <div class="tl-testimonial-card__stars" aria-label="{{ __('public/features.testimonial_rating_aria_label') }}">
                                         @for ($i = 0; $i < 5; $i++)
                                             <x-heroicon-s-star class="tl-testimonial-card__star" width="16" height="16" aria-hidden="true" />
                                         @endfor
@@ -781,42 +794,42 @@
          ======================================================== --}}
     <section class="tl-section tl-section--getting-started" id="getting-started" aria-labelledby="tl-getting-started-heading">
         <div class="tl-section__heading tl-reveal">
-            <p class="tl-kicker">Getting started</p>
-            <h2 id="tl-getting-started-heading">Start with a guided setup.</h2>
+            <p class="tl-kicker">{{ __('public/features.getting_started_kicker') }}</p>
+            <h2 id="tl-getting-started-heading">{{ __('public/features.getting_started_heading') }}</h2>
             <p class="tl-section__lead">
-                Tell us about your practice, and we will provision the workspace before your first login.
+                {{ __('public/features.getting_started_lead') }}
             </p>
         </div>
 
         <div class="tl-start-steps">
             <article class="tl-start-step" data-reveal>
-                <span class="tl-start-step__badge" aria-hidden="true">1</span>
+                <span class="tl-start-step__badge" aria-hidden="true">{{ __('public/features.step_1_number') }}</span>
                 <div class="tl-start-step__copy">
-                    <h3>Contact Us</h3>
-                    <p>Send a short enquiry so our team can confirm fit and prepare your clinic account.</p>
+                    <h3>{{ __('public/features.step_contact_title') }}</h3>
+                    <p>{{ __('public/features.step_contact_copy') }}</p>
                 </div>
             </article>
 
             <article class="tl-start-step" data-reveal>
-                <span class="tl-start-step__badge tl-start-step__badge--green" aria-hidden="true">2</span>
+                <span class="tl-start-step__badge tl-start-step__badge--green" aria-hidden="true">{{ __('public/features.step_2_number') }}</span>
                 <div class="tl-start-step__copy">
-                    <h3>Activate Your Account</h3>
-                    <p>When setup is ready, use your activation link to set a password and sign in.</p>
+                    <h3>{{ __('public/features.step_activate_title') }}</h3>
+                    <p>{{ __('public/features.step_activate_copy') }}</p>
                 </div>
             </article>
 
             <article class="tl-start-step" data-reveal>
-                <span class="tl-start-step__badge" aria-hidden="true">3</span>
+                <span class="tl-start-step__badge" aria-hidden="true">{{ __('public/features.step_3_number') }}</span>
                 <div class="tl-start-step__copy">
-                    <h3>Manage Your Patients</h3>
-                    <p>Add patients, schedule sessions, and keep daily practice work in one workspace.</p>
+                    <h3>{{ __('public/features.step_manage_title') }}</h3>
+                    <p>{{ __('public/features.step_manage_copy') }}</p>
                 </div>
             </article>
         </div>
 
         <div class="tl-start-actions tl-reveal tl-reveal--stagger-2">
-            <a href="{{ url('/contact') }}" class="tl-btn tl-btn--primary">
-                <span>Contact Us</span>
+            <a href="{{ route('contact.show', ['locale' => $locale ?? 'en']) }}" class="tl-btn tl-btn--primary">
+                <span>{{ __('public/features.getting_started_cta') }}</span>
                 <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
             </a>
         </div>
@@ -829,24 +842,23 @@
         <div class="tl-cta tl-reveal">
             <div class="tl-cta__row">
                 <div class="tl-cta__copy">
-                    <p class="tl-kicker">By invitation</p>
-                    <h2 id="tl-cta-heading">Set up your practice workspace.</h2>
+                    <p class="tl-kicker">{{ __('public/features.final_cta_kicker') }}</p>
+                    <h2 id="tl-cta-heading">{{ __('public/features.final_cta_heading') }}</h2>
                     <p class="tl-cta__lead">
-                        We onboard a small number of practices at a time and configure each workspace personally.
-                        Tell us about yours — we&rsquo;ll take it from there.
+                        {!! __('public/features.final_cta_copy') !!}
                     </p>
                 </div>
                 <div class="tl-cta__actions">
-                    <a href="{{ url('/contact') }}" class="tl-btn tl-btn--primary tl-cta__btn">
-                        <span>Request access</span>
+                    <a href="{{ route('contact.show', ['locale' => $locale ?? 'en']) }}" class="tl-btn tl-btn--primary tl-cta__btn">
+                        <span>{{ __('public/features.final_cta_primary') }}</span>
                         <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
                     </a>
                     <a href="{{ url('/login') }}" class="tl-btn tl-btn--secondary tl-cta__btn">
-                        <span>Sign in</span>
+                        <span>{{ __('public/features.final_cta_secondary') }}</span>
                     </a>
                 </div>
             </div>
-            <p class="tl-cta__trust">Encrypted records &middot; Built for therapists worldwide</p>
+            <p class="tl-cta__trust">{!! __('public/features.final_cta_trust') !!}</p>
         </div>
     </section>
 
@@ -858,7 +870,37 @@
     @vite(['resources/js/app.js'])
 @endif
 
-<script defer src="{{ asset('js/shared/flag-searchable-select.js') }}"></script>
+@php
+    use App\Support\Localization\PublicTranslator;
+@endphp
+
+@include('partials.public-i18n-script', [
+    'extraI18n' => [
+        'billingOneMonth' => PublicTranslator::trans('public/features.billing_one_month'),
+        'billingMonths' => PublicTranslator::trans('public/features.billing_months'),
+        'contactUs' => PublicTranslator::trans('public/features.contact_us'),
+        'notOffered' => PublicTranslator::trans('public/features.not_offered'),
+        'planNotAvailable' => PublicTranslator::trans('public/features.plan_not_available', ['period' => ':period']),
+        'pricePerMonth' => PublicTranslator::trans('public/features.price_per_month'),
+        'activeDiscount' => PublicTranslator::trans('public/features.active_discount_aria_label'),
+        'joinWaitingList' => PublicTranslator::trans('public/waitlist.join_cta'),
+        'closeConfirmation' => PublicTranslator::trans('public/waitlist.close_confirmation'),
+        'waitlistConfirmed' => PublicTranslator::trans('public/waitlist.confirmed_kicker'),
+        'waitlistConfirmedCopy' => PublicTranslator::trans('public/waitlist.confirmed_copy'),
+        'gotIt' => PublicTranslator::trans('public/waitlist.got_it'),
+        'successHeadlineNamed' => PublicTranslator::trans('public/waitlist.success_headline_named', ['name' => ':name']),
+        'successHeadline' => PublicTranslator::trans('public/waitlist.success_headline'),
+        'submitting' => PublicTranslator::trans('public/waitlist.submitting'),
+        'validationFullNameRequired' => PublicTranslator::trans('public/waitlist.validation_full_name_required'),
+        'validationFullNameMax' => PublicTranslator::trans('public/waitlist.validation_full_name_max', ['max' => ':max']),
+        'validationPhoneRequired' => PublicTranslator::trans('public/waitlist.validation_phone_required'),
+        'validationPhoneFormat' => PublicTranslator::trans('public/waitlist.validation_phone_format'),
+        'validationEmailFormat' => PublicTranslator::trans('public/waitlist.validation_email_format'),
+        'sessionExpired' => PublicTranslator::trans('public/waitlist.session_expired'),
+        'failureMessage' => PublicTranslator::trans('public/waitlist.failure_message'),
+    ],
+    'includeFlagSelect' => true,
+])
 
 {{-- Single vanilla-JS file: billing-period toggle + IntersectionObserver scroll reveal --}}
 <script defer src="{{ asset('js/public-home.js') }}"></script>

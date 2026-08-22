@@ -435,6 +435,10 @@
                                     <dt class="patient-detail__kv-label">Created on</dt>
                                     <dd class="patient-detail__kv-value">{{ $account['created_on'] ?? '—' }}</dd>
                                 </div>
+                                <div class="patient-detail__kv-row">
+                                    <dt class="patient-detail__kv-label">Last login</dt>
+                                    <dd class="patient-detail__kv-value">{{ $account['last_login_at'] ?? '—' }}</dd>
+                                </div>
                             </dl>
 
                             @include('filament.shared.patient-portal-activation-section', [

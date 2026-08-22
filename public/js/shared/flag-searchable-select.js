@@ -64,7 +64,7 @@
             options: normalizeOptions(config.options),
             selectedIso: String(config.selectedIso || ''),
             renderDial: Boolean(config.renderDial),
-            placeholder: String(config.placeholder || 'Select'),
+            placeholder: String(config.placeholder || ((window.TL_I18N && window.TL_I18N.countrySelectPlaceholder) || 'Select')),
             onFlagError: onFlagError,
 
             get selected() {
@@ -255,7 +255,7 @@
                 var digits = String(this.local || '').replace(/\D/g, '');
 
                 if (this.selectedIso === 'LB' && digits.length > 0 && !lebanonLocalIsComplete(digits)) {
-                    this.localError = 'Lebanese numbers need 7 or 8 digits.';
+                    this.localError = (window.TL_I18N && window.TL_I18N.lebaneseDigitsError) || 'Lebanese numbers need 7 or 8 digits.';
 
                     return false;
                 }
@@ -403,7 +403,9 @@
             var invalid = selectedIso === 'LB' && local.length > 0 && !lebanonLocalIsComplete(local);
 
             if (error) {
-                error.textContent = invalid ? 'Lebanese numbers need 7 or 8 digits.' : '';
+                error.textContent = invalid
+                    ? ((window.TL_I18N && window.TL_I18N.lebaneseDigitsError) || 'Lebanese numbers need 7 or 8 digits.')
+                    : '';
                 error.hidden = !invalid;
             }
 

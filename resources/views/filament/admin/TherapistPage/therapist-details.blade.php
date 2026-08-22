@@ -487,6 +487,11 @@
                         </div>
 
                         <div class="therapist-details__kv">
+                            <p class="therapist-details__kv-label">Last login</p>
+                            <p class="therapist-details__kv-value">{{ $lastLoginAt }}</p>
+                        </div>
+
+                        <div class="therapist-details__kv">
                             <p class="therapist-details__kv-label">Specialty / category</p>
                             <p class="therapist-details__kv-value">{{ $specialty !== '' ? $specialty : '—' }}</p>
                         </div>

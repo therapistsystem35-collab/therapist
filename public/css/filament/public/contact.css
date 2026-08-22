@@ -134,7 +134,7 @@ body.tl-contact-page {
 }
 
 .tl-contact-optional {
-    margin-left: 0.25rem;
+    margin-inline-start: 0.25rem;
     color: #9ca3af;
     font-size: 0.75rem;
     font-weight: 500;
@@ -164,7 +164,7 @@ body.tl-contact-page {
 .tl-contact-field select {
     cursor: pointer;
     appearance: none;
-    padding-right: 2rem;
+    padding-inline-end: 2rem;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
@@ -318,14 +318,14 @@ body.tl-contact-page {
 
 .tl-contact-alert--success {
     border-color: color-mix(in srgb, var(--tl-green-dark) 30%, transparent);
-    border-left: 3px solid var(--tl-green-dark);
+    border-inline-start: 3px solid var(--tl-green-dark);
     color: var(--tl-green-dark);
     background: color-mix(in srgb, var(--tl-green) 8%, #ffffff);
 }
 
 .tl-contact-alert--error {
     border-color: var(--tl-contact-error-border);
-    border-left: 3px solid var(--tl-contact-error);
+    border-inline-start: 3px solid var(--tl-contact-error);
     color: var(--tl-contact-error-strong);
     background: var(--tl-contact-error-tint);
 }
@@ -348,7 +348,7 @@ body.tl-contact-page {
 
 .tl-contact-validation-summary ul {
     margin: 0.4rem 0 0;
-    padding-left: 1.1rem;
+    padding-inline-start: 1.1rem;
 }
 
 .tl-contact-validation-summary li + li {

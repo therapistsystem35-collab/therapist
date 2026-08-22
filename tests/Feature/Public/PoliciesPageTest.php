@@ -3,22 +3,22 @@
 declare(strict_types=1);
 
 it('renders the policies page with the at-a-glance summary', function (): void {
-    $response = $this->get('/policies');
+    $response = $this->get('/en/policies');
 
     $response
         ->assertOk()
-        ->assertSee('<title>Policies &amp; Legal | TheraLink</title>', false)
-        ->assertSee('The commitments that matter most.')
-        ->assertSee('What we collect')
-        ->assertSee('How records are protected')
-        ->assertSee('Software, not a provider')
-        ->assertSee('Privacy questions')
+        ->assertSee('<title>'.e(__('public/policies.meta_title')).'</title>', false)
+        ->assertSee(__('public/policies.glance_heading'))
+        ->assertSee(__('public/policies.glance_1_title'))
+        ->assertSee(__('public/policies.glance_2_title'))
+        ->assertSee(__('public/policies.glance_3_title'))
+        ->assertSee(__('public/policies.glance_4_title'))
         ->assertSee(config('contact.to_email'))
-        ->assertSee('Questions about these policies?');
+        ->assertSee(__('public/policies.contact_heading'));
 });
 
 it('does not render the long-form legal document sections', function (): void {
-    $this->get('/policies')
+    $this->get('/en/policies')
         ->assertOk()
         ->assertDontSee('Document guide')
         ->assertDontSee('What data we collect')
@@ -29,13 +29,13 @@ it('does not render the long-form legal document sections', function (): void {
 });
 
 it('exposes a single page heading and contact actions', function (): void {
-    $response = $this->get('/policies');
+    $response = $this->get('/en/policies');
     $content = $response->getContent();
 
     $response
         ->assertOk()
-        ->assertSee('Contact Us')
-        ->assertSee('Back to Home');
+        ->assertSee(__('public/nav.contact'))
+        ->assertSee(__('public/nav.back_to_home'));
 
     expect(substr_count($content, '<h1'))->toBe(1);
 });

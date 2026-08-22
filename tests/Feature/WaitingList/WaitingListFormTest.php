@@ -36,7 +36,7 @@ function waitingListJsonHeaders(): array
 it('shows the waiting list section on the homepage when the admin setting is enabled', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-08-21 12:00:00', config('app.timezone')));
 
-    $this->get(route('public.home'))
+    $this->get(route('public.home', ['locale' => 'en']))
         ->assertOk()
         ->assertSee('Join the TheraLink waiting list')
         ->assertSee('id="waiting-list"', false)
@@ -50,7 +50,7 @@ it('shows the waiting list section on the homepage when the admin setting is ena
 it('keeps the homepage form response out of caches while the waiting list is visible', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-08-21 12:00:00', config('app.timezone')));
 
-    $response = $this->get(route('public.home'));
+    $response = $this->get(route('public.home', ['locale' => 'en']));
 
     $response
         ->assertOk()
@@ -97,7 +97,7 @@ it('hides the waiting list section when the admin setting is disabled', function
         ],
     );
 
-    $this->get(route('public.home'))
+    $this->get(route('public.home', ['locale' => 'en']))
         ->assertOk()
         ->assertDontSee('Join the TheraLink waiting list')
         ->assertDontSee('id="waiting-list"', false);
