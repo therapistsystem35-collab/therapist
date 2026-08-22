@@ -533,7 +533,7 @@ svg.tl-policies-icon--card {
     align-items: center;
     gap: 10px;
     flex-shrink: 0;
-    max-width: min(150px, 48vw);
+    max-width: min(11rem, 48vw);
     overflow: visible;
     color: var(--tl-navy);
     text-decoration: none;
@@ -564,6 +564,7 @@ svg.tl-policies-icon--card {
     width: 10.75rem;
     height: 2.45rem;
     overflow: hidden;
+    direction: ltr;
 }
 
 .tl-nav__logo-img {
@@ -575,14 +576,6 @@ svg.tl-policies-icon--card {
     object-fit: contain;
     transform: scale(2.1);
     transform-origin: left center;
-}
-
-html[dir="rtl"] .tl-nav__logo-crop {
-    justify-content: flex-end;
-}
-
-html[dir="rtl"] .tl-nav__logo-img {
-    transform-origin: right center;
 }
 
 .tl-nav__links {
@@ -639,30 +632,158 @@ html[dir="rtl"] .tl-nav__logo-img {
     flex-shrink: 0;
 }
 
-.tl-nav__locale-toggle {
+.tl-nav__locale {
+    position: relative;
     flex-shrink: 0;
+}
+
+.tl-nav__locale.is-open {
+    z-index: 5;
+}
+
+.tl-nav:has(.tl-nav__locale.is-open) {
+    overflow: visible;
+}
+
+.tl-nav__locale-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.25rem;
+    padding: 0.35rem 0.7rem 0.35rem 0.65rem;
+    border: 1px solid color-mix(in srgb, var(--tl-blue) 24%, transparent);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.88);
+    color: var(--tl-navy);
+    font: 700 0.72rem/1 var(--tl-font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.tl-nav__locale-trigger:hover,
+.tl-nav__locale-trigger:focus-visible {
+    border-color: color-mix(in srgb, var(--tl-blue) 42%, transparent);
+    background: #fff;
+    box-shadow: 0 8px 18px rgba(31, 42, 55, 0.08);
+    outline: none;
+}
+
+.tl-nav__locale-trigger[aria-expanded="true"] {
+    border-color: color-mix(in srgb, var(--tl-blue) 48%, transparent);
+    background: #fff;
+    box-shadow: 0 10px 24px rgba(31, 42, 55, 0.1);
+}
+
+.tl-nav__locale-trigger-icon {
+    width: 1rem;
+    height: 1rem;
+    color: color-mix(in srgb, var(--tl-blue) 78%, var(--tl-navy));
+    flex-shrink: 0;
+}
+
+.tl-nav__locale-trigger-code {
+    min-width: 1.35rem;
+    text-align: center;
+}
+
+.tl-nav__locale-trigger-chevron {
+    width: 0.85rem;
+    height: 0.85rem;
+    color: color-mix(in srgb, var(--tl-navy) 58%, transparent);
+    flex-shrink: 0;
+    transition: transform 180ms ease;
+}
+
+.tl-nav__locale-trigger[aria-expanded="true"] .tl-nav__locale-trigger-chevron {
+    transform: rotate(180deg);
+}
+
+.tl-nav__locale-menu[hidden] {
+    display: none !important;
+}
+
+.tl-nav__locale-menu {
+    position: absolute;
+    top: calc(100% + 0.45rem);
+    inset-inline-end: 0;
+    z-index: 40;
+    display: grid;
+    gap: 0.15rem;
+    min-width: 11.5rem;
+    padding: 0.35rem;
+    border: 1px solid color-mix(in srgb, var(--tl-blue) 16%, transparent);
+    border-radius: 0.95rem;
+    background: #fff;
+    box-shadow:
+        0 18px 40px rgba(15, 23, 42, 0.12),
+        0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.tl-nav__locale-option {
+    display: grid;
+    grid-template-columns: 1.1rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 0.7rem;
+    color: var(--tl-text);
+    font-size: 0.88rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    transition:
+        background-color 140ms ease,
+        color 140ms ease;
+}
+
+.tl-nav__locale-option:hover,
+.tl-nav__locale-option:focus-visible {
+    background: var(--tl-pale-blue);
+    color: var(--tl-blue-dark);
+    outline: none;
+}
+
+.tl-nav__locale-option.is-active {
+    background: color-mix(in srgb, var(--tl-blue) 8%, #fff);
+    color: var(--tl-navy);
+    font-weight: 700;
+}
+
+.tl-nav__locale-option-indicator {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 2.5rem;
-    padding: 0.35rem 0.65rem;
-    border: 1px solid color-mix(in srgb, var(--tl-blue) 22%, transparent);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.72);
-    color: var(--tl-navy);
-    font: 700 0.75rem/1 var(--tl-font);
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.tl-nav__locale-option-check {
+    width: 0.95rem;
+    height: 0.95rem;
+    color: var(--tl-blue);
+}
+
+.tl-nav__locale-option-label {
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.tl-nav__locale-option-code {
+    color: color-mix(in srgb, var(--tl-navy) 46%, transparent);
+    font-size: 0.68rem;
+    font-weight: 700;
     letter-spacing: 0.08em;
-    text-decoration: none;
     text-transform: uppercase;
 }
 
-.tl-nav__locale-toggle:hover {
-    border-color: color-mix(in srgb, var(--tl-blue) 40%, transparent);
-    background: #fff;
-}
-
-.tl-nav__locale-toggle--mobile {
-    justify-self: start;
+.tl-nav__locale-option.is-active .tl-nav__locale-option-code {
+    color: color-mix(in srgb, var(--tl-blue) 72%, var(--tl-navy));
 }
 
 .tl-nav__menu-button,
@@ -1952,6 +2073,10 @@ svg.tl-home-icon {
     word-break: break-word;
 }
 
+.tl-footer__contact a [dir="ltr"] {
+    unicode-bidi: isolate;
+}
+
 .tl-footer__contact a:hover {
     color: var(--hero-accent-green, #5FD3AE);
 }
@@ -2404,18 +2529,23 @@ body.tl-static .tl-webgl-note {
         transform-origin: left center;
     }
 
-    html[dir="rtl"] .tl-nav__logo-img {
-        transform-origin: right center;
-    }
-
     html.tl-nav-enhanced .tl-nav__links--desktop,
-    html.tl-nav-enhanced .tl-nav__signin,
-    html.tl-nav-enhanced .tl-nav__locale-toggle:not(.tl-nav__locale-toggle--mobile) {
+    html.tl-nav-enhanced .tl-nav__signin {
         display: none;
     }
 
     html.tl-nav-enhanced .tl-nav__actions {
-        margin-inline-start: 0;
+        margin-inline-start: auto;
+        gap: 8px;
+    }
+
+    .tl-nav__locale-menu {
+        min-width: 10.5rem;
+    }
+
+    .tl-nav__locale-trigger {
+        min-height: 2.05rem;
+        padding-inline: 0.6rem;
     }
 
     html.tl-nav-enhanced .tl-nav__menu-button {

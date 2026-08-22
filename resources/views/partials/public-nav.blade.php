@@ -1,27 +1,30 @@
 @php
     use App\Support\Localization\PublicLocale;
-    use App\Support\Localization\PublicTranslator;
 
     $currentLocale = $locale ?? PublicLocale::DEFAULT;
-    $alternateLocale = $currentLocale === 'ar' ? 'en' : 'ar';
-    $alternateLocaleLabel = $alternateLocale === 'ar'
-        ? __('public/nav.locale_ar')
-        : __('public/nav.locale_en');
-    $alternateLocaleShortLabel = strtoupper($alternateLocale);
-
     $currentRoute = request()->route();
     $namedPublicRoutes = ['public.home', 'about', 'policies', 'contact.show'];
+    $query = request()->getQueryString();
 
-    if ($currentRoute?->getName() !== null && in_array($currentRoute->getName(), $namedPublicRoutes, true)) {
-        $routeParameters = $currentRoute->parameters();
-        $routeParameters['locale'] = $alternateLocale;
-        $alternateLocaleUrl = route($currentRoute->getName(), $routeParameters);
-    } else {
-        $alternateLocaleUrl = route('public.home', ['locale' => $alternateLocale]);
-    }
+    $buildLocaleUrl = static function (string $targetLocale) use ($currentRoute, $namedPublicRoutes, $query): string {
+        if ($currentRoute?->getName() !== null && in_array($currentRoute->getName(), $namedPublicRoutes, true)) {
+            $routeParameters = $currentRoute->parameters();
+            $routeParameters['locale'] = $targetLocale;
+            $url = route($currentRoute->getName(), $routeParameters);
+        } else {
+            $url = route('public.home', ['locale' => $targetLocale]);
+        }
 
-    if ($query = request()->getQueryString()) {
-        $alternateLocaleUrl .= '?'.$query;
+        if ($query) {
+            $url .= '?'.$query;
+        }
+
+        return $url;
+    };
+
+    $localeUrls = [];
+    foreach (PublicLocale::SUPPORTED as $supportedLocale) {
+        $localeUrls[$supportedLocale] = $buildLocaleUrl($supportedLocale);
     }
 @endphp
 
@@ -42,14 +45,11 @@
     </nav>
 
     <div class="tl-nav__actions">
-        <a
-            href="{{ $alternateLocaleUrl }}"
-            class="tl-nav__locale-toggle"
-            data-locale-toggle
-            hreflang="{{ $alternateLocale }}"
-            lang="{{ $alternateLocale }}"
-            aria-label="{{ __('public/nav.switch_to_locale', ['locale' => $alternateLocaleLabel]) }}"
-        >{{ $alternateLocaleShortLabel }}</a>
+        @include('partials.public-locale-switcher', [
+            'currentLocale' => $currentLocale,
+            'localeUrls' => $localeUrls,
+            'menuId' => 'tl-nav-locale-menu-desktop',
+        ])
 
         <a
             href="{{ url('/login') }}"
@@ -84,14 +84,6 @@
         <a href="{{ route('about', ['locale' => $currentLocale]) }}" @if (request()->routeIs('about')) aria-current="page" @endif>{{ __('public/nav.about') }}</a>
         <a href="{{ route('policies', ['locale' => $currentLocale]) }}" @if (request()->routeIs('policies')) aria-current="page" @endif>{{ __('public/nav.policies') }}</a>
         <a href="{{ route('contact.show', ['locale' => $currentLocale]) }}" @if (request()->routeIs('contact.show')) aria-current="page" @endif>{{ __('public/nav.contact') }}</a>
-        <a
-            href="{{ $alternateLocaleUrl }}"
-            class="tl-nav__locale-toggle tl-nav__locale-toggle--mobile"
-            data-locale-toggle
-            hreflang="{{ $alternateLocale }}"
-            lang="{{ $alternateLocale }}"
-            aria-label="{{ __('public/nav.switch_to_locale', ['locale' => $alternateLocaleLabel]) }}"
-        >{{ $alternateLocaleShortLabel }}</a>
         <a href="{{ url('/login') }}" class="tl-btn tl-btn--nav" @if (request()->is('login')) aria-current="page" @endif>{{ __('public/nav.sign_in') }}</a>
     </nav>
 </header>
@@ -105,8 +97,7 @@
             }
 
             .tl-nav .tl-nav__links--desktop,
-            .tl-nav .tl-nav__signin,
-            .tl-nav .tl-nav__locale-toggle:not(.tl-nav__locale-toggle--mobile) {
+            .tl-nav .tl-nav__signin {
                 display: none;
             }
 
@@ -116,6 +107,14 @@
                 display: grid !important;
                 flex: 0 0 100%;
                 max-height: none;
+            }
+
+            .tl-nav__locale-menu {
+                position: static;
+                display: grid !important;
+                margin-top: 0.35rem;
+                box-shadow: none;
+                border: 1px solid color-mix(in srgb, var(--tl-blue) 18%, transparent);
             }
         }
     </style>

@@ -191,6 +191,9 @@ function buildCalendar($wire) {
         height: fcHeight,
         expandRows: !isTimeGrid,
         slotEventOverlap: true,
+        slotMinTime: '06:00:00',
+        slotMaxTime: '24:00:00',
+        scrollTime: '08:00:00',
         eventTimeFormat: {
             hour: 'numeric',
             minute: '2-digit',
@@ -257,6 +260,7 @@ function buildCalendar($wire) {
             const id = info.event.extendedProps.appointment_id;
             const start = resolveEventStartAfterChange(info);
             const end = info.event.end;
+            const props = info.event.extendedProps ?? {};
 
             if (!id || !start || !end) {
                 info.revert();
@@ -264,7 +268,18 @@ function buildCalendar($wire) {
                 return;
             }
 
-            const newDuration = Math.round((end - start) / 60000);
+            let newDuration = Math.round((end - start) / 60000);
+
+            if (props.continues_next_day && props.duration_minutes) {
+                const oldEnd = info.oldEvent?.end;
+
+                if (oldEnd) {
+                    const endDeltaMinutes = Math.round((end - oldEnd) / 60000);
+                    newDuration = Math.max(1, Number(props.duration_minutes) + endDeltaMinutes);
+                } else {
+                    newDuration = Number(props.duration_minutes);
+                }
+            }
 
             if (newDuration < 1) {
                 info.revert();

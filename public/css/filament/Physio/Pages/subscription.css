@@ -117,7 +117,7 @@
     flex: 1 1 100%;
     width: 100%;
     max-width: 100%;
-    min-height: 380px;
+    min-height: 320px;
     padding: 1.15rem;
     border-radius: 1rem;
     border: 1px solid var(--color-border);
@@ -159,6 +159,11 @@
     gap: 0.75rem;
 }
 
+.plans-view-mode__card-intro {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
 .plans-view-mode__card-name {
     margin: 0;
     font-size: 1.1rem;
@@ -167,11 +172,50 @@
     color: #111827;
 }
 
+.plans-view-mode__card-desc-block {
+    margin-top: 0.35rem;
+}
+
 .plans-view-mode__card-desc {
-    margin: 0.3rem 0 0;
+    margin: 0 0 0.45rem;
     font-size: 0.88rem;
     line-height: 1.45;
     color: var(--color-muted);
+}
+
+.plans-view-mode__desc-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--color-primary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.plans-view-mode__desc-toggle:hover,
+.plans-view-mode__desc-toggle:focus-visible {
+    color: var(--color-primary-hover);
+    outline: none;
+}
+
+.plans-view-mode__desc-toggle-icon-wrap {
+    display: inline-flex;
+    transition: transform 0.18s ease;
+}
+
+.plans-view-mode__desc-toggle-icon-wrap--open {
+    transform: rotate(180deg);
+}
+
+.plans-view-mode__desc-toggle-icon {
+    width: 0.85rem;
+    height: 0.85rem;
 }
 
 .plans-view-mode__badge {

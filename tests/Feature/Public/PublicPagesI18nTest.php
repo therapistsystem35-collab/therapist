@@ -78,7 +78,7 @@ it('keeps the locale toggle grouped away from the logo in nav markup', function 
     $html = $this->get('/ar/home')->assertOk()->getContent();
 
     expect($html)->toContain('tl-nav__actions')
-        ->and($html)->toMatch('/<div class="tl-nav__actions">[\s\S]*tl-nav__locale-toggle[\s\S]*tl-nav__signin[\s\S]*<\/div>/');
+        ->and($html)->toMatch('/<div class="tl-nav__actions">[\s\S]*tl-nav__locale[\s\S]*tl-nav__signin[\s\S]*<\/div>/');
 });
 
 it('isolates phone dial codes for rtl rendering on the contact page', function (): void {

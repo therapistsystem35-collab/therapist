@@ -20,10 +20,10 @@
 
             <ul class="tl-footer__contact">
                 <li>
-                    <a href="tel:{{ config('contact.phone_e164') }}">{{ config('contact.phone_display') }}</a>
+                    <a href="tel:{{ config('contact.phone_e164') }}"><span dir="ltr">{{ config('contact.phone_display') }}</span></a>
                 </li>
                 <li>
-                    <a href="mailto:{{ config('contact.to_email') }}">{{ config('contact.to_email') }}</a>
+                    <a href="mailto:{{ config('contact.to_email') }}"><span dir="ltr">{{ config('contact.to_email') }}</span></a>
                 </li>
                 <li>
                     <a

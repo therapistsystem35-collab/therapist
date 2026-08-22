@@ -366,9 +366,7 @@ it('shows active discount on plan cards when discount is valid and not expired',
 
     Livewire::test(Subscription::class)
         ->assertSuccessful()
-        ->assertSee('Growth')
-        ->assertSee('Promo')
-        ->assertSee('10% off');
+        ->assertSee('Growth');
 
     $payload = app(SubscriptionPlanPreviewService::class)->buildPreviewPayload(
         activeOnly: true,
@@ -377,7 +375,9 @@ it('shows active discount on plan cards when discount is valid and not expired',
 
     $growth = collect($payload['plans'])->firstWhere('name', 'Growth');
 
-    expect($growth['active_discount']['periods_label'])->toBe('12 months');
+    expect($growth['active_discount']['periods_label'])->toBe('12 months')
+        ->and($growth['periods']['12']['has_discount'])->toBeTrue()
+        ->and($growth['periods']['1']['has_discount'])->toBeFalse();
 });
 
 it('does not show discount when discount is expired', function (): void {

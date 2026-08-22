@@ -13,6 +13,7 @@ return [
     'close_navigation' => 'إغلاق التنقل',
     'mobile_aria_label' => 'التنقل على الجوال',
     'switch_to_locale' => 'تبديل اللغة إلى :locale',
+    'locale_menu_aria_label' => 'اختر اللغة',
     'locale_en' => 'English',
     'locale_ar' => 'العربية',
     'back_to_home' => 'العودة إلى الرئيسية',

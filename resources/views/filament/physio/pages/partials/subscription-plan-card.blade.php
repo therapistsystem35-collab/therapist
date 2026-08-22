@@ -2,10 +2,13 @@
     /** @var array<string, mixed> $plan */
     $planId = (int) $plan['id'];
     $activeDiscount = $plan['active_discount'] ?? null;
+    $planDesc = trim((string) ($plan['desc'] ?? ''));
+    $hasPlanDesc = $planDesc !== '';
 @endphp
 
 <article
     class="plans-view-mode__card"
+    x-data="{ descOpen: false }"
     x-bind:class="{
         'plans-view-mode__card--unavailable': ! planPeriodById({{ $planId }})?.available,
     }"
@@ -13,16 +16,44 @@
     wire:key="physio-plan-card-{{ $planId }}"
 >
     <div class="plans-view-mode__card-top">
-        <div>
+        <div class="plans-view-mode__card-intro">
             <h3 class="plans-view-mode__card-name">{{ $plan['name'] }}</h3>
-            <p class="plans-view-mode__card-desc">
-                {{ ($plan['desc'] ?? '') !== '' ? $plan['desc'] : 'Subscription tier' }}
-            </p>
+            @if ($hasPlanDesc)
+                <div class="plans-view-mode__card-desc-block">
+                    <p
+                        id="plan-desc-{{ $planId }}"
+                        class="plans-view-mode__card-desc"
+                        x-show="descOpen"
+                        x-cloak
+                    >
+                        {{ $planDesc }}
+                    </p>
+                    <button
+                        type="button"
+                        class="plans-view-mode__desc-toggle"
+                        x-on:click="descOpen = ! descOpen"
+                        x-bind:aria-expanded="descOpen"
+                        aria-controls="plan-desc-{{ $planId }}"
+                    >
+                        <span x-show="! descOpen">Show description</span>
+                        <span x-show="descOpen" x-cloak>Hide description</span>
+                        <span
+                            class="plans-view-mode__desc-toggle-icon-wrap"
+                            x-bind:class="{ 'plans-view-mode__desc-toggle-icon-wrap--open': descOpen }"
+                            aria-hidden="true"
+                        >
+                            <x-heroicon-o-chevron-down class="plans-view-mode__desc-toggle-icon" />
+                        </span>
+                    </button>
+                </div>
+            @endif
         </div>
         <div class="plans-view-mode__card-badges">
             <span class="plans-view-mode__badge plans-view-mode__badge--success">Active</span>
             @if ($activeDiscount !== null)
-                <span class="plans-view-mode__badge plans-view-mode__badge--promo">Promo</span>
+                <template x-if="planPeriodById({{ $planId }})?.has_discount">
+                    <span class="plans-view-mode__badge plans-view-mode__badge--promo">Promo</span>
+                </template>
             @endif
         </div>
     </div>
@@ -73,18 +104,15 @@
     </div>
 
     @if ($activeDiscount !== null)
-        <div class="plans-view-mode__discount-badge" aria-label="Active discount">
-            <x-heroicon-o-tag class="plans-view-mode__discount-icon" />
-            <div class="plans-view-mode__discount-copy">
-                <span class="plans-view-mode__discount-label">{{ $activeDiscount['label'] }}</span>
-                <span
-                    class="plans-view-mode__discount-expiry"
-                    x-text="planPeriodById({{ $planId }})?.has_discount
-                        ? @js($activeDiscount['expiry_label'])
-                        : @js('Applies to '.$activeDiscount['periods_label'].' · '.$activeDiscount['expiry_label'])"
-                ></span>
+        <template x-if="planPeriodById({{ $planId }})?.has_discount">
+            <div class="plans-view-mode__discount-badge" aria-label="Active discount">
+                <x-heroicon-o-tag class="plans-view-mode__discount-icon" />
+                <div class="plans-view-mode__discount-copy">
+                    <span class="plans-view-mode__discount-label">{{ $activeDiscount['label'] }}</span>
+                    <span class="plans-view-mode__discount-expiry">{{ $activeDiscount['expiry_label'] }}</span>
+                </div>
             </div>
-        </div>
+        </template>
     @endif
 
     <div class="plans-view-mode__meta" aria-label="Plan limits">

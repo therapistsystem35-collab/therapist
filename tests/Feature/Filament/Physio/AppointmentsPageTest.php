@@ -1549,6 +1549,7 @@ describe('openEdit', function () {
         $name = $component->get('editingPatientName');
         expect($name)->not->toBeEmpty();
         expect($name)->toBe(apptPagePatientDisplayName($patient->user->fresh()));
+        expect($component->get('newPatient'))->toBe($name);
     });
 
     it('opens a completed appointment for edit (record correction is allowed)', function (): void {
@@ -3214,7 +3215,7 @@ describe('getDetailContext', function () {
 
 describe('calendar events', function (): void {
 
-    it('emits duration instead of exclusive end for sub-hour appointments', function (): void {
+    it('emits an explicit end time for sub-hour appointments', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
         $patient            = apptPageMakePatient($therapist);
         $appt               = apptPageMakeAppt($therapist, $patient, [
@@ -3232,15 +3233,42 @@ describe('calendar events', function (): void {
         $event = collect($events)->firstWhere('extendedProps.appointment_id', $appt->id);
 
         expect($event)->not->toBeNull()
-            ->and($event)->not->toHaveKey('end')
+            ->and($event)->not->toHaveKey('duration')
             ->and($event)->not->toHaveKey('color')
             ->and($event['classNames'])->toContain('appt-fc-event')
             ->and($event['classNames'])->toContain('appt-fc-event--scheduled')
-            ->and($event['duration'])->toBe('00:45')
-            ->and($event['start'])->toContain('08:00');
+            ->and($event['end'])->toContain('08:45')
+            ->and($event['start'])->toContain('08:00')
+            ->and($event['extendedProps']['duration_minutes'])->toBe(45)
+            ->and($event['extendedProps']['continues_next_day'])->toBeFalse();
     });
 
-    it('formats durations over 60 minutes as HH:MM without minute overflow', function (): void {
+    it('clamps calendar end to same day for late-night appointments', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+        $appt               = apptPageMakeAppt($therapist, $patient, [
+            'date'     => '2026-07-05',
+            'time'     => '23:55:00',
+            'duration' => 60,
+        ]);
+
+        actingAs($user);
+
+        $events = Livewire::test(Appointments::class)
+            ->instance()
+            ->getCalendarEvents('2026-07-01', '2026-07-31');
+
+        $event = collect($events)->firstWhere('extendedProps.appointment_id', $appt->id);
+
+        expect($event)->not->toBeNull()
+            ->and($event['start'])->toContain('23:55')
+            ->and($event['end'])->toContain('2026-07-05')
+            ->and($event['extendedProps']['duration_minutes'])->toBe(60)
+            ->and($event['extendedProps']['continues_next_day'])->toBeTrue()
+            ->and($event['classNames'])->toContain('appt-fc-event--continues-next-day');
+    });
+
+    it('formats long appointments with explicit end time', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
         $patient            = apptPageMakePatient($therapist);
         $appt               = apptPageMakeAppt($therapist, $patient, [
@@ -3257,7 +3285,8 @@ describe('calendar events', function (): void {
 
         $event = collect($events)->firstWhere('extendedProps.appointment_id', $appt->id);
 
-        expect($event['duration'])->toBe('01:30');
+        expect($event['end'])->toContain('15:30')
+            ->and($event['extendedProps']['duration_minutes'])->toBe(90);
     });
 
     it('carries a clinic location className and extendedProp', function (): void {

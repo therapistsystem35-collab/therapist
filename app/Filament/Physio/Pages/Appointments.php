@@ -596,6 +596,10 @@ class Appointments extends Page
     {
         $timeHHMM   = substr((string) $appt->time, 0, 5);
         $startAt    = Carbon::parse($appt->date->format('Y-m-d') . ' ' . $timeHHMM);
+        $durationMinutes = max(1, (int) $appt->duration);
+        $endAt      = $startAt->copy()->addMinutes($durationMinutes);
+        $dayEnd     = $startAt->copy()->endOfDay();
+        $displayEnd = $endAt->gt($dayEnd) ? $dayEnd : $endAt;
         $displayName = $this->appointmentPatientDisplayName($appt);
 
         // Prefer classNames over FullCalendar `color` — `color` forces white text
@@ -605,12 +609,13 @@ class Appointments extends Page
             'appt-fc-event--'.$appt->status->value,
             'appt-fc-event-type--'.$appt->type->value,
             'appt-loc-fc-event--'.$appt->location_type->value,
+            $endAt->gt($dayEnd) ? 'appt-fc-event--continues-next-day' : null,
         ]));
 
         return [
             'title'       => $displayName !== '' ? $displayName : '—',
             'start'       => $startAt->toIso8601String(),
-            'duration'    => $this->formatCalendarDuration((int) $appt->duration),
+            'end'         => $displayEnd->toIso8601String(),
             'editable'    => true,
             'startEditable' => true,
             'durationEditable' => true,
@@ -622,6 +627,8 @@ class Appointments extends Page
                 'appointment_id' => (int) $appt->id,
                 'is_guest'       => $appt->patient_id === null,
                 'injury_id'      => $appt->injury_id !== null ? (int) $appt->injury_id : null,
+                'duration_minutes' => $durationMinutes,
+                'continues_next_day' => $endAt->gt($dayEnd),
             ],
         ];
     }
@@ -1133,6 +1140,9 @@ class Appointments extends Page
 
         $this->editingPatientName = $this->appointmentPatientDisplayName($appt);
         $this->editingInjuryId    = (int) ($appt->injury_id ?? 0);
+        $this->newPatient         = $this->editingPatientName;
+        $this->selectedPatientId  = 0;
+        $this->selectedPatientLabel = '';
 
         $this->isEditing     = true;
         $this->editingApptId = $encryptedId;

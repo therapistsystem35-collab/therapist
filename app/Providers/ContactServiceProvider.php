@@ -14,6 +14,7 @@ use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionService;
 use App\Domains\Contact\Support\ContactPageData;
 use App\Http\Controllers\PublicSite\ContactController;
+use App\Support\Localization\PublicLocale;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -40,10 +41,11 @@ class ContactServiceProvider extends ServiceProvider
             $ipKey = hash('sha256', (string) $request->ip());
 
             $response = function (Request $limitedRequest, array $headers) {
+                $locale = PublicLocale::normalize((string) $limitedRequest->route('locale'));
                 $data = app(ContactPageData::class)->make(
                     $limitedRequest,
                     $limitedRequest->all(),
-                    ContactController::rateLimitMessage(),
+                    ContactController::rateLimitMessage($locale),
                 );
 
                 return response()
