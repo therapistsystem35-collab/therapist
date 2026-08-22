@@ -13,7 +13,7 @@
 .settings-page__title {
     margin: 0;
     font-size: 1.55rem;
-    font-weight: 950;
+    font-weight: 700;
     letter-spacing: -0.03em;
     color: #111827;
     line-height: 1.15;
@@ -91,7 +91,7 @@
 .settings-page__card-title {
     margin: 0;
     font-size: 0.98rem;
-    font-weight: 950;
+    font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: #3e6ab3;
@@ -131,7 +131,7 @@
 .settings-page__label {
     display: block;
     font-size: 0.72rem;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: #6b7280;
@@ -239,7 +239,7 @@
 
 .settings-page__type-toggle-text {
     font-size: 0.82rem;
-    font-weight: 750;
+    font-weight: 700;
     color: #4b5563;
     letter-spacing: 0.02em;
 }
@@ -330,7 +330,7 @@
 }
 
 .settings-page__toggle-text {
-    font-weight: 800;
+    font-weight: 700;
     color: #6b7280;
     font-size: 0.95rem;
 }
@@ -367,7 +367,7 @@
 }
 
 .settings-page__logo-placeholder-text {
-    font-weight: 950;
+    font-weight: 700;
     color: #3e6ab3;
 }
 
@@ -390,7 +390,7 @@
     background: #3e6ab3;
     border: 1px solid rgba(62, 106, 179, 0.6);
     color: #ffffff;
-    font-weight: 900;
+    font-weight: 700;
     cursor: pointer;
     user-select: none;
     transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;

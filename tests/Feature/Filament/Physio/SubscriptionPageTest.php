@@ -191,9 +191,45 @@ it('embeds plans and periods in alpine x-data for spa-safe pricing', function ()
 
     expect($html)
         ->toContain('base_total_label')
+        ->toContain('base_display_label')
+        ->toContain('supporting_price_label')
         ->toContain('$49')
         ->not->toContain('window.physioSubscriptionPlansPayload?.plans')
         ->not->toContain('window.physioSubscriptionPlansPayload?.periods');
+});
+
+it('uses monthly equivalent display labels for annual pricing in the preview payload', function (): void {
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Annual Rounded',
+        'price' => 15.0,
+        'is_active' => true,
+        'has_1_month' => true,
+        'has_12_month' => true,
+    ]);
+
+    \App\Domains\Subscriptions\Models\DiscountSubscriptionPlan::query()->create([
+        'subscription_plan_id' => $plan->id,
+        'discount_type' => \App\Domains\Subscriptions\Enums\DiscountType::Percentage,
+        'discount_value' => 15,
+        'is_active' => true,
+        'expiry_date' => now()->addMonth(),
+        'has_1_month' => false,
+        'has_12_month' => true,
+    ]);
+
+    $payload = app(SubscriptionPlanPreviewService::class)->buildPreviewPayload(
+        activeOnly: true,
+        excludeZeroPrice: true,
+    );
+
+    $plan = collect($payload['plans'])->firstWhere('name', 'Annual Rounded');
+
+    expect($plan['periods']['12']['base_total_label'])->toBe('$180')
+        ->and($plan['periods']['12']['base_display_label'])->toBe('$15')
+        ->and($plan['periods']['12']['discounted_total_label'])->toBe('$153')
+        ->and($plan['periods']['12']['discounted_display_label'])->toBe('$13')
+        ->and($plan['periods']['12']['supporting_price_label'])->toBe('billed annually · $153')
+        ->and($plan['periods']['1']['supporting_price_label'])->toBe('');
 });
 
 it('shows current plan banner and cancel footer when subscription is active', function (): void {

@@ -19,8 +19,11 @@ interface ITherapistSubscriptionAccountService
      *     cancellation_grace_ends_at_label: string,
      *     current_plan: array{
      *         plan_name: string,
+     *         duration_months: int|null,
      *         duration_label: string,
      *         total_price_label: string,
+     *         display_price_label: string,
+     *         supporting_price_label: string,
      *         status_label: string,
      *         registered_at_label: string,
      *         max_patients: int|null,

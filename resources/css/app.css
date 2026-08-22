@@ -10,7 +10,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    /* Filament panels resolve their real font via Panel::getFontFamily() (defaults to
+       self-hosted "Inter Variable"), injected as --font-family on the layout root — not
+       this token. This is Tailwind's own font-sans utility token; unused today (no
+       template applies a font-sans class), kept accurate rather than left at the
+       Filament v4 scaffold default ("Instrument Sans", never self-hosted here) so it
+       doesn't mislead if something starts consuming it. */
+    --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --color-zinc-50: #fafafa;
     --color-zinc-100: #f5f5f5;

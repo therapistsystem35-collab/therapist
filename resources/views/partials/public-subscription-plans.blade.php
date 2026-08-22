@@ -83,12 +83,15 @@
                             @else
                                 <p class="tl-public-plans__price">
                                     @if ($period['has_discount'])
-                                        <span class="tl-public-plans__price-original">{{ $period['base_total_label'] }}</span>
-                                        <span class="tl-public-plans__price-amount">{{ $period['discounted_total_label'] }}</span>
+                                        <span class="tl-public-plans__price-original">{{ $period['base_display_label'] }}</span>
+                                        <span class="tl-public-plans__price-amount">{{ $period['discounted_display_label'] }}</span>
                                     @else
-                                        <span class="tl-public-plans__price-amount">{{ $period['base_total_label'] }}</span>
+                                        <span class="tl-public-plans__price-amount">{{ $period['base_display_label'] }}</span>
                                     @endif
-                                    <span class="tl-public-plans__price-qualifier">{{ $defaultMonths === 1 ? '/ month' : 'for '.$defaultMonths.' months' }}</span>
+                                    <span class="tl-public-plans__price-qualifier">/ month</span>
+                                    @if (($period['supporting_price_label'] ?? '') !== '')
+                                        <span class="tl-public-plans__price-supporting">{{ $period['supporting_price_label'] }}</span>
+                                    @endif
                                 </p>
                             @endif
                         </div>

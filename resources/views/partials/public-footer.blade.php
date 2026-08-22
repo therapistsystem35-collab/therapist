@@ -3,7 +3,7 @@
         <div class="tl-footer__top">
             <div class="tl-footer__brand">
                 <a class="tl-footer__brand-name" href="{{ url('/home') }}">TheraLink</a>
-                <p class="tl-footer__tagline">Practice management for physiotherapy clinics.</p>
+                <p class="tl-footer__tagline">Practice management for therapists and clinics.</p>
             </div>
 
             <nav class="tl-footer__nav" aria-label="Footer">

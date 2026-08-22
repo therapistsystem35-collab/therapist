@@ -168,6 +168,12 @@ class SubscriptionPlanPreviewService
         $applicableDiscount = $this->resolveDiscountForPeriod($activeDiscount, $months);
         $discountedTotal = SubscriptionPlanPricing::computeTotal((float) $plan->price, $months, $applicableDiscount);
         $hasDiscount = $applicableDiscount !== null && $discountedTotal < $baseTotal;
+        $baseDisplayTotal = $months === 12
+            ? SubscriptionPlanPricing::monthlyEquivalent($baseTotal, $months)
+            : $baseTotal;
+        $discountedDisplayTotal = $months === 12
+            ? SubscriptionPlanPricing::monthlyEquivalent($discountedTotal, $months)
+            : $discountedTotal;
 
         $discountPayload = null;
         if ($hasDiscount && $applicableDiscount !== null) {
@@ -186,8 +192,15 @@ class SubscriptionPlanPreviewService
             'period_label' => SubscriptionPlanPricing::periodLabel($months),
             'base_total' => $baseTotal,
             'base_total_label' => SubscriptionPlanPricing::formatMoney($baseTotal),
+            'base_display_total' => $baseDisplayTotal,
+            'base_display_label' => SubscriptionPlanPricing::formatMoney($baseDisplayTotal),
             'discounted_total' => $discountedTotal,
             'discounted_total_label' => SubscriptionPlanPricing::formatMoney($discountedTotal),
+            'discounted_display_total' => $discountedDisplayTotal,
+            'discounted_display_label' => SubscriptionPlanPricing::formatMoney($discountedDisplayTotal),
+            'supporting_price_label' => $months === 12
+                ? 'billed annually · '.SubscriptionPlanPricing::formatMoney($discountedTotal)
+                : '',
             'has_discount' => $hasDiscount,
             'discount' => $discountPayload,
         ];

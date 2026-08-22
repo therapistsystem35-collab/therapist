@@ -167,9 +167,9 @@
 .contact-submissions-page__table th {
     color: #4b5563;
     background: var(--cs-surface-muted);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.035em;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
@@ -199,7 +199,7 @@
 
 .contact-submissions-page__contact-name {
     color: var(--cs-text-strong);
-    font-weight: 650;
+    font-weight: 600;
 }
 
 .contact-submissions-page__subject {
@@ -338,7 +338,7 @@
 
 .contact-submissions-page__empty-title {
     color: #1f2937;
-    font-weight: 650;
+    font-weight: 600;
 }
 
 /* Bounded modal */

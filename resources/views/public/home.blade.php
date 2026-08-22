@@ -20,10 +20,8 @@
     {{-- Favicon --}}
     @include('partials.favicon')
 
-    {{-- Fraunces (headline) + Inter (body) — self-hosted WOFF2. --}}
-    <link rel="preload" href="{{ asset('fonts/fraunces/fraunces-latin-wght-normal.woff2') }}"
-          as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="{{ asset('fonts/filament/filament/inter/inter-latin-wght-normal-NRMW37G5.woff2') }}"
+    {{-- Manrope — self-hosted WOFF2, single face for headings + body. --}}
+    <link rel="preload" href="{{ asset('fonts/manrope/manrope-latin-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
 
     {{-- Hero lifestyle scene — LCP candidate on homepage. --}}
@@ -39,14 +37,14 @@
     <link rel="preload" href="{{ asset('Images/spin-images/analysis.png') }}" as="image" type="image/png">
     <link rel="preload" href="{{ asset('Images/spin-images/income.png') }}" as="image" type="image/png">
 
-    {{-- Fonts --}}
-    <link rel="stylesheet" href="{{ asset('fonts/filament/filament/inter/index.css') }}">
 
     {{-- Shared nav / footer / .tl-btn tokens from home.css --}}
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/filament/shared/nationality-select.css') }}">
 
     {{-- Homepage-specific: hero, sections, plan cards --}}
     <link rel="stylesheet" href="{{ asset('css/public-home.css') }}?v={{ filemtime(public_path('css/public-home.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/filament/public/waiting-list.css') }}?v={{ filemtime(public_path('css/filament/public/waiting-list.css')) }}">
 
     {{-- Structured data — SoftwareApplication (TheraLink is practice-management
          software, not a healthcare provider; per the Policies page's own wording). --}}
@@ -189,8 +187,19 @@
         {{-- Feature cards + connector chain over the image's right/subject side --}}
         <div class="tl-ph-hero__scene" aria-hidden="true">
             <div class="tl-ph-hero__visual">
+                <div class="tl-ph-hero__mobile-photo">
+                    <img
+                        class="tl-ph-hero__mobile-photo-image"
+                        src="{{ asset('Images/homepage.png') }}"
+                        alt=""
+                        width="1672"
+                        height="941"
+                        decoding="async"
+                    >
+                </div>
+
                 <svg
-                    class="tl-ph-hero__connectors"
+                    class="tl-ph-hero__connectors tl-ph-hero__connectors--desktop"
                     viewBox="0 0 100 100"
                     preserveAspectRatio="none"
                     focusable="false"
@@ -213,6 +222,146 @@
                             <mpath href="#tl-hero-chain-path"/>
                         </animateMotion>
                     </circle>
+                </svg>
+
+                <svg
+                    class="tl-ph-hero__connectors tl-ph-hero__connectors--mobile tl-ph-hero__connectors--mobile-lg"
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    focusable="false"
+                    aria-hidden="true"
+                >
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--1"
+                        pathLength="1"
+                        d="M 31 58 C 34 61, 39 64, 40 67"
+                    />
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--2"
+                        pathLength="1"
+                        d="M 40 67 C 39 72, 32 74, 30 77"
+                    />
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--3"
+                        pathLength="1"
+                        d="M 30 77 C 31 81, 39 83, 41 86"
+                    />
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--4"
+                        pathLength="1"
+                        d="M 41 86 C 40 90, 34 92, 32 95"
+                    />
+
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--1" cx="31" cy="58" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--2" cx="40" cy="67" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--3" cx="30" cy="77" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--4" cx="41" cy="86" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--5" cx="32" cy="95" r="1" />
+                </svg>
+
+                <svg
+                    class="tl-ph-hero__connectors tl-ph-hero__connectors--mobile tl-ph-hero__connectors--mobile-md"
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    focusable="false"
+                    aria-hidden="true"
+                >
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--1"
+                        pathLength="1"
+                        d="M 25 60 C 28 63, 32 66, 33 69"
+                    />
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--2"
+                        pathLength="1"
+                        d="M 33 69 C 33 73, 26 75, 24 78"
+                    />
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--3"
+                        pathLength="1"
+                        d="M 24 78 C 25 82, 33 84, 35 87"
+                    />
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--4"
+                        pathLength="1"
+                        d="M 35 87 C 35 91, 29 93, 27 95"
+                    />
+
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--1" cx="25" cy="60" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--2" cx="33" cy="69" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--3" cx="24" cy="78" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--4" cx="35" cy="87" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--5" cx="27" cy="95" r="1" />
+                </svg>
+
+                <svg
+                    class="tl-ph-hero__connectors tl-ph-hero__connectors--mobile tl-ph-hero__connectors--mobile-sm"
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    focusable="false"
+                    aria-hidden="true"
+                >
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--1"
+                        pathLength="1"
+                        d="M 23 64 C 26 67, 30 70, 31 73"
+                    />
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--2"
+                        pathLength="1"
+                        d="M 31 73 C 31 77, 24 79, 22 82"
+                    />
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--3"
+                        pathLength="1"
+                        d="M 22 82 C 23 85, 31 87, 32 90"
+                    />
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--4"
+                        pathLength="1"
+                        d="M 32 90 C 32 93, 26 95, 24 97"
+                    />
+
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--1" cx="23" cy="64" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--2" cx="31" cy="73" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--3" cx="22" cy="82" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--4" cx="32" cy="90" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--5" cx="24" cy="97" r="1" />
+                </svg>
+
+                <svg
+                    class="tl-ph-hero__connectors tl-ph-hero__connectors--mobile tl-ph-hero__connectors--mobile-xs"
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    focusable="false"
+                    aria-hidden="true"
+                >
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--1"
+                        pathLength="1"
+                        d="M 22 66 C 25 69, 29 72, 30 75"
+                    />
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--2"
+                        pathLength="1"
+                        d="M 30 75 C 30 79, 24 81, 22 84"
+                    />
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--3"
+                        pathLength="1"
+                        d="M 22 84 C 23 87, 30 89, 31 92"
+                    />
+                    <path
+                        class="tl-ph-hero__connector tl-ph-hero__connector-segment tl-ph-hero__connector-segment--4"
+                        pathLength="1"
+                        d="M 31 92 C 31 95, 25 97, 23 98"
+                    />
+
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--1" cx="22" cy="66" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--2" cx="30" cy="75" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--3" cx="22" cy="84" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--4" cx="31" cy="92" r="1" />
+                    <circle class="tl-ph-hero__connector-node tl-ph-hero__connector-node--5" cx="23" cy="98" r="1" />
                 </svg>
 
                 @foreach ($heroFeatureCards as $card)
@@ -241,6 +390,10 @@
 
     </div>
 </section>
+
+@if ($showWaitingList ?? false)
+    @include('public.partials.waiting-list-section')
+@endif
 
 {{-- Destinations strip removed — footer and nav cover key links --}}
 
@@ -370,6 +523,12 @@
                     @endforeach
                 </div>
 
+                <div class="tl-wheel__mobile-caption" data-feature-mobile-caption>
+                    <p class="tl-wheel__mobile-caption-kicker">Selected feature</p>
+                    <h3 class="tl-wheel__mobile-caption-title" data-feature-mobile-title>{{ $homeFeatures[0]['title'] }}</h3>
+                    <p class="tl-wheel__mobile-caption-copy" data-feature-mobile-copy>{{ $homeFeatures[0]['copy'] }}</p>
+                </div>
+
                 <p class="tl-wheel__hint">Drag the wheel, click a spoke, or hit Spin</p>
             </div>
 
@@ -383,14 +542,15 @@
                         data-feature-index="{{ $index }}"
                         data-feature-slug="{{ $feature['slug'] }}"
                         data-feature-title="{{ $feature['title'] }}"
+                        data-feature-copy="{{ $feature['copy'] }}"
                     >
                         <figure class="tl-feature-showcase__media">
                             @if (! empty($feature['image']))
                                 <img
                                     src="{{ asset('Images/spin-images/'.$feature['image']) }}"
                                     alt="{{ $feature['title'] }} in TheraLink"
-                                    width="1254"
-                                    height="1254"
+                                    width="1600"
+                                    height="900"
                                     loading="eager"
                                     decoding="sync"
                                 >
@@ -438,6 +598,7 @@
             <ul class="tl-swap__list">
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
+                        <span class="tl-swap__tag tl-swap__tag--from">Before</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-folder-open class="tl-home-icon" width="18" height="18" />
                         </span>
@@ -447,6 +608,7 @@
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
+                        <span class="tl-swap__tag tl-swap__tag--to">With TheraLink</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-folder class="tl-home-icon" width="18" height="18" />
                         </span>
@@ -455,6 +617,7 @@
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
+                        <span class="tl-swap__tag tl-swap__tag--from">Before</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-calendar-days class="tl-home-icon" width="18" height="18" />
                         </span>
@@ -464,6 +627,7 @@
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
+                        <span class="tl-swap__tag tl-swap__tag--to">With TheraLink</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-calendar class="tl-home-icon" width="18" height="18" />
                         </span>
@@ -472,6 +636,7 @@
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
+                        <span class="tl-swap__tag tl-swap__tag--from">Before</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-chart-bar class="tl-home-icon" width="18" height="18" />
                         </span>
@@ -481,6 +646,7 @@
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
+                        <span class="tl-swap__tag tl-swap__tag--to">With TheraLink</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-presentation-chart-line class="tl-home-icon" width="18" height="18" />
                         </span>
@@ -489,6 +655,7 @@
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
+                        <span class="tl-swap__tag tl-swap__tag--from">Before</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-clipboard-document-list class="tl-home-icon" width="18" height="18" />
                         </span>
@@ -498,6 +665,7 @@
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
+                        <span class="tl-swap__tag tl-swap__tag--to">With TheraLink</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-document-check class="tl-home-icon" width="18" height="18" />
                         </span>
@@ -506,6 +674,7 @@
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
+                        <span class="tl-swap__tag tl-swap__tag--from">Before</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-bell-alert class="tl-home-icon" width="18" height="18" />
                         </span>
@@ -515,6 +684,7 @@
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
+                        <span class="tl-swap__tag tl-swap__tag--to">With TheraLink</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-bell class="tl-home-icon" width="18" height="18" />
                         </span>
@@ -523,6 +693,7 @@
                 </li>
                 <li class="tl-swap__row">
                     <div class="tl-swap__from">
+                        <span class="tl-swap__tag tl-swap__tag--from">Before</span>
                         <span class="tl-swap__icon tl-swap__icon--from" aria-hidden="true">
                             <x-heroicon-o-clock class="tl-home-icon" width="18" height="18" />
                         </span>
@@ -532,6 +703,7 @@
                         <x-heroicon-m-arrow-right class="tl-home-icon" width="16" height="16" />
                     </span>
                     <div class="tl-swap__to">
+                        <span class="tl-swap__tag tl-swap__tag--to">With TheraLink</span>
                         <span class="tl-swap__icon tl-swap__icon--to" aria-hidden="true">
                             <x-heroicon-o-heart class="tl-home-icon" width="18" height="18" />
                         </span>
@@ -672,6 +844,12 @@
 </main>
 
 @include('partials.public-footer')
+
+@if (file_exists(public_path('hot')) || file_exists(public_path('build/manifest.json')))
+    @vite(['resources/js/app.js'])
+@endif
+
+<script defer src="{{ asset('js/shared/flag-searchable-select.js') }}"></script>
 
 {{-- Single vanilla-JS file: billing-period toggle + IntersectionObserver scroll reveal --}}
 <script defer src="{{ asset('js/public-home.js') }}"></script>

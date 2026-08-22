@@ -82,6 +82,15 @@ final class SubscriptionPlanPricing
         return round(max($total, 0.0), 2);
     }
 
+    public static function monthlyEquivalent(float $total, int $months): float
+    {
+        if ($months <= 1) {
+            return round(max($total, 0.0), 2);
+        }
+
+        return round(max($total, 0.0) / $months, 0);
+    }
+
     public static function formatMoney(float $amount): string
     {
         $formatted = $amount === floor($amount)

@@ -48,6 +48,18 @@
 
                 return this.planPeriod(this.pendingPlan);
             },
+            periodDisplayLabel(period, discounted = false) {
+                if (!period) {
+                    return '';
+                }
+
+                return discounted
+                    ? (period.discounted_display_label || period.discounted_total_label || '')
+                    : (period.base_display_label || period.base_total_label || '');
+            },
+            periodSupportingLabel(period) {
+                return period?.supporting_price_label || '';
+            },
             newAccessEndsLabel() {
                 const daysToAdd = this.selectedMonths * 30;
                 const end = new Date();

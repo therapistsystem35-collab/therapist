@@ -12,6 +12,7 @@ use App\Http\Controllers\Physio\ExerciseLibraryJsonController;
 use App\Http\Controllers\Physio\ExerciseSessionUsageJsonController;
 use App\Http\Controllers\PublicSite\ContactController;
 use App\Http\Controllers\PublicSite\HomeController;
+use App\Http\Controllers\PublicSite\WaitingListController;
 use App\Http\Middleware\ProtectContactForm;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
@@ -33,6 +34,10 @@ Route::middleware('web')->group(function (): void {
     Route::post('/contact', [ContactController::class, 'store'])
         ->middleware([ProtectContactForm::class, 'throttle:contact'])
         ->name('contact.store');
+
+    Route::post('/waiting-list', [WaitingListController::class, 'store'])
+        ->middleware('throttle:waiting-list')
+        ->name('waiting-list.store');
 });
 
 Route::middleware('web')->group(function (): void {

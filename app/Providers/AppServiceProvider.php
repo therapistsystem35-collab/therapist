@@ -319,6 +319,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\WaitingList\Models\WaitingListEntry::class,
+            \App\Domains\WaitingList\Policies\WaitingListEntryPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Exercises\Models\Exercise::class,
             \App\Domains\Exercises\Policies\ExercisePolicy::class,
         );

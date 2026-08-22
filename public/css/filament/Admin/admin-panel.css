@@ -1,7 +1,10 @@
 /* Admin panel — global shell tokens and Filament chrome polish */
 .fi-panel-admin {
     --admin-primary: #3e6ab3;
+    --admin-primary-hover: #355a99;
     --admin-primary-soft: rgba(62, 106, 179, 0.1);
+    --admin-primary-soft-solid: #eef2f9;
+    --admin-primary-soft-hover: #dce6f4;
     --color-primary: var(--admin-primary);
     --admin-success: #4caf93;
     --admin-success-soft: rgba(76, 175, 147, 0.12);
@@ -17,6 +20,15 @@
     --admin-content-inset-x: 1.25rem;
     --admin-content-inset-y: 1.5rem;
     --admin-content-inset-bottom: 1.25rem;
+
+    /*
+     * Shared .pcd-btn system lives in patientCaseDetail.css and defaults to physio
+     * blue. Remap those tokens so every Admin page button matches admin primary.
+     */
+    --physio-primary: var(--admin-primary);
+    --physio-primary-hover: var(--admin-primary-hover);
+    --physio-primary-soft: var(--admin-primary-soft-solid);
+    --pcd-section-accent: var(--admin-primary);
 }
 
 .dark .fi-panel-admin {
@@ -184,7 +196,7 @@
     ) {
     margin: 0;
     font-size: 1.55rem;
-    font-weight: 850;
+    font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.15;
     color: var(--admin-text);
@@ -488,6 +500,52 @@
 
 .dark .admin-masked-password__hint {
     color: #64748b;
+}
+
+/* Global .pcd-btn — force admin blue where patientCaseDetail.css hardcodes physio hex */
+.fi-panel-admin .pcd-btn--primary,
+.fi-panel-admin .pcd-btn--primary-sm,
+.fi-panel-admin .pcd-btn--primary.pcd-btn--section-edit {
+    color: #ffffff;
+    background: var(--admin-primary);
+    border-color: var(--admin-primary);
+}
+
+.fi-panel-admin .pcd-btn--primary:hover,
+.fi-panel-admin .pcd-btn--primary-sm:hover,
+.fi-panel-admin .pcd-btn--primary.pcd-btn--section-edit:hover {
+    color: #ffffff;
+    background: var(--admin-primary-hover);
+    border-color: var(--admin-primary-hover);
+}
+
+.fi-panel-admin .pcd-btn--primary.pcd-btn--section-edit .pcd-icon {
+    color: #ffffff;
+}
+
+.fi-panel-admin .pcd-btn--secondary,
+.fi-panel-admin .pcd-btn--secondary-blue,
+.fi-panel-admin .pcd-btn--secondary-sky {
+    color: var(--admin-primary);
+    background: var(--admin-primary-soft-solid);
+    border: 1px solid color-mix(in srgb, var(--admin-primary) 32%, #ffffff);
+}
+
+.fi-panel-admin .pcd-btn--secondary:hover,
+.fi-panel-admin .pcd-btn--secondary-blue:hover,
+.fi-panel-admin .pcd-btn--secondary-sky:hover {
+    color: var(--admin-primary-hover);
+    background: var(--admin-primary-soft-hover);
+    border-color: var(--admin-primary);
+}
+
+.fi-panel-admin .pcd-icon-btn--edit {
+    color: var(--admin-primary);
+}
+
+.fi-panel-admin .pcd-icon-btn--edit:hover {
+    color: var(--admin-primary-hover);
+    background: var(--admin-primary-soft-solid);
 }
 
 /* Task 14 — SVG FOUC safety cap (exact size still from per-icon CSS).

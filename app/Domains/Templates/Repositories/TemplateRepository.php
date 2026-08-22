@@ -75,7 +75,7 @@ class TemplateRepository implements ITemplateRepository
         return Template::query()
             ->with(['user:id,first_name,middle_name,last_name,email,role'])
             ->withCount('fields')
-            ->orderByDesc('is_default')
+            ->where('is_default', true)
             ->orderBy('name')
             ->get();
     }

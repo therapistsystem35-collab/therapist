@@ -43,6 +43,23 @@
                             </template>
                         </span>
                     </div>
+                    <div class="physio-subscribe-summary__row" x-show="selectedMonths === 12" x-cloak>
+                        <span class="physio-subscribe-summary__label">Display rate</span>
+                        <span class="physio-subscribe-summary__value physio-subscribe-summary__value--muted">
+                            <template x-if="pendingPeriodPricing()?.has_discount">
+                                <span>
+                                    <span
+                                        class="physio-subscribe-summary__price-original"
+                                        x-text="periodDisplayLabel(pendingPeriodPricing(), false)"
+                                    ></span>
+                                    <span x-text="periodDisplayLabel(pendingPeriodPricing(), true) + ' / month'"></span>
+                                </span>
+                            </template>
+                            <template x-if="! pendingPeriodPricing()?.has_discount">
+                                <span x-text="periodDisplayLabel(pendingPeriodPricing(), false) + ' / month'"></span>
+                            </template>
+                        </span>
+                    </div>
                     <div
                         class="physio-subscribe-summary__row"
                         x-show="pendingPlan?.active_discount"

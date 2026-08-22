@@ -134,19 +134,20 @@
                     'panelId' => $panelId,
                 ])
 
-                <div class="physio-laralcn-shell__header-account relative z-30 ml-auto flex shrink-0 items-center">
+                <div class="physio-laralcn-shell__header-account">
                     <x-laralcn.dropdown-menu align="end">
                         <x-slot:trigger>
                             <button
                                 type="button"
-                                class="inline-flex size-8 shrink-0 items-center justify-center rounded-full outline-none ring-offset-background transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
+                                class="physio-laralcn-shell__header-avatar-btn"
                                 aria-label="Account menu"
                             >
                                 <x-laralcn.avatar
-                                    class="size-8"
+                                    class="physio-laralcn-shell__header-avatar size-8"
                                     src="{{ $userAvatarUrl }}"
                                     alt="{{ $userName }}"
                                     fallback="{{ strtoupper(mb_substr($userName, 0, 1)) }}"
+                                    fallback-class="bg-[#1A6B9E] text-white"
                                 />
                             </button>
                         </x-slot:trigger>

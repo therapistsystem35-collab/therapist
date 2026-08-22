@@ -244,10 +244,12 @@
     color: var(--color-muted);
 }
 
-.plans-view-mode__price-monthly {
-    margin: 0.15rem 0 0;
-    font-size: 0.78rem;
-    color: var(--physio-muted);
+.plans-view-mode__price-qualifier {
+    align-self: flex-end;
+    padding-bottom: 0.32rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--color-muted);
 }
 
 .plans-view-mode__pricing-unavailable-title {
@@ -518,6 +520,15 @@
     font-size: 0.95rem;
     font-weight: 600;
     color: #111827;
+}
+
+.physio-subscription-current__stat-note {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--color-muted);
 }
 
 .physio-subscription-current__storage {

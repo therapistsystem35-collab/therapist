@@ -266,28 +266,33 @@
                 );
             }
 
-            var qualifier = selectedMonths === 1 ? '/ month' : 'for ' + periodLabel(selectedMonths);
             var html = '<p class="tl-public-plans__price">';
 
             if (period.has_discount) {
                 html +=
                     '<span class="tl-public-plans__price-original">' +
-                    escapeHtml(period.base_total_label) +
+                    escapeHtml(period.base_display_label) +
                     '</span>' +
                     '<span class="tl-public-plans__price-amount">' +
-                    escapeHtml(period.discounted_total_label) +
+                    escapeHtml(period.discounted_display_label) +
                     '</span>';
             } else {
                 html +=
                     '<span class="tl-public-plans__price-amount">' +
-                    escapeHtml(period.base_total_label) +
+                    escapeHtml(period.base_display_label) +
                     '</span>';
             }
 
             html +=
-                '<span class="tl-public-plans__price-qualifier">' +
-                escapeHtml(qualifier) +
-                '</span></p>';
+                '<span class="tl-public-plans__price-qualifier">/ month</span>';
+
+            if (period.supporting_price_label) {
+                html += '<span class="tl-public-plans__price-supporting">' +
+                    escapeHtml(period.supporting_price_label) +
+                    '</span>';
+            }
+
+            html += '</p>';
 
             return html;
         }
@@ -444,6 +449,8 @@
         var disc = root.querySelector('[data-wheel-disc]');
         var hubTitle = root.querySelector('[data-wheel-hub-title]');
         var spinBtn = root.querySelector('[data-wheel-spin]');
+        var mobileTitle = root.querySelector('[data-feature-mobile-title]');
+        var mobileCopy = root.querySelector('[data-feature-mobile-copy]');
         var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-feature-tab]'));
         var panels = Array.prototype.slice.call(root.querySelectorAll('[data-feature-panel]'));
 
@@ -550,6 +557,14 @@
 
             if (hubTitle) {
                 hubTitle.textContent = panels[activeIndex].getAttribute('data-feature-title') || '';
+            }
+
+            if (mobileTitle) {
+                mobileTitle.textContent = panels[activeIndex].getAttribute('data-feature-title') || '';
+            }
+
+            if (mobileCopy) {
+                mobileCopy.textContent = panels[activeIndex].getAttribute('data-feature-copy') || '';
             }
         }
 
@@ -727,6 +742,383 @@
     }
 
     /* ==========================================================
+       6. WAITING LIST MODAL
+       Plain JS modal controller for the public home page. We do not rely
+       on Alpine here because the public Vite app bundle is currently empty.
+       ========================================================== */
+    function initWaitingListModal() {
+        var section = document.querySelector('[data-waiting-list-modal]');
+        if (!section) {
+            return;
+        }
+
+        var trigger = section.querySelector('[data-waiting-list-open]');
+        var shell = section.querySelector('[data-waiting-list-modal-shell]');
+        var dialog = section.querySelector('[data-waiting-list-dialog]');
+        var closeButtons = Array.prototype.slice.call(section.querySelectorAll('[data-waiting-list-close]'));
+        var isOpen = section.getAttribute('data-waiting-list-modal-open') === 'true';
+        var lastFocused = null;
+
+        if (!trigger || !shell || !dialog) {
+            return;
+        }
+
+        function focusable() {
+            return Array.prototype.slice.call(
+                dialog.querySelectorAll(
+                    'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                )
+            ).filter(function (node) {
+                return !node.hidden && node.offsetParent !== null;
+            });
+        }
+
+        function toggleBodyLock(locked) {
+            document.documentElement.classList.toggle('tl-modal-open', locked);
+            document.body.classList.toggle('tl-modal-open', locked);
+        }
+
+        function sync(open) {
+            isOpen = open;
+            section.setAttribute('data-waiting-list-modal-open', open ? 'true' : 'false');
+            shell.hidden = !open;
+            trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            toggleBodyLock(open);
+        }
+
+        function focusFirst() {
+            var nodes = focusable();
+
+            if (nodes.length) {
+                nodes[0].focus({ preventScroll: true });
+                return;
+            }
+
+            dialog.focus({ preventScroll: true });
+        }
+
+        function openModal() {
+            lastFocused = document.activeElement;
+            sync(true);
+            window.requestAnimationFrame(function () {
+                focusFirst();
+            });
+        }
+
+        function closeModal() {
+            var focusTarget = trigger || lastFocused;
+
+            sync(false);
+
+            if (focusTarget && typeof focusTarget.focus === 'function') {
+                window.requestAnimationFrame(function () {
+                    focusTarget.focus({ preventScroll: true });
+                });
+            }
+        }
+
+        trigger.addEventListener('click', openModal);
+
+        closeButtons.forEach(function (button) {
+            button.addEventListener('click', closeModal);
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (!isOpen) {
+                return;
+            }
+
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeModal();
+                return;
+            }
+
+            if (event.key !== 'Tab') {
+                return;
+            }
+
+            var nodes = focusable();
+
+            if (!nodes.length) {
+                event.preventDefault();
+                dialog.focus({ preventScroll: true });
+                return;
+            }
+
+            var first = nodes[0];
+            var last = nodes[nodes.length - 1];
+
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus({ preventScroll: true });
+                return;
+            }
+
+            if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus({ preventScroll: true });
+            }
+        });
+
+        sync(isOpen);
+
+        if (isOpen) {
+            window.requestAnimationFrame(function () {
+                focusFirst();
+            });
+        }
+    }
+
+    /* ==========================================================
+       7. WAITING LIST — in-place AJAX submit (no full-page reload)
+       ========================================================== */
+    function initWaitingListForm() {
+        var section = document.querySelector('[data-waiting-list-section]');
+        var form = document.querySelector('[data-waiting-list-form]');
+        if (!form || !section) {
+            return;
+        }
+
+        var phonePattern = /^[0-9+().\-\s]{3,30}$/;
+        var emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        var submitBtn = form.querySelector('[data-waiting-list-submit]');
+        var feedback = section.querySelector('[data-waiting-list-feedback]');
+        var nameMax = parseInt(form.getAttribute('data-full-name-max') || '120', 10);
+        var phoneMax = parseInt(form.getAttribute('data-phone-max') || '30', 10);
+        var emailMax = parseInt(form.getAttribute('data-email-max') || '254', 10);
+        var submitLabel = submitBtn ? submitBtn.textContent : 'Join waiting list';
+        var submitting = false;
+
+        function field(name) {
+            if (name === 'phone') {
+                return form.querySelector('[data-waiting-list-field="phone"]')
+                    || form.querySelector('input[name="phone"]');
+            }
+
+            return form.querySelector('[data-waiting-list-field="' + name + '"]');
+        }
+
+        function phoneUi() {
+            var root = form.querySelector('.phone-country-input');
+
+            return {
+                root: root,
+                local: root ? root.querySelector('[data-static-local]') : null,
+                trigger: root ? root.querySelector('[data-static-flag-trigger]') : null,
+            };
+        }
+
+        function errorEl(name) {
+            return form.querySelector('[data-waiting-list-error="' + name + '"]');
+        }
+
+        function setError(name, message) {
+            var input = field(name);
+            var err = errorEl(name);
+            var phoneControls = name === 'phone' ? phoneUi() : null;
+            var targetInput = phoneControls && phoneControls.local ? phoneControls.local : input;
+            if (!input || !err) {
+                return;
+            }
+            if (message) {
+                err.textContent = message;
+                err.hidden = false;
+                targetInput.setAttribute('aria-invalid', 'true');
+                if (phoneControls && phoneControls.trigger) {
+                    phoneControls.trigger.setAttribute('aria-invalid', 'true');
+                }
+            } else {
+                err.textContent = '';
+                err.hidden = true;
+                targetInput.removeAttribute('aria-invalid');
+                if (phoneControls && phoneControls.trigger) {
+                    phoneControls.trigger.removeAttribute('aria-invalid');
+                }
+            }
+        }
+
+        function clearFieldErrors() {
+            ['full_name', 'phone', 'email'].forEach(function (name) {
+                setError(name, '');
+            });
+            form.querySelectorAll('[data-waiting-list-server-error]').forEach(function (el) {
+                el.remove();
+            });
+        }
+
+        function setFeedback(message, type) {
+            if (!feedback) {
+                return;
+            }
+
+            feedback.innerHTML = '';
+            if (!message) {
+                return;
+            }
+
+            var p = document.createElement('p');
+            p.className = 'tl-waiting-list__alert tl-waiting-list__alert--' + type;
+            p.setAttribute('role', type === 'success' ? 'status' : 'alert');
+            p.textContent = message;
+            feedback.appendChild(p);
+        }
+
+        function setSubmitting(isSubmitting) {
+            submitting = isSubmitting;
+            if (!submitBtn) {
+                return;
+            }
+            submitBtn.disabled = isSubmitting;
+            submitBtn.textContent = isSubmitting ? 'Submitting…' : submitLabel;
+        }
+
+        function validate() {
+            var fullName = (field('full_name').value || '').trim();
+            var phoneInput = field('phone');
+            var phone = (phoneInput && window.theralinkReadPhoneE164
+                ? window.theralinkReadPhoneE164(phoneInput)
+                : phoneInput && phoneInput.value
+                    ? phoneInput.value
+                    : '').trim();
+            var email = (field('email').value || '').trim();
+            var ok = true;
+
+            if (fullName.length < 2) {
+                setError('full_name', 'Enter your full name.');
+                ok = false;
+            } else if (fullName.length > nameMax) {
+                setError('full_name', 'Full name must be at most ' + nameMax + ' characters.');
+                ok = false;
+            } else {
+                setError('full_name', '');
+            }
+
+            if (phone.length === 0) {
+                setError('phone', 'Enter your phone number.');
+                ok = false;
+            } else if (phone.length > phoneMax || !phonePattern.test(phone)) {
+                setError('phone', 'Enter a phone number using normal international phone formatting.');
+                ok = false;
+            } else {
+                setError('phone', '');
+            }
+
+            if (email !== '' && (email.length > emailMax || !emailPattern.test(email))) {
+                setError('email', 'Enter a valid email address, or leave it blank.');
+                ok = false;
+            } else {
+                setError('email', '');
+            }
+
+            return ok;
+        }
+
+        function applyServerErrors(errors) {
+            var firstInvalid = null;
+            ['full_name', 'phone', 'email'].forEach(function (name) {
+                if (errors && errors[name] && errors[name][0]) {
+                    setError(name, errors[name][0]);
+                    if (!firstInvalid) {
+                        firstInvalid = field(name);
+                    }
+                }
+            });
+            if (firstInvalid) {
+                firstInvalid.focus({ preventScroll: true });
+            }
+        }
+
+            ['full_name', 'phone', 'email'].forEach(function (name) {
+            var input = field(name);
+            var phoneControls = name === 'phone' ? phoneUi() : null;
+            var blurTarget = phoneControls && phoneControls.local ? phoneControls.local : input;
+            var inputTarget = phoneControls && phoneControls.local ? phoneControls.local : input;
+
+            if (!input || !blurTarget || !inputTarget) {
+                return;
+            }
+            blurTarget.addEventListener('blur', function () {
+                validate();
+            });
+            inputTarget.addEventListener('input', function () {
+                setError(name, '');
+            });
+        });
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            if (submitting) {
+                return;
+            }
+
+            clearFieldErrors();
+            setFeedback('', 'error');
+
+            if (!validate()) {
+                var firstInvalid = form.querySelector('[aria-invalid="true"]');
+                if (firstInvalid) {
+                    firstInvalid.focus({ preventScroll: true });
+                }
+                return;
+            }
+
+            setSubmitting(true);
+
+            var tokenInput = form.querySelector('input[name="_token"]');
+            var headers = {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            };
+            if (tokenInput && tokenInput.value) {
+                headers['X-CSRF-TOKEN'] = tokenInput.value;
+            }
+
+            fetch(form.action, {
+                method: 'POST',
+                headers: headers,
+                body: new FormData(form),
+                credentials: 'same-origin',
+            })
+                .then(function (response) {
+                    return response.json().then(function (data) {
+                        return { ok: response.ok, status: response.status, data: data };
+                    }).catch(function () {
+                        return { ok: false, status: response.status, data: null };
+                    });
+                })
+                .then(function (result) {
+                    if (result.ok && result.data && result.data.ok) {
+                        setFeedback(result.data.message || 'You are on the waitlist.', 'success');
+                        form.hidden = true;
+                        form.reset();
+                        return;
+                    }
+
+                    if (result.status === 422 && result.data && result.data.errors) {
+                        applyServerErrors(result.data.errors);
+                        return;
+                    }
+
+                    setFeedback(
+                        (result.data && result.data.message) ||
+                            'We could not save your details right now. Please try again in a moment.',
+                        'error'
+                    );
+                })
+                .catch(function () {
+                    setFeedback(
+                        'We could not save your details right now. Please try again in a moment.',
+                        'error'
+                    );
+                })
+                .finally(function () {
+                    setSubmitting(false);
+                });
+        });
+    }
+
+    /* ==========================================================
        INIT on DOMContentLoaded
        ========================================================== */
     if (document.readyState === 'loading') {
@@ -736,6 +1128,8 @@
             initBillingToggle();
             initTestimonialsCarousel();
             initFeatureShowcase();
+            initWaitingListModal();
+            initWaitingListForm();
         });
     } else {
         initHeroReveal();
@@ -743,5 +1137,7 @@
         initBillingToggle();
         initTestimonialsCarousel();
         initFeatureShowcase();
+        initWaitingListModal();
+        initWaitingListForm();
     }
 })();

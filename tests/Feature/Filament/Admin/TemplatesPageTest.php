@@ -71,6 +71,36 @@ it('lists template cards and creates an admin-owned template', function () {
         ->and($created->applies_to_session)->toBeFalse();
 });
 
+it('does not list physio custom templates on the admin templates page', function () {
+    $admin = User::factory()->admin()->create();
+    $therapist = User::factory()->therapist()->create(['is_active' => true]);
+    $this->actingAs($admin);
+
+    Template::query()->create([
+        'user_id' => $admin->id,
+        'name' => 'Admin default form',
+        'desc' => null,
+        'is_default' => true,
+        'type' => 'system',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+    ]);
+
+    Template::query()->create([
+        'user_id' => $therapist->id,
+        'name' => 'Physio private form',
+        'desc' => null,
+        'is_default' => false,
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+    ]);
+
+    Livewire::test(Templates::class)
+        ->assertSee('Admin default form')
+        ->assertDontSee('Physio private form');
+});
+
 it('creates a therapist-owned template with is_default false', function () {
     $admin = User::factory()->admin()->create();
     $therapist = User::factory()->therapist()->create(['is_active' => true]);

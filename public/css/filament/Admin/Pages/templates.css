@@ -82,7 +82,7 @@
 .templates-page__card-title {
     margin: 0;
     font-size: 1.05rem;
-    font-weight: 800;
+    font-weight: 700;
     color: #111827;
     line-height: 1.25;
 }
@@ -128,7 +128,7 @@
 .templates-page__badge {
     flex-shrink: 0;
     font-size: 0.68rem;
-    font-weight: 800;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     padding: 0.2rem 0.5rem;

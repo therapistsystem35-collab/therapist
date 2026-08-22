@@ -6,6 +6,7 @@
 @if ($accountContext['current_plan'] !== null)
     @php
         $currentPlan = $accountContext['current_plan'];
+        $currentPlanDurationMonths = (int) ($currentPlan['duration_months'] ?? 0);
         $isActive = (bool) ($accountContext['has_active_subscription'] ?? false);
         $isCancelledGracePeriod = (bool) ($accountContext['is_cancelled_grace_period'] ?? false);
         $badgeVariant = $isCancelledGracePeriod ? 'cancelled' : ($isActive ? 'active' : 'expired');
@@ -41,8 +42,17 @@
                     <span class="physio-subscription-current__stat-value">{{ $currentPlan['duration_label'] }}</span>
                 </div>
                 <div class="physio-subscription-current__stat">
-                    <span class="physio-subscription-current__stat-label">Amount paid</span>
-                    <span class="physio-subscription-current__stat-value">{{ $currentPlan['total_price_label'] }}</span>
+                    <span class="physio-subscription-current__stat-label">
+                        {{ $currentPlanDurationMonths === 12 ? 'Rate' : 'Amount paid' }}
+                    </span>
+                    <span class="physio-subscription-current__stat-value">
+                        {{ $currentPlanDurationMonths === 12 ? $currentPlan['display_price_label'].' / month' : $currentPlan['total_price_label'] }}
+                    </span>
+                    @if ($currentPlanDurationMonths === 12)
+                        <span class="physio-subscription-current__stat-note">
+                            {{ $currentPlan['supporting_price_label'] }}
+                        </span>
+                    @endif
                 </div>
                 <div class="physio-subscription-current__stat">
                     <span class="physio-subscription-current__stat-label">Access until</span>

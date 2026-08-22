@@ -1,60 +1,39 @@
-/* TheraLink — global themed scrollbars
-   Thin, non-intrusive thumbs using the product blue. Panel pages override
-   the token via :has() so Admin / Physio / Patient keep their primary. */
+/* TheraLink — page (viewport) scrollbar only.
+   Nested scroll areas (forms, tables, carousels, sidebars) keep the browser default. */
 
 :root {
-    --tl-scrollbar-thumb: #207fbf;
-    --tl-scrollbar-thumb-hover: color-mix(in srgb, #207fbf 82%, #0f172a);
-    --tl-scrollbar-track: transparent;
-}
-
-html:has(.fi-panel-admin) {
-    --tl-scrollbar-thumb: #3e6ab3;
-    --tl-scrollbar-thumb-hover: color-mix(in srgb, #3e6ab3 82%, #0f172a);
-}
-
-html:has(.fi-panel-physio) {
-    --tl-scrollbar-thumb: #1a6b9e;
-    --tl-scrollbar-thumb-hover: color-mix(in srgb, #1a6b9e 82%, #0f172a);
-}
-
-html:has(.fi-panel-patient) {
-    --tl-scrollbar-thumb: #1a6b9e;
-    --tl-scrollbar-thumb-hover: color-mix(in srgb, #1a6b9e 82%, #0f172a);
+    --tl-page-scrollbar-thumb: #4caf93;
+    --tl-page-scrollbar-thumb-hover: color-mix(in srgb, #4caf93 82%, #0f172a);
+    --tl-page-scrollbar-track: transparent;
 }
 
 html {
     scrollbar-width: thin;
-    scrollbar-color: var(--tl-scrollbar-thumb) var(--tl-scrollbar-track);
+    scrollbar-color: var(--tl-page-scrollbar-thumb) var(--tl-page-scrollbar-track);
 }
 
-* {
-    scrollbar-width: thin;
-    scrollbar-color: var(--tl-scrollbar-thumb) var(--tl-scrollbar-track);
-}
-
-*::-webkit-scrollbar {
+html::-webkit-scrollbar {
     width: 10px;
     height: 10px;
 }
 
-*::-webkit-scrollbar-track {
-    background: var(--tl-scrollbar-track);
+html::-webkit-scrollbar-track {
+    background: var(--tl-page-scrollbar-track);
 }
 
-*::-webkit-scrollbar-thumb {
-    background: var(--tl-scrollbar-thumb);
+html::-webkit-scrollbar-thumb {
+    background: var(--tl-page-scrollbar-thumb);
     border-radius: 9999px;
     border: 2px solid transparent;
     background-clip: content-box;
 }
 
-*::-webkit-scrollbar-thumb:hover {
-    background: var(--tl-scrollbar-thumb-hover);
+html::-webkit-scrollbar-thumb:hover {
+    background: var(--tl-page-scrollbar-thumb-hover);
     border: 2px solid transparent;
     background-clip: content-box;
 }
 
-*::-webkit-scrollbar-corner {
+html::-webkit-scrollbar-corner {
     background: transparent;
 }
