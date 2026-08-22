@@ -11,6 +11,8 @@
 </head>
 <body class="auth-theme-gradient">
     @php
+        use App\Support\Localization\PublicLocaleRoute;
+
         $loginLockout = session('login_lockout');
         $loginIdentifier = old('email', '');
 
@@ -24,7 +26,7 @@
         $lockoutActive = $lockoutBlocked || $lockoutSeconds > 0;
     @endphp
     <div class="login-page login-page--fit-viewport">
-        <a href="{{ url('/home') }}" class="login-page-home-btn">
+        <a href="{{ PublicLocaleRoute::home() }}" class="login-page-home-btn">
             <svg class="login-page-home-btn__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 10.5 12 3l9 7.5"/>
                 <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-5h4v5h4a1 1 0 0 0 1-1V9.5"/>
@@ -147,7 +149,7 @@
                 </button>
             </form>
 
-            <p class="login-footer">Accounts are created by clinic administrators. <a href="{{ route('contact.show') }}" class="login-footer__link">Contact</a> your administrator for access.</p>
+            <p class="login-footer">Accounts are created by clinic administrators. <a href="{{ PublicLocaleRoute::contact() }}" class="login-footer__link">Contact</a> your administrator for access.</p>
         </div>
     </div>
 

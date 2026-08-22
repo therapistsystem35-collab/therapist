@@ -43,7 +43,7 @@ class ContactServiceProvider extends ServiceProvider
                 $data = app(ContactPageData::class)->make(
                     $limitedRequest,
                     $limitedRequest->all(),
-                    ContactController::RATE_LIMIT_MESSAGE,
+                    ContactController::rateLimitMessage(),
                 );
 
                 return response()

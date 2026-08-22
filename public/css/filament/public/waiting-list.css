@@ -184,7 +184,7 @@
 .tl-waiting-list-success__close {
     position: absolute;
     top: 0.9rem;
-    right: 0.9rem;
+    inset-inline-end: 0.9rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;

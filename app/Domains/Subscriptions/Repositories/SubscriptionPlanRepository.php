@@ -81,6 +81,7 @@ class SubscriptionPlanRepository implements ISubscriptionPlanRepository
                     ->orderByDesc('id'),
             ])
             ->where('is_active', true)
+            ->where('is_free_trial', false)
             ->orderBy('name')
             ->orderBy('id')
             ->get();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\PublicSite;
 
 use App\Domains\Contact\Enums\ContactEnquiryType;
+use App\Support\Localization\PublicTranslator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -43,12 +44,41 @@ final class ContactSubmissionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone.regex' => 'Enter a phone number using normal international phone formatting.',
-            'enquiry_type.enum' => 'Choose a valid enquiry type.',
-            'name.not_regex' => 'The name contains unsupported control characters.',
-            'email.not_regex' => 'The email address contains unsupported control characters.',
-            'phone.not_regex' => 'The phone number contains unsupported control characters.',
-            'subject.not_regex' => 'The subject contains unsupported control characters.',
+            'name.required' => PublicTranslator::trans('public/contact.validation_name_required'),
+            'name.min' => PublicTranslator::trans('public/contact.validation_name_min', ['min' => 2]),
+            'name.max' => PublicTranslator::trans('public/contact.validation_name_max', ['max' => 120]),
+            'name.not_regex' => PublicTranslator::trans('public/contact.validation_name_not_regex'),
+            'email.required' => PublicTranslator::trans('public/contact.validation_email_required'),
+            'email.email' => PublicTranslator::trans('public/contact.validation_email_email'),
+            'email.max' => PublicTranslator::trans('public/contact.validation_email_max', ['max' => 254]),
+            'email.not_regex' => PublicTranslator::trans('public/contact.validation_email_not_regex'),
+            'phone.max' => PublicTranslator::trans('public/contact.validation_phone_max', ['max' => 30]),
+            'phone.regex' => PublicTranslator::trans('public/contact.validation_phone_regex'),
+            'phone.not_regex' => PublicTranslator::trans('public/contact.validation_phone_not_regex'),
+            'enquiry_type.required' => PublicTranslator::trans('public/contact.validation_enquiry_type_required'),
+            'enquiry_type.enum' => PublicTranslator::trans('public/contact.validation_enquiry_type_enum'),
+            'subject.required' => PublicTranslator::trans('public/contact.validation_subject_required'),
+            'subject.min' => PublicTranslator::trans('public/contact.validation_subject_min', ['min' => 3]),
+            'subject.max' => PublicTranslator::trans('public/contact.validation_subject_max', ['max' => 150]),
+            'subject.not_regex' => PublicTranslator::trans('public/contact.validation_subject_not_regex'),
+            'message.required' => PublicTranslator::trans('public/contact.validation_message_required'),
+            'message.min' => PublicTranslator::trans('public/contact.validation_message_min', ['min' => 20]),
+            'message.max' => PublicTranslator::trans('public/contact.validation_message_max', ['max' => 5000]),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'name' => PublicTranslator::trans('public/contact.attribute_name'),
+            'email' => PublicTranslator::trans('public/contact.attribute_email'),
+            'phone' => PublicTranslator::trans('public/contact.attribute_phone'),
+            'enquiry_type' => PublicTranslator::trans('public/contact.attribute_enquiry_type'),
+            'subject' => PublicTranslator::trans('public/contact.attribute_subject'),
+            'message' => PublicTranslator::trans('public/contact.attribute_message'),
         ];
     }
 

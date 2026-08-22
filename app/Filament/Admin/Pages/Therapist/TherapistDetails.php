@@ -102,7 +102,7 @@ class TherapistDetails extends Page
 
     public string $registrationDate = '';
 
-    public string $lastActivity = '';
+    public string $lastLoginAt = '—';
 
     public string $renewalDate = '';
 
@@ -1511,7 +1511,7 @@ class TherapistDetails extends Page
                 ? $profile->type->value
                 : ($profile->type ?? 'N/A');
             $this->registrationDate = $profile->created_at?->format('Y-m-d') ?? 'N/A';
-            $this->lastActivity = $user->updated_at?->diffForHumans() ?? 'N/A';
+            $this->lastLoginAt = $user->last_login_at?->format('M j, Y · H:i') ?? '—';
             $this->phone = $user->phone ?? '';
             $this->licenseNb = $profile->license_nb ?? '';
             $this->clinicAddress = $profile->clinic_address ?? '';

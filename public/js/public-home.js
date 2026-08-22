@@ -17,6 +17,18 @@
 (function () {
     'use strict';
 
+    var EASTERN_ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+
+    function tlConvertDigits(value) {
+        if (document.documentElement.dir !== 'rtl') {
+            return String(value);
+        }
+
+        return String(value).replace(/[0-9]/g, function (digit) {
+            return EASTERN_ARABIC_DIGITS[digit.charCodeAt(0) - 48];
+        });
+    }
+
     /* ==========================================================
        1. HERO STAGGERED REVEAL
        Adds .hero-ready only after the hero background (and any in-hero
@@ -218,11 +230,22 @@
 
         var plans = payload.plans || [];
         var selectedMonths = 1;
+        var i18n = window.TL_I18N || {};
 
         /* ---- helpers ---- */
 
         function periodLabel(months) {
-            return months === 1 ? '1 month' : months + ' months';
+            if (months === 1) {
+                return i18n.billingOneMonth || '1 month';
+            }
+
+            var monthsTemplate = i18n.billingMonths || 'months';
+
+            if (monthsTemplate.indexOf(':n') !== -1) {
+                return monthsTemplate.replace(':n', tlConvertDigits(String(months)));
+            }
+
+            return tlConvertDigits(String(months)) + ' ' + monthsTemplate;
         }
 
         function escapeHtml(value) {
@@ -253,15 +276,22 @@
 
         function renderPricing(plan, period) {
             if ((plan.monthly_price || 0) <= 0) {
-                return '<p class="tl-public-plans__contact-price"><strong>Contact us</strong></p>';
+                return '<p class="tl-public-plans__contact-price"><strong>' +
+                    escapeHtml(i18n.contactUs || 'Contact us') +
+                    '</strong></p>';
             }
 
             if (!period || !period.available) {
+                var unavailableCopy = (i18n.planNotAvailable || 'This plan is not available for :period.')
+                    .replace(':period', periodLabel(selectedMonths));
                 return (
                     '<div class="tl-public-plans__pricing-unavailable">' +
-                    '<p class="tl-public-plans__pricing-unavailable-title">Not offered</p>' +
-                    '<p class="tl-public-plans__pricing-unavailable-copy">This plan is not available for ' +
-                    escapeHtml(periodLabel(selectedMonths)) + '.</p>' +
+                    '<p class="tl-public-plans__pricing-unavailable-title">' +
+                    escapeHtml(i18n.notOffered || 'Not offered') +
+                    '</p>' +
+                    '<p class="tl-public-plans__pricing-unavailable-copy">' +
+                    escapeHtml(unavailableCopy) +
+                    '</p>' +
                     '</div>'
                 );
             }
@@ -284,7 +314,9 @@
             }
 
             html +=
-                '<span class="tl-public-plans__price-qualifier">/ month</span>';
+                '<span class="tl-public-plans__price-qualifier">' +
+                escapeHtml(i18n.pricePerMonth || '/ month') +
+                '</span>';
 
             if (period.supporting_price_label) {
                 html += '<span class="tl-public-plans__price-supporting">' +
@@ -303,7 +335,9 @@
             }
 
             return (
-                '<div class="tl-public-plans__discount-badge" aria-label="Active discount">' +
+                '<div class="tl-public-plans__discount-badge" aria-label="' +
+                escapeHtml(i18n.activeDiscount || 'Active discount') +
+                '">' +
                 '<svg class="tl-public-plans__discount-icon tl-icon" aria-hidden="true">' +
                 '<use href="#tl-icon-tag"></use></svg>' +
                 '<div class="tl-public-plans__discount-copy">' +
@@ -890,8 +924,17 @@
         var phoneMax = parseInt(form.getAttribute('data-phone-max') || '30', 10);
         var emailMax = parseInt(form.getAttribute('data-email-max') || '254', 10);
         var csrfTokenUrl = form.getAttribute('data-csrf-token-url') || '/csrf-token';
-        var submitLabel = submitBtn ? submitBtn.textContent : 'Join waiting list';
+        var submitLabel = submitBtn ? submitBtn.textContent : (window.TL_I18N && window.TL_I18N.joinWaitingList) || 'Join waiting list';
         var submitting = false;
+        var i18n = window.TL_I18N || {};
+
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
 
         function field(name) {
             if (name === 'phone') {
@@ -991,18 +1034,24 @@
                 shell.setAttribute('aria-describedby', 'tl-waiting-list-success-message');
                 shell.hidden = true;
                 shell.innerHTML = [
-                    '<button type="button" class="tl-waiting-list-success__backdrop" data-waiting-list-success-close tabindex="-1" aria-label="Close confirmation"></button>',
+                    '<button type="button" class="tl-waiting-list-success__backdrop" data-waiting-list-success-close tabindex="-1" aria-label="' +
+                        escapeHtml(i18n.closeConfirmation || 'Close confirmation') +
+                    '"></button>',
                     '<div class="tl-waiting-list-success__panel" tabindex="-1">',
-                    '<button type="button" class="tl-waiting-list-success__close" data-waiting-list-success-close aria-label="Close confirmation"><span aria-hidden="true">&times;</span></button>',
+                    '<button type="button" class="tl-waiting-list-success__close" data-waiting-list-success-close aria-label="' +
+                        escapeHtml(i18n.closeConfirmation || 'Close confirmation') +
+                    '"><span aria-hidden="true">&times;</span></button>',
                     '<div class="tl-waiting-list-success__icon" aria-hidden="true">',
                     '<svg class="tl-waiting-list-success__pulse tl-waiting-list-success__pulse--animate" viewBox="0 0 48 48" focusable="false" aria-hidden="true">',
                     '<path d="M6 25h8l4-10 7 20 5-14 4 4h8" />',
                     '</svg>',
                     '</div>',
-                    '<p class="tl-waiting-list-success__eyebrow">Waitlist confirmed</p>',
+                    '<p class="tl-waiting-list-success__eyebrow">' + escapeHtml(i18n.waitlistConfirmed || 'Waitlist confirmed') + '</p>',
                     '<h2 id="tl-waiting-list-success-title"></h2>',
-                    '<p id="tl-waiting-list-success-message">We\'ll message you soon so you\'re ready to start using TheraLink from September 1, 2026.</p>',
-                    '<button type="button" class="tl-btn tl-btn--primary tl-waiting-list-success__ok" data-waiting-list-success-close>Got it</button>',
+                    '<p id="tl-waiting-list-success-message">' + escapeHtml(i18n.waitlistConfirmedCopy || "We'll message you soon so you're ready to start using TheraLink from September 1, 2026.") + '</p>',
+                    '<button type="button" class="tl-btn tl-btn--primary tl-waiting-list-success__ok" data-waiting-list-success-close>' +
+                        escapeHtml(i18n.gotIt || 'Got it') +
+                    '</button>',
                     '</div>',
                 ].join('');
                 document.body.appendChild(shell);
@@ -1036,12 +1085,13 @@
 
             if (titleEl) {
                 titleEl.textContent = firstName
-                    ? "You're on the list, " + firstName + '.'
-                    : "You're on the list.";
+                    ? (i18n.successHeadlineNamed || "You're on the list, :name.").replace(':name', firstName)
+                    : (i18n.successHeadline || "You're on the list.");
             }
 
             if (messageEl) {
-                messageEl.textContent = "We'll message you soon so you're ready to start using TheraLink from September 1, 2026.";
+                messageEl.textContent = i18n.waitlistConfirmedCopy ||
+                    "We'll message you soon so you're ready to start using TheraLink from September 1, 2026.";
             }
 
             shell.hidden = false;
@@ -1060,7 +1110,7 @@
                 return;
             }
             submitBtn.disabled = isSubmitting;
-            submitBtn.textContent = isSubmitting ? 'Submitting…' : submitLabel;
+            submitBtn.textContent = isSubmitting ? (i18n.submitting || 'Submitting…') : submitLabel;
         }
 
         function csrfInput() {
@@ -1145,27 +1195,27 @@
             var ok = true;
 
             if (fullName.length < 2) {
-                setError('full_name', 'Enter your full name.');
+                setError('full_name', i18n.validationFullNameRequired || 'Enter your full name.');
                 ok = false;
             } else if (fullName.length > nameMax) {
-                setError('full_name', 'Full name must be at most ' + nameMax + ' characters.');
+                setError('full_name', (i18n.validationFullNameMax || 'Full name must be at most :max characters.').replace(':max', tlConvertDigits(String(nameMax))));
                 ok = false;
             } else {
                 setError('full_name', '');
             }
 
             if (phone.length === 0) {
-                setError('phone', 'Enter your phone number.');
+                setError('phone', i18n.validationPhoneRequired || 'Enter your phone number.');
                 ok = false;
             } else if (phone.length > phoneMax || !phonePattern.test(phone)) {
-                setError('phone', 'Enter a phone number using normal international phone formatting.');
+                setError('phone', i18n.validationPhoneFormat || 'Enter a phone number using normal international phone formatting.');
                 ok = false;
             } else {
                 setError('phone', '');
             }
 
             if (email !== '' && (email.length > emailMax || !emailPattern.test(email))) {
-                setError('email', 'Enter a valid email address, or leave it blank.');
+                setError('email', i18n.validationEmailFormat || 'Enter a valid email address, or leave it blank.');
                 ok = false;
             } else {
                 setError('email', '');
@@ -1245,19 +1295,19 @@
                     }
 
                     if (result.status === 419) {
-                        setFeedback('Your form session expired. Please try again.', 'error');
+                        setFeedback(i18n.sessionExpired || 'Your form session expired. Please try again.', 'error');
                         return;
                     }
 
                     setFeedback(
                         (result.data && result.data.message) ||
-                            'We could not save your details right now. Please try again in a moment.',
+                            (i18n.failureMessage || 'We could not save your details right now. Please try again in a moment.'),
                         'error'
                     );
                 })
                 .catch(function () {
                     setFeedback(
-                        'We could not save your details right now. Please try again in a moment.',
+                        i18n.failureMessage || 'We could not save your details right now. Please try again in a moment.',
                         'error'
                     );
                 })

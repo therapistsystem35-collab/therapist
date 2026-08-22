@@ -40,8 +40,13 @@ class WaitingListServiceProvider extends ServiceProvider
                             ->withHeaders($headers);
                     }
 
+                    $locale = app()->getLocale();
+                    if (! in_array($locale, ['en', 'ar'], true)) {
+                        $locale = 'en';
+                    }
+
                     return redirect()
-                        ->to(route('public.home').'#waiting-list')
+                        ->to(route('public.home', ['locale' => $locale]).'#waiting-list')
                         ->withInput($limitedRequest->only(['full_name', 'phone', 'email']))
                         ->with('waiting_list_error', WaitingListController::RATE_LIMIT_MESSAGE)
                         ->withHeaders($headers);

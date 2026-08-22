@@ -1,4 +1,6 @@
 @php
+    use App\Support\Localization\PublicTranslator;
+
     /** @var array{periods: list<int>, plans: list<array<string, mixed>>} $plansPreview */
     $periods = $plansPreview['periods'] ?? [1, 12];
     $plans = $plansPreview['plans'] ?? [];
@@ -24,18 +26,18 @@
 @if ($plans !== [])
     <section class="tl-section tl-section--plans" id="plans">
         <div class="tl-section__heading tl-reveal">
-            <p class="tl-kicker">Plans</p>
-            <h2>A plan for the size of your practice.</h2>
+            <p class="tl-kicker">{{ __('public/features.plans_kicker') }}</p>
+            <h2>{{ __('public/features.plans_heading') }}</h2>
         </div>
 
         <div class="tl-public-plans" id="tl-public-plans">
-            <div class="tl-public-plans__billing-bar" aria-label="Billing period" data-reveal>
-                <span class="tl-public-plans__billing-label">Billing period</span>
+            <div class="tl-public-plans__billing-bar" aria-label="{{ __('public/features.billing_period_aria_label') }}" data-reveal>
+                <span class="tl-public-plans__billing-label">{{ __('public/features.billing_period_label') }}</span>
                 <div
                     class="tl-public-plans__billing-toggle"
                     data-billing-toggle
                     role="group"
-                    aria-label="Select billing months"
+                    aria-label="{{ __('public/features.billing_months_aria_label') }}"
                 >
                     @foreach ($periods as $months)
                         <button
@@ -43,7 +45,7 @@
                             class="tl-public-plans__billing-toggle-btn{{ $months === $defaultMonths ? ' tl-public-plans__billing-toggle-btn--active' : '' }}"
                             data-billing-months="{{ $months }}"
                             aria-pressed="{{ $months === $defaultMonths ? 'true' : 'false' }}"
-                        >{{ $months === 1 ? '1 mo' : $months.' mo' }}</button>
+                        >{{ $months === 1 ? PublicTranslator::trans('public/features.billing_one_month_short') : PublicTranslator::trans('public/features.billing_months_short', ['months' => $months]) }}</button>
                     @endforeach
                 </div>
             </div>
@@ -55,29 +57,34 @@
                         $period = $plan['periods'][(string) $defaultMonths] ?? null;
                         $isZeroPrice = (float) ($plan['monthly_price'] ?? 0) <= 0;
                         $isRecommended = strcasecmp((string) $plan['name'], 'Basic') === 0;
+                        $unavailablePeriod = $defaultMonths === 1
+                            ? PublicTranslator::trans('public/features.billing_one_month')
+                            : (app()->getLocale() === 'ar'
+                                ? PublicTranslator::trans('public/features.billing_months', ['n' => $defaultMonths])
+                                : $defaultMonths.' '.PublicTranslator::trans('public/features.billing_months'));
                     @endphp
 
                     <article
                         class="tl-public-plans__card{{ $isRecommended ? ' tl-public-plans__card--recommended' : '' }}{{ $period !== null && ! $period['available'] && ! $isZeroPrice ? ' tl-public-plans__card--unavailable' : '' }}"
                         data-plan-id="{{ $planId }}"
-                        aria-label="{{ $plan['name'] }} plan card"
+                        aria-label="{{ __('public/features.plan_card_aria_label', ['name' => $plan['name']]) }}"
                         data-reveal
                     >
                         <header class="tl-public-plans__card-header">
                             @if ($isRecommended)
-                                <p class="tl-public-plans__recommendation">Recommended</p>
+                                <p class="tl-public-plans__recommendation">{{ __('public/features.plan_recommended') }}</p>
                             @endif
                             <h3 class="tl-public-plans__card-name">{{ $plan['name'] }}</h3>
                         </header>
 
-                        <div class="tl-public-plans__pricing" data-pricing-root aria-label="Price for selected period">
+                        <div class="tl-public-plans__pricing" data-pricing-root aria-label="{{ __('public/features.price_for_selected_period_aria_label') }}">
                             @if ($isZeroPrice)
-                                <p class="tl-public-plans__contact-price"><strong>Contact us</strong></p>
+                                <p class="tl-public-plans__contact-price"><strong>{{ __('public/features.contact_us') }}</strong></p>
                             @elseif ($period === null || ! $period['available'])
                                 <div class="tl-public-plans__pricing-unavailable">
-                                    <p class="tl-public-plans__pricing-unavailable-title">Not offered</p>
+                                    <p class="tl-public-plans__pricing-unavailable-title">{{ __('public/features.not_offered') }}</p>
                                     <p class="tl-public-plans__pricing-unavailable-copy">
-                                        This plan is not available for {{ $defaultMonths === 1 ? '1 month' : $defaultMonths.' months' }}.
+                                        {{ PublicTranslator::trans('public/features.plan_not_available', ['period' => $unavailablePeriod]) }}
                                     </p>
                                 </div>
                             @else
@@ -88,7 +95,7 @@
                                     @else
                                         <span class="tl-public-plans__price-amount">{{ $period['base_display_label'] }}</span>
                                     @endif
-                                    <span class="tl-public-plans__price-qualifier">/ month</span>
+                                    <span class="tl-public-plans__price-qualifier">{{ __('public/features.price_per_month') }}</span>
                                     @if (($period['supporting_price_label'] ?? '') !== '')
                                         <span class="tl-public-plans__price-supporting">{{ $period['supporting_price_label'] }}</span>
                                     @endif
@@ -98,7 +105,7 @@
 
                         <div data-discount-root>
                             @if ($period !== null && $period['available'] && $period['has_discount'] && $period['discount'] !== null)
-                                <div class="tl-public-plans__discount-badge" aria-label="Active discount">
+                                <div class="tl-public-plans__discount-badge" aria-label="{{ __('public/features.active_discount_aria_label') }}">
                                     <svg class="tl-public-plans__discount-icon tl-icon" aria-hidden="true"><use href="#tl-icon-tag"></use></svg>
                                     <div class="tl-public-plans__discount-copy">
                                         <span class="tl-public-plans__discount-label">{{ $period['discount']['label'] }}</span>
@@ -111,44 +118,48 @@
                         @if (trim((string) ($plan['desc'] ?? '')) !== '')
                             <details class="tl-public-plans__details">
                                 <summary class="tl-public-plans__details-summary">
-                                    <span class="tl-public-plans__details-label">View more</span>
+                                    <span class="tl-public-plans__details-label">{{ __('public/features.view_more') }}</span>
                                     <span class="tl-public-plans__details-icon" aria-hidden="true">&darr;</span>
                                 </summary>
                                 <p class="tl-public-plans__details-copy">{{ $plan['desc'] }}</p>
                             </details>
                         @endif
 
-                        <ul class="tl-public-plans__features" aria-label="{{ $plan['name'] }} plan features">
+                        <ul class="tl-public-plans__features" aria-label="{{ __('public/features.plan_features_aria_label', ['name' => $plan['name']]) }}">
                             <li class="tl-public-plans__limits">
                                 <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
                                 <span>
                                     @if ($isZeroPrice)
-                                        Capacity and storage tailored to your clinic.
+                                        {{ __('public/features.plan_capacity_tailored') }}
                                     @else
-                                        Up to {{ number_format((int) $plan['max_patients']) }} patients &middot; {{ $plan['max_storage_label'] }} storage
+                                        {!! PublicTranslator::trans('public/features.plan_limits', [
+                                            'patients' => (int) $plan['max_patients'],
+                                            'count' => (int) $plan['max_patients'],
+                                            'storage' => $plan['max_storage_label'],
+                                        ]) !!}
                                     @endif
                                 </span>
                             </li>
                             <li>
                                 <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
-                                <span>Appointments and patient records</span>
+                                <span>{{ __('public/features.plan_feature_appointments_records') }}</span>
                             </li>
                             <li>
                                 <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
-                                <span>Cases and session notes</span>
+                                <span>{{ __('public/features.plan_feature_cases_sessions') }}</span>
                             </li>
                             <li>
                                 <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
-                                <span>Progress tracking and reports</span>
+                                <span>{{ __('public/features.plan_feature_progress_reports') }}</span>
                             </li>
                         </ul>
 
                         <a
-                            href="{{ url('/contact') }}"
+                            href="{{ route('contact.show', ['locale' => $locale ?? 'en']) }}"
                             class="tl-btn tl-btn--primary tl-public-plans__cta"
-                            aria-label="Discuss the {{ $plan['name'] }} plan with TheraLink"
+                            aria-label="{{ __('public/features.discuss_plan_aria_label', ['name' => $plan['name']]) }}"
                         >
-                            <span>Discuss this plan</span>
+                            <span>{{ __('public/features.discuss_plan') }}</span>
                             <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
                         </a>
                     </article>
@@ -157,47 +168,47 @@
                 {{-- Static clinic card: custom-built TheraLink systems (not a priced plan) --}}
                 <article
                     class="tl-public-plans__card tl-public-plans__card--custom"
-                    aria-label="Custom clinic system card"
+                    aria-label="{{ __('public/features.custom_clinic_card_aria_label') }}"
                     data-reveal
                 >
                     <header class="tl-public-plans__card-header">
-                        <p class="tl-public-plans__clinic-label">For clinics</p>
-                        <h3 class="tl-public-plans__card-name">Custom</h3>
+                        <p class="tl-public-plans__clinic-label">{{ __('public/features.for_clinics') }}</p>
+                        <h3 class="tl-public-plans__card-name">{{ __('public/features.custom_plan_name') }}</h3>
                     </header>
 
-                    <div class="tl-public-plans__pricing" aria-label="Custom pricing">
-                        <p class="tl-public-plans__contact-price"><strong>Contact us</strong></p>
+                    <div class="tl-public-plans__pricing" aria-label="{{ __('public/features.custom_pricing_aria_label') }}">
+                        <p class="tl-public-plans__contact-price"><strong>{{ __('public/features.contact_us') }}</strong></p>
                     </div>
 
                     <p class="tl-public-plans__custom-lede">
-                        We design and build a TheraLink system around how your clinic works.
+                        {{ __('public/features.custom_lede') }}
                     </p>
 
-                    <ul class="tl-public-plans__features" aria-label="Custom clinic features">
+                    <ul class="tl-public-plans__features" aria-label="{{ __('public/features.custom_features_aria_label') }}">
                         <li class="tl-public-plans__limits">
                             <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
-                            <span>Workflows tailored to your clinic</span>
+                            <span>{{ __('public/features.custom_feature_workflows') }}</span>
                         </li>
                         <li>
                             <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
-                            <span>Custom features and integrations</span>
+                            <span>{{ __('public/features.custom_feature_integrations') }}</span>
                         </li>
                         <li>
                             <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
-                            <span>Dedicated setup with your team</span>
+                            <span>{{ __('public/features.custom_feature_setup') }}</span>
                         </li>
                         <li>
                             <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
-                            <span>Support as your practice grows</span>
+                            <span>{{ __('public/features.custom_feature_support') }}</span>
                         </li>
                     </ul>
 
                     <a
-                        href="{{ url('/contact') }}"
+                        href="{{ route('contact.show', ['locale' => $locale ?? 'en']) }}"
                         class="tl-btn tl-btn--secondary tl-public-plans__cta"
-                        aria-label="Contact TheraLink about a custom clinic system"
+                        aria-label="{{ __('public/features.custom_contact_aria_label') }}"
                     >
-                        <span>Contact us</span>
+                        <span>{{ __('public/features.custom_contact') }}</span>
                         <span class="tl-btn__arrow" aria-hidden="true">&rarr;</span>
                     </a>
                 </article>

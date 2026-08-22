@@ -14,6 +14,30 @@ class SubscriptionPlanSeeder extends Seeder
 
     public const DEFAULT_DEMO_THERAPIST_DURATION_MONTHS = 1;
 
+    public const FREE_TRIAL_PLAN_NAME = 'Free Trial';
+
+    /**
+     * Admin-assigned demo plan: visible in admin assignment UI only.
+     *
+     * @return array<string, mixed>
+     */
+    public static function freeTrialPlanDefinition(): array
+    {
+        return [
+            'name' => self::FREE_TRIAL_PLAN_NAME,
+            'price' => 0.00,
+            'max_patients' => 50,
+            'max_storage_mb' => 1024,
+            'desc' => '3-day free demo access — admin-assigned only',
+            'is_active' => true,
+            'has_1_month' => false,
+            'has_12_month' => false,
+            'duration_days' => 3,
+            'is_free_trial' => true,
+            'features' => SubscriptionPlanFeatureCatalog::starterFeatures(),
+        ];
+    }
+
     /**
      * Seed default subscription plans for local/demo environments.
      *
@@ -22,19 +46,7 @@ class SubscriptionPlanSeeder extends Seeder
     public function run(): void
     {
         $plans = [
-            [
-                'name' => 'Free Trial',
-                'price' => 0.00,
-                'max_patients' => 50,
-                'max_storage_mb' => 1024,
-                'desc' => '3-day free demo access — admin-assigned only',
-                'is_active' => true,
-                'has_1_month' => false,
-                'has_12_month' => false,
-                'duration_days' => 3,
-                'is_free_trial' => true,
-                'features' => SubscriptionPlanFeatureCatalog::starterFeatures(),
-            ],
+            self::freeTrialPlanDefinition(),
             [
                 'name' => 'Starter',
                 'price' => 15.00,

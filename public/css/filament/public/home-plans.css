@@ -2,8 +2,7 @@
 
 .tl-content-theme .tl-public-plans {
     width: min(100%, 1180px);
-    margin-right: auto;
-    margin-left: auto;
+    margin-inline: auto;
 }
 
 .tl-content-theme .tl-public-plans__billing-bar {
@@ -365,8 +364,7 @@ html.tl-plans-interactive .tl-content-theme .tl-public-plans__billing-bar {
 
 @media (min-width: 768px) and (max-width: 1079px) {
     .tl-content-theme .tl-public-plans__cta {
-        padding-right: 12px;
-        padding-left: 12px;
+        padding-inline: 12px;
         font-size: var(--tl-type-small);
         white-space: nowrap;
     }

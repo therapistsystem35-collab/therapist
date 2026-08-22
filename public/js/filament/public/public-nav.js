@@ -11,13 +11,22 @@
     nav.dataset.enhanced = 'true';
     document.documentElement.classList.add('tl-nav-enhanced');
 
-    const desktopQuery = window.matchMedia('(min-width: 1081px)');
+    var i18n = window.TL_I18N || {};
+    var desktopQuery = window.matchMedia('(min-width: 1081px)');
+
+    document.querySelectorAll('[data-locale-toggle]').forEach(function (link) {
+        if (location.hash) {
+            link.href = link.href.split('#')[0] + location.hash;
+        }
+    });
 
     function setOpen(open, restoreFocus) {
-        const nextOpen = !!open && !desktopQuery.matches;
+        var nextOpen = !!open && !desktopQuery.matches;
         nav.classList.toggle('is-menu-open', nextOpen);
         toggle.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
-        toggle.setAttribute('aria-label', nextOpen ? 'Close navigation' : 'Open navigation');
+        toggle.setAttribute('aria-label', nextOpen
+            ? (i18n.closeNavigation || 'Close navigation')
+            : (i18n.openNavigation || 'Open navigation'));
         menu.hidden = !nextOpen;
 
         if (!nextOpen && restoreFocus) {

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Mail;
  */
 function validContactPayload(array $overrides = []): array
 {
-    $html = test()->get(route('contact.show'))->assertOk()->getContent();
+    $html = test()->get(route('contact.show', ['locale' => 'en']))->assertOk()->getContent();
 
     preg_match('/name="_contact_token" value="([^"]+)"/', $html, $matches);
     expect($matches[1] ?? null)->toBeString()->not->toBeEmpty();
@@ -39,9 +39,9 @@ function validContactPayload(array $overrides = []): array
 }
 
 it('renders the contact page with its configured recipient and active navigation', function (): void {
-    $response = $this->get(route('contact.show'))
+    $response = $this->get(route('contact.show', ['locale' => 'en']))
         ->assertOk()
-        ->assertSee('Let’s talk about your practice.')
+        ->assertSee(__('public/contact.page_title'))
         ->assertSee(config('contact.to_email'))
         ->assertSee('mailto:'.config('contact.to_email'), false)
         ->assertSee('aria-current="page"', false)
@@ -55,7 +55,7 @@ it('uses the required default contact recipient', function (): void {
 });
 
 it('contains no Turnstile widget, field, or script on the contact page', function (): void {
-    $this->get(route('contact.show'))
+    $this->get(route('contact.show', ['locale' => 'en']))
         ->assertOk()
         ->assertDontSee('cf-turnstile', false)
         ->assertDontSee('cf-turnstile-response', false)
@@ -82,14 +82,14 @@ it('sends exactly one synchronous mailable with correct recipients and headers',
             'REMOTE_ADDR' => '198.51.100.42',
             'HTTP_USER_AGENT' => 'TheraLink Contact Test Browser',
         ])
-        ->post(route('contact.store'), validContactPayload([
+        ->post(route('contact.store', ['locale' => 'en']), validContactPayload([
             'name' => '  Jane   Therapist  ',
             'email' => ' JANE@Example.com ',
         ]));
 
     $response
         ->assertStatus(303)
-        ->assertRedirect(route('contact.show'))
+        ->assertRedirect(route('contact.show', ['locale' => 'en']))
         ->assertSessionHas('contact_success', 'Thank you. Your message has been received by the TheraLink team.');
 
     Mail::assertSentCount(1);
@@ -122,7 +122,7 @@ it('sends exactly one synchronous mailable with correct recipients and headers',
 it('renders all submitted fields in both safe HTML and plain-text mail bodies', function (): void {
     Mail::fake();
 
-    $this->post(route('contact.store'), validContactPayload([
+    $this->post(route('contact.store', ['locale' => 'en']), validContactPayload([
         'message' => 'Hello <script>alert("unsafe")</script>. Please send product information.',
     ]))->assertStatus(303);
 
@@ -146,7 +146,7 @@ it('renders all submitted fields in both safe HTML and plain-text mail bodies', 
 it('rejects invalid data and invalid enquiry categories without sending mail', function (): void {
     Mail::fake();
 
-    $response = $this->from(route('contact.show'))->post(route('contact.store'), validContactPayload([
+    $response = $this->from(route('contact.show', ['locale' => 'en']))->post(route('contact.store', ['locale' => 'en']), validContactPayload([
         'name' => 'J',
         'email' => 'not-an-email',
         'phone' => 'call-me',
@@ -169,7 +169,7 @@ it('rejects invalid data and invalid enquiry categories without sending mail', f
 it('rejects values above every configured maximum length', function (): void {
     Mail::fake();
 
-    $response = $this->post(route('contact.store'), validContactPayload([
+    $response = $this->post(route('contact.store', ['locale' => 'en']), validContactPayload([
         'name' => str_repeat('n', 121),
         'email' => str_repeat('e', 245).'@example.com',
         'phone' => str_repeat('1', 31),
@@ -184,7 +184,7 @@ it('rejects values above every configured maximum length', function (): void {
 it('rejects CRLF header-injection attempts', function (string $field, string $value): void {
     Mail::fake();
 
-    $response = $this->post(route('contact.store'), validContactPayload([$field => $value]));
+    $response = $this->post(route('contact.store', ['locale' => 'en']), validContactPayload([$field => $value]));
 
     $response->assertSessionHasErrors($field);
     Mail::assertNothingSent();
@@ -197,11 +197,11 @@ it('rejects CRLF header-injection attempts', function (string $field, string $va
 it('silently discards honeypot submissions without sending or storing them', function (): void {
     Mail::fake();
 
-    $response = $this->post(route('contact.store'), validContactPayload([
+    $response = $this->post(route('contact.store', ['locale' => 'en']), validContactPayload([
         'website' => 'https://spam.example',
     ]));
 
-    $response->assertStatus(303)->assertRedirect(route('contact.show'));
+    $response->assertStatus(303)->assertRedirect(route('contact.show', ['locale' => 'en']));
     Mail::assertNothingSent();
     expect(ContactSubmission::query()->count())->toBe(0);
 });
@@ -209,14 +209,14 @@ it('silently discards honeypot submissions without sending or storing them', fun
 it('silently discards invalid and implausibly fast timing tokens', function (): void {
     Mail::fake();
 
-    $this->post(route('contact.store'), array_merge(validContactPayload(), [
+    $this->post(route('contact.store', ['locale' => 'en']), array_merge(validContactPayload(), [
         '_contact_token' => 'invalid-token',
     ]))->assertStatus(303);
 
-    $html = $this->get(route('contact.show'))->assertOk()->getContent();
+    $html = $this->get(route('contact.show', ['locale' => 'en']))->assertOk()->getContent();
     preg_match('/name="_contact_token" value="([^"]+)"/', $html, $matches);
 
-    $this->post(route('contact.store'), [
+    $this->post(route('contact.store', ['locale' => 'en']), [
         '_contact_token' => html_entity_decode($matches[1], ENT_QUOTES),
         'website' => '',
         'name' => 'Fast Bot',
@@ -233,8 +233,8 @@ it('consumes a valid timing token once to prevent replayed duplicate mail', func
     Mail::fake();
     $payload = validContactPayload();
 
-    $this->post(route('contact.store'), $payload)->assertStatus(303);
-    $this->post(route('contact.store'), $payload)->assertStatus(303);
+    $this->post(route('contact.store', ['locale' => 'en']), $payload)->assertStatus(303);
+    $this->post(route('contact.store', ['locale' => 'en']), $payload)->assertStatus(303);
 
     Mail::assertSentCount(1);
 });
@@ -244,13 +244,13 @@ it('limits normalized email addresses to five submissions per hour', function ()
 
     foreach (range(1, 5) as $attempt) {
         $email = $attempt % 2 === 0 ? ' JANE@EXAMPLE.COM ' : 'jane@example.com';
-        $this->post(route('contact.store'), validContactPayload([
+        $this->post(route('contact.store', ['locale' => 'en']), validContactPayload([
             'email' => $email,
             'subject' => 'Email limit attempt '.$attempt,
         ]))->assertStatus(303);
     }
 
-    $response = $this->post(route('contact.store'), validContactPayload([
+    $response = $this->post(route('contact.store', ['locale' => 'en']), validContactPayload([
         'email' => 'Jane@Example.com',
         'subject' => 'Email limit attempt six',
     ]));
@@ -258,8 +258,8 @@ it('limits normalized email addresses to five submissions per hour', function ()
     $response
         ->assertStatus(429)
         ->assertHeader('Retry-After')
-        ->assertSee(ContactController::RATE_LIMIT_MESSAGE)
-        ->assertSee('href="'.route('contact.show').'"', false);
+        ->assertSee(ContactController::rateLimitMessage())
+        ->assertSee('href="'.route('contact.show', ['locale' => 'en']).'"', false);
     Mail::assertSentCount(5);
 });
 
@@ -268,7 +268,7 @@ it('limits a trusted client IP to twenty submissions per day', function (): void
 
     foreach (range(1, 20) as $attempt) {
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.25'])
-            ->post(route('contact.store'), validContactPayload([
+            ->post(route('contact.store', ['locale' => 'en']), validContactPayload([
                 'email' => "person{$attempt}@example.com",
                 'subject' => 'IP limit attempt '.$attempt,
             ]))
@@ -276,7 +276,7 @@ it('limits a trusted client IP to twenty submissions per day', function (): void
     }
 
     $response = $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.25'])
-        ->post(route('contact.store'), validContactPayload([
+        ->post(route('contact.store', ['locale' => 'en']), validContactPayload([
             'email' => 'person21@example.com',
             'subject' => 'IP limit attempt twenty one',
         ]));
@@ -289,16 +289,16 @@ it('does not apply submission rate limits to the GET contact page', function ():
     Mail::fake();
 
     foreach (range(1, 5) as $attempt) {
-        $this->post(route('contact.store'), validContactPayload([
+        $this->post(route('contact.store', ['locale' => 'en']), validContactPayload([
             'subject' => 'GET isolation attempt '.$attempt,
         ]))->assertStatus(303);
     }
 
-    $this->post(route('contact.store'), validContactPayload([
+    $this->post(route('contact.store', ['locale' => 'en']), validContactPayload([
         'subject' => 'GET isolation limited attempt',
     ]))->assertStatus(429);
 
-    $this->get(route('contact.show'))->assertOk();
+    $this->get(route('contact.show', ['locale' => 'en']))->assertOk();
 });
 
 it('keeps the saved submission and reports success when mail delivery fails', function (): void {
@@ -314,11 +314,11 @@ it('keeps the saved submission and reports success when mail delivery fails', fu
         ->with(config('contact.to_email'))
         ->andThrow(new \RuntimeException('Transport rejected jane@example.com and the full private message.'));
 
-    $response = $this->post(route('contact.store'), validContactPayload());
+    $response = $this->post(route('contact.store', ['locale' => 'en']), validContactPayload());
 
     $response
         ->assertStatus(303)
-        ->assertRedirect(route('contact.show'))
+        ->assertRedirect(route('contact.show', ['locale' => 'en']))
         ->assertSessionHas('contact_success', 'Thank you. Your message has been received by the TheraLink team.')
         ->assertSessionMissing('contact_error');
 
@@ -348,11 +348,11 @@ it('shows no false success, preserves safe input, and logs no enquiry data on pe
         }
     });
 
-    $response = $this->from(route('contact.show'))->post(route('contact.store'), validContactPayload());
+    $response = $this->from(route('contact.show', ['locale' => 'en']))->post(route('contact.store', ['locale' => 'en']), validContactPayload());
 
     $response
         ->assertStatus(303)
-        ->assertRedirect(route('contact.show'))
+        ->assertRedirect(route('contact.show', ['locale' => 'en']))
         ->assertSessionHas('contact_error', ContactController::sendFailureMessage())
         ->assertSessionMissing('contact_success')
         ->assertSessionHasInput('subject', 'Question about clinic onboarding')
@@ -377,7 +377,7 @@ it('keeps CSRF protection enabled on the contact POST endpoint', function (): vo
         },
     );
 
-    $this->post(route('contact.store'), [
+    $this->post(route('contact.store', ['locale' => 'en']), [
         'name' => 'Jane Therapist',
         'email' => 'jane@example.com',
     ])->assertStatus(419);
@@ -386,12 +386,12 @@ it('keeps CSRF protection enabled on the contact POST endpoint', function (): vo
 it('renders accessible validation errors and preserves old safe input', function (): void {
     Mail::fake();
 
-    $this->from(route('contact.show'))->post(route('contact.store'), validContactPayload([
+    $this->from(route('contact.show', ['locale' => 'en']))->post(route('contact.store', ['locale' => 'en']), validContactPayload([
         'name' => 'J',
         'message' => 'short',
     ]))->assertSessionHasErrors(['name', 'message']);
 
-    $response = $this->get(route('contact.show'))
+    $response = $this->get(route('contact.show', ['locale' => 'en']))
         ->assertOk()
         ->assertSee('data-validation-summary', false)
         ->assertSee('role="alert"', false)

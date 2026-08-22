@@ -1,22 +1,30 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ __('public/contact.html_lang') }}" dir="{{ $direction ?? 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0A1F2E">
-    <title>Contact Us | TheraLink</title>
+    <title>{!! __('public/contact.meta_title') !!}</title>
     @include('partials.favicon')
-    <meta name="description" content="Contact TheraLink about platform access, plans, account help, product questions, privacy, security, or feedback.">
+    <meta name="description" content="{!! __('public/contact.meta_description') !!}">
+    @php
+        $publicContactUrl = url('/'.($locale ?? 'en').'/contact');
+        $ogLocale = ($locale ?? 'en') === 'ar' ? 'ar_SA' : 'en_US';
+    @endphp
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Contact Us | TheraLink">
-    <meta property="og:description" content="Contact TheraLink about platform access, plans, account help, product questions, privacy, security, or feedback.">
-    <meta property="og:url" content="https://theralink.cloud/contact">
+    <meta property="og:title" content="{{ __('public/contact.og_title') }}">
+    <meta property="og:description" content="{!! __('public/contact.og_description') !!}">
+    <meta property="og:url" content="{{ $publicContactUrl }}">
+    <meta property="og:locale" content="{{ $ogLocale }}">
     <meta property="og:image" content="https://theralink.cloud/Images/homepage.webp">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Contact Us | TheraLink">
-    <meta name="twitter:description" content="Contact TheraLink about platform access, plans, account help, product questions, privacy, security, or feedback.">
+    <meta name="twitter:title" content="{{ __('public/contact.twitter_title') }}">
+    <meta name="twitter:description" content="{!! __('public/contact.twitter_description') !!}">
     <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.webp">
-    <link rel="canonical" href="https://theralink.cloud/contact">
+    <link rel="canonical" href="{{ $publicContactUrl }}">
+    <link rel="alternate" hreflang="en" href="{{ url('/en/contact') }}">
+    <link rel="alternate" hreflang="ar" href="{{ url('/ar/contact') }}">
+    <link rel="alternate" hreflang="x-default" href="{{ url('/en/contact') }}">
     <script type="application/ld+json" nonce="{{ $cspNonce }}">
     {
         "@@context": "https://schema.org",
@@ -33,13 +41,14 @@
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">
     <link rel="stylesheet" href="{{ asset('css/filament/public/contact.css') }}">
     <link rel="stylesheet" href="{{ asset('css/public/contact-phone-picker.css') }}">
-    <script src="{{ asset('js/shared/flag-searchable-select.js') }}" defer></script>
     <script src="{{ asset('js/filament/public/contact.js') }}" defer></script>
 </head>
 <body class="tl-contact-page">
     @include('partials.public-nav')
 
     @php
+        use App\Support\Localization\PublicTranslator;
+
         $values = $formValues ?? [];
         $visibleContactError = session('contact_error') ?? ($contactError ?? null);
     @endphp
@@ -48,9 +57,9 @@
         <section class="tl-contact-section" aria-labelledby="contact-form-heading">
             <div class="tl-contact-container">
                 <header class="tl-contact-header">
-                    <p class="tl-contact-eyebrow">Contact</p>
-                    <h1 id="contact-form-heading" class="tl-contact-page-title">How can we help?</h1>
-                    <p class="tl-contact-header__lead">Send a message about access, plans, or the platform. We read every enquiry.</p>
+                    <p class="tl-contact-eyebrow">{{ __('public/contact.eyebrow') }}</p>
+                    <h1 id="contact-form-heading" class="tl-contact-page-title">{{ __('public/contact.page_title') }}</h1>
+                    <p class="tl-contact-header__lead">{{ __('public/contact.header_lead') }}</p>
                 </header>
 
                 <div class="tl-contact-grid">
@@ -58,7 +67,7 @@
                     @if (session('contact_success'))
                         <div class="tl-contact-alert tl-contact-alert--success" role="status" aria-live="polite" tabindex="-1" data-contact-feedback>
                             <x-heroicon-o-check-circle class="tl-contact-icon" width="20" height="20" aria-hidden="true" />
-                            <p>{{ session('contact_success') }}</p>
+                            <p>{!! session('contact_success') !!}</p>
                         </div>
                     @endif
 
@@ -67,7 +76,7 @@
                             <x-heroicon-o-exclamation-triangle class="tl-contact-icon" width="20" height="20" aria-hidden="true" />
                             <p>
                                 {{ $visibleContactError }}
-                                <a href="mailto:{{ $contactEmail }}">Email {{ $contactEmail }}</a>
+                                <a href="mailto:{{ $contactEmail }}">{{ __('public/contact.error_email_prefix') }} <span dir="ltr">{{ $contactEmail }}</span></a>
                             </p>
                         </div>
                     @endif
@@ -83,17 +92,17 @@
                         >
                             <x-heroicon-o-exclamation-triangle class="tl-contact-icon" width="20" height="20" aria-hidden="true" />
                             <div>
-                                <h3 id="contact-validation-heading">Please check the highlighted fields.</h3>
+                                <h3 id="contact-validation-heading">{{ __('public/contact.validation_summary_heading') }}</h3>
                                 <ul>
                                     @foreach ($errors->keys() as $field)
                                         @php
                                             $fieldLabels = [
-                                                'name' => 'Name',
-                                                'email' => 'Email address',
-                                                'phone' => 'Phone number',
-                                                'enquiry_type' => 'Enquiry type',
-                                                'subject' => 'Subject',
-                                                'message' => 'Message',
+                                                'name' => __('public/contact.name_label'),
+                                                'email' => __('public/contact.email_label'),
+                                                'phone' => __('public/contact.phone_label'),
+                                                'enquiry_type' => __('public/contact.enquiry_type_label'),
+                                                'subject' => __('public/contact.subject_label'),
+                                                'message' => __('public/contact.message_label'),
                                             ];
                                         @endphp
                                         @if (isset($fieldLabels[$field]))
@@ -105,18 +114,18 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('contact.store') }}" class="tl-contact-form" data-contact-form>
+                    <form method="POST" action="{{ route('contact.store', ['locale' => $locale]) }}" class="tl-contact-form" data-contact-form>
                         @csrf
                         <input type="hidden" name="_contact_token" value="{{ $formToken }}">
 
                         <div class="tl-contact-honeypot" aria-hidden="true">
-                            <label for="contact-website">Leave this field empty</label>
+                            <label for="contact-website">{{ __('public/contact.honeypot_label') }}</label>
                             <input id="contact-website" type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true">
                         </div>
 
                         <div class="tl-contact-field-row">
                             <div class="tl-contact-field">
-                                <label for="contact-name">Name <span aria-hidden="true">*</span></label>
+                                <label for="contact-name">{{ __('public/contact.name_label') }} <span aria-hidden="true">*</span></label>
                                 <input
                                     id="contact-name"
                                     type="text"
@@ -139,7 +148,7 @@
                             </div>
 
                             <div class="tl-contact-field">
-                                <label for="contact-email">Email <span aria-hidden="true">*</span></label>
+                                <label for="contact-email">{{ __('public/contact.email_label') }} <span aria-hidden="true">*</span></label>
                                 <input
                                     id="contact-email"
                                     type="email"
@@ -164,7 +173,7 @@
 
                         <div class="tl-contact-field-row">
                             <div class="tl-contact-field">
-                                <label for="contact-phone">Phone number <span class="tl-contact-optional">Optional</span></label>
+                                <label for="contact-phone">{{ __('public/contact.phone_label') }} <span class="tl-contact-optional">{{ __('public/contact.optional_label') }}</span></label>
                                 <x-phone-country-input-static
                                     id="contact-phone"
                                     name="phone"
@@ -182,7 +191,7 @@
                             </div>
 
                             <div class="tl-contact-field">
-                                <label for="contact-enquiry-type">Enquiry type <span aria-hidden="true">*</span></label>
+                                <label for="contact-enquiry-type">{{ __('public/contact.enquiry_type_label') }} <span aria-hidden="true">*</span></label>
                                 <select
                                     id="contact-enquiry-type"
                                     name="enquiry_type"
@@ -191,9 +200,9 @@
                                     @if ($errors->has('enquiry_type')) aria-describedby="contact-enquiry-type-error" @endif
                                     @error('enquiry_type') aria-invalid="true" @enderror
                                 >
-                                    <option value="">Choose an enquiry type</option>
+                                    <option value="">{{ __('public/contact.enquiry_type_placeholder') }}</option>
                                     @foreach ($enquiryTypes as $value => $label)
-                                        <option value="{{ $value }}" @selected(old('enquiry_type', $values['enquiry_type'] ?? '') === $value)>{{ $label }}</option>
+                                        <option value="{{ $value }}" @selected(old('enquiry_type', $values['enquiry_type'] ?? '') === $value)>{{ __('public/contact.enquiry_type_' . $value) }}</option>
                                     @endforeach
                                 </select>
                                 <p
@@ -206,7 +215,7 @@
                         </div>
 
                         <div class="tl-contact-field">
-                            <label for="contact-subject">Subject <span aria-hidden="true">*</span></label>
+                            <label for="contact-subject">{{ __('public/contact.subject_label') }} <span aria-hidden="true">*</span></label>
                             <input
                                 id="contact-subject"
                                 type="text"
@@ -228,7 +237,7 @@
                         </div>
 
                         <div class="tl-contact-field">
-                            <label for="contact-message">Message <span aria-hidden="true">*</span></label>
+                            <label for="contact-message">{{ __('public/contact.message_label') }} <span aria-hidden="true">*</span></label>
                             <textarea
                                 id="contact-message"
                                 name="message"
@@ -249,23 +258,23 @@
                         </div>
 
                         <p id="contact-privacy-note" class="tl-contact-privacy-note">
-                            Do not include urgent medical details or clinical records.
-                            <a href="{{ url('/policies') }}#privacy">Privacy</a>
+                            {{ __('public/contact.privacy_note') }}
+                            <a href="{{ route('policies', ['locale' => $locale]) }}#privacy">{{ __('public/contact.privacy_link') }}</a>
                         </p>
 
                         <button type="submit" class="tl-btn tl-btn--primary tl-contact-submit" data-contact-submit>
                             <span class="tl-contact-submit__loader" data-submit-loader hidden>
                                 <x-heartbeat-loader size="md" variant="on-primary" />
                             </span>
-                            <span data-submit-label>Send message</span>
+                            <span data-submit-label>{{ __('public/contact.submit_label') }}</span>
                         </button>
                     </form>
                 </div>
 
                 <aside class="tl-contact-aside" aria-labelledby="contact-details-heading">
                     <div class="tl-contact-aside__intro">
-                        <p class="tl-contact-eyebrow">Details</p>
-                        <h2 id="contact-details-heading">Also useful</h2>
+                        <p class="tl-contact-eyebrow">{{ __('public/contact.aside_eyebrow') }}</p>
+                        <h2 id="contact-details-heading">{{ __('public/contact.aside_heading') }}</h2>
                     </div>
 
                     <div class="tl-contact-info-block">
@@ -273,8 +282,8 @@
                             <x-heroicon-o-envelope class="tl-contact-icon" width="18" height="18" />
                         </span>
                         <div>
-                            <h3>Email</h3>
-                            <a class="tl-contact-email" href="mailto:{{ $contactEmail }}">{{ $contactEmail }}</a>
+                            <h3>{{ __('public/contact.aside_email_title') }}</h3>
+                            <a class="tl-contact-email" href="mailto:{{ $contactEmail }}"><span dir="ltr">{{ $contactEmail }}</span></a>
                         </div>
                     </div>
 
@@ -283,8 +292,8 @@
                             <x-heroicon-o-user-plus class="tl-contact-icon" width="18" height="18" />
                         </span>
                         <div>
-                            <h3>Account access</h3>
-                            <p>Therapist accounts are created through approved onboarding — no public signup.</p>
+                            <h3>{{ __('public/contact.aside_access_title') }}</h3>
+                            <p>{{ __('public/contact.aside_access_copy') }}</p>
                         </div>
                     </div>
 
@@ -293,8 +302,8 @@
                             <x-heroicon-o-clock class="tl-contact-icon" width="18" height="18" />
                         </span>
                         <div>
-                            <h3>Response time</h3>
-                            <p>We aim to reply within two business days.</p>
+                            <h3>{{ __('public/contact.aside_response_title') }}</h3>
+                            <p>{{ __('public/contact.aside_response_copy') }}</p>
                         </div>
                     </div>
                 </aside>
@@ -304,5 +313,21 @@
     </main>
 
     @include('partials.public-footer')
+
+    @include('partials.public-i18n-script', [
+        'extraI18n' => [
+            'nameMin' => PublicTranslator::trans('public/contact.js.name_min'),
+            'emailRequired' => PublicTranslator::trans('public/contact.js.email_required'),
+            'emailInvalid' => PublicTranslator::trans('public/contact.js.email_invalid'),
+            'phoneMin' => PublicTranslator::trans('public/contact.js.phone_min'),
+            'enquiryTypeRequired' => PublicTranslator::trans('public/contact.js.enquiry_type_required'),
+            'subjectMin' => PublicTranslator::trans('public/contact.js.subject_min'),
+            'messageMin' => PublicTranslator::trans('public/contact.js.message_min'),
+            'fieldValid' => PublicTranslator::trans('public/contact.js.field_valid'),
+            'submitLabel' => PublicTranslator::trans('public/contact.submit_label'),
+            'submitting' => PublicTranslator::trans('public/contact.submitting'),
+        ],
+        'includeFlagSelect' => true,
+    ])
 </body>
 </html>

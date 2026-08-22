@@ -4,44 +4,65 @@
     var FIELD_CONFIG = {
         name: {
             required: true,
-            validate: function (value) {
-                if (value.length < 2) return 'Enter at least 2 characters for the name.';
+            validate: function (value, field, i18n) {
+                if (value.length < 2) {
+                    return i18n.nameMin || 'Enter at least 2 characters for the name.';
+                }
+
                 return '';
             },
         },
         email: {
             required: true,
-            validate: function (value, field) {
-                if (value.length === 0) return 'Enter an email address so we can reply.';
-                if (field.validity.typeMismatch) return 'Enter a valid email address.';
+            validate: function (value, field, i18n) {
+                if (value.length === 0) {
+                    return i18n.emailRequired || 'Enter an email address so we can reply.';
+                }
+
+                if (field.validity.typeMismatch) {
+                    return i18n.emailInvalid || 'Enter a valid email address.';
+                }
+
                 return '';
             },
         },
         phone: {
             required: false,
-            validate: function (value) {
-                if (value.length > 0 && value.length < 7) return 'If you include a phone number, use at least 7 digits.';
+            validate: function (value, field, i18n) {
+                if (value.length > 0 && value.length < 7) {
+                    return i18n.phoneMin || 'If you include a phone number, use at least 7 digits.';
+                }
+
                 return '';
             },
         },
         enquiry_type: {
             required: true,
-            validate: function (value) {
-                if (value.length === 0) return 'Choose the enquiry type that best matches your message.';
+            validate: function (value, field, i18n) {
+                if (value.length === 0) {
+                    return i18n.enquiryTypeRequired || 'Choose the enquiry type that best matches your message.';
+                }
+
                 return '';
             },
         },
         subject: {
             required: true,
-            validate: function (value) {
-                if (value.length < 3) return 'Enter a subject with at least 3 characters.';
+            validate: function (value, field, i18n) {
+                if (value.length < 3) {
+                    return i18n.subjectMin || 'Enter a subject with at least 3 characters.';
+                }
+
                 return '';
             },
         },
         message: {
             required: true,
-            validate: function (value) {
-                if (value.length < 20) return 'Add a bit more detail so your message reaches 20 characters.';
+            validate: function (value, field, i18n) {
+                if (value.length < 20) {
+                    return i18n.messageMin || 'Add a bit more detail so your message reaches 20 characters.';
+                }
+
                 return '';
             },
         },
@@ -57,7 +78,7 @@
         }
     }
 
-    function enableSubmit(form) {
+    function enableSubmit(form, i18n) {
         var button = form.querySelector('[data-contact-submit]');
         var label = form.querySelector('[data-submit-label]');
         var spinner = form.querySelector('[data-submit-loader]');
@@ -68,7 +89,7 @@
         }
 
         if (label) {
-            label.textContent = 'Send message';
+            label.textContent = i18n.submitLabel || 'Send message';
         }
 
         if (spinner) {
@@ -113,7 +134,7 @@
         }
     }
 
-    function validateField(form, name, options) {
+    function validateField(form, name, options, i18n) {
         var parts = getFieldElements(form, name);
         var config = FIELD_CONFIG[name];
         var value;
@@ -142,7 +163,7 @@
             return true;
         }
 
-        message = config.validate(value, parts.field);
+        message = config.validate(value, parts.field, i18n);
 
         if (message) {
             setFieldState(parts, 'invalid', message);
@@ -154,15 +175,15 @@
             return true;
         }
 
-        setFieldState(parts, 'valid', 'Looks good.');
+        setFieldState(parts, 'valid', i18n.fieldValid || 'Looks good.');
         return true;
     }
 
-    function validateAll(form, options) {
+    function validateAll(form, options, i18n) {
         var isValid = true;
 
         Object.keys(FIELD_CONFIG).forEach(function (name) {
-            if (!validateField(form, name, options)) {
+            if (!validateField(form, name, options, i18n)) {
                 isValid = false;
             }
         });
@@ -172,12 +193,13 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         var form = document.querySelector('[data-contact-form]');
+        var i18n = window.TL_I18N || {};
 
         focusFeedback();
 
         if (!form) return;
 
-        validateAll(form, { initial: true });
+        validateAll(form, { initial: true }, i18n);
 
         Object.keys(FIELD_CONFIG).forEach(function (name) {
             var parts = getFieldElements(form, name);
@@ -185,16 +207,16 @@
             if (!parts) return;
 
             parts.field.addEventListener('blur', function () {
-                validateField(form, name, { initial: false });
+                validateField(form, name, { initial: false }, i18n);
             });
 
             parts.field.addEventListener('input', function () {
-                validateField(form, name, { initial: false });
+                validateField(form, name, { initial: false }, i18n);
             });
 
             if (parts.field.tagName === 'SELECT') {
                 parts.field.addEventListener('change', function () {
-                    validateField(form, name, { initial: false });
+                    validateField(form, name, { initial: false }, i18n);
                 });
             }
         });
@@ -204,7 +226,7 @@
             var label = form.querySelector('[data-submit-label]');
             var spinner = form.querySelector('[data-submit-loader]');
 
-            if (!validateAll(form, { initial: false }) || !form.checkValidity()) {
+            if (!validateAll(form, { initial: false }, i18n) || !form.checkValidity()) {
                 form.reportValidity();
                 return;
             }
@@ -215,7 +237,7 @@
             }
 
             if (label) {
-                label.textContent = 'Sending…';
+                label.textContent = i18n.submitting || 'Sending…';
             }
 
             if (spinner) {
@@ -224,7 +246,7 @@
         });
 
         window.addEventListener('pageshow', function () {
-            enableSubmit(form);
+            enableSubmit(form, i18n);
         });
     });
 })();

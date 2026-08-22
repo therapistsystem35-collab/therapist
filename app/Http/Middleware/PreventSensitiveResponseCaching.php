@@ -36,8 +36,8 @@ final class PreventSensitiveResponseCaching
     ];
 
     private const PUBLIC_FORM_PATHS = [
-        'home',
-        'contact',
+        '*/home',
+        '*/contact',
         'csrf-token',
     ];
 
@@ -72,6 +72,10 @@ final class PreventSensitiveResponseCaching
         }
 
         if ($request->is(self::SENSITIVE_PREFIXES)) {
+            return true;
+        }
+
+        if ($request->routeIs('public.home', 'contact.show', 'contact.store')) {
             return true;
         }
 

@@ -118,7 +118,7 @@
     margin: 0 auto;
     padding: 28px 32px;
     border: 1px solid rgba(76, 175, 147, 0.35);
-    border-left: 4px solid var(--tl-blue);
+    border-inline-start: 4px solid var(--tl-blue);
     border-radius: var(--policy-radius);
     background: var(--tl-pale-green);
     box-shadow: 0 12px 30px rgba(31, 42, 55, 0.08);
@@ -184,7 +184,7 @@
 }
 
 .tl-policy-meta dl > div + div {
-    border-left: 1px solid var(--policy-border);
+    border-inline-start: 1px solid var(--policy-border);
 }
 
 .tl-policy-meta dt {
@@ -548,7 +548,7 @@
 .tl-legal-section ul,
 .tl-legal-section ol {
     margin: 0 0 22px;
-    padding-left: 1.25rem;
+    padding-inline-start: 1.25rem;
     color: color-mix(in srgb, var(--policy-secondary) 72%, var(--policy-text));
 }
 
@@ -822,7 +822,7 @@
 .tl-table-wrap th,
 .tl-table-wrap td {
     padding: 14px 15px;
-    text-align: left;
+    text-align: start;
     vertical-align: top;
     border-bottom: 1px solid var(--policy-border);
 }
@@ -1092,11 +1092,11 @@
     }
 
     .tl-policy-meta dl > div + div {
-        border-left: 0;
+        border-inline-start: 0;
     }
 
     .tl-policy-meta dl > div:nth-child(even) {
-        border-left: 1px solid var(--policy-border);
+        border-inline-start: 1px solid var(--policy-border);
     }
 
     .tl-policy-meta dl > div:nth-child(n + 3) {
@@ -1208,7 +1208,7 @@
     }
 
     .tl-policy-meta dl > div:nth-child(even) {
-        border-left: 0;
+        border-inline-start: 0;
     }
 
     .tl-policy-meta dl > div + div {

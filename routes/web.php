@@ -16,28 +16,38 @@ use App\Http\Controllers\PublicSite\HomeController;
 use App\Http\Controllers\PublicSite\WaitingListController;
 use App\Http\Controllers\Whish\WhishCallbackController;
 use App\Http\Middleware\ProtectContactForm;
+use App\Http\Middleware\ResolvePublicLocale;
+use App\Http\Middleware\SetPublicLocale;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\NewPasswordController;
-
-Route::get('/', function () {
-    return redirect('/home');
-})->name('home');
 
 Route::post('/csp-violation-report', CspViolationReportController::class)
     ->middleware('throttle:30,1')
     ->name('csp.violation-report');
 
+Route::middleware(['web', ResolvePublicLocale::class])->group(function (): void {
+    Route::any('/', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
+    Route::any('home', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
+    Route::any('about', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
+    Route::any('contact', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
+    Route::any('policies', fn (): never => throw new LogicException('ResolvePublicLocale should have redirected.'));
+});
+
 Route::middleware('web')->group(function (): void {
-    Route::get('/home', HomeController::class)->name('public.home');
-    Route::view('/about', 'public.about')->name('about');
-    Route::view('/policies', 'public.policies')->name('policies');
+    Route::prefix('{locale}')
+        ->where(['locale' => 'en|ar'])
+        ->middleware(SetPublicLocale::class)
+        ->group(function (): void {
+            Route::get('/home', HomeController::class)->name('public.home');
+            Route::view('/about', 'public.about')->name('about');
+            Route::view('/policies', 'public.policies')->name('policies');
+            Route::get('/contact', [ContactController::class, 'show'])->name('contact.show');
+            Route::post('/contact', [ContactController::class, 'store'])
+                ->middleware([ProtectContactForm::class, 'throttle:contact'])
+                ->name('contact.store');
+        });
 
     Route::get('/csrf-token', CsrfTokenController::class)->name('csrf-token');
-
-    Route::get('/contact', [ContactController::class, 'show'])->name('contact.show');
-    Route::post('/contact', [ContactController::class, 'store'])
-        ->middleware([ProtectContactForm::class, 'throttle:contact'])
-        ->name('contact.store');
 
     Route::post('/waiting-list', [WaitingListController::class, 'store'])
         ->middleware('throttle:waiting-list')
