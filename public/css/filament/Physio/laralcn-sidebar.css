@@ -367,7 +367,7 @@ html[data-theme='white'] .group[data-collapsible='icon'] .physio-laralcn-shell .
     background-color: transparent !important;
     background-image: var(
         --physio-shell-frame-gradient,
-        linear-gradient(to bottom left, #4caf93 0%, #1a6b9e 100%)
+        linear-gradient(to bottom left, #4eae92 0%, #2080be 100%)
     ) !important;
     background-attachment: fixed !important;
 }
