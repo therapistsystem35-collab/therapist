@@ -54,6 +54,10 @@
     gap: 0.5rem;
 }
 
+.flag-select__option[hidden] {
+    display: none !important;
+}
+
 .flag-select__flag {
     width: 24px;
     height: 18px;

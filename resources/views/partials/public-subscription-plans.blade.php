@@ -57,6 +57,8 @@
                         $period = $plan['periods'][(string) $defaultMonths] ?? null;
                         $isZeroPrice = (float) ($plan['monthly_price'] ?? 0) <= 0;
                         $isRecommended = strcasecmp((string) $plan['name'], 'Basic') === 0;
+                        $isStarter = strcasecmp((string) $plan['name'], 'Starter') === 0;
+                        $isBasic = strcasecmp((string) $plan['name'], 'Basic') === 0;
                         $unavailablePeriod = $defaultMonths === 1
                             ? PublicTranslator::trans('public/features.billing_one_month')
                             : (app()->getLocale() === 'ar'
@@ -115,16 +117,6 @@
                             @endif
                         </div>
 
-                        @if (trim((string) ($plan['desc'] ?? '')) !== '')
-                            <details class="tl-public-plans__details">
-                                <summary class="tl-public-plans__details-summary">
-                                    <span class="tl-public-plans__details-label">{{ __('public/features.view_more') }}</span>
-                                    <span class="tl-public-plans__details-icon" aria-hidden="true">&darr;</span>
-                                </summary>
-                                <p class="tl-public-plans__details-copy">{{ $plan['desc'] }}</p>
-                            </details>
-                        @endif
-
                         <ul class="tl-public-plans__features" aria-label="{{ __('public/features.plan_features_aria_label', ['name' => $plan['name']]) }}">
                             <li class="tl-public-plans__limits">
                                 <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
@@ -152,6 +144,21 @@
                                 <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
                                 <span>{{ __('public/features.plan_feature_progress_reports') }}</span>
                             </li>
+                            @if ($isStarter)
+                                <li>
+                                    <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
+                                    <span>{{ __('public/features.plan_feature_partial_analytics') }}</span>
+                                </li>
+                            @elseif ($isBasic)
+                                <li>
+                                    <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
+                                    <span>{{ __('public/features.plan_feature_full_analytics') }}</span>
+                                </li>
+                                <li>
+                                    <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
+                                    <span>{{ __('public/features.plan_feature_whatsapp_reminders') }}</span>
+                                </li>
+                            @endif
                         </ul>
 
                         <a

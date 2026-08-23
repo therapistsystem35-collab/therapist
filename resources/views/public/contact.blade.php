@@ -40,7 +40,7 @@
           as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">
     <link rel="stylesheet" href="{{ asset('css/filament/public/contact.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/public/contact-phone-picker.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/public/contact-phone-picker.css') }}?v={{ filemtime(public_path('css/public/contact-phone-picker.css')) }}">
 </head>
 <body class="tl-contact-page">
     @include('partials.public-nav')

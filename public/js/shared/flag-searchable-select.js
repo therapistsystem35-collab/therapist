@@ -342,6 +342,37 @@
         var selected = optionByIso(options, selectedIso);
         var local = String(config.local || '').replace(/\D/g, '');
 
+        function resetFlagSearch() {
+            if (search) {
+                search.value = '';
+            }
+
+            optionButtons.forEach(function (button) {
+                button.hidden = false;
+            });
+        }
+
+        function filterFlagOptions(query) {
+            var normalizedQuery = String(query || '').trim().toLowerCase().replace(/^\+/, '');
+
+            optionButtons.forEach(function (button) {
+                if (normalizedQuery === '') {
+                    button.hidden = false;
+
+                    return;
+                }
+
+                var haystack = [
+                    button.dataset.iso || '',
+                    button.dataset.name || '',
+                    button.dataset.label || '',
+                    button.dataset.dial || '',
+                ].join(' ').toLowerCase();
+
+                button.hidden = !haystack.includes(normalizedQuery);
+            });
+        }
+
         function setOpen(open) {
             if (!panel || !trigger) {
                 return;
@@ -350,8 +381,14 @@
             panel.hidden = !open;
             trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
 
-            if (open && search) {
-                search.focus();
+            if (open) {
+                resetFlagSearch();
+
+                if (search) {
+                    search.focus();
+                }
+            } else {
+                resetFlagSearch();
             }
         }
 
@@ -438,17 +475,21 @@
 
         if (search) {
             search.addEventListener('input', function () {
-                var query = search.value.trim().toLowerCase();
+                filterFlagOptions(search.value);
+            });
 
-                optionButtons.forEach(function (button) {
-                    var haystack = [
-                        button.dataset.name || '',
-                        button.dataset.label || '',
-                        button.dataset.dial || '',
-                    ].join(' ').toLowerCase();
+            search.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                }
+            });
 
-                    button.hidden = query !== '' && !haystack.includes(query.replace(/^\+/, ''));
-                });
+            search.addEventListener('click', function (event) {
+                event.stopPropagation();
+            });
+
+            search.addEventListener('mousedown', function (event) {
+                event.stopPropagation();
             });
         }
 

@@ -2,7 +2,7 @@
 // TheraLink — Database Schema (DBML)
 // =============================================================================
 // Reflects the applied PostgreSQL schema produced by database/migrations.
-// 56 tables · domain-grouped · foreign keys listed at the end.
+// 59 tables · domain-grouped · foreign keys listed at the end.
 //
 // Intentionally omitted (dropped by later migrations):
 //   - ai_assistant_turn_logs
@@ -185,6 +185,7 @@ Table therapist_profiles {
   storage_used_bytes bigint [default: 0, not null]
   currency varchar(255) [default: 'USD', not null]
   lbp_rate decimal(15,2) [default: 90000, not null]
+  panel_theme varchar(16) [default: 'colored', not null]
   subscription_ends_at timestamp
   max_patients integer
   max_storage integer
@@ -276,6 +277,7 @@ Table patients {
   pmh text
   family_history text
   general_health_status text
+  sleep_pattern text
   activities_personal text
   activities_work text
   activities_devices text
@@ -289,6 +291,8 @@ Table patients {
   first_visit_date date
   note text
   clinical_note text
+  is_clinic_patient boolean [default: false, not null]
+  is_private_patient boolean [default: false, not null]
   is_active boolean [default: true, not null]
   reports_access_status varchar(255) [default: 'not_applicable', not null]
   pending_since timestamp
@@ -429,6 +433,14 @@ Table injuries {
   user_id bigint [not null]
   therapist_id bigint [not null]
   title varchar(255)
+  referred_by_dr varchar(255)
+  date_of_referral date
+  chief_complaint text
+  past_medical_history text
+  general_health_status text
+  activities_personal text
+  activities_work text
+  activities_devices text
   diagnose text
   injury_type varchar(255)
   body_area varchar(255)
@@ -749,12 +761,11 @@ Table subscription_plans {
   desc text
   is_active boolean [default: true, not null]
   has_1_month boolean [default: false, not null]
-  has_3_month boolean [default: false, not null]
-  has_6_month boolean [default: false, not null]
   has_12_month boolean [default: false, not null]
   created_at timestamp
   updated_at timestamp
   duration_days integer
+  is_free_trial boolean [default: false, not null]
   features jsonb
 }
 
@@ -762,8 +773,6 @@ Table discount_subscription_plans {
   id bigint [pk, increment]
   subscription_plan_id bigint [not null]
   has_1_month boolean [default: false, not null]
-  has_3_month boolean [default: false, not null]
-  has_6_month boolean [default: false, not null]
   has_12_month boolean [default: false, not null]
   is_active boolean [default: true, not null]
   expiry_date date
@@ -1024,8 +1033,13 @@ Table audit_logs {
 Table admin_settings {
   id bigint [pk, increment]
   maintenance_mode boolean [default: false, not null]
+  plans_purchase_enabled boolean [default: true, not null]
+  whatsapp_reminders_enabled boolean [default: true, not null]
+  waiting_list_enabled boolean [default: true, not null]
   payment_reminder boolean [default: true, not null]
   expiry_reminders boolean [default: true, not null]
+  activation_sends_per_therapist_per_hour integer [default: 30, not null]
+  activation_sends_per_patient_per_15min integer [default: 3, not null]
   created_at timestamp
   updated_at timestamp
 }
@@ -1035,6 +1049,7 @@ Table contact_submissions {
   name varchar(255) [not null]
   email varchar(255) [not null]
   phone varchar(255)
+  phone_digits varchar(30)
   subject varchar(255) [not null]
   message text [not null]
   ip_address varchar(255)
@@ -1043,10 +1058,68 @@ Table contact_submissions {
   updated_at timestamp
   enquiry_type varchar(255)
   submitted_at timestamp
+  viewed_at timestamp
 
   Indexes {
     (created_at) [name: 'contact_submissions_created_at_index']
     (submitted_at) [name: 'contact_submissions_submitted_at_index']
+    (viewed_at) [name: 'contact_submissions_viewed_at_index']
+  }
+  Note: 'Partial unique index on phone_digits WHERE enquiry_type = waiting_list AND phone_digits IS NOT NULL'
+}
+
+Table waiting_list_entries {
+  id bigint [pk, increment]
+  full_name varchar(120) [not null]
+  phone varchar(30) [not null]
+  email varchar(254)
+  ip_address varchar(45)
+  phone_digits varchar(30) [unique]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (created_at) [name: 'waiting_list_entries_created_at_index']
+    (phone) [name: 'waiting_list_entries_phone_index']
+    (ip_address) [name: 'waiting_list_entries_ip_address_index']
+  }
+  Note: 'Partial unique index on email WHERE email IS NOT NULL; partial index on ip_address WHERE ip_address IS NOT NULL'
+}
+
+Table therapist_hidden_templates {
+  id bigint [pk, increment]
+  therapist_id bigint [not null]
+  template_id bigint [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (therapist_id, template_id) [unique]
+  }
+}
+
+Table whish_payment_intents {
+  id bigint [pk, increment]
+  external_id varchar(64) [not null, unique]
+  purpose varchar(32) [not null]
+  amount decimal(10,2) [not null]
+  currency varchar(3) [default: 'USD', not null]
+  status varchar(32) [default: 'created', not null]
+  collect_url text
+  subscription_id bigint
+  payment_id bigint
+  initiated_by_user_id bigint
+  context json
+  event_log json
+  last_error text
+  provider_response json
+  payer_phone varchar(32)
+  created_at timestamp
+  updated_at timestamp
+
+  Indexes {
+    (purpose, status) [name: 'whish_payment_intents_purpose_status_index']
+    (initiated_by_user_id) [name: 'whish_payment_intents_initiated_by_user_id_index']
   }
 }
 
@@ -1118,10 +1191,15 @@ Ref: therapist_addons.addon_catalog_id > addon_catalog.id [delete: restrict]
 Ref: therapist_addons.therapist_id > users.id [delete: cascade]
 Ref: therapist_export_requests.requested_by > users.id [delete: restrict]
 Ref: therapist_export_requests.therapist_id > users.id [delete: cascade]
+Ref: therapist_hidden_templates.template_id > templates.id [delete: cascade]
+Ref: therapist_hidden_templates.therapist_id > users.id [delete: cascade]
 Ref: therapist_profiles.user_id > users.id [delete: cascade]
 Ref: transaction_categories.therapist_id > users.id [delete: cascade]
 Ref: transactions.therapist_id > users.id [delete: cascade]
 Ref: transactions.transaction_category_id > transaction_categories.id [delete: restrict]
+Ref: whish_payment_intents.initiated_by_user_id > users.id [delete: set null]
+Ref: whish_payment_intents.payment_id > payments.id [delete: set null]
+Ref: whish_payment_intents.subscription_id > subscriptions.id [delete: set null]
 Ref: workout_sessions.injury_id > injuries.id [delete: cascade]
 Ref: workout_sessions.therapist_id > users.id [delete: cascade]
 

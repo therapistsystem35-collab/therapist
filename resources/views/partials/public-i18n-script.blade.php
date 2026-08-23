@@ -19,5 +19,5 @@ window.TL_I18N = @json($tlI18n);
 </script>
 
 @if ($includeFlagSelect ?? false)
-    <script defer src="{{ asset('js/shared/flag-searchable-select.js') }}"></script>
+    <script defer src="{{ asset('js/shared/flag-searchable-select.js') }}?v={{ filemtime(public_path('js/shared/flag-searchable-select.js')) }}"></script>
 @endif

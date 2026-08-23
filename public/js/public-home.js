@@ -583,7 +583,53 @@
             return;
         }
 
-        root.classList.add('is-animated');
+        var track = root.querySelector('.tl-testimonials__track');
+
+        if (!track) {
+            return;
+        }
+
+        function cards() {
+            return Array.prototype.slice.call(track.querySelectorAll('.tl-testimonial-card'));
+        }
+
+        function syncLoop() {
+            var list = cards();
+            var half = list.length / 2;
+
+            if (half < 1 || !list[0] || !list[half]) {
+                return;
+            }
+
+            var loop = Math.abs(list[half].offsetLeft - list[0].offsetLeft);
+
+            if (loop <= 0) {
+                return;
+            }
+
+            root.style.setProperty('--tl-testimonials-loop', loop + 'px');
+            root.style.setProperty('--tl-testimonials-duration', (loop / 42) + 's');
+            root.classList.add('is-animated');
+        }
+
+        function scheduleSync() {
+            window.requestAnimationFrame(function () {
+                syncLoop();
+            });
+        }
+
+        scheduleSync();
+
+        if (typeof ResizeObserver !== 'undefined') {
+            var resizeObserver = new ResizeObserver(scheduleSync);
+            resizeObserver.observe(track);
+        } else {
+            window.addEventListener('resize', scheduleSync);
+        }
+
+        if (document.fonts && typeof document.fonts.ready === 'object' && document.fonts.ready.then) {
+            document.fonts.ready.then(scheduleSync).catch(function () {});
+        }
 
         if (!('IntersectionObserver' in window)) {
             return;

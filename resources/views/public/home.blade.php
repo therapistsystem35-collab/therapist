@@ -608,13 +608,14 @@
             <div class="tl-testimonials__viewport">
                 <div class="tl-testimonials__track">
                     @foreach ([1, 2] as $set)
-                        <div class="tl-testimonials__set" @if ($set === 2) aria-hidden="true" @endif>
-                            @foreach ($homeTestimonials as $quote)
-                                <blockquote class="tl-testimonial-card">
-                                    <p class="tl-testimonial-card__quote">{{ $quote }}</p>
-                                </blockquote>
-                            @endforeach
-                        </div>
+                        @foreach ($homeTestimonials as $quote)
+                            <blockquote
+                                class="tl-testimonial-card"
+                                @if ($set === 2) aria-hidden="true" tabindex="-1" @endif
+                            >
+                                <p class="tl-testimonial-card__quote">{{ $quote }}</p>
+                            </blockquote>
+                        @endforeach
                     @endforeach
                 </div>
             </div>

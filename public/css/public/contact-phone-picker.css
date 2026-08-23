@@ -119,6 +119,10 @@ body.tl-contact-page .flag-select__option {
     cursor: pointer;
 }
 
+body.tl-contact-page .flag-select__option[hidden] {
+    display: none !important;
+}
+
 body.tl-contact-page .flag-select__option:hover,
 body.tl-contact-page .flag-select__option:focus,
 body.tl-contact-page .flag-select__option[aria-selected="true"] {
