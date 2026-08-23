@@ -12,6 +12,8 @@
 <link rel="stylesheet"
   href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}">
 <link rel="stylesheet"
+  href="{{ asset('css/filament/Physio/Pages/exercises.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/exercises.css')) }}">
+<link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/painMap.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/painMap.css')) }}">
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Patient/assigned-templates.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/assigned-templates.css')) }}">

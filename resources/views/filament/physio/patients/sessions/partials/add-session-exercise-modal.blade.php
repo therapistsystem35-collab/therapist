@@ -139,6 +139,15 @@
                                 >
                                     No exercises match that name.
                                 </p>
+                                <div class="px-3 pb-3" x-show="matches().length === 0" x-cloak>
+                                    <button
+                                        type="button"
+                                        class="tm-btn tm-btn--ghost w-full"
+                                        x-on:click="createExerciseModalOpen = false; openNewExerciseModal()"
+                                    >
+                                        Create exercise
+                                    </button>
+                                </div>
                             </div>
                         </div>
                         @error('exerciseForm_exercise_id')

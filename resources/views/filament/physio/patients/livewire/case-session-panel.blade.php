@@ -2,6 +2,8 @@
      x-data="window.physioCaseSessionPanelPage ? physioCaseSessionPanelPage() : {
          createExerciseModalOpen: false,
          createExerciseSubmitting: false,
+         newExerciseModalOpen: false,
+         newExerciseSubmitting: false,
          paymentModalOpen: false,
          paymentSubmitting: false,
          editSessionModalOpen: false,
@@ -19,6 +21,8 @@
          sessionTextPreviewBody: '',
      }"
      x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false; typeof addExerciseDraftHandleSaved === 'function' && addExerciseDraftHandleSaved($wire)"
+     x-on:close-session-create-exercise-modal.window="newExerciseModalOpen = false; typeof sessionCreateExerciseDraftHandleSaved === 'function' && sessionCreateExerciseDraftHandleSaved($wire)"
+     x-on:open-add-session-exercise-modal.window="openAddExerciseModal(true)"
      x-on:close-session-payment-modal.window="paymentModalOpen = false; typeof addPaymentDraftHandleSaved === 'function' && addPaymentDraftHandleSaved($wire)"
      x-on:close-edit-session-modal.window="editSessionModalOpen = false; editSessionSubmitting = false; typeof editSessionDraftHandleSaved === 'function' && editSessionDraftHandleSaved($wire)"
      x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved($wire)"
@@ -26,7 +30,7 @@
      x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
      x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
      x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
-     x-effect="document.body.style.overflow = (createExerciseModalOpen || paymentModalOpen || editSessionModalOpen || sessionTextPreviewOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''">
+     x-effect="document.body.style.overflow = (createExerciseModalOpen || newExerciseModalOpen || paymentModalOpen || editSessionModalOpen || sessionTextPreviewOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''">
 @include('filament.physio.patients._responsive-utils')
 @php
     $patient = $this->patient;
@@ -72,6 +76,9 @@
     window.physioCaseSessionPanelPage = () => ({
         createExerciseModalOpen: false,
         createExerciseSubmitting: false,
+        newExerciseModalOpen: false,
+        newExerciseSubmitting: false,
+        newExerciseDraftHadAttachments: false,
         paymentModalOpen: false,
         paymentSubmitting: false,
         editSessionModalOpen: false,
@@ -103,6 +110,33 @@
                 alpineShow: 'createExerciseModalOpen',
                 wireResetMethod: 'resetCreateExerciseForm',
                 isSubmitting: (c) => c.createExerciseSubmitting,
+            }));
+            Object.assign(this, window.theralinkModalDraftMixin({
+                prefix: 'sessionCreateExercise',
+                key: `modal-create-exercise:session:${sessionId}`,
+                fields: [
+                    'createData.name',
+                    'createData.desc',
+                    'createData.instructions',
+                    'createData.video_url',
+                    'createData.target_munscle',
+                    'createData.body_area',
+                    'createData.difficulety_klevel',
+                    'createData.equipment_needed',
+                    'createData.is_active',
+                ],
+                alpineShow: 'newExerciseModalOpen',
+                wireResetMethod: 'resetCreateForm',
+                isSubmitting: (c) => c.newExerciseSubmitting,
+                snapshotExtra: function (wire) {
+                    return {
+                        createDocumentsHadAttachments: Array.isArray(wire.createDocuments)
+                            && wire.createDocuments.length > 0,
+                    };
+                },
+                applyExtra: function (wire, draft, component) {
+                    component.newExerciseDraftHadAttachments = !!draft.createDocumentsHadAttachments;
+                },
             }));
             Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'addPayment',
@@ -165,13 +199,27 @@
                 }
             });
         },
-        openAddExerciseModal() {
+        openAddExerciseModal(skipReset = false) {
             this.sessionExercisesOpen = true;
             this.createExerciseSubmitting = false;
             this.createExerciseModalOpen = true;
+            if (skipReset) {
+                return;
+            }
             this.addExerciseDraftPrepareOpen($wire, async (hasDraft) => {
                 if (! hasDraft) {
                     await $wire.resetCreateExerciseForm();
+                }
+            });
+        },
+        openNewExerciseModal() {
+            this.sessionExercisesOpen = true;
+            this.newExerciseSubmitting = false;
+            this.newExerciseDraftHadAttachments = false;
+            this.newExerciseModalOpen = true;
+            this.sessionCreateExerciseDraftPrepareOpen($wire, async (hasDraft) => {
+                if (! hasDraft) {
+                    await $wire.resetCreateForm();
                 }
             });
         },
@@ -366,8 +414,16 @@
           <p class="pcd-section__sub" x-text="sessionExercisesOpen ? 'Exercises performed in this session' : 'Tap to expand'"></p>
         </div>
       </button>
-      <div class="pcd-section__actions">
+      <div class="pcd-section__actions flex flex-wrap items-center gap-2">
         @unless ($isCaseClosed)
+          <button
+            type="button"
+            x-on:click="openNewExerciseModal()"
+            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+          >
+            <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+            <span class="pcd-btn__label">Create exercise</span>
+          </button>
           <button
             type="button"
             x-on:click="openAddExerciseModal()"
@@ -678,6 +734,15 @@
 
   @include('filament.physio.patients.sessions.partials.add-session-exercise-modal')
   @unless ($isCaseClosed)
+  @include('filament.physio.pages.partials.create-exercise-modal', [
+      'createExerciseModalShow' => 'newExerciseModalOpen',
+      'createExerciseModalSubmitting' => 'newExerciseSubmitting',
+      'createExerciseDraftPrefix' => 'sessionCreateExercise',
+      'createExerciseDialogId' => 'create-session-exercise',
+      'createExerciseFieldIdPrefix' => 'session-physio-exercise',
+      'createExerciseDraftRestoredVar' => 'sessionCreateExerciseDraftRestored',
+      'createExerciseDraftHadAttachmentsVar' => 'newExerciseDraftHadAttachments',
+  ])
   @include('filament.physio.patients.sessions.partials.add-session-payment-modal')
   @include('filament.physio.patients.sessions.partials.edit-session-modal')
   @endunless

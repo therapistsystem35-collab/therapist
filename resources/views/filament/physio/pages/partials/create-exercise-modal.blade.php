@@ -1,36 +1,45 @@
+@php
+    $createExerciseModalShow = $createExerciseModalShow ?? 'createModalOpen';
+    $createExerciseModalSubmitting = $createExerciseModalSubmitting ?? 'createSubmitting';
+    $createExerciseDraftPrefix = $createExerciseDraftPrefix ?? 'createExercise';
+    $createExerciseDialogId = $createExerciseDialogId ?? 'create-physio-exercise';
+    $createExerciseFieldIdPrefix = $createExerciseFieldIdPrefix ?? 'physio-exercise';
+    $createExerciseDraftRestoredVar = $createExerciseDraftRestoredVar ?? 'createExerciseDraftRestored';
+    $createExerciseDraftHadAttachmentsVar = $createExerciseDraftHadAttachmentsVar ?? 'createExerciseDraftHadAttachments';
+@endphp
 <x-form-modal
     title="Create exercise"
     subtitle="Create and organize exercises for your therapist library."
-    alpine-show="createModalOpen"
-    alpine-close-method="createExerciseDraftAccidentalClose($wire)"
-    lock-when="createSubmitting"
-    dialog-id="create-physio-exercise"
+    alpine-show="{{ $createExerciseModalShow }}"
+    alpine-close-method="{{ $createExerciseDraftPrefix }}DraftAccidentalClose($wire)"
+    lock-when="{{ $createExerciseModalSubmitting }}"
+    dialog-id="{{ $createExerciseDialogId }}"
     overlay-class="exercise-create-overlay"
     modal-class="exercise-create-modal"
 >
     <form
         wire:ignore
         x-on:submit.prevent="
-            if (createSubmitting) return;
+            if ({{ $createExerciseModalSubmitting }}) return;
             if (! $el.reportValidity()) return;
-            createSubmitting = true;
-            $wire.submitCreateExercise().finally(() => { createSubmitting = false; });
+            {{ $createExerciseModalSubmitting }} = true;
+            $wire.submitCreateExercise().finally(() => { {{ $createExerciseModalSubmitting }} = false; });
         "
     >
-        <x-modal-draft-restored prefix="createExercise" />
+        <x-modal-draft-restored prefix="{{ $createExerciseDraftPrefix }}" />
         <fieldset
             class="tm-form-body"
-            x-bind:disabled="createSubmitting"
-            x-on:input.debounce.400ms="createExerciseDraftQueueSave($wire)"
-            x-on:change="createExerciseDraftQueueSave($wire)"
+            x-bind:disabled="{{ $createExerciseModalSubmitting }}"
+            x-on:input.debounce.400ms="{{ $createExerciseDraftPrefix }}DraftQueueSave($wire)"
+            x-on:change="{{ $createExerciseDraftPrefix }}DraftQueueSave($wire)"
         >
             <div class="tm-section">
                 <p class="tm-section__title">Exercise details</p>
                 <div class="tm-grid">
                     <div class="tm-field tm-field--full">
-                        <label for="physio-exercise-name" class="tm-label">Name <span class="tm-required">*</span></label>
+                        <label for="{{ $createExerciseFieldIdPrefix }}-name" class="tm-label">Name <span class="tm-required">*</span></label>
                         <input
-                            id="physio-exercise-name"
+                            id="{{ $createExerciseFieldIdPrefix }}-name"
                             type="text"
                             maxlength="255"
                             required
@@ -42,9 +51,9 @@
                     </div>
 
                     <div class="tm-field tm-field--full">
-                        <label for="physio-exercise-desc" class="tm-label">Description</label>
+                        <label for="{{ $createExerciseFieldIdPrefix }}-desc" class="tm-label">Description</label>
                         <textarea
-                            id="physio-exercise-desc"
+                            id="{{ $createExerciseFieldIdPrefix }}-desc"
                             rows="3"
                             maxlength="5000"
                             wire:model.live.debounce.400ms="createData.desc"
@@ -55,9 +64,9 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="physio-exercise-target" class="tm-label">Target muscle</label>
+                        <label for="{{ $createExerciseFieldIdPrefix }}-target" class="tm-label">Target muscle</label>
                         <select
-                            id="physio-exercise-target"
+                            id="{{ $createExerciseFieldIdPrefix }}-target"
                             wire:model.live.debounce.400ms="createData.target_munscle"
                             class="tm-input @error('createData.target_munscle') is-invalid @enderror"
                         >
@@ -70,9 +79,9 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="physio-exercise-equipment" class="tm-label">Equipment</label>
+                        <label for="{{ $createExerciseFieldIdPrefix }}-equipment" class="tm-label">Equipment</label>
                         <input
-                            id="physio-exercise-equipment"
+                            id="{{ $createExerciseFieldIdPrefix }}-equipment"
                             type="text"
                             maxlength="255"
                             wire:model.live.debounce.400ms="createData.equipment_needed"
@@ -83,9 +92,9 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="physio-exercise-body" class="tm-label">Body area</label>
+                        <label for="{{ $createExerciseFieldIdPrefix }}-body" class="tm-label">Body area</label>
                         <select
-                            id="physio-exercise-body"
+                            id="{{ $createExerciseFieldIdPrefix }}-body"
                             wire:model.live.debounce.400ms="createData.body_area"
                             class="tm-input @error('createData.body_area') is-invalid @enderror"
                         >
@@ -98,9 +107,9 @@
                     </div>
 
                     <div class="tm-field">
-                        <label for="physio-exercise-difficulty" class="tm-label">Difficulty <span class="tm-required">*</span></label>
+                        <label for="{{ $createExerciseFieldIdPrefix }}-difficulty" class="tm-label">Difficulty <span class="tm-required">*</span></label>
                         <select
-                            id="physio-exercise-difficulty"
+                            id="{{ $createExerciseFieldIdPrefix }}-difficulty"
                             required
                             wire:model.live.debounce.400ms="createData.difficulety_klevel"
                             class="tm-input @error('createData.difficulety_klevel') is-invalid @enderror"
@@ -114,9 +123,9 @@
                     </div>
 
                     <div class="tm-field tm-field--full">
-                        <label for="physio-exercise-instructions" class="tm-label">Instructions</label>
+                        <label for="{{ $createExerciseFieldIdPrefix }}-instructions" class="tm-label">Instructions</label>
                         <textarea
-                            id="physio-exercise-instructions"
+                            id="{{ $createExerciseFieldIdPrefix }}-instructions"
                             rows="5"
                             maxlength="65000"
                             wire:model.live.debounce.400ms="createData.instructions"
@@ -127,9 +136,9 @@
                     </div>
 
                     <div class="tm-field tm-field--full">
-                        <label for="physio-exercise-video-url" class="tm-label">Video URL</label>
+                        <label for="{{ $createExerciseFieldIdPrefix }}-video-url" class="tm-label">Video URL</label>
                         <input
-                            id="physio-exercise-video-url"
+                            id="{{ $createExerciseFieldIdPrefix }}-video-url"
                             type="url"
                             maxlength="2048"
                             wire:model.live.debounce.400ms="createData.video_url"
@@ -141,9 +150,9 @@
 
                     <div class="tm-field tm-field--full">
                         <x-loading.upload-progress>
-                            <label for="physio-exercise-attachments" class="tm-label">Attachments</label>
+                            <label for="{{ $createExerciseFieldIdPrefix }}-attachments" class="tm-label">Attachments</label>
                             <input
-                                id="physio-exercise-attachments"
+                                id="{{ $createExerciseFieldIdPrefix }}-attachments"
                                 type="file"
                                 multiple
                                 accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
@@ -153,16 +162,16 @@
                             @error('createDocuments') <span class="tm-error">{{ $message }}</span> @enderror
                             @error('createDocuments.*') <span class="tm-error">{{ $message }}</span> @enderror
                             <p class="tm-hint">Optional · PDF, JPEG, PNG, or WebP — max 5 files, 25 MB each</p>
-                            <p class="tm-hint" x-show="createExerciseDraftRestored && createExerciseDraftHadAttachments" x-cloak>
+                            <p class="tm-hint" x-show="{{ $createExerciseDraftRestoredVar }} && {{ $createExerciseDraftHadAttachmentsVar }}" x-cloak>
                                 Previous attachment selections could not be restored. Please re-attach them before saving.
                             </p>
                         </x-loading.upload-progress>
                     </div>
 
                     <div class="tm-field tm-field--full">
-                        <label class="tm-label" for="physio-exercise-active">Status</label>
-                        <label class="exercise-toggle" for="physio-exercise-active">
-                            <input id="physio-exercise-active" type="checkbox" wire:model.live.debounce.400ms="createData.is_active" />
+                        <label class="tm-label" for="{{ $createExerciseFieldIdPrefix }}-active">Status</label>
+                        <label class="exercise-toggle" for="{{ $createExerciseFieldIdPrefix }}-active">
+                            <input id="{{ $createExerciseFieldIdPrefix }}-active" type="checkbox" wire:model.live.debounce.400ms="createData.is_active" />
                             <span class="exercise-toggle-track" aria-hidden="true"></span>
                             <span class="exercise-toggle-label">{{ $createData['is_active'] ? 'Active' : 'Inactive' }}</span>
                         </label>
@@ -176,13 +185,13 @@
             <button
                 type="button"
                 class="tm-btn tm-btn--cancel"
-                x-bind:disabled="createSubmitting"
-                x-on:click="if (!createSubmitting) createExerciseDraftCancel($wire)"
+                x-bind:disabled="{{ $createExerciseModalSubmitting }}"
+                x-on:click="if (!{{ $createExerciseModalSubmitting }}) {{ $createExerciseDraftPrefix }}DraftCancel($wire)"
             >
                 Cancel
             </button>
-            <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="createSubmitting">
-                <x-loading.busy-button alpine-busy="createSubmitting" idle-label="Create exercise" busy-label="Saving…" />
+            <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="{{ $createExerciseModalSubmitting }}">
+                <x-loading.busy-button alpine-busy="{{ $createExerciseModalSubmitting }}" idle-label="Create exercise" busy-label="Saving…" />
             </button>
         </div>
     </form>

@@ -26,9 +26,12 @@ use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Finance\Interface\Services\ITransactionService;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
+use App\Filament\Physio\Concerns\ManagesPhysioExerciseCreateForm;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
 use App\Filament\Physio\Patients\Concerns\ManagesAssignedTemplates;
 use App\Filament\Physio\Patients\Concerns\RecordsSessionPayment;
+use Livewire\WithFileUploads;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
@@ -39,9 +42,12 @@ class CaseSessionPanel extends Component
 {
     use AuthorizesPhysioPatientAccess;
     use GuardsClosedPhysioCase;
+    use HandlesPhysioExerciseWrite;
     use ManagesAssignedTemplates;
+    use ManagesPhysioExerciseCreateForm;
     use NotifiesWithFilament;
     use RecordsSessionPayment;
+    use WithFileUploads;
 
     public string $encryptedPatientId = '';
 
@@ -577,11 +583,37 @@ class CaseSessionPanel extends Component
 
     public function updated(string $propertyName, mixed $value = null): void
     {
+        if ($this->validateCreateExerciseProperty($propertyName)) {
+            return;
+        }
+
         if (! str_starts_with($propertyName, 'exerciseForm_')) {
             return;
         }
 
         $this->validateOnly($propertyName, SessionFormRules::exerciseFormRules('exerciseForm'), $this->exerciseFormMessages());
+    }
+
+    public function submitCreateExercise(): void
+    {
+        if (! $this->assertCaseOpenForMutation()) {
+            return;
+        }
+
+        $exercise = $this->persistPhysioExerciseFromCreateForm();
+        $uploadError = $this->uploadCreateDocumentsForExercise((int) $exercise->id);
+
+        $this->resetCreateForm();
+        $this->exerciseForm_exercise_id = (int) $exercise->id;
+
+        if ($uploadError !== null) {
+            $this->notifyError($exercise->name.' was saved, but an attachment failed: '.$uploadError);
+        } else {
+            $this->notifySuccess($exercise->name.' was saved to your library.');
+        }
+
+        $this->dispatch('close-session-create-exercise-modal');
+        $this->dispatch('open-add-session-exercise-modal');
     }
 
     public function resetCreateExerciseForm(): void
