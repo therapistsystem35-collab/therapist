@@ -63,7 +63,7 @@
     margin: 0;
     font-size: 1.05rem;
     font-weight: 700;
-    color: #111827;
+    color: var(--physio-text, #111827);
     line-height: 1.35;
 }
 
@@ -123,7 +123,7 @@
 
 .tpl-fillout-close:hover {
     background: #f1f5f9;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .tpl-fillout-body {
@@ -549,7 +549,7 @@
 .tpl-fillout-grid-table td:first-child {
     text-align: left;
     font-weight: 500;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .tpl-fillout-grid-table tr:last-child td {

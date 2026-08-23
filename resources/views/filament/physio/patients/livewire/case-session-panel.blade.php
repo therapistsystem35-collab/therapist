@@ -436,7 +436,7 @@
 
           @if($editingExerciseId === $ex->id)
           {{-- EDIT ROW --}}
-          <tr style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
+          <tr class="psd-exercises-table__row psd-exercises-table__row--edit" style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
             <td style="padding:8px 24px; font-size:12px; color:var(--physio-muted);">
               {{ $rowOffset + $index + 1 }}
             </td>
@@ -506,7 +506,7 @@
 
           @elseif($deletingExerciseId === $ex->id)
           {{-- DELETE CONFIRMATION ROW --}}
-          <tr style="background:#fef2f2; border-bottom:1px solid #f3f4f6;">
+          <tr class="psd-exercises-table__row psd-exercises-table__row--delete" style="background:#fef2f2; border-bottom:1px solid #f3f4f6;">
             <td colspan="7" style="padding:12px 24px;">
               <p style="font-size:13px; color:#dc2626;">
                 Remove <strong>{{ $ex->exercise?->name }}</strong>
@@ -532,9 +532,7 @@
 
           @else
           {{-- READ ROW --}}
-          <tr style="border-bottom:1px solid #f9fafb;"
-              x-on:mouseenter="$el.style.background='#f9fafb'"
-              x-on:mouseleave="$el.style.background='transparent'">
+          <tr class="psd-exercises-table__row" style="border-bottom:1px solid #f9fafb;">
             <td style="padding:12px 24px; font-size:12px; color:var(--physio-muted);">
               {{ $rowOffset + $index + 1 }}
             </td>
@@ -547,19 +545,19 @@
                 </span>
               @endif
             </td>
-            <td style="padding:12px; font-size:13px; color:#374151;">
+            <td style="padding:12px; font-size:13px; color:var(--physio-text);">
               {{ $ex->sets ?? '—' }}
             </td>
-            <td style="padding:12px; font-size:13px; color:#374151;">
+            <td style="padding:12px; font-size:13px; color:var(--physio-text);">
               {{ $ex->reps ?? '—' }}
             </td>
-            <td class="hidden xl:table-cell" style="padding:12px; font-size:13px; color:#374151;">
+            <td class="hidden xl:table-cell" style="padding:12px; font-size:13px; color:var(--physio-text);">
               {{ $ex->weight ? $ex->weight . ' kg' : '—' }}
             </td>
-            <td style="padding:12px; font-size:13px; color:#374151;">
+            <td style="padding:12px; font-size:13px; color:var(--physio-text);">
               {{ $ex->duration_seconds ? $ex->duration_seconds . ' sec' : '—' }}
             </td>
-            <td class="hidden xl:table-cell" style="padding:12px; font-size:13px; color:#374151;">
+            <td class="hidden xl:table-cell" style="padding:12px; font-size:13px; color:var(--physio-text);">
               {{ $ex->notes
                  ? \Illuminate\Support\Str::limit($ex->notes, 30)
                  : '—' }}
@@ -727,11 +725,11 @@
           </div>
           <div>
             <div style="font-size:16px;font-weight:600;color:var(--physio-text);">Delete Session</div>
-            <div style="font-size:13px;color:#6b7280;">This action cannot be undone</div>
+            <div style="font-size:13px; color:var(--physio-muted);">This action cannot be undone</div>
           </div>
         </div>
 
-        <p style="font-size:13px;color:#374151;margin-bottom:20px;line-height:1.6;">
+        <p style="font-size:13px;margin-bottom:20px;line-height:1.6;color:var(--physio-text);">
           This will permanently delete the session and all its exercises.
           Type <strong style="color:var(--physio-danger);">DELETE</strong> to confirm.
         </p>

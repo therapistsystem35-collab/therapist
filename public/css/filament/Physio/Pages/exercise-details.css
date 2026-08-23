@@ -764,7 +764,7 @@ html[data-theme='dark'] .fi-panel-physio .exercise-details-gallery__file-icon {
 }
 
 html[data-theme='dark'] .fi-panel-physio .exercise-details-gallery__file-kind {
-    color: #cbd5e1;
+    color: var(--tl-panel-text-muted);
 }
 
 .exercise-details-gallery__stage--file .exercise-details-gallery__overlay {
@@ -928,7 +928,7 @@ html[data-theme='dark'] .fi-panel-physio .exercise-attachment-preview-modal__fil
 }
 
 html[data-theme='dark'] .fi-panel-physio .exercise-attachment-preview-modal__file-name {
-    color: #f8fafc;
+    color: var(--tl-panel-text);
 }
 
 .exercise-details-gallery__controls {

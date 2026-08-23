@@ -415,7 +415,7 @@
         {{-- Stat cards — totals served from getCachedStatCardTotals() only --}}
         <div
             class="is-stat-grid"
-            wire:loading.class="opacity-60"
+            wire:loading.class="is-stat-grid--loading"
             wire:target="setPeriod, applyFilters, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, setCategoryFilterType, saveCategoryForm, deleteCustomCategory, setDisplayCurrency"
         >
             <div class="is-stat-card is-stat-card--revenue">
@@ -889,7 +889,7 @@
             lock-when="transactionDeleteSubmitting"
             alpine-close-method="closeDeleteModal"
         >
-            <p style="font-size:14px;color:#374151;">
+            <p style="font-size:14px; color:var(--physio-text);">
                 Are you sure you want to delete
                 <strong x-text="deletingName"></strong>?
                 This action cannot be undone.

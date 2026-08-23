@@ -1143,7 +1143,7 @@
                       </td>
                       <td style="text-transform:uppercase;">{{ $document->file_type ?? '—' }}</td>
                       <td class="hidden xl:table-cell">{{ $document->displayFileSize() }}</td>
-                      <td style="color:#6b7280;">{{ $document->created_at->format('M d, Y') }}</td>
+                      <td style="color:var(--physio-muted);">{{ $document->created_at->format('M d, Y') }}</td>
                       <td style="padding:14px 24px;">
                         <div class="pcd-row-actions">
                           <button type="button"
@@ -1175,12 +1175,12 @@
                             {{ $this->formatCategoryPreview($document->category) }}
                           </span>
                         @else
-                          <span style="color:#d1d5db;">—</span>
+                          <span style="color:var(--physio-muted);">—</span>
                         @endif
                       </td>
                       <td style="text-transform:uppercase;">{{ $document->file_type ?? '—' }}</td>
                       <td class="hidden xl:table-cell">{{ $document->displayFileSize() }}</td>
-                      <td style="color:#6b7280;">{{ $document->created_at->format('M d, Y') }}</td>
+                      <td style="color:var(--physio-muted);">{{ $document->created_at->format('M d, Y') }}</td>
                       <td style="padding:14px 24px;">
                         <div class="pcd-row-actions">
                           <button type="button"

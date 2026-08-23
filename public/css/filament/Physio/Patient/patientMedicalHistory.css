@@ -1,5 +1,5 @@
 .mh-page { background: #f9fafb; min-height: 100vh; padding: 0; }
-.mh-title { font-size: 22px; font-weight: 500; color: #111827; margin-bottom: 16px; }
+.mh-title { font-size: 22px; font-weight: 500; color: var(--physio-text, #111827); margin-bottom: 16px; }
 
 /* Tabs */
 .mh-tabs {
@@ -97,7 +97,7 @@
     font-weight: 600;
     line-height: 1;
 }
-.mh-section-label { display: inline-flex; align-items: center; gap: 10px; font-size: var(--physio-font-base); font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: #111827; margin: 0; }
+.mh-section-label { display: inline-flex; align-items: center; gap: 10px; font-size: var(--physio-font-base); font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--physio-text, #111827); margin: 0; }
 .mh-btn-primary { font-size: var(--physio-font-sm); font-weight: 500; background: var(--physio-primary, #1a6b9e); color: #ffffff; border: none; border-radius: var(--physio-radius-sm); padding: 7px 16px; cursor: pointer; transition: background-color 0.15s ease; flex-shrink: 0; }
 .mh-btn-primary:hover { background: #155a7f; }
 .mh-btn-primary--sm { font-size: var(--physio-font-2xs); padding: 4px 10px; }
@@ -163,14 +163,14 @@
   .mh-table--surgical { min-width: 900px; }
 }
 .doc-page { background: #f9fafb; min-height: 100vh; padding: 0; }
-.doc-title { font-size: 22px; font-weight: 500; color: #111827; margin: 0 0 20px; }
+.doc-title { font-size: 22px; font-weight: 500; color: var(--physio-text, #111827); margin: 0 0 20px; }
 .doc-card { background: #fff; border: 1px solid #e5e7eb; border-radius: var(--physio-radius-md); overflow: hidden; }
 .doc-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 24px; border-bottom: 1px solid #f3f4f6; }
-.doc-section-label { margin: 0; font-size: var(--physio-font-base); font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: #111827; }
+.doc-section-label { margin: 0; font-size: var(--physio-font-base); font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--physio-text, #111827); }
 .doc-btn-primary { font-size: var(--physio-font-sm); font-weight: 500; background: var(--physio-primary, #1a6b9e); color: #fff; border: none; border-radius: var(--physio-radius-sm); padding: 8px 16px; cursor: pointer; transition: background-color 0.15s ease; }
 .doc-btn-primary:hover { background: #155a7f; }
 .doc-upload-panel { padding: 20px 24px; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
-.doc-upload-title { font-size: var(--physio-font-sm); font-weight: 500; color: #111827; margin: 0 0 16px; }
+.doc-upload-title { font-size: var(--physio-font-sm); font-weight: 500; color: var(--physio-text, #111827); margin: 0 0 16px; }
 .doc-upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
 .doc-upload-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .doc-field-label { display: block; font-size: var(--physio-font-sm); font-weight: 500; color: #374151; margin-bottom: 6px; }
@@ -181,7 +181,7 @@
 .doc-field-error { font-size: var(--physio-font-2xs); color: #dc2626; margin: 4px 0 0; }
 .doc-table-wrap { overflow-x: auto; }
 .doc-table { width: 100%; border-collapse: collapse; min-width: 900px; }
-.doc-table th { font-size: var(--physio-font-2xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #111827; padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
+.doc-table th { font-size: var(--physio-font-2xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--physio-text, #111827); padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; background: #f9fafb; }
 .doc-table th.doc-table__file { padding-left: 24px; }
 .doc-table th.doc-table__actions { width: 130px; }
 .doc-table td { font-size: var(--physio-font-sm); padding: 14px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
@@ -190,7 +190,7 @@
 .doc-table tr.doc-row--edit td { background: #f9fafb; }
 .doc-table tr.doc-row--delete td { background: #fef2f2; }
 .doc-file-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.doc-file-name { font-size: var(--physio-font-sm); font-weight: 500; color: #111827; margin: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-file-name { font-size: var(--physio-font-sm); font-weight: 500; color: var(--physio-text, #111827); margin: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc-category-badge { font-size: var(--physio-font-2xs); font-weight: 500; padding: 3px 10px; border-radius: 20px; background: #f3f4f6; color: #374151; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle; }
 .doc-edit-name { display: flex; align-items: center; gap: 4px; }
 .doc-edit-ext { font-size: var(--physio-font-sm); color: var(--physio-muted); user-select: none; }
@@ -213,6 +213,11 @@
 .mh-card--documents .mh-collapse--open { margin-top: 16px; }
 .mh-card--documents .doc-upload-panel { border-top: 1px solid #f3f4f6; }
 
+html[data-theme='dark'] .fi-panel-physio .fi-page-content:has(.mh-page),
+html[data-theme='dark'] .fi-panel-physio .fi-page-content:has(.doc-page) {
+    background: var(--tl-panel-bg);
+}
+
 html[data-theme='dark'] .fi-panel-physio :is(.mh-page, .doc-page) {
     background: var(--tl-panel-bg);
     color: var(--physio-text);
@@ -231,4 +236,45 @@ html[data-theme='dark'] .fi-panel-physio :is(.mh-tab:hover, .mh-tab--active, .mh
 
 html[data-theme='dark'] .fi-panel-physio .mh-table tr:hover td {
     background: var(--physio-table-hover);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.doc-card, .doc-table-wrap, .doc-table, .mh-card--documents) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.doc-card-head, .doc-table th) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+    color: var(--physio-text-muted, #cbd5e1);
+}
+
+html[data-theme='dark'] .fi-panel-physio .doc-table td {
+    background: transparent;
+    color: var(--physio-text);
+    border-bottom-color: rgba(148, 163, 184, 0.18);
+}
+
+html[data-theme='dark'] .fi-panel-physio .doc-table tr:hover td,
+html[data-theme='dark'] .fi-panel-physio .doc-table tr.doc-row--edit td {
+    background: var(--physio-table-hover);
+}
+
+html[data-theme='dark'] .fi-panel-physio .doc-table tr.doc-row--delete td {
+    background: color-mix(in srgb, #7f1d1d 20%, var(--physio-surface));
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.doc-file-name, .doc-upload-title, .doc-section-label) {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.doc-field-label, .doc-empty__title, .doc-edit-ext) {
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .doc-category-badge {
+    background: var(--physio-table-head);
+    color: var(--physio-text);
+    border: 1px solid var(--physio-border);
 }

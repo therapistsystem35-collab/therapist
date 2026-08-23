@@ -280,11 +280,13 @@
                 @endphp
                 <button
                     type="button"
+                    wire:key="{{ $idPrefix }}-severity-{{ $value }}"
                     class="tm-choice-btn case-sev-toggle__btn case-sev-toggle__btn--{{ $value }} {{ $isSelected ? 'is-selected' : '' }}"
+                    x-on:click.stop
                     @if ($isSelected)
-                        wire:click="$set('caseForm.severity', null)"
+                        wire:click.prevent="$set('caseForm.severity', null)"
                     @else
-                        wire:click="$set('caseForm.severity', '{{ $value }}')"
+                        wire:click.prevent="$set('caseForm.severity', '{{ $value }}')"
                     @endif
                     role="radio"
                     aria-checked="{{ $isSelected ? 'true' : 'false' }}"
@@ -309,8 +311,10 @@
                     @endphp
                     <button
                         type="button"
+                        wire:key="{{ $idPrefix }}-status-{{ $value }}"
                         class="tm-choice-btn case-status-toggle__btn case-status-toggle__btn--{{ str_replace('_', '-', $value) }} {{ $isSelected ? 'is-selected' : '' }}"
-                        wire:click="$set('caseForm.status', '{{ $value }}')"
+                        x-on:click.stop
+                        wire:click.prevent="$set('caseForm.status', '{{ $value }}')"
                         role="radio"
                         aria-checked="{{ $isSelected ? 'true' : 'false' }}"
                     >{{ $label }}</button>

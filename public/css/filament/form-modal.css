@@ -381,7 +381,7 @@ select.tm-input {
     cursor: pointer;
     padding-right: 2rem;
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%2393a7c3'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     background-size: 1rem;
@@ -390,8 +390,11 @@ select.tm-input {
 input[type="file"].tm-input {
     display: flex;
     align-items: center;
+    gap: 0.25rem;
     padding-block: 0;
+    padding-inline: 0;
     line-height: 1.25;
+    overflow: hidden;
 }
 
 input[type="file"].tm-input::file-selector-button {
@@ -407,6 +410,7 @@ input[type="file"].tm-input::file-selector-button {
     font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 input[type="file"].tm-input::-webkit-file-upload-button {
@@ -422,6 +426,17 @@ input[type="file"].tm-input::-webkit-file-upload-button {
     font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+input[type="file"].tm-input:hover::file-selector-button,
+input[type="file"].tm-input:hover::-webkit-file-upload-button {
+    background: #f1f5f9;
+}
+
+input[type="file"].tm-input:focus-visible::file-selector-button,
+input[type="file"].tm-input:focus-visible::-webkit-file-upload-button {
+    background: #eff6ff;
 }
 
 textarea.tm-input,
@@ -1010,6 +1025,340 @@ form:has(.tm-form-footer) .tm-section {
     flex-shrink: 0;
 }
 
+html[data-theme='dark'] .fi-panel-physio {
+    --tm-modal-surface: var(--tl-panel-card-bg-elevated, #1e293b);
+    --tm-modal-surface-muted: var(--tl-panel-card-bg-muted, #161f32);
+    --tm-modal-surface-soft: color-mix(in srgb, var(--tl-panel-card-bg-elevated, #1e293b) 76%, var(--tl-panel-bg, #0f172a));
+    --tm-modal-border: var(--tl-panel-border-strong, #2a3548);
+    --tm-modal-border-soft: var(--tl-panel-border, #2a3548);
+    --tm-modal-text: var(--tl-panel-text, #e5e7eb);
+    --tm-modal-text-muted: var(--tl-panel-text-muted, #94a3b8);
+    --tm-modal-text-soft: var(--tl-panel-text-soft, #5b6578);
+    --tm-modal-accent: var(--tl-panel-accent, #4a9cd6);
+    --tm-modal-accent-hover: var(--tl-panel-accent-hover, #3b82c4);
+    --tm-modal-accent-soft: var(--tl-panel-accent-soft, rgba(74, 156, 214, 0.18));
+    --tm-modal-success: var(--tl-panel-status-success-dot, #34d399);
+    --tm-modal-success-soft: var(--tl-panel-status-success-bg, rgba(52, 211, 153, 0.12));
+    --tm-modal-warning: var(--tl-panel-status-warning-dot, #fbbf24);
+    --tm-modal-warning-soft: var(--tl-panel-status-warning-bg, rgba(251, 191, 36, 0.12));
+    --tm-modal-danger: var(--tl-panel-status-danger-dot, #f87171);
+    --tm-modal-danger-soft: var(--tl-panel-status-danger-bg, rgba(248, 113, 113, 0.12));
+    --tm-modal-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+}
+
+html[data-theme='dark'] {
+    --tm-modal-surface: var(--tl-panel-card-bg-elevated, #1e293b);
+    --tm-modal-surface-muted: var(--tl-panel-card-bg-muted, #161f32);
+    --tm-modal-surface-soft: color-mix(in srgb, var(--tl-panel-card-bg-elevated, #1e293b) 76%, var(--tl-panel-bg, #0f172a));
+    --tm-modal-border: var(--tl-panel-border-strong, #2a3548);
+    --tm-modal-border-soft: var(--tl-panel-border, #2a3548);
+    --tm-modal-text: var(--tl-panel-text, #e5e7eb);
+    --tm-modal-text-muted: var(--tl-panel-text-muted, #94a3b8);
+    --tm-modal-text-soft: var(--tl-panel-text-soft, #5b6578);
+    --tm-modal-accent: var(--tl-panel-accent, #4a9cd6);
+    --tm-modal-accent-hover: var(--tl-panel-accent-hover, #3b82c4);
+    --tm-modal-accent-soft: var(--tl-panel-accent-soft, rgba(74, 156, 214, 0.18));
+    --tm-modal-success: var(--tl-panel-status-success-dot, #34d399);
+    --tm-modal-success-soft: var(--tl-panel-status-success-bg, rgba(52, 211, 153, 0.12));
+    --tm-modal-warning: var(--tl-panel-status-warning-dot, #fbbf24);
+    --tm-modal-warning-soft: var(--tl-panel-status-warning-bg, rgba(251, 191, 36, 0.12));
+    --tm-modal-danger: var(--tl-panel-status-danger-dot, #f87171);
+    --tm-modal-danger-soft: var(--tl-panel-status-danger-bg, rgba(248, 113, 113, 0.12));
+    --tm-modal-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-modal-draft-restored,
+.dark .tm-modal-draft-restored,
+html[data-theme='dark'] .tm-modal-draft-restored,
+.dark .fi-panel-physio .tm-modal-draft-restored {
+    border-color: color-mix(in srgb, var(--tm-modal-accent) 28%, var(--tm-modal-border));
+    background: color-mix(in srgb, var(--tm-modal-accent-soft) 70%, transparent);
+    color: var(--tm-modal-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tm-modal, .tm-modal__help-panel, .tm-practice-check, .tm-confirm-notice),
+.dark :is(.tm-modal, .tm-modal__help-panel, .tm-practice-check, .tm-confirm-notice),
+html[data-theme='dark'] :is(.tm-modal, .tm-modal__help-panel, .tm-practice-check, .tm-confirm-notice),
+.dark .fi-panel-physio :is(.tm-modal, .tm-modal__help-panel, .tm-practice-check, .tm-confirm-notice) {
+    background: var(--tm-modal-surface);
+    border-color: var(--tm-modal-border-soft);
+    color: var(--tm-modal-text);
+    box-shadow: var(--tm-modal-shadow);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-overlay,
+.dark .tm-overlay,
+html[data-theme='dark'] .tm-overlay,
+.dark .fi-panel-physio .tm-overlay {
+    background: var(--tl-panel-overlay-bg, rgba(2, 6, 23, 0.72));
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-modal__header,
+.dark .tm-modal__header,
+html[data-theme='dark'] .tm-modal__header,
+.dark .fi-panel-physio .tm-modal__header {
+    background: var(--tm-modal-surface-soft);
+    border-bottom-color: var(--tm-modal-border-soft);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tm-modal__title, .tm-confirm-name, .tm-label),
+.dark :is(.tm-modal__title, .tm-confirm-name, .tm-label),
+html[data-theme='dark'] :is(.tm-modal__title, .tm-confirm-name, .tm-label),
+.dark .fi-panel-physio :is(.tm-modal__title, .tm-confirm-name, .tm-label) {
+    color: var(--tm-modal-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tm-modal__subtitle, .tm-modal__help-text, .tm-section__title, .tm-hint, .tm-confirm-text),
+.dark :is(.tm-modal__subtitle, .tm-modal__help-text, .tm-section__title, .tm-hint, .tm-confirm-text),
+html[data-theme='dark'] :is(.tm-modal__subtitle, .tm-modal__help-text, .tm-section__title, .tm-hint, .tm-confirm-text),
+.dark .fi-panel-physio :is(.tm-modal__subtitle, .tm-modal__help-text, .tm-section__title, .tm-hint, .tm-confirm-text) {
+    color: var(--tm-modal-text-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-modal__help-btn,
+.dark .tm-modal__help-btn,
+html[data-theme='dark'] .tm-modal__help-btn,
+.dark .fi-panel-physio .tm-modal__help-btn {
+    background: var(--tm-modal-surface);
+    border-color: var(--tm-modal-border);
+    color: var(--tm-modal-text-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tm-modal__help-btn:hover, .tm-modal__help-btn:focus-visible, .tm-modal__help-btn[aria-expanded='true']),
+.dark :is(.tm-modal__help-btn:hover, .tm-modal__help-btn:focus-visible, .tm-modal__help-btn[aria-expanded='true']),
+html[data-theme='dark'] :is(.tm-modal__help-btn:hover, .tm-modal__help-btn:focus-visible, .tm-modal__help-btn[aria-expanded='true']),
+.dark .fi-panel-physio :is(.tm-modal__help-btn:hover, .tm-modal__help-btn:focus-visible, .tm-modal__help-btn[aria-expanded='true']) {
+    background: color-mix(in srgb, var(--tm-modal-accent) 14%, var(--tm-modal-surface));
+    border-color: color-mix(in srgb, var(--tm-modal-accent) 45%, var(--tm-modal-border));
+    color: var(--tm-modal-accent);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tm-practice-check:has(input:checked), .tm-confirm-notice),
+.dark :is(.tm-practice-check:has(input:checked), .tm-confirm-notice),
+html[data-theme='dark'] :is(.tm-practice-check:has(input:checked), .tm-confirm-notice),
+.dark .fi-panel-physio :is(.tm-practice-check:has(input:checked), .tm-confirm-notice) {
+    background: color-mix(in srgb, var(--tm-modal-accent-soft) 75%, var(--tm-modal-surface));
+    border-color: color-mix(in srgb, var(--tm-modal-accent) 40%, var(--tm-modal-border));
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tm-modal__close, .tm-input-toggle),
+.dark :is(.tm-modal__close, .tm-input-toggle),
+html[data-theme='dark'] :is(.tm-modal__close, .tm-input-toggle),
+.dark .fi-panel-physio :is(.tm-modal__close, .tm-input-toggle) {
+    color: var(--tm-modal-text-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-modal__close:hover:not(:disabled),
+.dark .tm-modal__close:hover:not(:disabled),
+html[data-theme='dark'] .tm-modal__close:hover:not(:disabled),
+.dark .fi-panel-physio .tm-modal__close:hover:not(:disabled) {
+    background: var(--tm-modal-surface-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-divider,
+.dark .tm-divider,
+html[data-theme='dark'] .tm-divider,
+.dark .fi-panel-physio .tm-divider {
+    background: var(--tm-modal-border-soft);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tm-input, .tm-typeahead__list),
+.dark :is(.tm-input, .tm-typeahead__list),
+html[data-theme='dark'] :is(.tm-input, .tm-typeahead__list),
+.dark .fi-panel-physio :is(.tm-input, .tm-typeahead__list) {
+    background-color: var(--tl-panel-input-bg, var(--tm-modal-surface-muted));
+    border-color: var(--tl-panel-input-border, var(--tm-modal-border));
+    color: var(--tl-panel-input-text, var(--tm-modal-text));
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-input::placeholder,
+.dark .tm-input::placeholder,
+html[data-theme='dark'] .tm-input::placeholder,
+.dark .fi-panel-physio .tm-input::placeholder {
+    color: var(--tm-modal-text-soft);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-input:focus,
+.dark .tm-input:focus,
+html[data-theme='dark'] .tm-input:focus,
+.dark .fi-panel-physio .tm-input:focus {
+    border-color: var(--tm-modal-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tm-modal-accent) 20%, transparent);
+}
+
+html[data-theme='dark'] .fi-panel-physio select.tm-input,
+.dark select.tm-input,
+html[data-theme='dark'] select.tm-input,
+.dark .fi-panel-physio select.tm-input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%2393a7c3'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(input[type='file'].tm-input::file-selector-button, input[type='file'].tm-input::-webkit-file-upload-button),
+.dark :is(input[type='file'].tm-input::file-selector-button, input[type='file'].tm-input::-webkit-file-upload-button),
+html[data-theme='dark'] :is(input[type='file'].tm-input::file-selector-button, input[type='file'].tm-input::-webkit-file-upload-button),
+.dark .fi-panel-physio :is(input[type='file'].tm-input::file-selector-button, input[type='file'].tm-input::-webkit-file-upload-button) {
+    background: color-mix(in srgb, var(--tm-modal-accent) 14%, var(--tm-modal-surface-soft));
+    border-inline-end-color: color-mix(in srgb, var(--tm-modal-accent) 26%, var(--tm-modal-border-soft));
+    color: var(--tm-modal-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio input[type='file'].tm-input:hover::file-selector-button,
+html[data-theme='dark'] .fi-panel-physio input[type='file'].tm-input:hover::-webkit-file-upload-button,
+.dark input[type='file'].tm-input:hover::file-selector-button,
+.dark input[type='file'].tm-input:hover::-webkit-file-upload-button,
+html[data-theme='dark'] input[type='file'].tm-input:hover::file-selector-button,
+html[data-theme='dark'] input[type='file'].tm-input:hover::-webkit-file-upload-button,
+.dark .fi-panel-physio input[type='file'].tm-input:hover::file-selector-button,
+.dark .fi-panel-physio input[type='file'].tm-input:hover::-webkit-file-upload-button {
+    background: color-mix(in srgb, var(--tm-modal-accent) 20%, var(--tm-modal-surface-soft));
+}
+
+html[data-theme='dark'] .fi-panel-physio input[type='file'].tm-input:focus-visible::file-selector-button,
+html[data-theme='dark'] .fi-panel-physio input[type='file'].tm-input:focus-visible::-webkit-file-upload-button,
+.dark input[type='file'].tm-input:focus-visible::file-selector-button,
+.dark input[type='file'].tm-input:focus-visible::-webkit-file-upload-button,
+html[data-theme='dark'] input[type='file'].tm-input:focus-visible::file-selector-button,
+html[data-theme='dark'] input[type='file'].tm-input:focus-visible::-webkit-file-upload-button,
+.dark .fi-panel-physio input[type='file'].tm-input:focus-visible::file-selector-button,
+.dark .fi-panel-physio input[type='file'].tm-input:focus-visible::-webkit-file-upload-button {
+    background: color-mix(in srgb, var(--tm-modal-accent) 26%, var(--tm-modal-surface-soft));
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-footer,
+.dark .tm-form-footer,
+.dark .fi-panel-physio .tm-form-footer,
+html[data-theme='dark'] .tm-form-footer,
+.dark .tm-footer,
+html[data-theme='dark'] .tm-footer,
+.dark .fi-panel-physio .tm-footer {
+    background: var(--tm-modal-surface-soft);
+    border-top-color: var(--tm-modal-border-soft);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tm-btn--cancel, .tm-btn--ghost),
+.dark :is(.tm-btn--cancel, .tm-btn--ghost),
+html[data-theme='dark'] :is(.tm-btn--cancel, .tm-btn--ghost),
+.dark .fi-panel-physio :is(.tm-btn--cancel, .tm-btn--ghost) {
+    background: var(--tm-modal-surface);
+    border-color: var(--tm-modal-border);
+    color: var(--tm-modal-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tm-btn--cancel:hover, .tm-btn--ghost:hover:not(:disabled)),
+.dark :is(.tm-btn--cancel:hover, .tm-btn--ghost:hover:not(:disabled)),
+html[data-theme='dark'] :is(.tm-btn--cancel:hover, .tm-btn--ghost:hover:not(:disabled)),
+.dark .fi-panel-physio :is(.tm-btn--cancel:hover, .tm-btn--ghost:hover:not(:disabled)) {
+    background: var(--tm-modal-surface-muted);
+    border-color: var(--tm-modal-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-btn--secondary,
+.dark .tm-btn--secondary,
+html[data-theme='dark'] .tm-btn--secondary,
+.dark .fi-panel-physio .tm-btn--secondary {
+    background: color-mix(in srgb, var(--tm-modal-accent) 12%, var(--tm-modal-surface));
+    border-color: color-mix(in srgb, var(--tm-modal-accent) 42%, var(--tm-modal-border));
+    color: var(--tm-modal-accent);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-btn--secondary:hover:not(:disabled),
+.dark .tm-btn--secondary:hover:not(:disabled),
+html[data-theme='dark'] .tm-btn--secondary:hover:not(:disabled),
+.dark .fi-panel-physio .tm-btn--secondary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--tm-modal-accent) 18%, var(--tm-modal-surface));
+    border-color: var(--tm-modal-accent);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-btn--primary,
+.dark .tm-btn--primary,
+html[data-theme='dark'] .tm-btn--primary,
+.dark .fi-panel-physio .tm-btn--primary {
+    background: var(--tm-modal-accent);
+    border-color: var(--tm-modal-accent);
+    color: #08111f;
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-btn--primary:hover:not(:disabled),
+.dark .tm-btn--primary:hover:not(:disabled),
+html[data-theme='dark'] .tm-btn--primary:hover:not(:disabled),
+.dark .fi-panel-physio .tm-btn--primary:hover:not(:disabled) {
+    background: var(--tm-modal-accent-hover);
+    border-color: var(--tm-modal-accent-hover);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-typeahead,
+.dark .tm-typeahead,
+html[data-theme='dark'] .tm-typeahead,
+.dark .fi-panel-physio .tm-typeahead {
+    --color-surface: var(--tm-modal-surface);
+    --color-border: var(--tm-modal-border);
+    --color-muted: var(--tm-modal-text-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-typeahead__option,
+.dark .tm-typeahead__option,
+html[data-theme='dark'] .tm-typeahead__option,
+.dark .fi-panel-physio .tm-typeahead__option {
+    color: var(--tm-modal-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tm-typeahead__option:hover, .tm-typeahead__option.is-active),
+.dark :is(.tm-typeahead__option:hover, .tm-typeahead__option.is-active),
+html[data-theme='dark'] :is(.tm-typeahead__option:hover, .tm-typeahead__option.is-active),
+.dark .fi-panel-physio :is(.tm-typeahead__option:hover, .tm-typeahead__option.is-active) {
+    background: color-mix(in srgb, var(--tm-modal-accent) 18%, transparent);
+    color: var(--tm-modal-accent);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-modal--alert,
+.dark .fi-panel-physio .tm-modal--alert {
+    border-color: color-mix(in srgb, var(--tm-modal-danger) 45%, var(--tm-modal-border));
+    box-shadow: 0 24px 60px rgba(248, 113, 113, 0.12);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-modal--alert .tm-modal__header,
+.dark .fi-panel-physio .tm-modal--alert .tm-modal__header {
+    background: color-mix(in srgb, var(--tm-modal-danger-soft) 75%, var(--tm-modal-surface));
+    border-bottom-color: color-mix(in srgb, var(--tm-modal-danger) 35%, var(--tm-modal-border));
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-modal--alert .tm-modal__alert-icon,
+.dark .fi-panel-physio .tm-modal--alert .tm-modal__alert-icon {
+    background: color-mix(in srgb, var(--tm-modal-danger-soft) 85%, var(--tm-modal-surface));
+    color: var(--tm-modal-danger);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-modal--alert :is(.tm-modal__title, .tm-modal__subtitle),
+.dark .fi-panel-physio .tm-modal--alert :is(.tm-modal__title, .tm-modal__subtitle) {
+    color: #fecaca;
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-modal--celebration,
+.dark .fi-panel-physio .tm-modal--celebration {
+    border-color: color-mix(in srgb, var(--tm-modal-success) 45%, var(--tm-modal-border));
+    box-shadow: 0 24px 60px rgba(52, 211, 153, 0.12);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-modal--celebration .tm-modal__header,
+.dark .fi-panel-physio .tm-modal--celebration .tm-modal__header {
+    background: color-mix(in srgb, var(--tm-modal-success-soft) 75%, var(--tm-modal-surface));
+    border-bottom-color: color-mix(in srgb, var(--tm-modal-success) 35%, var(--tm-modal-border));
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-modal--celebration .tm-modal__celebration-icon,
+.dark .fi-panel-physio .tm-modal--celebration .tm-modal__celebration-icon {
+    background: color-mix(in srgb, var(--tm-modal-success-soft) 85%, var(--tm-modal-surface));
+    color: var(--tm-modal-success);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-modal--celebration :is(.tm-modal__title, .tm-modal__subtitle),
+.dark .fi-panel-physio .tm-modal--celebration :is(.tm-modal__title, .tm-modal__subtitle) {
+    color: #bbf7d0;
+}
+
 /* ── Full-page settings (Pattern A — inline forms + confirm modal) ── */
 
 .tm-settings-page {
@@ -1516,6 +1865,47 @@ form:has(.tm-form-footer) .tm-section {
 
 .tm-modal .case-sev-toggle .case-sev-toggle__btn--severe:focus-visible {
     outline-color: var(--case-sev-severe);
+}
+
+html[data-theme='dark'] .tm-modal .tm-type-grid .tm-choice-btn,
+.dark .tm-modal .tm-type-grid .tm-choice-btn {
+    border-color: var(--tm-modal-border);
+    background: var(--tm-modal-surface-muted);
+    color: var(--tm-modal-text-muted);
+}
+
+html[data-theme='dark'] .tm-modal .tm-type-grid .tm-choice-btn:hover,
+.dark .tm-modal .tm-type-grid .tm-choice-btn:hover {
+    background: var(--tm-modal-surface-soft);
+    color: var(--tm-modal-text);
+}
+
+html[data-theme='dark'] .tm-modal .tm-type-grid .tm-choice-btn.is-selected,
+.dark .tm-modal .tm-type-grid .tm-choice-btn.is-selected {
+    background: color-mix(in srgb, var(--tm-modal-accent) 14%, var(--tm-modal-surface));
+    border-color: color-mix(in srgb, var(--tm-modal-accent) 40%, var(--tm-modal-border));
+    color: var(--tm-modal-accent);
+}
+
+html[data-theme='dark'] .tm-modal .case-sev-toggle .case-sev-toggle__btn--mild.is-selected,
+.dark .tm-modal .case-sev-toggle .case-sev-toggle__btn--mild.is-selected {
+    border-color: #86efac;
+    background: rgba(134, 239, 172, 0.14);
+    color: #86efac;
+}
+
+html[data-theme='dark'] .tm-modal .case-sev-toggle .case-sev-toggle__btn--moderate.is-selected,
+.dark .tm-modal .case-sev-toggle .case-sev-toggle__btn--moderate.is-selected {
+    border-color: #fcd34d;
+    background: rgba(251, 191, 36, 0.14);
+    color: #fcd34d;
+}
+
+html[data-theme='dark'] .tm-modal .case-sev-toggle .case-sev-toggle__btn--severe.is-selected,
+.dark .tm-modal .case-sev-toggle .case-sev-toggle__btn--severe.is-selected {
+    border-color: #fca5a5;
+    background: rgba(248, 113, 113, 0.12);
+    color: #fca5a5;
 }
 
 /* ── Case status toggle (Active / On hold / Closed) ─────────────────

@@ -97,11 +97,11 @@
         @endif
       </td>
 
-      <td style="padding:14px 12px; font-size:13px; color:#374151;">
+      <td style="padding:14px 12px; font-size:13px; color:var(--physio-text);">
         {{ $case->body_area ?: '—' }}
       </td>
 
-      <td style="padding:14px 12px; font-size:13px; color:#374151;">
+      <td style="padding:14px 12px; font-size:13px; color:var(--physio-text);">
         @if($case->severity === 'severe')
           Severe
         @elseif($case->severity === 'moderate')
@@ -113,7 +113,7 @@
         @endif
       </td>
 
-      <td style="padding:14px 12px; font-size:13px; color:#374151;">
+      <td style="padding:14px 12px; font-size:13px; color:var(--physio-text);">
         @if(\App\Domains\Templates\Support\PhysicalExamSystemTemplates::isCompleted($case->formEntries))
           Done
         @else
@@ -146,7 +146,7 @@
         @endif
       </td>
 
-      <td style="padding:14px 12px; font-size:13px; color:#374151;">
+      <td style="padding:14px 12px; font-size:13px; color:var(--physio-text);">
         {{ $case->injury_date?->format('M d, Y') ?? '—' }}
       </td>
 
@@ -177,10 +177,10 @@
       <td colspan="8" style="padding:48px 24px; text-align:center;">
         <x-physio.icon name="folder" class="pp-icon pp-icon--empty mx-auto!" aria-hidden="true" />
         @if ($isSearching && $hasAnyCases)
-          <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">No cases match your search.</p>
+          <p style="font-size:14px; font-weight:500; margin-bottom:4px; color:var(--physio-text);">No cases match your search.</p>
           <p style="font-size:12px; color:var(--physio-muted);">Try a different title or clear the search field.</p>
         @else
-          <p style="font-size:14px; font-weight:500; color:#6b7280; margin-bottom:4px;">No cases yet.</p>
+          <p style="font-size:14px; font-weight:500; margin-bottom:4px; color:var(--physio-text);">No cases yet.</p>
           <p style="font-size:12px; color:var(--physio-muted);">Open a new case to start tracking this patient's injury or rehabilitation episode.</p>
         @endif
       </td>

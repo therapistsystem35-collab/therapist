@@ -17,7 +17,7 @@ html[data-theme='dark'] .fi-panel-physio .si-page {
 .si-title {
     font-size: 22px;
     font-weight: 500;
-    color: #111827;
+    color: var(--physio-text, #111827);
     margin: 0 0 20px;
 }
 
@@ -51,8 +51,8 @@ html[data-theme='dark'] .fi-panel-physio .si-page {
 html[data-theme='dark'] .fi-panel-physio .si-page .si-overview-card,
 html[data-theme='dark'] .fi-panel-physio .si-page .si-clinical-card,
 html[data-theme='dark'] .fi-panel-physio .si-page .si-insurance-card {
-    background: rgba(26, 107, 158, 0.08);
-    border-color: rgba(148, 163, 184, 0.18);
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
     box-shadow: none;
 }
 
@@ -118,7 +118,7 @@ html[data-theme='dark'] .fi-panel-physio .si-page .si-insurance-card .si-overvie
     margin: 0;
     font-size: 0.9375rem;
     font-weight: 600;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .si-tab-empty__sub {
@@ -366,6 +366,8 @@ html[data-theme='dark'] .fi-panel-physio .si-locked-input__icon {
 
 html[data-theme='dark'] .fi-panel-physio .si-overview-form__actions {
     background: rgba(15, 23, 42, 0.92);
+    border-color: var(--physio-border);
+    box-shadow: none;
 }
 
 /* Clinical Intake — section dividers inside one card */
@@ -425,4 +427,57 @@ html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-overview-card, .si-cli
 html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-alert, .si-pill, .si-inline-note, .si-locked-input) {
     background: var(--physio-table-head);
     border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page :is(.pp-patient-info-card, .pp-info-group, .pp-tabs, .pp-section-empty) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page .pp-tab {
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page .pp-tab:hover {
+    color: var(--physio-text);
+    background: color-mix(in srgb, var(--physio-primary) 12%, var(--physio-surface));
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page .pp-tab--active {
+    color: #8ed0ff;
+    background: color-mix(in srgb, var(--physio-primary) 16%, var(--physio-surface));
+    border-color: color-mix(in srgb, var(--physio-primary) 36%, var(--physio-border));
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page :is(.pp-inp--readonly, .pp-inp, .nationality-select .flag-select__trigger.pp-inp) {
+    background: var(--tl-panel-input-bg, var(--physio-surface-elevated));
+    border-color: var(--tl-panel-input-border, var(--physio-border));
+    color: var(--tl-panel-input-text, var(--physio-text));
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page :is(.pp-inp::placeholder, .nationality-select .flag-select__trigger.pp-inp::placeholder) {
+    color: var(--tl-panel-text-soft);
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page .pp-inp--readonly {
+    background: color-mix(in srgb, var(--physio-primary) 10%, var(--physio-surface));
+    border-color: color-mix(in srgb, var(--physio-primary) 22%, var(--physio-border));
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-overview-emergency, .si-clinical-block + .si-clinical-block) {
+    border-top-color: rgba(148, 163, 184, 0.14);
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-overview-emergency__head .pp-subsection-title, .si-clinical-block__title, .si-title, .si-tab-empty__title) {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-overview-emergency__head .pp-subsection-desc, .si-clinical-block__desc, .si-tab-empty__sub, .si-overview-form__hint, .si-field-hint-inline) {
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page .si-overview-form__hint--dirty {
+    color: #8ed0ff;
 }

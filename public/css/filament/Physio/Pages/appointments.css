@@ -10,7 +10,7 @@
     --appt-danger-soft: #fcebeb;
     --appt-muted: #6b7280;
     --appt-text: #0f172a;
-    --appt-heading: #111827;
+    --appt-heading: var(--physio-text, #111827);
     --appt-surface: #ffffff;
     --appt-surface-muted: #f9fafb;
     --appt-border: #e5e7eb;
@@ -127,7 +127,7 @@ html[data-theme='dark'] .fi-panel-physio .stat-icon.red { color: #fca5a5; }
 html[data-theme='dark'] .fi-panel-physio .appt-legends-btn {
     background: rgba(15, 23, 42, 0.65);
     border-color: rgba(148, 163, 184, 0.2);
-    color: #e2e8f0;
+    color: var(--tl-panel-text);
 }
 
 html[data-theme='dark'] .fi-panel-physio .appt-legends-btn:hover {
@@ -425,7 +425,7 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog__group {
 }
 
 html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
-    color: #e2e8f0;
+    color: var(--tl-panel-text);
 }
 
 .appt-legends-modal .tm-footer {
@@ -561,7 +561,63 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
     padding: 16px 18px; border-bottom: 1px solid #f3f4f6;
     display: flex; align-items: flex-start; justify-content: space-between;
 }
-.dc-name  { font-size: 16px; font-weight: 600; color: #111827; }
+
+html[data-theme='dark'] .fi-panel-physio .detail-overlay {
+    background: var(--physio-overlay, rgba(2, 6, 23, 0.72));
+}
+
+html[data-theme='dark'] .fi-panel-physio .detail-card {
+    background: var(--physio-surface-elevated, #1e293b);
+    border: 1px solid var(--physio-border, #2a3548);
+    box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.d-status-pill.scheduled, .d-type-badge.follow-up) {
+    background: rgba(74, 156, 214, 0.16);
+    color: #8ed0ff;
+}
+
+html[data-theme='dark'] .fi-panel-physio .d-status-pill.completed {
+    background: rgba(52, 211, 153, 0.12);
+    color: #86efac;
+}
+
+html[data-theme='dark'] .fi-panel-physio .d-status-pill.missed {
+    background: rgba(248, 113, 113, 0.14);
+    color: #fca5a5;
+}
+
+html[data-theme='dark'] .fi-panel-physio .d-status-pill.cancelled {
+    background: rgba(148, 163, 184, 0.12);
+    color: #cbd5e1;
+}
+
+html[data-theme='dark'] .fi-panel-physio .d-type-badge {
+    background: rgba(148, 163, 184, 0.12);
+    color: #e2e8f0;
+}
+
+html[data-theme='dark'] .fi-panel-physio .d-type-badge.initial {
+    background: rgba(124, 58, 237, 0.18);
+    color: #d8b4fe;
+}
+
+html[data-theme='dark'] .fi-panel-physio .d-type-badge.re-assessment {
+    background: rgba(251, 191, 36, 0.16);
+    color: #fcd34d;
+}
+
+html[data-theme='dark'] .fi-panel-physio .d-type-badge.discharge {
+    background: rgba(52, 211, 153, 0.12);
+    color: #86efac;
+}
+
+html[data-theme='dark'] .fi-panel-physio .appt-loc-badge {
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--tl-panel-text);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.dc-name  { font-size: 16px; font-weight: 600; color: var(--physio-text, #111827); }
 .dc-time  { font-size: var(--physio-font-xs); color: #6b7280; margin-top: 3px; }
 .dc-body  { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
 .dc-row   { display: flex; align-items: center; gap: 10px; font-size: var(--physio-font-sm); color: #4b5563; }

@@ -7,6 +7,7 @@ open: @js((bool) $sidebarOpen),
 openMobile: false,
 isMobile: false,
 _lockScrollY: 0,
+storageKey: @js($cookieName . '_desktop_open'),
 get state() { return this.open ? 'expanded' : 'collapsed' },
 toggleSidebar() {
     if (this.isMobile) { this.openMobile = !this.openMobile; }
@@ -26,6 +27,12 @@ unlockBodyScroll() {
 },
 init() {
     const mq = window.matchMedia('(max-width: 767px)');
+    try {
+        const stored = window.localStorage.getItem(this.storageKey);
+        if (stored === 'true' || stored === 'false') {
+            this.open = stored === 'true';
+        }
+    } catch (e) {}
     this.isMobile = mq.matches;
     mq.addEventListener('change', (e) => {
         this.isMobile = e.matches;
@@ -35,6 +42,9 @@ init() {
     });
     this.$watch('open', (v) => {
         document.cookie = `{{ $cookieName }}=${v}; path=/; max-age=604800`;
+        try {
+            window.localStorage.setItem(this.storageKey, v ? 'true' : 'false');
+        } catch (e) {}
     });
     this.$watch('openMobile', (v) => {
         if (v) { this.lockBodyScroll(); }

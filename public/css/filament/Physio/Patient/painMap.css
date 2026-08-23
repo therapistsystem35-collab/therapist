@@ -181,3 +181,18 @@ html[data-theme='dark'] .fi-panel-physio :is(.pcd-pain-map-editor__severity, .pc
     background: var(--physio-table-head);
     border-color: var(--physio-border);
 }
+
+html[data-theme='dark'] .fi-panel-physio .pcd-pain-map-thumb {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-pain-map-thumb__canvas {
+    background: var(--physio-table-head);
+    border: 1px solid var(--physio-border);
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-pain-map-thumb__label {
+    color: var(--physio-muted);
+}

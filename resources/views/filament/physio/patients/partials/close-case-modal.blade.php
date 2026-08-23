@@ -17,7 +17,7 @@
         <fieldset class="tm-form-body" x-bind:disabled="closeCaseSubmitting">
             <div class="tm-section">
                 <p class="tm-section__title">Closure details</p>
-                <p class="text-xs text-gray-500" style="font-size:12px;color:#6b7280;margin:0 0 14px;line-height:1.5;">
+                <p class="text-xs text-gray-500" style="font-size:12px;margin:0 0 14px;line-height:1.5;color:var(--physio-muted);">
                     Closing a case locks sessions, documents, and assessments as read-only.
                     The patient may receive access to the case report if approved.
                 </p>

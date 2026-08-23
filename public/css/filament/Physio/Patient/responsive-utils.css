@@ -116,7 +116,7 @@
 .text-gray-500 { color: #6b7280; }
 .text-gray-600 { color: #4b5563; }
 .text-gray-700 { color: #374151; }
-.text-gray-900 { color: #111827; }
+.text-gray-900 { color: var(--physio-text, #111827); }
 .text-red-600 { color: #dc2626; }
 .text-white { color: #ffffff; }
 

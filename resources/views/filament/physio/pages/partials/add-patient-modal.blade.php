@@ -332,7 +332,7 @@
                                                 white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                                         {{ $result['full_name'] !== '' ? $result['full_name'] : '—' }}
                                     </div>
-                                    <div style="font-size:11px; color:#6b7280; margin-top:1px;">
+                                    <div style="font-size:11px; margin-top:1px; color:var(--physio-muted);">
                                         @if (! empty($result['phone']))
                                             {{ $result['phone'] }}
                                         @endif
@@ -374,7 +374,7 @@
                                                 white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                                         {{ $result['full_name'] !== '' ? $result['full_name'] : '—' }}
                                     </div>
-                                    <div style="font-size:11px; color:#6b7280; margin-top:1px;">
+                                    <div style="font-size:11px; margin-top:1px; color:var(--physio-muted);">
                                         @if (! empty($result['phone']))
                                             {{ $result['phone'] }}
                                         @endif
@@ -485,34 +485,34 @@
                 Patient will be created with this information
             </p>
             <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px;
-                        padding:10px 12px; font-size:12px; color:#374151;">
+                        padding:10px 12px; font-size:12px; color:var(--physio-text);">
                 @if ($summaryName !== '')
                     <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="color:#6b7280; min-width:90px;">Name:</span>
+                        <span style="min-width:90px; color:var(--physio-muted);">Name:</span>
                         <span style="color:var(--physio-text);">{{ $summaryName }}</span>
                     </div>
                 @endif
                 @if ($summaryPhone !== '')
                     <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="color:#6b7280; min-width:90px;">Phone:</span>
+                        <span style="min-width:90px; color:var(--physio-muted);">Phone:</span>
                         <span style="color:var(--physio-text);">{{ $summaryPhone }}</span>
                     </div>
                 @endif
                 @if ($summaryDob !== '')
                     <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="color:#6b7280; min-width:90px;">Date of birth:</span>
+                        <span style="min-width:90px; color:var(--physio-muted);">Date of birth:</span>
                         <span style="color:var(--physio-text);">{{ $summaryDob }}</span>
                     </div>
                 @endif
                 @if ($summaryGender !== '')
                     <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="color:#6b7280; min-width:90px;">Gender:</span>
+                        <span style="min-width:90px; color:var(--physio-muted);">Gender:</span>
                         <span style="color:var(--physio-text);">{{ ucfirst($summaryGender) }}</span>
                     </div>
                 @endif
                 @if ($summaryEmail !== '')
                     <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="color:#6b7280; min-width:90px;">Email:</span>
+                        <span style="min-width:90px; color:var(--physio-muted);">Email:</span>
                         <span style="color:var(--physio-text);">{{ $summaryEmail }}</span>
                     </div>
                 @endif

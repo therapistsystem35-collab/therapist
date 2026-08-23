@@ -4,7 +4,7 @@
     lock-when="categoryDeleteSubmitting"
     alpine-close-method="closeCategoryDeleteModal"
 >
-    <p style="font-size:14px;color:#374151;">
+    <p style="font-size:14px; color:var(--physio-text);">
         Are you sure you want to delete
         <strong x-text="$wire.deletingCategoryName || ''"></strong>?
         This action cannot be undone.

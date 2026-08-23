@@ -1133,11 +1133,11 @@
                     </div>
                     <div>
                         <div style="font-size:16px;font-weight:600;color:var(--physio-text);">Delete Case</div>
-                        <div style="font-size:13px;color:#6b7280;">This action cannot be undone</div>
+                        <div style="font-size:13px; color:var(--physio-muted);">This action cannot be undone</div>
                     </div>
                 </div>
 
-                <p style="font-size:13px;color:#374151;margin-bottom:20px;line-height:1.6;">
+                <p style="font-size:13px;margin-bottom:20px;line-height:1.6;color:var(--physio-text);">
                     This will permanently delete the case and all its sessions,
                     exercises, assessments, and documents.
                     Type <strong style="color:#ef4444;">DELETE</strong> to confirm.
@@ -1155,7 +1155,7 @@
                     <button
                         type="button"
                         wire:click="closeDeleteCaseModal"
-                        style="padding:8px 20px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;color:#374151;font-size:13px;cursor:pointer;"
+                        style="padding:8px 20px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;font-size:13px;cursor:pointer;color:var(--physio-text);"
                     >
                         Cancel
                     </button>

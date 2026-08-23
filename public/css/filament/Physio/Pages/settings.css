@@ -220,7 +220,7 @@
     margin: 0;
     font-size: var(--physio-font-base);
     font-weight: 500;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .save-btn {
@@ -323,7 +323,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 .stg-usage-row__percent {
     font-size: 0.8125rem;
     font-weight: 700;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .stg-usage-row__badge {
@@ -403,7 +403,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 .stg-stat-value {
     font-size: var(--physio-font-base);
     font-weight: 600;
-    color: #111827;
+    color: var(--physio-text, #111827);
     margin: 0;
 }
 
@@ -472,7 +472,7 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 .dev-device-row__label {
     font-size: 0.8125rem;
     font-weight: 600;
-    color: #111827;
+    color: var(--physio-text, #111827);
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -527,4 +527,36 @@ html[data-theme='dark'] .fi-panel-physio .settings-page :is(.tab:hover, .dev-bad
     background: var(--physio-table-head);
     border-color: var(--physio-border);
     color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-settings-page {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tm-settings-tab, .tm-settings-card, .dev-device-row) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-settings-tab:hover {
+    background: var(--physio-table-head);
+    border-color: color-mix(in srgb, var(--physio-primary) 30%, var(--physio-border));
+    color: var(--physio-primary);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-settings-tab.is-active {
+    background: var(--physio-primary);
+    border-color: var(--physio-primary);
+    color: #08111f;
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tm-settings-page__subtitle, .tm-settings-card__subtitle, .field-help, .dev-badge) {
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .dev-badge {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
 }

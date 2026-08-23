@@ -74,11 +74,13 @@
                                 @endphp
                                 <button
                                     type="button"
+                                    wire:key="edit-case-severity-{{ $value }}"
                                     class="tm-choice-btn case-sev-toggle__btn case-sev-toggle__btn--{{ $value }} {{ $isSelected ? 'is-selected' : '' }}"
+                                    x-on:click.stop
                                     @if ($isSelected)
-                                        wire:click="$set('caseEdit_severity', null)"
+                                        wire:click.prevent="$set('caseEdit_severity', null)"
                                     @else
-                                        wire:click="$set('caseEdit_severity', '{{ $value }}')"
+                                        wire:click.prevent="$set('caseEdit_severity', '{{ $value }}')"
                                     @endif
                                     role="radio"
                                     aria-checked="{{ $isSelected ? 'true' : 'false' }}"

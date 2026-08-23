@@ -12,14 +12,14 @@
     padding: 24px 32px;
     font-size: 14px;
     line-height: 1.5;
-    color: #111827;
+    color: var(--physio-text, #111827);
     --notif-primary: #207FBF;
     --notif-primary-soft: rgba(32, 127, 191, 0.08);
     --notif-primary-border: rgba(32, 127, 191, 0.22);
     --notif-surface: #ffffff;
     --notif-border: #e5e7eb;
     --notif-muted: #6b7280;
-    --notif-text: #111827;
+    --notif-text: var(--physio-text, #111827);
     --notif-radius: 0.75rem;
     --notif-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
@@ -661,7 +661,7 @@
     -webkit-appearance: none;
     font-size: 14px;
     font-weight: 500;
-    color: #111827;
+    color: var(--physio-text, #111827);
     cursor: pointer;
     transition: border-color 120ms ease, box-shadow 120ms ease;
 }
@@ -852,7 +852,7 @@
     border-radius: 8px;
     font-size: 14px;
     background: #FFFFFF;
-    color: #111827;
+    color: var(--physio-text, #111827);
     min-width: 160px;
 }
 
@@ -1639,7 +1639,7 @@
 .notif-broadcast-audience__text {
     font-size: 0.88rem;
     font-weight: 600;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .notif-broadcast-guardian-hint {
@@ -1729,7 +1729,7 @@
 .notif-broadcast-suggestions__name {
     font-size: 0.88rem;
     font-weight: 600;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .notif-broadcast-suggestions__meta {
@@ -1760,7 +1760,7 @@
 .notif-broadcast-preview__count {
     font-size: 0.95rem;
     font-weight: 700;
-    color: #111827;
+    color: var(--physio-text, #111827);
     font-variant-numeric: tabular-nums;
 }
 
@@ -1808,6 +1808,170 @@
     border-bottom-color: rgba(148, 163, 184, 0.12);
 }
 
+html[data-theme='dark'] .fi-panel-physio .notif-page {
+    --notif-surface: var(--physio-surface);
+    --notif-surface-muted: var(--physio-table-head);
+    --notif-surface-elevated: var(--physio-surface-elevated);
+    --notif-border: var(--physio-border);
+    --notif-muted: var(--physio-muted);
+    --notif-text: var(--physio-text);
+    --notif-primary: var(--physio-primary);
+    --notif-primary-soft: color-mix(in srgb, var(--physio-primary) 18%, transparent);
+    --notif-primary-border: color-mix(in srgb, var(--physio-primary) 34%, var(--physio-border));
+    --notif-shadow: none;
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.notif-card, .notif-controls__search-field, .notif-controls__filter-trigger, .notif-controls__dropdown) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.notif-period-pills, .notif-toolbar__custom) {
+    background: var(--notif-surface-muted);
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-toolbar__label {
+    color: var(--physio-text-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.notif-select-all-row, .notif-filter-tab, .notif-filter-select, .notif-custom-dates input[type="date"], .notif-date-btn) {
+    background: var(--notif-surface-muted);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.notif-filters-dropdowns__label, .notif-custom-dates__label, .notif-select-all-row, .notif-item__date, .notif-item__sep, .notif-page .tl-pagination) {
+    color: var(--physio-text-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-filter-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2393a7c3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.notif-filter-tab:hover, .notif-date-btn:hover, .notif-filter-select:hover) {
+    border-color: color-mix(in srgb, var(--physio-primary) 36%, var(--physio-border));
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-period-pills button:hover {
+    background: var(--notif-surface-elevated);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-filter-tab.active {
+    background: var(--physio-primary);
+    border-color: var(--physio-primary);
+    color: #08111f;
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-filter-tab__badge--neutral {
+    background: rgba(148, 163, 184, 0.18);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-filter-tab.active .notif-filter-tab__badge--neutral {
+    background: rgba(8, 17, 31, 0.18);
+    color: #08111f;
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-date-row {
+    border-top-color: rgba(148, 163, 184, 0.12);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-period-pills button.is-active {
+    background: var(--notif-surface-elevated);
+    border-color: color-mix(in srgb, var(--physio-primary) 34%, var(--physio-border));
+    color: var(--physio-text);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-period-pills button.is-active .notif-pill-badge:not(.notif-pill-badge--unread) {
+    background: color-mix(in srgb, var(--physio-primary) 18%, transparent);
+    color: #8ed0ff;
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-item {
+    background: var(--physio-surface);
+    border-bottom-color: rgba(148, 163, 184, 0.12);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-item:hover {
+    background: var(--physio-table-hover);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-item.unread {
+    background: color-mix(in srgb, var(--physio-primary) 18%, var(--physio-surface));
+    border-left: 3px solid #8ed0ff;
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-item.unread:hover {
+    background: color-mix(in srgb, var(--physio-primary) 24%, var(--physio-surface));
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.notif-item__from, .notif-item__subject, .notif-item__main, .notif-item__preview, .notif-item__trail, .notif-select-all-row__label) {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-item.unread :is(.notif-item__from, .notif-item__subject, .notif-item__date) {
+    color: #f8fafc;
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-item.unread .notif-item__preview {
+    color: #dbeafe;
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-item.selected {
+    background: color-mix(in srgb, var(--physio-primary) 16%, var(--physio-surface)) !important;
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-item.selected:hover {
+    background: color-mix(in srgb, var(--physio-primary) 22%, var(--physio-surface)) !important;
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-checkbox__box {
+    border-color: rgba(148, 163, 184, 0.35);
+    background: var(--notif-surface-elevated);
+    box-shadow: inset 0 0 0 2px var(--notif-surface-elevated);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-empty__icon-wrap {
+    background: rgba(148, 163, 184, 0.12);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.notif-broadcast-audience__option, .notif-broadcast-suggestions, .notif-broadcast-preview) {
+    background: rgba(15, 23, 42, 0.55);
+    border-color: rgba(148, 163, 184, 0.2);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-broadcast-audience__option:has(input:checked) {
+    background: rgba(74, 156, 214, 0.18);
+    border-color: var(--physio-primary);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.notif-broadcast-audience__text, .notif-broadcast-suggestions__name, .notif-broadcast-preview__count) {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-broadcast-chip {
+    border-color: rgba(148, 163, 184, 0.25);
+    background: rgba(74, 156, 214, 0.22);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-broadcast-chip__label {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-broadcast-chip__remove {
+    color: var(--physio-text-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .notif-broadcast-suggestions__item {
+    border-bottom-color: rgba(148, 163, 184, 0.12);
+}
+
 @media (max-width: 767px) {
     .notif-broadcast-header-actions {
         width: 100%;
@@ -1818,4 +1982,3 @@
         justify-content: center;
     }
 }
-

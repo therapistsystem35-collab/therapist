@@ -44,7 +44,7 @@
     font-size: 1.35rem;
     font-weight: 700;
     letter-spacing: -0.02em;
-    color: #111827;
+    color: var(--physio-text, #111827);
     line-height: 1.2;
 }
 
@@ -135,7 +135,7 @@
 }
 
 .pac-filter__clear:hover {
-    color: #111827;
+    color: var(--physio-text, #111827);
     text-decoration: underline;
 }
 
@@ -169,7 +169,7 @@
     margin: 0;
     font-size: var(--physio-font-base);
     font-weight: 700;
-    color: #111827;
+    color: var(--physio-text, #111827);
     letter-spacing: -0.01em;
 }
 
@@ -188,7 +188,7 @@
 
 .pac-cal__nav-btn:hover {
     background: #f3f4f6;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .pac-cal__weekdays {
@@ -226,7 +226,7 @@
     border-radius: 0.55rem;
     border: 1px solid transparent;
     background: transparent;
-    color: #111827;
+    color: var(--physio-text, #111827);
     cursor: pointer;
     transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
@@ -415,7 +415,7 @@
     margin: 0;
     font-size: 1rem;
     font-weight: 600;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .pac-empty__desc {
@@ -578,7 +578,7 @@
 .pac-card__when time {
     font-size: 0.9375rem;
     font-weight: 600;
-    color: #111827;
+    color: var(--physio-text, #111827);
     letter-spacing: -0.01em;
 }
 

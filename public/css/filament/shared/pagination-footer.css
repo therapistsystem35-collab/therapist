@@ -40,7 +40,7 @@
 .tl-pagination__btn:hover:not(:disabled) {
     background: #f9fafb;
     border-color: #d1d5db;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .tl-pagination__btn--arrow:hover:not(:disabled) {
@@ -65,7 +65,7 @@
 }
 
 .tl-pagination__summary strong {
-    color: #111827;
+    color: var(--physio-text, #111827);
     font-weight: 600;
 }
 
@@ -121,7 +121,7 @@
 .tl-pagination__page-btn:hover:not(:disabled):not(.tl-pagination__page-btn--active) {
     background: #f9fafb;
     border-color: #d1d5db;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .tl-pagination__page-btn--arrow:hover:not(:disabled) {

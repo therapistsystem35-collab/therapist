@@ -79,7 +79,7 @@
     margin: 0;
     font-size: var(--physio-font-sm);
     font-weight: 600;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .at-row__meta {
@@ -221,7 +221,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .at-template-combobox__value--placeholder {
@@ -290,7 +290,7 @@
     display: block;
     font-size: var(--physio-font-base);
     font-weight: 500;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .at-template-combobox__empty {
@@ -315,7 +315,7 @@
     margin: 0;
     font-size: var(--physio-font-base);
     font-weight: 600;
-    color: #111827;
+    color: var(--physio-text, #111827);
 }
 
 .at-fill-section__rule {
@@ -426,14 +426,55 @@
 
 html[data-theme='dark'] .fi-panel-physio .at-section {
     background: var(--physio-surface);
-    border-color: var(--physio-border);
+    border-color: var(--tl-panel-border-strong, var(--physio-border));
 }
 
 html[data-theme='dark'] .fi-panel-physio .at-section :is(.at-section__toolbar, .at-row, .at-template-combobox__list, .at-template-combobox__option) {
-    border-color: var(--physio-border);
+    border-color: var(--tl-panel-border-strong, var(--physio-border));
 }
 
 html[data-theme='dark'] .fi-panel-physio .at-section :is(.pcd-section__head, .at-template-combobox__panel, .at-empty, .at-badge) {
     background: var(--physio-table-head);
+    border-color: var(--tl-panel-border-strong, var(--physio-border));
+}
+
+html[data-theme='dark'] .fi-panel-physio .at-section.pcd-section-card:has(.pcd-section-collapse--open) > .at-section__toolbar.pcd-section__head {
+    background: var(--physio-table-head);
+    border-bottom-color: var(--tl-panel-border-strong, var(--physio-border));
+}
+
+html[data-theme='dark'] .fi-panel-physio .at-section--page .at-row + .at-row {
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+html[data-theme='dark'] .at-assign-modal .at-assign-intro,
+html[data-theme='dark'] .at-assign-modal .at-modal-hint {
+    background: var(--physio-table-head);
     border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .at-assign-modal .at-modal-lead {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .at-assign-modal :is(.at-modal-copy, .at-modal-hint, .at-template-combobox__value--placeholder) {
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .at-assign-modal .at-template-combobox__panel {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    box-shadow: 0 24px 40px rgba(2, 6, 23, 0.42);
+}
+
+html[data-theme='dark'] .at-assign-modal .at-template-combobox__search {
+    border-bottom-color: rgba(148, 163, 184, 0.14);
+}
+
+html[data-theme='dark'] .at-assign-modal .at-template-combobox__option {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .at-assign-modal .at-template-combobox__option:hover {
+    background: var(--physio-table-hover);
 }
