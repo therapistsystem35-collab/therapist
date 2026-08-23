@@ -6,6 +6,7 @@
     $createExerciseFieldIdPrefix = $createExerciseFieldIdPrefix ?? 'physio-exercise';
     $createExerciseDraftRestoredVar = $createExerciseDraftRestoredVar ?? 'createExerciseDraftRestored';
     $createExerciseDraftHadAttachmentsVar = $createExerciseDraftHadAttachmentsVar ?? 'createExerciseDraftHadAttachments';
+    $createExerciseTeleport = $createExerciseTeleport ?? false;
 @endphp
 <x-form-modal
     title="Create exercise"
@@ -16,6 +17,7 @@
     dialog-id="{{ $createExerciseDialogId }}"
     overlay-class="exercise-create-overlay"
     modal-class="exercise-create-modal"
+    :teleport="$createExerciseTeleport"
 >
     <form
         wire:ignore

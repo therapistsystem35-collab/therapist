@@ -492,15 +492,13 @@
 
           @if($editingExerciseId === $ex->id)
           {{-- EDIT ROW --}}
-          <tr class="psd-exercises-table__row psd-exercises-table__row--edit" style="background:#f9fafb; border-bottom:1px solid #f3f4f6;">
-            <td style="padding:8px 24px; font-size:12px; color:var(--physio-muted);">
+          <tr class="psd-exercises-table__row psd-exercises-table__row--edit">
+            <td class="psd-exercises-table__cell psd-exercises-table__cell--num">
               {{ $rowOffset + $index + 1 }}
             </td>
-            <td style="padding:8px 12px;">
+            <td class="psd-exercises-table__cell">
               <select wire:model="exerciseEditForm_exercise_id"
-                style="width:100%; border:1px solid #e5e7eb; border-radius:6px;
-                       padding:6px 8px; font-size:12px; outline:none;
-                       background:#ffffff;">
+                class="psd-exercises-table__field psd-exercises-table__field--full">
                 <option value="">Select exercise</option>
                 @foreach($this->availableExercisesForSelect($ex->exercise_id) as $availEx)
                   <option value="{{ $availEx->id }}">
@@ -509,41 +507,36 @@
                 @endforeach
               </select>
               @error('exerciseEditForm_exercise_id')
-                <p style="font-size:10px; color:#dc2626;">{{ $message }}</p>
+                <p class="psd-exercises-table__field-error">{{ $message }}</p>
               @enderror
             </td>
-            <td style="padding:8px 12px;">
+            <td class="psd-exercises-table__cell">
               <input type="number" wire:model="exerciseEditForm_sets"
                 min="1" max="20" placeholder="Sets"
-                style="width:65px; border:1px solid #e5e7eb; border-radius:6px;
-                       padding:6px 8px; font-size:12px; outline:none;">
+                class="psd-exercises-table__field psd-exercises-table__field--narrow">
             </td>
-            <td style="padding:8px 12px;">
+            <td class="psd-exercises-table__cell">
               <input type="number" wire:model="exerciseEditForm_reps"
                 min="1" max="500" placeholder="Reps"
-                style="width:65px; border:1px solid #e5e7eb; border-radius:6px;
-                       padding:6px 8px; font-size:12px; outline:none;">
+                class="psd-exercises-table__field psd-exercises-table__field--narrow">
             </td>
-            <td class="hidden xl:table-cell" style="padding:8px 12px;">
+            <td class="hidden xl:table-cell psd-exercises-table__cell">
               <input type="number" wire:model="exerciseEditForm_weight"
                 min="0" max="1000" step="0.5" placeholder="kg"
-                style="width:75px; border:1px solid #e5e7eb; border-radius:6px;
-                       padding:6px 8px; font-size:12px; outline:none;">
+                class="psd-exercises-table__field psd-exercises-table__field--medium">
             </td>
-            <td style="padding:8px 12px;">
+            <td class="psd-exercises-table__cell">
               <input type="number" wire:model="exerciseEditForm_duration_seconds"
                 min="1" max="86400" placeholder="sec"
-                style="width:75px; border:1px solid #e5e7eb; border-radius:6px;
-                       padding:6px 8px; font-size:12px; outline:none;">
+                class="psd-exercises-table__field psd-exercises-table__field--medium">
             </td>
-            <td class="hidden xl:table-cell" style="padding:8px 12px;">
+            <td class="hidden xl:table-cell psd-exercises-table__cell">
               <input type="text" wire:model="exerciseEditForm_notes"
                 maxlength="1000"
                 placeholder="Notes..."
-                style="width:100%; border:1px solid #e5e7eb; border-radius:6px;
-                       padding:6px 8px; font-size:12px; outline:none;">
+                class="psd-exercises-table__field psd-exercises-table__field--full">
             </td>
-            <td style="padding:8px 12px;">
+            <td class="psd-exercises-table__cell">
               <div class="pcd-row-actions">
                 <button type="button"
                         x-bind:disabled="updateExerciseSubmitting"
@@ -562,14 +555,14 @@
 
           @elseif($deletingExerciseId === $ex->id)
           {{-- DELETE CONFIRMATION ROW --}}
-          <tr class="psd-exercises-table__row psd-exercises-table__row--delete" style="background:#fef2f2; border-bottom:1px solid #f3f4f6;">
-            <td colspan="7" style="padding:12px 24px;">
-              <p style="font-size:13px; color:#dc2626;">
+          <tr class="psd-exercises-table__row psd-exercises-table__row--delete">
+            <td colspan="7" class="psd-exercises-table__cell psd-exercises-table__cell--delete-message">
+              <p class="psd-exercises-table__delete-message">
                 Remove <strong>{{ $ex->exercise?->name }}</strong>
                 from this session?
               </p>
             </td>
-            <td style="padding:12px;">
+            <td class="psd-exercises-table__cell psd-exercises-table__cell--delete-actions">
               <div class="pcd-row-actions">
                 <button type="button"
                         x-bind:disabled="removeExerciseSubmitting"
@@ -742,6 +735,7 @@
       'createExerciseFieldIdPrefix' => 'session-physio-exercise',
       'createExerciseDraftRestoredVar' => 'sessionCreateExerciseDraftRestored',
       'createExerciseDraftHadAttachmentsVar' => 'newExerciseDraftHadAttachments',
+      'createExerciseTeleport' => true,
   ])
   @include('filament.physio.patients.sessions.partials.add-session-payment-modal')
   @include('filament.physio.patients.sessions.partials.edit-session-modal')

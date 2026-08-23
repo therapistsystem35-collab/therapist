@@ -31,6 +31,8 @@ class Dashboard extends Page
 
     protected static ?int $navigationSort = 10;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Clinical';
+
     public function mount(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);

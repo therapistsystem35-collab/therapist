@@ -48,6 +48,47 @@ function isTimeGridView(view) {
     return view === 'week' || view === 'day';
 }
 
+/**
+ * Shared column header markup for month, week, and day views.
+ *
+ * @param {{ date: Date, text: string, view: { type: string } }} arg
+ * @returns {{ domNodes: HTMLElement[] }}
+ */
+function renderApptDayHeader(arg) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'appt-fc-day-header';
+
+    const viewType = arg.view?.type ?? '';
+    const date = arg.date;
+
+    const dayName = document.createElement('span');
+    dayName.className = 'appt-fc-day-header__name';
+
+    if (viewType === 'dayGridMonth') {
+        dayName.textContent = arg.text.toUpperCase();
+        wrapper.appendChild(dayName);
+
+        return { domNodes: [wrapper] };
+    }
+
+    if (viewType === 'timeGridDay') {
+        dayName.textContent = date.toLocaleDateString(undefined, { weekday: 'long' }).toUpperCase();
+    } else {
+        dayName.textContent = date.toLocaleDateString(undefined, { weekday: 'short' }).toUpperCase();
+    }
+
+    const dayDate = document.createElement('span');
+    dayDate.className = 'appt-fc-day-header__date';
+    dayDate.textContent = date.toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+    });
+
+    wrapper.append(dayName, dayDate);
+
+    return { domNodes: [wrapper] };
+}
+
 function computeTimeGridHeight() {
     const card = document.querySelector('.appointments-page .cal-card');
     const root = document.getElementById('appt-fullcalendar');
@@ -188,6 +229,7 @@ function buildCalendar($wire) {
         firstDay: 0,
         nowIndicator: true,
         allDaySlot: false,
+        dayHeaderContent: renderApptDayHeader,
         height: fcHeight,
         expandRows: !isTimeGrid,
         slotEventOverlap: true,

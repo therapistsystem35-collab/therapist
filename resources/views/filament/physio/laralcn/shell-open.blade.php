@@ -87,6 +87,9 @@
                 'dashboardUrl' => $dashboardUrl,
                 'panelLabel' => 'Physio',
                 'logoAsset' => 'Images/white-logo-dashbaord.png',
+                'lightThemeLogoAsset' => 'Images/Logo-dashboards.webp',
+                'iconAsset' => 'Images/white icon.png',
+                'lightThemeIconAsset' => 'Images/black icon.png',
             ])
 
             <x-laralcn.sidebar.content>
@@ -108,8 +111,8 @@
         </x-laralcn.sidebar>
 
         <div class="physio-laralcn-shell__inset relative flex flex-1 flex-col min-w-0">
-            <header class="physio-laralcn-shell__header relative flex shrink-0 items-center gap-2 border-b border-border">
-                <div class="flex min-w-0 flex-1 items-center gap-2 pr-2">
+            <header class="physio-laralcn-shell__header shrink-0 border-b border-border">
+                <div class="physio-laralcn-shell__header-start">
                     <x-laralcn.sidebar.trigger class="laralcn-shell-header-trigger -ml-1" />
                     <x-laralcn.separator orientation="vertical" class="laralcn-shell-header-separator mr-1 h-4" />
 
@@ -138,35 +141,37 @@
                     'panelId' => $panelId,
                 ])
 
-                @livewire(\App\Livewire\PhysioThemeSelector::class, key('physio-theme-selector'))
+                <div class="physio-laralcn-shell__header-end">
+                    @livewire(\App\Livewire\PhysioThemeSelector::class, key('physio-theme-selector'))
 
-                <div class="physio-laralcn-shell__header-account">
-                    <x-laralcn.dropdown-menu align="end">
-                        <x-slot:trigger>
-                            <button
-                                type="button"
-                                class="physio-laralcn-shell__header-avatar-btn"
-                                aria-label="Account menu"
-                            >
-                                <x-laralcn.avatar
-                                    class="physio-laralcn-shell__header-avatar size-8"
-                                    src="{{ $userAvatarUrl }}"
-                                    alt="{{ $userName }}"
-                                    fallback="{{ strtoupper(mb_substr($userName, 0, 1)) }}"
-                                    fallback-class="physio-theme-avatar-fallback"
-                                />
-                            </button>
-                        </x-slot:trigger>
-                        <form method="POST" action="{{ $logoutUrl }}" class="w-full">
-                            @csrf
-                            <button
-                                type="submit"
-                                class="flex w-full items-center gap-2 whitespace-nowrap rounded-sm px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
-                            >
-                                Sign out
-                            </button>
-                        </form>
-                    </x-laralcn.dropdown-menu>
+                    <div class="physio-laralcn-shell__header-account">
+                        <x-laralcn.dropdown-menu align="end">
+                            <x-slot:trigger>
+                                <button
+                                    type="button"
+                                    class="physio-laralcn-shell__header-avatar-btn"
+                                    aria-label="Account menu"
+                                >
+                                    <x-laralcn.avatar
+                                        class="physio-laralcn-shell__header-avatar size-8"
+                                        src="{{ $userAvatarUrl }}"
+                                        alt="{{ $userName }}"
+                                        fallback="{{ strtoupper(mb_substr($userName, 0, 1)) }}"
+                                        fallback-class="physio-theme-avatar-fallback"
+                                    />
+                                </button>
+                            </x-slot:trigger>
+                            <form method="POST" action="{{ $logoutUrl }}" class="w-full">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    class="flex w-full items-center gap-2 whitespace-nowrap rounded-sm px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+                                >
+                                    Sign out
+                                </button>
+                            </form>
+                        </x-laralcn.dropdown-menu>
+                    </div>
                 </div>
             </header>
 

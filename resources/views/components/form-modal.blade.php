@@ -10,6 +10,8 @@
     'alpineCloseMethod' => null,
     'overlayClass' => '',
     'modalClass' => '',
+    /** Teleport to body + tl-modal-overlay for viewport-centered fixed positioning. */
+    'teleport' => false,
 ])
 
 @php
@@ -32,8 +34,17 @@
         : $closeCore;
 @endphp
 
+@if ($teleport)
+<template x-teleport="body">
+@endif
+
 <div
-    @class(array_filter(['tm-overlay', 'is-open' => $alpineShow === null, $overlayClass]))
+    @class(array_filter([
+        'tm-overlay',
+        $teleport ? 'tl-modal-overlay' : null,
+        'is-open' => $alpineShow === null,
+        $overlayClass,
+    ]))
     role="dialog"
     aria-modal="true"
     aria-labelledby="{{ $dialogId }}-title"
@@ -104,3 +115,7 @@
         </div>
     </div>
 </div>
+
+@if ($teleport)
+</template>
+@endif

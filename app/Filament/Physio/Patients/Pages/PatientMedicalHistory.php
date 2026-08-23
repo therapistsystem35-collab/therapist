@@ -370,6 +370,13 @@ class PatientMedicalHistory extends Page
         $this->resetAddForm();
     }
 
+    public function cancelAddForTabSwitch(string $section): void
+    {
+        $this->showAddForm = false;
+        $this->activeSection = $section;
+        $this->resetAddForm();
+    }
+
     public function resetAddForm(): void
     {
         $this->form_chronic_disease = null;

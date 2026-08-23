@@ -47,6 +47,8 @@ class Exercises extends Page
 
     protected static ?int $navigationSort = 40;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Clinical';
+
     protected static ?string $slug = 'exercises';
 
     protected string $view = 'filament.physio.pages.exercises';

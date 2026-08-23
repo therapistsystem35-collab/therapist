@@ -5,6 +5,7 @@
     alpine-close-method="addExerciseDraftAccidentalClose($wire)"
     lock-when="createExerciseSubmitting"
     dialog-id="add-session-exercise"
+    teleport
 >
     <form
         wire:ignore

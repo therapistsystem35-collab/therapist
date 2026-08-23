@@ -56,32 +56,53 @@
     flex: 1 1 auto;
     margin: var(--physio-shell-frame-gap);
     border-radius: var(--physio-shell-content-radius);
-    min-height: calc(100svh - (2 * var(--physio-shell-frame-gap)));
+    height: calc(100svh - (2 * var(--physio-shell-frame-gap)));
+    max-height: calc(100svh - (2 * var(--physio-shell-frame-gap)));
 }
 
 .physio-laralcn-shell__header {
+    --physio-header-height: 4.25rem;
+
     background: var(--tl-panel-topbar-bg);
-    position: relative;
-    z-index: 30;
+    position: sticky;
+    top: 0;
+    z-index: 40;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    min-height: 0;
+    gap: clamp(0.375rem, 1vw, 0.75rem);
+    flex-shrink: 0;
+    min-height: var(--physio-header-height);
+    min-width: 0;
     padding-block: 0.75rem;
     padding-inline: 1.5rem;
     border-top-left-radius: var(--physio-shell-content-radius);
     border-top-right-radius: var(--physio-shell-content-radius);
 }
 
-/* Pin account avatar to the far right of the header (search stays centered). */
+.physio-laralcn-shell__header-start {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.physio-laralcn-shell__header-end {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: flex-end;
+    gap: clamp(0.375rem, 1vw, 0.75rem);
+    min-width: min-content;
+}
+
 .physio-laralcn-shell__header-account {
     position: relative;
     z-index: 30;
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    margin-left: auto;
-    margin-inline-start: auto;
 }
 
 .physio-laralcn-shell__header-avatar-btn {
@@ -133,9 +154,47 @@
     color: var(--sidebar-accent-foreground);
 }
 
-/* White wordmark has little canvas padding — keep it within the sidebar rail. */
+/* Dark/colored sidebars use the white wordmark; white theme uses Logo-dashboards.webp. */
 .physio-laralcn-shell {
     --laralcn-sidebar-brand-logo-scale: 1;
+    --laralcn-sidebar-brand-logo-scale-light: 2.25;
+}
+
+.physio-laralcn-shell .laralcn-sidebar-brand-logo--on-light {
+    display: none;
+}
+
+html[data-theme='white'] .physio-laralcn-shell .laralcn-sidebar-brand-logo--on-dark {
+    display: none;
+}
+
+html[data-theme='white'] .physio-laralcn-shell .laralcn-sidebar-brand-logo--on-light {
+    display: block;
+    height: 2.5rem;
+    max-width: min(11.5rem, 100%);
+    transform: scale(var(--laralcn-sidebar-brand-logo-scale-light));
+    transform-origin: center center;
+}
+
+.group[data-collapsible='icon'] .physio-laralcn-shell .laralcn-sidebar-brand-logo--on-light {
+    display: none;
+}
+
+/* Dark/colored sidebars use the white mark; white theme uses black icon.png. */
+.physio-laralcn-shell .laralcn-sidebar-brand-icon--on-light {
+    display: none;
+}
+
+.group[data-collapsible='icon'] .physio-laralcn-shell .laralcn-sidebar-brand-icon--on-dark {
+    display: block;
+}
+
+html[data-theme='white'] .group[data-collapsible='icon'] .physio-laralcn-shell .laralcn-sidebar-brand-icon--on-dark {
+    display: none;
+}
+
+html[data-theme='white'] .group[data-collapsible='icon'] .physio-laralcn-shell .laralcn-sidebar-brand-icon--on-light {
+    display: block;
 }
 
 .physio-laralcn-shell .laralcn-sidebar-brand-button {
@@ -176,16 +235,59 @@
 }
 
 .physio-laralcn-shell__header .panel-page-search {
-    position: absolute;
-    left: 50%;
-    top: 50%;
+    position: static;
+    inset: auto;
+    left: auto;
+    top: auto;
+    right: auto;
+    bottom: auto;
     z-index: 25;
-    width: min(24rem, calc(100% - 10rem));
-    max-width: min(24rem, calc(100% - 10rem));
-    transform: translate(-50%, -50%);
+    flex: 0 1 24rem;
+    width: min(24rem, 100%);
+    min-width: 0;
+    max-width: 24rem;
+    transform: none;
+}
+
+@media (min-width: 1024px) and (max-width: 1280px) {
+    .physio-laralcn-shell__header {
+        flex-wrap: wrap;
+        row-gap: 0.625rem;
+    }
+
+    .physio-laralcn-shell__header-start {
+        flex: 1 1 100%;
+    }
+
+    .physio-laralcn-shell__header .panel-page-search {
+        flex: 1 1 auto;
+        width: auto;
+        max-width: none;
+    }
+
+    .physio-laralcn-shell__header-end {
+        flex: 0 0 auto;
+        margin-inline-start: auto;
+    }
+
+    .physio-theme-selector {
+        flex-shrink: 1;
+    }
+
+    .physio-theme-selector__option {
+        min-width: 0;
+        padding-inline: 0.55rem;
+    }
+}
+
+.physio-laralcn-shell__header .panel-page-search__field-wrap {
+    width: 100%;
+    min-width: 0;
 }
 
 .physio-laralcn-shell__header .panel-page-search__field {
+    width: 100%;
+    min-width: 0;
     padding: 0.55rem 0.875rem;
     gap: 0.5rem;
     border-radius: var(--physio-radius-md);
@@ -212,11 +314,11 @@
 }
 
 .physio-laralcn-shell__header .panel-page-search__dropdown {
-    left: 50%;
-    right: auto;
-    width: 24rem;
+    left: 0;
+    right: 0;
+    width: 100%;
     max-width: min(24rem, calc(100vw - 2rem));
-    transform: translateX(-50%);
+    transform: none;
 }
 
 .physio-laralcn-shell__header-account [role="menu"] {
@@ -231,6 +333,11 @@
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     border-bottom-left-radius: var(--physio-shell-content-radius);
     border-bottom-right-radius: var(--physio-shell-content-radius);
     background: var(--background);
@@ -357,8 +464,7 @@
     align-items: center;
     gap: 0.75rem;
     flex-shrink: 0;
-    margin-left: auto;
-    margin-inline-start: auto;
+    min-width: 0;
 }
 
 .physio-theme-selector__label {
@@ -367,6 +473,7 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--tl-panel-text-muted);
+    white-space: nowrap;
 }
 
 .physio-theme-selector__options {
@@ -374,7 +481,8 @@
     align-items: center;
     gap: 0.2rem;
     padding: 0.2rem;
-    background: var(--tl-panel-surface-alt);
+    max-width: 100%;
+    background: color-mix(in srgb, var(--tl-panel-border) 28%, var(--tl-panel-topbar-bg));
     border: 1px solid var(--tl-panel-border);
     border-radius: 9999px;
 }
@@ -391,19 +499,29 @@
     font-size: var(--physio-font-xs);
     font-weight: 600;
     line-height: 1;
+    white-space: nowrap;
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .physio-theme-selector__option:hover {
     color: var(--tl-panel-text);
-    background: color-mix(in srgb, var(--tl-panel-accent) 10%, var(--tl-panel-surface));
+    background: color-mix(in srgb, var(--tl-panel-accent) 10%, var(--tl-panel-topbar-bg));
 }
 
 .physio-theme-selector__option.is-active {
-    background: var(--tl-panel-surface);
+    background: var(--tl-panel-input-bg);
     border-color: var(--tl-panel-border);
     color: var(--tl-panel-accent);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme='dark'] .fi-panel-physio .physio-theme-selector__options {
+    background: color-mix(in srgb, var(--tl-panel-border) 42%, var(--tl-panel-topbar-bg));
+}
+
+html[data-theme='dark'] .fi-panel-physio .physio-theme-selector__option.is-active {
+    background: var(--tl-panel-surface-alt);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-panel-accent) 24%, transparent);
 }
 
 .physio-theme-selector__option:focus-visible {
@@ -435,6 +553,12 @@
     .physio-theme-selector__option {
         padding: 0.35rem 0.5rem;
         font-size: var(--physio-font-2xs);
+    }
+}
+
+@media (max-width: 480px) {
+    .physio-theme-selector__option {
+        padding-inline: 0.4rem;
     }
 }
 
@@ -479,6 +603,45 @@
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     padding-top: 0.625rem;
+}
+
+/* Sidebar nav sections — premium SaaS hierarchy */
+.physio-laralcn-shell [data-sidebar='group'] {
+    gap: 0.125rem;
+}
+
+.physio-laralcn-shell [data-sidebar='group'] + [data-sidebar='group'] {
+    margin-top: 0.625rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid color-mix(in srgb, var(--sidebar-border) 55%, transparent);
+}
+
+.physio-laralcn-shell [data-sidebar='group-label'] {
+    height: auto;
+    min-height: 1.75rem;
+    padding-block: 0.375rem 0.25rem;
+    padding-inline: 0.625rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--sidebar-foreground) 52%, transparent);
+}
+
+.physio-laralcn-shell [data-sidebar='group']:first-child [data-sidebar='group-label'] {
+    padding-top: 0.125rem;
+}
+
+.physio-laralcn-shell [data-sidebar='group'] [data-sidebar='menu'] {
+    gap: 0.125rem;
+}
+
+html[data-theme='dark'] .physio-laralcn-shell [data-sidebar='group-label'] {
+    color: color-mix(in srgb, var(--sidebar-foreground) 62%, transparent);
+}
+
+html[data-theme='dark'] .physio-laralcn-shell [data-sidebar='group'] + [data-sidebar='group'] {
+    border-top-color: color-mix(in srgb, var(--sidebar-border) 70%, transparent);
 }
 
 /* Lock page scroll while mobile sidebar is open */

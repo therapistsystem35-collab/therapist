@@ -15,6 +15,7 @@ use Filament\Actions\Action;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Enums\Width;
@@ -49,6 +50,14 @@ class PhysioPanelProvider extends PanelProvider
             ->darkMode(false)
             ->topbar(false)
             ->navigation(false)
+            ->navigationGroups([
+                NavigationGroup::make('Clinical')
+                    ->label('Clinical'),
+                NavigationGroup::make('Business')
+                    ->label('Business'),
+                NavigationGroup::make('Account')
+                    ->label('Account'),
+            ])
             ->maxContentWidth(Width::None)
             ->userMenuItems([
                 'account' => fn (Action $action): Action => $action

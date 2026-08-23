@@ -42,6 +42,8 @@ class Settings extends Page
 
     protected static ?int $navigationSort = 920;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Account';
+
     protected string $view = 'filament.physio.pages.settings';
 
     public string $formCurrency = 'USD';

@@ -7,15 +7,20 @@
 <div class="mh-page"
      x-data="{
          activeTab: 'chronic',
+         activeSection: @entangle('activeSection').live,
          sectionLoading: null,
          saveSubmitting: false,
+         showAddForm: @entangle('showAddForm').live,
          updateSubmitting: false,
          deleteSubmitting: false,
          uploadSubmitting: false,
          filePreparing: false,
          showUpload: @entangle('showUploadForm').live,
-         goToTab(tab) {
+         async goToTab(tab) {
              if (this.activeTab === tab) return;
+             if (this.showAddForm && this.activeSection !== tab) {
+                 await $wire.cancelAddForTabSwitch(tab);
+             }
              this.activeTab = tab;
              if (tab === 'rehab' || tab === 'surgical') {
                  this.sectionLoading = tab;
