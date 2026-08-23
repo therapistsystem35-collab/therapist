@@ -1212,8 +1212,7 @@ class Appointments extends Page
             $this->validate($rules);
         } catch (ValidationException $e) {
             $this->notifyError($e->validator->errors()->first() ?? 'Please check the form and try again.');
-
-            return;
+            throw $e;
         }
 
         try {

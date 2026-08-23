@@ -39,10 +39,14 @@ final class PhoneNumberRules
             return true;
         }
 
-        $length = strlen(self::localDigitsAfterDial($trimmed, self::LEBANON_DIAL));
+        $local = self::localDigitsAfterDial($trimmed, self::LEBANON_DIAL);
+        $length = strlen($local);
 
-        return $length >= self::LEBANON_LOCAL_MIN_LENGTH
-            && $length <= self::LEBANON_LOCAL_MAX_LENGTH;
+        if ($length === self::LEBANON_LOCAL_MIN_LENGTH) {
+            return str_starts_with($local, '3');
+        }
+
+        return $length === self::LEBANON_LOCAL_MAX_LENGTH;
     }
 
     /**

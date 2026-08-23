@@ -154,6 +154,15 @@ class TherapistRepository implements ITherapistRepository
         return $profile->fresh();
     }
 
+    public function updatePanelTheme(TherapistProfile $profile, string $theme): TherapistProfile
+    {
+        $profile->forceFill([
+            'panel_theme' => $theme,
+        ])->save();
+
+        return $profile->fresh();
+    }
+
     public function delete(TherapistProfile $profile): bool
     {
         return $profile->delete();

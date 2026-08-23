@@ -51,18 +51,7 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
         }
 
         $plan = SubscriptionPlan::query()->find($data->planId);
-
-        if ($plan === null || ! $plan->is_active) {
-            throw new DomainException('Selected plan is invalid or inactive.');
-        }
-
-        if ((float) $plan->price <= 0) {
-            throw new DomainException('Selected plan is not available for self-service checkout.');
-        }
-
-        if ((bool) $plan->is_free_trial) {
-            throw new DomainException('Selected plan is not available for self-service checkout.');
-        }
+        $this->assertPlanAvailableForSelfServiceCheckout($plan);
 
         if (! SubscriptionPlanPricing::planSupportsPeriod($plan, $data->durationMonths)) {
             throw new DomainException('The selected duration is not available for this plan.');
@@ -120,12 +109,21 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
         return $this->subscribeViaDemoPayment($data, $plan, $discount, $totalPrice);
     }
 
-    private function subscribeViaDemoPayment(
+    public function subscribeViaDemoPayment(
         SubscribeTherapistPlanData $data,
-        SubscriptionPlan $plan,
-        ?DiscountSubscriptionPlan $discount,
-        float $totalPrice,
+        ?SubscriptionPlan $plan = null,
+        ?DiscountSubscriptionPlan $discount = null,
+        ?float $totalPrice = null,
     ): TherapistSubscribeResult {
+        $plan ??= SubscriptionPlan::query()->find($data->planId);
+        $this->assertPlanAvailableForSelfServiceCheckout($plan);
+
+        $totalPrice ??= SubscriptionPlanPricing::computeTotal(
+            (float) $plan->price,
+            $data->durationMonths,
+            $discount,
+        );
+
         $profile = $this->therapistRepository->findById($data->therapistProfileId);
         $daysToAdd = SubscriptionDurationCalculator::daysFromMonths($data->durationMonths);
         $newEndsAt = SubscriptionDurationCalculator::fromNow($daysToAdd);
@@ -176,6 +174,17 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
             externalId: null,
             subscription: $subscription,
         );
+    }
+
+    private function assertPlanAvailableForSelfServiceCheckout(?SubscriptionPlan $plan): void
+    {
+        if ($plan === null || ! $plan->is_active) {
+            throw new DomainException('Selected plan is invalid or inactive.');
+        }
+
+        if ((float) $plan->price <= 0 || (bool) $plan->is_free_trial) {
+            throw new DomainException('Selected plan is not available for self-service checkout.');
+        }
     }
 
     private function resolveDiscountForPeriod(int $planId, int $durationMonths): ?DiscountSubscriptionPlan

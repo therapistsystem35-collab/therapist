@@ -1564,3 +1564,19 @@
     white-space: nowrap;
     align-self: center;
 }
+
+html[data-theme='dark'] .fi-panel-physio :is(.templates-page, .template-builder-page) {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.template-card, .templates-library-card, .template-builder-shell, .question-card, .template-form-card, .template-preview-card) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.template-filter-chip, .template-builder-sidebar, .template-card__meta, .question-option, table th) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+    color: var(--physio-muted);
+}

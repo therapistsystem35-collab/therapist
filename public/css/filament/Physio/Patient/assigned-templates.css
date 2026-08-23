@@ -423,3 +423,17 @@
         width: 100%;
     }
 }
+
+html[data-theme='dark'] .fi-panel-physio .at-section {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .at-section :is(.at-section__toolbar, .at-row, .at-template-combobox__list, .at-template-combobox__option) {
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .at-section :is(.pcd-section__head, .at-template-combobox__panel, .at-empty, .at-badge) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+}

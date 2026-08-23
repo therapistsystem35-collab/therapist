@@ -82,6 +82,7 @@ final class ActivityDescriptionResolver
             'therapist.export_generated' => "A therapist export was generated for {$target}".$this->patientCountSuffix($new).'.',
             'therapist.export_requested' => "{$actor} requested a therapist export for {$target}.",
             'therapist.login_ready_message_sent' => "{$actor} sent a login-ready message to {$target}.",
+            'therapist.panel_theme_updated' => $this->panelThemeDescription($actor, $target, $old, $new),
             'therapist.password_reset_by_admin' => "{$actor} reset the password for {$target}.",
             'therapist.profile_updated' => "{$actor} updated {$target}'s profile".$this->changedFieldsSuffix($old, $new).'.',
             'therapist.quota_limit_added' => "{$actor} added quota for {$target}.",
@@ -227,6 +228,22 @@ final class ActivityDescriptionResolver
         }
 
         return 'none';
+    }
+
+    /**
+     * @param array<string, mixed> $old
+     * @param array<string, mixed> $new
+     */
+    private function panelThemeDescription(string $actor, string $target, array $old, array $new): string
+    {
+        $from = $this->value($old, 'panel_theme');
+        $to = $this->value($new, 'panel_theme');
+
+        if ($from !== null && $to !== null) {
+            return "{$actor} changed {$target}'s panel theme from {$from} to {$to}.";
+        }
+
+        return "{$actor} updated {$target}'s panel theme".($to !== null ? " to {$to}" : '').'.';
     }
 
     /**

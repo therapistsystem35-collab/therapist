@@ -349,3 +349,20 @@
 }
 .cl-icon-btn .pp-icon { width: 0.9375rem; height: 0.9375rem; }
 @media (max-width: 768px) { .cl-page { padding: 0.125rem 0 0.5rem; } }
+
+html[data-theme='dark'] .fi-panel-physio .physio-case-drawer-backdrop,
+html[data-theme='dark'] .fi-panel-physio .cl-page {
+    background-color: var(--physio-overlay);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.physio-case-drawer-panel, .cl-card, .cl-searchbar, .cl-toolbar, .cl-modal) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.cl-tab, .cl-table th, .cl-status-chip, .cl-inline-pill) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+}

@@ -1248,10 +1248,10 @@
     color: #155a8a;
     text-decoration: underline;
 }
-.dark .is-categories-table__show-all {
+html[data-theme='dark'] .fi-panel-physio .is-categories-table__show-all {
     color: #5ba4e0;
 }
-.dark .is-categories-table__show-all:hover {
+html[data-theme='dark'] .fi-panel-physio .is-categories-table__show-all:hover {
     color: #a8cce0;
 }
 .is-category-type-pill {
@@ -1321,4 +1321,24 @@ body:has(.is-page .tm-overlay.is-open) .fi-no {
 
 .is-field-label-row .pcd-btn {
     flex-shrink: 0;
+}
+
+html[data-theme='dark'] .fi-panel-physio .is-page {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .is-page :is(.is-card, .is-stat-card, .is-chart-card, .is-breakdown-card, .is-modal-card, .is-panel) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio .is-page :is(.is-filter-group, .is-date-range, .is-pill-group, .is-table th, .is-donut-legend-item) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .is-page .is-table tbody tr:hover td {
+    background: var(--physio-table-hover);
 }

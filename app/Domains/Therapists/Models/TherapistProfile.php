@@ -28,6 +28,7 @@ class TherapistProfile extends Model
         'storage_used_bytes',
         'currency',
         'lbp_rate',
+        'panel_theme',
         'subscription_ends_at',
         'plan_expiry_popup_acknowledged_at',
         'referral_gift_granted_at',

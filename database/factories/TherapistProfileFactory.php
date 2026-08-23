@@ -32,6 +32,7 @@ class TherapistProfileFactory extends Factory
             )),
             'license_nb' => fake()->bothify('LIC-####'),
             'clinic_address' => fake()->address(),
+            'panel_theme' => 'colored',
         ];
     }
 

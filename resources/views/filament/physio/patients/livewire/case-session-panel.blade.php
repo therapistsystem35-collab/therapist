@@ -143,6 +143,7 @@
         runWire(flag, callback) {
             return window.tlRunWire(this, flag, callback);
         },
+        @unless ($isCaseClosed)
         openPaymentModal() {
             this.paymentSubmitting = false;
             this.paymentModalOpen = true;
@@ -152,6 +153,7 @@
                 }
             });
         },
+        @endunless
         openEditSessionModal() {
             this.editSessionSubmitting = false;
             const draftKey = `modal-edit-session:${sessionId}`;

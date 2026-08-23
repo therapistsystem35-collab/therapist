@@ -1,39 +1,33 @@
 /* LaralCN sidebar-01 full shell (Physio) — replaces Filament sidebar + topbar chrome. */
 
 .physio-laralcn-shell {
-    --physio-shell-frame-from: #1a6b9e;
-    --physio-shell-frame-to: #4caf93;
-    /* Panel frame — green (top-right) → blue (bottom-left) */
-    --physio-shell-frame-gradient: linear-gradient(
-        to bottom left,
-        var(--physio-shell-frame-to) 0%,
-        color-mix(in srgb, var(--physio-shell-frame-from) 50%, var(--physio-shell-frame-to)) 52%,
-        var(--physio-shell-frame-from) 100%
-    );
-    --physio-shell-frame: var(--physio-shell-frame-from);
+    --physio-shell-frame-from: var(--tl-panel-frame-from);
+    --physio-shell-frame-to: var(--tl-panel-frame-to);
+    --physio-shell-frame-gradient: var(--tl-panel-frame-gradient);
+    --physio-shell-frame: var(--tl-panel-frame-from);
     --physio-shell-frame-gap: 0.5rem;
     --physio-shell-content-radius: 0.875rem;
     --sidebar-width: 16rem;
     --sidebar-width-icon: 3rem;
     --sidebar-width-mobile: 18rem;
     /* Gradient sidebar + continuous frame around the main content card */
-    --sidebar: var(--physio-shell-frame-from);
-    --sidebar-foreground: #ffffff;
-    --sidebar-primary: #ffffff;
-    --sidebar-primary-foreground: var(--physio-shell-frame-from);
-    --sidebar-accent: rgba(26, 107, 158, 0.42);
-    --sidebar-accent-foreground: #ffffff;
-    --sidebar-border: rgba(255, 255, 255, 0.18);
-    --sidebar-ring: rgba(26, 107, 158, 0.65);
-    --primary: #1a6b9e;
-    --primary-foreground: #ffffff;
-    --ring: #1a6b9e;
-    --background: #ffffff;
-    --foreground: #0f172a;
-    --border: #e5e7eb;
-    --muted-foreground: #6b7280;
-    --accent: #f1f5f9;
-    --accent-foreground: #0f172a;
+    --sidebar: var(--tl-panel-sidebar-bg);
+    --sidebar-foreground: var(--tl-panel-sidebar-text);
+    --sidebar-primary: var(--tl-panel-accent-contrast);
+    --sidebar-primary-foreground: var(--tl-panel-accent);
+    --sidebar-accent: var(--tl-panel-sidebar-accent);
+    --sidebar-accent-foreground: var(--tl-panel-sidebar-accent-text);
+    --sidebar-border: var(--tl-panel-sidebar-border);
+    --sidebar-ring: var(--tl-panel-sidebar-ring);
+    --primary: var(--tl-panel-accent);
+    --primary-foreground: var(--tl-panel-accent-contrast);
+    --ring: var(--tl-panel-sidebar-ring);
+    --background: var(--tl-panel-surface);
+    --foreground: var(--tl-panel-text);
+    --border: var(--tl-panel-border);
+    --muted-foreground: var(--tl-panel-text-muted);
+    --accent: var(--tl-panel-surface-alt);
+    --accent-foreground: var(--tl-panel-text);
     display: flex;
     flex: 1 1 auto;
     flex-direction: row;
@@ -66,7 +60,7 @@
 }
 
 .physio-laralcn-shell__header {
-    background: var(--background);
+    background: var(--tl-panel-topbar-bg);
     position: relative;
     z-index: 30;
     display: flex;
@@ -107,15 +101,15 @@
 }
 
 .physio-laralcn-shell__header-avatar-btn:focus-visible {
-    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--primary, #1a6b9e);
+    box-shadow: 0 0 0 2px var(--tl-panel-topbar-bg), 0 0 0 4px var(--primary);
 }
 
 .physio-laralcn-shell__header-avatar {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary, #1a6b9e) 22%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 22%, transparent);
 }
 
 .physio-laralcn-shell .laralcn-sidebar-account-email {
-    color: rgba(255, 255, 255, 0.75);
+    color: color-mix(in srgb, var(--tl-panel-sidebar-text) 75%, transparent);
 }
 
 .physio-laralcn-shell [data-sidebar='menu-button'] {
@@ -248,7 +242,7 @@
 .physio-laralcn-shell__body .physio-page-shell,
 .physio-laralcn-shell__body .fi-page,
 .physio-laralcn-shell__body .fi-page-header-main-ctn {
-    background-color: #ffffff !important;
+    background-color: var(--tl-panel-surface) !important;
 }
 
 /* Hide any leftover Filament chrome — LaralCN owns sidebar + header */
@@ -351,6 +345,97 @@
     background-color: transparent !important;
     background-image: var(--physio-shell-frame-gradient) !important;
     background-attachment: fixed !important;
+}
+
+.physio-theme-avatar-fallback {
+    background: var(--tl-panel-accent);
+    color: var(--tl-panel-accent-contrast);
+}
+
+.physio-theme-selector {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+    margin-left: auto;
+    margin-inline-start: auto;
+}
+
+.physio-theme-selector__label {
+    font-size: var(--physio-font-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--tl-panel-text-muted);
+}
+
+.physio-theme-selector__options {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.2rem;
+    background: var(--tl-panel-surface-alt);
+    border: 1px solid var(--tl-panel-border);
+    border-radius: 9999px;
+}
+
+.physio-theme-selector__option {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 4.5rem;
+    padding: 0.4rem 0.7rem;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    color: var(--tl-panel-text-muted);
+    font-size: var(--physio-font-xs);
+    font-weight: 600;
+    line-height: 1;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.physio-theme-selector__option:hover {
+    color: var(--tl-panel-text);
+    background: color-mix(in srgb, var(--tl-panel-accent) 10%, var(--tl-panel-surface));
+}
+
+.physio-theme-selector__option.is-active {
+    background: var(--tl-panel-surface);
+    border-color: var(--tl-panel-border);
+    color: var(--tl-panel-accent);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.physio-theme-selector__option:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--tl-panel-input-ring);
+}
+
+@media (max-width: 960px) {
+    .physio-theme-selector__label {
+        display: none;
+    }
+
+    .physio-theme-selector__option {
+        min-width: 0;
+        padding-inline: 0.6rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .physio-theme-selector {
+        gap: 0.4rem;
+    }
+
+    .physio-theme-selector__options {
+        gap: 0.15rem;
+        padding: 0.15rem;
+    }
+
+    .physio-theme-selector__option {
+        padding: 0.35rem 0.5rem;
+        font-size: var(--physio-font-2xs);
+    }
 }
 
 @supports not (height: 100dvh) {

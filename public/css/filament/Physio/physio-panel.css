@@ -1,40 +1,46 @@
 /* Physio panel — global shell tokens and Filament chrome polish */
 .fi-panel-physio {
-    --physio-primary: #1a6b9e;
-    --physio-primary-hover: #155a7f;
-    --physio-primary-soft: rgba(26, 107, 158, 0.12);
-    --physio-primary-soft-bg: #e8f2f8;
-    --physio-primary-soft-bg-hover: #d6e8f2;
-    --physio-primary-soft-bg-strong: #cce4ef;
-    --physio-primary-border-soft: #a8cce0;
-    --physio-primary-tint: #f0f7fb;
-    --physio-primary-hover-bg: rgba(26, 107, 158, 0.16);
-    --physio-primary-hover-border: rgba(26, 107, 158, 0.38);
-    --physio-success: #1a6b9e;
-    --physio-success-soft: rgba(26, 107, 158, 0.12);
-    --physio-danger: #dc2626;
-    --physio-danger-soft: rgba(220, 38, 38, 0.1);
-    --physio-muted: #6b7280;
-    --physio-text: #0f172a;
-    --physio-surface: #ffffff;
-    --physio-border: #e5e7eb;
-    --physio-status-active-text: #3b6d11;
-    --physio-status-active-dot: #639922;
-    --physio-status-hold-text: #854f0b;
-    --physio-status-hold-dot: #b8791f;
-    --physio-status-closed-text: #6b7280;
-    --physio-status-closed-dot: #9ca3af;
+    --physio-primary: var(--tl-panel-accent);
+    --physio-primary-hover: var(--tl-panel-accent-hover);
+    --physio-primary-soft: var(--tl-panel-accent-soft);
+    --physio-primary-soft-bg: var(--tl-panel-accent-soft-solid);
+    --physio-primary-soft-bg-hover: color-mix(in srgb, var(--tl-panel-accent) 18%, var(--tl-panel-surface));
+    --physio-primary-soft-bg-strong: color-mix(in srgb, var(--tl-panel-accent) 28%, var(--tl-panel-surface));
+    --physio-primary-border-soft: color-mix(in srgb, var(--tl-panel-accent) 35%, var(--tl-panel-surface));
+    --physio-primary-tint: color-mix(in srgb, var(--tl-panel-accent) 8%, var(--tl-panel-surface));
+    --physio-primary-hover-bg: color-mix(in srgb, var(--tl-panel-accent) 16%, transparent);
+    --physio-primary-hover-border: color-mix(in srgb, var(--tl-panel-accent) 38%, transparent);
+    --physio-success: var(--tl-panel-accent);
+    --physio-success-soft: var(--tl-panel-accent-soft);
+    --physio-danger: var(--tl-panel-status-danger-dot);
+    --physio-danger-soft: color-mix(in srgb, var(--tl-panel-status-danger-dot) 16%, transparent);
+    --physio-muted: var(--tl-panel-text-muted);
+    --physio-text: var(--tl-panel-text);
+    --physio-surface: var(--tl-panel-surface);
+    --physio-surface-elevated: var(--tl-panel-card-bg-elevated);
+    --physio-surface-muted: var(--tl-panel-card-bg-muted);
+    --physio-border: var(--tl-panel-border);
+    --physio-table-head: var(--tl-panel-table-head-bg);
+    --physio-table-hover: var(--tl-panel-table-row-hover);
+    --physio-overlay: var(--tl-panel-overlay-bg);
+    --physio-empty: var(--tl-panel-empty-text);
+    --physio-status-active-text: var(--tl-panel-status-success-text);
+    --physio-status-active-dot: var(--tl-panel-status-success-dot);
+    --physio-status-hold-text: var(--tl-panel-status-warning-text);
+    --physio-status-hold-dot: var(--tl-panel-status-warning-dot);
+    --physio-status-closed-text: var(--tl-panel-status-neutral-text);
+    --physio-status-closed-dot: var(--tl-panel-status-neutral-dot);
     --physio-radius-card: 0.875rem;
     --physio-radius-sm: 8px;
     --physio-radius-md: 12px;
-    --physio-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --physio-shadow-card: var(--tl-panel-shadow);
     --physio-sidebar-gap: 0.375rem;
     --physio-content-inset-x: 1.25rem;
     --physio-content-inset-y: 0.35rem;
     --physio-content-inset-bottom: 0.75rem;
     --tl-loading-primary: var(--physio-primary);
-    --tl-loading-primary-soft: #eef5fa;
-    --tl-loading-accent: var(--physio-primary-hover);
+    --tl-loading-primary-soft: var(--tl-panel-loading-track);
+    --tl-loading-accent: var(--tl-panel-accent-hover);
     /* Type scale — covers the panel's highest-frequency literal font-size values.
        Lower-frequency one-offs (e.g. 10px, 0.8125rem, 0.72rem) are not mapped here;
        migrate them to this scale opportunistically as pages are touched. */
@@ -53,29 +59,13 @@
     --physio-space-6: 24px;
 }
 
-.dark .fi-panel-physio {
-    --physio-muted: #94a3b8;
-    --physio-text: #f8fafc;
-    --physio-surface: #0f172a;
-    --physio-border: rgba(148, 163, 184, 0.15);
-    --physio-primary-soft: rgba(26, 107, 158, 0.2);
-    --physio-success-soft: rgba(26, 107, 158, 0.15);
-    --physio-danger-soft: rgba(220, 38, 38, 0.15);
-    --tl-loading-primary-soft: rgba(26, 107, 158, 0.15);
-    --tl-loading-accent: #4a8fb8;
-}
-
 .fi-panel-physio .tl-loading-spinner {
-    border-color: rgba(26, 107, 158, 0.25);
-}
-
-.dark .fi-panel-physio .tl-loading-spinner {
-    border-color: rgba(26, 107, 158, 0.25);
+    border-color: color-mix(in srgb, var(--tl-panel-accent) 25%, transparent);
     border-top-color: var(--tl-loading-primary);
 }
 
 .fi-panel-physio .fi-sidebar.fi-main-sidebar {
-    background-color: var(--physio-surface);
+    background-color: var(--tl-panel-sidebar-bg);
     border-inline-end: 1px solid var(--physio-border);
 }
 
@@ -84,17 +74,13 @@
 .fi-panel-physio main.fi-main.fi-width-7xl,
 .fi-panel-physio main.fi-main.fi-width-full,
 .fi-panel-physio main.fi-main.fi-width-none {
-    background-color: #f8fafc;
+    background-color: var(--tl-panel-bg);
     width: 100% !important;
     max-width: none !important;
     margin-inline: 0 !important;
     padding-inline: 0 !important;
     container-type: inline-size;
     container-name: main;
-}
-
-.dark .fi-panel-physio main.fi-main {
-    background-color: #020617;
 }
 
 /* Compact Filament page shell — all Physio pages */
@@ -277,6 +263,21 @@
     width: 3px;
     border-radius: 0 2px 2px 0;
     background: var(--physio-primary);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(input, select, textarea):not([type='checkbox']):not([type='radio']) {
+    background-color: var(--tl-panel-input-bg);
+    color: var(--tl-panel-input-text);
+    border-color: var(--tl-panel-input-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(input, select, textarea)::placeholder {
+    color: var(--tl-panel-text-soft);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(input, select, textarea):focus {
+    border-color: var(--tl-panel-accent);
+    box-shadow: 0 0 0 3px var(--tl-panel-input-ring);
 }
 
 /* Collapsible sidebar groups — uniform vertical rhythm (matches admin panel) */

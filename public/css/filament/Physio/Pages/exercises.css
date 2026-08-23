@@ -1019,3 +1019,19 @@ a.exercise-card-btn {
 .exercises-filters__foot .pcd-btn {
     flex-shrink: 0;
 }
+
+html[data-theme='dark'] .fi-panel-physio .exercises-page {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-page :is(.exercise-stat-card, .exercise-library-card, .exercise-card, .exercises-filters, .exercises-search-shell) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-page :is(.exercise-library-toolbar, .exercise-filter-chip, .exercise-card__meta, table th) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+    color: var(--physio-muted);
+}

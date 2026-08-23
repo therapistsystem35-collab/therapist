@@ -34,26 +34,24 @@
         >
             <div class="tm-section">
                 <p class="tm-section__title">Patient</p>
-                <div class="tm-field tm-field--full" x-show="$wire.isEditing" x-cloak>
-                    <div class="tm-prefill-card">
-                        <div class="tm-prefill-card__body">
-                            <div
-                                class="tm-prefill-card__name"
-                                x-text="($wire.editingPatientName || '').trim() !== '' ? $wire.editingPatientName : '—'"
-                            ></div>
+                @if ($isEditing)
+                    <div class="tm-field tm-field--full">
+                        <div class="tm-prefill-card">
+                            <div class="tm-prefill-card__body">
+                                <div
+                                    class="tm-prefill-card__name"
+                                >{{ trim((string) $editingPatientName) !== '' ? $editingPatientName : '—' }}</div>
+                            </div>
                         </div>
+                        <p class="tm-hint tm-hint--compact">
+                            Patient cannot be changed on an existing appointment.
+                        </p>
                     </div>
-                    <p class="tm-hint tm-hint--compact">
-                        Patient cannot be changed on an existing appointment.
-                    </p>
-                </div>
-
-                <div
-                    class="tm-field tm-field--full"
-                    x-show="! $wire.isEditing"
-                    x-cloak
-                    wire:key="appt-patient-picker"
-                    x-data="{
+                @else
+                    <div
+                        class="tm-field tm-field--full"
+                        wire:key="appt-patient-picker"
+                        x-data="{
                             open: false,
                             draft: @js($newPatient),
                             init() {
@@ -191,7 +189,8 @@
                         @error('newPatient')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
-                </div>
+                    </div>
+                @endif
             </div>
 
             <div class="tm-divider"></div>

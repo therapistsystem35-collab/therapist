@@ -5,7 +5,12 @@ declare(strict_types=1);
 use App\Core\Auth\Actions\SendLoginReadyMessageAction;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Automation\Services\NotificationDispatcher;
+use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
+use App\Domains\PatientPortal\DTO\SendPatientActivationData;
+use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
@@ -15,6 +20,7 @@ use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Event;
 
 beforeEach(function (): void {
     app(IAdminSettingService::class)->getOrCreate()->forceFill([
@@ -140,4 +146,34 @@ it('skips patient activation dispatch and logs to LogBull when whatsapp reminder
     assertLogBullLogged($logs, 'notification.skipped_whatsapp_reminders_disabled', 'warning', function (array $context) use ($patient): bool {
         return ($context['user_id'] ?? null) === (int) $patient->id;
     });
+});
+
+it('skips patient activation wrapper before recording phone, issuing tokens, or dispatching events when whatsapp reminders are disabled', function (): void {
+    Event::fake([PatientPortalAccountCreated::class]);
+
+    $therapist = User::factory()->therapist()->create();
+    $patientUser = User::factory()->patient()->create([
+        'phone' => null,
+    ]);
+    $patient = Patient::factory()->create([
+        'therapist_id' => $therapist->id,
+        'user_id' => $patientUser->id,
+    ]);
+
+    $this->mock(IMessageChannel::class)->shouldNotReceive('send');
+
+    app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
+        patientId: (int) $patient->id,
+        phone: '+96170123461',
+        actorUserId: (int) $therapist->id,
+    ));
+
+    Event::assertNotDispatched(PatientPortalAccountCreated::class);
+
+    expect($patientUser->fresh()->phone)->toBeNull()
+        ->and(AccountActivationToken::query()->where('user_id', $patientUser->id)->exists())->toBeFalse()
+        ->and(AuditLog::query()
+            ->whereIn('action', ['patient.portal_activation_sent', 'patient.portal_activation_resent'])
+            ->where('entity_id', $patient->id)
+            ->exists())->toBeFalse();
 });

@@ -164,6 +164,17 @@
         </div>
 
         <div class="notif-controls__actions" aria-label="Notification actions">
+            <button
+                type="button"
+                wire:click="bulkMarkAsRead"
+                class="tm-btn tm-btn--compact tm-btn--secondary"
+                @disabled(! $hasSelection)
+                @if (! $hasSelection) aria-hidden="true" tabindex="-1" @endif
+            >
+                <x-ui.icon name="check" class="size-4" aria-hidden="true" />
+                Mark read
+            </button>
+
             @if ($hasSelection)
                 <span class="notif-controls__selection-count">
                     @if ($selectAll)
@@ -172,14 +183,6 @@
                         {{ $selectedCount }} selected
                     @endif
                 </span>
-                <button
-                    type="button"
-                    wire:click="bulkMarkAsRead"
-                    class="tm-btn tm-btn--compact tm-btn--secondary"
-                >
-                    <x-ui.icon name="check" class="size-4" aria-hidden="true" />
-                    Mark read
-                </button>
                 <button
                     type="button"
                     x-on:click="$store.notifModals.deleteConfirmOpen = true"

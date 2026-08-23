@@ -28,6 +28,8 @@ interface ITherapistRepository
 
     public function update(TherapistProfile $profile, array $data): TherapistProfile;
 
+    public function updatePanelTheme(TherapistProfile $profile, string $theme): TherapistProfile;
+
     public function delete(TherapistProfile $profile): bool;
 
     /**

@@ -88,6 +88,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\Therapists\Interface\Services\ITherapistUiPreferenceService::class,
+            \App\Domains\Therapists\Services\TherapistUiPreferenceService::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository::class,
             \App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository::class,
         );

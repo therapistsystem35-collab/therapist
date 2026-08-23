@@ -65,9 +65,13 @@
     if (isset($_COOKIE['sidebar_state'])) {
         $sidebarOpen = $_COOKIE['sidebar_state'] !== 'false';
     }
+
+    $allowedThemes = ['colored', 'white', 'dark'];
+    $panelTheme = strtolower(trim((string) ($user?->therapistProfile?->panel_theme ?? 'colored')));
+    $panelTheme = in_array($panelTheme, $allowedThemes, true) ? $panelTheme : 'colored';
 @endphp
 
-<div class="physio-laralcn-shell" data-physio-laralcn-shell>
+<div class="physio-laralcn-shell" data-physio-laralcn-shell data-theme="{{ $panelTheme }}">
     <div
         class="physio-laralcn-shell__provider group/sidebar-wrapper flex min-h-svh w-full"
         style="--sidebar-width: 16rem; --sidebar-width-icon: 3rem; --sidebar-width-mobile: 18rem;"
@@ -134,6 +138,8 @@
                     'panelId' => $panelId,
                 ])
 
+                @livewire(\App\Livewire\PhysioThemeSelector::class, key('physio-theme-selector'))
+
                 <div class="physio-laralcn-shell__header-account">
                     <x-laralcn.dropdown-menu align="end">
                         <x-slot:trigger>
@@ -147,7 +153,7 @@
                                     src="{{ $userAvatarUrl }}"
                                     alt="{{ $userName }}"
                                     fallback="{{ strtoupper(mb_substr($userName, 0, 1)) }}"
-                                    fallback-class="bg-[#1A6B9E] text-white"
+                                    fallback-class="physio-theme-avatar-fallback"
                                 />
                             </button>
                         </x-slot:trigger>

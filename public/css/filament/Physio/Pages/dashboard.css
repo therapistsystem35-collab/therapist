@@ -475,7 +475,7 @@
     background: #f8fafc;
 }
 
-.dark .physio-dashboard__empty {
+html[data-theme='dark'] .fi-panel-physio .physio-dashboard__empty {
     background: rgba(15, 23, 42, 0.4);
 }
 
@@ -583,4 +583,19 @@
         justify-self: start;
         text-align: left;
     }
+}
+
+html[data-theme='dark'] .fi-panel-physio .physio-dashboard {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .physio-dashboard :is(.physio-dashboard__stat, .physio-dashboard__mid-card, .physio-dashboard__follow-up-card, .physio-dashboard__appointments-card, .physio-dashboard__chart-card) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio .physio-dashboard :is(.physio-dashboard__badge, .physio-dashboard__metric, .physio-dashboard__empty-state, .physio-dashboard__follow-up-item) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
 }

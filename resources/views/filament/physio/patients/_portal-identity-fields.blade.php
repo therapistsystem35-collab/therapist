@@ -257,8 +257,8 @@
                 @error('profileForm.insurance_holder_name')<p class="si-field-error">{{ $message }}</p>@enderror
             </div>
             <div>
-                <label class="pp-inp-label" for="pi-insurance-phone">Insurance tel.</label>
-                <x-phone-country-input id="pi-insurance-phone" model="profileForm_insurance_phone" :value="$profileForm_insurance_phone ?? ''" class="pp-inp" />
+                <label class="pp-inp-label" for="ins-phone">Insurance tel.</label>
+                <x-phone-country-input id="ins-phone" model="profileForm_insurance_phone" :value="$profileForm_insurance_phone ?? ''" class="pp-inp" />
                 @error('profileForm.insurance_phone')<p class="si-field-error">{{ $message }}</p>@enderror
             </div>
         </div>

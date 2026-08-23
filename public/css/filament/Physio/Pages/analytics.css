@@ -862,3 +862,31 @@
     opacity: 0.55;
     pointer-events: none;
 }
+
+html[data-theme='dark'] .fi-panel-physio .analytics-page {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .analytics-page :is(.analytics-card, .analytics-toolbar, .analytics-filter-group, .analytics-period-pills) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio .analytics-page :is(.analytics-period-pills, .analytics-filter-group, .analytics-feature-lock) {
+    background: var(--physio-table-head);
+}
+
+html[data-theme='dark'] .fi-panel-physio .analytics-page :is(table th, table tbody tr:hover td) {
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .analytics-page table th {
+    background: var(--physio-table-head);
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .analytics-page table tbody tr:hover td {
+    background: var(--physio-table-hover);
+}

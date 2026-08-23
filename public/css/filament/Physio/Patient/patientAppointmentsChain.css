@@ -723,3 +723,22 @@
         transform: none;
     }
 }
+
+html[data-theme='dark'] .fi-panel-physio .pac-page {
+    --pac-rail: var(--physio-border);
+    --pac-surface: var(--physio-surface);
+    --pac-muted: var(--physio-muted);
+    --pac-border: var(--physio-border);
+    --pac-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio .pac-page :is(.pac-card, .pac-filter-shell, .pac-modal, .pac-empty-state) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pac-page :is(.pac-chip, .pac-summary-pill, .pac-input-shell) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+}

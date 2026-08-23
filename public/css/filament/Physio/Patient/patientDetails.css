@@ -656,27 +656,27 @@
     white-space: nowrap;
 }
 
-.dark .pp-folder:hover,
-.dark .pp-folder:focus-visible {
+html[data-theme='dark'] .fi-panel-physio .pp-folder:hover,
+html[data-theme='dark'] .fi-panel-physio .pp-folder:focus-visible {
     background: rgba(148, 163, 184, 0.08);
     border-color: rgba(148, 163, 184, 0.18);
     box-shadow: none;
 }
 
-.dark .pp-folder--compact {
+html[data-theme='dark'] .fi-panel-physio .pp-folder--compact {
     background: rgba(15, 23, 42, 0.45);
     border-color: rgba(148, 163, 184, 0.15);
 }
 
-.dark .pp-folder-title {
+html[data-theme='dark'] .fi-panel-physio .pp-folder-title {
     color: #f8fafc;
 }
 
-.dark .pp-folder-desc {
+html[data-theme='dark'] .fi-panel-physio .pp-folder-desc {
     color: #94a3b8;
 }
 
-.dark .pp-folder-count--empty {
+html[data-theme='dark'] .fi-panel-physio .pp-folder-count--empty {
     color: #64748b;
 }
 
@@ -1729,4 +1729,19 @@ svg.pp-icon {
     margin: 0.15rem 0 0;
     font-size: var(--physio-font-xs);
     color: #6b7280;
+}
+
+html[data-theme='dark'] .fi-panel-physio .pp-page {
+    background: var(--tl-panel-bg);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pp-page :is(.pp-card, .pp-patient-info-card, .portal-activation__card) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pp-page :is(.pp-info-chevron, .pp-info-chip, .pp-folder--compact, .pp-field-empty) {
+    background: var(--physio-table-head);
+    color: var(--physio-muted);
 }

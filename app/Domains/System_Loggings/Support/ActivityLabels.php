@@ -71,6 +71,7 @@ final class ActivityLabels
         'therapist.export_generated' => 'Therapist Export Generated',
         'therapist.export_requested' => 'Therapist Export Requested',
         'therapist.login_ready_message_sent' => 'Login-ready Message Sent',
+        'therapist.panel_theme_updated' => 'Panel Theme Updated',
         'therapist.password_reset_by_admin' => 'Password Reset By Admin',
         'therapist.profile_updated' => 'Therapist Profile Updated',
         'therapist.quota_limit_added' => 'Therapist Quota Added',

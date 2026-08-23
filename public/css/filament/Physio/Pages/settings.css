@@ -288,11 +288,11 @@
     color: #dc2626;
 }
 
-.dark .stg-password-match.is-match {
+html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-match {
     color: #86efac;
 }
 
-.dark .stg-password-match.is-mismatch {
+html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     color: #fca5a5;
 }
 
@@ -510,4 +510,21 @@
     .dev-device-row {
         flex-direction: column;
     }
+}
+
+html[data-theme='dark'] .fi-panel-physio .settings-page {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .settings-page :is(.tab, .settings-card, .settings-plan-card, .dev-device-row, .settings-theme-card) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio .settings-page :is(.tab:hover, .dev-badge, .settings-meter, .settings-inline-note, .settings-alert) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+    color: var(--physio-muted);
 }

@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+
+function physioBootstrapTherapist(string $theme): User
+{
+    $user = User::factory()->therapist()->create();
+
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $user->id,
+        'panel_theme' => $theme,
+    ]);
+
+    return $user;
+}
+
+it('renders the persisted theme on the first physio page load and binds spa navigation re-sync', function (): void {
+    $therapist = physioBootstrapTherapist('dark');
+
+    $html = $this->actingAs($therapist)
+        ->get('/physio-dashboard')
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('data-physio-laralcn-shell')
+        ->toContain('data-theme="dark"')
+        ->toContain("document.addEventListener('livewire:navigated', syncThemeFromDom)")
+        ->toContain('physio-theme-applied');
+});
+
+it('does not leak one therapists persisted theme into another therapists fresh login response', function (): void {
+    $darkTherapist = physioBootstrapTherapist('dark');
+    $whiteTherapist = physioBootstrapTherapist('white');
+
+    $darkHtml = $this->actingAs($darkTherapist)
+        ->get('/physio-dashboard')
+        ->assertOk()
+        ->getContent();
+
+    auth()->logout();
+
+    $whiteHtml = $this->actingAs($whiteTherapist)
+        ->get('/physio-dashboard')
+        ->assertOk()
+        ->getContent();
+
+    expect($darkHtml)
+        ->toContain('data-theme="dark"')
+        ->not->toContain('data-theme="white"');
+
+    expect($whiteHtml)
+        ->toContain('data-theme="white"')
+        ->not->toContain('data-theme="dark"');
+});

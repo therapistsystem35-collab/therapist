@@ -38,7 +38,9 @@ it('serves physio appointments page stylesheets from head not body', function ()
     $html = $this->actingAs($therapist)->get('/physio-dashboard/appointments')->assertOk()->getContent();
 
     assertHeadContainsCss($html, 'appointments.css');
+    assertHeadContainsCss($html, 'theme-tokens.css');
     assertHeadContainsCss($html, 'form-modal.css');
+    expect($html)->toContain('window.theralinkPhysioTheme');
     assertNoBodyStylesheets($html);
 });
 

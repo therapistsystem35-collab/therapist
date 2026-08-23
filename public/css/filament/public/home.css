@@ -2514,6 +2514,11 @@ body.tl-static .tl-webgl-note {
         overflow: visible;
     }
 
+    .tl-nav::before {
+        inset: 0;
+        border-radius: inherit;
+    }
+
     .tl-nav__logo {
         max-width: calc(100vw - 72px);
     }

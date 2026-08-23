@@ -420,3 +420,18 @@
         gap: 0.5rem;
     }
 }
+
+html[data-theme='dark'] .fi-panel-physio .template-details-page {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .template-details-page :is(.template-details-card, .template-details-section, .template-preview-page, .template-details-question, .template-details-case-usage) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio .template-details-page :is(.template-details-secondary-btn, .template-preview-chip, .template-details-meta-pill) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+}

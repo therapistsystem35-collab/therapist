@@ -184,6 +184,26 @@
     .xl\:grid-cols-3\! { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 }
 
+html[data-theme='dark'] .fi-panel-physio :is(.border-blue-200, .border-gray-200, .border-red-200) {
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.bg-white, .bg-gray-50, .bg-gray-100) {
+    background-color: var(--physio-surface) !important;
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.bg-blue-50, .bg-green-50, .bg-green-100, .bg-red-50) {
+    background-color: var(--physio-table-head) !important;
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.text-gray-500, .text-gray-600, .text-gray-700, .text-gray-900) {
+    color: var(--physio-text) !important;
+}
+
+html[data-theme='dark'] .fi-panel-physio .divide-gray-100 > :not(:last-child) {
+    border-color: var(--physio-border);
+}
+
 .stat-cards-grid {
     display: grid;
     grid-template-columns: 1fr;

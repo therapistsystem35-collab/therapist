@@ -212,3 +212,23 @@
 .mh-card--documents .mh-card-head { padding: 0 24px; }
 .mh-card--documents .mh-collapse--open { margin-top: 16px; }
 .mh-card--documents .doc-upload-panel { border-top: 1px solid #f3f4f6; }
+
+html[data-theme='dark'] .fi-panel-physio :is(.mh-page, .doc-page) {
+    background: var(--tl-panel-bg);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.mh-tabs, .mh-card, .doc-upload-panel, .doc-mobile-card) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.mh-tab:hover, .mh-tab--active, .mh-table th, .mh-add-row, .doc-empty) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .mh-table tr:hover td {
+    background: var(--physio-table-hover);
+}

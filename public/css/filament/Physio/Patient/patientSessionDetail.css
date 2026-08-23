@@ -203,23 +203,23 @@
     --pcd-section-head-border: #d9defe;
 }
 
-.dark .psd-session-info-card {
+html[data-theme='dark'] .fi-panel-physio .psd-session-info-card {
     --pcd-section-head-bg: rgba(26, 107, 158, 0.14);
     --pcd-section-head-border: rgba(26, 107, 158, 0.28);
 }
 
-.dark .psd-exercises-card {
+html[data-theme='dark'] .fi-panel-physio .psd-exercises-card {
     --pcd-section-head-bg: rgba(26, 107, 158, 0.14);
     --pcd-section-head-border: rgba(26, 107, 158, 0.28);
 }
 
-.dark .psd-templates-card {
+html[data-theme='dark'] .fi-panel-physio .psd-templates-card {
     --pcd-section-head-bg: rgba(99, 102, 241, 0.16);
     --pcd-section-head-border: rgba(99, 102, 241, 0.3);
 }
 
-.dark .pcd-session-panel > .pcd-section-card,
-.dark .pcd-session-panel > .at-section.pcd-section-card {
+html[data-theme='dark'] .fi-panel-physio .pcd-session-panel > .pcd-section-card,
+html[data-theme='dark'] .fi-panel-physio .pcd-session-panel > .at-section.pcd-section-card {
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
@@ -478,20 +478,31 @@
     }
 }
 
-.dark .psd-session-fact {
+html[data-theme='dark'] .fi-panel-physio .psd-session-fact {
     border-left-color: rgba(148, 163, 184, 0.15);
 }
 
-.dark .psd-session-fact__v {
+html[data-theme='dark'] .fi-panel-physio .psd-session-fact__v {
     color: #f8fafc;
 }
 
-.dark .psd-session-fact__view {
+html[data-theme='dark'] .fi-panel-physio .psd-session-fact__view {
     background: #0f172a;
     border-color: rgba(148, 163, 184, 0.2);
     color: #94a3b8;
 }
 
-.dark .psd-session-text-preview__body {
+html[data-theme='dark'] .fi-panel-physio .psd-session-text-preview__body {
     color: #e2e8f0;
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.psd-exercises-toolbar, .psd-session-facts, .psd-session-block, .psd-session-text-preview) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.psd-exercises-toolbar__select, .psd-session-pill, .psd-session-empty) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
 }

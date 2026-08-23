@@ -170,3 +170,14 @@
         width: 88px;
     }
 }
+
+html[data-theme='dark'] .fi-panel-physio :is(.pcd-pain-map-editor, .pcd-pain-map-editor__toolbar, .pcd-pain-map-editor__legend) {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.pcd-pain-map-editor__severity, .pcd-pain-map-editor__hint) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+}
