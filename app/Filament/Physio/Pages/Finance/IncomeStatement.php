@@ -54,6 +54,8 @@ class IncomeStatement extends Page
 
     protected static ?int $navigationSort = 70;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Business';
+
     protected static ?string $slug = 'income-statement';
 
     protected string $view = 'filament.physio.pages.finance.income-statement';

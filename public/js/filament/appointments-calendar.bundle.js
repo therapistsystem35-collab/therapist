@@ -13159,6 +13159,32 @@
   function isTimeGridView(view) {
     return view === "week" || view === "day";
   }
+  function renderApptDayHeader(arg) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "appt-fc-day-header";
+    const viewType = arg.view?.type ?? "";
+    const date = arg.date;
+    const dayName = document.createElement("span");
+    dayName.className = "appt-fc-day-header__name";
+    if (viewType === "dayGridMonth") {
+      dayName.textContent = arg.text.toUpperCase();
+      wrapper.appendChild(dayName);
+      return { domNodes: [wrapper] };
+    }
+    if (viewType === "timeGridDay") {
+      dayName.textContent = date.toLocaleDateString(void 0, { weekday: "long" }).toUpperCase();
+    } else {
+      dayName.textContent = date.toLocaleDateString(void 0, { weekday: "short" }).toUpperCase();
+    }
+    const dayDate = document.createElement("span");
+    dayDate.className = "appt-fc-day-header__date";
+    dayDate.textContent = date.toLocaleDateString(void 0, {
+      month: "short",
+      day: "numeric"
+    });
+    wrapper.append(dayName, dayDate);
+    return { domNodes: [wrapper] };
+  }
   function computeTimeGridHeight() {
     const card = document.querySelector(".appointments-page .cal-card");
     const root = document.getElementById("appt-fullcalendar");
@@ -13265,6 +13291,7 @@
       firstDay: 0,
       nowIndicator: true,
       allDaySlot: false,
+      dayHeaderContent: renderApptDayHeader,
       height: fcHeight,
       expandRows: !isTimeGrid,
       slotEventOverlap: true,

@@ -11,14 +11,37 @@
     --radius-card: var(--physio-radius-card, 0.875rem);
     --shadow-card: var(--physio-shadow-card, 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04));
     width: 100%;
+    max-width: none;
     padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
     color: var(--physio-text, #0f172a);
 }
 
 html[data-theme='dark'] .fi-panel-physio .patients-page {
-    --color-surface: #0f172a;
-    --color-border: rgba(148, 163, 184, 0.15);
-    --color-muted: #94a3b8;
+    --color-surface: var(--physio-surface);
+    --color-border: var(--physio-border);
+    --color-muted: var(--physio-muted);
+    background: transparent;
+    color: var(--physio-text);
+}
+
+/* Widen patient pages — use more of fi-page-content width */
+.fi-panel-physio .fi-page-content:has(.patients-page) {
+    --physio-content-inset-x: 0.625rem;
+}
+
+@media (min-width: 768px) {
+    .fi-panel-physio .fi-page-content:has(.patients-page) {
+        --physio-content-inset-x: 0.875rem;
+    }
+}
+
+@media (min-width: 1280px) {
+    .fi-panel-physio .fi-page-content:has(.patients-page) {
+        --physio-content-inset-x: 1rem;
+    }
 }
 
 .physio-patients-layout {
@@ -1339,6 +1362,9 @@ html[data-theme='dark'] .fi-panel-physio .physio-patients-table-meta__value {
     width: 100%;
     max-width: none;
     box-sizing: border-box;
+    background: transparent;
+    border: none;
+    box-shadow: none;
 }
 
 .page-header {
@@ -2966,13 +2992,14 @@ a.physio-pp-btn-save {
     }
 }
 
-html[data-theme='dark'] .fi-panel-physio .patients-page :is(.physio-patients-filterbar, .physio-patients-table-shell, .physio-patients-modal, .physio-patients-search-shell) {
+html[data-theme='dark'] .fi-panel-physio .patients-page :is(.physio-patients-table-card, .physio-patients-modal, .physio-patients-search-shell) {
     background: var(--physio-surface);
     border-color: var(--physio-border);
     color: var(--physio-text);
+    box-shadow: none;
 }
 
-html[data-theme='dark'] .fi-panel-physio .patients-page :is(.physio-patients-filterbar__group, .physio-patients-chip, table th) {
+html[data-theme='dark'] .fi-panel-physio .patients-page :is(.physio-patients-filterbar__group, .physio-patients-chip, .physio-patients-table thead th) {
     background: var(--physio-table-head);
     border-color: var(--physio-border);
     color: var(--physio-muted);

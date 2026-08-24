@@ -4,8 +4,8 @@
     --si-border: #e5e7eb;
     --si-muted: #6b7280;
     --si-radius: var(--physio-radius-card, 0.875rem);
-    background: #f9fafb;
-    min-height: 100vh;
+    background: transparent;
+    min-height: 0;
 }
 
 html[data-theme='dark'] .fi-panel-physio .si-page {
@@ -416,7 +416,7 @@ html[data-theme='dark'] .fi-panel-physio .si-overview-form__actions {
 }
 
 html[data-theme='dark'] .fi-panel-physio .si-page {
-    background: var(--tl-panel-bg);
+    background: transparent;
     color: var(--physio-text);
 }
 

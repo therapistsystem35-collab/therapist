@@ -5,7 +5,7 @@
     alpine-show="assignTemplateModalOpen"
     alpine-close-method="assignTemplateDraftAccidentalClose($wire)"
     modal-class="at-assign-modal"
-    teleport-to-body="true"
+    teleport
 >
     <form
         wire:ignore

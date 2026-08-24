@@ -54,6 +54,8 @@ class Appointments extends Page
 
     protected static ?int $navigationSort = 20;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Clinical';
+
     public function getHeading(): string|Htmlable|null
     {
         return null;

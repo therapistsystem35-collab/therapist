@@ -2,7 +2,9 @@
     'dashboardUrl',
     'panelLabel',
     'logoAsset' => 'Images/Logo-dashboards.png',
+    'lightThemeLogoAsset' => null,
     'iconAsset' => 'Images/icon.png',
+    'lightThemeIconAsset' => null,
     'tooltip' => null,
 ])
 
@@ -13,7 +15,9 @@
                 'dashboardUrl' => $dashboardUrl,
                 'panelLabel' => $panelLabel,
                 'logoAsset' => $logoAsset,
+                'lightThemeLogoAsset' => $lightThemeLogoAsset,
                 'iconAsset' => $iconAsset,
+                'lightThemeIconAsset' => $lightThemeIconAsset,
                 'tooltip' => $tooltip,
             ])
         </x-laralcn.sidebar.menu>

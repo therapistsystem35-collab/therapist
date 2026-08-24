@@ -30,6 +30,8 @@ class TemplatesList extends Page
 
     protected static ?int $navigationSort = 50;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Clinical';
+
     protected static ?string $slug = 'templates';
 
     protected string $view = 'filament.physio.pages.templates';

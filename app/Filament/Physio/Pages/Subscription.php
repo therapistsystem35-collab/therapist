@@ -35,6 +35,8 @@ class Subscription extends Page
 
     protected static ?int $navigationSort = 80;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Business';
+
     protected static ?string $slug = 'subscription';
 
     protected string $view = 'filament.physio.pages.subscription';

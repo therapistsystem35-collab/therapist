@@ -28,6 +28,8 @@ class Analysis extends Page
 
     protected static ?int $navigationSort = 60;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Business';
+
     protected static ?string $slug = 'analysis';
 
     protected string $view = 'filament.physio.pages.analysis';

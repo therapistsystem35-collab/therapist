@@ -16,6 +16,8 @@ class Notifications extends BaseNotificationsPage
 
     protected static ?int $navigationSort = 910;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Account';
+
     public static function getSlug(?\Filament\Panel $panel = null): string
     {
         return 'notifications';

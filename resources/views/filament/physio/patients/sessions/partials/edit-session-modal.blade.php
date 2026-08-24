@@ -5,7 +5,7 @@
     alpine-close-method="editSessionDraftAccidentalClose($wire)"
     lock-when="editSessionSubmitting"
     dialog-id="session-edit"
-    teleport-to-body="true"
+    teleport
 >
     <form
         wire:ignore

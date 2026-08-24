@@ -19,8 +19,10 @@
     --tl-panel-accent-soft: rgba(26, 107, 158, 0.12);
     --tl-panel-accent-soft-solid: #e8f2f8;
     --tl-panel-accent-contrast: #ffffff;
-    --tl-panel-frame-from: #1a6b9e;
-    --tl-panel-frame-to: #4caf93;
+    --tl-panel-brand-green: #4eae92;
+    --tl-panel-brand-blue: #2080be;
+    --tl-panel-frame-from: var(--tl-panel-brand-blue);
+    --tl-panel-frame-to: var(--tl-panel-brand-green);
     --tl-panel-frame-gradient: linear-gradient(
         to bottom left,
         var(--tl-panel-frame-to) 0%,
@@ -30,9 +32,9 @@
     --tl-panel-sidebar-bg: var(--tl-panel-frame-from);
     --tl-panel-sidebar-text: #ffffff;
     --tl-panel-sidebar-border: rgba(255, 255, 255, 0.18);
-    --tl-panel-sidebar-accent: rgba(26, 107, 158, 0.42);
+    --tl-panel-sidebar-accent: color-mix(in srgb, var(--tl-panel-brand-blue) 42%, transparent);
     --tl-panel-sidebar-accent-text: #ffffff;
-    --tl-panel-sidebar-ring: rgba(26, 107, 158, 0.65);
+    --tl-panel-sidebar-ring: color-mix(in srgb, var(--tl-panel-brand-blue) 65%, transparent);
     --tl-panel-topbar-bg: #ffffff;
     --tl-panel-topbar-border: #e5e7eb;
     --tl-panel-input-bg: #ffffff;

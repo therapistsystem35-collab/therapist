@@ -1992,6 +1992,29 @@ html[data-theme='dark'] .tm-modal .case-sev-toggle .case-sev-toggle__btn--severe
     margin-top: 0.1rem;
 }
 
+html[data-theme='dark'] .fi-panel-physio .tm-prefill-card,
+.dark .tm-prefill-card,
+html[data-theme='dark'] .tm-prefill-card,
+.dark .fi-panel-physio .tm-prefill-card {
+    background: var(--tl-panel-card-bg-muted, var(--tm-modal-surface-muted));
+    border-color: var(--tl-panel-border, var(--tm-modal-border));
+    color: var(--tl-panel-text, var(--tm-modal-text));
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-prefill-card__name,
+.dark .tm-prefill-card__name,
+html[data-theme='dark'] .tm-prefill-card__name,
+.dark .fi-panel-physio .tm-prefill-card__name {
+    color: var(--tl-panel-text, var(--tm-modal-text));
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-prefill-card__meta,
+.dark .tm-prefill-card__meta,
+html[data-theme='dark'] .tm-prefill-card__meta,
+.dark .fi-panel-physio .tm-prefill-card__meta {
+    color: var(--tl-panel-text-muted, var(--tm-modal-text-muted));
+}
+
 .tm-logo-placeholder {
     border-radius: 1rem;
     border: 1px dashed color-mix(in srgb, var(--color-primary, #3e6ab3) 45%, transparent);

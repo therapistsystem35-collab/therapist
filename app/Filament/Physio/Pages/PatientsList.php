@@ -240,6 +240,8 @@ class PatientsList extends Page
 
     protected static ?int $navigationSort = 15;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Clinical';
+
     protected static ?string $slug = 'patients';
 
     protected string $view = 'filament.physio.pages.patients';

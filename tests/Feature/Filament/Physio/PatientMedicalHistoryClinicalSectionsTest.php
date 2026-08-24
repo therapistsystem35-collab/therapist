@@ -204,6 +204,33 @@ it('adds a rehabilitation record after loading the rehab section', function (): 
     expect(PreviousRehabilation::query()->where('user_id', $patient->user_id)->count())->toBe(1);
 });
 
+it('cleans up an in-progress add when switching tabs so the destination tab remains addable', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    $component = clinicalSectionsLivewire($therapist, $patient)
+        ->call('showAdd', 'chronic')
+        ->set('form_chronic_disease', 'Draft condition')
+        ->set('form_chronic_notes', 'Unsaved draft');
+
+    $component->assertSet('showAddForm', true)
+        ->assertSet('activeSection', 'chronic')
+        ->call('cancelAddForTabSwitch', 'rehab')
+        ->assertSet('showAddForm', false)
+        ->assertSet('activeSection', 'rehab')
+        ->assertSet('form_chronic_disease', null)
+        ->assertSet('form_chronic_notes', null)
+        ->call('loadSection', 'rehab')
+        ->call('showAdd', 'rehab')
+        ->assertSet('showAddForm', true)
+        ->assertSet('activeSection', 'rehab');
+
+    expect(MedicalHistory::query()
+        ->where('user_id', $patient->user_id)
+        ->where('chronic_disease', 'Draft condition')
+        ->exists())->toBeFalse();
+});
+
 it('adds a surgical record after loading the surgical section', function (): void {
     $therapist = clinicalSectionsPhysioUser();
     $patient = clinicalSectionsPatient($therapist);

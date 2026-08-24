@@ -732,7 +732,7 @@ html[data-theme='dark'] .fi-panel-physio .pac-page {
     --pac-shadow: none;
 }
 
-html[data-theme='dark'] .fi-panel-physio .pac-page :is(.pac-card, .pac-filter-shell, .pac-modal, .pac-empty-state) {
+html[data-theme='dark'] .fi-panel-physio .pac-page :is(.pac-card, .pac-filter-shell, .pac-modal, .pac-empty) {
     background: var(--physio-surface);
     border-color: var(--physio-border);
     color: var(--physio-text);
@@ -741,4 +741,9 @@ html[data-theme='dark'] .fi-panel-physio .pac-page :is(.pac-card, .pac-filter-sh
 html[data-theme='dark'] .fi-panel-physio .pac-page :is(.pac-chip, .pac-summary-pill, .pac-input-shell) {
     background: var(--physio-table-head);
     border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .pac-page .pac-empty__icon {
+    background: var(--physio-table-head);
+    color: var(--physio-muted);
 }
