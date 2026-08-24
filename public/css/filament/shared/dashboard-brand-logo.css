@@ -76,13 +76,13 @@
     }
 }
 
-.group[data-collapsible='icon'] .laralcn-sidebar-header__row {
+[data-collapsible='icon'] .laralcn-sidebar-header__row {
     flex-direction: column;
     align-items: center;
     gap: 0.25rem;
 }
 
-.group[data-collapsible='icon'] .laralcn-sidebar-header-trigger {
+[data-collapsible='icon'] .laralcn-sidebar-header-trigger {
     display: inline-flex !important;
 }
 
@@ -115,27 +115,27 @@
 }
 
 /* Wordmark is too wide for the icon rail; show the compact mark there. */
-.group[data-collapsible='icon'] [data-sidebar='header'] {
+[data-collapsible='icon'] [data-sidebar='header'] {
     display: flex;
     justify-content: center;
 }
 
-.group[data-collapsible='icon'] .laralcn-sidebar-brand-button {
+[data-collapsible='icon'] .laralcn-sidebar-brand-button {
     width: 2.75rem !important;
     height: 2.75rem !important;
     justify-content: center;
     padding: 0 !important;
 }
 
-.group[data-collapsible='icon'] .laralcn-sidebar-brand-mark {
+[data-collapsible='icon'] .laralcn-sidebar-brand-mark {
     min-height: 2.75rem;
     justify-content: center;
 }
 
-.group[data-collapsible='icon'] .laralcn-sidebar-brand-logo {
+[data-collapsible='icon'] .laralcn-sidebar-brand-logo {
     display: none;
 }
 
-.group[data-collapsible='icon'] .laralcn-sidebar-brand-icon {
+[data-collapsible='icon'] .laralcn-sidebar-brand-icon {
     display: block;
 }

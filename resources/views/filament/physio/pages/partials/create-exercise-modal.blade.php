@@ -14,6 +14,7 @@
     alpine-close-method="{{ $createExerciseDraftPrefix }}DraftAccidentalClose($wire)"
     lock-when="{{ $createExerciseModalSubmitting }}"
     dialog-id="{{ $createExerciseDialogId }}"
+    teleport-to-body="true"
     overlay-class="exercise-create-overlay"
     modal-class="exercise-create-modal"
 >

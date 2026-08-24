@@ -5,6 +5,7 @@
     alpine-show="removeAssignedTemplateModalOpen"
     wire-reset-method="resetRemoveAssignedTemplateModal"
     lock-when="removeAssignedTemplateSubmitting"
+    teleport-to-body="true"
 >
     <div class="tm-section">
         <p class="at-modal-lead">

@@ -1,15 +1,16 @@
 {{-- Read-only preview for session notes (Alpine-only). --}}
-<div
-    class="tm-overlay"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="session-text-preview-title"
-    x-bind:class="{ 'is-open': sessionTextPreviewOpen }"
-    x-cloak
-    x-on:click.self="closeSessionTextPreview()"
-    x-on:keydown.escape.window="sessionTextPreviewOpen && closeSessionTextPreview()"
->
-    <div class="tm-modal psd-session-text-preview-modal" wire:click.stop x-on:click.stop>
+<template x-teleport="body">
+    <div
+        class="tm-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="session-text-preview-title"
+        x-bind:class="{ 'is-open': sessionTextPreviewOpen }"
+        x-cloak
+        x-on:click.self="closeSessionTextPreview()"
+        x-on:keydown.escape.window="sessionTextPreviewOpen && closeSessionTextPreview()"
+    >
+        <div class="tm-modal psd-session-text-preview-modal" wire:click.stop x-on:click.stop>
         <div class="tm-modal__header">
             <div>
                 <h2 id="session-text-preview-title" class="tm-modal__title" x-text="sessionTextPreviewTitle"></h2>
@@ -41,5 +42,6 @@
                 x-on:click="closeSessionTextPreview()"
             >Close</button>
         </div>
+        </div>
     </div>
-</div>
+</template>

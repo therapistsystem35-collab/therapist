@@ -5,6 +5,7 @@
     alpine-close-method="addPaymentDraftAccidentalClose($wire)"
     lock-when="paymentSubmitting"
     dialog-id="session-add-payment"
+    teleport-to-body="true"
 >
     <form
         wire:ignore
