@@ -163,6 +163,19 @@ class PatientProfile extends Page
         $this->unlinkBlockedReasons = [];
     }
 
+    public function getCanRemoveFromListProperty(): bool
+    {
+        $patientId = $this->resolvePatientId();
+
+        try {
+            app(IPatientRepository::class)->assertUnlinkAllowed($patientId);
+        } catch (PatientHasClinicalDataException|PatientHasClaimedAccountException) {
+            return false;
+        }
+
+        return true;
+    }
+
     public function closeUnlinkBlockedModal(): void
     {
         $this->showUnlinkBlockedModal = false;

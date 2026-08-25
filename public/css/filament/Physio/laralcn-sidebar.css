@@ -154,7 +154,7 @@
     color: var(--sidebar-accent-foreground);
 }
 
-/* Dark/colored sidebars use the white wordmark; white theme uses Logo-dashboards.webp. */
+/* Dark/colored sidebars use the white wordmark; white theme uses the full logo when expanded. */
 .physio-laralcn-shell {
     --laralcn-sidebar-brand-logo-scale: 1;
     --laralcn-sidebar-brand-logo-scale-light: 2.25;
@@ -176,7 +176,15 @@ html[data-theme='white'] .physio-laralcn-shell .laralcn-sidebar-brand-logo--on-l
     transform-origin: center center;
 }
 
-.group[data-collapsible='icon'] .physio-laralcn-shell .laralcn-sidebar-brand-logo--on-light {
+.physio-laralcn-shell [data-collapsible='icon'] .laralcn-sidebar-brand-logo--on-light {
+    display: none;
+}
+
+.physio-laralcn-shell [data-collapsible='icon'] .laralcn-sidebar-brand-logo {
+    display: none;
+}
+
+html[data-theme='white'] .physio-laralcn-shell [data-collapsible='icon'] .laralcn-sidebar-brand-logo--on-light {
     display: none;
 }
 
@@ -185,15 +193,19 @@ html[data-theme='white'] .physio-laralcn-shell .laralcn-sidebar-brand-logo--on-l
     display: none;
 }
 
-.group[data-collapsible='icon'] .physio-laralcn-shell .laralcn-sidebar-brand-icon--on-dark {
-    display: block;
-}
-
-html[data-theme='white'] .group[data-collapsible='icon'] .physio-laralcn-shell .laralcn-sidebar-brand-icon--on-dark {
+.physio-laralcn-shell [data-collapsible='icon'] .laralcn-sidebar-brand-icon {
     display: none;
 }
 
-html[data-theme='white'] .group[data-collapsible='icon'] .physio-laralcn-shell .laralcn-sidebar-brand-icon--on-light {
+.physio-laralcn-shell [data-collapsible='icon'] .laralcn-sidebar-brand-icon--on-dark {
+    display: block;
+}
+
+html[data-theme='white'] .physio-laralcn-shell [data-collapsible='icon'] .laralcn-sidebar-brand-icon--on-dark {
+    display: none;
+}
+
+html[data-theme='white'] .physio-laralcn-shell [data-collapsible='icon'] .laralcn-sidebar-brand-icon--on-light {
     display: block;
 }
 

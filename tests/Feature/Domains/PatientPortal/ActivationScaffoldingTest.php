@@ -151,14 +151,14 @@ describe('WhatsAppChannel', function (): void {
         $channel->send(new MessageData(
             to: '+9611234567',
             body: 'Hello test',
-            variables: ['1' => 'https://theralink.test/activate/token'],
+            variables: ['1' => 'token'],
         ));
 
         expect($calls)->toHaveCount(1)
             ->and($calls[0]['to'])->toBe('whatsapp:+9611234567')
             ->and($calls[0]['params']['from'])->toBe('whatsapp:+14155238886')
             ->and($calls[0]['params']['contentSid'])->toBe('HXtesttemplate')
-            ->and($calls[0]['params']['contentVariables'])->toBe('{"1":"https:\\/\\/theralink.test\\/activate\\/token"}');
+            ->and($calls[0]['params']['contentVariables'])->toBe('{"1":"token"}');
     });
 
     it('logs to LogBull and throws MessageDeliveryException on TwilioException', function (): void {
@@ -217,7 +217,7 @@ describe('NotificationDispatcher', function (): void {
         ]);
 
         $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class));
-        $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123');
+        $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123', 'sampletoken123');
 
         expect($sentTo)->toBe('+9611111111');
     });
@@ -241,7 +241,7 @@ describe('NotificationDispatcher', function (): void {
 
         $activationUrl = 'https://theralink.test/activate/sampletoken123';
         $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class));
-        $dispatcher->sendActivationMessage($patientUser, $activationUrl);
+        $dispatcher->sendActivationMessage($patientUser, $activationUrl, 'sampletoken123');
 
         expect($sentBody)->toContain($activationUrl)
             ->and($sentBody)->toContain('Activate your account')
@@ -275,7 +275,7 @@ describe('NotificationDispatcher', function (): void {
         ]);
 
         $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class));
-        $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123');
+        $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123', 'sampletoken123');
 
         expect($sentTo)->toBe('+9619876543');
     });
@@ -301,7 +301,7 @@ describe('NotificationDispatcher', function (): void {
         ]);
 
         $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class));
-        $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123');
+        $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123', 'sampletoken123');
 
         $guardianUser->refresh();
 
@@ -340,7 +340,7 @@ describe('NotificationDispatcher', function (): void {
         ]);
 
         $dispatcher = new NotificationDispatcher($mockChannel, app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class));
-        $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123');
+        $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123', 'sampletoken123');
 
         $guardianUser->refresh();
 
@@ -358,7 +358,7 @@ describe('NotificationDispatcher', function (): void {
 
         $dispatcher = new NotificationDispatcher($noOpChannel, app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class));
 
-        expect(fn () => $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123'))
+        expect(fn () => $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123', 'sampletoken123'))
             ->not->toThrow(\Throwable::class);
 
         assertLogBullLogged($logs, 'notification.skipped_no_phone', 'warning', function (array $context) use ($patientUser): bool {
@@ -380,7 +380,7 @@ describe('NotificationDispatcher', function (): void {
 
         $dispatcher = new NotificationDispatcher($failChannel, app(\App\Domains\Settings\Interface\Services\IAdminSettingService::class));
 
-        expect(fn () => $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123'))
+        expect(fn () => $dispatcher->sendActivationMessage($patientUser, 'https://theralink.test/activate/sampletoken123', 'sampletoken123'))
             ->not->toThrow(\Throwable::class);
 
         assertLogBullLogged($logs, 'notification.delivery_failed', 'error', function (array $context): bool {

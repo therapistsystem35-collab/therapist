@@ -608,6 +608,35 @@ html[data-theme='dark'] .fi-panel-physio :is(.exercises-loading, .exercise-stat-
     color: var(--physio-muted);
 }
 
+html[data-theme='dark'] .fi-panel-physio :is(.exercises-filter-chip, .filter-search input, .filter-select, .field-group input, .field-group select, .field-group textarea) {
+    background: var(--physio-surface-elevated, #111c34);
+    border-color: var(--physio-border, rgba(148, 163, 184, 0.15));
+    color: var(--physio-text, #f8fafc);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-filter-chip:hover {
+    border-color: var(--physio-border-strong, rgba(148, 163, 184, 0.24));
+    color: var(--physio-text, #f8fafc);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-filter-chip--active {
+    border-color: color-mix(in srgb, var(--physio-primary, #5ba4e0) 44%, var(--physio-border, rgba(148, 163, 184, 0.15)));
+    background: rgba(91, 164, 224, 0.16);
+    color: #a8d1f2;
+}
+
+html[data-theme='dark'] .fi-panel-physio .filter-search svg {
+    fill: var(--physio-muted, #94a3b8);
+}
+
+html[data-theme='dark'] .fi-panel-physio .filter-search input::placeholder {
+    color: var(--physio-muted, #94a3b8);
+}
+
+html[data-theme='dark'] .fi-panel-physio .exercises-filters__foot {
+    border-top-color: var(--physio-border, rgba(148, 163, 184, 0.15));
+}
+
 html[data-theme='dark'] .fi-panel-physio .exercise-tag {
     background: var(--physio-table-head);
     border: 1px solid var(--physio-border);

@@ -139,6 +139,7 @@ it('skips patient activation dispatch and logs to LogBull when whatsapp reminder
     $result = app(NotificationDispatcher::class)->sendActivationMessage(
         $patient,
         'https://theralink.test/activate/token456',
+        'token456',
     );
 
     expect($result)->toBeFalse();

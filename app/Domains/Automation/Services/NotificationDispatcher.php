@@ -22,7 +22,7 @@ final class NotificationDispatcher implements INotificationDispatcher
         private readonly IAdminSettingService $adminSettingService,
     ) {}
 
-    public function sendActivationMessage(User $patient, string $activationUrl): bool
+    public function sendActivationMessage(User $patient, string $activationUrl, string $activationToken): bool
     {
         $phone = $this->resolvePhone($patient);
 
@@ -58,7 +58,7 @@ final class NotificationDispatcher implements INotificationDispatcher
             $this->messageChannel->send(new MessageData(
                 to: $phone,
                 body: $body,
-                variables: ActivationWhatsAppVariables::fromActivationUrl($activationUrl),
+                variables: ActivationWhatsAppVariables::fromToken($activationToken),
                 contentSid: ActivationWhatsAppVariables::activationTemplateSid(),
             ));
         } catch (MessageDeliveryException $e) {

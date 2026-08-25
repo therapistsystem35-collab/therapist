@@ -13,5 +13,5 @@ interface INotificationDispatcher
      * first linked guardian (fallback). If no phone is available on either,
      * the failure is logged to LogBull but never thrown.
      */
-    public function sendActivationMessage(User $patient, string $activationUrl): bool;
+    public function sendActivationMessage(User $patient, string $activationUrl, string $activationToken): bool;
 }

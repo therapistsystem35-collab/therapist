@@ -343,6 +343,69 @@
     line-height: 1.5;
 }
 
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-panel {
+    background: var(--physio-surface, #0f172a);
+    color: var(--physio-text, #f8fafc);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tpl-fillout-header, .tpl-fillout-footer) {
+    background: var(--physio-table-head, #111c34);
+    border-color: var(--physio-border, rgba(148, 163, 184, 0.15));
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tpl-fillout-header__copy, .tpl-fillout-section__eyebrow, .tpl-fillout-label, .tpl-fillout-choice__label, .tpl-fillout-preview--subtle, .tpl-fillout-scale-labels) {
+    color: var(--physio-muted, #94a3b8);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tpl-fillout-header__title, .tpl-fillout-section__title, .tpl-fillout-preview) {
+    color: var(--physio-text, #f8fafc);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-section__rule {
+    border-top-color: var(--physio-border, rgba(148, 163, 184, 0.15));
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.tpl-fillout-input, .tpl-fillout-field select.tpl-fillout-input, .tpl-fillout-preview, .tpl-fillout-secondary-btn, .tpl-fillout-scale-btn) {
+    background: var(--physio-surface-elevated, #111c34);
+    border-color: var(--physio-border, rgba(148, 163, 184, 0.15));
+    color: var(--physio-text, #f8fafc);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-field select.tpl-fillout-input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-input:focus {
+    border-color: color-mix(in srgb, var(--physio-primary, #5ba4e0) 58%, var(--physio-border, rgba(148, 163, 184, 0.15)));
+    box-shadow: 0 0 0 4px rgba(91, 164, 224, 0.16);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-choice {
+    border-color: var(--physio-border, rgba(148, 163, 184, 0.15));
+    background: var(--physio-surface-elevated, #111c34);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-choice:hover:not(.is-disabled) {
+    background: color-mix(in srgb, var(--physio-surface-elevated, #111c34) 82%, white 18%);
+    border-color: color-mix(in srgb, var(--physio-primary, #5ba4e0) 38%, var(--physio-border, rgba(148, 163, 184, 0.15)));
+    box-shadow: 0 10px 20px rgba(2, 6, 23, 0.24);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-choice:has(input:checked) {
+    background: rgba(91, 164, 224, 0.14);
+    border-color: rgba(91, 164, 224, 0.42);
+    box-shadow: 0 0 0 3px rgba(91, 164, 224, 0.12);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-close {
+    color: var(--physio-muted, #94a3b8);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-close:hover {
+    background: var(--physio-surface-elevated, #111c34);
+    color: var(--physio-text, #f8fafc);
+}
+
 .tpl-fillout-preview--text {
     white-space: pre-wrap;
 }

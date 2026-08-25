@@ -145,6 +145,8 @@
                         if (! hasDraft) {
                             await $wire.resetCreateCaseForm();
                         }
+                    }).then(() => {
+                        this.$nextTick(() => this.$dispatch('case-severity-sync'));
                     });
                 },
                 openEditCaseModal(caseId) {
@@ -158,7 +160,10 @@
                             this.$nextTick(() => {
                                 this.editCaseDraftRestore($wire);
                                 syncCaseTypeaheads($wire, 'case-edit-title');
+                                this.$dispatch('case-severity-sync');
                             });
+                        } else {
+                            this.$nextTick(() => this.$dispatch('case-severity-sync'));
                         }
                     });
                 },
@@ -198,11 +203,14 @@
                     this.deletePatientModalOpen = false;
                     this.deletePatientConfirmText = '';
                 },
+                normalizedDeletePatientConfirmText() {
+                    return String(this.deletePatientConfirmText ?? '').trim().toUpperCase();
+                },
                 async confirmDeletePatient() {
-                    if (this.deletePatientSubmitting || this.deletePatientConfirmText !== 'DELETE') return;
+                    if (this.deletePatientSubmitting || this.normalizedDeletePatientConfirmText() !== 'DELETE') return;
                     this.deletePatientSubmitting = true;
                     try {
-                        await $wire.deletePatient(this.deletePatientConfirmText);
+                        await $wire.deletePatient('DELETE');
                     } finally {
                         this.deletePatientSubmitting = false;
                     }
@@ -340,10 +348,12 @@
                                 <x-physio.icon name="send" class="pp-icon pp-icon--sm" aria-hidden="true" /> Resend activation link
                             </button>
                             @endif
-                            <hr class="pp-dropdown-sep">
-                            <button type="button" class="pp-dropdown-item pp-dropdown-item--danger" x-on:click="open = false; openDeletePatientModal()">
-                                <x-physio.icon name="unlink" class="pp-icon pp-icon--sm" aria-hidden="true" /> Remove from list
-                            </button>
+                            @if ($this->canRemoveFromList)
+                                <hr class="pp-dropdown-sep">
+                                <button type="button" class="pp-dropdown-item pp-dropdown-item--danger" x-on:click="open = false; openDeletePatientModal()">
+                                    <x-physio.icon name="unlink" class="pp-icon pp-icon--sm" aria-hidden="true" /> Remove from list
+                                </button>
+                            @endif
                         </div>
                     </div>
                 </div>

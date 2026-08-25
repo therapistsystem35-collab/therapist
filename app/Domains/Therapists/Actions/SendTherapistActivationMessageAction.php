@@ -37,7 +37,8 @@ final class SendTherapistActivationMessageAction
             return false;
         }
 
-        $activationUrl = $this->activationService->issueActivationUrl($user);
+        $activationLink = $this->activationService->issueActivationLinkData($user);
+        $activationUrl = $activationLink->url;
 
         $firstName = trim((string) ($user->first_name ?? 'there'));
         $expiryHours = $this->activationService->expiryHours();
@@ -52,7 +53,7 @@ final class SendTherapistActivationMessageAction
         $this->messageChannel->send(new MessageData(
             to: $phone,
             body: $body,
-            variables: ActivationWhatsAppVariables::fromActivationUrl($activationUrl),
+            variables: ActivationWhatsAppVariables::fromToken($activationLink->token),
             contentSid: ActivationWhatsAppVariables::activationTemplateSid(),
         ));
 

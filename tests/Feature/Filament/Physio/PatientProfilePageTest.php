@@ -515,6 +515,31 @@ describe('Physio PatientSubjectiveInfo - reports file access status', function (
 });
 
 describe('Physio PatientProfile - unlink blocked reasons', function (): void {
+    it('shows remove from list when the patient has no linked case or session data', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->assertSet('canRemoveFromList', true)
+            ->assertSee('Remove from list');
+    });
+
+    it('hides remove from list when the patient already has linked clinical data', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        Injury::factory()->forPatient($patient)->create();
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientProfile::class)
+            ->assertSet('canRemoveFromList', false)
+            ->assertDontSee('Remove from list');
+    });
+
     it('lists case and session counts when unlink is blocked by clinical data', function (): void {
         $user = physioTherapistWithProfile();
         $patient = makePatient((int) $user->id);

@@ -198,8 +198,8 @@ describe('Unified activation lifecycle', function (): void {
         expect(AccountActivationToken::query()->where('user_id', $profile->user_id)->exists())->toBeTrue()
             ->and($captured)->not->toBeNull()
             ->and($captured->contentSid)->toBe('HX_ACTIVATION_TEMPLATE')
-            ->and($captured->variables['1'] ?? null)->toContain('/activate/')
-            ->and($captured->variables['1'] ?? null)->toContain('http');
+            ->and($captured->variables['1'] ?? null)->not->toContain('/')
+            ->and($captured->variables['1'] ?? null)->not->toContain('http');
     });
 
     it('creates patient with admin password without activation token', function (): void {
