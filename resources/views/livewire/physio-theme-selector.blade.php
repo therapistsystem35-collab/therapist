@@ -2,11 +2,21 @@
     class="physio-theme-selector"
     x-data="{
         theme: @entangle('currentTheme').live,
+        open: false,
+        labels: {
+            colored: 'Colored',
+            white: 'White',
+            dark: 'Dark',
+        },
+        themeLabel() {
+            return this.labels[this.theme] || 'Colored';
+        },
         syncFromThemeManager() {
             this.theme = window.theralinkPhysioTheme?.getTheme?.() || this.theme || 'colored';
         },
         apply(value) {
             this.theme = value;
+            this.open = false;
             window.theralinkPhysioTheme?.setTheme(value);
             $wire.setTheme(value);
         },
@@ -21,22 +31,49 @@
         },
     }"
     x-on:physio-theme-save-failed.window="revert($event)"
-    role="group"
     aria-label="Panel theme"
+    x-on:keydown.escape.window="open = false"
+    x-on:click.outside="open = false"
 >
     <span class="physio-theme-selector__label">Theme</span>
 
-    <div class="physio-theme-selector__options">
-        @foreach ($themes as $theme)
-            <button
-                type="button"
-                class="physio-theme-selector__option"
-                x-bind:class="{ 'is-active': theme === @js($theme) }"
-                x-on:click="apply(@js($theme))"
-                x-bind:aria-pressed="theme === @js($theme) ? 'true' : 'false'"
-            >
-                {{ ucfirst($theme) }}
-            </button>
-        @endforeach
+    <div class="physio-theme-selector__dropdown">
+        <button
+            type="button"
+            class="physio-theme-selector__trigger"
+            x-on:click="open = ! open"
+            x-bind:aria-expanded="open ? 'true' : 'false'"
+            aria-haspopup="menu"
+        >
+            <span class="physio-theme-selector__trigger-label" x-text="themeLabel()"></span>
+            <svg class="physio-theme-selector__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+            </svg>
+        </button>
+
+        <div
+            class="physio-theme-selector__menu"
+            x-show="open"
+            x-transition.origin.top.right
+            x-cloak
+            role="menu"
+        >
+            @foreach ($themes as $theme)
+                <button
+                    type="button"
+                    class="physio-theme-selector__menu-item"
+                    x-bind:class="{ 'is-active': theme === @js($theme) }"
+                    x-on:click="apply(@js($theme))"
+                    role="menuitemradio"
+                    x-bind:aria-checked="theme === @js($theme) ? 'true' : 'false'"
+                >
+                    <span class="physio-theme-selector__swatch physio-theme-selector__swatch--{{ $theme }}" aria-hidden="true"></span>
+                    <span>{{ ucfirst($theme) }}</span>
+                    <svg class="physio-theme-selector__check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                </button>
+            @endforeach
+        </div>
     </div>
 </div>

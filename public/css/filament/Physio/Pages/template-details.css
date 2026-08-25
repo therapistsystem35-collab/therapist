@@ -79,7 +79,7 @@
 
 .template-details-delete-btn {
     border: 1px solid #fda29b;
-    background: #ffffff;
+    background: var(--physio-surface, #ffffff);
     color: #b42318;
 }
 
@@ -189,8 +189,8 @@
 }
 
 .template-details-status-badge--inactive {
-    background: #f1f5f9;
-    color: #64748b;
+    background: var(--physio-table-head, #f1f5f9);
+    color: var(--physio-muted, #64748b);
 }
 
 .template-details-status-toggle {
@@ -201,7 +201,7 @@
     padding: 0.25rem 0.75rem;
     border-radius: 0.625rem;
     border: 1px solid var(--physio-border, #e5e7eb);
-    background: #ffffff;
+    background: var(--physio-surface, #ffffff);
     color: var(--physio-text, #0f172a);
     font-size: 0.75rem;
     font-weight: 600;
@@ -210,8 +210,8 @@
 }
 
 .template-details-status-toggle:hover {
-    background: #f8fafc;
-    border-color: #cbd5e1;
+    background: var(--physio-table-head, #f8fafc);
+    border-color: var(--physio-border-strong, #cbd5e1);
 }
 
 .template-details-case-usage-list {
@@ -436,7 +436,7 @@
     padding: 1.25rem 1rem;
     border: 1px dashed var(--physio-border, #e5e7eb);
     border-radius: var(--physio-radius-md);
-    background: #f8fafc;
+    background: var(--physio-table-head, #f8fafc);
 }
 
 .template-details-empty-title {
@@ -586,4 +586,29 @@ html[data-theme='dark'] .fi-panel-physio .template-details-page .template-detail
 
 html[data-theme='dark'] .fi-panel-physio .template-details-page .template-details-overview-dl__row dt {
     color: var(--physio-muted, #94a3b8);
+}
+
+html[data-theme='dark'] .fi-panel-physio .template-details-delete-btn {
+    background: rgba(127, 29, 29, 0.18);
+    border-color: rgba(248, 113, 113, 0.42);
+    color: #fecaca;
+}
+
+html[data-theme='dark'] .fi-panel-physio .template-details-delete-btn:hover {
+    background: rgba(127, 29, 29, 0.28);
+    border-color: rgba(248, 113, 113, 0.56);
+    color: #fee2e2;
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.template-details-status-toggle, .template-details-options li, .template-details-empty, .template-details-status-badge--inactive) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.template-details-status-toggle, .template-details-empty-title, .template-details-question-title) {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.template-details-empty-copy, .template-details-options li, .template-details-status-badge--inactive) {
+    color: var(--physio-muted);
 }

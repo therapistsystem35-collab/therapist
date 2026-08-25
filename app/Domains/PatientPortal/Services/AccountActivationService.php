@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\PatientPortal\Services;
 
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
+use App\Domains\PatientPortal\DTO\ActivationLinkData;
 use App\Domains\PatientPortal\Enums\ActivationTokenStatus;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenConsumedException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenExpiredException;
@@ -58,6 +59,7 @@ final class AccountActivationService implements IAccountActivationService
 
         $guardianUserId = GuardianPatient::query()
             ->join('patients', 'guardian_patients.patient_id', '=', 'patients.id')
+            ->whereNull('guardian_patients.revoked_at')
             ->where('patients.user_id', $patientUser->id)
             ->orderBy('guardian_patients.created_at')
             ->value('guardian_patients.guardian_user_id');
@@ -89,6 +91,7 @@ final class AccountActivationService implements IAccountActivationService
 
         $guardianUserId = GuardianPatient::query()
             ->join('patients', 'guardian_patients.patient_id', '=', 'patients.id')
+            ->whereNull('guardian_patients.revoked_at')
             ->where('patients.user_id', $patientUser->id)
             ->orderBy('guardian_patients.created_at')
             ->value('guardian_patients.guardian_user_id');
@@ -113,6 +116,11 @@ final class AccountActivationService implements IAccountActivationService
 
     public function issueActivationUrl(User $patientUser): string
     {
+        return $this->issueActivationLinkData($patientUser)->url;
+    }
+
+    public function issueActivationLinkData(User $patientUser): ActivationLinkData
+    {
         $targetUser = $this->resolveActivationTargetUser($patientUser);
         $plainToken = Str::random(self::TOKEN_BYTES * 2);
 
@@ -122,7 +130,10 @@ final class AccountActivationService implements IAccountActivationService
             'expires_at' => now()->addHours(self::EXPIRY_HOURS),
         ]);
 
-        return url('/activate/'.$plainToken);
+        return new ActivationLinkData(
+            url: url('/activate/'.$plainToken),
+            token: $plainToken,
+        );
     }
 
     public function inspectToken(string $plainToken): ActivationTokenStatus

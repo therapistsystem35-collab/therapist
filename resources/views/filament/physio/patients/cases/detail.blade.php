@@ -189,7 +189,12 @@
             $wire.editCaseInfo().then(() => {
                 this.editCaseModalOpen = true;
                 if (hasDraft) {
-                    this.$nextTick(() => this.editCaseDetailDraftRestore($wire));
+                    this.$nextTick(() => {
+                        this.editCaseDetailDraftRestore($wire);
+                        this.$dispatch('case-edit-severity-sync');
+                    });
+                } else {
+                    this.$nextTick(() => this.$dispatch('case-edit-severity-sync'));
                 }
             });
         },

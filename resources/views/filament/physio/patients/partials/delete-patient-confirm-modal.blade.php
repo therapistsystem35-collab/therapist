@@ -39,7 +39,7 @@
         <button
             type="button"
             class="tm-btn tm-btn--danger"
-            x-bind:disabled="deletePatientSubmitting || deletePatientConfirmText !== 'DELETE'"
+            x-bind:disabled="deletePatientSubmitting || normalizedDeletePatientConfirmText() !== 'DELETE'"
             x-on:click="confirmDeletePatient()"
         >
             <span x-show="! deletePatientSubmitting">Remove from list</span>

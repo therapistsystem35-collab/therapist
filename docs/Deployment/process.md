@@ -61,6 +61,11 @@ docker compose \
 
 ## 6. Run Database Migrations
 
+The GitHub Actions VPS deploy runs this automatically on every push to `main`
+after building the new production image and before recreating live services.
+
+Manual command, if needed:
+
 ```bash
 docker compose \
   --env-file .env.production \

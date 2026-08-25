@@ -33,8 +33,12 @@ final class SendPatientActivationMessageAction
             return false;
         }
 
-        $activationUrl = $this->activationService->issueActivationUrl($patient);
+        $activationLink = $this->activationService->issueActivationLinkData($patient);
 
-        return $this->dispatcher->sendActivationMessage($patient, $activationUrl);
+        return $this->dispatcher->sendActivationMessage(
+            $patient,
+            $activationLink->url,
+            $activationLink->token,
+        );
     }
 }

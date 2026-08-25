@@ -55,6 +55,8 @@ jobs:
             cleanup_asset_container
             trap - EXIT
 
+            $COMPOSE run --rm app php artisan migrate --force --no-interaction
+
             # Overlapping deploys can leave hashed recreate leftovers that block
             # names such as therapist-scheduler-1 / therapist-queue-1.
             for c in therapist-app-1 therapist-queue-1 therapist-scheduler-1 therapist-nginx-1; do

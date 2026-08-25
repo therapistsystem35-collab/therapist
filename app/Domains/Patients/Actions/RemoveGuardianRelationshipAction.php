@@ -20,6 +20,7 @@ final class RemoveGuardianRelationshipAction
     public function execute(RemoveGuardianRelationshipData $data): void
     {
         $link = GuardianPatient::query()
+            ->active()
             ->with('patient')
             ->findOrFail($data->guardianPatientId);
 

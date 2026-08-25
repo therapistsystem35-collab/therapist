@@ -22,7 +22,7 @@ final class NotificationDispatcher implements INotificationDispatcher
         private readonly IAdminSettingService $adminSettingService,
     ) {}
 
-    public function sendActivationMessage(User $patient, string $activationUrl): bool
+    public function sendActivationMessage(User $patient, string $activationUrl, string $activationToken): bool
     {
         $phone = $this->resolvePhone($patient);
 
@@ -58,7 +58,7 @@ final class NotificationDispatcher implements INotificationDispatcher
             $this->messageChannel->send(new MessageData(
                 to: $phone,
                 body: $body,
-                variables: ActivationWhatsAppVariables::fromActivationUrl($activationUrl),
+                variables: ActivationWhatsAppVariables::fromToken($activationToken),
                 contentSid: ActivationWhatsAppVariables::activationTemplateSid(),
             ));
         } catch (MessageDeliveryException $e) {
@@ -90,6 +90,7 @@ final class NotificationDispatcher implements INotificationDispatcher
         // 2. First linked guardian's phone (oldest link first).
         $guardianUserId = GuardianPatient::query()
             ->join('patients', 'guardian_patients.patient_id', '=', 'patients.id')
+            ->whereNull('guardian_patients.revoked_at')
             ->where('patients.user_id', $patient->id)
             ->orderBy('guardian_patients.created_at')
             ->value('guardian_patients.guardian_user_id');

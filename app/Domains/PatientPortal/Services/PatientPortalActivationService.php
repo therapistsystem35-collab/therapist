@@ -69,6 +69,7 @@ final class PatientPortalActivationService
         $phone = trim((string) ($phoneUser?->phone ?? ''));
         $lastSent = $this->activationService->lastActivationSentAt($patientUser);
         $guardianLink = GuardianPatient::query()
+            ->active()
             ->where('patient_id', $patient->id)
             ->with('guardianUser')
             ->orderBy('created_at')
@@ -145,6 +146,7 @@ final class PatientPortalActivationService
     private function patientHasGuardian(Patient $patient): bool
     {
         return GuardianPatient::query()
+            ->active()
             ->where('patient_id', $patient->id)
             ->exists();
     }

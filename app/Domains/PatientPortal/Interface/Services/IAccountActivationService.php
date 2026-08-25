@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Interface\Services;
 
+use App\Domains\PatientPortal\DTO\ActivationLinkData;
 use App\Domains\PatientPortal\Enums\ActivationTokenStatus;
 use App\Domains\Users\Models\User;
 
@@ -18,6 +19,11 @@ interface IAccountActivationService
      * Create a 48-hour activation token for the target user and return the full activation URL.
      */
     public function issueActivationUrl(User $patientUser): string;
+
+    /**
+     * Create a 48-hour activation token for the target user and return both the full URL and raw token.
+     */
+    public function issueActivationLinkData(User $patientUser): ActivationLinkData;
 
     /**
      * The user row whose phone receives the activation WhatsApp message (patient or first guardian).

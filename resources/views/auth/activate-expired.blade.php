@@ -7,7 +7,7 @@
     @include('partials.favicon')
     <link rel="stylesheet" href="{{ asset('css/login.css') }}?v={{ @filemtime(public_path('css/login.css')) ?: time() }}">
 </head>
-<body>
+<body class="auth-theme-gradient">
     <div class="login-page">
         <div class="login-card">
             <header class="login-card__header">

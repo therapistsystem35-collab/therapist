@@ -108,8 +108,16 @@ class PatientPanelProvider extends PanelProvider
                 fn (): string => view('components.csp-bootstrap')->render(),
             )
             ->renderHook(
+                PanelsRenderHook::HEAD_START,
+                fn (): string => view('filament.patient.theme-bootstrap')->render(),
+            )
+            ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
                 fn (): string => view('filament.patient.styles')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_START,
+                fn (): string => view('filament.shared.loading-body')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::LAYOUT_START,

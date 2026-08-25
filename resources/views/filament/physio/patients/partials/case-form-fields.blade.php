@@ -271,6 +271,8 @@
         <span class="tm-label" id="{{ $idPrefix }}-severity-label">Severity</span>
         <div
             class="tm-type-grid case-sev-toggle @error('caseForm.severity') is-invalid @enderror"
+            x-data="{ selectedSeverity: @js($this->caseForm['severity'] ?? null) }"
+            x-on:case-severity-sync.window="selectedSeverity = $wire.get('caseForm.severity') ?? null"
             role="radiogroup"
             aria-labelledby="{{ $idPrefix }}-severity-label"
         >
@@ -282,14 +284,15 @@
                     type="button"
                     wire:key="{{ $idPrefix }}-severity-{{ $value }}"
                     class="tm-choice-btn case-sev-toggle__btn case-sev-toggle__btn--{{ $value }} {{ $isSelected ? 'is-selected' : '' }}"
-                    x-on:click.stop
-                    @if ($isSelected)
-                        wire:click.prevent="$set('caseForm.severity', null)"
-                    @else
-                        wire:click.prevent="$set('caseForm.severity', '{{ $value }}')"
-                    @endif
+                    x-bind:class="{ 'is-selected': selectedSeverity === '{{ $value }}' }"
+                    x-on:click.stop="
+                        selectedSeverity = selectedSeverity === '{{ $value }}' ? null : '{{ $value }}';
+                        $wire.set('caseForm.severity', selectedSeverity, false);
+                        if (typeof newCaseDraftQueueSave === 'function') newCaseDraftQueueSave($wire);
+                        if (typeof editCaseDraftQueueSave === 'function') editCaseDraftQueueSave($wire);
+                    "
                     role="radio"
-                    aria-checked="{{ $isSelected ? 'true' : 'false' }}"
+                    x-bind:aria-checked="selectedSeverity === '{{ $value }}' ? 'true' : 'false'"
                 >{{ $label }}</button>
             @endforeach
         </div>

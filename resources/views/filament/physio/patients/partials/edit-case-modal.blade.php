@@ -65,6 +65,8 @@
                         <span class="tm-label" id="edit-case-severity-label">Severity</span>
                         <div
                             class="tm-type-grid case-sev-toggle @error('caseEdit_severity') is-invalid @enderror"
+                            x-data="{ selectedSeverity: @js($caseEdit_severity) }"
+                            x-on:case-edit-severity-sync.window="selectedSeverity = $wire.get('caseEdit_severity') ?? null"
                             role="radiogroup"
                             aria-labelledby="edit-case-severity-label"
                         >
@@ -76,14 +78,14 @@
                                     type="button"
                                     wire:key="edit-case-severity-{{ $value }}"
                                     class="tm-choice-btn case-sev-toggle__btn case-sev-toggle__btn--{{ $value }} {{ $isSelected ? 'is-selected' : '' }}"
-                                    x-on:click.stop
-                                    @if ($isSelected)
-                                        wire:click.prevent="$set('caseEdit_severity', null)"
-                                    @else
-                                        wire:click.prevent="$set('caseEdit_severity', '{{ $value }}')"
-                                    @endif
+                                    x-bind:class="{ 'is-selected': selectedSeverity === '{{ $value }}' }"
+                                    x-on:click.stop="
+                                        selectedSeverity = selectedSeverity === '{{ $value }}' ? null : '{{ $value }}';
+                                        $wire.set('caseEdit_severity', selectedSeverity, false);
+                                        if (typeof editCaseDetailDraftQueueSave === 'function') editCaseDetailDraftQueueSave($wire);
+                                    "
                                     role="radio"
-                                    aria-checked="{{ $isSelected ? 'true' : 'false' }}"
+                                    x-bind:aria-checked="selectedSeverity === '{{ $value }}' ? 'true' : 'false'"
                                 >{{ $label }}</button>
                             @endforeach
                         </div>

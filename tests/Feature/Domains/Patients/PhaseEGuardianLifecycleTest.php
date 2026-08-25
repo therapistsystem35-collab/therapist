@@ -179,7 +179,7 @@ describe('Phase E — therapist phone handoff confirmation', function (): void {
 });
 
 describe('Phase E — guardian removal on child claim', function (): void {
-    it('removes guardian_patients, audits, and drops child from guardian visiblePatients on first login', function (): void {
+    it('revokes guardian_patients, audits, and drops child from guardian visiblePatients on first login', function (): void {
         $messageCapture = phaseECaptureMessage();
         ['patient' => $patient, 'guardianUser' => $guardianUser, 'guardianLink' => $guardianLink, 'therapistUser' => $therapistUser] = phaseECreateGuardianManagedChild();
 
@@ -200,7 +200,10 @@ describe('Phase E — guardian removal on child claim', function (): void {
             'password' => 'SecurePass1!',
         ]))->assertRedirect('/patient-dashboard');
 
-        expect(GuardianPatient::query()->whereKey($guardianLink->id)->exists())->toBeFalse()
+        $guardianLink->refresh();
+
+        expect($guardianLink->revoked_at)->not->toBeNull()
+            ->and($guardianLink->revocation_reason)->toBe('account_claimed')
             ->and(AuditLog::query()
                 ->where('action', 'patient.guardian_access_ended_on_claim')
                 ->where('entity_id', $childUser?->id)
@@ -259,7 +262,10 @@ describe('Phase E — standalone guardian removal', function (): void {
 
         $patient->user?->refresh();
 
-        expect(GuardianPatient::query()->whereKey($guardianLink->id)->exists())->toBeFalse()
+        $guardianLink->refresh();
+
+        expect($guardianLink->revoked_at)->not->toBeNull()
+            ->and($guardianLink->revocation_reason)->toBe('phone_transfer')
             ->and($patient->user?->phone)->toBe('+96171234567')
             ->and($messageCapture->url)->not->toBeNull()
             ->and($messageCapture->url)->toContain('/activate/')
@@ -298,7 +304,10 @@ describe('Phase E — standalone guardian removal', function (): void {
             ->call('confirmPhoneTransferAccess')
             ->assertHasNoErrors();
 
-        expect(GuardianPatient::query()->whereKey($guardianLink->id)->exists())->toBeFalse()
+        $guardianLink->refresh();
+
+        expect($guardianLink->revoked_at)->not->toBeNull()
+            ->and($guardianLink->revocation_reason)->toBe('phone_transfer')
             ->and($patient->user?->fresh()->phone)->toBe('+96171234567');
     });
 

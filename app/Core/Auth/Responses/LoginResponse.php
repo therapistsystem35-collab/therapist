@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Responses;
 
-use App\Core\Auth\Actions\RevokeUserSessionsAction;
+use App\Core\Logging\LogRedactor;
 use App\Core\Auth\Services\DeviceDetectionService;
 use App\Core\Auth\Services\LoginAttemptService;
 use App\Core\Auth\Services\MaintenanceModeLoginService;
 use App\Domains\Notifications\Events\Clinical\PatientPortalActivated;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
-use App\Domains\Patients\Models\GuardianPatient;
+use App\Domains\Patients\Actions\RevokeGuardianAccessAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -192,99 +192,66 @@ class LoginResponse implements LoginResponseContract
 
             $this->notifyTherapistsPortalActivated($user);
 
-            $this->revokeGuardianSessionsOnPatientClaim($user);
-
-            $this->endGuardianAccessOnChildClaim($user, $claimedAt, $auditLogService);
+            $this->revokeGuardianAccessOnPatientClaim($user, $claimedAt);
 
             app(IPatientPortalService::class)
                 ->promoteNotApplicableReportsAccessForPortalViewer((int) $user->id);
-        } catch (\Throwable) {
-            // First-claim side effects must never block the login redirect.
+        } catch (\Throwable $exception) {
+            $this->logFirstClaimSideEffectFailure($exception, $user);
         }
     }
 
-    private function endGuardianAccessOnChildClaim(
-        User $user,
+    private function revokeGuardianAccessOnPatientClaim(
+        User $patientUser,
         \Illuminate\Support\Carbon $claimedAt,
-        IAuditLogService $auditLogService,
-    ): void {
-        $patientIds = Patient::query()
-            ->where('user_id', $user->id)
-            ->pluck('id');
-
-        if ($patientIds->isEmpty()) {
-            return;
-        }
-
-        $guardianLinks = GuardianPatient::query()
-            ->whereIn('patient_id', $patientIds)
-            ->get();
-
-        foreach ($guardianLinks as $link) {
-            $auditLogService->log(
+    ): void
+    {
+        try {
+            app(RevokeGuardianAccessAction::class)->executeForPatientUser(
+                $patientUser,
+                (int) $patientUser->id,
+                RevokeGuardianAccessAction::REASON_ACCOUNT_CLAIMED,
                 'patient.guardian_access_ended_on_claim',
-                $user,
-                (int) $user->id,
-                [
-                    'guardian_user_id' => (int) $link->guardian_user_id,
-                    'patient_id' => (int) $link->patient_id,
-                    'relationship' => $link->relationship,
-                ],
-                ['account_claimed_at' => $claimedAt->toIso8601String()],
+                $claimedAt,
             );
-        }
-
-        if ($guardianLinks->isNotEmpty()) {
-            GuardianPatient::query()
-                ->whereIn('patient_id', $patientIds)
-                ->delete();
+        } catch (\Throwable $exception) {
+            $this->logGuardianRevocationFailure($exception, $patientUser);
         }
     }
 
-    private function revokeGuardianSessionsOnPatientClaim(User $patientUser): void
+    private function logGuardianRevocationFailure(\Throwable $exception, User $patientUser): void
     {
-        $patientIds = Patient::query()
-            ->where('user_id', $patientUser->id)
-            ->pluck('id');
-
-        if ($patientIds->isEmpty()) {
-            return;
+        try {
+            Log::channel('logbull')->critical('patient.guardian_access_revocation_failed', array_merge(
+                LogRedactor::exceptionContext(
+                    $exception,
+                    request()?->fullUrl(),
+                    (int) $patientUser->id,
+                ),
+                [
+                    'patient_user_id' => (int) $patientUser->id,
+                ],
+            ));
+        } catch (\Throwable) {
+            // Logging failure must not block first login.
         }
+    }
 
-        $guardianUserIds = GuardianPatient::query()
-            ->whereIn('patient_id', $patientIds)
-            ->pluck('guardian_user_id');
-
-        $transferredGuardianIds = AuditLog::query()
-            ->where('action', 'patient.guardian_portal_access_transferred')
-            ->where('entity_type', (new Patient)->getMorphClass())
-            ->whereIn('entity_id', $patientIds)
-            ->get()
-            ->map(static fn (AuditLog $log): ?int => isset($log->old_values['guardian_user_id'])
-                ? (int) $log->old_values['guardian_user_id']
-                : null)
-            ->filter();
-
-        $guardianUserIds = $guardianUserIds
-            ->merge($transferredGuardianIds)
-            ->unique()
-            ->filter(static fn (mixed $id): bool => $id !== null && (int) $id > 0)
-            ->map(static fn (mixed $id): int => (int) $id);
-
-        if ($guardianUserIds->isEmpty()) {
-            return;
-        }
-
-        $revokeAction = app(RevokeUserSessionsAction::class);
-
-        foreach ($guardianUserIds as $guardianUserId) {
-            $guardian = User::query()->find($guardianUserId);
-
-            if ($guardian === null) {
-                continue;
-            }
-
-            $revokeAction->execute($guardian, rotateRememberToken: true);
+    private function logFirstClaimSideEffectFailure(\Throwable $exception, User $patientUser): void
+    {
+        try {
+            Log::channel('logbull')->critical('patient.first_login_side_effects_failed', array_merge(
+                LogRedactor::exceptionContext(
+                    $exception,
+                    request()?->fullUrl(),
+                    (int) $patientUser->id,
+                ),
+                [
+                    'patient_user_id' => (int) $patientUser->id,
+                ],
+            ));
+        } catch (\Throwable) {
+            // Logging failure must not block first login.
         }
     }
 
