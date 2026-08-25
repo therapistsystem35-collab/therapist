@@ -6,10 +6,10 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Templates\PreviewTemplate;
+use App\Filament\Physio\Templates\TemplateDetails;
 use Livewire\Livewire;
 
-it('renders grid row and column labels in read-only preview mode', function (): void {
+it('renders grid row and column labels in the details page preview panel', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);
 
@@ -46,7 +46,9 @@ it('renders grid row and column labels in read-only preview mode', function (): 
 
     Livewire::actingAs($user)
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
-        ->test(PreviewTemplate::class)
+        ->test(TemplateDetails::class)
+        ->assertSee('Preview')
+        ->assertSee('Questions')
         ->assertSee('Neck')
         ->assertSee('Shoulder')
         ->assertSee('Left')
@@ -54,9 +56,9 @@ it('renders grid row and column labels in read-only preview mode', function (): 
         ->assertSee('Submit is disabled in preview mode.');
 });
 
-it('routes back to details instead of builder for shared system templates', function (): void {
+it('shows preview and details tabs for shared system templates without an edit action', function (): void {
     $therapist = makeTherapistProfile();
-    $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
+    $user = User::query()->findOrFail($therapist->user_id);
 
     $template = Template::query()->create([
         'user_id' => null,
@@ -71,8 +73,52 @@ it('routes back to details instead of builder for shared system templates', func
 
     $component = Livewire::actingAs($user)
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
-        ->test(PreviewTemplate::class);
+        ->test(TemplateDetails::class)
+        ->assertSuccessful()
+        ->assertSee('Preview')
+        ->assertSee('Questions')
+        ->assertSee('Shared template')
+        ->assertDontSeeHtml('>Edit</a>');
 
-    expect($component->instance()->backLabel())->toBe('Back to details')
-        ->and($component->instance()->backUrl())->not->toContain('templates/create');
+    expect($component->instance()->canEdit())->toBeFalse()
+        ->and($component->instance()->isDraftPreview())->toBeFalse();
+});
+
+it('renders draft preview from the builder session without a saved template id', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    session()->put('physio.templates.builder_draft', [
+        'templateId' => null,
+        'newTemplate_name' => 'Draft preview template',
+        'newTemplate_desc' => 'Unsaved draft',
+        'newTemplate_appliesToCase' => true,
+        'newTemplate_appliesToSession' => false,
+        'newTemplate_fields' => [
+            [
+                'id' => null,
+                'label' => 'Pain level',
+                'type' => 'scale',
+                'required' => true,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+        ],
+    ]);
+
+    $component = Livewire::actingAs($user)
+        ->withQueryParams(['draft' => 1])
+        ->test(TemplateDetails::class)
+        ->assertSuccessful()
+        ->assertSee('Draft preview template')
+        ->assertSee('Pain level')
+        ->assertSee('Back to builder')
+        ->assertSee('Submit is disabled in preview mode.')
+        ->assertDontSeeHtml('role="tablist"');
+
+    expect($component->instance()->isDraftPreview())->toBeTrue()
+        ->and($component->instance()->canEdit())->toBeFalse()
+        ->and($component->instance()->backUrl())->toContain('templates/create');
 });

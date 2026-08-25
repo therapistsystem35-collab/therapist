@@ -152,3 +152,30 @@ it('reactivates a deactivated shared system template from the details page', fun
         ->isActiveForTherapist($system, (int) $therapist->user_id))
         ->toBeTrue();
 });
+
+it('shows preview and details tabs with overview fields on the details panel', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
+
+    $template = Template::query()->create([
+        'user_id' => $user->id,
+        'name' => 'Tabbed template',
+        'desc' => null,
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    Livewire::actingAs($user)
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(TemplateDetails::class)
+        ->assertSuccessful()
+        ->assertSee('Preview')
+        ->assertSee('Questions')
+        ->assertSee('Owner')
+        ->assertSee('My custom template')
+        ->assertSee('Times used')
+        ->assertSee('Submit is disabled in preview mode.');
+});

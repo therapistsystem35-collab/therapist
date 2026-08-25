@@ -11,7 +11,6 @@ use App\Domains\Templates\Models\Template;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Physio\Templates\EditTemplate;
-use App\Filament\Physio\Templates\PreviewTemplate;
 use App\Filament\Physio\Templates\TemplateDetails;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -90,7 +89,7 @@ class TemplatesList extends Page
 
     public function previewUrlFor(Template $template): string
     {
-        return PreviewTemplate::getUrl(['template_id' => EncryptedId::encode((int) $template->id)], panel: 'physio');
+        return $this->detailsUrlFor($template);
     }
 
     public function confirmTemplateAction(int $templateId): void
@@ -262,6 +261,24 @@ class TemplatesList extends Page
         }
 
         return 'Existing filled entries stay intact, but this template will no longer appear when assigning forms to patients.';
+    }
+
+    public function contextualActionIsDelete(): bool
+    {
+        $template = $this->pendingTemplate();
+
+        if ($template === null) {
+            return false;
+        }
+
+        return $this->isActiveForTherapist($template)
+            && $template->type !== TemplateType::System
+            && $this->canHardDelete($template);
+    }
+
+    public function contextualActionConfirmLabel(): string
+    {
+        return $this->contextualActionIsDelete() ? 'Delete' : 'Confirm';
     }
 
     /**

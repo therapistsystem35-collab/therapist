@@ -142,7 +142,13 @@
                         </a>
                         <button
                             type="button"
-                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
+                            @class([
+                                'pcd-btn',
+                                'pcd-btn--secondary',
+                                'pcd-btn--section-edit',
+                                'pcd-btn--compact',
+                                'pcd-btn--secondary-red' => $this->contextualActionLabel($template) === 'Delete',
+                            ])
                             wire:click="confirmTemplateAction({{ $template->id }})"
                             @disabled($this->contextualActionDisabled($template))
                             @if ($this->contextualActionDisabled($template))
@@ -184,7 +190,10 @@
                     class="template-action-modal-backdrop"
                     wire:click.self="closeActionModal"
                 >
-                    <div class="template-action-modal">
+                    <div @class([
+                        'template-action-modal',
+                        'template-action-modal--danger' => $this->contextualActionIsDelete(),
+                    ])>
                         <h2 class="template-action-modal__title">{{ $this->contextualActionHeading() }}</h2>
                         <p class="template-action-modal__body">{{ $this->contextualActionBody() }}</p>
                         <div class="template-action-modal__actions">
@@ -198,9 +207,13 @@
                             <button
                                 type="button"
                                 wire:click="performTemplateAction"
-                                class="template-action-modal__btn template-action-modal__btn--confirm"
+                                @class([
+                                    'template-action-modal__btn',
+                                    'template-action-modal__btn--confirm',
+                                    'template-action-modal__btn--danger' => $this->contextualActionIsDelete(),
+                                ])
                             >
-                                Confirm
+                                {{ $this->contextualActionConfirmLabel() }}
                             </button>
                         </div>
                     </div>

@@ -769,6 +769,21 @@ html[data-theme='dark'] .fi-panel-physio :is(.templates-header p, .template-desc
     color: #ffffff;
 }
 
+.template-action-modal__btn--danger,
+.template-action-modal--danger .template-action-modal__btn--confirm {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.template-action-modal__btn--danger:hover,
+.template-action-modal--danger .template-action-modal__btn--confirm:hover {
+    background: #b91c1c;
+}
+
+.template-action-modal--danger .template-action-modal__title {
+    color: #991b1b;
+}
+
 .builder-layout {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(18.75rem, 0.95fr);
@@ -1259,16 +1274,6 @@ html[data-theme='dark'] .fi-panel-physio :is(.templates-header p, .template-desc
     gap: 8px;
     flex-wrap: wrap;
     justify-content: flex-end;
-}
-
-.template-preview-page {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    width: 100%;
-    max-width: none;
-    padding: 0 0 2rem;
-    box-sizing: border-box;
 }
 
 .template-preview-card {

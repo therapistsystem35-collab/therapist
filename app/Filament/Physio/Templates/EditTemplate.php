@@ -240,7 +240,7 @@ class EditTemplate extends Page
             $parameters['template_id'] = EncryptedId::encode($this->templateId);
         }
 
-        return $this->redirect(PreviewTemplate::getUrl($parameters, panel: 'physio'), navigate: false);
+        return $this->redirect(TemplateDetails::getUrl($parameters, panel: 'physio'), navigate: false);
     }
 
     public function saveTemplate()
