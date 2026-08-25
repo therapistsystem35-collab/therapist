@@ -318,11 +318,11 @@
     margin: 0;
     font-size: var(--physio-font-sm);
     line-height: 1.5;
-    color: #6b7280;
+    color: #000;
 }
 
 .analytics-insight-text strong {
-    color: var(--physio-text, #111827);
+    color: #000;
     font-weight: 600;
 }
 

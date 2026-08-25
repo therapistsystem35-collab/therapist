@@ -291,24 +291,6 @@
                         x-on:submit.prevent="requestSettingsSave('saveCurrency', 'Currency', $el)"
                     >
                         <div class="tm-field">
-                            <label for="settings-currency" class="tm-label">
-                                Display currency <span class="tm-required">*</span>
-                            </label>
-                            <select
-                                id="settings-currency"
-                                class="tm-input @error('formCurrency') is-invalid @enderror"
-                                required
-                                wire:model.blur="formCurrency"
-                            >
-                                <option value="USD">USD ($)</option>
-                                <option value="LBP">LBP (L.L.)</option>
-                            </select>
-                            @error('formCurrency')
-                                <span class="tm-error">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <div class="tm-field">
                             <label for="settings-lbp-rate" class="tm-label">
                                 LBP rate <span class="tm-label-hint">(1 USD = ? L.L)</span>
                                 <span class="tm-required">*</span>
@@ -332,7 +314,7 @@
 
                         <div class="tm-settings-card__actions">
                             <button type="submit" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
-                                <span class="pcd-btn__label">Save currency</span>
+                                <span class="pcd-btn__label">Save rate</span>
                             </button>
                         </div>
                     </form>

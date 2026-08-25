@@ -107,11 +107,7 @@ class Settings extends Page
     {
         $this->validate(
             [
-                'formCurrency' => ['required', 'string', Rule::in(['USD', 'LBP'])],
                 'formLbpRate' => ['required', 'string'],
-            ],
-            [
-                'formCurrency.in' => 'Please select a valid currency.',
             ],
         );
 
@@ -132,17 +128,20 @@ class Settings extends Page
             return;
         }
 
+        $currentCurrency = $user->therapistProfile->currency ?? 'USD';
+
         try {
             $profile = $action->execute(new UpdateTherapistCurrencyData(
                 therapistUserId: (int) $user->id,
-                currency: $this->formCurrency,
+                currency: $currentCurrency,
                 lbpRate: $parsedRate,
             ));
 
+            $this->formCurrency = $profile->currency ?? $currentCurrency;
             $this->formLbpRate = $this->formatLbpRateForDisplay($profile->lbp_rate ?? $parsedRate);
 
             Notification::make()
-                ->title('Currency saved successfully')
+                ->title('LBP rate saved successfully')
                 ->success()
                 ->send();
 

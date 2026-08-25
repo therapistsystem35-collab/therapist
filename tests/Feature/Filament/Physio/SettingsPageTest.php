@@ -150,7 +150,7 @@ it('forbids admins from accessing the physio settings page', function (): void {
         ->assertForbidden();
 });
 
-it('persists currency and lbp rate to therapist profile', function (): void {
+it('persists lbp rate without changing the display currency preference', function (): void {
     $user = physioSettingsTherapist();
     $user->therapistProfile->update(['currency' => 'USD', 'lbp_rate' => 90000]);
     $this->actingAs($user);
@@ -164,7 +164,7 @@ it('persists currency and lbp rate to therapist profile', function (): void {
 
     $profile = $user->therapistProfile->fresh();
 
-    expect($profile->currency)->toBe('LBP')
+    expect($profile->currency)->toBe('USD')
         ->and($profile->lbp_rate)->toBe(89500.0);
 });
 
