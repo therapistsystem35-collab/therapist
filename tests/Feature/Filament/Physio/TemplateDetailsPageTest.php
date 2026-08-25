@@ -177,5 +177,30 @@ it('shows preview and details tabs with overview fields on the details panel', f
         ->assertSee('Owner')
         ->assertSee('My custom template')
         ->assertSee('Times used')
-        ->assertSee('Submit is disabled in preview mode.');
+        ->assertSee('Submit is disabled in preview mode.')
+        ->assertSee('Delete');
+});
+
+it('deletes an unused custom template from the details page and redirects to the library', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
+
+    $template = Template::query()->create([
+        'user_id' => $user->id,
+        'name' => 'Delete from details',
+        'desc' => null,
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    Livewire::actingAs($user)
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(TemplateDetails::class)
+        ->call('deleteTemplate')
+        ->assertRedirect(\App\Filament\Physio\Pages\TemplatesList::getUrl(panel: 'physio'));
+
+    expect(Template::query()->whereKey($template->id)->exists())->toBeFalse();
 });

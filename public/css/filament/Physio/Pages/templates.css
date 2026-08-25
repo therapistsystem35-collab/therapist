@@ -445,6 +445,10 @@ html[data-theme='dark'] .fi-panel-physio :is(.templates-toolbar, .template-card,
     box-shadow: none;
 }
 
+html[data-theme='dark'] .fi-panel-physio .template-action-modal--danger .template-action-modal__title {
+    color: #fca5a5;
+}
+
 html[data-theme='dark'] .fi-panel-physio .template-library-card--inactive {
     background: linear-gradient(180deg, var(--physio-surface-muted) 0%, var(--physio-surface) 100%);
     border-color: color-mix(in srgb, var(--physio-muted) 28%, var(--physio-border));
@@ -1685,4 +1689,16 @@ html[data-theme='dark'] .fi-panel-physio .template-library-actions .pcd-btn--sec
 html[data-theme='dark'] .fi-panel-physio .template-library-actions .pcd-btn--secondary:disabled {
     background: var(--physio-table-head);
     border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .template-library-actions .pcd-btn--secondary-red {
+    color: #fca5a5;
+    background: rgba(220, 38, 38, 0.12);
+    border-color: rgba(248, 113, 113, 0.35);
+}
+
+html[data-theme='dark'] .fi-panel-physio .template-library-actions .pcd-btn--secondary-red:hover:not(:disabled) {
+    color: #fecaca;
+    background: rgba(220, 38, 38, 0.2);
+    border-color: rgba(248, 113, 113, 0.5);
 }

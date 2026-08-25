@@ -236,7 +236,7 @@ class TemplatesList extends Page
         }
 
         return $this->canHardDelete($template)
-            ? 'Delete template'
+            ? 'Delete “'.$template->name.'”?'
             : 'Deactivate template';
     }
 
@@ -257,7 +257,7 @@ class TemplatesList extends Page
         }
 
         if ($this->canHardDelete($template)) {
-            return 'This template has no filled entries yet, so it will be permanently deleted.';
+            return 'This action cannot be undone. “'.$template->name.'” has no filled entries yet, so it will be permanently deleted from your library.';
         }
 
         return 'Existing filled entries stay intact, but this template will no longer appear when assigning forms to patients.';
