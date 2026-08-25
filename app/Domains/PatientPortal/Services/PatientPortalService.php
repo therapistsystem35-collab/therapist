@@ -147,6 +147,7 @@ final class PatientPortalService implements IPatientPortalService
 
         $wardUserIds = Patient::query()
             ->whereIn('id', GuardianPatient::query()
+                ->active()
                 ->where('guardian_user_id', $viewerUserId)
                 ->pluck('patient_id'))
             ->pluck('user_id');

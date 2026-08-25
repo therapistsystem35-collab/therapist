@@ -63,6 +63,7 @@ class GuardianService implements IGuardianService
         string $relationship,
     ): GuardianPatient {
         $existing = GuardianPatient::query()
+            ->active()
             ->where('guardian_user_id', $guardianUserId)
             ->where('patient_id', $patientId)
             ->first();

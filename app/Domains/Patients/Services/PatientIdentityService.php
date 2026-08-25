@@ -305,6 +305,7 @@ final class PatientIdentityService implements IPatientIdentityService
     {
         return GuardianPatient::query()
             ->join('patients', 'guardian_patients.patient_id', '=', 'patients.id')
+            ->whereNull('guardian_patients.revoked_at')
             ->where('guardian_patients.guardian_user_id', $actorUserId)
             ->where('patients.user_id', $targetUserId)
             ->exists();
@@ -323,6 +324,7 @@ final class PatientIdentityService implements IPatientIdentityService
     {
         return GuardianPatient::query()
             ->join('patients', 'guardian_patients.patient_id', '=', 'patients.id')
+            ->whereNull('guardian_patients.revoked_at')
             ->where('patients.user_id', $user->id)
             ->exists();
     }

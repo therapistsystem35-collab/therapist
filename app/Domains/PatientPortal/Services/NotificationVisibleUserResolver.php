@@ -15,6 +15,7 @@ final class NotificationVisibleUserResolver implements INotificationVisibleUserR
     public function resolveForUser(int $userId): array
     {
         $wardUserIds = GuardianPatient::query()
+            ->active()
             ->with('patient:id,user_id')
             ->where('guardian_user_id', $userId)
             ->get()

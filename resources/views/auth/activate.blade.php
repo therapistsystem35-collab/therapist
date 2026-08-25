@@ -9,7 +9,7 @@
     <x-csp-bootstrap />
     <x-turnstile-scripts />
 </head>
-<body>
+<body class="auth-theme-gradient">
     <div class="login-page">
         <div class="login-card">
             <header class="login-card__header">

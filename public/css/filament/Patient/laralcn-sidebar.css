@@ -1,9 +1,33 @@
 /* LaralCN sidebar-01 full shell (Patient) — replaces Filament sidebar + topbar chrome. */
 
 .patient-laralcn-shell {
-    --patient-shell-frame-from: #1a6b9e;
-    --patient-shell-frame-to: #4caf93;
-    /* Panel frame — green (top-right) → blue (bottom-left) */
+    --pt-panel-bg: #f8fafc;
+    --pt-panel-surface: #ffffff;
+    --pt-panel-surface-alt: #f1f5f9;
+    --pt-panel-text: #0f172a;
+    --pt-panel-text-muted: #6b7280;
+    --pt-panel-border: #e5e7eb;
+    --pt-panel-accent: #1a6b9e;
+    --pt-panel-accent-hover: #155a7f;
+    --pt-panel-accent-soft: rgba(26, 107, 158, 0.12);
+    --pt-panel-accent-contrast: #ffffff;
+    --pt-panel-brand-green: #4eae92;
+    --pt-panel-brand-blue: #2080be;
+    --pt-panel-frame-from: var(--pt-panel-brand-blue);
+    --pt-panel-frame-to: var(--pt-panel-brand-green);
+    --pt-panel-sidebar-bg: var(--pt-panel-frame-from);
+    --pt-panel-sidebar-text: #ffffff;
+    --pt-panel-sidebar-border: rgba(255, 255, 255, 0.18);
+    --pt-panel-sidebar-accent: color-mix(in srgb, var(--pt-panel-brand-blue) 42%, transparent);
+    --pt-panel-sidebar-accent-text: #ffffff;
+    --pt-panel-sidebar-ring: color-mix(in srgb, var(--pt-panel-brand-blue) 65%, transparent);
+    --pt-panel-topbar-bg: #ffffff;
+    --pt-panel-input-bg: #ffffff;
+    --pt-panel-input-border: #d1d5db;
+    --pt-panel-input-ring: rgba(26, 107, 158, 0.25);
+    --pt-panel-card-bg-elevated: #ffffff;
+    --patient-shell-frame-from: var(--pt-panel-frame-from);
+    --patient-shell-frame-to: var(--pt-panel-frame-to);
     --patient-shell-frame-gradient: linear-gradient(
         to bottom left,
         var(--patient-shell-frame-to) 0%,
@@ -17,23 +41,23 @@
     --sidebar-width-icon: 3rem;
     --sidebar-width-mobile: 18rem;
     /* Gradient sidebar + continuous frame around the main content card */
-    --sidebar: var(--patient-shell-frame-from);
-    --sidebar-foreground: #ffffff;
-    --sidebar-primary: #ffffff;
-    --sidebar-primary-foreground: var(--patient-shell-frame-from);
-    --sidebar-accent: rgba(26, 107, 158, 0.42);
-    --sidebar-accent-foreground: #ffffff;
-    --sidebar-border: rgba(255, 255, 255, 0.18);
-    --sidebar-ring: rgba(26, 107, 158, 0.65);
-    --primary: #1a6b9e;
-    --primary-foreground: #ffffff;
-    --ring: #1a6b9e;
-    --background: #ffffff;
-    --foreground: #0f172a;
-    --border: #e5e7eb;
-    --muted-foreground: #6b7280;
-    --accent: #f1f5f9;
-    --accent-foreground: #0f172a;
+    --sidebar: var(--pt-panel-sidebar-bg);
+    --sidebar-foreground: var(--pt-panel-sidebar-text);
+    --sidebar-primary: var(--pt-panel-accent-contrast);
+    --sidebar-primary-foreground: var(--pt-panel-accent);
+    --sidebar-accent: var(--pt-panel-sidebar-accent);
+    --sidebar-accent-foreground: var(--pt-panel-sidebar-accent-text);
+    --sidebar-border: var(--pt-panel-sidebar-border);
+    --sidebar-ring: var(--pt-panel-sidebar-ring);
+    --primary: var(--pt-panel-accent);
+    --primary-foreground: var(--pt-panel-accent-contrast);
+    --ring: var(--pt-panel-sidebar-ring);
+    --background: var(--pt-panel-surface);
+    --foreground: var(--pt-panel-text);
+    --border: var(--pt-panel-border);
+    --muted-foreground: var(--pt-panel-text-muted);
+    --accent: var(--pt-panel-surface-alt);
+    --accent-foreground: var(--pt-panel-text);
     display: flex;
     flex: 1 1 auto;
     flex-direction: row;
@@ -42,6 +66,56 @@
     width: 100%;
     background: var(--patient-shell-frame-gradient);
     background-attachment: fixed;
+}
+
+html[data-theme='white'] .patient-laralcn-shell {
+    --pt-panel-surface: #ffffff;
+    --pt-panel-surface-alt: #f1f5f9;
+    --pt-panel-text: #0f172a;
+    --pt-panel-text-muted: #6b7280;
+    --pt-panel-border: #e5e7eb;
+    --pt-panel-accent: #3e6ab3;
+    --pt-panel-accent-hover: #355a99;
+    --pt-panel-accent-soft: rgba(62, 106, 179, 0.1);
+    --pt-panel-frame-from: #ffffff;
+    --pt-panel-frame-to: #f8fafc;
+    --pt-panel-sidebar-bg: #f8fafc;
+    --pt-panel-sidebar-text: #0f172a;
+    --pt-panel-sidebar-border: #e5e7eb;
+    --pt-panel-sidebar-accent: #e8eef7;
+    --pt-panel-sidebar-accent-text: #0f172a;
+    --pt-panel-sidebar-ring: #3e6ab3;
+    --pt-panel-topbar-bg: #ffffff;
+    --pt-panel-input-bg: #ffffff;
+    --pt-panel-input-border: #d1d5db;
+    --pt-panel-input-ring: rgba(62, 106, 179, 0.25);
+    --patient-shell-frame-gradient: linear-gradient(to bottom left, #f8fafc 0%, #ffffff 100%);
+}
+
+html[data-theme='dark'] .patient-laralcn-shell {
+    --pt-panel-surface: #0f172a;
+    --pt-panel-surface-alt: #111c34;
+    --pt-panel-text: #f8fafc;
+    --pt-panel-text-muted: #94a3b8;
+    --pt-panel-border: rgba(148, 163, 184, 0.15);
+    --pt-panel-accent: #5ba4e0;
+    --pt-panel-accent-hover: #7bb6e7;
+    --pt-panel-accent-soft: rgba(91, 164, 224, 0.18);
+    --pt-panel-accent-contrast: #08111f;
+    --pt-panel-frame-from: #08111f;
+    --pt-panel-frame-to: #0f2740;
+    --pt-panel-sidebar-bg: #0a1629;
+    --pt-panel-sidebar-text: #e2e8f0;
+    --pt-panel-sidebar-border: rgba(148, 163, 184, 0.14);
+    --pt-panel-sidebar-accent: rgba(91, 164, 224, 0.16);
+    --pt-panel-sidebar-accent-text: #f8fafc;
+    --pt-panel-sidebar-ring: rgba(91, 164, 224, 0.5);
+    --pt-panel-topbar-bg: #0f172a;
+    --pt-panel-input-bg: #111c34;
+    --pt-panel-input-border: rgba(148, 163, 184, 0.22);
+    --pt-panel-input-ring: rgba(91, 164, 224, 0.24);
+    --pt-panel-card-bg-elevated: #111c34;
+    --patient-shell-frame-gradient: linear-gradient(to bottom left, #0f2740 0%, #0b1930 50%, #08111f 100%);
 }
 
 .patient-laralcn-shell__provider {
@@ -66,7 +140,7 @@
 }
 
 .patient-laralcn-shell__header {
-    background: var(--background);
+    background: var(--pt-panel-topbar-bg);
     position: relative;
     z-index: 30;
     min-height: 0;
@@ -77,7 +151,7 @@
 }
 
 .patient-laralcn-shell .laralcn-sidebar-account-email {
-    color: rgba(255, 255, 255, 0.75);
+    color: color-mix(in srgb, var(--pt-panel-sidebar-text) 75%, transparent);
 }
 
 .patient-laralcn-shell [data-sidebar='menu-button'] {
@@ -102,9 +176,59 @@
     color: var(--sidebar-accent-foreground);
 }
 
-/* White wordmark — keep it within the sidebar rail */
+/* Dark/colored sidebars use the white wordmark; white theme uses the full logo when expanded. */
 .patient-laralcn-shell {
     --laralcn-sidebar-brand-logo-scale: 1;
+    --laralcn-sidebar-brand-logo-scale-light: 2.25;
+}
+
+.patient-laralcn-shell .laralcn-sidebar-brand-logo--on-light {
+    display: none;
+}
+
+html[data-theme='white'] .patient-laralcn-shell .laralcn-sidebar-brand-logo--on-dark {
+    display: none;
+}
+
+html[data-theme='white'] .patient-laralcn-shell .laralcn-sidebar-brand-logo--on-light {
+    display: block;
+    height: 2.5rem;
+    max-width: min(11.5rem, 100%);
+    transform: scale(var(--laralcn-sidebar-brand-logo-scale-light));
+    transform-origin: center center;
+}
+
+.patient-laralcn-shell [data-collapsible='icon'] .laralcn-sidebar-brand-logo--on-light {
+    display: none;
+}
+
+.patient-laralcn-shell [data-collapsible='icon'] .laralcn-sidebar-brand-logo {
+    display: none;
+}
+
+html[data-theme='white'] .patient-laralcn-shell [data-collapsible='icon'] .laralcn-sidebar-brand-logo--on-light {
+    display: none;
+}
+
+/* Dark/colored sidebars use the white mark; white theme uses black icon.png. */
+.patient-laralcn-shell .laralcn-sidebar-brand-icon--on-light {
+    display: none;
+}
+
+.patient-laralcn-shell [data-collapsible='icon'] .laralcn-sidebar-brand-icon {
+    display: none;
+}
+
+.patient-laralcn-shell [data-collapsible='icon'] .laralcn-sidebar-brand-icon--on-dark {
+    display: block;
+}
+
+html[data-theme='white'] .patient-laralcn-shell [data-collapsible='icon'] .laralcn-sidebar-brand-icon--on-dark {
+    display: none;
+}
+
+html[data-theme='white'] .patient-laralcn-shell [data-collapsible='icon'] .laralcn-sidebar-brand-icon--on-light {
+    display: block;
 }
 
 .patient-laralcn-shell .laralcn-sidebar-brand-button {
@@ -195,9 +319,207 @@
     transform: translateX(-50%);
 }
 
+.patient-laralcn-shell__header-end {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: flex-end;
+    gap: clamp(0.375rem, 1vw, 0.75rem);
+    margin-left: auto;
+}
+
+.patient-laralcn-shell__header-account {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+}
+
 .patient-laralcn-shell__header-account [role="menu"] {
     min-width: 11rem;
     width: max-content;
+}
+
+.patient-theme-selector {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex-shrink: 0;
+    min-width: 0;
+}
+
+.patient-theme-selector__label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--pt-panel-text-muted);
+    white-space: nowrap;
+}
+
+.patient-theme-selector__dropdown {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.patient-theme-selector__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 8.5rem;
+    height: 2.5rem;
+    padding: 0 0.75rem 0 0.875rem;
+    border: 1px solid var(--pt-panel-input-border);
+    border-radius: 0.75rem;
+    background:
+        linear-gradient(180deg, color-mix(in srgb, var(--pt-panel-input-bg) 96%, white), var(--pt-panel-input-bg));
+    color: var(--pt-panel-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.patient-theme-selector__trigger:hover {
+    border-color: color-mix(in srgb, var(--pt-panel-accent) 35%, var(--pt-panel-input-border));
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.patient-theme-selector__trigger[aria-expanded='true'],
+.patient-theme-selector__trigger:focus-visible {
+    outline: none;
+    border-color: color-mix(in srgb, var(--pt-panel-accent) 45%, var(--pt-panel-input-border));
+    box-shadow: 0 0 0 3px var(--pt-panel-input-ring);
+}
+
+.patient-theme-selector__trigger-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.patient-theme-selector__chevron {
+    flex: 0 0 auto;
+    color: var(--pt-panel-text-muted);
+    transition: transform 0.15s ease;
+}
+
+.patient-theme-selector__trigger[aria-expanded='true'] .patient-theme-selector__chevron {
+    transform: rotate(180deg);
+}
+
+.patient-theme-selector__menu {
+    position: absolute;
+    top: calc(100% + 0.45rem);
+    right: 0;
+    z-index: 80;
+    width: 11rem;
+    padding: 0.35rem;
+    border: 1px solid var(--pt-panel-border);
+    border-radius: 0.75rem;
+    background: var(--pt-panel-card-bg-elevated);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.patient-theme-selector__menu-item {
+    display: grid;
+    grid-template-columns: 0.8rem 1fr 1rem;
+    align-items: center;
+    gap: 0.55rem;
+    width: 100%;
+    min-height: 2.2rem;
+    padding: 0.45rem 0.55rem;
+    border-radius: 0.5rem;
+    color: var(--pt-panel-text-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.patient-theme-selector__menu-item:hover,
+.patient-theme-selector__menu-item:focus-visible {
+    outline: none;
+    color: var(--pt-panel-text);
+    background: var(--pt-panel-accent-soft);
+}
+
+.patient-theme-selector__menu-item.is-active {
+    color: var(--pt-panel-accent);
+    background: color-mix(in srgb, var(--pt-panel-accent) 11%, var(--pt-panel-card-bg-elevated));
+}
+
+.patient-theme-selector__swatch {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, var(--pt-panel-border) 70%, transparent);
+}
+
+.patient-theme-selector__swatch--colored {
+    background: linear-gradient(135deg, #2080be 0%, #4eae92 100%);
+}
+
+.patient-theme-selector__swatch--white {
+    background: #ffffff;
+}
+
+.patient-theme-selector__swatch--dark {
+    background: #0f172a;
+}
+
+.patient-theme-selector__check {
+    opacity: 0;
+    color: currentColor;
+}
+
+.patient-theme-selector__menu-item.is-active .patient-theme-selector__check {
+    opacity: 1;
+}
+
+html[data-theme='dark'] .fi-panel-patient .patient-theme-selector__trigger {
+    background:
+        linear-gradient(180deg, color-mix(in srgb, var(--pt-panel-input-bg) 92%, white), var(--pt-panel-input-bg));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pt-panel-border) 35%, transparent);
+}
+
+html[data-theme='dark'] .fi-panel-patient .patient-theme-selector__menu {
+    box-shadow: 0 18px 42px rgba(2, 6, 23, 0.46), 0 0 0 1px rgba(148, 163, 184, 0.04);
+}
+
+@media (max-width: 960px) {
+    .patient-theme-selector__label {
+        display: none;
+    }
+
+    .patient-theme-selector__trigger {
+        min-width: 7.75rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .patient-laralcn-shell__header-end {
+        gap: 0.4rem;
+    }
+
+    .patient-theme-selector__trigger {
+        min-width: 7rem;
+        height: 2.25rem;
+        padding-inline: 0.65rem;
+        font-size: 0.75rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .patient-theme-selector__trigger {
+        min-width: 6.5rem;
+    }
 }
 
 .patient-laralcn-shell__body {
@@ -298,6 +620,23 @@
     background-color: transparent !important;
     background-image: var(--patient-shell-frame-gradient) !important;
     background-attachment: fixed !important;
+    border-right: 0 !important;
+    border-left: 0 !important;
+    box-shadow: none !important;
+}
+
+html[data-theme='white'] .patient-laralcn-shell .laralcn-sidebar-panel__inner,
+html[data-theme='white'] .patient-laralcn-shell .laralcn-sidebar-mobile__panel {
+    box-shadow: inset -1px 0 0 var(--pt-panel-sidebar-border) !important;
+}
+
+.patient-laralcn-shell button[title="Toggle Sidebar"][tabindex="-1"]::after,
+.patient-laralcn-shell button[title="Toggle Sidebar"][tabindex="-1"]:hover::after {
+    background: transparent !important;
+}
+
+html[data-theme='white'] .patient-laralcn-shell button[title="Toggle Sidebar"][tabindex="-1"]:hover::after {
+    background: var(--pt-panel-sidebar-border) !important;
 }
 
 @supports not (height: 100dvh) {
@@ -355,8 +694,13 @@
 }
 
 .patient-laralcn-shell button[title="Toggle Sidebar"][tabindex="-1"] {
+    top: 50%;
+    bottom: auto;
     width: 44px;
+    height: 44px;
     min-width: 44px;
+    min-height: 44px;
+    translate: -50% -50%;
 }
 
 /* Lock page scroll while mobile sidebar is open */

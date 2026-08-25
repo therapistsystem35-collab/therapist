@@ -1972,6 +1972,139 @@ html[data-theme='dark'] .fi-panel-physio .notif-broadcast-suggestions__item {
     border-bottom-color: rgba(148, 163, 184, 0.12);
 }
 
+html[data-theme='dark'] .fi-panel-patient .notif-page {
+    --notif-primary: #5ba4e0;
+    --notif-primary-soft: rgba(91, 164, 224, 0.18);
+    --notif-primary-border: rgba(91, 164, 224, 0.34);
+    --notif-surface: #111c34;
+    --notif-surface-elevated: #0b1326;
+    --notif-border: rgba(255, 255, 255, 0.24);
+    --notif-muted: #ffffff;
+    --notif-text: #ffffff;
+    --notif-shadow: none;
+    background: #0f172a;
+    color: #ffffff;
+}
+
+html[data-theme='dark'] .fi-panel-patient :is(
+    .notif-card,
+    .notif-controls,
+    .notif-controls__search-field,
+    .notif-controls__filter-trigger,
+    .notif-controls__dropdown,
+    .notif-list,
+    .notif-select-all-row,
+    .notif-item,
+    .notif-stat,
+    .notif-toolbar,
+    .notif-period-pills,
+    .notif-filter-select,
+    .notif-custom-dates input[type="date"],
+    .notif-empty
+) {
+    background: #111c34 !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient :is(
+    .notif-item:hover,
+    .notif-controls__filter-trigger:hover,
+    .notif-controls__filter-trigger[aria-expanded='true'],
+    .notif-period-pills button:hover,
+    .notif-filter-tab:hover,
+    .notif-date-btn:hover
+) {
+    background: #182744 !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient .notif-item.unread,
+html[data-theme='dark'] .fi-panel-patient .notif-item.selected {
+    background: #1f3354 !important;
+    border-left-color: #8ed0ff;
+}
+
+html[data-theme='dark'] .fi-panel-patient .notif-item.unread:hover,
+html[data-theme='dark'] .fi-panel-patient .notif-item.selected:hover {
+    background: #284268 !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient :is(
+    .notif-controls__search-input,
+    .notif-controls__selection-count,
+    .notif-controls__search-icon,
+    .notif-controls__filter-icon,
+    .notif-controls__search-clear,
+    .notif-controls__search-clear-icon,
+    .notif-section-label,
+    .notif-select-all-row__label,
+    .notif-item__from,
+    .notif-item__subject,
+    .notif-item__main,
+    .notif-item__sep,
+    .notif-item__preview,
+    .notif-item__date,
+    .notif-item__trail,
+    .notif-item__trail-icon,
+    .notif-page__title,
+    .notif-page__subtitle,
+    .notif-toolbar__label,
+    .notif-period-pills button,
+    .notif-filter-tab,
+    .notif-date-btn,
+    .notif-date-clear,
+    .notif-empty__title,
+    .notif-empty__sub,
+    .tl-pagination__summary
+) {
+    color: #ffffff !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient .notif-controls__search-input::placeholder {
+    color: rgba(255, 255, 255, 0.74) !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient :is(
+    .notif-period-pills button.is-active,
+    .notif-filter-tab.active,
+    .notif-date-btn.active,
+    .notif-pill-badge,
+    .notif-filter-tab__badge,
+    .notif-bulk-bar
+) {
+    background: #1f3354 !important;
+    border-color: rgba(255, 255, 255, 0.32) !important;
+    color: #ffffff !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient .notif-checkbox__box {
+    background: #0b1326 !important;
+    border-color: rgba(255, 255, 255, 0.42) !important;
+    box-shadow: inset 0 0 0 2px #0b1326;
+}
+
+html[data-theme='dark'] .fi-panel-patient :is(
+    .notif-controls__actions .tm-btn,
+    .notif-page__mark-all,
+    .notif-page .tl-pagination__btn
+) {
+    color: #ffffff !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient :is(
+    .notif-controls__actions .tm-btn--primary,
+    .notif-page__mark-all
+) {
+    background: #1f3354 !important;
+    border-color: rgba(255, 255, 255, 0.32) !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient :is(.notif-empty__icon-wrap, .notif-stat__icon) {
+    background: #1f3354 !important;
+    color: #ffffff !important;
+}
+
 @media (max-width: 767px) {
     .notif-broadcast-header-actions {
         width: 100%;

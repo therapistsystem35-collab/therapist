@@ -404,7 +404,9 @@
 
         @include('filament.physio.patients.partials.create-case-modal')
         @include('filament.physio.patients.partials.edit-case-list-modal')
-        @include('filament.physio.patients.partials.delete-patient-confirm-modal')
+        @if ($this->canRemoveFromList)
+            @include('filament.physio.patients.partials.delete-patient-confirm-modal')
+        @endif
         @include('filament.physio.patients.partials.unlink-blocked-modal')
         @if ($patient && ($this->canSendPortalActivation || $this->canResendPortalActivation))
             @include('filament.physio.patients.partials.activation-link-confirm-modal', ['patient' => $patient])

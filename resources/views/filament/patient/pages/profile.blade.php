@@ -12,6 +12,10 @@
             href="{{ asset('css/filament/Patient/Pages/profile.css') }}?v={{ file_exists(public_path('css/filament/Patient/Pages/profile.css')) ? filemtime(public_path('css/filament/Patient/Pages/profile.css')) : 1 }}"
             rel="stylesheet"
         >
+        <link
+            href="{{ asset('css/filament/Patient/Pages/dark-overrides.css') }}?v={{ file_exists(public_path('css/filament/Patient/Pages/dark-overrides.css')) ? filemtime(public_path('css/filament/Patient/Pages/dark-overrides.css')) : 1 }}"
+            rel="stylesheet"
+        >
     @endpush
 
     <div

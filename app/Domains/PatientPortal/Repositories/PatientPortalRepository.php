@@ -29,6 +29,7 @@ final class PatientPortalRepository implements IPatientPortalRepository
         }
 
         return GuardianPatient::query()
+            ->active()
             ->where('guardian_user_id', $userId)
             ->where('patient_id', $patientId)
             ->exists();

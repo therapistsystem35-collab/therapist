@@ -55,12 +55,17 @@
     if (isset($_COOKIE['patient_sidebar_state'])) {
         $sidebarOpen = $_COOKIE['patient_sidebar_state'] !== 'false';
     }
+
+    $allowedThemes = ['colored', 'white', 'dark'];
+    $panelTheme = strtolower(trim((string) ($user?->patient?->panel_theme ?? 'colored')));
+    $panelTheme = in_array($panelTheme, $allowedThemes, true) ? $panelTheme : 'colored';
 @endphp
 
-<div class="patient-laralcn-shell" data-patient-laralcn-shell>
+<div class="patient-laralcn-shell" data-patient-laralcn-shell data-theme="{{ $panelTheme }}">
     <div
         class="patient-laralcn-shell__provider group/sidebar-wrapper flex min-h-svh w-full"
         style="--sidebar-width: 16rem; --sidebar-width-icon: 3rem; --sidebar-width-mobile: 18rem;"
+        x-cloak
         x-data="{
             @include('filament.shared.laralcn.sidebar-provider-data', [
                 'cookieName' => 'patient_sidebar_state',
@@ -73,6 +78,9 @@
                 'dashboardUrl' => $dashboardUrl,
                 'panelLabel' => 'Patient',
                 'logoAsset' => 'Images/white-logo-dashbaord.png',
+                'lightThemeLogoAsset' => 'Images/Logo-dashboards.webp',
+                'iconAsset' => 'Images/white icon.png',
+                'lightThemeIconAsset' => 'Images/black icon.png',
             ])
 
             <x-laralcn.sidebar.content>
@@ -124,32 +132,36 @@
                     'panelId' => $panelId,
                 ])
 
-                <div class="patient-laralcn-shell__header-account relative z-30 ml-auto flex shrink-0 items-center">
-                    <x-laralcn.dropdown-menu align="end">
-                        <x-slot:trigger>
-                            <button
-                                type="button"
-                                class="inline-flex size-8 shrink-0 items-center justify-center rounded-full outline-none ring-offset-background transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
-                                aria-label="Account menu"
-                            >
-                                <x-laralcn.avatar
-                                    class="size-8"
-                                    src="{{ $userAvatarUrl }}"
-                                    alt="{{ $userName }}"
-                                    fallback="{{ strtoupper(mb_substr($userName, 0, 1)) }}"
-                                />
-                            </button>
-                        </x-slot:trigger>
-                        <form method="POST" action="{{ $logoutUrl }}" class="w-full">
-                            @csrf
-                            <button
-                                type="submit"
-                                class="flex w-full items-center gap-2 whitespace-nowrap rounded-sm px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
-                            >
-                                Sign out
-                            </button>
-                        </form>
-                    </x-laralcn.dropdown-menu>
+                <div class="patient-laralcn-shell__header-end">
+                    @livewire(\App\Livewire\PatientThemeSelector::class, key('patient-theme-selector'))
+
+                    <div class="patient-laralcn-shell__header-account">
+                        <x-laralcn.dropdown-menu align="end">
+                            <x-slot:trigger>
+                                <button
+                                    type="button"
+                                    class="inline-flex size-8 shrink-0 items-center justify-center rounded-full outline-none ring-offset-background transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
+                                    aria-label="Account menu"
+                                >
+                                    <x-laralcn.avatar
+                                        class="size-8"
+                                        src="{{ $userAvatarUrl }}"
+                                        alt="{{ $userName }}"
+                                        fallback="{{ strtoupper(mb_substr($userName, 0, 1)) }}"
+                                    />
+                                </button>
+                            </x-slot:trigger>
+                            <form method="POST" action="{{ $logoutUrl }}" class="w-full">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    class="flex w-full items-center gap-2 whitespace-nowrap rounded-sm px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+                                >
+                                    Sign out
+                                </button>
+                            </form>
+                        </x-laralcn.dropdown-menu>
+                    </div>
                 </div>
             </header>
 

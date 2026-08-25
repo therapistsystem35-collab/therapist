@@ -59,6 +59,7 @@ final class AccountActivationService implements IAccountActivationService
 
         $guardianUserId = GuardianPatient::query()
             ->join('patients', 'guardian_patients.patient_id', '=', 'patients.id')
+            ->whereNull('guardian_patients.revoked_at')
             ->where('patients.user_id', $patientUser->id)
             ->orderBy('guardian_patients.created_at')
             ->value('guardian_patients.guardian_user_id');
@@ -90,6 +91,7 @@ final class AccountActivationService implements IAccountActivationService
 
         $guardianUserId = GuardianPatient::query()
             ->join('patients', 'guardian_patients.patient_id', '=', 'patients.id')
+            ->whereNull('guardian_patients.revoked_at')
             ->where('patients.user_id', $patientUser->id)
             ->orderBy('guardian_patients.created_at')
             ->value('guardian_patients.guardian_user_id');

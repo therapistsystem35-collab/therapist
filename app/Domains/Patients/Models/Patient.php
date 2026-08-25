@@ -59,6 +59,7 @@ class Patient extends Model
         'activities_personal',
         'activities_work',
         'activities_devices',
+        'panel_theme',
     ];
 
     protected function casts(): array

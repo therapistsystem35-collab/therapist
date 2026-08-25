@@ -64,6 +64,7 @@ class Reports extends Page
         $userId = (int) auth()->id();
 
         $guardianPatientIds = GuardianPatient::query()
+            ->active()
             ->where('guardian_user_id', $userId)
             ->pluck('patient_id');
 

@@ -329,6 +329,7 @@ trait ManagesPatientSubjectiveSections
         }
 
         return GuardianPatient::query()
+            ->active()
             ->where('patient_id', $patient->id)
             ->with('guardianUser')
             ->orderBy('created_at')
@@ -468,6 +469,7 @@ trait ManagesPatientSubjectiveSections
         }
 
         return GuardianPatient::query()
+            ->active()
             ->where('patient_id', $patient->id)
             ->with('guardianUser')
             ->orderBy('created_at')
@@ -543,11 +545,9 @@ trait ManagesPatientSubjectiveSections
                     UpdatePhysioPatientProfileRequest::messages(),
                 );
 
-                $submittedPhone = trim((string) ($this->profileForm_phone ?? ''));
-
                 if (
                     ! $skipHandoffConfirm
-                    && app(IPatientIdentityService::class)->requiresGuardianHandoffConfirmation($user, $submittedPhone)
+                    && $this->portalIdentitySaveRequiresGuardianHandoff($user, $identityData)
                 ) {
                     $this->showGuardianHandoffConfirmModal = true;
 
@@ -633,11 +633,9 @@ trait ManagesPatientSubjectiveSections
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
-        $submittedPhone = trim((string) ($this->profileForm_phone ?? ''));
-
         if (
             ! $skipHandoffConfirm
-            && app(IPatientIdentityService::class)->requiresGuardianHandoffConfirmation($user, $submittedPhone)
+            && $this->portalIdentitySaveRequiresGuardianHandoff($user, $data)
         ) {
             $this->showGuardianHandoffConfirmModal = true;
 
@@ -697,6 +695,18 @@ trait ManagesPatientSubjectiveSections
                 ->duration(6000)
                 ->send();
         }
+    }
+
+    private function portalIdentitySaveRequiresGuardianHandoff(
+        User $user,
+        UpdateSharedPatientIdentityData $data,
+    ): bool {
+        if ($data->phone === null) {
+            return false;
+        }
+
+        return app(IPatientIdentityService::class)
+            ->requiresGuardianHandoffConfirmation($user, trim($data->phone));
     }
 
     public function savePatientContact(): void

@@ -75,6 +75,7 @@ final class AppointmentReminderRepository implements IAppointmentReminderReposit
     public function guardianLinksForPatient(int $patientId): Collection
     {
         return GuardianPatient::query()
+            ->active()
             ->with('guardianUser')
             ->where('patient_id', $patientId)
             ->orderBy('created_at')
