@@ -10,6 +10,7 @@ use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Subscriptions\Interface\Repositories\IPaymentRepository;
 use App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Users\Interface\Repositories\IUserPresenceRepository;
 
 final class AdminDashboardService implements IAdminDashboardService
 {
@@ -17,11 +18,14 @@ final class AdminDashboardService implements IAdminDashboardService
 
     private const ATTENTION_STATS_CACHE_TTL = 60;
 
+    private const int ONLINE_WINDOW_MINUTES = 5;
+
     public function __construct(
         private readonly ITherapistRepository $therapistRepository,
         private readonly IPaymentRepository $paymentRepository,
         private readonly IStorageService $storageService,
         private readonly IAuditLogRepository $auditLogRepository,
+        private readonly IUserPresenceRepository $userPresenceRepository,
     ) {}
 
     public function attentionStats(): array
@@ -40,6 +44,16 @@ final class AdminDashboardService implements IAdminDashboardService
                     'pending_activations' => $this->therapistRepository->countPendingActivation(),
                 ];
             },
+        );
+    }
+
+    /**
+     * @return array{total: int, therapists: int, patients: int, admins: int}
+     */
+    public function onlineStats(): array
+    {
+        return $this->userPresenceRepository->countSeenSince(
+            now()->subMinutes(self::ONLINE_WINDOW_MINUTES),
         );
     }
 

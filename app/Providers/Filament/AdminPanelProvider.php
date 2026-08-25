@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Core\Auth\Middleware\EnsureUserIsAdmin;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
+use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use App\Filament\Admin\Navigation\LogsAccess;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
@@ -82,6 +83,7 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 FilamentRedirectToLogin::class,
                 EnsureUserIsAdmin::class,
+                RecordUserLastSeen::class,
             ])
             ->authenticatedRoutes(function (): void {
                 Route::get('/exports/analytics', [AdminExportController::class, 'analytics'])

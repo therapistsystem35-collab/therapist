@@ -42,7 +42,25 @@ it('renders admin dashboard for admins with live stat cards', function (): void 
     $response->assertSee('Key metrics', false);
     $response->assertSee('Total therapists', false);
     $response->assertSee('Total patients', false);
+    $response->assertSee('Users online', false);
     $response->assertSee('Total storage used', false);
+});
+
+it('shows users online for people seen in the last five minutes', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-08-25 12:00:00'));
+
+    User::factory()->therapist()->create(['last_seen_at' => now()->subMinutes(1)]);
+    User::factory()->patient()->create(['last_seen_at' => now()->subMinutes(2)]);
+    User::factory()->therapist()->create(['last_seen_at' => now()->subMinutes(10)]);
+    $admin = User::factory()->admin()->create(['last_seen_at' => null]);
+
+    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('Users online')
+        ->toContain('Last 5 minutes · 1 therapists · 1 patients');
+
+    Carbon::setTestNow();
 });
 
 it('redirects therapist users away from admin dashboard before stats render', function (): void {

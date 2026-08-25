@@ -17,6 +17,11 @@ interface IAdminDashboardService
     public function attentionStats(): array;
 
     /**
+     * @return array{total: int, therapists: int, patients: int, admins: int}
+     */
+    public function onlineStats(): array;
+
+    /**
      * @return list<array{
      *     text: string,
      *     meta: string,

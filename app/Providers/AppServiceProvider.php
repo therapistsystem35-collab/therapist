@@ -53,6 +53,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\Users\Interface\Repositories\IUserPresenceRepository::class,
+            \App\Domains\Users\Repositories\UserPresenceRepository::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Therapists\Interface\Repositories\ITherapistRepository::class,
             \App\Domains\Therapists\Repositories\TherapistRepository::class,
         );

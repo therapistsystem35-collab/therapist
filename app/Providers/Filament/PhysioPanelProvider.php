@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
+use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
@@ -107,6 +108,7 @@ class PhysioPanelProvider extends PanelProvider
             ->authMiddleware([
                 FilamentRedirectToLogin::class,
                 EnsureUserIsPhysioTherapist::class,
+                RecordUserLastSeen::class,
             ])
             ->authenticatedRoutes(function (): void {
                 Route::get('/exports/analytics/pdf', [PhysioExportController::class, 'analyticsPdf'])

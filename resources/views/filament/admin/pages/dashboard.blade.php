@@ -50,6 +50,20 @@
 
                 <article class="admin-dashboard__stat">
                     <div class="admin-dashboard__stat-head">
+                        <p class="admin-dashboard__stat-label">Users online</p>
+                        <span class="admin-dashboard__stat-icon" aria-hidden="true">
+                            <x-heroicon-o-signal />
+                        </span>
+                    </div>
+                    <p class="admin-dashboard__stat-value">{{ number_format((int) ($onlineStats['total'] ?? 0)) }}</p>
+                    <p class="admin-dashboard__stat-meta">Last 5 minutes · {{ number_format((int) ($onlineStats['therapists'] ?? 0)) }} therapists · {{ number_format((int) ($onlineStats['patients'] ?? 0)) }} patients</p>
+                    @if ((int) ($onlineStats['total'] ?? 0) === 0)
+                        <p class="admin-dashboard__stat-empty">No one active in the last 5 minutes.</p>
+                    @endif
+                </article>
+
+                <article class="admin-dashboard__stat">
+                    <div class="admin-dashboard__stat-head">
                         <p class="admin-dashboard__stat-label">Active subscriptions</p>
                         <span class="admin-dashboard__stat-icon" aria-hidden="true">
                             <x-heroicon-o-check-circle />

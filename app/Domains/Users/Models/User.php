@@ -59,6 +59,7 @@ class User extends Authenticatable implements FilamentUser, HasName
         'account_claimed_at',
         'login_attempts',
         'last_login_at',
+        'last_seen_at',
         'locked_until',
         'blocked_at',
         'date_of_birth',
@@ -94,6 +95,7 @@ class User extends Authenticatable implements FilamentUser, HasName
             'locked_until' => 'datetime',
             'login_attempts' => 'integer',
             'last_login_at' => 'datetime',
+            'last_seen_at' => 'datetime',
             'date_of_birth' => 'date',
             'address' => 'encrypted',
         ];

@@ -6,6 +6,7 @@ namespace App\Providers\Filament;
 
 use App\Core\Auth\Middleware\EnsureUserIsPatient;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
+use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
 use App\Core\Support\EncryptedId;
 use App\Domains\PatientPortal\Interface\Services\IPatientReportViewService;
@@ -68,6 +69,7 @@ class PatientPanelProvider extends PanelProvider
             ->authMiddleware([
                 FilamentRedirectToLogin::class,
                 EnsureUserIsPatient::class,
+                RecordUserLastSeen::class,
             ])
             ->authenticatedRoutes(function (): void {
                 Route::get('/view/case/{injuryId}', function (string $injuryId) {

@@ -52,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\PreventSensitiveResponseCaching::class,
             \App\Core\Auth\Middleware\RejectSoftDeletedAuthenticatedUser::class,
             \App\Core\Auth\Middleware\RejectExpiredTherapistSubscription::class,
+            \App\Core\Auth\Middleware\RecordUserLastSeen::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
