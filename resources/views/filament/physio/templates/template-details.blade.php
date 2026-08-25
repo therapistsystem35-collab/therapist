@@ -14,70 +14,69 @@
     @endpush
 
     <div class="templates-page template-details-page">
-        <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
-
-        <header class="templates-page__header">
-            <div>
-                <h1 class="templates-page__title">{{ $template?->name ?? 'Template details' }}</h1>
-                <p class="templates-page__subtitle">View template structure, questions, and usage.</p>
-            </div>
-            <div class="templates-page__header-actions">
+        <div class="template-details-toolbar">
+            <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate class="template-details-toolbar__crumb" />
+            <div class="template-details-toolbar__actions">
                 @if ($this->canEdit())
                     <a href="{{ $this->editUrl() }}" class="template-details-edit-btn" wire:navigate="false">Edit</a>
                 @endif
                 <a href="{{ $this->previewUrl() }}" class="template-details-secondary-btn" wire:navigate="false">Preview</a>
             </div>
-        </header>
+        </div>
 
-        <section class="physio-section-card" aria-labelledby="template-details-overview-heading">
-            <div class="physio-section-card__head">
-                <h2 id="template-details-overview-heading" class="physio-section-card__title">Overview</h2>
-                <p class="physio-section-card__subtitle">Summary and usage for this reusable form.</p>
+        <section class="physio-section-card" aria-label="Overview">
+            <div class="template-details-overview-groups">
+                <div class="template-details-overview-group">
+                    <p class="template-details-overview-group__title">Details</p>
+                    <dl class="template-details-overview-dl">
+                        <div class="template-details-overview-dl__row">
+                            <dt>Owner</dt>
+                            <dd>{{ $this->ownerLabel() }}</dd>
+                        </div>
+                        <div class="template-details-overview-dl__row">
+                            <dt>Applies to</dt>
+                            <dd>{{ $this->appliesToLabel() }}</dd>
+                        </div>
+                        <div class="template-details-overview-dl__row">
+                            <dt>Status</dt>
+                            <dd class="template-details-status-cell">
+                                <span class="template-details-status-badge {{ $this->isActiveForTherapist() ? 'template-details-status-badge--active' : 'template-details-status-badge--inactive' }}">
+                                    {{ $this->isActiveForTherapist() ? 'Active' : 'Inactive' }}
+                                </span>
+                                @if ($this->canToggleTemplateActive())
+                                    <button type="button" class="template-details-status-toggle" wire:click="toggleTemplateActive">
+                                        {{ $this->isActiveForTherapist() ? 'Deactivate' : 'Activate' }}
+                                    </button>
+                                @endif
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <div class="template-details-overview-group">
+                    <p class="template-details-overview-group__title">Usage</p>
+                    <dl class="template-details-overview-dl">
+                        <div class="template-details-overview-dl__row">
+                            <dt>Questions</dt>
+                            <dd>{{ $fields->count() }}</dd>
+                        </div>
+                        <div class="template-details-overview-dl__row">
+                            <dt>Times used</dt>
+                            <dd>{{ $this->caseUsages->count() }}</dd>
+                        </div>
+                        <div class="template-details-overview-dl__row">
+                            <dt>Last updated</dt>
+                            <dd>{{ $template?->updated_at?->format('M j, Y') ?? '—' }}</dd>
+                        </div>
+                    </dl>
+                </div>
             </div>
-
-            <p class="template-details-description">{{ $template?->desc ?? 'No description provided.' }}</p>
-
-            <dl class="template-details-meta">
-                <div class="template-details-meta-row">
-                    <dt>Owner</dt>
-                    <dd>{{ $this->ownerLabel() }}</dd>
-                </div>
-                <div class="template-details-meta-row">
-                    <dt>Applies to</dt>
-                    <dd>{{ $this->appliesToLabel() }}</dd>
-                </div>
-                <div class="template-details-meta-row">
-                    <dt>Status</dt>
-                    <dd class="template-details-status-cell">
-                        <span class="template-details-status-badge {{ $this->isActiveForTherapist() ? 'template-details-status-badge--active' : 'template-details-status-badge--inactive' }}">
-                            {{ $this->isActiveForTherapist() ? 'Active' : 'Inactive' }}
-                        </span>
-                        @if ($this->canToggleTemplateActive())
-                            <button type="button" class="template-details-status-toggle" wire:click="toggleTemplateActive">
-                                {{ $this->isActiveForTherapist() ? 'Deactivate' : 'Activate' }}
-                            </button>
-                        @endif
-                    </dd>
-                </div>
-                <div class="template-details-meta-row">
-                    <dt>Questions</dt>
-                    <dd>{{ $fields->count() }}</dd>
-                </div>
-                <div class="template-details-meta-row">
-                    <dt>Times used</dt>
-                    <dd>{{ $this->caseUsages->count() }}</dd>
-                </div>
-                <div class="template-details-meta-row">
-                    <dt>Last updated</dt>
-                    <dd>{{ $template?->updated_at?->format('M j, Y') ?? '—' }}</dd>
-                </div>
-            </dl>
         </section>
 
-        <section class="physio-section-card" aria-labelledby="template-details-questions-heading">
-            <div class="physio-section-card__head">
-                <h2 id="template-details-questions-heading" class="physio-section-card__title">Questions</h2>
-                <p class="physio-section-card__subtitle">{{ $fields->count() }} questions shown below.</p>
+        <section class="physio-section-card template-details-questions-card" aria-labelledby="template-details-questions-heading">
+            <div class="template-details-questions-head">
+                <h2 id="template-details-questions-heading" class="template-details-questions-title">Questions</h2>
+                <span class="template-details-questions-count">{{ $fields->count() }}</span>
             </div>
 
             @if ($fields->isEmpty())
@@ -106,32 +105,32 @@
                                 : null;
                         @endphp
                         <li class="template-details-question">
-                            <div class="template-details-question-head">
-                                <span class="template-details-question-order">Q{{ $loop->iteration }}</span>
-                                <div class="template-details-question-copy">
+                            <div class="template-details-question-row">
+                                <span class="template-details-question-order" aria-hidden="true">{{ $loop->iteration }}</span>
+                                <div class="template-details-question-main">
                                     <p class="template-details-question-title">
                                         {{ $field->label }}
                                         @if ($field->required)
-                                            <span class="required-indicator">*</span>
+                                            <span class="required-indicator" title="Required">*</span>
                                         @endif
                                     </p>
-                                    <span class="{{ $badgeClass }}">{{ $fieldType?->label() ?? $field->type }}</span>
+
+                                    @if ($options !== [])
+                                        <ul class="template-details-options" aria-label="Answer options for {{ $field->label }}">
+                                            @foreach ($options as $option)
+                                                <li>{{ $option }}</li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+
+                                    @if ($scale !== null)
+                                        <p class="template-details-question-meta">
+                                            {{ $scale['min'] }}–{{ $scale['max'] }} · step {{ $scale['step'] }}
+                                        </p>
+                                    @endif
                                 </div>
+                                <span class="{{ $badgeClass }}">{{ $fieldType?->label() ?? $field->type }}</span>
                             </div>
-
-                            @if ($options !== [])
-                                <ul class="template-details-options" aria-label="Answer options for {{ $field->label }}">
-                                    @foreach ($options as $option)
-                                        <li>{{ $option }}</li>
-                                    @endforeach
-                                </ul>
-                            @endif
-
-                            @if ($scale !== null)
-                                <p class="template-details-description template-details-description--spaced">
-                                    Scale: {{ $scale['min'] }} to {{ $scale['max'] }} in steps of {{ $scale['step'] }}.
-                                </p>
-                            @endif
                         </li>
                     @endforeach
                 </ol>
