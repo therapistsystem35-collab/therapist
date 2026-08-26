@@ -9,6 +9,7 @@ use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Users\Support\NameCasing;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 
@@ -24,6 +25,23 @@ class CreatePatientAction
         ?int $therapistId = null,
         ?int $existingUserId = null,
     ): Patient {
+        $data = new CreatePatientData(
+            therapistUserId: $data->therapistUserId,
+            firstName: NameCasing::format($data->firstName) ?? $data->firstName,
+            middleName: NameCasing::format($data->middleName),
+            lastName: NameCasing::format($data->lastName) ?? $data->lastName,
+            dateOfBirth: $data->dateOfBirth,
+            gender: $data->gender,
+            phone: $data->phone,
+            email: $data->email,
+            guardianFirstName: NameCasing::format($data->guardianFirstName),
+            guardianLastName: NameCasing::format($data->guardianLastName),
+            guardianPhone: $data->guardianPhone,
+            guardianRelationship: $data->guardianRelationship,
+            isClinicPatient: $data->isClinicPatient,
+            isPrivatePatient: $data->isPrivatePatient,
+        );
+
         $patient = $this->patientService->createForTherapist($data, $therapistId, $existingUserId);
 
         if ($this->wasPatientRecordJustCreated($patient)) {

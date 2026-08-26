@@ -49,6 +49,7 @@
                             wire:model.live.debounce.400ms="createData.name"
                             class="tm-input @error('createData.name') is-invalid @enderror"
                             placeholder="Exercise name"
+                            x-name-capitalize
                         />
                         @error('createData.name') <span class="tm-error">{{ $message }}</span> @enderror
                     </div>

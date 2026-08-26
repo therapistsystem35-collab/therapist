@@ -186,6 +186,7 @@
                                 maxlength="100"
                                 autocomplete="given-name"
                                 wire:model.blur="formProfile.first_name"
+                                x-name-capitalize
                             />
                             @error('formProfile.first_name')
                                 <span class="tm-error">{{ $message }}</span>
@@ -201,6 +202,7 @@
                                 maxlength="100"
                                 autocomplete="additional-name"
                                 wire:model.blur="formProfile.middle_name"
+                                x-name-capitalize
                             />
                             @error('formProfile.middle_name')
                                 <span class="tm-error">{{ $message }}</span>
@@ -220,6 +222,7 @@
                                 maxlength="100"
                                 autocomplete="family-name"
                                 wire:model.blur="formProfile.last_name"
+                                x-name-capitalize
                             />
                             @error('formProfile.last_name')
                                 <span class="tm-error">{{ $message }}</span>

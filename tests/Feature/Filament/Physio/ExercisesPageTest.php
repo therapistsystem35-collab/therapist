@@ -148,7 +148,7 @@ it('stores null metadata when selects are not specified', function (): void {
             'is_active' => true,
         ]);
 
-    $row = Exercise::query()->where('name', 'Unspecified meta')->first();
+    $row = Exercise::query()->where('name', 'Unspecified Meta')->first();
 
     expect($row)->not->toBeNull()
         ->and($row->body_area)->toBeNull()

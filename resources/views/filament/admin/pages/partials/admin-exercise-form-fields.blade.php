@@ -43,6 +43,7 @@
                 minlength="1"
                 maxlength="{{ $nameMax }}"
                 autocomplete="off"
+                x-name-capitalize
             />
             @error("{$wirePrefix}.name")
                 <span class="tm-error">{{ $message }}</span>

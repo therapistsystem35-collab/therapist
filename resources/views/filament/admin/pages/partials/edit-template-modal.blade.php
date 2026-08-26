@@ -92,6 +92,7 @@
                             required
                             minlength="{{ $C['name_min'] }}"
                             maxlength="{{ $C['name_max'] }}"
+                            x-name-capitalize
                         />
                         @error('editData.name')
                             <span class="tm-error">{{ $message }}</span>

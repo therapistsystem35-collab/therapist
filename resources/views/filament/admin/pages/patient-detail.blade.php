@@ -120,17 +120,17 @@
                                 <div class="patient-detail__edit-grid">
                                     <div class="patient-detail__edit-field">
                                         <label for="edit-first-name" class="patient-detail__kv-label">First name</label>
-                                        <input id="edit-first-name" type="text" wire:model="editFirstName" class="patient-detail__input @error('editFirstName') is-invalid @enderror" />
+                                        <input id="edit-first-name" type="text" wire:model="editFirstName" class="patient-detail__input @error('editFirstName') is-invalid @enderror" x-name-capitalize />
                                         @error('editFirstName')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
                                     </div>
                                     <div class="patient-detail__edit-field">
                                         <label for="edit-last-name" class="patient-detail__kv-label">Last name</label>
-                                        <input id="edit-last-name" type="text" wire:model="editLastName" class="patient-detail__input @error('editLastName') is-invalid @enderror" />
+                                        <input id="edit-last-name" type="text" wire:model="editLastName" class="patient-detail__input @error('editLastName') is-invalid @enderror" x-name-capitalize />
                                         @error('editLastName')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
                                     </div>
                                     <div class="patient-detail__edit-field patient-detail__edit-field--full">
                                         <label for="edit-middle-name" class="patient-detail__kv-label">Middle name</label>
-                                        <input id="edit-middle-name" type="text" wire:model="editMiddleName" class="patient-detail__input @error('editMiddleName') is-invalid @enderror" />
+                                        <input id="edit-middle-name" type="text" wire:model="editMiddleName" class="patient-detail__input @error('editMiddleName') is-invalid @enderror" x-name-capitalize />
                                         @error('editMiddleName')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
                                     </div>
                                     <div class="patient-detail__edit-field">

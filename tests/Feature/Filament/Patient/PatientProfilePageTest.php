@@ -116,7 +116,7 @@ describe('Profile save', function (): void {
             ->set('middleName', 'ali')
             ->call('saveProfile')
             ->assertHasNoErrors()
-            ->assertSet('middleName', 'ali');
+            ->assertSet('middleName', 'Ali');
     });
 
     it('loads portal contact fields from the users row', function (): void {

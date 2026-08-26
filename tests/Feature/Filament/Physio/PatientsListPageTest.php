@@ -1497,8 +1497,8 @@ describe('add patient modal - guardian capture', function (): void {
             ->assertRedirect();
 
         expect(Patient::query()->whereHas('user', fn ($query) => $query
-            ->where('first_name', 'ali')
-            ->where('last_name', 'el ali')
+            ->where('first_name', 'Ali')
+            ->where('last_name', 'El Ali')
             ->where('date_of_birth', '2009-02-01')
             ->where('gender', 'male'))->exists())->toBeTrue();
     });

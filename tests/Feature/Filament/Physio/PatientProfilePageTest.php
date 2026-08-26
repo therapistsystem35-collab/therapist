@@ -365,8 +365,8 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
             ->set('profileForm_middle_name', 'ali')
             ->call('savePortalIdentity')
             ->assertHasNoErrors()
-            ->assertSet('profileForm_middle_name', 'ali')
-            ->assertSee('ali');
+            ->assertSet('profileForm_middle_name', 'Ali')
+            ->assertSee('Ali');
     });
 
     it('allows saving a blank phone on a claimed account', function (): void {

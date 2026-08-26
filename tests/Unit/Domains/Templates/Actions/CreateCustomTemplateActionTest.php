@@ -40,7 +40,7 @@ it('persists template and template_fields rows', function () {
 
     $data = new CreateCustomTemplateData(
         therapistId: (int) $therapist->user_id,
-        name: 'Session log',
+        name: 'session log',
         description: null,
         appliesToCase: false,
         appliesToSession: true,
@@ -51,7 +51,7 @@ it('persists template and template_fields rows', function () {
 
     $template = app(CreateCustomTemplateAction::class)->execute($data);
 
-    expect(DB::table('templates')->where('id', $template->id)->value('name'))->toBe('Session log')
+    expect(DB::table('templates')->where('id', $template->id)->value('name'))->toBe('Session Log')
         ->and(DB::table('template_fields')->where('template_id', $template->id)->count())->toBe(1);
 });
 

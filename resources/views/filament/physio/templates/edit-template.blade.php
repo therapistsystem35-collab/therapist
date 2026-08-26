@@ -30,7 +30,7 @@
                     <div class="builder-form-grid">
                         <div class="builder-field">
                             <label for="template-name">Template Name</label>
-                            <input id="template-name" type="text" wire:model="newTemplate_name">
+                            <input id="template-name" type="text" wire:model="newTemplate_name" x-name-capitalize>
                             @error('newTemplate_name')
                                 <p class="template-preview-note" style="color: var(--physio-danger);">{{ $message }}</p>
                             @enderror

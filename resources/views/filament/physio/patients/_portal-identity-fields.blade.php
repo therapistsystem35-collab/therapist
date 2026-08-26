@@ -18,7 +18,7 @@
         <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->first_name) }}">
             <label class="pp-inp-label" for="pi-first-name">First name</label>
             @if ($editable)
-                <input id="pi-first-name" type="text" class="pp-inp" wire:model="profileForm_first_name" placeholder="First name" autocomplete="given-name">
+                <input id="pi-first-name" type="text" class="pp-inp" wire:model="profileForm_first_name" placeholder="First name" autocomplete="given-name" x-name-capitalize>
                 @error('profileForm.first_name')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
                 <div class="si-locked-input">
@@ -35,7 +35,7 @@
         <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->last_name) }}">
             <label class="pp-inp-label" for="pi-last-name">Last name</label>
             @if ($editable)
-                <input id="pi-last-name" type="text" class="pp-inp" wire:model="profileForm_last_name" placeholder="Last name" autocomplete="family-name">
+                <input id="pi-last-name" type="text" class="pp-inp" wire:model="profileForm_last_name" placeholder="Last name" autocomplete="family-name" x-name-capitalize>
                 @error('profileForm.last_name')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
                 <div class="si-locked-input">
@@ -52,7 +52,7 @@
         <div class="{{ $fieldCellClass($editable, (bool) $portalUser?->middle_name) }}">
             <label class="pp-inp-label" for="pi-middle-name">Middle name</label>
             @if ($editable)
-                <input id="pi-middle-name" type="text" class="pp-inp" wire:model="profileForm_middle_name" placeholder="Middle name" autocomplete="additional-name">
+                <input id="pi-middle-name" type="text" class="pp-inp" wire:model="profileForm_middle_name" placeholder="Middle name" autocomplete="additional-name" x-name-capitalize>
                 @error('profileForm.middle_name')<p class="si-field-error">{{ $message }}</p>@enderror
             @else
                 <div class="si-locked-input">
@@ -223,7 +223,7 @@
         <div class="si-overview-grid">
             <div>
                 <label class="pp-inp-label" for="pi-emer-name">Contact name</label>
-                <input id="pi-emer-name" type="text" class="pp-inp" wire:model="profileForm_emergency_contact_name" placeholder="Full name" autocomplete="name">
+                <input id="pi-emer-name" type="text" class="pp-inp" wire:model="profileForm_emergency_contact_name" placeholder="Full name" autocomplete="name" x-name-capitalize>
                 @error('profileForm.emergency_contact_name')<p class="si-field-error">{{ $message }}</p>@enderror
             </div>
             <div>
@@ -253,7 +253,7 @@
             </div>
             <div>
                 <label class="pp-inp-label" for="pi-insurance-holder">Holder name</label>
-                <input id="pi-insurance-holder" type="text" class="pp-inp" wire:model="profileForm_insurance_holder_name" placeholder="Full name on policy">
+                <input id="pi-insurance-holder" type="text" class="pp-inp" wire:model="profileForm_insurance_holder_name" placeholder="Full name on policy" x-name-capitalize>
                 @error('profileForm.insurance_holder_name')<p class="si-field-error">{{ $message }}</p>@enderror
             </div>
             <div>

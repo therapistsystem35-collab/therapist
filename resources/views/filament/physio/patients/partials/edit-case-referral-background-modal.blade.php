@@ -34,6 +34,7 @@
                             wire:model.blur="caseReferralEdit_referred_by_dr"
                             class="tm-input @error('caseReferralEdit_referred_by_dr') is-invalid @enderror"
                             maxlength="255"
+                            x-name-capitalize
                         />
                         @error('caseReferralEdit_referred_by_dr')
                             <span class="tm-error">{{ $message }}</span>

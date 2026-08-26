@@ -57,6 +57,7 @@
                         autocomplete="off"
                         maxlength="100"
                         class="tm-input @error('addForm_firstName') is-invalid @enderror"
+                        x-name-capitalize
                     />
                     @error('addForm_firstName')
                         <span class="tm-error">{{ $message }}</span>
@@ -76,6 +77,7 @@
                         autocomplete="off"
                         maxlength="100"
                         class="tm-input @error('addForm_middleName') is-invalid @enderror"
+                        x-name-capitalize
                     />
                     @error('addForm_middleName')
                         <span class="tm-error">{{ $message }}</span>
@@ -95,6 +97,7 @@
                         autocomplete="off"
                         maxlength="100"
                         class="tm-input @error('addForm_lastName') is-invalid @enderror"
+                        x-name-capitalize
                     />
                     @error('addForm_lastName')
                         <span class="tm-error">{{ $message }}</span>
@@ -228,6 +231,7 @@
                         autocomplete="off"
                         maxlength="100"
                         class="tm-input @error('addForm_guardianFirstName') is-invalid @enderror"
+                        x-name-capitalize
                     />
                     @error('addForm_guardianFirstName')
                         <span class="tm-error">{{ $message }}</span>
@@ -247,6 +251,7 @@
                         autocomplete="off"
                         maxlength="100"
                         class="tm-input @error('addForm_guardianLastName') is-invalid @enderror"
+                        x-name-capitalize
                     />
                     @error('addForm_guardianLastName')
                         <span class="tm-error">{{ $message }}</span>

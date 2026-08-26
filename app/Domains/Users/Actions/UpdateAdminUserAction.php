@@ -12,6 +12,7 @@ use App\Domains\Users\Interface\Repositories\IAdminUserRepository;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\AdminUserFieldGuard;
 use App\Domains\Users\Support\DuplicateUserCredentialMapper;
+use App\Domains\Users\Support\NameCasing;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -31,6 +32,16 @@ final class UpdateAdminUserAction
         }
 
         $this->fieldGuard->assertValidForUpdate($dto);
+        $dto = new UpdateAdminUserData(
+            userId: $dto->userId,
+            firstName: NameCasing::format($dto->firstName) ?? $dto->firstName,
+            middleName: NameCasing::format($dto->middleName),
+            lastName: NameCasing::format($dto->lastName) ?? $dto->lastName,
+            email: $dto->email,
+            phone: $dto->phone,
+            password: $dto->password,
+            actorId: $dto->actorId,
+        );
 
         $oldValues = [
             'first_name' => $user->first_name,

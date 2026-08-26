@@ -27,6 +27,7 @@
                             minlength="1"
                             maxlength="100"
                             autocomplete="given-name"
+                            x-name-capitalize
                         />
                         @error('createData.first_name')
                             <span class="tm-error">{{ $message }}</span>
@@ -48,6 +49,7 @@
                             minlength="1"
                             maxlength="100"
                             autocomplete="family-name"
+                            x-name-capitalize
                         />
                         @error('createData.last_name')
                             <span class="tm-error">{{ $message }}</span>
@@ -67,6 +69,7 @@
                             wire:model.blur="createData.middle_name"
                             maxlength="100"
                             autocomplete="additional-name"
+                            x-name-capitalize
                         />
                         @error('createData.middle_name')
                             <span class="tm-error">{{ $message }}</span>

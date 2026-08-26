@@ -31,6 +31,7 @@
                             required
                             minlength="1"
                             maxlength="100"
+                            x-name-capitalize
                             x-on:blur="onFieldBlur('first_name', $event)"
                             x-on:input="onFieldInput('first_name', $event)"
                             class="tm-input @error('createData.first_name') is-invalid @enderror"
@@ -50,6 +51,7 @@
                             wire:model="createData.middle_name"
                             placeholder="Middle name"
                             maxlength="100"
+                            x-name-capitalize
                             x-on:blur="onFieldBlur('middle_name', $event)"
                             x-on:input="onFieldInput('middle_name', $event)"
                             class="tm-input @error('createData.middle_name') is-invalid @enderror"
@@ -71,6 +73,7 @@
                             required
                             minlength="1"
                             maxlength="100"
+                            x-name-capitalize
                             x-on:blur="onFieldBlur('last_name', $event)"
                             x-on:input="onFieldInput('last_name', $event)"
                             class="tm-input @error('createData.last_name') is-invalid @enderror"

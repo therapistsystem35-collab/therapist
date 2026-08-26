@@ -13,7 +13,7 @@ it('creates an exercise with target_munscle and difficulety_klevel columns', fun
     Event::fake([ExerciseCreated::class]);
 
     $data = new CreateExerciseData(
-        name: 'Hamstring stretch',
+        name: 'hamstring stretch',
         desc: 'Stretch',
         instructions: 'Hold 30s',
         targetMuscle: 'hamstrings',
@@ -25,6 +25,7 @@ it('creates an exercise with target_munscle and difficulety_klevel columns', fun
     $exercise = app(CreateExerciseAction::class)->execute($data);
 
     expect($exercise)->toBeInstanceOf(Exercise::class)
+        ->and($exercise->name)->toBe('Hamstring Stretch')
         ->and($exercise->target_munscle)->toBe('hamstrings')
         ->and($exercise->difficulety_klevel)->toBe('easy');
 });

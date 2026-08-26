@@ -53,7 +53,7 @@ it('lists template cards and creates an admin-owned template', function () {
     Livewire::test(Templates::class)
         ->assertSee('Existing intake')
         ->set('createData.owner_type', 'admin')
-        ->set('createData.name', 'New case form')
+        ->set('createData.name', 'new case form')
         ->set('createData.desc', 'Used at case open.')
         ->set('createData.type', 'system')
         ->set('createData.applies_to_case', true)
@@ -61,7 +61,7 @@ it('lists template cards and creates an admin-owned template', function () {
         ->call('createTemplate')
         ->assertNotified();
 
-    $created = Template::query()->where('name', 'New case form')->first();
+    $created = Template::query()->where('name', 'New Case Form')->first();
 
     expect($created)->not->toBeNull()
         ->and($created->user_id)->toBe($admin->id)
@@ -109,7 +109,7 @@ it('creates a therapist-owned template with is_default false', function () {
     Livewire::test(Templates::class)
         ->set('createData.owner_type', 'therapist')
         ->set('createData.therapist_user_id', (string) $therapist->id)
-        ->set('createData.name', 'Therapist custom')
+        ->set('createData.name', 'therapist custom')
         ->set('createData.desc', 'Private to therapist.')
         ->set('createData.type', 'custom')
         ->set('createData.applies_to_case', false)
@@ -117,7 +117,7 @@ it('creates a therapist-owned template with is_default false', function () {
         ->call('createTemplate')
         ->assertNotified();
 
-    $created = Template::query()->where('name', 'Therapist custom')->first();
+    $created = Template::query()->where('name', 'Therapist Custom')->first();
 
     expect($created)->not->toBeNull()
         ->and($created->user_id)->toBe($therapist->id)
@@ -162,7 +162,7 @@ it('updates a template through submitEditTemplateFromClient', function () {
         ->call('submitEditTemplateFromClient', $template->id, [
             'owner_type' => 'admin',
             'therapist_user_id' => '',
-            'name' => 'After edit',
+            'name' => 'after edit',
             'desc' => 'Updated description.',
             'type' => 'system',
             'applies_to_case' => true,
@@ -173,7 +173,7 @@ it('updates a template through submitEditTemplateFromClient', function () {
 
     $template->refresh();
 
-    expect($template->name)->toBe('After edit')
+    expect($template->name)->toBe('After Edit')
         ->and($template->desc)->toBe('Updated description.');
 });
 
@@ -195,7 +195,7 @@ it('updates a template through the domain action', function () {
     app(UpdateAdminTemplateAction::class)->execute(new UpdateAdminTemplateData(
         templateId: (int) $template->id,
         userId: (int) $therapist->id,
-        name: 'Reassigned template',
+        name: 'reassigned template',
         description: 'Now therapist-owned.',
         type: 'custom',
         appliesToCase: false,
@@ -205,7 +205,7 @@ it('updates a template through the domain action', function () {
 
     $template->refresh();
 
-    expect($template->name)->toBe('Reassigned template')
+    expect($template->name)->toBe('Reassigned Template')
         ->and($template->desc)->toBe('Now therapist-owned.')
         ->and($template->user_id)->toBe($therapist->id)
         ->and($template->is_default)->toBeFalse()

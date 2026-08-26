@@ -9,6 +9,7 @@ use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Users\Support\NameCasing;
 
 final class UpdateCaseReferralBackgroundAction
 {
@@ -19,6 +20,23 @@ final class UpdateCaseReferralBackgroundAction
 
     public function execute(Injury $injury, UpdateCaseReferralBackgroundData $data, ?int $actorUserId = null): Injury
     {
+        $referredByDr = $data->referredByDr;
+
+        if ($referredByDr !== $injury->referred_by_dr) {
+            $referredByDr = NameCasing::format($referredByDr);
+        }
+
+        $data = new UpdateCaseReferralBackgroundData(
+            referredByDr: $referredByDr,
+            dateOfReferral: $data->dateOfReferral,
+            chiefComplaint: $data->chiefComplaint,
+            pastMedicalHistory: $data->pastMedicalHistory,
+            generalHealthStatus: $data->generalHealthStatus,
+            activitiesPersonal: $data->activitiesPersonal,
+            activitiesWork: $data->activitiesWork,
+            activitiesDevices: $data->activitiesDevices,
+        );
+
         $before = [
             'referred_by_dr' => $injury->referred_by_dr,
             'date_of_referral' => $injury->date_of_referral?->format('Y-m-d'),

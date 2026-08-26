@@ -117,6 +117,7 @@
                                 minlength="2"
                                 maxlength="150"
                                 class="tm-input @error('newPatient') is-invalid @enderror"
+                                x-name-capitalize
                                 @if(strlen($newPatient) >= 2 && $selectedPatientId > 0)
                                     data-linked="1"
                                 @endif

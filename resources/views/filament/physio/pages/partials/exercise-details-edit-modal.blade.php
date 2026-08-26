@@ -21,6 +21,7 @@
                             maxlength="255"
                             class="tm-input @error('editData.name') is-invalid @enderror"
                             wire:model.blur="editData.name"
+                            x-name-capitalize
                         />
                         @error('editData.name') <span class="tm-error">{{ $message }}</span> @enderror
                     </div>

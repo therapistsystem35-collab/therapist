@@ -10,6 +10,7 @@ use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\ExerciseFieldGuard;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Users\Support\NameCasing;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class UpdateExerciseAction
@@ -35,7 +36,7 @@ class UpdateExerciseAction
         }
 
         $updated = $this->exerciseRepository->update($exercise, [
-            'name' => trim($data->name),
+            'name' => trim(NameCasing::format($data->name) ?? $data->name),
             'desc' => $data->desc,
             'instructions' => $data->instructions,
             'video_url' => filled($data->videoUrl) ? trim((string) $data->videoUrl) : null,

@@ -27,7 +27,7 @@ it('updates exercise fields using typo column names', function () {
 
     $data = new UpdateExerciseData(
         id: (int) $exercise->id,
-        name: 'Updated',
+        name: 'updated stance',
         desc: 'New desc',
         instructions: null,
         targetMuscle: 'gluteus_maximus',
@@ -41,7 +41,7 @@ it('updates exercise fields using typo column names', function () {
 
     $updated = app(UpdateExerciseAction::class)->execute($data);
 
-    expect($updated->name)->toBe('Updated')
+    expect($updated->name)->toBe('Updated Stance')
         ->and($updated->target_munscle)->toBe('gluteus_maximus')
         ->and($updated->difficulety_klevel)->toBe('advanced')
         ->and($updated->is_active)->toBeFalse()

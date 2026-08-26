@@ -81,7 +81,7 @@ it('saves identity edits with lowercase gender values', function (): void {
 
     $patientUser->refresh();
 
-    expect($patientUser->middle_name)->toBe('ali')
+    expect($patientUser->middle_name)->toBe('Ali')
         ->and($patientUser->gender)->toBe('female');
 });
 

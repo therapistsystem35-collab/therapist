@@ -18,6 +18,7 @@ use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\NameCasing;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
@@ -236,10 +237,11 @@ class PatientDetail extends Page
         $patientRecordId = EncryptedId::decode($this->encryptedPatientId);
 
         try {
+            // Tracked boundary debt: this path calls AdminPatientService directly instead of an Action.
             $this->service->updateIdentity((int) $user->id, new AdminUpdatePatientIdentityData(
-                firstName: $this->editFirstName,
-                lastName: $this->editLastName,
-                middleName: $this->editMiddleName !== '' ? $this->editMiddleName : null,
+                firstName: NameCasing::format($this->editFirstName) ?? $this->editFirstName,
+                lastName: NameCasing::format($this->editLastName) ?? $this->editLastName,
+                middleName: $this->editMiddleName !== '' ? NameCasing::format($this->editMiddleName) : null,
                 dateOfBirth: $this->editDob,
                 gender: $this->editGender,
                 email: $this->editEmail !== '' ? $this->editEmail : null,

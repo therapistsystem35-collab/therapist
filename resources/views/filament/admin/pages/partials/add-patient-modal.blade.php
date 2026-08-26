@@ -33,6 +33,7 @@
                         autocomplete="off"
                         maxlength="100"
                         class="tm-input @error('addForm_firstName') is-invalid @enderror"
+                        x-name-capitalize
                         @disabled($addExistingSelected)
                     />
                     @error('addForm_firstName')
@@ -53,6 +54,7 @@
                         autocomplete="off"
                         maxlength="100"
                         class="tm-input @error('addForm_middleName') is-invalid @enderror"
+                        x-name-capitalize
                         @disabled($addExistingSelected)
                     />
                     @error('addForm_middleName')
@@ -73,6 +75,7 @@
                         autocomplete="off"
                         maxlength="100"
                         class="tm-input @error('addForm_lastName') is-invalid @enderror"
+                        x-name-capitalize
                         @disabled($addExistingSelected)
                     />
                     @error('addForm_lastName')
@@ -431,6 +434,7 @@
                             autocomplete="off"
                             maxlength="100"
                             class="tm-input @error('addForm_guardianFirstName') is-invalid @enderror"
+                            x-name-capitalize
                         />
                         @error('addForm_guardianFirstName')
                             <span class="tm-error">{{ $message }}</span>
@@ -450,6 +454,7 @@
                             autocomplete="off"
                             maxlength="100"
                             class="tm-input @error('addForm_guardianLastName') is-invalid @enderror"
+                            x-name-capitalize
                         />
                         @error('addForm_guardianLastName')
                             <span class="tm-error">{{ $message }}</span>

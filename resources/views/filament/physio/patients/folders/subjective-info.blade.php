@@ -492,12 +492,12 @@
                                 </div>
                                 <div>
                                     <label class="pp-inp-label" for="so-mother">Mother name</label>
-                                    <input id="so-mother" type="text" class="pp-inp" wire:model="profileForm_mother_name" placeholder="Mother's full name">
+                                    <input id="so-mother" type="text" class="pp-inp" wire:model="profileForm_mother_name" placeholder="Mother's full name" x-name-capitalize>
                                     @error('profileForm.mother_name')<p class="si-field-error">{{ $message }}</p>@enderror
                                 </div>
                                 <div>
                                     <label class="pp-inp-label" for="so-father">Father name</label>
-                                    <input id="so-father" type="text" class="pp-inp" wire:model="profileForm_father_name" placeholder="Father's full name">
+                                    <input id="so-father" type="text" class="pp-inp" wire:model="profileForm_father_name" placeholder="Father's full name" x-name-capitalize>
                                     @error('profileForm.father_name')<p class="si-field-error">{{ $message }}</p>@enderror
                                 </div>
                                 <div>

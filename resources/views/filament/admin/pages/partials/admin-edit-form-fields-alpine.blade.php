@@ -16,6 +16,7 @@
                 minlength="1"
                 maxlength="100"
                 autocomplete="given-name"
+                x-name-capitalize
             />
             @error('editData.first_name')
                 <span class="tm-error">{{ $message }}</span>
@@ -37,6 +38,7 @@
                 minlength="1"
                 maxlength="100"
                 autocomplete="family-name"
+                x-name-capitalize
             />
             @error('editData.last_name')
                 <span class="tm-error">{{ $message }}</span>
@@ -56,6 +58,7 @@
                 x-model="editDraft.middle_name"
                 maxlength="100"
                 autocomplete="additional-name"
+                x-name-capitalize
             />
             @error('editData.middle_name')
                 <span class="tm-error">{{ $message }}</span>

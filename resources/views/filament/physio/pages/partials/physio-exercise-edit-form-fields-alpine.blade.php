@@ -15,6 +15,7 @@
                 maxlength="255"
                 autocomplete="off"
                 placeholder="Exercise name"
+                x-name-capitalize
             />
         </div>
 

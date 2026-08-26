@@ -11,6 +11,7 @@ use App\Domains\Users\Exceptions\InvalidAdminUserDataException;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\AdminUserFieldGuard;
 use App\Domains\Users\Support\DuplicateUserCredentialMapper;
+use App\Domains\Users\Support\NameCasing;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -23,6 +24,15 @@ final class CreateAdminUserAction
     public function execute(CreateAdminUserData $dto): User
     {
         $this->fieldGuard->assertValidForCreate($dto);
+        $dto = new CreateAdminUserData(
+            firstName: NameCasing::format($dto->firstName) ?? $dto->firstName,
+            middleName: NameCasing::format($dto->middleName),
+            lastName: NameCasing::format($dto->lastName) ?? $dto->lastName,
+            email: $dto->email,
+            phone: $dto->phone,
+            password: $dto->password,
+            actorId: $dto->actorId,
+        );
 
         try {
             $user = DB::transaction(function () use ($dto): User {

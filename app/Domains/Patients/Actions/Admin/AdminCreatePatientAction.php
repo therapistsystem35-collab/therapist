@@ -25,6 +25,7 @@ use App\Domains\Therapists\Services\PatientLimitNotificationService;
 use App\Domains\Therapists\Support\TherapistProfileUsageGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\NameCasing;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -57,6 +58,25 @@ class AdminCreatePatientAction
         PatientPracticeSettingGuard::assertAtLeastOne(
             $data->isClinicPatient,
             $data->isPrivatePatient,
+        );
+
+        $data = new AdminCreatePatientData(
+            phone: $data->phone,
+            firstName: NameCasing::format($data->firstName) ?? $data->firstName,
+            lastName: NameCasing::format($data->lastName) ?? $data->lastName,
+            middleName: NameCasing::format($data->middleName),
+            dateOfBirth: $data->dateOfBirth,
+            gender: $data->gender,
+            email: $data->email,
+            therapistProfileId: $data->therapistProfileId,
+            existingUserId: $data->existingUserId,
+            guardianFirstName: NameCasing::format($data->guardianFirstName),
+            guardianLastName: NameCasing::format($data->guardianLastName),
+            guardianPhone: $data->guardianPhone,
+            guardianRelationship: $data->guardianRelationship,
+            password: $data->password,
+            isClinicPatient: $data->isClinicPatient,
+            isPrivatePatient: $data->isPrivatePatient,
         );
 
         $auditContext = null;

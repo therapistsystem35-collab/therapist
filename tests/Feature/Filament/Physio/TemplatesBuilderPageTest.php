@@ -66,7 +66,7 @@ it('creates a custom template with normalized field definitions from the consoli
 
     Livewire::actingAs($user)
         ->test(EditTemplate::class)
-        ->set('newTemplate_name', 'Follow-up checklist')
+        ->set('newTemplate_name', 'follow-up checklist')
         ->set('newTemplate_fields', [
             [
                 'id' => null,
@@ -102,7 +102,7 @@ it('creates a custom template with normalized field definitions from the consoli
         ->call('saveTemplate')
         ->assertHasNoErrors();
 
-    $template = Template::query()->where('name', 'Follow-up checklist')->firstOrFail();
+    $template = Template::query()->where('name', 'Follow-Up Checklist')->firstOrFail();
     $fields = TemplateField::query()->where('template_id', $template->id)->orderBy('order_indx')->get();
 
     expect($fields)->toHaveCount(3)
@@ -140,7 +140,7 @@ it('updates an unused custom template from the consolidated builder page', funct
     Livewire::actingAs($user)
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
         ->test(EditTemplate::class)
-        ->set('newTemplate_name', 'Editable template updated')
+        ->set('newTemplate_name', 'editable template updated')
         ->set('newTemplate_desc', 'After update')
         ->set('newTemplate_fields', [
             [
@@ -170,7 +170,7 @@ it('updates an unused custom template from the consolidated builder page', funct
     $template->refresh();
     $fields = TemplateField::query()->where('template_id', $template->id)->orderBy('order_indx')->get();
 
-    expect($template->name)->toBe('Editable template updated')
+    expect($template->name)->toBe('Editable Template Updated')
         ->and($template->desc)->toBe('After update')
         ->and($fields)->toHaveCount(2)
         ->and($fields[0]->label)->toBe('New primary field')
@@ -191,14 +191,14 @@ it('allows metadata-only edits on a used custom template', function (): void {
         ->assertSet('newTemplate_desc', 'Before metadata update')
         ->call('fieldsAreLocked')
         ->assertReturned(true)
-        ->set('newTemplate_name', 'Used builder template updated')
+        ->set('newTemplate_name', 'used builder template updated')
         ->set('newTemplate_desc', 'After metadata update')
         ->call('saveTemplate')
         ->assertHasNoErrors();
 
     $template->refresh();
 
-    expect($template->name)->toBe('Used builder template updated')
+    expect($template->name)->toBe('Used Builder Template Updated')
         ->and($template->desc)->toBe('After metadata update')
         ->and(TemplateField::query()->where('template_id', $template->id)->count())->toBe(1)
         ->and($existingField->fresh()->label)->toBe('Old answered field');
@@ -416,7 +416,7 @@ it('persists a drag-reordered question order after saving', function (): void {
 
     Livewire::actingAs($user)
         ->test(EditTemplate::class)
-        ->set('newTemplate_name', 'Reordered template')
+        ->set('newTemplate_name', 'reordered template')
         ->set('newTemplate_fields', [
             ['id' => null, 'label' => 'First', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
             ['id' => null, 'label' => 'Second', 'type' => TemplateFieldType::Text->value, 'required' => false, 'options' => [], 'scale_min' => 0, 'scale_max' => 10, 'scale_step' => 1],
@@ -425,7 +425,7 @@ it('persists a drag-reordered question order after saving', function (): void {
         ->call('saveTemplate')
         ->assertHasNoErrors();
 
-    $template = Template::query()->where('name', 'Reordered template')->firstOrFail();
+    $template = Template::query()->where('name', 'Reordered Template')->firstOrFail();
     $fields = TemplateField::query()->where('template_id', $template->id)->orderBy('order_indx')->get();
 
     expect($fields[0]->label)->toBe('Second')

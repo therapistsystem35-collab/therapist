@@ -31,6 +31,7 @@
                             wire:model.blur="editData.first_name"
                             placeholder="Jane"
                             maxlength="100"
+                            x-name-capitalize
                             required
                         />
                         @error('editData.first_name')
@@ -51,6 +52,7 @@
                             wire:model.blur="editData.last_name"
                             placeholder="Doe"
                             maxlength="100"
+                            x-name-capitalize
                             required
                         />
                         @error('editData.last_name')
@@ -71,6 +73,7 @@
                             wire:model.blur="editData.middle_name"
                             placeholder="Middle name"
                             maxlength="100"
+                            x-name-capitalize
                         />
                         @error('editData.middle_name')
                             <span class="tm-error">{{ $message }}</span>

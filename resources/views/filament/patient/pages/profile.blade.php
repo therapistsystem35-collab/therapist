@@ -138,6 +138,7 @@
                                 wire:model="firstName"
                                 autocomplete="given-name"
                                 class="pt-input pt-input--plain @error('firstName') pt-input--error @enderror"
+                                x-name-capitalize
                             >
                             @error('firstName')<p class="pt-field-error">{{ $message }}</p>@enderror
                         </div>
@@ -150,6 +151,7 @@
                                 wire:model="lastName"
                                 autocomplete="family-name"
                                 class="pt-input pt-input--plain @error('lastName') pt-input--error @enderror"
+                                x-name-capitalize
                             >
                             @error('lastName')<p class="pt-field-error">{{ $message }}</p>@enderror
                         </div>
@@ -162,6 +164,7 @@
                                 wire:model="middleName"
                                 autocomplete="additional-name"
                                 class="pt-input pt-input--plain @error('middleName') pt-input--error @enderror"
+                                x-name-capitalize
                             >
                             @error('middleName')<p class="pt-field-error">{{ $message }}</p>@enderror
                         </div>
