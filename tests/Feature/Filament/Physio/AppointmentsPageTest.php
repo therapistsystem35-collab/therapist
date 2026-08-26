@@ -145,17 +145,14 @@ it('renders the appointments page for an authenticated therapist', function (): 
         ->assertSee('Appointments');
 });
 
-it('shows the stat card labels on the page', function (): void {
+it('shows the stat strip labels on the page', function (): void {
     [$user] = apptPageMakeTherapist();
     actingAs($user);
 
-    // Pass `escape: false` for the apostrophe label — Blade renders "Today's"
-    // literally while assertSee()'s default escaper would search for the
-    // HTML-encoded entity (`Today&#039;s`) and miss the match.
     Livewire::test(Appointments::class)
-        ->assertSee("Today's appointments", escape: false)
-        ->assertSee('Scheduled remaining')
-        ->assertSee('Missed this week');
+        ->assertSee('Today')
+        ->assertSee('Remaining')
+        ->assertSee('Missed');
 });
 
 it('renders in day view by default', function (): void {
