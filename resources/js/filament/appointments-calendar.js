@@ -89,109 +89,6 @@ function renderApptDayHeader(arg) {
     return { domNodes: [wrapper] };
 }
 
-function computeTimeGridHeight() {
-    const card = document.querySelector('.appointments-page .cal-card');
-    const root = document.getElementById('appt-fullcalendar');
-
-    if (!card || !root) {
-        return 520;
-    }
-
-    const toolbar = card.querySelector('.cal-toolbar-sticky');
-    const toolbarH = toolbar ? toolbar.offsetHeight : 0;
-    const top = card.getBoundingClientRect().top;
-    const available = window.innerHeight - top - 24;
-
-    return Math.max(520, available - toolbarH);
-}
-
-function applyScrollMode(view) {
-    const isTimeGrid = isTimeGridView(view);
-    const root = document.getElementById('appt-fullcalendar');
-
-    if (!root) {
-        return;
-    }
-
-    if (!isTimeGrid) {
-        root.style.height = '';
-
-        if (calendar) {
-            calendar.setOption('height', 'auto');
-            calendar.setOption('expandRows', true);
-            calendar.updateSize();
-        }
-
-        return;
-    }
-
-    const height = computeTimeGridHeight();
-    root.style.height = `${height}px`;
-
-    if (calendar) {
-        calendar.setOption('height', height);
-        calendar.setOption('expandRows', false);
-        calendar.updateSize();
-    }
-}
-
-function refreshTimeGridLayout(view) {
-    applyScrollMode(view);
-    requestAnimationFrame(() => {
-        applyScrollMode(view);
-
-        if (calendar) {
-            calendar.updateSize();
-        }
-    });
-}
-
-function scheduleLayoutRefresh(view) {
-    refreshTimeGridLayout(view);
-    setTimeout(() => refreshTimeGridLayout(view), 50);
-    setTimeout(() => refreshTimeGridLayout(view), 250);
-}
-
-window.__apptApplyScrollMode = applyScrollMode;
-
-if (!window.__apptResizeBound) {
-    window.__apptResizeBound = true;
-    let resizeRaf = null;
-
-    window.addEventListener('resize', () => {
-        if (resizeRaf !== null) {
-            return;
-        }
-
-        resizeRaf = requestAnimationFrame(() => {
-            resizeRaf = null;
-
-            if (!document.getElementById('appt-fullcalendar')) {
-                return;
-            }
-
-            let view = 'day';
-            const configEl = document.getElementById('appt-calendar-config');
-
-            if (configEl && configEl.textContent) {
-                try {
-                    const cfg = JSON.parse(configEl.textContent);
-
-                    if (cfg && cfg.calendarView) {
-                        view = cfg.calendarView;
-                    }
-                } catch {
-                    // keep default view
-                }
-            }
-
-            if (typeof window.__apptApplyScrollMode === 'function') {
-                window.__apptApplyScrollMode(view);
-            }
-        });
-    });
-}
-
 /**
  * @param {object} $wire Livewire component proxy from @script or Livewire.find()
  */
@@ -213,14 +110,6 @@ function buildCalendar($wire) {
 
     destroyCalendar();
 
-    const fcHeight = isTimeGrid ? computeTimeGridHeight() : 'auto';
-
-    if (isTimeGrid) {
-        mountEl.style.height = `${fcHeight}px`;
-    } else {
-        mountEl.style.height = '';
-    }
-
     calendar = new lib.Calendar(mountEl, {
         plugins: [lib.dayGridPlugin, lib.timeGridPlugin, lib.interactionPlugin],
         initialView: config.initialView || 'timeGridDay',
@@ -230,7 +119,7 @@ function buildCalendar($wire) {
         nowIndicator: true,
         allDaySlot: false,
         dayHeaderContent: renderApptDayHeader,
-        height: fcHeight,
+        height: 'parent',
         expandRows: !isTimeGrid,
         slotEventOverlap: true,
         slotMinTime: '06:00:00',
@@ -345,7 +234,6 @@ function buildCalendar($wire) {
 
     calendar.render();
     window.__apptCalendar = calendar;
-    scheduleLayoutRefresh(view);
 }
 
 function refetchEvents() {
@@ -402,12 +290,6 @@ function syncNavigation(payload) {
 
     if (payload.view) {
         calendar.changeView(payload.view);
-        const viewMap = {
-            dayGridMonth: 'month',
-            timeGridWeek: 'week',
-            timeGridDay: 'day',
-        };
-        applyScrollMode(viewMap[payload.view] || 'day');
     }
 }
 
@@ -431,8 +313,6 @@ function initCalendar($wire) {
     }
 
     if (boot()) {
-        scheduleLayoutRefresh(readConfig().calendarView || 'day');
-
         return;
     }
 
@@ -447,7 +327,6 @@ function initCalendar($wire) {
         if (boot()) {
             clearInterval(poll);
             window.removeEventListener('fullcalendar-lib-ready', onLibReady);
-            scheduleLayoutRefresh(readConfig().calendarView || 'day');
         } else if (++attempts >= 100) {
             clearInterval(poll);
             window.removeEventListener('fullcalendar-lib-ready', onLibReady);

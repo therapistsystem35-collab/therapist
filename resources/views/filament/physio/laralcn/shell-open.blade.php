@@ -6,9 +6,19 @@
 @php
     use Filament\Facades\Filament;
     use App\Core\Filament\PanelNavigationSearchIndexBuilder;
+    use App\Filament\Physio\Pages\Appointments;
     use App\Filament\Physio\Pages\Settings;
     use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
     use App\Domains\Users\Models\User;
+
+    // Appointments is a calendar-focused, immersive page — no breadcrumb, page
+    // search, theme switcher, or avatar menu. Nav + sign-out stay reachable via
+    // the sidebar (always rendered, not gated by this header) regardless.
+    // Livewire::current() is null at this render-hook timing (LAYOUT_START
+    // fires before the full-page Livewire component starts rendering), so
+    // this keys off the route name instead, matching how Filament resolves
+    // this page's own URL (Appointments::getRouteName()).
+    $isImmersivePage = request()->routeIs('filament.physio.pages.appointments');
 
     $user = filament()->auth()->user();
     $userName = $user ? filament()->getUserName($user) : 'Therapist';
@@ -111,6 +121,7 @@
         </x-laralcn.sidebar>
 
         <div class="physio-laralcn-shell__inset relative flex flex-1 flex-col min-w-0">
+            @unless ($isImmersivePage)
             <header class="physio-laralcn-shell__header shrink-0 border-b border-border">
                 <div class="physio-laralcn-shell__header-start">
                     <x-laralcn.sidebar.trigger class="laralcn-shell-header-trigger -ml-1" />
@@ -174,5 +185,6 @@
                     </div>
                 </div>
             </header>
+            @endunless
 
             <div class="physio-laralcn-shell__body flex flex-1 flex-col min-h-0">

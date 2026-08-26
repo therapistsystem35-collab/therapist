@@ -32,14 +32,29 @@
 }
 
 /* ── Page layout: fixed-height flex column ──────────────────────
-   Calendar occupies ~90% of the viewport below the Filament topbar
-   (4rem) so it scrolls internally instead of the whole page scrolling.
-   Header/stat-strip/toolbar stay shrink-to-content; .cal-card flex-grows
-   into the remaining space (see .cal-card--timegrid below). */
+   There is no Filament topbar on this panel (topbar/navigation both
+   disabled — see laralcn shell). The real chrome above this page is the
+   custom LaralCN shell frame, and — on this page only — the shell header
+   is suppressed entirely (shell-open.blade.php, $isImmersivePage), so
+   .physio-laralcn-shell__body fills ~all of .inset's real height. This
+   formula reuses the shell's own inherited tokens (--physio-shell-frame-gap
+   from laralcn-sidebar.css, --physio-content-inset-y/-bottom from
+   physio-panel.css) rather than a disconnected viewport-fraction guess —
+   the 0.4rem literal is Filament's own .fi-page-header-main-ctn padding,
+   which isn't exposed as a token; verified empirically (no whole-page
+   scroll at 1366x768 / 1920x1080 — see appointments-immersive-layout-recon.md).
+   Header rows (title+stats, toolbar+cal-nav) stay shrink-to-content;
+   .cal-card flex-grows into the rest (see .cal-card--timegrid below). */
 .appointments-page {
     display: flex;
     flex-direction: column;
-    height: calc((100dvh - 4rem) * 0.9);
+    height: calc(
+        100svh
+        - (2 * var(--physio-shell-frame-gap, 0.5rem))
+        - var(--physio-content-inset-y, 0.35rem)
+        - var(--physio-content-inset-bottom, 0.75rem)
+        - 0.4rem
+    );
 }
 
 html[data-theme='dark'] .fi-panel-physio .appointments-page {
@@ -110,48 +125,103 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
     .appt-stat-strip { gap: 4px 10px; padding: 8px 12px; }
 }
 
-/* ── Toolbar ─────────────────────────────────────────────────── */
-.cal-toolbar {
+/* ── Row 1: title + stat strip ──────────────────────────────────
+   Immersive layout — title sits inline to the left of the stat strip
+   instead of its own header block above it. */
+.appt-row1 {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 20px;
+    gap: 10px 16px;
+    margin-bottom: 10px;
 }
-.cal-toolbar-left  { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 0; }
-.cal-toolbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; }
+.appt-row1 .appointments-page__title {
+    margin: 0;
+    flex-shrink: 0;
+}
+.appt-row1 .appt-stat-strip {
+    margin-bottom: 0;
+}
 
-.appt-legends-btn {
+/* ── Row 2: toolbar + calendar nav, merged ──────────────────────
+   Immersive layout — replaces the separate .cal-toolbar (Add/search/
+   filters/legends) and .cal-header (prev/next/Today/date/tabs/export)
+   rows with one row so the combined header stays compact. */
+.appt-row2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.appt-row2__left  { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.appt-row2__right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; margin-left: auto; }
+
+/* Shared compact icon-only control — View legends, Filters trigger,
+   Print/Export, and the collapsed patient-search trigger all use this
+   so Row 2 fits its controls at ~36px tall instead of icon+label pills. */
+.appt-icon-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    white-space: nowrap;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
     border: 1px solid var(--appt-border-soft, #e5e7eb);
     border-radius: var(--physio-radius-sm);
-    background: #ffffff;
+    background: var(--appt-surface-muted, #f9fafb);
     color: var(--appt-heading, #101828);
-    padding: 8px 14px;
-    font-size: var(--physio-font-sm);
-    font-weight: 500;
     cursor: pointer;
+    text-decoration: none;
     transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
-
-.appt-legends-btn:hover {
+.appt-icon-btn .appt-icon { color: currentColor; }
+.appt-icon-btn:hover {
     border-color: rgba(26, 107, 158, 0.35);
-    background: #f8fafc;
+    background: var(--appt-border-soft, #f3f4f6);
     color: var(--appt-primary, #1a6b9e);
 }
+.appt-icon-btn--active {
+    border-color: var(--appt-primary, #1a6b9e);
+    color: var(--appt-primary, #1a6b9e);
+    background: var(--appt-primary-soft, #e8f2f8);
+}
 
-html[data-theme='dark'] .fi-panel-physio .appt-legends-btn {
+html[data-theme='dark'] .fi-panel-physio .appt-icon-btn {
     background: rgba(15, 23, 42, 0.65);
     border-color: rgba(148, 163, 184, 0.2);
     color: var(--tl-panel-text);
 }
-
-html[data-theme='dark'] .fi-panel-physio .appt-legends-btn:hover {
+html[data-theme='dark'] .fi-panel-physio .appt-icon-btn:hover {
     background: rgba(30, 41, 59, 0.9);
     border-color: rgba(26, 107, 158, 0.4);
+}
+html[data-theme='dark'] .fi-panel-physio .appt-icon-btn--active {
+    background: rgba(26, 107, 158, 0.22);
+    border-color: rgba(26, 107, 158, 0.5);
+}
+
+/* Filters popover content (status + location, was two toolbar <select>s) */
+.appt-filters-popover {
+    display: grid;
+    gap: 4px;
+    padding: 4px;
+    min-width: 11rem;
+}
+.appt-filters-popover__label {
+    font-size: var(--physio-font-2xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--appt-muted, #6b7280);
+    margin-top: 4px;
+}
+.appt-filters-popover__label:first-child {
+    margin-top: 0;
+}
+.appt-filters-popover .status-select {
+    width: 100%;
 }
 
 .btn-add {
@@ -165,6 +235,11 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-btn:hover {
 
 .search-wrap {
     position: relative;
+    flex-shrink: 0;
+}
+/* Row 2's search collapses to an icon by default; only claim toolbar
+   width once expanded (typed search or a selected patient). */
+.search-wrap.appt-search--expanded {
     flex: 1;
     min-width: 160px;
     max-width: 320px;
@@ -315,15 +390,15 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-btn:hover {
     overflow: hidden;
 }
 
-/* ── Calendar header ─────────────────────────────────────────── */
-.cal-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 14px 18px;
-    border-bottom: 1px solid var(--appt-border-soft);
-    flex-wrap: wrap; gap: 10px;
+/* ── Calendar nav (prev/next/Today/date/tabs/export) — now part of
+   Row 2 above, not its own header block inside the calendar card. ── */
+.cal-title {
+    font-size: var(--physio-font-sm);
+    font-weight: 600;
+    color: var(--appt-heading);
+    white-space: nowrap;
+    cursor: default;
 }
-.cal-header-left  { display: flex; align-items: center; gap: 8px; }
-.cal-title        { font-size: 18px; font-weight: 600; color: var(--appt-heading); }
 .nav-btn {
     width: 32px; height: 32px; border-radius: var(--physio-radius-sm);
     border: 1px solid var(--appt-border); background: var(--appt-surface-muted);
@@ -708,14 +783,8 @@ html[data-theme='dark'] .fi-panel-physio .appt-loc-badge {
     cursor: pointer; color: #6b7280; flex-shrink: 0;
 }
 .appt-detail-close .appt-icon { color: currentColor; }
-.appt-export-btn {
-    padding: 5px 12px; font-size: var(--physio-font-xs);
-    border: 1px solid var(--appt-border); border-radius: var(--physio-radius-sm);
-    background: var(--appt-surface-muted); cursor: pointer; color: var(--appt-text);
-    display: flex; align-items: center; gap: 5px;
-}
-.appt-export-btn:hover { background: var(--appt-border-soft); }
-.appt-export-btn .appt-icon { color: currentColor; }
+/* Sizing/hover/color now come from the paired .appt-icon-btn class
+   (icon-only, was icon+label). Kept as a CSS hook, no own declarations. */
 .appt-icon {
     flex-shrink: 0;
     color: currentColor;
@@ -821,15 +890,13 @@ html[data-theme='dark'] .fi-panel-physio .appt-loc-badge {
 
 /* ── RESPONSIVE ──────────────────────────────────────────────── */
 @media (max-width: 767px) {
-    /* Toolbar stacks */
-    .cal-toolbar       { flex-direction: column; align-items: stretch; }
-    .cal-toolbar-left  { flex-direction: column; align-items: stretch; }
-    .cal-toolbar-right { justify-content: flex-end; }
-    .search-wrap       { max-width: 100%; }
-    .btn-add           { justify-content: center; width: 100%; }
-
-    /* Calendar header stacks */
-    .cal-header        { flex-direction: column; align-items: flex-start; }
+    /* Row 1 + Row 2 stack instead of forcing everything onto one line */
+    .appt-row1          { flex-direction: column; align-items: flex-start; }
+    .appt-row2          { flex-direction: column; align-items: stretch; }
+    .appt-row2__left    { flex-direction: column; align-items: stretch; }
+    .appt-row2__right   { justify-content: flex-end; }
+    .search-wrap.appt-search--expanded { max-width: 100%; }
+    .btn-add            { justify-content: center; width: 100%; }
 }
 
 /* ── SECTION 7 – Detail modal: action stacking ───────────────── */
@@ -842,16 +909,6 @@ html[data-theme='dark'] .fi-panel-physio .appt-loc-badge {
         flex-wrap: wrap;
         gap: 8px;
     }
-}
-
-/* ── SECTION 9 – Nav header: short date on mobile ────────────── */
-@media (max-width: 480px) {
-    .appt-nav-date-full  { display: none; }
-    .appt-nav-date-short { display: inline; }
-}
-@media (min-width: 481px) {
-    .appt-nav-date-full  { display: inline; }
-    .appt-nav-date-short { display: none; }
 }
 
 /* ── Create appointment patient picker ───────────────────────── */
