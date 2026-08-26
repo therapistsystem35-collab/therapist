@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Interface\Repositories;
 
+use App\Domains\Patients\DTO\Patient\PatientHardDeleteSummary;
 use App\Domains\Patients\DTO\Patient\PendingFollowUpData;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
@@ -209,4 +210,11 @@ interface IPatientRepository
     public function userHasAnyRelationshipClinicalData(int $userId): bool;
 
     public function userHasActivePatientLinks(int $userId): bool;
+
+    /**
+     * Admin-only hard-delete impact summary. Counts everything reachable from
+     * this user's account across every therapist relationship, for display in
+     * the confirmation modal before a permanent, account-wide delete.
+     */
+    public function buildHardDeleteSummary(int $userId): PatientHardDeleteSummary;
 }

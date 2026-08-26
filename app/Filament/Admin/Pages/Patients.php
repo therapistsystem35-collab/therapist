@@ -30,6 +30,8 @@ use App\Domains\Users\Support\UserCredentialGuard;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
 use App\Filament\Concerns\LogsFilterApplyDebug;
 use BackedEnum;
+use DomainException;
+use Illuminate\Auth\Access\AuthorizationException;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -116,6 +118,24 @@ class Patients extends Page
 
     /** @var list<string> */
     public array $unlinkBlockedReasons = [];
+
+    public bool $showHardDeleteModal = false;
+
+    #[Locked]
+    public string $hardDeletingEncryptedPatientId = '';
+
+    public string $hardDeleteConfirmText = '';
+
+    public string $hardDeletingPatientName = '';
+
+    public string $hardDeletingTherapistName = '';
+
+    /** @var array<string, int> */
+    public array $hardDeleteSummary = [];
+
+    public bool $hardDeleteRequiresGuardianAck = false;
+
+    public bool $hardDeleteGuardianAcknowledged = false;
 
     public string $addForm_phone = '';
 
@@ -397,6 +417,70 @@ class Patients extends Page
         $this->deletingPatientName = '';
         $this->deletingTherapistName = '';
         $this->deletingRelationshipCount = 1;
+    }
+
+    public function openHardDeleteModal(string $encryptedPatientId, string $patientName, string $therapistName = ''): void
+    {
+        $patientId = EncryptedId::decode($encryptedPatientId);
+        $summary = $this->service->describeHardDeleteImpact($patientId);
+
+        $this->hardDeletingEncryptedPatientId = $encryptedPatientId;
+        $this->hardDeletingPatientName = $patientName;
+        $this->hardDeletingTherapistName = $therapistName;
+        $this->hardDeleteConfirmText = '';
+        $this->hardDeleteSummary = $summary->toArray();
+        $this->hardDeleteRequiresGuardianAck = $summary->isGuardianOfOthers();
+        $this->hardDeleteGuardianAcknowledged = false;
+        $this->showHardDeleteModal = true;
+    }
+
+    public function closeHardDeleteModal(): void
+    {
+        $this->showHardDeleteModal = false;
+        $this->hardDeletingEncryptedPatientId = '';
+        $this->hardDeleteConfirmText = '';
+        $this->hardDeletingPatientName = '';
+        $this->hardDeletingTherapistName = '';
+        $this->hardDeleteSummary = [];
+        $this->hardDeleteRequiresGuardianAck = false;
+        $this->hardDeleteGuardianAcknowledged = false;
+    }
+
+    public function confirmHardDelete(): void
+    {
+        if ($this->hardDeleteConfirmText !== 'DELETE' || $this->hardDeletingEncryptedPatientId === '') {
+            return;
+        }
+
+        if ($this->hardDeleteRequiresGuardianAck && ! $this->hardDeleteGuardianAcknowledged) {
+            return;
+        }
+
+        try {
+            $patientId = EncryptedId::decode($this->hardDeletingEncryptedPatientId);
+            $adminUserId = (int) auth()->id();
+
+            $this->service->hardDeletePatient($patientId, $adminUserId);
+
+            $this->closeHardDeleteModal();
+            $this->resetPage();
+            $this->dispatch('$refresh');
+
+            Notification::make()
+                ->title('Patient permanently deleted')
+                ->body('The patient account and all linked records across every therapist relationship have been permanently removed.')
+                ->success()
+                ->duration(3000)
+                ->send();
+        } catch (DomainException|AuthorizationException $exception) {
+            $this->closeHardDeleteModal();
+
+            Notification::make()
+                ->title('Cannot delete patient')
+                ->body($exception->getMessage())
+                ->danger()
+                ->send();
+        }
     }
 
     public function resetAddModal(): void

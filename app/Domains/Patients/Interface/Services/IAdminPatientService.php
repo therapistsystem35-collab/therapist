@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Interface\Services;
 
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
+use App\Domains\Patients\DTO\Patient\PatientHardDeleteSummary;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Users\Models\User;
@@ -28,6 +29,10 @@ interface IAdminPatientService
     public function setActiveStatus(int $patientId, bool $active): void;
 
     public function unlinkPatientRelationship(int $patientId, int $adminUserId): void;
+
+    public function hardDeletePatient(int $patientId, int $adminUserId): void;
+
+    public function describeHardDeleteImpact(int $patientId): PatientHardDeleteSummary;
 
     public function describeRelationshipClinicalData(int $patientId): RelationshipClinicalDataCounts;
 

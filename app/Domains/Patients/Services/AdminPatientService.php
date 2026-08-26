@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Services;
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Patients\Actions\Admin\HardDeletePatientAction;
 use App\Domains\Patients\Actions\Patient\UnlinkPatientFromTherapistAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
+use App\Domains\Patients\DTO\Patient\PatientHardDeleteSummary;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
@@ -46,6 +48,7 @@ class AdminPatientService implements IAdminPatientService
         private readonly IPatientService $patientService,
         private readonly IPatientRepository $patientRepository,
         private readonly UnlinkPatientFromTherapistAction $unlinkPatientFromTherapistAction,
+        private readonly HardDeletePatientAction $hardDeletePatientAction,
         private readonly IAuditLogService $auditLogService,
     ) {}
 
@@ -125,6 +128,20 @@ class AdminPatientService implements IAdminPatientService
         $this->unlinkPatientFromTherapistAction->execute($patientId, $adminUserId, asAdmin: true);
 
         $this->forgetAdminPatientListCaches();
+    }
+
+    public function hardDeletePatient(int $patientId, int $adminUserId): void
+    {
+        $this->hardDeletePatientAction->execute($patientId, $adminUserId);
+
+        $this->forgetAdminPatientListCaches();
+    }
+
+    public function describeHardDeleteImpact(int $patientId): PatientHardDeleteSummary
+    {
+        $patient = Patient::withoutGlobalScopes()->findOrFail($patientId);
+
+        return $this->patientRepository->buildHardDeleteSummary((int) $patient->user_id);
     }
 
     public function describeRelationshipClinicalData(int $patientId): RelationshipClinicalDataCounts

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Repositories;
 
+use App\Domains\Patients\DTO\Patient\PatientHardDeleteSummary;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\DTO\Patient\PendingFollowUpData;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
@@ -12,6 +13,7 @@ use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Users\Enums\UserRole;
@@ -877,5 +879,65 @@ class PatientRepository implements IPatientRepository
         return Patient::query()
             ->where('user_id', $userId)
             ->exists();
+    }
+
+    public function buildHardDeleteSummary(int $userId): PatientHardDeleteSummary
+    {
+        $patientIds = Patient::withoutGlobalScopes()
+            ->where('user_id', $userId)
+            ->pluck('id');
+
+        $injuryIds = Injury::query()
+            ->where('user_id', $userId)
+            ->pluck('id');
+
+        $sessionIds = WorkoutSession::query()
+            ->whereIn('injury_id', $injuryIds)
+            ->pluck('id');
+
+        $exerciseIds = DB::table('session_exercise')
+            ->whereIn('session_id', $sessionIds)
+            ->pluck('exercise_id')
+            ->unique();
+
+        $guardianOfPatientIds = GuardianPatient::query()
+            ->active()
+            ->where('guardian_user_id', $userId)
+            ->pluck('patient_id');
+
+        $soleGuardianOfOthersCount = $guardianOfPatientIds->isEmpty() ? 0 : GuardianPatient::query()
+            ->active()
+            ->whereIn('patient_id', $guardianOfPatientIds)
+            ->select('patient_id')
+            ->groupBy('patient_id')
+            ->havingRaw('COUNT(*) = 1')
+            ->get()
+            ->count();
+
+        return new PatientHardDeleteSummary(
+            userId: $userId,
+            relationshipCount: $patientIds->count(),
+            injuries: $injuryIds->count(),
+            sessions: $sessionIds->count(),
+            patientDocuments: DB::table('patient_document')->where('user_id', $userId)->count(),
+            injuryDocuments: DB::table('injury_documents')->whereIn('injury_id', $injuryIds)->count(),
+            sessionDocuments: DB::table('session_documents')->whereIn('session_id', $sessionIds)->count(),
+            exerciseDocuments: DB::table('exercise_documents')->whereIn('exercise_id', $exerciseIds)->count(),
+            formEntries: DB::table('form_entries')->where('patient_user_id', $userId)->count(),
+            appointmentSchedules: DB::table('appointment_schedules')->whereIn('patient_id', $patientIds)->count(),
+            medicalHistory: DB::table('medical_history')->where('user_id', $userId)->count(),
+            medicationHistory: DB::table('medication_history')->where('user_id', $userId)->count(),
+            surgicalHistory: DB::table('surgical_history')->where('user_id', $userId)->count(),
+            previousRehabilitation: DB::table('previous_rehabilation')->where('user_id', $userId)->count(),
+            guardianOfOthersCount: $guardianOfPatientIds->count(),
+            soleGuardianOfOthersCount: $soleGuardianOfOthersCount,
+            reminders: DB::table('reminders')->where('user_id', $userId)->count(),
+            notifications: DB::table('notifications')
+                ->where('user_id', $userId)
+                ->orWhere('from_user_id', $userId)
+                ->orWhere('to_user_id', $userId)
+                ->count(),
+            accountActivationTokens: DB::table('account_activation_tokens')->where('user_id', $userId)->count(),
+        );
     }
 }
