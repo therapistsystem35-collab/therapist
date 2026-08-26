@@ -31,6 +31,17 @@
     --appt-status-cancelled-accent: #9ca3af;
 }
 
+/* ── Page layout: fixed-height flex column ──────────────────────
+   Calendar occupies ~90% of the viewport below the Filament topbar
+   (4rem) so it scrolls internally instead of the whole page scrolling.
+   Header/stat-strip/toolbar stay shrink-to-content; .cal-card flex-grows
+   into the remaining space (see .cal-card--timegrid below). */
+.appointments-page {
+    display: flex;
+    flex-direction: column;
+    height: calc((100dvh - 4rem) * 0.9);
+}
+
 html[data-theme='dark'] .fi-panel-physio .appointments-page {
     --appt-muted: #94a3b8;
     --appt-text: #e2e8f0;
@@ -57,39 +68,47 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
     --appt-status-cancelled-accent: #64748b;
 }
 
-/* ── Stat cards ──────────────────────────────────────────────── */
-.stat-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 16px;
-    margin-bottom: 24px;
-}
-@media (min-width: 768px) {
-    .stat-grid { grid-template-columns: repeat(3, 1fr); }
-}
-.stat-card {
-    background: var(--appt-surface);
-    border: 1px solid var(--appt-border);
-    border-radius: var(--physio-radius-md);
-    padding: 20px 24px;
+/* ── Stat strip ──────────────────────────────────────────────── */
+/* Compact replacement for the old 3-card stat grid. Sources colors from
+   the panel-wide --tl-panel-* tokens (theme-tokens.css) rather than the
+   page-local --appt-* tokens above, since --tl-panel-* already defines
+   colored/white/dark variants at the token layer — no separate white
+   override needed here, unlike the legacy --appt-* block. */
+.appt-stat-strip {
     display: flex;
-    align-items: center;
-    gap: 16px;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    padding: 10px 16px;
+    margin-bottom: 20px;
+    background: var(--tl-panel-surface);
+    border: 1px solid var(--tl-panel-border);
+    border-radius: var(--physio-radius-md);
 }
-.stat-icon {
-    width: 40px; height: 40px;
-    border-radius: var(--physio-radius-sm);
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0;
+.appt-stat-strip__item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    white-space: nowrap;
 }
-.stat-icon .appt-icon { color: currentColor; }
-.stat-icon.blue   { background: var(--appt-primary-soft); color: var(--appt-primary); }
-.stat-icon.green  { background: var(--appt-success-soft); color: #1a6b9e; }
-.stat-icon.red    { background: var(--appt-danger-soft); color: #a32d2d; }
-html[data-theme='dark'] .fi-panel-physio .stat-icon.green { color: #6ee7b7; }
-html[data-theme='dark'] .fi-panel-physio .stat-icon.red { color: #fca5a5; }
-.stat-label { font-size: var(--physio-font-xs); color: var(--appt-muted); margin-bottom: 3px; }
-.stat-value { font-size: 22px; font-weight: 600; color: var(--appt-heading); line-height: 1; }
+.appt-stat-strip__label {
+    font-size: var(--physio-font-xs);
+    font-weight: 500;
+    color: var(--tl-panel-text-muted);
+}
+.appt-stat-strip__value {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--tl-panel-accent);
+    line-height: 1;
+}
+.appt-stat-strip__sep {
+    color: var(--tl-panel-border);
+    font-weight: 400;
+}
+@media (max-width: 420px) {
+    .appt-stat-strip { gap: 4px 10px; padding: 8px 12px; }
+}
 
 /* ── Toolbar ─────────────────────────────────────────────────── */
 .cal-toolbar {
@@ -273,11 +292,15 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-btn:hover {
     overflow: hidden;
 }
 
-/* Day / week: pin toolbar + legends, scroll time grid only */
+/* Pin toolbar + legends, let the calendar body fill remaining space and
+   scroll internally. Applied to all views (Month/Week/Day) so the
+   calendar fills the fixed-height .appointments-page from section above. */
 .cal-card--timegrid {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
 }
 
 .cal-card--timegrid .cal-toolbar-sticky {

@@ -233,49 +233,30 @@
     <header class="appointments-page__header">
         <div>
             <h1 class="appointments-page__title">Appointments</h1>
-            <p class="appointments-page__subtitle">Manage your schedule, book sessions, and track patient visits.</p>
         </div>
     </header>
 
-    {{-- ── STAT CARDS ─────────────────────────────────────────────── --}}
-    {{-- The three tiles are tuned for "what does the therapist need to act
-         on right now?": today's plan, the scheduled rows still ahead this
-         week, and the misses that need follow-up. Full-week totals
-         (Mon-Sun completed/cancelled) were previous-page chrome — the
-         number kept growing all week and didn't surface anything actionable. --}}
-    <div class="stat-grid appt-stat-grid">
-        {{-- Stat card 1: Today --}}
-        <div class="stat-card">
-            <div class="stat-icon blue">
-                <x-physio.icon name="calendar-event" class="appt-icon appt-icon--lg" aria-hidden="true" />
-            </div>
-            <div>
-                <div class="stat-label">Today's appointments</div>
-                <div class="stat-value">{{ $this->getTodayCount() }}</div>
-            </div>
-        </div>
-
-        {{-- Stat card 2: Remaining this week --}}
-        <div class="stat-card">
-            <div class="stat-icon green">
-                <x-physio.icon name="calendar-week" class="appt-icon appt-icon--lg" aria-hidden="true" />
-            </div>
-            <div>
-                <div class="stat-label">Scheduled remaining</div>
-                <div class="stat-value">{{ $this->getRemainingWeekCount() }}</div>
-            </div>
-        </div>
-
-        {{-- Stat card 3: Missed this week --}}
-        <div class="stat-card">
-            <div class="stat-icon red">
-                <x-physio.icon name="user-x" class="appt-icon appt-icon--lg" aria-hidden="true" />
-            </div>
-            <div>
-                <div class="stat-label">Missed this week</div>
-                <div class="stat-value">{{ $this->getMissedWeekCount() }}</div>
-            </div>
-        </div>
+    {{-- ── STAT STRIP ──────────────────────────────────────────────── --}}
+    {{-- Compact replacement for the old 3-card grid (icon + big number +
+         label, ~120px each) — that pushed the calendar below the fold on
+         a standard laptop viewport. Same three figures, same data source
+         (getTodayCount/getRemainingWeekCount/getMissedWeekCount), just
+         rendered as a single inline row instead of stacked cards. --}}
+    <div class="appt-stat-strip" role="group" aria-label="Appointment summary">
+        <span class="appt-stat-strip__item">
+            <span class="appt-stat-strip__label">Today</span>
+            <span class="appt-stat-strip__value">{{ $this->getTodayCount() }}</span>
+        </span>
+        <span class="appt-stat-strip__sep" aria-hidden="true">&middot;</span>
+        <span class="appt-stat-strip__item">
+            <span class="appt-stat-strip__label">Remaining</span>
+            <span class="appt-stat-strip__value">{{ $this->getRemainingWeekCount() }}</span>
+        </span>
+        <span class="appt-stat-strip__sep" aria-hidden="true">&middot;</span>
+        <span class="appt-stat-strip__item">
+            <span class="appt-stat-strip__label">Missed</span>
+            <span class="appt-stat-strip__value">{{ $this->getMissedWeekCount() }}</span>
+        </span>
     </div>
 
     {{-- ── TOOLBAR ─────────────────────────────────────────────────── --}}
@@ -413,7 +394,7 @@
     </div>
 
     {{-- ── CALENDAR CARD ───────────────────────────────────────────── --}}
-    <div class="cal-card" x-bind:class="{ 'cal-card--timegrid': calView !== 'month' }">
+    <div class="cal-card cal-card--timegrid">
 
         <div class="cal-toolbar-sticky">
         {{-- Header --}}
