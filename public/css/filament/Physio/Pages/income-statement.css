@@ -18,17 +18,9 @@
     --is-stat-shadow-hover: 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 
-/* ── Page header (title + export action) ── */
-.fi-panel-physio .is-page .is-page__header,
-.is-page .is-page__header {
-    display: flex;
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1rem;
-}
-
+/* ── Page header (title + export action) ──
+   Base stack comes from physio-panel.css (.is-page__header).
+   Desktop row layout is also owned there (≥768px). */
 .is-page .is-page__header > div:first-child {
     min-width: 0;
     flex: 1 1 auto;
@@ -37,8 +29,9 @@
 .is-page__header-actions {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
     flex-shrink: 0;
-    margin-left: auto;
 }
 
 .is-page__header-actions .pcd-btn {
@@ -57,6 +50,10 @@
     border-radius: var(--is-radius);
     padding: 14px 20px;
     margin-bottom: 20px;
+}
+
+.is-toolbar__toggle {
+    display: none;
 }
 
 .is-toolbar__groups {
@@ -161,6 +158,21 @@
 .is-date-range.is-filter-group {
     font-size: var(--physio-font-sm);
     color: #6b7280;
+}
+
+.is-date-range__fields {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex-wrap: nowrap;
+}
+
+.is-date-range__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
 }
 
 .is-date-range__sep {
@@ -330,6 +342,22 @@ html[data-theme='dark'] .fi-panel-physio .is-page :is(.is-toolbar, .is-stat-card
     border-color: var(--physio-border);
     color: var(--physio-text);
     box-shadow: none;
+}
+
+html[data-theme='dark'] .fi-panel-physio .is-page .is-toolbar__toggle {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .is-page .is-toolbar__toggle-icon {
+    color: var(--physio-primary, #5ba4e0);
+}
+
+html[data-theme='dark'] .fi-panel-physio .is-page :is(.is-toolbar__toggle-summary, .is-toolbar__toggle-chevron) {
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .is-page .is-toolbar__groups {
+    border-top-color: var(--physio-border);
 }
 
 html[data-theme='dark'] .fi-panel-physio .is-page :is(.is-period-pills, .is-currency-pills, .is-filter-group, .is-view-tab, .is-table-scroll table thead th) {
@@ -545,7 +573,35 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
 }
 
 .is-entry-card__title {
+    margin-bottom: 0;
+}
+
+.is-entry-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
     margin-bottom: 1rem;
+}
+
+.is-entry-card__mobile-cta {
+    display: none;
+}
+
+.is-entry-card__form fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    min-inline-size: 0;
+}
+
+.is-required {
+    color: #dc2626;
+}
+
+.is-field-hint {
+    font-weight: 400;
+    color: var(--physio-muted);
 }
 
 .is-view-panel-enter {
@@ -795,6 +851,16 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
     border-radius: 10px;
     background: #f9fafb;
 }
+.is-table-filters__toggle {
+    display: none;
+}
+.is-table-filters__panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 16px;
+    width: 100%;
+}
 .is-table-filters .is-filter-group__label {
     color: #6b7280;
 }
@@ -989,12 +1055,12 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
         gap: 8px 16px;
         max-height: none;
     }
-    .is-toolbar {
-        display: block;
-    }
-
     .is-toolbar__groups {
         width: 100%;
+    }
+
+    .is-date-range__fields {
+        flex-wrap: wrap;
     }
 }
 
@@ -1004,6 +1070,8 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
         --is-space: 12px;
         --is-chart-series-h: 190px;
         --is-chart-donut-h: 180px;
+        min-width: 0;
+        overflow-x: clip;
     }
     .is-stat-grid {
         grid-template-columns: 1fr 1fr;
@@ -1025,59 +1093,179 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
         border-radius: 10px;
     }
     .is-toolbar {
-        grid-template-columns: 1fr;
-        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 0;
+        margin-bottom: 16px;
+        overflow: hidden;
+    }
+
+    .is-toolbar__toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        margin: 0;
+        padding: 12px 14px;
+        border: 0;
+        background: transparent;
+        color: var(--physio-text, #111827);
+        cursor: pointer;
+        text-align: left;
+        min-height: 48px;
+        box-sizing: border-box;
+    }
+
+    .is-toolbar__toggle-main {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .is-toolbar__toggle-icon {
+        width: 1.1rem;
+        height: 1.1rem;
+        flex-shrink: 0;
+        color: #155a7f;
+    }
+
+    .is-toolbar__toggle-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .is-toolbar__toggle-label {
+        font-size: var(--physio-font-sm);
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    .is-toolbar__toggle-summary {
+        font-size: var(--physio-font-xs);
+        font-weight: 500;
+        color: var(--physio-muted);
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .is-toolbar__toggle-chevron {
+        width: 1.1rem;
+        height: 1.1rem;
+        flex-shrink: 0;
+        color: var(--physio-muted);
+        transition: transform 0.18s ease;
+    }
+
+    .is-toolbar__toggle-chevron--open {
+        transform: rotate(180deg);
     }
 
     .is-toolbar__groups {
+        display: none;
         flex-direction: column;
         align-items: stretch;
         gap: 10px;
         width: 100%;
+        padding: 0 14px 14px;
+        box-sizing: border-box;
+        border-top: 1px solid #e5e7eb;
+        padding-top: 12px;
+    }
+
+    .is-toolbar--open .is-toolbar__groups {
+        display: flex;
     }
 
     .is-filter-group,
     .is-date-range.is-filter-group {
-        flex-wrap: wrap;
+        flex-direction: column;
+        align-items: stretch;
+        flex-wrap: nowrap;
+        gap: 8px;
         width: 100%;
+        padding: 10px 12px;
+        box-sizing: border-box;
+    }
+
+    .is-filter-group__label,
+    .is-filter-group label {
+        width: 100%;
+    }
+
+    .is-period-pills,
+    .is-currency-pills {
+        display: grid;
+        width: 100%;
+        gap: 2px;
+        box-sizing: border-box;
     }
 
     .is-period-pills {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 2px;
-        width: 100%;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
-    .is-period-pills button {
-        width: 100%;
-        text-align: center;
-        padding: 8px 10px;
+    .is-table-period-pills {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .is-currency-pills {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 2px;
-        width: 100%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .is-period-pills button,
     .is-currency-pills button {
         width: 100%;
+        min-width: 0;
         text-align: center;
-        padding: 8px 10px;
+        padding: 10px 8px;
+    }
+
+    .is-date-range__fields {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        width: 100%;
     }
 
     .is-date-range input[type="date"] {
-        flex: 1 1 calc(50% - 20px);
+        width: 100%;
         min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+        font-size: 16px; /* prevent iOS zoom */
     }
 
-    .is-page .is-page__header {
-        flex-direction: column;
-        align-items: stretch;
+    .is-date-range__sep {
+        text-align: center;
     }
 
+    .is-date-range__actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .is-date-range__actions:has(> :nth-child(2)) {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .is-date-range__actions .pcd-btn {
+        width: 100%;
+        justify-content: center;
+        min-height: 42px;
+    }
+
+    .fi-panel-physio .is-page .is-page__header-actions,
     .is-page__header-actions {
         width: 100%;
         margin-left: 0;
@@ -1089,21 +1277,166 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
         min-height: 42px;
     }
 
+    .is-table-filters {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .is-table-filters__toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        margin: 0;
+        padding: 12px 14px;
+        border: 0;
+        background: transparent;
+        color: var(--physio-text, #111827);
+        cursor: pointer;
+        text-align: left;
+        min-height: 48px;
+        box-sizing: border-box;
+    }
+
+    .is-table-filters__toggle-main {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .is-table-filters__toggle-icon {
+        width: 1.1rem;
+        height: 1.1rem;
+        flex-shrink: 0;
+        color: #155a7f;
+    }
+
+    .is-table-filters__toggle-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .is-table-filters__toggle-label {
+        font-size: var(--physio-font-sm);
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    .is-table-filters__toggle-summary {
+        font-size: var(--physio-font-xs);
+        font-weight: 500;
+        color: var(--physio-muted);
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .is-table-filters__toggle-chevron {
+        width: 1.1rem;
+        height: 1.1rem;
+        flex-shrink: 0;
+        color: var(--physio-muted);
+        transition: transform 0.18s ease;
+    }
+
+    .is-table-filters__toggle-chevron--open {
+        transform: rotate(180deg);
+    }
+
+    .is-table-filters__panel {
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        width: 100%;
+        padding: 0 14px 14px;
+        box-sizing: border-box;
+        border-top: 1px solid #e5e7eb;
+        padding-top: 12px;
+    }
+
+    .is-table-filters--open .is-table-filters__panel {
+        display: flex;
+    }
+
+    .is-entry-card__header {
+        margin-bottom: 0;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .is-entry-card__mobile-cta {
+        display: inline-flex;
+        width: 100%;
+        justify-content: center;
+        min-height: 44px;
+    }
+
+    .is-entry-card__form {
+        display: none;
+    }
+
+    .is-categories-card__filters {
+        width: 100%;
+    }
+
+    .is-categories-card__filters .is-filter-group {
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 10px;
+        width: 100%;
+        padding: 8px 10px;
+    }
+
+    .is-categories-card__filters .is-filter-group__label {
+        width: auto;
+        flex-shrink: 0;
+    }
+
+    .is-categories-card__filters .is-type-pills,
+    .is-categories-card__filters .is-period-pills {
+        display: inline-flex;
+        flex: 1 1 auto;
+        grid-template-columns: none;
+        width: auto;
+        min-width: 0;
+    }
+
+    .is-categories-card__filters .is-type-pills button,
+    .is-categories-card__filters .is-period-pills button {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        padding: 10px 8px;
+    }
+
     .is-table-scroll-hint {
         display: block;
     }
     /* Prevent iOS input zoom */
     .is-input,
-    .is-field select.is-input {
+    .is-field select.is-input,
+    .tm-input {
         font-size: 16px;
     }
     .is-categories-card__header {
         flex-direction: column;
         align-items: stretch;
     }
-    .is-categories-card__header .pcd-btn {
+    .is-categories-card__header .pcd-btn,
+    .is-categories-card__add-btn {
         width: 100%;
         justify-content: center;
+        min-height: 44px;
     }
 }
 
@@ -1132,119 +1465,49 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
         flex-direction: column;
         align-items: flex-start;
     }
-    .is-table-filters {
-        flex-direction: column;
-        align-items: stretch;
+    .is-date-range__fields {
+        grid-template-columns: 1fr;
+        gap: 6px;
     }
-    .is-table-date-range {
-        flex-wrap: wrap;
+    .is-date-range__sep {
+        display: none;
+    }
+    .is-date-range__actions {
+        grid-template-columns: 1fr;
+    }
+    .is-date-range__actions:has(> :nth-child(2)) {
+        grid-template-columns: 1fr;
     }
     .is-pagination-wrap .tl-pagination {
         gap: 0.65rem;
     }
 }
 
-/* Card-style transaction rows on small phones */
-@media (max-width: 559px) {
+/* Keep tables as tables on mobile — horizontal scroll instead of card rows */
+@media (max-width: 767px) {
     .is-table-scroll {
-        overflow-x: visible;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
         margin: 0;
         padding: 0;
     }
+
     .is-table-scroll-hint {
-        display: none;
-    }
-    .is-table {
-        min-width: 0;
-    }
-    .is-table thead {
-        display: none;
-    }
-    .is-table tbody {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
-    .is-table tbody tr {
         display: block;
-        border: 1px solid #e5e7eb;
-        border-radius: 10px;
-        padding: 12px 14px;
-        background: #ffffff;
     }
-    .is-table tbody tr:hover td {
-        background: transparent;
+
+    .is-table {
+        min-width: 640px;
     }
-    .is-table td {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 6px 0;
-        border-bottom: none;
-        font-size: var(--physio-font-sm);
+
+    .is-categories-table {
+        min-width: 560px;
     }
-    .is-table td::before {
-        content: attr(data-label);
-        flex-shrink: 0;
-        font-size: var(--physio-font-2xs);
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: var(--physio-muted);
-        min-width: 72px;
-    }
-    .is-table td[data-label="Description"] {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 4px;
-    }
-    .is-table td[data-label="Description"]::before {
-        margin-bottom: 2px;
-    }
-    .is-table td[data-label="Actions"] {
-        justify-content: flex-end;
-        padding-top: 10px;
-        margin-top: 4px;
-        border-top: 1px solid #f3f4f6;
-    }
-    .is-table td[data-label="Actions"]::before {
-        display: none;
-    }
+
     .is-btn-icon {
         width: 40px;
         height: 40px;
-    }
-
-    /* Categories card rows — reset desktop column widths; compact Type/Source */
-    .is-categories-table .is-categories-table__name,
-    .is-categories-table .is-categories-table__num,
-    .is-categories-table .is-categories-table__actions {
-        width: auto;
-        max-width: none;
-        text-align: left;
-        white-space: normal;
-        overflow: visible;
-        text-overflow: unset;
-    }
-    .is-categories-table td[data-label="Type"],
-    .is-categories-table td[data-label="Source"] {
-        align-items: center;
-        padding: 4px 0;
-        gap: 8px;
-    }
-    .is-categories-table td[data-label="Type"]::before,
-    .is-categories-table td[data-label="Source"]::before {
-        min-width: 56px;
-    }
-    .is-categories-table td[data-label="Actions"] {
-        justify-content: flex-end;
-        padding-top: 10px;
-        margin-top: 4px;
-        border-top: 1px solid #f3f4f6;
-    }
-    .is-categories-table td[data-label="Actions"]::before {
-        display: none;
     }
 }
 
@@ -1254,11 +1517,8 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
         --is-chart-series-h: 170px;
         --is-chart-donut-h: 160px;
     }
-    .is-period-pills {
+    .is-period-pills:not(.is-table-period-pills):not(.is-type-pills) {
         grid-template-columns: 1fr;
-    }
-    .is-date-range input[type="date"] {
-        flex: 1 1 100%;
     }
     .is-stat-icon {
         width: 38px;
@@ -1273,9 +1533,11 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
 /* Touch / coarse pointer — larger tap targets */
 @media (hover: none) and (pointer: coarse) {
     .is-period-pills button,
+    .is-currency-pills button,
     .is-btn-outline,
     .is-btn-submit,
-    .is-btn-add-cat {
+    .is-btn-add-cat,
+    .is-view-tab {
         min-height: 44px;
     }
 }
@@ -1326,9 +1588,16 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
 }
 .is-categories-table__empty {
     text-align: center;
-    padding: 24px 16px !important;
+    padding: 32px 16px !important;
     color: var(--physio-muted);
     font-size: var(--physio-font-base);
+    vertical-align: middle;
+}
+.is-categories-table__empty-row td {
+    text-align: center;
+}
+.is-categories-table__empty-row {
+    height: 120px;
 }
 .is-categories-table__locked {
     font-size: var(--physio-font-xs);
@@ -1455,6 +1724,22 @@ html[data-theme='dark'] .fi-panel-physio .is-page :is(.is-filter-group, .is-date
 html[data-theme='dark'] .fi-panel-physio .is-page .is-table-filters {
     background: var(--physio-surface);
     border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .is-page .is-table-filters__toggle {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .is-page .is-table-filters__toggle-icon {
+    color: var(--physio-primary, #5ba4e0);
+}
+
+html[data-theme='dark'] .fi-panel-physio .is-page :is(.is-table-filters__toggle-summary, .is-table-filters__toggle-chevron) {
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .is-page .is-table-filters__panel {
+    border-top-color: var(--physio-border);
 }
 
 html[data-theme='dark'] .fi-panel-physio .is-page .is-table tbody tr:hover td {

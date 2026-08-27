@@ -19,9 +19,10 @@
         </div>
         <button
             type="button"
-            class="pcd-btn pcd-btn--primary pcd-btn--section-edit pcd-btn--compact"
+            class="pcd-btn pcd-btn--primary pcd-btn--section-edit pcd-btn--compact is-categories-card__add-btn"
             x-on:click="openAddCategoryModal()"
         >
+            <x-ui.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
             <span class="pcd-btn__label">Add category</span>
         </button>
     </div>
@@ -29,7 +30,7 @@
     <div class="is-categories-card__filters">
         <div class="is-filter-group is-filter-group--compact">
             <span class="is-filter-group__label">Type</span>
-            <div class="is-period-pills">
+            <div class="is-period-pills is-type-pills" role="group" aria-label="Category type">
                 <button
                     type="button"
                     class="{{ $categoryFilterType === 'income' ? 'is-active' : '' }}"
@@ -44,6 +45,7 @@
         </div>
     </div>
 
+    <p class="is-table-scroll-hint">Swipe horizontally to see all columns</p>
     <div class="is-table-scroll" wire:loading.class="opacity-60" wire:target="setCategoryFilterType, saveCategoryForm, deleteCustomCategory">
         <table class="is-table is-categories-table">
             <thead>
@@ -107,7 +109,7 @@
                 @endif
 
                 @unless ($hasRows)
-                    <tr>
+                    <tr class="is-categories-table__empty-row">
                         <td colspan="5" class="is-categories-table__empty">
                             No categories found for this type.
                         </td>

@@ -49,6 +49,9 @@
             categoryDeleteSubmitting: false,
             showAllLockedCategories: { income: false, expense: false },
             activeView: 'analytics',
+            filtersOpen: false,
+            transactionsFiltersOpen: false,
+            createTransactionModalOpen: false,
 
             setIncomeView(view) {
                 this.activeView = view;
@@ -299,13 +302,24 @@
             submitCreateTransaction(formEl) {
                 if (this.transactionCreateSubmitting) return;
                 if (!formEl || !formEl.reportValidity()) return;
-                var amountEl = formEl.querySelector('#is-create-amount');
+                var amountEl = formEl.querySelector('[data-is-create-amount]');
                 if (amountEl) {
                     $wire.set('createData.amount', this.stripAmountInput(amountEl.value));
                 }
                 this.transactionCreateSubmitting = true;
                 var self = this;
                 $wire.saveTransaction().finally(function () { self.transactionCreateSubmitting = false; });
+            },
+            openCreateTransactionModal() {
+                this.createTransactionModalOpen = true;
+            },
+            closeCreateTransactionModal() {
+                if (this.transactionCreateSubmitting) return;
+                this.createTransactionModalOpen = false;
+                $wire.resetCreateForm();
+            },
+            closeCreateTransactionModalFromServer() {
+                this.createTransactionModalOpen = false;
             },
         }"
         x-init="
@@ -316,13 +330,14 @@
         "
         x-on:close-edit-transaction-modal.window="closeEditModalFromServer()"
         x-on:close-delete-transaction-modal.window="closeDeleteModalFromServer()"
+        x-on:close-transaction-modal.window="closeCreateTransactionModalFromServer()"
         x-on:finance-category-added.window="onFinanceCategoryAdded($event.detail)"
         x-on:finance-categories-changed.window="onFinanceCategoriesChanged($event.detail)"
         x-on:finance-display-currency-changed.window="onFinanceDisplayCurrencyChanged($event.detail)"
         x-on:display-currency-reverted.window="onDisplayCurrencyReverted($event.detail)"
         x-on:close-category-form-modal.window="closeCategoryFormModalFromServer()"
         x-on:close-category-delete-modal.window="closeCategoryDeleteModalFromServer()"
-        x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen || categoryFormModalOpen || categoryDeleteModalOpen) ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen || categoryFormModalOpen || categoryDeleteModalOpen || createTransactionModalOpen) ? 'hidden' : ''"
         x-effect="displayCurrency = $wire.displayCurrency"
     >
         <header class="is-page__header">
@@ -346,11 +361,51 @@
             </div>
         </header>
 
-        <div class="is-toolbar">
-            <div class="is-toolbar__groups">
+        @php
+            $hasCustomDateRange = ! blank($dateFrom) && ! blank($dateTo);
+            $periodSummary = $hasCustomDateRange
+                ? 'Custom range'
+                : match ($period) {
+                    'weekly' => 'Weekly',
+                    'yearly' => 'Yearly',
+                    default => 'Monthly',
+                };
+        @endphp
+        <div
+            class="is-toolbar"
+            x-bind:class="{ 'is-toolbar--open': filtersOpen }"
+        >
+            <button
+                type="button"
+                class="is-toolbar__toggle"
+                x-on:click="filtersOpen = ! filtersOpen"
+                x-bind:aria-expanded="filtersOpen ? 'true' : 'false'"
+                aria-controls="is-toolbar-filters"
+                aria-label="Toggle filters"
+            >
+                <span class="is-toolbar__toggle-main">
+                    <x-heroicon-o-funnel class="is-toolbar__toggle-icon" aria-hidden="true" />
+                    <span class="is-toolbar__toggle-copy">
+                        <span class="is-toolbar__toggle-label">Filters</span>
+                        <span class="is-toolbar__toggle-summary">
+                            {{ $periodSummary }} · <span x-text="displayCurrency">{{ $displayCurrency }}</span>
+                        </span>
+                    </span>
+                </span>
+                <x-heroicon-o-chevron-down
+                    class="is-toolbar__toggle-chevron"
+                    x-bind:class="{ 'is-toolbar__toggle-chevron--open': filtersOpen }"
+                    aria-hidden="true"
+                />
+            </button>
+
+            <div
+                id="is-toolbar-filters"
+                class="is-toolbar__groups"
+            >
                 <div class="is-filter-group">
                     <span class="is-filter-group__label">Period</span>
-                    <div class="is-period-pills">
+                    <div class="is-period-pills" role="group" aria-label="Period">
                         <button
                             type="button"
                             class="{{ $period === 'weekly' && blank($dateFrom) && blank($dateTo) ? 'is-active' : '' }}"
@@ -370,31 +425,35 @@
                 </div>
 
                 <div class="is-filter-group is-filter-group--date is-date-range">
-                    <label for="is-date-from">Date range</label>
-                    <input type="date" id="is-date-from" wire:model.live="dateFrom" aria-label="From date">
-                    <span class="is-date-range__sep">to</span>
-                    <input type="date" id="is-date-to" wire:model.live="dateTo" aria-label="To date">
-                    <button
-                        type="button"
-                        class="pcd-btn pcd-btn--primary pcd-btn--section-edit pcd-btn--compact"
-                        wire:click="applyFilters"
-                        @disabled(! $this->canApplyCustomDateRange())
-                        wire:loading.attr="disabled"
-                        wire:target="applyFilters"
-                    >
-                        <span class="pcd-btn__label" wire:loading.remove wire:target="applyFilters">Apply</span>
-                        <span class="pcd-btn__label" wire:loading wire:target="applyFilters">Applying…</span>
-                    </button>
-                    @if (!blank($dateFrom) && !blank($dateTo))
-                        <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact" wire:click="clearDateRange" aria-label="Clear date range">
-                            <span class="pcd-btn__label">Clear</span>
+                    <label for="is-date-from" class="is-filter-group__label">Date range</label>
+                    <div class="is-date-range__fields">
+                        <input type="date" id="is-date-from" wire:model.live="dateFrom" aria-label="From date">
+                        <span class="is-date-range__sep">to</span>
+                        <input type="date" id="is-date-to" wire:model.live="dateTo" aria-label="To date">
+                    </div>
+                    <div class="is-date-range__actions">
+                        <button
+                            type="button"
+                            class="pcd-btn pcd-btn--primary pcd-btn--section-edit pcd-btn--compact"
+                            wire:click="applyFilters"
+                            @disabled(! $this->canApplyCustomDateRange())
+                            wire:loading.attr="disabled"
+                            wire:target="applyFilters"
+                        >
+                            <span class="pcd-btn__label" wire:loading.remove wire:target="applyFilters">Apply</span>
+                            <span class="pcd-btn__label" wire:loading wire:target="applyFilters">Applying…</span>
                         </button>
-                    @endif
+                        @if (!blank($dateFrom) && !blank($dateTo))
+                            <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact" wire:click="clearDateRange" aria-label="Clear date range">
+                                <span class="pcd-btn__label">Clear</span>
+                            </button>
+                        @endif
+                    </div>
                 </div>
 
                 <div class="is-filter-group">
                     <span class="is-filter-group__label">Display</span>
-                    <div class="is-currency-pills">
+                    <div class="is-currency-pills" role="group" aria-label="Display currency">
                         <button
                             type="button"
                             class="{{ $displayCurrency === 'USD' ? 'is-active' : '' }}"
@@ -591,69 +650,109 @@
                         </div>
                     </div>
 
-                    <div class="is-table-filters">
-                        <div class="is-filter-group">
-                            <span class="is-filter-group__label">Table period</span>
-                            <div class="is-period-pills is-table-period-pills">
-                                <button
-                                    type="button"
-                                    class="{{ $transactionsFilter === 'daily' ? 'is-active' : '' }}"
-                                    wire:click="setTransactionsFilter('daily')"
-                                >Daily</button>
-                                <button
-                                    type="button"
-                                    class="{{ $transactionsFilter === 'weekly' ? 'is-active' : '' }}"
-                                    wire:click="setTransactionsFilter('weekly')"
-                                >Weekly</button>
-                                <button
-                                    type="button"
-                                    class="{{ $transactionsFilter === 'monthly' ? 'is-active' : '' }}"
-                                    wire:click="setTransactionsFilter('monthly')"
-                                >Monthly</button>
-                                <button
-                                    type="button"
-                                    class="{{ $transactionsFilter === 'all' ? 'is-active' : '' }}"
-                                    wire:click="setTransactionsFilter('all')"
-                                >All</button>
-                            </div>
-                        </div>
+                    <div
+                        class="is-table-filters"
+                        x-bind:class="{ 'is-table-filters--open': transactionsFiltersOpen }"
+                    >
+                        @php
+                            $txFilterSummary = match ($transactionsFilter) {
+                                'daily' => 'Daily',
+                                'weekly' => 'Weekly',
+                                'monthly' => 'Monthly',
+                                'custom' => 'Custom range',
+                                default => 'All',
+                            };
+                        @endphp
+                        <button
+                            type="button"
+                            class="is-table-filters__toggle"
+                            x-on:click="transactionsFiltersOpen = ! transactionsFiltersOpen"
+                            x-bind:aria-expanded="transactionsFiltersOpen ? 'true' : 'false'"
+                            aria-controls="is-table-filters-panel"
+                            aria-label="Toggle transaction filters"
+                        >
+                            <span class="is-table-filters__toggle-main">
+                                <x-heroicon-o-funnel class="is-table-filters__toggle-icon" aria-hidden="true" />
+                                <span class="is-table-filters__toggle-copy">
+                                    <span class="is-table-filters__toggle-label">Filters</span>
+                                    <span class="is-table-filters__toggle-summary">{{ $txFilterSummary }}</span>
+                                </span>
+                            </span>
+                            <x-heroicon-o-chevron-down
+                                class="is-table-filters__toggle-chevron"
+                                x-bind:class="{ 'is-table-filters__toggle-chevron--open': transactionsFiltersOpen }"
+                                aria-hidden="true"
+                            />
+                        </button>
 
-                        <div class="is-filter-group is-filter-group--date is-date-range is-table-date-range">
-                            <label for="is-tx-date-from">Date range</label>
-                            <input
-                                type="date"
-                                id="is-tx-date-from"
-                                wire:model.live="transactionsFilterFrom"
-                                aria-label="Transactions from date"
-                            >
-                            <span class="is-date-range__sep">to</span>
-                            <input
-                                type="date"
-                                id="is-tx-date-to"
-                                wire:model.live="transactionsFilterTo"
-                                aria-label="Transactions to date"
-                            >
-                            <button
-                                type="button"
-                                class="pcd-btn pcd-btn--primary pcd-btn--section-edit pcd-btn--compact"
-                                wire:click="applyTransactionsCustomRange"
-                                @disabled(! $this->canApplyTransactionsCustomRange())
-                                wire:loading.attr="disabled"
-                                wire:target="applyTransactionsCustomRange"
-                            >
-                                <span class="pcd-btn__label" wire:loading.remove wire:target="applyTransactionsCustomRange">Apply</span>
-                                <span class="pcd-btn__label" wire:loading wire:target="applyTransactionsCustomRange">Applying…</span>
-                            </button>
-                            @if ($transactionsFilter === 'custom' && ! blank($transactionsFilterFrom) && ! blank($transactionsFilterTo))
-                                <button
-                                    type="button"
-                                    class="pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact"
-                                    wire:click="clearTransactionsCustomRange"
-                                    aria-label="Clear transactions date range"
-                                >
-                                    <span class="pcd-btn__label">Clear</span>
-                                </button>
-                            @endif
+                        <div id="is-table-filters-panel" class="is-table-filters__panel">
+                            <div class="is-filter-group">
+                                <span class="is-filter-group__label">Table period</span>
+                                <div class="is-period-pills is-table-period-pills" role="group" aria-label="Table period">
+                                    <button
+                                        type="button"
+                                        class="{{ $transactionsFilter === 'daily' ? 'is-active' : '' }}"
+                                        wire:click="setTransactionsFilter('daily')"
+                                    >Daily</button>
+                                    <button
+                                        type="button"
+                                        class="{{ $transactionsFilter === 'weekly' ? 'is-active' : '' }}"
+                                        wire:click="setTransactionsFilter('weekly')"
+                                    >Weekly</button>
+                                    <button
+                                        type="button"
+                                        class="{{ $transactionsFilter === 'monthly' ? 'is-active' : '' }}"
+                                        wire:click="setTransactionsFilter('monthly')"
+                                    >Monthly</button>
+                                    <button
+                                        type="button"
+                                        class="{{ $transactionsFilter === 'all' ? 'is-active' : '' }}"
+                                        wire:click="setTransactionsFilter('all')"
+                                    >All</button>
+                                </div>
+                            </div>
+
+                            <div class="is-filter-group is-filter-group--date is-date-range is-table-date-range">
+                                <label for="is-tx-date-from" class="is-filter-group__label">Date range</label>
+                                <div class="is-date-range__fields">
+                                    <input
+                                        type="date"
+                                        id="is-tx-date-from"
+                                        wire:model.live="transactionsFilterFrom"
+                                        aria-label="Transactions from date"
+                                    >
+                                    <span class="is-date-range__sep">to</span>
+                                    <input
+                                        type="date"
+                                        id="is-tx-date-to"
+                                        wire:model.live="transactionsFilterTo"
+                                        aria-label="Transactions to date"
+                                    >
+                                </div>
+                                <div class="is-date-range__actions">
+                                    <button
+                                        type="button"
+                                        class="pcd-btn pcd-btn--primary pcd-btn--section-edit pcd-btn--compact"
+                                        wire:click="applyTransactionsCustomRange"
+                                        @disabled(! $this->canApplyTransactionsCustomRange())
+                                        wire:loading.attr="disabled"
+                                        wire:target="applyTransactionsCustomRange"
+                                    >
+                                        <span class="pcd-btn__label" wire:loading.remove wire:target="applyTransactionsCustomRange">Apply</span>
+                                        <span class="pcd-btn__label" wire:loading wire:target="applyTransactionsCustomRange">Applying…</span>
+                                    </button>
+                                    @if ($transactionsFilter === 'custom' && ! blank($transactionsFilterFrom) && ! blank($transactionsFilterTo))
+                                        <button
+                                            type="button"
+                                            class="pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact"
+                                            wire:click="clearTransactionsCustomRange"
+                                            aria-label="Clear transactions date range"
+                                        >
+                                            <span class="pcd-btn__label">Clear</span>
+                                        </button>
+                                    @endif
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -772,12 +871,23 @@
             >
                 <div class="is-manage-stack">
                     <div class="is-card is-entry-card">
-                        <h2 class="is-card-title is-entry-card__title">Quick Entry</h2>
-                        <form x-on:submit.prevent="submitCreateTransaction($el)">
-                            <fieldset class="is-form-grid" x-bind:disabled="transactionCreateSubmitting" style="border:none;padding:0;margin:0;">
+                        <div class="is-entry-card__header">
+                            <h2 class="is-card-title is-entry-card__title">Quick Entry</h2>
+                            <button
+                                type="button"
+                                class="pcd-btn pcd-btn--primary pcd-btn--section-edit is-entry-card__mobile-cta"
+                                x-on:click="openCreateTransactionModal()"
+                            >
+                                <x-ui.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                                <span class="pcd-btn__label">Add transaction</span>
+                            </button>
+                        </div>
+
+                        <form class="is-entry-card__form" x-on:submit.prevent="submitCreateTransaction($el)">
+                            <fieldset class="is-form-grid" x-bind:disabled="transactionCreateSubmitting">
                                 {{-- Type --}}
                                 <div class="is-field is-field--type">
-                                    <label for="is-create-type">Type <span style="color:#dc2626">*</span></label>
+                                    <label for="is-create-type">Type <span class="is-required">*</span></label>
                                     <select
                                         id="is-create-type"
                                         class="is-input @error('createData.type') is-invalid @enderror"
@@ -792,7 +902,7 @@
 
                                 {{-- Category --}}
                                 <div class="is-field is-field--category">
-                                    <label for="is-create-cat">Category <span style="color:#dc2626">*</span></label>
+                                    <label for="is-create-cat">Category <span class="is-required">*</span></label>
                                     <select
                                         id="is-create-cat"
                                         class="is-input @error('createData.transactionCategoryId') is-invalid @enderror"
@@ -826,14 +936,15 @@
                                     <label for="is-create-amount">
                                         Amount
                                         @if ($displayCurrency === 'LBP')
-                                            <span style="font-weight:400;color:var(--physio-muted);">(L.L)</span>
+                                            <span class="is-field-hint">(L.L)</span>
                                         @else
-                                            <span style="font-weight:400;color:var(--physio-muted);">($)</span>
+                                            <span class="is-field-hint">($)</span>
                                         @endif
-                                        <span style="color:#dc2626">*</span>
+                                        <span class="is-required">*</span>
                                     </label>
                                     <input
                                         id="is-create-amount"
+                                        data-is-create-amount
                                         type="text"
                                         inputmode="decimal"
                                         class="is-input @error('createData.amount') is-invalid @enderror"
@@ -848,7 +959,7 @@
 
                                 {{-- Date --}}
                                 <div class="is-field is-field--date">
-                                    <label for="is-create-date">Date <span style="color:#dc2626">*</span></label>
+                                    <label for="is-create-date">Date <span class="is-required">*</span></label>
                                     <input
                                         id="is-create-date"
                                         type="date"
@@ -875,6 +986,8 @@
         </div>
 
         {{-- Modals (shared across tabs) ─────────────────────────────────────── --}}
+        @include('filament.physio.pages.finance.partials.create-transaction-modal')
+
         <div wire:ignore>
             @include('filament.physio.pages.finance.partials.edit-transaction-modal')
         </div>

@@ -255,270 +255,281 @@
          popover (x-laralcn.dropdown-menu — same component the shell's
          own avatar menu uses), View legends / Print / Export go
          icon-only with a tooltip, and the date label always renders in
-         its short form (previously a <480px-only fallback). --}}
+         its short form (previously a <480px-only fallback).
+
+         Nested groups (__tools / __nav / __views) keep desktop as one
+         horizontal row, while mobile stacks into clear bands:
+         Add → tools → date nav → view tabs. --}}
     <div class="appt-row2">
         <div class="appt-row2__left">
             <button type="button" class="btn-add" x-on:click="openAppointmentCreateModal()">
-                <x-physio.icon name="plus" class="appt-icon appt-icon--sm" aria-hidden="true" />Add Appointment
+                <x-physio.icon name="plus" class="appt-icon appt-icon--sm" aria-hidden="true" />
+                <span class="btn-add__label">Add Appointment</span>
             </button>
 
-            {{-- Patient search (toolbar filter — separate from slide-over search).
-                 Results + open state are Alpine-driven from $wire so Livewire remorph
-                 does not leave the dropdown stuck closed (Pattern D). Collapses to an
-                 icon button when empty to save row width; stays expanded while a
-                 search or selected patient is active. --}}
-            <div
-                class="search-wrap appt-search"
-                x-bind:class="{ 'appt-search--expanded': expanded }"
-                wire:key="appt-toolbar-patient-search"
-                x-data="{
-                    open: false,
-                    expanded: false,
-                    hasValue() {
-                        return Number(this.$wire.toolbarSelectedPatientId) > 0
-                            || String(this.$wire.toolbarPatientSearch || '').length > 0;
-                    },
-                    syncOpenFromWire() {
-                        const results = this.$wire.toolbarPatientResults || [];
-                        if (Array.isArray(results) && results.length > 0) {
-                            this.open = true;
-                        }
-                    },
-                    init() {
-                        this.syncOpenFromWire();
-                        this.expanded = this.hasValue();
-                        this.$wire.$watch('toolbarPatientResults', () => this.syncOpenFromWire());
-                        this.$wire.$watch('toolbarSelectedPatientId', (id) => {
-                            if (Number(id) > 0) {
-                                this.open = false;
+            <div class="appt-row2__tools" role="group" aria-label="Appointment filters">
+                {{-- Patient search (toolbar filter — separate from slide-over search).
+                     Results + open state are Alpine-driven from $wire so Livewire remorph
+                     does not leave the dropdown stuck closed (Pattern D). Collapses to an
+                     icon button when empty to save row width; stays expanded while a
+                     search or selected patient is active. --}}
+                <div
+                    class="search-wrap appt-search"
+                    x-bind:class="{ 'appt-search--expanded': expanded }"
+                    wire:key="appt-toolbar-patient-search"
+                    x-data="{
+                        open: false,
+                        expanded: false,
+                        hasValue() {
+                            return Number(this.$wire.toolbarSelectedPatientId) > 0
+                                || String(this.$wire.toolbarPatientSearch || '').length > 0;
+                        },
+                        syncOpenFromWire() {
+                            const results = this.$wire.toolbarPatientResults || [];
+                            if (Array.isArray(results) && results.length > 0) {
+                                this.open = true;
                             }
-                        });
-                    },
-                }"
-                x-on:click.outside="open = false; if (! hasValue()) { expanded = false; }"
-            >
-                <button
-                    type="button"
-                    class="appt-icon-btn appt-search-trigger"
-                    x-show="! expanded"
-                    x-on:click="expanded = true; $nextTick(() => $refs.apptSearchInput.focus())"
-                    title="Search patient"
-                    aria-label="Search patient"
+                        },
+                        init() {
+                            this.syncOpenFromWire();
+                            this.expanded = this.hasValue();
+                            this.$wire.$watch('toolbarPatientResults', () => this.syncOpenFromWire());
+                            this.$wire.$watch('toolbarSelectedPatientId', (id) => {
+                                if (Number(id) > 0) {
+                                    this.open = false;
+                                }
+                            });
+                        },
+                    }"
+                    x-on:click.outside="open = false; if (! hasValue()) { expanded = false; }"
                 >
-                    <x-physio.icon name="search" class="appt-icon appt-icon--sm" aria-hidden="true" />
-                </button>
-
-                {{-- Field shell only — clear/search icons position against the input,
-                     not against the wrap (dropdown used to pull clear off-center). --}}
-                <div class="appt-search__field" x-show="expanded" x-cloak>
-                    <x-physio.icon name="search" class="appt-icon appt-icon--md appt-icon--muted appt-search__icon" aria-hidden="true" />
-                    <input
-                        x-ref="apptSearchInput"
-                        type="text"
-                        class="search-input"
-                        placeholder="Search patient..."
-                        wire:model.live.debounce.300ms="toolbarPatientSearch"
-                        x-on:focus="open = true"
-                        autocomplete="off"
-                        aria-label="Filter calendar by patient"
-                        aria-autocomplete="list"
-                        aria-expanded="false"
-                        x-bind:aria-expanded="open ? 'true' : 'false'"
-                        x-bind:class="{
-                            'search-input--selected': Number($wire.toolbarSelectedPatientId) > 0,
-                            'search-input--has-clear': Number($wire.toolbarSelectedPatientId) > 0
-                                || String($wire.toolbarPatientSearch || '').length > 0,
-                        }"
-                    >
-
                     <button
                         type="button"
-                        wire:click="clearToolbarPatient"
-                        class="appt-search-clear"
-                        title="Clear patient filter"
-                        aria-label="Clear patient filter"
-                        x-show="Number($wire.toolbarSelectedPatientId) > 0
-                            || String($wire.toolbarPatientSearch || '').length > 0"
+                        class="appt-icon-btn appt-search-trigger"
+                        x-show="! expanded"
+                        x-on:click="expanded = true; $nextTick(() => $refs.apptSearchInput.focus())"
+                        title="Search patient"
+                        aria-label="Search patient"
+                    >
+                        <x-physio.icon name="search" class="appt-icon appt-icon--sm" aria-hidden="true" />
+                    </button>
+
+                    {{-- Field shell only — clear/search icons position against the input,
+                         not against the wrap (dropdown used to pull clear off-center). --}}
+                    <div class="appt-search__field" x-show="expanded" x-cloak>
+                        <x-physio.icon name="search" class="appt-icon appt-icon--md appt-icon--muted appt-search__icon" aria-hidden="true" />
+                        <input
+                            x-ref="apptSearchInput"
+                            type="text"
+                            class="search-input"
+                            placeholder="Search patient..."
+                            wire:model.live.debounce.300ms="toolbarPatientSearch"
+                            x-on:focus="open = true"
+                            autocomplete="off"
+                            aria-label="Filter calendar by patient"
+                            aria-autocomplete="list"
+                            aria-expanded="false"
+                            x-bind:aria-expanded="open ? 'true' : 'false'"
+                            x-bind:class="{
+                                'search-input--selected': Number($wire.toolbarSelectedPatientId) > 0,
+                                'search-input--has-clear': Number($wire.toolbarSelectedPatientId) > 0
+                                    || String($wire.toolbarPatientSearch || '').length > 0,
+                            }"
+                        >
+
+                        <button
+                            type="button"
+                            wire:click="clearToolbarPatient"
+                            class="appt-search-clear"
+                            title="Clear patient filter"
+                            aria-label="Clear patient filter"
+                            x-show="Number($wire.toolbarSelectedPatientId) > 0
+                                || String($wire.toolbarPatientSearch || '').length > 0"
+                            x-cloak
+                        >
+                            <x-physio.icon name="x-mark" class="appt-icon appt-icon--sm appt-icon--muted" aria-hidden="true" />
+                        </button>
+                    </div>
+
+                    <div
+                        class="appt-toolbar-patient-dropdown"
+                        x-show="open && ($wire.toolbarPatientResults || []).length > 0"
+                        x-cloak
+                        role="listbox"
+                    >
+                        <template x-for="result in ($wire.toolbarPatientResults || [])" :key="result.id">
+                            <div
+                                role="option"
+                                class="appt-toolbar-patient-dropdown__row"
+                                x-on:mousedown.prevent="open = false; $wire.selectToolbarPatient(result.id, result.name)"
+                            >
+                                <div class="appt-toolbar-patient-dropdown__name" x-text="result.name"></div>
+                                <div
+                                    class="appt-toolbar-patient-dropdown__phone"
+                                    x-show="result.phone"
+                                    x-text="result.phone"
+                                    x-cloak
+                                ></div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div
+                        class="appt-toolbar-patient-empty"
+                        x-show="open
+                            && String($wire.toolbarPatientSearch || '').length >= 2
+                            && ($wire.toolbarPatientResults || []).length === 0
+                            && Number($wire.toolbarSelectedPatientId) === 0"
                         x-cloak
                     >
-                        <x-physio.icon name="x-mark" class="appt-icon appt-icon--sm appt-icon--muted" aria-hidden="true" />
-                    </button>
+                        No patients found.
+                    </div>
                 </div>
 
-                <div
-                    class="appt-toolbar-patient-dropdown"
-                    x-show="open && ($wire.toolbarPatientResults || []).length > 0"
-                    x-cloak
-                    role="listbox"
-                >
-                    <template x-for="result in ($wire.toolbarPatientResults || [])" :key="result.id">
-                        <div
-                            role="option"
-                            class="appt-toolbar-patient-dropdown__row"
-                            x-on:mousedown.prevent="open = false; $wire.selectToolbarPatient(result.id, result.name)"
+                {{-- Status + location filters, merged into one popover (was two
+                     separate <select> elements in the toolbar). --}}
+                <x-laralcn.dropdown-menu align="start">
+                    <x-slot:trigger>
+                        <button
+                            type="button"
+                            class="appt-icon-btn"
+                            x-bind:class="{ 'appt-icon-btn--active': $wire.statusFilter !== 'all' || $wire.locationFilter !== 'all' }"
+                            title="Filters"
+                            aria-label="Filters"
                         >
-                            <div class="appt-toolbar-patient-dropdown__name" x-text="result.name"></div>
-                            <div
-                                class="appt-toolbar-patient-dropdown__phone"
-                                x-show="result.phone"
-                                x-text="result.phone"
-                                x-cloak
-                            ></div>
-                        </div>
-                    </template>
-                </div>
+                            <x-heroicon-o-funnel class="appt-icon appt-icon--sm" aria-hidden="true" />
+                        </button>
+                    </x-slot:trigger>
+                    <div class="appt-filters-popover">
+                        <label class="appt-filters-popover__label" for="appt-status-filter">Status</label>
+                        <select id="appt-status-filter" class="status-select" wire:model.live="statusFilter" aria-label="Filter by status">
+                            <option value="all">All Statuses</option>
+                            <option value="scheduled">Scheduled</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                            <option value="missed">Missed</option>
+                        </select>
 
-                <div
-                    class="appt-toolbar-patient-empty"
-                    x-show="open
-                        && String($wire.toolbarPatientSearch || '').length >= 2
-                        && ($wire.toolbarPatientResults || []).length === 0
-                        && Number($wire.toolbarSelectedPatientId) === 0"
-                    x-cloak
+                        <label class="appt-filters-popover__label" for="appt-location-filter">Location</label>
+                        <select id="appt-location-filter" class="status-select" wire:model.live="locationFilter" aria-label="Filter by location">
+                            <option value="all">All Locations</option>
+                            <option value="clinic">Clinic</option>
+                            <option value="private">Private</option>
+                        </select>
+                    </div>
+                </x-laralcn.dropdown-menu>
+
+                <button
+                    type="button"
+                    class="appt-icon-btn"
+                    x-on:click="legendsModalOpen = true"
+                    title="View legends"
+                    aria-label="View legends"
                 >
-                    No patients found.
-                </div>
+                    <x-physio.icon name="info-circle" class="appt-icon appt-icon--sm" aria-hidden="true" />
+                </button>
             </div>
-
-            {{-- Status + location filters, merged into one popover (was two
-                 separate <select> elements in the toolbar). --}}
-            <x-laralcn.dropdown-menu align="start">
-                <x-slot:trigger>
-                    <button
-                        type="button"
-                        class="appt-icon-btn"
-                        x-bind:class="{ 'appt-icon-btn--active': $wire.statusFilter !== 'all' || $wire.locationFilter !== 'all' }"
-                        title="Filters"
-                        aria-label="Filters"
-                    >
-                        <x-heroicon-o-funnel class="appt-icon appt-icon--sm" aria-hidden="true" />
-                    </button>
-                </x-slot:trigger>
-                <div class="appt-filters-popover">
-                    <label class="appt-filters-popover__label" for="appt-status-filter">Status</label>
-                    <select id="appt-status-filter" class="status-select" wire:model.live="statusFilter" aria-label="Filter by status">
-                        <option value="all">All Statuses</option>
-                        <option value="scheduled">Scheduled</option>
-                        <option value="completed">Completed</option>
-                        <option value="cancelled">Cancelled</option>
-                        <option value="missed">Missed</option>
-                    </select>
-
-                    <label class="appt-filters-popover__label" for="appt-location-filter">Location</label>
-                    <select id="appt-location-filter" class="status-select" wire:model.live="locationFilter" aria-label="Filter by location">
-                        <option value="all">All Locations</option>
-                        <option value="clinic">Clinic</option>
-                        <option value="private">Private</option>
-                    </select>
-                </div>
-            </x-laralcn.dropdown-menu>
-
-            <button
-                type="button"
-                class="appt-icon-btn"
-                x-on:click="legendsModalOpen = true"
-                title="View legends"
-                aria-label="View legends"
-            >
-                <x-physio.icon name="info-circle" class="appt-icon appt-icon--sm" aria-hidden="true" />
-            </button>
         </div>
 
         <div class="appt-row2__right">
-            {{-- Prev --}}
-            <button class="nav-btn" wire:click="navigatePrev" aria-label="Previous">
-                <x-physio.icon name="chevron-left" class="appt-icon appt-icon--md" aria-hidden="true" />
-            </button>
-            {{-- Next --}}
-            <button class="nav-btn" wire:click="navigateNext" aria-label="Next">
-                <x-physio.icon name="chevron-right" class="appt-icon appt-icon--md" aria-hidden="true" />
-            </button>
-            {{-- Today --}}
-            <button class="today-btn" wire:click="goToday">Today</button>
-            {{-- Title: Alpine-driven so month/week/day tabs update instantly
-                 without remorphing the FullCalendar island. Short form always
-                 (row is too tight for the full date); full date on hover. --}}
-            <span
-                class="cal-title"
-                wire:ignore
-                x-text="calendarTitleShort()"
-                x-bind:title="calendarTitleFull()"
-            >{{ \Carbon\Carbon::parse($this->getCalendarAnchorDate())->format('D, M j') }}</span>
-
-            <div class="view-tabs" role="tablist">
-                <button
-                    type="button"
-                    class="view-tab"
-                    :class="{ active: calView === 'month' }"
-                    x-on:click="apptChangeView('month')"
-                    role="tab"
-                    :aria-selected="calView === 'month'"
-                >Month</button>
-                <button
-                    type="button"
-                    class="view-tab"
-                    :class="{ active: calView === 'week' }"
-                    x-on:click="apptChangeView('week')"
-                    role="tab"
-                    :aria-selected="calView === 'week'"
-                >Week</button>
-                <button
-                    type="button"
-                    class="view-tab"
-                    :class="{ active: calView === 'day' }"
-                    x-on:click="apptChangeView('day')"
-                    role="tab"
-                    :aria-selected="calView === 'day'"
-                >Day</button>
+            <div class="appt-row2__nav" role="group" aria-label="Calendar navigation">
+                {{-- Prev --}}
+                <button type="button" class="nav-btn" wire:click="navigatePrev" aria-label="Previous">
+                    <x-physio.icon name="chevron-left" class="appt-icon appt-icon--md" aria-hidden="true" />
+                </button>
+                {{-- Next --}}
+                <button type="button" class="nav-btn" wire:click="navigateNext" aria-label="Next">
+                    <x-physio.icon name="chevron-right" class="appt-icon appt-icon--md" aria-hidden="true" />
+                </button>
+                {{-- Today --}}
+                <button type="button" class="today-btn" wire:click="goToday">Today</button>
+                {{-- Title: Alpine-driven so month/week/day tabs update instantly
+                     without remorphing the FullCalendar island. Short form always
+                     (row is too tight for the full date); full date on hover. --}}
+                <span
+                    class="cal-title"
+                    wire:ignore
+                    x-text="calendarTitleShort()"
+                    x-bind:title="calendarTitleFull()"
+                >{{ \Carbon\Carbon::parse($this->getCalendarAnchorDate())->format('D, M j') }}</span>
             </div>
 
-            {{-- Per-view print buttons, icon-only. The export surface is
-                 view-scoped: Day / Week / Month each print the matching
-                 range. x-show keys to Alpine `calView` (synced via
-                 changeCalendarView). --}}
-            <a
-                href="{{ route('filament.physio.exports.appointments.day', [
-                    'year' => $currentYear,
-                    'month' => $currentMonth,
-                    'day' => $currentDay,
-                ]) }}"
-                class="appt-icon-btn appt-export-btn"
-                x-show="calView === 'day'"
-                x-cloak
-                title="Print today's schedule as PDF"
-                aria-label="Print today's schedule as PDF"
-            >
-                <x-physio.icon name="printer" class="appt-icon appt-icon--sm" aria-hidden="true" />
-            </a>
+            <div class="appt-row2__views">
+                <div class="view-tabs" role="tablist" aria-label="Calendar view">
+                    <button
+                        type="button"
+                        class="view-tab"
+                        :class="{ active: calView === 'month' }"
+                        x-on:click="apptChangeView('month')"
+                        role="tab"
+                        :aria-selected="calView === 'month'"
+                    >Month</button>
+                    <button
+                        type="button"
+                        class="view-tab"
+                        :class="{ active: calView === 'week' }"
+                        x-on:click="apptChangeView('week')"
+                        role="tab"
+                        :aria-selected="calView === 'week'"
+                    >Week</button>
+                    <button
+                        type="button"
+                        class="view-tab"
+                        :class="{ active: calView === 'day' }"
+                        x-on:click="apptChangeView('day')"
+                        role="tab"
+                        :aria-selected="calView === 'day'"
+                    >Day</button>
+                </div>
 
-            <a
-                href="{{ route('filament.physio.exports.appointments.week', [
-                    'year' => $currentYear,
-                    'month' => $currentMonth,
-                    'day' => $currentDay,
-                ]) }}"
-                class="appt-icon-btn appt-export-btn"
-                x-show="calView === 'week'"
-                x-cloak
-                title="Export this week's schedule as PDF"
-                aria-label="Export this week's schedule as PDF"
-            >
-                <x-physio.icon name="download" class="appt-icon appt-icon--sm" aria-hidden="true" />
-            </a>
+                {{-- Per-view print buttons, icon-only. The export surface is
+                     view-scoped: Day / Week / Month each print the matching
+                     range. x-show keys to Alpine `calView` (synced via
+                     changeCalendarView). --}}
+                <a
+                    href="{{ route('filament.physio.exports.appointments.day', [
+                        'year' => $currentYear,
+                        'month' => $currentMonth,
+                        'day' => $currentDay,
+                    ]) }}"
+                    class="appt-icon-btn appt-export-btn"
+                    x-show="calView === 'day'"
+                    x-cloak
+                    title="Print today's schedule as PDF"
+                    aria-label="Print today's schedule as PDF"
+                >
+                    <x-physio.icon name="printer" class="appt-icon appt-icon--sm" aria-hidden="true" />
+                </a>
 
-            <a
-                href="{{ route('filament.physio.exports.appointments.month', [
-                    'year' => $currentYear,
-                    'month' => $currentMonth,
-                ]) }}"
-                class="appt-icon-btn appt-export-btn"
-                x-show="calView === 'month'"
-                x-cloak
-                title="Export this month's schedule as PDF"
-                aria-label="Export this month's schedule as PDF"
-            >
-                <x-physio.icon name="download" class="appt-icon appt-icon--sm" aria-hidden="true" />
-            </a>
+                <a
+                    href="{{ route('filament.physio.exports.appointments.week', [
+                        'year' => $currentYear,
+                        'month' => $currentMonth,
+                        'day' => $currentDay,
+                    ]) }}"
+                    class="appt-icon-btn appt-export-btn"
+                    x-show="calView === 'week'"
+                    x-cloak
+                    title="Export this week's schedule as PDF"
+                    aria-label="Export this week's schedule as PDF"
+                >
+                    <x-physio.icon name="download" class="appt-icon appt-icon--sm" aria-hidden="true" />
+                </a>
+
+                <a
+                    href="{{ route('filament.physio.exports.appointments.month', [
+                        'year' => $currentYear,
+                        'month' => $currentMonth,
+                    ]) }}"
+                    class="appt-icon-btn appt-export-btn"
+                    x-show="calView === 'month'"
+                    x-cloak
+                    title="Export this month's schedule as PDF"
+                    aria-label="Export this month's schedule as PDF"
+                >
+                    <x-physio.icon name="download" class="appt-icon appt-icon--sm" aria-hidden="true" />
+                </a>
+            </div>
         </div>
     </div>
 

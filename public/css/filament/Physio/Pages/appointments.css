@@ -121,9 +121,6 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
     color: var(--tl-panel-border);
     font-weight: 400;
 }
-@media (max-width: 420px) {
-    .appt-stat-strip { gap: 4px 10px; padding: 8px 12px; }
-}
 
 /* ── Row 1: title + stat strip ──────────────────────────────────
    Immersive layout — title sits inline to the left of the stat strip
@@ -146,7 +143,10 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
 /* ── Row 2: toolbar + calendar nav, merged ──────────────────────
    Immersive layout — replaces the separate .cal-toolbar (Add/search/
    filters/legends) and .cal-header (prev/next/Today/date/tabs/export)
-   rows with one row so the combined header stays compact. */
+   rows with one row so the combined header stays compact.
+
+   Nested groups (__tools / __nav / __views) stay inline on desktop so
+   the row reads as before; mobile stacks them into clear bands. */
 .appt-row2 {
     display: flex;
     align-items: center;
@@ -155,8 +155,37 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
     gap: 10px;
     margin-bottom: 12px;
 }
-.appt-row2__left  { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 0; }
-.appt-row2__right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; margin-left: auto; }
+.appt-row2__left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: 1;
+    min-width: 0;
+}
+.appt-row2__tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.appt-row2__right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    margin-left: auto;
+}
+.appt-row2__nav,
+.appt-row2__views {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
 
 /* Shared compact icon-only control — View legends, Filters trigger,
    Print/Export, and the collapsed patient-search trigger all use this
@@ -230,8 +259,10 @@ html[data-theme='dark'] .fi-panel-physio .appt-icon-btn--active {
     padding: 8px 16px; font-size: var(--physio-font-sm); font-weight: 500;
     cursor: pointer; display: flex; align-items: center; gap: 6px;
     white-space: nowrap;
+    min-height: 36px;
 }
 .btn-add:hover { background: #1a6b9e; }
+.btn-add__label { line-height: 1; }
 
 .search-wrap {
     position: relative;
@@ -889,18 +920,256 @@ html[data-theme='dark'] .fi-panel-physio .appt-loc-badge {
 
 
 /* ── RESPONSIVE ──────────────────────────────────────────────── */
-@media (max-width: 767px) {
-    /* Row 1 + Row 2 stack instead of forcing everything onto one line */
-    .appt-row1          { flex-direction: column; align-items: flex-start; }
-    .appt-row2          { flex-direction: column; align-items: stretch; }
-    .appt-row2__left    { flex-direction: column; align-items: stretch; }
-    .appt-row2__right   { justify-content: flex-end; }
-    .search-wrap.appt-search--expanded { max-width: 100%; }
-    .btn-add            { justify-content: center; width: 100%; }
+
+/* Tablet: keep one visual band, but let left/right wrap cleanly
+   without the right cluster hugging the far edge alone. */
+@media (max-width: 1024px) and (min-width: 768px) {
+    .appt-row1 {
+        gap: 10px 14px;
+    }
+
+    .appt-row2 {
+        gap: 10px 12px;
+    }
+
+    .appt-row2__right {
+        margin-left: 0;
+        flex: 1 1 auto;
+        justify-content: flex-start;
+    }
+
+    .search-wrap.appt-search--expanded {
+        max-width: 240px;
+    }
 }
 
-/* ── SECTION 7 – Detail modal: action stacking ───────────────── */
+/* Phone / small tablet: reorganize into clear stacked bands instead
+   of shrinking the desktop row. Hierarchy:
+   1) Title + stats
+   2) Add (full-width CTA)
+   3) Search + filters + legends (one tools row)
+   4) Date navigation
+   5) View tabs + export */
+@media (max-width: 767px) {
+    .appointments-page {
+        /* Allow the page to settle into the shell without forcing a
+           tall calendar min-height to fight stacked chrome. */
+        min-height: 0;
+        overflow-x: clip;
+    }
+
+    .appt-row1 {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .appt-row1 .appointments-page__title {
+        font-size: 1.35rem;
+        letter-spacing: -0.02em;
+    }
+
+    .appt-stat-strip {
+        width: 100%;
+        justify-content: space-between;
+        gap: 4px 8px;
+        padding: 8px 12px;
+        flex-wrap: nowrap;
+    }
+
+    .appt-stat-strip__item {
+        flex: 1 1 0;
+        justify-content: center;
+        min-width: 0;
+    }
+
+    .appt-stat-strip__sep {
+        display: none;
+    }
+
+    .appt-stat-strip__label {
+        font-size: 0.6875rem;
+    }
+
+    .appt-stat-strip__value {
+        font-size: 15px;
+    }
+
+    .appt-row2 {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .appt-row2__left {
+        flex-direction: column;
+        align-items: stretch;
+        flex-wrap: nowrap;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .btn-add {
+        width: 100%;
+        justify-content: center;
+        min-height: 44px;
+        padding: 10px 16px;
+        font-weight: 600;
+    }
+
+    .appt-row2__tools {
+        width: 100%;
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+
+    .search-wrap {
+        flex: 0 0 auto;
+    }
+
+    .search-wrap.appt-search--expanded {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .search-input {
+        min-height: 40px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        font-size: 16px; /* avoid iOS zoom on focus */
+    }
+
+    .appt-icon-btn {
+        width: 40px;
+        height: 40px;
+    }
+
+    .appt-row2__right {
+        flex-direction: column;
+        align-items: stretch;
+        flex-wrap: nowrap;
+        gap: 8px;
+        margin-left: 0;
+        width: 100%;
+    }
+
+    .appt-row2__nav {
+        width: 100%;
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+
+    .nav-btn {
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+    }
+
+    .today-btn {
+        min-height: 40px;
+        padding: 8px 12px;
+        flex-shrink: 0;
+    }
+
+    .cal-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        text-align: center;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: var(--physio-font-base, 0.9375rem);
+    }
+
+    .appt-row2__views {
+        width: 100%;
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+
+    .view-tabs {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 3px;
+    }
+
+    .view-tab {
+        flex: 1 1 0;
+        min-height: 40px;
+        padding: 8px 6px;
+        text-align: center;
+        font-weight: 500;
+    }
+
+    .appt-export-btn {
+        flex-shrink: 0;
+    }
+
+    .cal-card--timegrid .appt-fc-root {
+        min-height: 280px;
+    }
+}
+
+/* Narrow phones: tighten chrome further, keep touch targets usable. */
 @media (max-width: 480px) {
+    .appt-row1 {
+        gap: 6px;
+        margin-bottom: 6px;
+    }
+
+    .appt-row1 .appointments-page__title {
+        font-size: 1.25rem;
+    }
+
+    .appt-stat-strip {
+        padding: 7px 10px;
+        gap: 2px 4px;
+        border-radius: var(--physio-radius-sm);
+    }
+
+    .appt-stat-strip__item {
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+    }
+
+    .appt-stat-strip__label {
+        font-size: 0.625rem;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+    }
+
+    .appt-stat-strip__value {
+        font-size: 14px;
+    }
+
+    .appt-row2 {
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+
+    .btn-add {
+        min-height: 42px;
+        padding: 9px 14px;
+    }
+
+    .appt-row2__tools,
+    .appt-row2__nav,
+    .appt-row2__views {
+        gap: 6px;
+    }
+
+    .appt-filters-popover {
+        min-width: 12rem;
+    }
+
+    .cal-card--timegrid .appt-fc-root {
+        min-height: 240px;
+    }
+
+    /* Detail modal: action stacking */
     .appt-detail-primary-actions {
         flex-direction: column;
     }
