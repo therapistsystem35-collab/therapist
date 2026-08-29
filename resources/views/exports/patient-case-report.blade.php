@@ -219,8 +219,6 @@
                         <th>#</th>
                         <th>Date</th>
                         <th>Duration</th>
-                        <th>Pain before</th>
-                        <th>Pain after</th>
                         <th>Exercises</th>
                     </tr>
                 </thead>
@@ -237,8 +235,6 @@
                             <td>{{ $i + 1 }}</td>
                             <td>{{ $session->session_date ? Carbon::parse($session->session_date)->format('M d, Y') : '—' }}</td>
                             <td>{{ $session->duration_minutes ? $session->duration_minutes.' min' : '—' }}</td>
-                            <td>{{ $session->pain_level_before !== null ? $session->pain_level_before : '—' }}</td>
-                            <td>{{ $session->pain_level_after !== null ? $session->pain_level_after : '—' }}</td>
                             <td>{{ $exerciseNames !== '' ? $exerciseNames : '—' }}</td>
                         </tr>
                     @endforeach
@@ -246,23 +242,6 @@
             </table>
         @else
             <div class="empty">No sessions recorded for this case.</div>
-        @endif
-    </div>
-
-    {{-- Pain trend --}}
-    <div class="section">
-        <div class="section-title">Pain trend</div>
-        @if ($painTrend['session_count'] > 0 && ($painTrend['avg_before'] !== null || $painTrend['avg_after'] !== null))
-            <div class="pain-trend">
-                Average pain before: {{ $painTrend['avg_before'] !== null ? $painTrend['avg_before'].'/10' : '—' }}
-                &rarr;
-                Average pain after: {{ $painTrend['avg_after'] !== null ? $painTrend['avg_after'].'/10' : '—' }}
-            </div>
-            <div class="muted" style="margin-top: 4px;">
-                Based on {{ $painTrend['session_count'] }} session{{ $painTrend['session_count'] === 1 ? '' : 's' }} with recorded pain levels.
-            </div>
-        @else
-            <div class="empty">No pain level data recorded across sessions.</div>
         @endif
     </div>
 

@@ -68,7 +68,7 @@
 
     .stat-grid { width: 100%; border-collapse: collapse; margin-top: 4px; }
     .stat-grid td {
-        width: 25%;
+        width: 50%;
         padding: 10px 12px 10px 0;
         vertical-align: top;
         border: none;
@@ -137,7 +137,6 @@
         @if ($patientUser?->date_of_birth)
             &middot; DOB {{ Carbon::parse($patientUser->date_of_birth)->format('M d, Y') }}
         @endif
-        &middot; Session date: {{ $sessionDateLabel }}
     </div>
 
     {{-- Session stats --}}
@@ -147,26 +146,14 @@
             <tr>
                 <td>
                     <div class="stat-card">
+                        <div class="lbl">Date</div>
+                        <div class="val">{{ $sessionDateLabel }}</div>
+                    </div>
+                </td>
+                <td>
+                    <div class="stat-card">
                         <div class="lbl">Duration</div>
                         <div class="val">{{ $session->duration_minutes !== null ? $session->duration_minutes.' min' : '—' }}</div>
-                    </div>
-                </td>
-                <td>
-                    <div class="stat-card">
-                        <div class="lbl">Pain before</div>
-                        <div class="val">{{ $session->pain_level_before !== null ? $session->pain_level_before.'/10' : '—' }}</div>
-                    </div>
-                </td>
-                <td>
-                    <div class="stat-card">
-                        <div class="lbl">Pain after</div>
-                        <div class="val">{{ $session->pain_level_after !== null ? $session->pain_level_after.'/10' : '—' }}</div>
-                    </div>
-                </td>
-                <td>
-                    <div class="stat-card">
-                        <div class="lbl">Status</div>
-                        <div class="val">Completed</div>
                     </div>
                 </td>
             </tr>
