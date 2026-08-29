@@ -2,15 +2,47 @@
 
 declare(strict_types=1);
 
+use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Patients\Support\PhoneNumberRules;
 use Illuminate\Support\Facades\Validator;
+
+it('pads 7-digit local lebanese numbers to 8 digits and leaves 8-digit locals alone', function (): void {
+    $normalizer = app(PhoneE164Normalizer::class);
+
+    expect($normalizer->format('3123456'))->toBe('03123456')
+        ->and($normalizer->format('03123456'))->toBe('03123456')
+        ->and($normalizer->format('13123456'))->toBe('13123456');
+});
+
+it('keeps international numbers on the international path', function (): void {
+    $normalizer = app(PhoneE164Normalizer::class);
+
+    expect($normalizer->format('+961 3 123456'))->toBe('+9613123456')
+        ->and($normalizer->format('9613123456'))->toBe('+9613123456')
+        ->and($normalizer->format('+12025551234'))->toBe('+12025551234');
+});
+
+it('pads a lebanon country-code composed 7-digit local to 8 digits before validation', function (): void {
+    $normalizer = app(PhoneE164Normalizer::class);
+
+    expect($normalizer->format('+9611844622'))->toBe('01844622')
+        ->and($normalizer->format('9611844622'))->toBe('01844622')
+        ->and($normalizer->formatOrBlank('+9611844622'))->toBe('01844622')
+        ->and($normalizer->format('+9613720545'))->toBe('+9613720545')
+        ->and($normalizer->format('+96170111222'))->toBe('+96170111222')
+        ->and(PhoneNumberRules::isValid('+9611844622'))->toBeTrue();
+});
 
 it('accepts lebanon numbers with 7 or 8 local digits', function (): void {
     expect(PhoneNumberRules::isValid('+96170111222'))->toBeTrue()
         ->and(PhoneNumberRules::isValid('+96181234567'))->toBeTrue()
         ->and(PhoneNumberRules::isValid('+96181999923'))->toBeTrue()
         ->and(PhoneNumberRules::isValid('+9613720545'))->toBeTrue()
-        ->and(PhoneNumberRules::isValid('+96103720545'))->toBeTrue();
+        ->and(PhoneNumberRules::isValid('+96103720545'))->toBeTrue()
+        ->and(PhoneNumberRules::isValid('96170111222'))->toBeTrue()
+        ->and(PhoneNumberRules::isValid('3123456'))->toBeTrue()
+        ->and(PhoneNumberRules::isValid('03123456'))->toBeTrue()
+        ->and(PhoneNumberRules::isValid('13123456'))->toBeTrue();
 });
 
 it('rejects lebanon numbers with 6 or 9 local digits', function (): void {
@@ -46,8 +78,7 @@ it('accepts non-lebanon numbers via generic e164 without the 8-digit rule', func
 });
 
 it('rejects malformed e164 regardless of country', function (): void {
-    expect(PhoneNumberRules::isValid('96170111222'))->toBeFalse()
-        ->and(PhoneNumberRules::isValid('+0123456789'))->toBeFalse()
+    expect(PhoneNumberRules::isValid('+0123456789'))->toBeFalse()
         ->and(PhoneNumberRules::isValid('+12345'))->toBeFalse();
 });
 
@@ -64,4 +95,14 @@ it('treats blank values as a no-op for the closure so nullable can own emptiness
     );
 
     expect($blank->passes())->toBeTrue();
+});
+
+it('shows the generic local-or-international validation message for malformed local values', function (): void {
+    $validator = Validator::make(
+        ['phone' => '123456'],
+        ['phone' => PhoneNumberRules::required()],
+    );
+
+    expect($validator->fails())->toBeTrue()
+        ->and($validator->errors()->first('phone'))->toBe(PhoneNumberRules::invalidMessage());
 });

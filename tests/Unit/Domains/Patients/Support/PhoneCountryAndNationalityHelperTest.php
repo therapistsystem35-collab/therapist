@@ -20,6 +20,28 @@ it('does not prepend a 0 to 8-digit lebanon mobiles', function (): void {
     expect($split['local'])->toBe('70111222');
 });
 
+it('pads a local-only 7-digit lebanon number via the shared normalizer', function (): void {
+    $split = PhoneCountryHelper::split('1844622');
+
+    expect($split['iso'])->toBe('LB')
+        ->and($split['dial'])->toBe('961')
+        ->and($split['local'])->toBe('01844622');
+});
+
+it('keeps an already-padded 8-digit local lebanon number', function (): void {
+    $split = PhoneCountryHelper::split('01844622');
+
+    expect($split['iso'])->toBe('LB')
+        ->and($split['local'])->toBe('01844622');
+});
+
+it('pads a composed +961 seven-digit local that is not a 03 landline', function (): void {
+    $split = PhoneCountryHelper::split('+9611844622');
+
+    expect($split['iso'])->toBe('LB')
+        ->and($split['local'])->toBe('01844622');
+});
+
 it('exports theralinkReadPhoneE164 that prefers alpine e164 over a wiped hidden input', function (): void {
     $js = (string) file_get_contents(public_path('js/shared/flag-searchable-select.js'));
 
@@ -28,6 +50,8 @@ it('exports theralinkReadPhoneE164 that prefers alpine e164 over a wiped hidden 
         ->and($js)->toContain('Alpine.$data(root)')
         ->and($js)->toContain('livewire:morph.updated')
         ->and($js)->toContain('function stripLebanonTrunkZero')
+        ->and($js)->toContain('function padLebanonLocalDisplay')
+        ->and($js)->toContain("digits.length === 7 && digits.charAt(0) !== '0'")
         ->and($js)->toContain("digits.charAt(0) === '0'");
 });
 

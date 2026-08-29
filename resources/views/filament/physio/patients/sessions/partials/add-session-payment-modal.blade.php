@@ -8,16 +8,28 @@
     teleport
 >
     <form
-        wire:ignore
         x-on:submit.prevent="
             if (paymentSubmitting) return;
+            if (typeof window.theralinkSyncFormFieldsToWire === 'function') {
+                window.theralinkSyncFormFieldsToWire($wire, $el, {
+                    '#session-payment-amount': 'paymentForm.amount',
+                    '#session-payment-date': 'paymentForm.transactionDate',
+                });
+            }
             if (! $el.reportValidity()) return;
             paymentSubmitting = true;
             $wire.saveSessionPayment().finally(() => { paymentSubmitting = false; });
         "
     >
         <x-modal-draft-restored prefix="addPayment" />
+        @if ($errors->has('paymentForm.amount'))
+            <p class="tm-error tm-error--banner" role="alert">{{ $errors->first('paymentForm.amount') }}</p>
+        @endif
+        @if ($errors->has('paymentForm.transactionDate'))
+            <p class="tm-error tm-error--banner" role="alert">{{ $errors->first('paymentForm.transactionDate') }}</p>
+        @endif
         <fieldset
+            wire:ignore
             class="tm-form-body"
             x-bind:disabled="paymentSubmitting"
             x-on:input.debounce.400ms="addPaymentDraftQueueSave($wire)"
@@ -29,21 +41,18 @@
                 <div class="tm-grid">
                     <div class="tm-field">
                         <label for="session-payment-amount" class="tm-label">
-                            Amount ({{ $this->therapistCurrencySymbol() }}) <span class="tm-required">*</span>
+                            Amount ({{ $this->sessionPaymentCurrencySymbol() }}) <span class="tm-required">*</span>
                         </label>
                         <input
                             id="session-payment-amount"
                             type="number"
-                            step="0.01"
-                            min="0.01"
+                            step="{{ $this->paymentAmountInputStep() }}"
+                            min="{{ $this->minimumPaymentDisplayAmount() }}"
                             required
                             wire:model.blur="paymentForm.amount"
                             class="tm-input @error('paymentForm.amount') is-invalid @enderror"
                             placeholder="0.00"
                         />
-                        @error('paymentForm.amount')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
 
                     <div class="tm-field">
@@ -57,9 +66,6 @@
                             wire:model.blur="paymentForm.transactionDate"
                             class="tm-input @error('paymentForm.transactionDate') is-invalid @enderror"
                         />
-                        @error('paymentForm.transactionDate')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
 
                     <div class="tm-field tm-field--full">

@@ -10,6 +10,20 @@
         return digits.charAt(0) === '0' ? digits.slice(1) : digits;
     }
 
+    /**
+     * 7-digit Lebanon NSN is typed nationally with a leading 0
+     * (1844622 → 01844622, 3720545 → 03720545). Already-8-digit locals stay put.
+     */
+    function padLebanonLocalDisplay(digits) {
+        digits = String(digits || '').replace(/\D/g, '');
+
+        if (digits.length === 7 && digits.charAt(0) !== '0') {
+            return '0' + digits;
+        }
+
+        return digits;
+    }
+
     function lebanonLocalIsComplete(digits) {
         var nsn = stripLebanonTrunkZero(String(digits || '').replace(/\D/g, ''));
 
@@ -192,7 +206,7 @@
 
             get localMaxLength() {
                 if (this.selectedIso === 'LB') {
-                    return String(this.local || '').charAt(0) === '0' ? 9 : 8;
+                    return 8;
                 }
 
                 var dial = String((this.selected && this.selected.dial) || '');
@@ -202,6 +216,11 @@
 
             init() {
                 this.local = this.clampLocalDigits(String(this.local || '').replace(/\D/g, ''));
+
+                if (this.selectedIso === 'LB') {
+                    this.local = this.clampLocalDigits(padLebanonLocalDisplay(this.local));
+                }
+
                 this.sync();
 
                 var self = this;
@@ -241,6 +260,10 @@
             },
 
             onLocalBlur() {
+                if (this.selectedIso === 'LB') {
+                    this.local = this.clampLocalDigits(padLebanonLocalDisplay(this.local));
+                }
+
                 this.validateLocal();
                 this.sync(true);
             },
@@ -290,7 +313,7 @@
 
     function localMaxLengthFor(option, iso, local) {
         if (iso === 'LB') {
-            return String(local || '').charAt(0) === '0' ? 9 : 8;
+            return 8;
         }
 
         var dial = String((option && option.dial) || '');
@@ -341,6 +364,10 @@
         var selectedIso = config.selectedIso || 'LB';
         var selected = optionByIso(options, selectedIso);
         var local = String(config.local || '').replace(/\D/g, '');
+
+        if (selectedIso === 'LB') {
+            local = padLebanonLocalDisplay(local);
+        }
 
         function resetFlagSearch() {
             if (search) {
@@ -512,6 +539,10 @@
             });
 
             localInput.addEventListener('blur', function () {
+                if (selectedIso === 'LB') {
+                    local = padLebanonLocalDisplay(String(localInput.value || '').replace(/\D/g, ''));
+                }
+
                 syncAll(true);
             });
         }

@@ -15,14 +15,54 @@
          removeAssignedTemplateModalOpen: false,
          removeAssignedTemplateSubmitting: false,
          sessionInfoOpen: true,
+         sessionTreatmentOpen: true,
+         treatmentEditing: false,
+         treatmentSaving: false,
          sessionExercisesOpen: true,
          sessionTextPreviewOpen: false,
          sessionTextPreviewTitle: '',
          sessionTextPreviewBody: '',
+         openTreatmentEditor() {
+             this.treatmentSaving = false;
+             this.sessionTreatmentOpen = true;
+             this.$wire.startTreatmentEdit().then(() => {
+                 this.treatmentEditing = true;
+                 this.$nextTick(() => {
+                     document.getElementById('psd-session-treatment-draft')?.focus({ preventScroll: true });
+                 });
+             });
+         },
+         cancelTreatmentEditor() {
+             this.$wire.cancelTreatmentEdit();
+             this.treatmentEditing = false;
+         },
+         saveTreatmentEditor() {
+             if (this.treatmentSaving) {
+                 return;
+             }
+             this.treatmentSaving = true;
+             this.$wire.saveTreatment()
+                 .then(() => { this.treatmentEditing = false; })
+                 .finally(() => { this.treatmentSaving = false; });
+         },
+         openPaymentModal() {
+             this.paymentSubmitting = false;
+             this.paymentModalOpen = true;
+             if (typeof this.addPaymentDraftPrepareOpen === 'function') {
+                 this.addPaymentDraftPrepareOpen(this.$wire, async (hasDraft) => {
+                     if (! hasDraft) {
+                         await this.$wire.resetPaymentForm();
+                     }
+                 });
+             } else {
+                 this.$wire.resetPaymentForm();
+             }
+         },
      }"
      x-on:close-add-session-exercise-modal.window="createExerciseModalOpen = false; typeof addExerciseDraftHandleSaved === 'function' && addExerciseDraftHandleSaved($wire)"
      x-on:close-session-create-exercise-modal.window="newExerciseModalOpen = false; typeof sessionCreateExerciseDraftHandleSaved === 'function' && sessionCreateExerciseDraftHandleSaved($wire)"
      x-on:open-add-session-exercise-modal.window="openAddExerciseModal(true)"
+     x-on:open-session-payment-modal.window="if (($event.detail.sessionId ?? null) === @js($sessionId)) { openPaymentModal() }"
      x-on:close-session-payment-modal.window="paymentModalOpen = false; typeof addPaymentDraftHandleSaved === 'function' && addPaymentDraftHandleSaved($wire)"
      x-on:close-edit-session-modal.window="editSessionModalOpen = false; editSessionSubmitting = false; typeof editSessionDraftHandleSaved === 'function' && editSessionDraftHandleSaved($wire)"
      x-on:close-assign-template-modal.window="assignTemplateModalOpen = false; typeof assignTemplateDraftHandleSaved === 'function' && assignTemplateDraftHandleSaved($wire)"
@@ -30,7 +70,8 @@
      x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'session') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
      x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
      x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
-     x-effect="document.body.style.overflow = (createExerciseModalOpen || newExerciseModalOpen || paymentModalOpen || editSessionModalOpen || sessionTextPreviewOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''">
+     x-on:session-treatment-focus.window="if (($event.detail.sessionId ?? null) === @js($sessionId)) { $nextTick(() => document.getElementById('psd-session-treatment-draft-{{ $sessionId }}')?.focus({ preventScroll: true })) }"
+     x-effect="window.theralinkBodyScrollLock?.syncOwner('session-panel', (createExerciseModalOpen || newExerciseModalOpen || paymentModalOpen || editSessionModalOpen || sessionTextPreviewOpen || $wire.showDeleteSessionModal || assignTemplateModalOpen || removeAssignedTemplateModalOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)))">
 @include('filament.physio.patients._responsive-utils')
 @php
     $patient = $this->patient;
@@ -58,10 +99,9 @@
     const sessionEditFields = @js([
         'sessionEdit_date',
         'sessionEdit_duration',
-        'sessionEdit_progression',
-        'sessionEdit_pain_before',
-        'sessionEdit_pain_after',
         'sessionEdit_notes',
+        'sessionEdit_feedback',
+        'sessionEdit_treatment',
     ]);
     const exerciseFormFields = @js([
         'exerciseForm_exercise_id',
@@ -164,15 +204,21 @@
             this.$watch('sessionInfoOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelInfoOpen, value));
             this.$watch('sessionExercisesOpen', (value) => prefs.setBool(prefs.KEYS.sessionPanelExercisesOpen, value));
         },
-        openSessionTextPreview(title, body) {
+        openSessionTextPreview(title, body, event) {
+            this._sessionTextPreviewReturnFocus = event?.currentTarget ?? null;
             this.sessionTextPreviewTitle = title;
             this.sessionTextPreviewBody = body;
             this.sessionTextPreviewOpen = true;
         },
         closeSessionTextPreview() {
+            const returnFocus = this._sessionTextPreviewReturnFocus;
             this.sessionTextPreviewOpen = false;
             this.sessionTextPreviewTitle = '';
             this.sessionTextPreviewBody = '';
+            this._sessionTextPreviewReturnFocus = null;
+            this.$nextTick(() => {
+                returnFocus?.focus?.({ preventScroll: true });
+            });
         },
         runWire(flag, callback) {
             return window.tlRunWire(this, flag, callback);
@@ -198,6 +244,34 @@
                     this.$nextTick(() => this.editSessionDraftRestore($wire));
                 }
             });
+        },
+        openTreatmentEditor() {
+            this.treatmentSaving = false;
+            this.sessionTreatmentOpen = true;
+            $wire.startTreatmentEdit().then(() => {
+                this.treatmentEditing = true;
+                this.$nextTick(() => {
+                    document.getElementById('psd-session-treatment-draft')?.focus({ preventScroll: true });
+                });
+            });
+        },
+        cancelTreatmentEditor() {
+            $wire.cancelTreatmentEdit();
+            this.treatmentEditing = false;
+        },
+        saveTreatmentEditor() {
+            if (this.treatmentSaving) {
+                return;
+            }
+
+            this.treatmentSaving = true;
+            $wire.saveTreatment()
+                .then(() => {
+                    this.treatmentEditing = false;
+                })
+                .finally(() => {
+                    this.treatmentSaving = false;
+                });
         },
         openAddExerciseModal(skipReset = false) {
             this.sessionExercisesOpen = true;
@@ -246,11 +320,9 @@
   @else
   @php
       $paymentSummary = $this->sessionPaymentSummary;
-      $painBefore = $session->pain_level_before;
-      $painAfter = $session->pain_level_after;
-      $painImproved = $painBefore !== null && $painAfter !== null && $painAfter < $painBefore;
-      $painWorsened = $painBefore !== null && $painAfter !== null && $painAfter > $painBefore;
       $sessionNotesDisplay = filled($session->notes) ? $session->notes : 'No notes for this session.';
+      $sessionFeedbackDisplay = filled($session->feedback) ? $session->feedback : 'No feedback recorded for this session.';
+      $sessionTreatmentDisplay = filled($session->treatment) ? $session->treatment : 'No treatment notes yet.';
   @endphp
 
   <header class="pcd-session-panel__toolbar">
@@ -258,7 +330,7 @@
       @unless ($isCaseClosed)
       <button
         type="button"
-        x-on:click="openPaymentModal()"
+        wire:click="preparePaymentModal"
         class="pcd-btn pcd-btn--secondary pcd-btn--secondary-amber pcd-btn--section-edit w-full! md:w-auto!"
       >
         <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
@@ -299,19 +371,9 @@
       >
         <div class="pcd-section__titles">
           <p id="psd-session-info-heading" class="pcd-section-label">Session Info</p>
-          <p class="pcd-section__sub" x-text="sessionInfoOpen ? 'Date, pain, notes, and payment status' : 'Tap to expand'"></p>
+          <p class="pcd-section__sub" x-text="sessionInfoOpen ? 'Date, duration, notes, feedback, and payment status' : 'Tap to expand'"></p>
         </div>
       </button>
-      <div class="pcd-section__actions">
-        @if ($paymentSummary['count'] > 0)
-          <span class="psd-payment-badge psd-payment-badge--paid">
-            Paid: {{ $this->formatSessionPaymentTotal((float) $paymentSummary['total']) }}
-            ({{ $paymentSummary['count'] }} {{ $paymentSummary['count'] === 1 ? 'payment' : 'payments' }})
-          </span>
-        @else
-          <span class="psd-payment-badge psd-payment-badge--unpaid">Not paid yet</span>
-        @endif
-      </div>
       <button
         type="button"
         class="pcd-section__chevron"
@@ -327,7 +389,7 @@
 
     <div
       id="psd-session-info-body"
-      class="pcd-section-collapse pcd-section-collapse--open"
+      class="pcd-section-collapse"
       :class="{ 'pcd-section-collapse--open': sessionInfoOpen }"
       x-bind:inert="!sessionInfoOpen"
       role="region"
@@ -346,32 +408,37 @@
                 {{ $session->duration_minutes ? $session->duration_minutes.' min' : '—' }}
               </span>
             </div>
-            <div class="psd-session-fact" role="listitem">
-              <span class="psd-session-fact__k">Pain</span>
-              @if ($painBefore !== null || $painAfter !== null)
-                <span class="psd-session-fact__v psd-session-fact__v--pain">
-                  <span class="{{ $painBefore !== null ? ($painBefore <= 3 ? 'is-low' : ($painBefore <= 6 ? 'is-mid' : 'is-high')) : '' }}">{{ $painBefore ?? '—' }}</span>
-                  <span class="psd-session-fact__arrow" aria-hidden="true">→</span>
-                  <span class="{{ $painAfter !== null ? ($painAfter <= 3 ? 'is-low' : ($painAfter <= 6 ? 'is-mid' : 'is-high')) : '' }}">{{ $painAfter ?? '—' }}</span>
-                  @if ($painImproved)
-                    <span class="psd-session-fact__trend is-better" aria-label="Improved">↓</span>
-                  @elseif ($painWorsened)
-                    <span class="psd-session-fact__trend is-worse" aria-label="Worsened">↑</span>
-                  @endif
+            <div class="psd-session-fact psd-session-fact--payment" role="listitem">
+              <span class="psd-session-fact__k">Payment</span>
+              @if ($paymentSummary['count'] > 0)
+                <span class="psd-session-fact__v psd-session-fact__v--payment">
+                  <span class="psd-payment-badge psd-payment-badge--paid">
+                    Paid: {{ $this->formatSessionPaymentTotal((float) $paymentSummary['total']) }}
+                    ({{ $paymentSummary['count'] }} {{ $paymentSummary['count'] === 1 ? 'payment' : 'payments' }})
+                  </span>
                 </span>
               @else
-                <span class="psd-session-fact__v is-empty">—</span>
+                <span class="psd-session-fact__v psd-session-fact__v--payment is-empty">
+                  <span class="psd-payment-badge psd-payment-badge--unpaid">Not paid yet</span>
+                </span>
               @endif
             </div>
-            <div class="psd-session-fact" role="listitem">
-              <span class="psd-session-fact__k">Progression</span>
-              <span class="psd-session-fact__v {{ filled($session->progression_evaluation) ? '' : 'is-empty' }}">
-                {{ $session->progression_evaluation ?: '—' }}
-              </span>
-            </div>
-            <div class="psd-session-fact" role="listitem">
-              <span class="psd-session-fact__k">Therapist</span>
-              <span class="psd-session-fact__v">{{ $session->therapist?->fullName() ?? 'Unknown' }}</span>
+            <div class="psd-session-fact psd-session-fact--notes" role="listitem">
+              <div class="psd-session-fact__head">
+                <span class="psd-session-fact__k">Feedback</span>
+                <button
+                  type="button"
+                  class="psd-session-fact__view"
+                  x-on:click="openSessionTextPreview('Feedback', {{ \Illuminate\Support\Js::from($sessionFeedbackDisplay) }}, $event)"
+                  aria-label="View full feedback"
+                  title="View full feedback"
+                >
+                  <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                </button>
+              </div>
+              <p class="psd-session-fact__v psd-session-fact__v--clamp {{ filled($session->feedback) ? '' : 'is-empty' }}">
+                {{ $sessionFeedbackDisplay }}
+              </p>
             </div>
             <div class="psd-session-fact psd-session-fact--notes" role="listitem">
               <div class="psd-session-fact__head">
@@ -379,7 +446,7 @@
                 <button
                   type="button"
                   class="psd-session-fact__view"
-                  x-on:click="openSessionTextPreview('Notes', {{ \Illuminate\Support\Js::from($sessionNotesDisplay) }})"
+                  x-on:click="openSessionTextPreview('Notes', {{ \Illuminate\Support\Js::from($sessionNotesDisplay) }}, $event)"
                   aria-label="View full notes"
                   title="View full notes"
                 >
@@ -391,6 +458,147 @@
               </p>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {{-- TREATMENT --}}
+  <section
+    class="pcd-card pcd-card--table pcd-section-card psd-session-treatment-card"
+    aria-labelledby="psd-session-treatment-heading"
+  >
+    <div class="pcd-section__head pcd-section__toolbar-row">
+      <button
+        type="button"
+        class="pcd-section__toggle pcd-section__toggle--inline"
+        wire:click="$toggle('sessionTreatmentOpen')"
+        aria-expanded="{{ $sessionTreatmentOpen ? 'true' : 'false' }}"
+        aria-controls="psd-session-treatment-body"
+      >
+        <div class="pcd-section__titles">
+          <p id="psd-session-treatment-heading" class="pcd-section-label">Treatment</p>
+          <p class="pcd-section__sub">
+            @if ($treatmentEditing)
+              Save or cancel your changes below
+            @elseif ($sessionTreatmentOpen)
+              {{ filled($session->treatment) ? 'Recorded for this session' : 'Document techniques and interventions' }}
+            @else
+              Tap to expand
+            @endif
+          </p>
+        </div>
+      </button>
+      <div class="pcd-section__actions flex flex-wrap items-center gap-2">
+        @unless ($isCaseClosed)
+          @if (! $treatmentEditing)
+            <button
+              type="button"
+              wire:click="startTreatmentEdit"
+              class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
+            >
+              <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+              <span class="pcd-btn__label">{{ filled($session->treatment) ? 'Edit' : 'Write treatment' }}</span>
+            </button>
+          @endif
+        @endunless
+      </div>
+      <button
+        type="button"
+        class="pcd-section__chevron @if ($sessionTreatmentOpen) pcd-section__chevron--open @endif"
+        wire:click="$toggle('sessionTreatmentOpen')"
+        aria-expanded="{{ $sessionTreatmentOpen ? 'true' : 'false' }}"
+        aria-controls="psd-session-treatment-body"
+        aria-label="Toggle Treatment"
+      >
+        <x-physio.icon name="chevron-down" class="pcd-icon pcd-icon--sm" />
+      </button>
+    </div>
+
+    <div
+      id="psd-session-treatment-body"
+      class="pcd-section-collapse @if ($sessionTreatmentOpen) pcd-section-collapse--open @endif"
+      @if (! $sessionTreatmentOpen) inert @endif
+      role="region"
+      aria-labelledby="psd-session-treatment-heading"
+    >
+      <div class="pcd-section-collapse__inner">
+        <div class="pcd-section__body-pad psd-treatment-body">
+          @if ($treatmentEditing)
+            <div class="psd-treatment-editor">
+              <textarea
+                id="psd-session-treatment-draft-{{ $sessionId }}"
+                wire:model="sessionTreatmentDraft"
+                class="psd-treatment-editor__input @error('sessionTreatmentDraft') is-invalid @enderror"
+                rows="5"
+                maxlength="5000"
+                placeholder="e.g. Electrotherapy, dumbbell exercises, 5 sets, leg strengthening…"
+                wire:loading.attr="disabled"
+                wire:target="saveTreatment,cancelTreatmentEdit"
+              ></textarea>
+              @error('sessionTreatmentDraft')
+                <p class="pcd-field-error">{{ $message }}</p>
+              @enderror
+              <div class="psd-treatment-editor__footer">
+                <button
+                  type="button"
+                  wire:click="cancelTreatmentEdit"
+                  class="pcd-btn pcd-btn--secondary"
+                  wire:loading.attr="disabled"
+                  wire:target="saveTreatment,cancelTreatmentEdit"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  wire:click="saveTreatment"
+                  class="pcd-btn pcd-btn--primary"
+                  wire:loading.attr="disabled"
+                  wire:target="saveTreatment"
+                >
+                  <span wire:loading.remove wire:target="saveTreatment">Save treatment</span>
+                  <span wire:loading wire:target="saveTreatment">Saving…</span>
+                </button>
+              </div>
+            </div>
+          @elseif (filled($session->treatment))
+            <div class="psd-treatment-content">
+              <p class="psd-treatment-content__text">{{ $session->treatment }}</p>
+              @if (strlen($session->treatment) > 140)
+                <button
+                  type="button"
+                  class="psd-treatment-content__more"
+                  x-on:click="openSessionTextPreview('Treatment', {{ \Illuminate\Support\Js::from($session->treatment) }}, $event)"
+                >
+                  View full
+                </button>
+              @endif
+            </div>
+          @else
+            <div class="psd-treatment-empty">
+              <div class="psd-treatment-empty__icon" aria-hidden="true">
+                <x-physio.icon name="document" class="pcd-icon pcd-icon--md" />
+              </div>
+              <p class="psd-treatment-empty__title">No treatment recorded</p>
+              <p class="psd-treatment-empty__sub">
+                @if ($isCaseClosed)
+                  Nothing was documented for this session.
+                @else
+                  Document techniques, equipment, and interventions for this session.
+                @endif
+              </p>
+              @unless ($isCaseClosed)
+                <button
+                  type="button"
+                  wire:click="startTreatmentEdit"
+                  class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue"
+                >
+                  <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                  <span class="pcd-btn__label">Write treatment</span>
+                </button>
+              @endunless
+            </div>
+          @endif
         </div>
       </div>
     </div>
@@ -449,7 +657,7 @@
 
     <div
       id="psd-exercises-body"
-      class="pcd-section-collapse pcd-section-collapse--open"
+      class="pcd-section-collapse"
       :class="{ 'pcd-section-collapse--open': sessionExercisesOpen }"
       x-bind:inert="!sessionExercisesOpen"
       role="region"
@@ -492,7 +700,7 @@
 
           @if($editingExerciseId === $ex->id)
           {{-- EDIT ROW --}}
-          <tr class="psd-exercises-table__row psd-exercises-table__row--edit">
+          <tr wire:key="session-exercise-row-{{ $ex->id }}-edit" class="psd-exercises-table__row psd-exercises-table__row--edit">
             <td class="psd-exercises-table__cell psd-exercises-table__cell--num">
               {{ $rowOffset + $index + 1 }}
             </td>
@@ -555,7 +763,7 @@
 
           @elseif($deletingExerciseId === $ex->id)
           {{-- DELETE CONFIRMATION ROW --}}
-          <tr class="psd-exercises-table__row psd-exercises-table__row--delete">
+          <tr wire:key="session-exercise-row-{{ $ex->id }}-delete" class="psd-exercises-table__row psd-exercises-table__row--delete">
             <td colspan="7" class="psd-exercises-table__cell psd-exercises-table__cell--delete-message">
               <p class="psd-exercises-table__delete-message">
                 Remove <strong>{{ $ex->exercise?->name }}</strong>
@@ -581,7 +789,7 @@
 
           @else
           {{-- READ ROW --}}
-          <tr class="psd-exercises-table__row" style="border-bottom:1px solid #f9fafb;">
+          <tr wire:key="session-exercise-row-{{ $ex->id }}" class="psd-exercises-table__row" style="border-bottom:1px solid #f9fafb;">
             <td style="padding:12px 24px; font-size:12px; color:var(--physio-muted);">
               {{ $rowOffset + $index + 1 }}
             </td>

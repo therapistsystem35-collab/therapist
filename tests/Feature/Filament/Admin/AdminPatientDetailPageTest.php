@@ -85,6 +85,42 @@ it('saves identity edits with lowercase gender values', function (): void {
         ->and($patientUser->gender)->toBe('female');
 });
 
+it('shows the padded local phone in the form after saving identity edits', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapistUser = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
+
+    $patientUser = User::factory()->patient()->create([
+        'first_name' => 'Local',
+        'last_name' => 'Phone',
+        'gender' => 'female',
+        'date_of_birth' => '1992-06-15',
+        'phone' => null,
+    ]);
+
+    $patient = Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $therapistUser->id,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientDetail::class)
+        ->call('startEditIdentity')
+        ->set('editPhone', '3123456')
+        ->call('saveIdentity')
+        ->assertHasNoErrors()
+        ->assertSet('editingIdentity', false);
+
+    Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientDetail::class)
+        ->call('startEditIdentity')
+        ->assertSet('editPhone', '03123456');
+
+    expect($patientUser->fresh()->phone)->toBe('03123456');
+});
+
 it('scopes detail data to the patient record from the query param when the user has multiple therapists', function (): void {
     $admin = User::factory()->admin()->create();
 

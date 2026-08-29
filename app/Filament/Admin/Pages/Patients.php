@@ -546,6 +546,8 @@ class Patients extends Page
             return;
         }
 
+        $this->normalizeAddFormPhonesForValidation();
+
         $this->validate([
             'addForm_phone' => ['nullable', 'string', 'min:4'],
             'addForm_firstName' => ['nullable', 'string', 'max:100'],
@@ -854,7 +856,7 @@ class Patients extends Page
             'addForm_guardianLastName.required' => 'Guardian last name is required.',
             'addForm_guardianLastName.regex' => 'Guardian last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'addForm_guardianPhone.required' => 'Guardian phone is required.',
-            'addForm_guardianPhone.regex' => 'Guardian phone must start with + followed by digits (e.g. +9613000001).',
+            'addForm_guardianPhone.regex' => PhoneNumberRules::invalidMessage(),
             'addForm_guardianRelationship.required' => 'Guardian relationship is required.',
             'addForm_guardianRelationship.in' => 'Please select a valid guardian relationship.',
             'addForm_password.min' => 'Password must be at least 8 characters.',

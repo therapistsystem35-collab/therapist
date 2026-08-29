@@ -108,6 +108,8 @@ class PatientCaseDetail extends Page
 
     public ?string $sessionForm_notes = null;
 
+    public ?string $sessionForm_feedback = null;
+
     public bool $sessionForm_paymentEnabled = false;
 
     public ?float $sessionForm_paymentAmount = null;
@@ -138,6 +140,8 @@ class PatientCaseDetail extends Page
 
     public ?string $caseReferralEdit_general_health_status = null;
 
+    public ?string $caseReferralEdit_referral_medication = null;
+
     public ?string $caseReferralEdit_family_history = null;
 
     public ?string $caseReferralEdit_diagnosis = null;
@@ -145,6 +149,8 @@ class PatientCaseDetail extends Page
     public ?string $caseActivitiesEdit_activities_personal = null;
 
     public ?string $caseActivitiesEdit_activities_work = null;
+
+    public ?string $caseActivitiesEdit_activities_leisure = null;
 
     public ?string $caseActivitiesEdit_activities_devices = null;
 
@@ -540,10 +546,11 @@ class PatientCaseDetail extends Page
         $this->showSessionModal = true;
         $this->sessionForm_date = now()->format('Y-m-d');
         $this->sessionForm_duration = 45;
-        $this->sessionForm_pain_before = 0;
-        $this->sessionForm_pain_after = 0;
+        $this->sessionForm_pain_before = null;
+        $this->sessionForm_pain_after = null;
         $this->sessionForm_progression = null;
         $this->sessionForm_notes = null;
+        $this->sessionForm_feedback = null;
         $this->sessionForm_paymentEnabled = false;
         $this->sessionForm_paymentAmount = null;
         $this->sessionForm_paymentDate = null;
@@ -580,23 +587,21 @@ class PatientCaseDetail extends Page
         );
 
         if ($this->sessionForm_paymentEnabled) {
-            $rules['sessionForm_paymentAmount'] = ['required', 'numeric', 'min:0.01'];
+            $rules = array_merge($rules, $this->paymentDisplayAmountRules('sessionForm_paymentAmount'));
             $rules['sessionForm_paymentDate'] = ['required', 'date'];
         }
 
-        $this->validate($rules, [
+        $this->validate($rules, array_merge([
             'sessionForm_date.required' => 'Session date is required.',
             'sessionForm_duration.min' => 'Duration must be at least 1 minute.',
             'sessionForm_duration.max' => 'Duration may not be greater than 480 minutes.',
-            'sessionForm_pain_before.min' => 'Pain before must be between 0 and 10.',
-            'sessionForm_pain_before.max' => 'Pain before must be between 0 and 10.',
-            'sessionForm_pain_after.min' => 'Pain after must be between 0 and 10.',
-            'sessionForm_pain_after.max' => 'Pain after must be between 0 and 10.',
-            'sessionForm_progression.in' => 'Select a valid progression evaluation.',
-            'sessionForm_paymentAmount.required' => 'Amount is required when recording a payment.',
-            'sessionForm_paymentAmount.min' => 'Amount must be greater than zero.',
             'sessionForm_paymentDate.required' => 'Payment date is required when recording a payment.',
-        ]);
+        ], $this->sessionForm_paymentEnabled
+            ? array_merge(
+                $this->paymentDisplayAmountMessages('sessionForm_paymentAmount'),
+                ['sessionForm_paymentAmount.required' => 'Amount is required when recording a payment.'],
+            )
+            : []));
 
         $storageAmount = null;
         if ($this->sessionForm_paymentEnabled) {
@@ -604,7 +609,7 @@ class PatientCaseDetail extends Page
                 $storageAmount = $this->resolvePaymentStorageAmount($this->sessionForm_paymentAmount);
             } catch (\Illuminate\Validation\ValidationException $e) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'sessionForm_paymentAmount' => $e->errors()['amount'] ?? ['Amount must be greater than zero.'],
+                    'sessionForm_paymentAmount' => $e->errors()['amount'] ?? [$this->paymentStorageAmountFailureMessage()],
                 ]);
             }
         }
@@ -614,10 +619,11 @@ class PatientCaseDetail extends Page
             therapistId: (int) auth()->id(),
             sessionDate: $this->sessionForm_date,
             durationMinutes: $this->sessionForm_duration,
-            painLevelBefore: $this->sessionForm_pain_before,
-            painLevelAfter: $this->sessionForm_pain_after,
-            progressionEvaluation: $this->sessionForm_progression === '' ? null : $this->sessionForm_progression,
+            painLevelBefore: null,
+            painLevelAfter: null,
+            progressionEvaluation: null,
             notes: $this->sessionForm_notes === '' ? null : $this->sessionForm_notes,
+            feedback: $this->sessionForm_feedback === '' ? null : $this->sessionForm_feedback,
         );
 
         $session = app(CreateSessionAction::class)->execute($data);
@@ -790,6 +796,7 @@ class PatientCaseDetail extends Page
         $this->caseReferralEdit_pmh = null;
         $this->caseReferralEdit_family_history = null;
         $this->caseReferralEdit_general_health_status = null;
+        $this->caseReferralEdit_referral_medication = null;
         $this->caseReferralEdit_diagnosis = null;
         $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailReferralRules()));
     }
@@ -819,6 +826,7 @@ class PatientCaseDetail extends Page
                 'pmh' => $this->blankToNull($this->caseReferralEdit_pmh),
                 'family_history' => $this->blankToNull($this->caseReferralEdit_family_history),
                 'general_health_status' => $this->blankToNull($this->caseReferralEdit_general_health_status),
+                'referral_medication' => $this->blankToNull($this->caseReferralEdit_referral_medication),
                 'diagnosis' => $this->blankToNull($this->caseReferralEdit_diagnosis),
             ]),
         );
@@ -845,6 +853,7 @@ class PatientCaseDetail extends Page
     {
         $this->caseActivitiesEdit_activities_personal = null;
         $this->caseActivitiesEdit_activities_work = null;
+        $this->caseActivitiesEdit_activities_leisure = null;
         $this->caseActivitiesEdit_activities_devices = null;
         $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailActivitiesRules()));
     }
@@ -874,6 +883,7 @@ class PatientCaseDetail extends Page
                 generalHealthStatus: $case->general_health_status,
                 activitiesPersonal: $this->caseActivitiesEdit_activities_personal,
                 activitiesWork: $this->caseActivitiesEdit_activities_work,
+                activitiesLeisure: $this->caseActivitiesEdit_activities_leisure,
                 activitiesDevices: $this->caseActivitiesEdit_activities_devices,
             ),
             auth()->id() !== null ? (int) auth()->id() : null,
@@ -982,6 +992,7 @@ class PatientCaseDetail extends Page
             filled($patient->pmh) ? "Past Medical History:\n".$patient->pmh : null,
             filled($patient->family_history) ? "Family History:\n".$patient->family_history : null,
             filled($patient->general_health_status) ? "General Health Status:\n".$patient->general_health_status : null,
+            filled($patient->referral_medication) ? "Medication:\n".$patient->referral_medication : null,
             filled($patient->diagnosis) ? "Referral Diagnosis:\n".$patient->diagnosis : null,
         ])->filter()->implode("\n\n");
 
@@ -992,6 +1003,31 @@ class PatientCaseDetail extends Page
         return $combined !== '' ? $combined : 'No referral details';
     }
 
+    /**
+     * @return array<int, array{label: string, value: string}>
+     */
+    public function combinedReferralFields(): array
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            return [];
+        }
+
+        return collect([
+            ['label' => 'Referred by Dr.', 'value' => $patient->reffered_by],
+            ['label' => 'Date of referral', 'value' => $patient->referred_date?->format('M d, Y')],
+            ['label' => 'Chief Complaint', 'value' => $patient->note],
+            ['label' => 'Past Medical History', 'value' => $patient->pmh],
+            ['label' => 'Family History', 'value' => $patient->family_history],
+            ['label' => 'General Health Status', 'value' => $patient->general_health_status],
+            ['label' => 'Medication', 'value' => $patient->referral_medication],
+            ['label' => 'Referral Diagnosis', 'value' => $patient->diagnosis],
+        ])
+            ->filter(static fn (array $field): bool => filled($field['value']))
+            ->values()
+            ->all();
+    }
+
     private function fillCaseReferralFieldsFromPatient(Patient $patient): void
     {
         $this->caseReferralEdit_reffered_by = $patient->reffered_by;
@@ -1000,6 +1036,7 @@ class PatientCaseDetail extends Page
         $this->caseReferralEdit_pmh = $patient->pmh;
         $this->caseReferralEdit_family_history = $patient->family_history;
         $this->caseReferralEdit_general_health_status = $patient->general_health_status;
+        $this->caseReferralEdit_referral_medication = $patient->referral_medication;
         $this->caseReferralEdit_diagnosis = $patient->diagnosis;
     }
 
@@ -1007,6 +1044,7 @@ class PatientCaseDetail extends Page
     {
         $this->caseActivitiesEdit_activities_personal = $case->activities_personal;
         $this->caseActivitiesEdit_activities_work = $case->activities_work;
+        $this->caseActivitiesEdit_activities_leisure = $case->activities_leisure;
         $this->caseActivitiesEdit_activities_devices = $case->activities_devices;
     }
 

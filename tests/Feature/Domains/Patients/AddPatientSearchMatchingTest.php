@@ -123,6 +123,28 @@ describe('physio add patient search — guardian-only accounts', function (): vo
         expect($results)->toHaveCount(1)
             ->and(EncryptedId::decode((string) $results[0]['encrypted_user_id']))->toBe((int) $existing->id);
     });
+
+    it('matches a stored 8-digit local number when searched with the legacy 7-digit local form', function (): void {
+        [, $therapistBUser] = seedTherapistPair();
+        $existing = createGuardianOnlyAccount([
+            'phone' => '03123456',
+        ]);
+
+        $this->actingAs($therapistBUser);
+
+        $component = Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->set('addForm_phone', '3123456')
+            ->set('addForm_isClinicPatient', true)
+            ->call('searchPatient')
+            ->assertHasNoErrors()
+            ->assertSet('addForm_phone', '03123456')
+            ->assertSet('searchState', 'results');
+
+        $results = $component->get('searchResults');
+        expect($results)->toHaveCount(1)
+            ->and(EncryptedId::decode((string) $results[0]['encrypted_user_id']))->toBe((int) $existing->id);
+    });
 });
 
 describe('admin add patient search — guardian-only accounts', function (): void {

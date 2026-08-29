@@ -24,6 +24,24 @@ it('stores progression_evaluation encrypted in the database', function (): void 
     assertRawColumnEncrypted('workout_sessions', (int) $session->id, 'progression_evaluation', $plaintext);
 });
 
+it('stores feedback encrypted in the database', function (): void {
+    $plaintext = 'Patient reported less stiffness after the session.';
+    $session = WorkoutSession::factory()->create(['feedback' => $plaintext]);
+
+    expect($session->fresh()->feedback)->toBe($plaintext);
+
+    assertRawColumnEncrypted('workout_sessions', (int) $session->id, 'feedback', $plaintext);
+});
+
+it('stores treatment encrypted in the database', function (): void {
+    $plaintext = 'Soft tissue mobilization and isometric strengthening.';
+    $session = WorkoutSession::factory()->create(['treatment' => $plaintext]);
+
+    expect($session->fresh()->treatment)->toBe($plaintext);
+
+    assertRawColumnEncrypted('workout_sessions', (int) $session->id, 'treatment', $plaintext);
+});
+
 it('leaves pain_level_before and pain_level_after as plaintext integers', function (): void {
     $session = WorkoutSession::factory()->create([
         'pain_level_before' => 7,

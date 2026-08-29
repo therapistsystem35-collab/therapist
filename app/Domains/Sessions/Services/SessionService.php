@@ -51,6 +51,8 @@ class SessionService implements ISessionService
             'pain_level_after' => $data->painLevelAfter,
             'progression_evaluation' => $data->progressionEvaluation,
             'notes' => $data->notes,
+            'feedback' => $data->feedback,
+            'treatment' => $data->treatment,
         ]);
     }
 
@@ -73,6 +75,8 @@ class SessionService implements ISessionService
             'pain_level_after' => $data->painLevelAfter,
             'progression_evaluation' => $data->progressionEvaluation,
             'notes' => $data->notes,
+            'feedback' => $data->feedback,
+            'treatment' => $data->treatment,
         ]);
     }
 

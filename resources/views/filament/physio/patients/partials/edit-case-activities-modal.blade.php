@@ -55,6 +55,20 @@
                     </div>
 
                     <div class="tm-field tm-field--full">
+                        <label for="edit-case-activities-leisure" class="tm-label">Leisure Activities</label>
+                        <textarea
+                            id="edit-case-activities-leisure"
+                            rows="3"
+                            wire:model.blur="caseActivitiesEdit_activities_leisure"
+                            class="tm-input tm-input--textarea @error('caseActivitiesEdit_activities_leisure') is-invalid @enderror"
+                            maxlength="5000"
+                        ></textarea>
+                        @error('caseActivitiesEdit_activities_leisure')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="tm-field tm-field--full">
                         <label for="edit-case-activities-devices" class="tm-label">Assistive / Adaptive Devices</label>
                         <textarea
                             id="edit-case-activities-devices"

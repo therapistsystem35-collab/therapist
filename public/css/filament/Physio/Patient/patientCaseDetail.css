@@ -1213,6 +1213,30 @@ svg.pcd-icon.pcd-icon--md {
     text-overflow: ellipsis;
 }
 
+.pcd-case-field-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pcd-case-field__label {
+    margin: 0 0 2px;
+    font-size: var(--physio-font-2xs);
+    font-weight: 700;
+    color: var(--pcd-ci-muted);
+    line-height: 1.3;
+}
+
+.pcd-case-field__value {
+    margin: 0;
+    font-size: var(--physio-font-sm);
+    font-weight: 500;
+    color: var(--pcd-ci-text);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
 .pcd-case-text-preview-modal {
     max-width: 28rem;
 }

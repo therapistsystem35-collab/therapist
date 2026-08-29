@@ -23,6 +23,9 @@
     dialog-id="ap"
 >
     <x-modal-draft-restored prefix="addPatient" />
+    @if ($errors->has('addForm_phone'))
+        <p class="tm-error tm-error--banner" role="alert">{{ $errors->first('addForm_phone') }}</p>
+    @endif
     <fieldset
         wire:ignore
         class="tm-form-body"

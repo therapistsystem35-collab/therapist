@@ -261,6 +261,7 @@ final class UpdatePhysioPatientProfileRequest
             'caseReferralEdit_pmh' => ['nullable', 'string', 'max:5000'],
             'caseReferralEdit_family_history' => ['nullable', 'string', 'max:5000'],
             'caseReferralEdit_general_health_status' => ['nullable', 'string', 'max:5000'],
+            'caseReferralEdit_referral_medication' => ['nullable', 'string', 'max:5000'],
             'caseReferralEdit_diagnosis' => ['nullable', 'string', 'max:5000'],
         ];
     }
@@ -275,6 +276,7 @@ final class UpdatePhysioPatientProfileRequest
         return [
             'caseActivitiesEdit_activities_personal' => ['nullable', 'string', 'max:5000'],
             'caseActivitiesEdit_activities_work' => ['nullable', 'string', 'max:5000'],
+            'caseActivitiesEdit_activities_leisure' => ['nullable', 'string', 'max:5000'],
             'caseActivitiesEdit_activities_devices' => ['nullable', 'string', 'max:5000'],
         ];
     }
@@ -296,11 +298,11 @@ final class UpdatePhysioPatientProfileRequest
     {
         return [
             'profileForm.phone.regex' => PhoneNumberRules::invalidMessage(),
-            'profileForm.family_tel.regex' => 'Family tel. must be in international format (e.g. +1234567890).',
+            'profileForm.family_tel.regex' => PhoneNumberRules::invalidMessage(),
             'profileForm.email.email' => 'Please enter a valid email address.',
             'profileForm.email.unique' => 'This email address is already in use.',
-            'profileForm.work_phone.regex' => 'Work phone must be in international format (e.g. +1234567890).',
-            'profileForm.insurance_phone.regex' => 'Insurance tel. must be in international format (e.g. +1234567890).',
+            'profileForm.work_phone.regex' => PhoneNumberRules::invalidMessage(),
+            'profileForm.insurance_phone.regex' => PhoneNumberRules::invalidMessage(),
             'profileForm.first_name.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'profileForm.middle_name.regex' => 'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'profileForm.last_name.regex' => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',

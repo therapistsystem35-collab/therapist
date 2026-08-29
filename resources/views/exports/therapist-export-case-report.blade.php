@@ -186,7 +186,7 @@
                     <div class="field-value">@arabicText($case->diagnose)</div>
                 </div>
             @endif
-            @if ($patient->reffered_by || $patient->referred_date || $patient->note || $patient->pmh || $patient->general_health_status)
+            @if ($patient->reffered_by || $patient->referred_date || $patient->note || $patient->pmh || $patient->general_health_status || $patient->referral_medication)
                 <div class="field-block">
                     <div class="field-label">Referral &amp; background (patient-level)</div>
                     @if ($patient->reffered_by)
@@ -203,6 +203,9 @@
                     @endif
                     @if ($patient->general_health_status)
                         <div class="field-value">@arabicText($patient->general_health_status)</div>
+                    @endif
+                    @if ($patient->referral_medication)
+                        <div class="field-value">Medication: @arabicText($patient->referral_medication)</div>
                     @endif
                 </div>
             @endif

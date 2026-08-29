@@ -36,4 +36,16 @@ class CurrencyHelper
 
         return round($displayAmount, 2);
     }
+
+    /**
+     * Smallest display amount that still persists as at least $0.01 storage.
+     */
+    public static function minimumDisplayAmount(string $currency, float $lbpRate): float
+    {
+        if ($currency === 'LBP' && $lbpRate > 0) {
+            return (float) ceil(0.01 * $lbpRate);
+        }
+
+        return 0.01;
+    }
 }

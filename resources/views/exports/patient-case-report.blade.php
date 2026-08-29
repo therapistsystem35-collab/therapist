@@ -180,6 +180,12 @@
                 {{ $patient->general_health_status }}
             </div>
         @endif
+        @if ($patient->referral_medication)
+            <div class="summary-box" style="margin-bottom: 10px;">
+                <strong>Medication</strong><br>
+                {{ $patient->referral_medication }}
+            </div>
+        @endif
         @if ($case->activities_personal || $case->activities_work || $case->activities_devices)
             <div class="summary-box">
                 <strong>Activities</strong><br>
@@ -188,7 +194,7 @@
                 @if ($case->activities_devices)Assistive / Adaptive Devices: {{ $case->activities_devices }}@endif
             </div>
         @endif
-        @if (! $patient->referred_date && ! $patient->note && ! $patient->pmh && ! $patient->general_health_status && ! $case->activities_personal && ! $case->activities_work && ! $case->activities_devices)
+        @if (! $patient->referred_date && ! $patient->note && ! $patient->pmh && ! $patient->general_health_status && ! $patient->referral_medication && ! $case->activities_personal && ! $case->activities_work && ! $case->activities_devices)
             <div class="empty">No referral or activity background recorded for this case.</div>
         @endif
     </div>

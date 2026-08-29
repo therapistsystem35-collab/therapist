@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 function caseDetailReferralPhysio(): User
@@ -31,7 +33,16 @@ it('saveCaseReferral persists referral reason fields to patients without writing
     $patient->forceFill([
         'reffered_by' => 'Legacy Referrer',
         'note' => 'Legacy note',
+        'referral_medication' => 'Legacy medication',
     ])->save();
+    $medication = MedicationHistory::query()->create([
+        'user_id' => (int) $patient->user_id,
+        'medicationm_name' => 'Keep chronic medication row',
+        'dosage' => '5 mg',
+        'frequency' => 'daily',
+        'start_date' => '2026-01-01',
+        'end_date' => null,
+    ]);
 
     $case = Injury::factory()->forPatient($patient)->create([
         'referred_by_dr' => 'Stale injury referrer',
@@ -49,12 +60,14 @@ it('saveCaseReferral persists referral reason fields to patients without writing
         ->set('caseReferralEdit_pmh', 'Shared PMH')
         ->set('caseReferralEdit_family_history', 'Shared family history')
         ->set('caseReferralEdit_general_health_status', 'Shared GHS')
+        ->set('caseReferralEdit_referral_medication', 'Shared referral medication')
         ->set('caseReferralEdit_diagnosis', 'Shared referral diagnosis')
         ->call('saveCaseReferral')
         ->assertHasNoErrors();
 
     $patient->refresh();
     $case->refresh();
+    $medication->refresh();
 
     expect($patient->reffered_by)->toBe('Dr. Patient Level')
         ->and($patient->referred_date?->format('Y-m-d'))->toBe('2026-08-01')
@@ -62,10 +75,18 @@ it('saveCaseReferral persists referral reason fields to patients without writing
         ->and($patient->pmh)->toBe('Shared PMH')
         ->and($patient->family_history)->toBe('Shared family history')
         ->and($patient->general_health_status)->toBe('Shared GHS')
+        ->and($patient->referral_medication)->toBe('Shared referral medication')
         ->and($patient->diagnosis)->toBe('Shared referral diagnosis')
         ->and($case->referred_by_dr)->toBe('Stale injury referrer')
         ->and($case->chief_complaint)->toBe('Stale injury complaint')
-        ->and($case->activities_personal)->toBe('Keep case activities');
+        ->and($case->activities_personal)->toBe('Keep case activities')
+        ->and($medication->medicationm_name)->toBe('Keep chronic medication row')
+        ->and($medication->dosage)->toBe('5 mg')
+        ->and($medication->frequency)->toBe('daily');
+
+    $raw = DB::table('patients')->where('id', $patient->id)->value('referral_medication');
+    expect($raw)->not->toBe('Shared referral medication')
+        ->and(str_starts_with((string) $raw, 'eyJ'))->toBeTrue();
 });
 
 it('saveCaseActivities persists only case-scoped activities columns on injuries', function (): void {
@@ -91,6 +112,7 @@ it('saveCaseActivities persists only case-scoped activities columns on injuries'
         ->test(PatientCaseDetail::class)
         ->set('caseActivitiesEdit_activities_personal', 'Case A personal')
         ->set('caseActivitiesEdit_activities_work', 'Case A work')
+        ->set('caseActivitiesEdit_activities_leisure', 'Case A leisure')
         ->set('caseActivitiesEdit_activities_devices', 'Case A devices')
         ->call('saveCaseActivities')
         ->assertHasNoErrors();
@@ -100,6 +122,7 @@ it('saveCaseActivities persists only case-scoped activities columns on injuries'
 
     expect($case->activities_personal)->toBe('Case A personal')
         ->and($case->activities_work)->toBe('Case A work')
+        ->and($case->activities_leisure)->toBe('Case A leisure')
         ->and($case->activities_devices)->toBe('Case A devices')
         ->and($case->referred_by_dr)->toBe('Injury referrer')
         ->and($case->chief_complaint)->toBe('Injury complaint')
@@ -154,13 +177,15 @@ it('editing referral from one case updates what the other case displays', functi
         ->test(PatientCaseDetail::class)
         ->set('caseReferralEdit_reffered_by', 'Dr. From Case A')
         ->set('caseReferralEdit_note', 'Updated from case A')
+        ->set('caseReferralEdit_referral_medication', 'Updated medication from case A')
         ->call('saveCaseReferral')
         ->assertHasNoErrors();
 
     Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $caseB))
         ->test(PatientCaseDetail::class)
         ->assertSee('Dr. From Case A')
-        ->assertSee('Updated from case A');
+        ->assertSee('Updated from case A')
+        ->assertSee('Updated medication from case A');
 });
 
 it('saveCaseReferral rejects referred-by longer than 255 characters without persisting', function (): void {
@@ -255,12 +280,51 @@ it('renders one referral card with both referred-by and chief complaint and a si
         ->assertSee('Combined family history')
         ->assertSee('Combined referral diagnosis')
         ->assertDontSee('Edit reason for referral')
-        ->assertDontSee('Reason for Referral')
         ->assertDontSee('No referral reason details');
 
     $html = $component->html();
 
     expect(substr_count($html, 'aria-label="Edit referral"'))->toBe(1)
         ->and(substr_count($html, 'aria-label="View full referral"'))->toBe(1)
-        ->and(substr_count($html, 'aria-label="Edit activities"'))->toBe(1);
+        ->and(substr_count($html, 'aria-label="Edit activities"'))->toBe(1)
+        ->and(substr_count($html, 'Reason for Referral'))->toBe(1);
+});
+
+it('renders referral and assessment labels plus one merged referral modal group with all 8 fields', function (): void {
+    $user = caseDetailReferralPhysio();
+    $patient = makePatient((int) $user->id);
+    $patient->forceFill([
+        'reffered_by' => 'Dr. Modal',
+        'note' => 'Modal complaint',
+        'general_health_status' => 'Modal GHS',
+        'referral_medication' => 'Modal medication',
+        'diagnosis' => 'Modal diagnosis',
+    ])->save();
+
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $this->actingAs($user);
+
+    $component = Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
+        ->test(PatientCaseDetail::class)
+        ->assertSuccessful()
+        ->assertSee('Referral & Assessment')
+        ->assertSeeHtml('aria-label="Toggle Referral and Assessment"')
+        ->assertSee('Modal medication');
+
+    $html = $component->html();
+
+    expect(substr_count($html, 'Reason for Referral'))->toBe(1);
+
+    $component->assertSeeHtmlInOrder([
+        'Reason for Referral',
+        'Referred by Dr.',
+        'Date of referral',
+        'Chief Complaint',
+        'Past Medical History',
+        'FH — Family history',
+        'General Health Status',
+        'Medication',
+        'Referral Diagnosis',
+    ]);
 });

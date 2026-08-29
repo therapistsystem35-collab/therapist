@@ -1,11 +1,11 @@
-{{-- Medication / Antecedents table (Medical History page) --}}
+{{-- Chronic medication table (Medical History page) --}}
 <div class="mh-card">
   <div class="mh-card-head">
     <p class="mh-section-label" id="mh-medications-heading">
-      Medication / Antecedents
+      Chronic medication
     </p>
     @if (! $mhQuickAddBlocked)
-      <button type="button" class="mh-btn-primary" wire:click="showAddMedicationForm">+ Add medication</button>
+      <button type="button" class="mh-btn-primary" wire:click="showAddMedicationForm">+ Add chronic medication</button>
     @endif
   </div>
 
@@ -14,7 +14,7 @@
       <thead>
         <tr>
           <th style="width:40px;">#</th>
-          <th style="width:160px;">Medicine</th>
+          <th style="width:160px;">Chronic medication</th>
           <th style="width:120px;">Start date</th>
           <th style="width:120px;">End date</th>
           <th style="width:160px;">Dose / freq.</th>
@@ -28,7 +28,7 @@
             <tr style="background:#f9fafb;">
               <td style="color:var(--physio-muted);">{{ $index + 1 }}</td>
               <td>
-                <input type="text" class="mh-inp" wire:model="medEditForm_name" placeholder="Medicine name">
+                <input type="text" class="mh-inp" wire:model="medEditForm_name" placeholder="Chronic medication name">
                 @error('medEditForm_name')<p class="mh-field-error">{{ $message }}</p>@enderror
               </td>
               <td>
@@ -107,7 +107,7 @@
           @if (! $this->showAddMedication)
             <tr>
               <td colspan="7" class="mh-empty-row">
-                <p class="mh-empty-inline">No medication records yet.</p>
+                <p class="mh-empty-inline">No chronic medication records yet.</p>
               </td>
             </tr>
           @endif
@@ -117,7 +117,7 @@
           <tr style="background:#eef5fa;">
             <td style="color:var(--physio-muted);">{{ $this->medications->count() + 1 }}</td>
             <td>
-              <input type="text" class="mh-inp" wire:model="medForm_name" placeholder="Medicine name *">
+              <input type="text" class="mh-inp" wire:model="medForm_name" placeholder="Chronic medication name *">
               @error('medForm_name')<p class="mh-field-error">{{ $message }}</p>@enderror
             </td>
             <td>
@@ -157,7 +157,7 @@
   @if (! $mhQuickAddBlocked)
     @include('filament.physio.patients.partials.medical-history-quick-add-footer', [
         'wireClick' => 'showAddMedicationForm',
-        'label' => 'Add medication',
+        'label' => 'Add chronic medication',
     ])
   @endif
 </div>

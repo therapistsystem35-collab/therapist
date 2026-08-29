@@ -9,6 +9,7 @@ use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 
@@ -43,6 +44,7 @@ class PatientSearchService implements IPatientSearchService
 
     public function __construct(
         private readonly IPatientRepository $patientRepository,
+        private readonly PhoneE164Normalizer $phoneNormalizer,
     ) {}
 
     /**
@@ -198,7 +200,7 @@ class PatientSearchService implements IPatientSearchService
 
     public function userByNormalizedPhone(string $phone): ?User
     {
-        $normalised = $this->normalizePhone($phone);
+        $normalised = $this->phoneNormalizer->comparable($phone);
 
         if ($normalised === '' || strlen($normalised) < self::MIN_PHONE_DIGITS) {
             return null;
@@ -214,7 +216,7 @@ class PatientSearchService implements IPatientSearchService
         // size (low thousands). See the interface docblock for the
         // revisit threshold.
         return User::all()->first(function (User $candidate) use ($normalised): bool {
-            $stored = $this->normalizePhone((string) ($candidate->phone ?? ''));
+            $stored = $this->phoneNormalizer->comparable((string) ($candidate->phone ?? ''));
 
             return $stored !== '' && $stored === $normalised;
         });
@@ -338,7 +340,7 @@ class PatientSearchService implements IPatientSearchService
      */
     public function normalizePhone(string $phone): string
     {
-        return (string) preg_replace('/\D+/', '', $phone);
+        return $this->phoneNormalizer->comparable($phone);
     }
 
     /**

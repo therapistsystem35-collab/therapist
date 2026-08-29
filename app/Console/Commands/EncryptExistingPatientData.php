@@ -48,7 +48,7 @@ class EncryptExistingPatientData extends Command
         $this->encryptModel(Injury::class, ['diagnose', 'notes', 'cause']);
         $this->encryptModel(InjuryPsychological::class, ['notes', 'mental_barriers']);
         $this->encryptModel(InjuryLifestyle::class, ['notes']);
-        $this->encryptModel(WorkoutSession::class, ['progression_evaluation', 'notes']);
+        $this->encryptModel(WorkoutSession::class, ['progression_evaluation', 'notes', 'feedback', 'treatment']);
         $this->encryptModel(FormAnswer::class, ['value']);
 
         $this->info('Done. All existing sensitive fields are now encrypted.');

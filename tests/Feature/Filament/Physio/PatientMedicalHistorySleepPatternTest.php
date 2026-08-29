@@ -94,25 +94,10 @@ it('rejects sleep pattern longer than the max length', function (): void {
         ->assertHasErrors(['sleepPatternForm' => 'max']);
 });
 
-it('renders sleep pattern tab with table footer quick-add when empty', function (): void {
+it('does not render sleep pattern in the health profile tabs', function (): void {
     $therapist = sleepPatternPhysioUser();
     $patient = sleepPatternPatient($therapist);
 
     sleepPatternLivewire($therapist, $patient)
-        ->assertSee('No sleep pattern recorded yet.')
-        ->assertSeeHtml('mh-quick-add-footer')
-        ->assertSee('+ Add sleep pattern');
-});
-
-it('opens inline edit from the sleep pattern tab', function (): void {
-    $therapist = sleepPatternPhysioUser();
-    $patient = sleepPatternPatient($therapist);
-    $patient->forceFill(['sleep_pattern' => 'Six hours nightly'])->save();
-
-    sleepPatternLivewire($therapist, $patient)
-        ->call('editSleepPattern')
-        ->assertSet('editingSleepPattern', true)
-        ->assertSet('sleepPatternForm', 'Six hours nightly')
-        ->assertSee('Sleep pattern')
-        ->assertDontSee('+ Add sleep pattern');
+        ->assertDontSee('Sleep pattern');
 });

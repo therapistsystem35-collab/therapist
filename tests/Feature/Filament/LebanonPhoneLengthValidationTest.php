@@ -49,6 +49,40 @@ describe('Lebanon 7-or-8-digit phone validation across panels', function (): voi
         )->toBeTrue();
     });
 
+    it('pads a 7-digit local number on admin add-patient search and create', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapist = lebanonPhonePanelTherapist();
+        $profile = TherapistProfile::query()->where('user_id', $therapist->id)->firstOrFail();
+
+        $this->actingAs($admin);
+
+        $component = Livewire::test(Patients::class)
+            ->call('resetAddModal')
+            ->set('addForm_phone', '3123456')
+            ->set('addForm_firstName', 'Padded')
+            ->set('addForm_lastName', 'Search')
+            ->set('addForm_isClinicPatient', true)
+            ->call('searchPatient')
+            ->assertHasNoErrors()
+            ->assertSet('addForm_phone', '03123456');
+
+        $component
+            ->set('addForm_lastName', 'Create')
+            ->set('addForm_dob', '1990-01-01')
+            ->set('addForm_gender', 'male')
+            ->call('selectAddTherapist', (int) $profile->id, 'Therapist')
+            ->call('createPatientDirectly')
+            ->assertHasNoErrors()
+            ->assertDispatched('close-admin-add-patient-modal');
+
+        expect(
+            Patient::query()
+                ->where('therapist_id', $therapist->id)
+                ->whereHas('user', fn ($q) => $q->where('phone', '03123456'))
+                ->exists()
+        )->toBeTrue();
+    });
+
     it('accepts a lebanon 03 number with 7 digits on admin add-patient create', function (): void {
         $admin = User::factory()->admin()->create();
         $therapist = lebanonPhonePanelTherapist();
@@ -156,6 +190,15 @@ describe('Lebanon 7-or-8-digit phone validation across panels', function (): voi
             ->set('profileForm_family_tel', '+961701112222')
             ->call('savePatientContact')
             ->assertHasErrors(['profileForm.family_tel']);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientSubjectiveInfo::class)
+            ->set('profileForm_family_tel', '3123456')
+            ->call('savePatientContact')
+            ->assertHasNoErrors()
+            ->assertSet('profileForm_family_tel', '03123456');
+
+        expect($patient->fresh()->family_tel)->toBe('03123456');
     });
 
     it('enforces lebanon 8 digits on patient portal profile phone', function (): void {

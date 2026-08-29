@@ -39,8 +39,12 @@ final class PhoneCountryHelper
     {
         $clean = preg_replace('/[^\d+]/', '', (string) ($e164 ?? '')) ?? '';
 
-        if (! str_starts_with($clean, '+')) {
+        if ($clean === '' || $clean === '+') {
             return self::defaultSplit();
+        }
+
+        if (! str_starts_with($clean, '+')) {
+            return self::splitLocalLebanon($clean);
         }
 
         $digits = substr($clean, 1);
@@ -66,9 +70,8 @@ final class PhoneCountryHelper
 
             $local = substr($digits, strlen($dial));
 
-            // 7-digit Lebanon NSN (03 / landline) is typed nationally with a leading 0.
-            if ($iso === self::DEFAULT_ISO && strlen($local) === 7 && ! str_starts_with($local, '0')) {
-                $local = '0'.$local;
+            if ($iso === self::DEFAULT_ISO) {
+                $local = self::displayLocalForLebanon($local);
             }
 
             return [
@@ -80,6 +83,53 @@ final class PhoneCountryHelper
         }
 
         return self::defaultSplit();
+    }
+
+    /**
+     * Local-only stored values (no + prefix) — 7-digit NSN is padded via
+     * {@see PhoneE164Normalizer}, same as save. Already-8-digit locals stay put.
+     *
+     * @return array{iso: string, dial: string, local: string, e164: string}
+     */
+    private static function splitLocalLebanon(string $raw): array
+    {
+        $normalized = app(PhoneE164Normalizer::class)->format($raw) ?? $raw;
+
+        if (str_starts_with($normalized, '+')) {
+            return self::split($normalized);
+        }
+
+        if (preg_match('/^\d{7,8}$/', $normalized) !== 1) {
+            return self::defaultSplit();
+        }
+
+        $country = self::countries()[self::DEFAULT_ISO] ?? ['dial' => '961'];
+
+        return [
+            'iso' => self::DEFAULT_ISO,
+            'dial' => (string) $country['dial'],
+            'local' => $normalized,
+            'e164' => $normalized,
+        ];
+    }
+
+    /**
+     * Local digits shown next to +961. 7-digit-not-3 goes through the shared
+     * normalizer (1844622 → 01844622). 03 landlines keep a display trunk 0.
+     */
+    private static function displayLocalForLebanon(string $local): string
+    {
+        $normalized = app(PhoneE164Normalizer::class)->format('+'.PhoneNumberRules::LEBANON_DIAL.$local);
+
+        if (is_string($normalized) && preg_match('/^\d{8}$/', $normalized) === 1) {
+            return $normalized;
+        }
+
+        if (strlen($local) === 7 && ! str_starts_with($local, '0')) {
+            return '0'.$local;
+        }
+
+        return $local;
     }
 
     /**

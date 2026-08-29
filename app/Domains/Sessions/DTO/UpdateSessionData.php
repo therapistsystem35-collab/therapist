@@ -13,5 +13,7 @@ final class UpdateSessionData
         public readonly ?int $painLevelAfter,
         public readonly ?string $progressionEvaluation,
         public readonly ?string $notes,
+        public readonly ?string $feedback = null,
+        public readonly ?string $treatment = null,
     ) {}
 }

@@ -117,6 +117,7 @@ final class CaseReferralBackfillService implements ICaseReferralBackfillService
                                 generalHealthStatus: $source['general_health_status'],
                                 activitiesPersonal: $source['activities_personal'],
                                 activitiesWork: $source['activities_work'],
+                                activitiesLeisure: $source['activities_leisure'],
                                 activitiesDevices: $source['activities_devices'],
                             ),
                         );
@@ -149,6 +150,7 @@ final class CaseReferralBackfillService implements ICaseReferralBackfillService
             'general_health_status' => $this->normalizeOptionalString($patient->general_health_status),
             'activities_personal' => $this->normalizeOptionalString($patient->activities_personal),
             'activities_work' => $this->normalizeOptionalString($patient->activities_work),
+            'activities_leisure' => $this->normalizeOptionalString($patient->activities_leisure),
             'activities_devices' => $this->normalizeOptionalString($patient->activities_devices),
         ];
 
@@ -174,6 +176,7 @@ final class CaseReferralBackfillService implements ICaseReferralBackfillService
             'general_health_status' => $this->normalizeOptionalString($case->general_health_status),
             'activities_personal' => $this->normalizeOptionalString($case->activities_personal),
             'activities_work' => $this->normalizeOptionalString($case->activities_work),
+            'activities_leisure' => $this->normalizeOptionalString($case->activities_leisure),
             'activities_devices' => $this->normalizeOptionalString($case->activities_devices),
         ];
     }
