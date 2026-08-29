@@ -246,8 +246,6 @@
                         <th>#</th>
                         <th>Date</th>
                         <th>Duration</th>
-                        <th>Pain before</th>
-                        <th>Pain after</th>
                         <th>Progression</th>
                         <th>Notes</th>
                     </tr>
@@ -258,8 +256,6 @@
                             <td>{{ $i + 1 }}</td>
                             <td>{{ $session->session_date ? Carbon::parse($session->session_date)->format('M d, Y') : '—' }}</td>
                             <td>{{ $session->duration_minutes ? $session->duration_minutes.' min' : '—' }}</td>
-                            <td>{{ $session->pain_level_before !== null ? $session->pain_level_before : '—' }}</td>
-                            <td>{{ $session->pain_level_after !== null ? $session->pain_level_after : '—' }}</td>
                             <td>@if ($session->progression_evaluation)@arabicText($session->progression_evaluation)@else — @endif</td>
                             <td>@if ($session->notes)@arabicText(\Illuminate\Support\Str::limit($session->notes, 120))@else — @endif</td>
                         </tr>
