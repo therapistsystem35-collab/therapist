@@ -18,6 +18,12 @@ interface ITransactionCategoryService
     public function findSystemCategory(string $name, TransactionType $type): ?TransactionCategory;
 
     /**
+     * Same lookup as {@see findSystemCategory()}, but provisions the system
+     * row when the environment was never seeded.
+     */
+    public function firstOrCreateSystemCategory(string $name, TransactionType $type): TransactionCategory;
+
+    /**
      * @return list<array{id: int, name: string, isSystem: bool, transactionCount: int}>
      */
     public function getCategoriesForManagement(int $therapistId, TransactionType $type): array;

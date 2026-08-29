@@ -68,7 +68,47 @@
                         <x-form-field-error field="duration_months" wire-key="planSubscriptionData.duration_months" />
                     </div>
 
-                    <div class="tm-field tm-field--full" x-show="selectedPlanId && planDiscount && !isDaysDuration(durationValue)" x-cloak>
+                    <div class="tm-field tm-field--full" x-show="isCustomDuration(durationValue)" x-cloak>
+                        <div class="at-custom-terms">
+                            <div class="at-custom-terms__field">
+                                <label for="td-ps-custom-months" class="tm-label">
+                                    Custom duration <span class="tm-required">*</span>
+                                </label>
+                                <select
+                                    id="td-ps-custom-months"
+                                    class="tm-input"
+                                    x-model="customMonths"
+                                >
+                                    <template x-for="month in customMonthOptions()" :key="month">
+                                        <option :value="String(month)" x-text="month === 1 ? '1 month' : month + ' months'"></option>
+                                    </template>
+                                </select>
+                                <p class="tm-hint">Any length from 1 to 12 months, regardless of the plan's billing periods.</p>
+                            </div>
+
+                            <div class="at-custom-terms__field">
+                                <label for="td-ps-custom-percent" class="tm-label">Custom discount</label>
+                                <div class="at-custom-terms__percent">
+                                    <input
+                                        id="td-ps-custom-percent"
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        step="1"
+                                        class="tm-input"
+                                        x-model="customPercent"
+                                    />
+                                    <span class="at-custom-terms__suffix">%</span>
+                                </div>
+                                <p class="tm-hint">Applies to this therapist only. Leave at 0 for no discount.</p>
+                            </div>
+                        </div>
+                        <p class="at-estimate" x-show="estimatedTotal() !== null" x-cloak>
+                            Estimated total: <strong x-text="'$' + formatMoney(estimatedTotal())"></strong>
+                        </p>
+                    </div>
+
+                    <div class="tm-field tm-field--full" x-show="catalogDiscountAvailable()" x-cloak>
                         <label class="tm-label">Discount</label>
                         <div class="at-discount">
                             <div class="at-discount__info">
@@ -176,8 +216,9 @@
             </div>
         </fieldset>
 
-        <input type="hidden" name="include_discount" x-bind:value="(selectedPlanId && planDiscount && includeDiscount) ? '1' : '0'">
-        <input type="hidden" name="discount_id" x-bind:value="(selectedPlanId && planDiscount && includeDiscount) ? planDiscount.id : ''">
+        <input type="hidden" name="include_discount" x-bind:value="(catalogDiscountAvailable() && includeDiscount) ? '1' : '0'">
+        <input type="hidden" name="discount_id" x-bind:value="(catalogDiscountAvailable() && includeDiscount) ? planDiscount.id : ''">
+        <input type="hidden" name="custom_discount_percent" x-bind:value="isCustomDuration(durationValue) ? String(customPercent ?? 0) : ''">
 
         <div class="tm-footer">
             <button

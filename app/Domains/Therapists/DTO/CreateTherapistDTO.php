@@ -28,11 +28,13 @@ class CreateTherapistDTO
         public readonly ?int $durationDays = null,
         public readonly ?int $discountId = null,
         public readonly ?string $password = null,
+        public readonly ?int $customDurationMonths = null,
+        public readonly ?float $customDiscountPercent = null,
     ) {}
 
     public static function fromArray(array $data): self
     {
-        [$durationMonths, $durationDays] = self::resolveDuration($data);
+        [$durationMonths, $durationDays, $customDurationMonths] = self::resolveDuration($data);
 
         return new self(
             firstName: trim((string) $data['first_name']),
@@ -51,12 +53,16 @@ class CreateTherapistDTO
                 ? (int) $data['discount_id']
                 : null,
             password: self::optionalString($data, 'password'),
+            customDurationMonths: $customDurationMonths,
+            customDiscountPercent: $customDurationMonths !== null
+                ? (float) ($data['custom_discount_percent'] ?? 0)
+                : null,
         );
     }
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{0: ?int, 1: ?int}
+     * @return array{0: ?int, 1: ?int, 2: ?int} Catalog months, catalog days, custom months.
      */
     private static function resolveDuration(array $data): array
     {
@@ -65,13 +71,19 @@ class CreateTherapistDTO
         if (str_starts_with($raw, 'd:')) {
             $days = (int) substr($raw, 2);
 
-            return [null, $days > 0 ? $days : null];
+            return [null, $days > 0 ? $days : null, null];
+        }
+
+        if (str_starts_with($raw, 'c:')) {
+            $months = (int) substr($raw, 2);
+
+            return [null, null, $months > 0 ? $months : null];
         }
 
         if ($raw !== '') {
             $months = (int) $raw;
 
-            return [$months > 0 ? $months : null, null];
+            return [$months > 0 ? $months : null, null, null];
         }
 
         $rawDays = $data['duration_days'] ?? null;
@@ -79,10 +91,10 @@ class CreateTherapistDTO
         if ($rawDays !== null && $rawDays !== '') {
             $days = (int) $rawDays;
 
-            return [null, $days > 0 ? $days : null];
+            return [null, $days > 0 ? $days : null, null];
         }
 
-        return [null, null];
+        return [null, null, null];
     }
 
     private static function optionalString(array $data, string $key): ?string

@@ -19,6 +19,12 @@ interface ITransactionCategoryRepository
 
     public function findSystemCategory(string $name, TransactionType $type): ?TransactionCategory;
 
+    /**
+     * Same lookup as {@see findSystemCategory()}, but provisions the system
+     * row when the environment was never seeded.
+     */
+    public function firstOrCreateSystemCategory(string $name, TransactionType $type): TransactionCategory;
+
     public function nameExistsForTherapist(int $therapistId, TransactionType $type, string $name): bool;
 
     public function nameExistsForTherapistExcept(

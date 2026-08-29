@@ -155,15 +155,13 @@ function buildCalendar($wire) {
         },
         eventClick: (info) => {
             info.jsEvent.preventDefault();
-            const appointmentId = info.event.extendedProps.appointment_id;
+            const detail = info.event.extendedProps.detail;
 
-            if (!appointmentId) {
+            if (!detail) {
                 return;
             }
 
-            $wire.openDetail(appointmentId).then(() => {
-                window.dispatchEvent(new CustomEvent('open-appointment-detail'));
-            });
+            window.dispatchEvent(new CustomEvent('open-appointment-detail', { detail }));
         },
         eventDrop: (info) => {
             const id = info.event.extendedProps.appointment_id;

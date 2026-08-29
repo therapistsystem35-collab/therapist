@@ -9,6 +9,7 @@ use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
 use App\Domains\Subscriptions\Interface\Repositories\IPaymentRepository;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use Illuminate\Support\Str;
 
 final class DemoSubscriptionPaymentGateway implements ISubscriptionPaymentGateway
@@ -31,6 +32,13 @@ final class DemoSubscriptionPaymentGateway implements ISubscriptionPaymentGatewa
         $roundedAmount = round($amount, 2);
         $planName = $subscription->plan?->name
             ?? (is_array($subscription->plan_json) ? (string) ($subscription->plan_json['name'] ?? 'Subscription plan') : 'Subscription plan');
+
+        // Custom admin terms have no catalog discount id — carry the percentage instead.
+        $discountSnapshot = $subscription->discount_json;
+        $customDiscountPercent = (is_array($discountSnapshot)
+            && ($discountSnapshot['source'] ?? null) === SubscriptionPlanPricing::CUSTOM_DISCOUNT_SOURCE)
+                ? (float) ($discountSnapshot['discount_value'] ?? 0)
+                : null;
 
         return $this->paymentRepository->create([
             'subscription_id' => (int) $subscription->id,
@@ -58,6 +66,7 @@ final class DemoSubscriptionPaymentGateway implements ISubscriptionPaymentGatewa
                 'plan_name' => $planName,
                 'duration_months' => $subscription->duration,
                 'discount_id' => $subscription->discount_id,
+                'custom_discount_percent' => $customDiscountPercent,
                 'card' => [
                     'brand' => 'visa',
                     'last4' => '4242',

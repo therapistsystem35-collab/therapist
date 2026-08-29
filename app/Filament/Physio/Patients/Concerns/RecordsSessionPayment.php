@@ -8,7 +8,6 @@ use App\Core\Logging\LogRedactor;
 use App\Core\Support\Exceptions\DuplicatePaymentMutationException;
 use App\Domains\Finance\Actions\RecordSessionPaymentAction;
 use App\Domains\Finance\DTO\RecordSessionPaymentData;
-use App\Domains\Finance\Exceptions\SystemCategoryNotFoundException;
 use App\Domains\Finance\Support\CurrencyHelper;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -116,13 +115,6 @@ trait RecordsSessionPayment
             $this->notifyError(
                 $failureTitle.($messages !== '' ? ': '.$messages : '.')
             );
-
-            return false;
-        } catch (SystemCategoryNotFoundException $e) {
-            $this->notifyError($failureTitle.': Session Fees category is missing.');
-            Log::error('Session payment failed — system category missing', [
-                'exception' => LogRedactor::exceptionContext($e, request()->fullUrl(), auth()->id()),
-            ]);
 
             return false;
         } catch (Throwable $e) {

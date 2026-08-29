@@ -89,6 +89,41 @@ trait ManagesAppointmentDetail
         ];
     }
 
+    /**
+     * Clinical context for the already-open detail overlay. Loaded after the
+     * overlay is visible so it never blocks the open.
+     *
+     * @return array{dateLabel: string, painBefore: ?int, painAfter: ?int}|null
+     */
+    public function loadDetailLastSession(int $id): ?array
+    {
+        $this->skipRender();
+
+        $appointment = AppointmentSchedule::query()
+            ->with('patient:id,user_id')
+            ->whereKey($id)
+            ->where('therapist_id', $this->appointmentDetailTherapistId())
+            ->first();
+
+        $patientUserId = (int) ($appointment?->patient?->user_id ?? 0);
+
+        if ($patientUserId <= 0) {
+            return null;
+        }
+
+        $session = $this->getLastSessionForPatient($patientUserId);
+
+        if ($session === null) {
+            return null;
+        }
+
+        return [
+            'dateLabel' => $session->session_date->format('M j, Y'),
+            'painBefore' => $session->pain_level_before !== null ? (int) $session->pain_level_before : null,
+            'painAfter' => $session->pain_level_after !== null ? (int) $session->pain_level_after : null,
+        ];
+    }
+
     public function completeAppointment(int $id): void
     {
         try {

@@ -36,6 +36,8 @@
             availableDurations: [],
             planDiscount: null,
             includeDiscount: false,
+            customMonths: '1',
+            customPercent: 0,
             extraDays: '',
             extraDaysNotes: '',
 
@@ -98,9 +100,14 @@
                 this.planDiscount = plan ? (plan.discount || null) : null;
                 this.durationValue = '';
                 this.includeDiscount = false;
+                this.customMonths = '1';
+                this.customPercent = 0;
 
-                if (this.availableDurations.length === 1) {
-                    this.durationValue = this.availableDurations[0].value;
+                // Custom terms are opt-in, so they never count towards auto-selection.
+                const catalogDurations = this.availableDurations.filter((opt) => opt.kind !== 'custom');
+
+                if (catalogDurations.length === 1) {
+                    this.durationValue = catalogDurations[0].value;
                 }
 
                 if (this.isDaysDuration(this.durationValue)) {
@@ -118,6 +125,8 @@
                 this.availableDurations = [];
                 this.planDiscount = null;
                 this.includeDiscount = false;
+                this.customMonths = '1';
+                this.customPercent = 0;
                 this.extraDays = '';
                 this.extraDaysNotes = '';
             },
@@ -143,6 +152,14 @@
                     });
                 }
 
+                if (plan.allows_custom) {
+                    options.push({
+                        value: 'c:',
+                        label: 'Custom duration…',
+                        kind: 'custom',
+                    });
+                }
+
                 return options;
             },
 
@@ -150,11 +167,58 @@
                 return typeof value === 'string' && value.indexOf('d:') === 0;
             },
 
+            isCustomDuration(value) {
+                return typeof value === 'string' && value.indexOf('c:') === 0;
+            },
+
+            customMonthOptions() {
+                return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+            },
+
+            normalizedCustomPercent() {
+                const percent = Number(this.customPercent);
+
+                if (!Number.isFinite(percent)) {
+                    return 0;
+                }
+
+                return Math.min(Math.max(percent, 0), 100);
+            },
+
+            // The catalog discount only applies to month periods the discount itself covers.
+            catalogDiscountAvailable() {
+                if (!this.selectedPlanId || !this.planDiscount) {
+                    return false;
+                }
+
+                if (this.isDaysDuration(this.durationValue) || this.isCustomDuration(this.durationValue)) {
+                    return false;
+                }
+
+                if (!this.durationValue) {
+                    return false;
+                }
+
+                const durations = this.planDiscount.durations;
+
+                if (!Array.isArray(durations)) {
+                    return true;
+                }
+
+                return durations.includes(parseInt(this.durationValue, 10));
+            },
+
             durationLabel(value) {
                 if (this.isDaysDuration(value)) {
                     const days = parseInt(String(value).slice(2), 10) || 0;
 
                     return days === 1 ? '1 day' : days + ' days';
+                }
+
+                if (this.isCustomDuration(value)) {
+                    const customMonths = parseInt(this.customMonths, 10) || 0;
+
+                    return customMonths === 1 ? '1 month' : customMonths + ' months';
                 }
 
                 const months = parseInt(value, 10) || 0;
@@ -187,6 +251,19 @@
                     return Math.max(Number(plan.price) || 0, 0);
                 }
 
+                if (this.isCustomDuration(this.durationValue)) {
+                    const customMonths = parseInt(this.customMonths, 10);
+
+                    if (!customMonths) {
+                        return null;
+                    }
+
+                    const gross = (Number(plan.price) || 0) * customMonths;
+                    const net = gross - (gross * (this.normalizedCustomPercent() / 100));
+
+                    return Math.round(Math.max(net, 0) * 100) / 100;
+                }
+
                 const months = parseInt(this.durationValue, 10);
 
                 if (!months) {
@@ -195,7 +272,7 @@
 
                 let total = plan.price * months;
 
-                if (this.includeDiscount && this.planDiscount) {
+                if (this.includeDiscount && this.catalogDiscountAvailable()) {
                     if (this.planDiscount.type === 'percentage') {
                         total -= total * (this.planDiscount.value / 100);
                     } else {
@@ -237,6 +314,7 @@
                 const data = {
                     plan_id: '',
                     duration_months: '',
+                    custom_discount_percent: '',
                     include_discount: '0',
                     discount_id: '',
                     extra_days: '',
@@ -255,14 +333,25 @@
                     data[el.name] = el.value;
                 });
 
-                data.duration_months = this.durationValue || data.duration_months;
                 data.plan_id = this.selectedPlanId || data.plan_id;
-                data.include_discount = (this.selectedPlanId && this.planDiscount && this.includeDiscount) ? '1' : '0';
-                data.discount_id = (this.selectedPlanId && this.planDiscount && this.includeDiscount)
-                    ? String(this.planDiscount.id)
-                    : '';
                 data.extra_days = String(this.extraDays ?? '').trim();
                 data.extra_days_notes = String(this.extraDaysNotes ?? '').trim();
+
+                if (this.isCustomDuration(this.durationValue)) {
+                    data.duration_months = 'c:' + (parseInt(this.customMonths, 10) || 0);
+                    data.custom_discount_percent = String(this.normalizedCustomPercent());
+                    data.include_discount = '0';
+                    data.discount_id = '';
+
+                    return data;
+                }
+
+                data.duration_months = this.durationValue || data.duration_months;
+                data.custom_discount_percent = '';
+                data.include_discount = (this.includeDiscount && this.catalogDiscountAvailable()) ? '1' : '0';
+                data.discount_id = (data.include_discount === '1' && this.planDiscount)
+                    ? String(this.planDiscount.id)
+                    : '';
 
                 return data;
             },
@@ -315,8 +404,22 @@
 
                 const plan = this.plans[String(data.plan_id)];
                 const allowedValues = this.buildDurationOptions(plan).map((opt) => opt.value);
+                const customMonths = this.isCustomDuration(data.duration_months)
+                    ? parseInt(String(data.duration_months).slice(2), 10)
+                    : null;
 
-                if (!allowedValues.includes(String(data.duration_months))) {
+                if (customMonths !== null) {
+                    if (!allowedValues.includes('c:') || !(customMonths >= 1 && customMonths <= 12)) {
+                        validator.clientErrors = {
+                            ...validator.clientErrors,
+                            duration_months: ['Custom duration must be between 1 and 12 months.'],
+                        };
+                        this.syncErrors();
+                        this.focusFirstInvalid();
+
+                        return;
+                    }
+                } else if (!allowedValues.includes(String(data.duration_months))) {
                     validator.clientErrors = {
                         ...validator.clientErrors,
                         duration_months: ['The selected duration is not available for this plan.'],

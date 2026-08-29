@@ -1283,6 +1283,59 @@ main.fi-main:has(.therapists-page) {
     }
 }
 
+/* ── Custom duration & discount (admin one-off terms) ───────── */
+.at-custom-terms {
+    --at-custom-border: #e5e7eb;
+    --at-custom-surface: #f9fafb;
+    --at-custom-muted: #6b7280;
+    --at-custom-radius: 10px;
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--at-custom-border);
+    border-radius: var(--at-custom-radius);
+    background: var(--at-custom-surface);
+    overflow-anchor: none;
+}
+
+.dark .at-custom-terms {
+    --at-custom-border: rgba(148, 163, 184, 0.15);
+    --at-custom-surface: rgba(148, 163, 184, 0.06);
+    --at-custom-muted: #94a3b8;
+}
+
+@media (max-width: 640px) {
+    .at-custom-terms {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.at-custom-terms__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.at-custom-terms__percent {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.at-custom-terms__percent .tm-input {
+    min-width: 0;
+}
+
+.at-custom-terms__suffix {
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--at-custom-muted);
+}
+
 /* ── Create-therapist discount toggle ───────────────────────── */
 .at-discount {
     display: flex;

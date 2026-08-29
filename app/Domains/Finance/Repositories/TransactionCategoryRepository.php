@@ -36,6 +36,15 @@ class TransactionCategoryRepository implements ITransactionCategoryRepository
             ->first();
     }
 
+    public function firstOrCreateSystemCategory(string $name, TransactionType $type): TransactionCategory
+    {
+        return TransactionCategory::firstOrCreate([
+            'therapist_id' => null,
+            'type' => $type->value,
+            'name' => $name,
+        ]);
+    }
+
     public function nameExistsForTherapist(int $therapistId, TransactionType $type, string $name): bool
     {
         return TransactionCategory::query()

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Support;
 
 use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
@@ -141,10 +142,24 @@ final class TherapistValidationRules
                         return;
                     }
 
-                    if (! in_array($raw, ['1', '3', '6', '12'], true)) {
+                    if (preg_match('/^c:(\d{1,2})$/', $raw, $matches) === 1) {
+                        if (! SubscriptionPlanPricing::isValidCustomMonths((int) $matches[1])) {
+                            $fail('Custom duration must be between 1 and 12 months.');
+                        }
+
+                        return;
+                    }
+
+                    if (! in_array($raw, ['1', '12'], true)) {
                         $fail('Invalid duration selected.');
                     }
                 },
+            ];
+            $rules["{$prefix}.custom_discount_percent"] = [
+                'nullable',
+                'numeric',
+                'min:0',
+                'max:100',
             ];
             $rules["{$prefix}.include_discount"] = [
                 'nullable',
@@ -195,6 +210,9 @@ final class TherapistValidationRules
             "{$prefix}.plan_id.exists" => 'Selected plan is invalid.',
             "{$prefix}.duration_months.required" => 'Please select a subscription duration.',
             "{$prefix}.duration_months.in" => 'Invalid duration selected.',
+            "{$prefix}.custom_discount_percent.numeric" => 'Custom discount must be a number.',
+            "{$prefix}.custom_discount_percent.min" => 'Custom discount cannot be negative.',
+            "{$prefix}.custom_discount_percent.max" => 'Custom discount cannot exceed 100 percent.',
             "{$prefix}.discount_id.exists" => 'The selected discount is invalid.',
         ];
     }

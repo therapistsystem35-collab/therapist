@@ -9,7 +9,6 @@ use App\Core\Support\PaymentMutationDedupGuard;
 use App\Domains\Finance\DTO\CreateTransactionData;
 use App\Domains\Finance\DTO\RecordSessionPaymentData;
 use App\Domains\Finance\Enums\TransactionType;
-use App\Domains\Finance\Exceptions\SystemCategoryNotFoundException;
 use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
 use App\Domains\Finance\Models\Transaction;
 
@@ -32,14 +31,13 @@ class RecordSessionPaymentAction
             amount: $data->amount,
         );
 
-        $category = $this->categoryService->findSystemCategory(
+        // Environments that were never seeded (or where the row was deleted)
+        // get the system category provisioned here — a missing default must
+        // not block the therapist from recording a payment.
+        $category = $this->categoryService->firstOrCreateSystemCategory(
             self::SESSION_FEES_CATEGORY,
             TransactionType::Income,
         );
-
-        if ($category === null) {
-            throw new SystemCategoryNotFoundException(self::SESSION_FEES_CATEGORY);
-        }
 
         return $this->createTransactionAction->execute(
             new CreateTransactionData(

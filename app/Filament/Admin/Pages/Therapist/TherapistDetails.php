@@ -5,6 +5,12 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Pages\Therapist;
 
 use App\Core\Auth\Actions\AdminResetUserPasswordAction;
+use App\Domains\Automation\Exceptions\ActivationRateLimitException;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Exports\Actions\RequestTherapistExportAction;
+use App\Domains\Exports\Enums\TherapistExportStatus;
+use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
+use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
@@ -22,12 +28,6 @@ use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
-use App\Domains\Automation\Exceptions\ActivationRateLimitException;
-use App\Domains\Automation\Exceptions\MessageDeliveryException;
-use App\Domains\Exports\Actions\RequestTherapistExportAction;
-use App\Domains\Exports\Enums\TherapistExportStatus;
-use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
-use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Therapists\Actions\AddQuotaLimitAction;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
 use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
@@ -36,7 +36,6 @@ use App\Domains\Therapists\DTO\AddQuotaLimitData;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Enums\QuotaLimitType;
-use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
@@ -45,15 +44,15 @@ use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use App\Filament\Concerns\MapsTherapistDuplicateUserFields;
 use App\Filament\Concerns\NotifiesWithFilament;
 use BackedEnum;
-use Illuminate\Validation\Rule;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
-use InvalidArgumentException;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Throwable;
 
 class TherapistDetails extends Page
@@ -172,6 +171,7 @@ class TherapistDetails extends Page
     public array $planSubscriptionData = [
         'plan_id' => '',
         'duration_months' => '',
+        'custom_discount_percent' => null,
         'include_discount' => '0',
         'discount_id' => '',
         'extra_days' => null,
@@ -393,6 +393,10 @@ class TherapistDetails extends Page
             $this->planSubscriptionData['extra_days_notes'] = null;
         }
 
+        if (($this->planSubscriptionData['custom_discount_percent'] ?? '') === '') {
+            $this->planSubscriptionData['custom_discount_percent'] = null;
+        }
+
         $validator = Validator::make(
             ['planSubscriptionData' => $this->planSubscriptionData],
             $this->planSubscriptionRules(),
@@ -417,14 +421,42 @@ class TherapistDetails extends Page
         $rawDuration = (string) ($this->planSubscriptionData['duration_months'] ?? '');
         $durationMonths = null;
         $durationDays = null;
+        $customDurationMonths = null;
+        $customDiscountPercent = null;
 
         if (str_starts_with($rawDuration, 'd:')) {
             $durationDays = (int) substr($rawDuration, 2);
+        } elseif (str_starts_with($rawDuration, 'c:')) {
+            $customDurationMonths = (int) substr($rawDuration, 2);
         } elseif ($rawDuration !== '') {
             $durationMonths = (int) $rawDuration;
         }
 
-        if ($durationDays !== null && $durationDays > 0) {
+        if ($customDurationMonths !== null) {
+            if (! SubscriptionPlanPricing::supportsCustomTerms($plan)) {
+                $this->failPlanSubscription('Custom terms are not available for this plan.');
+
+                return;
+            }
+
+            if (! SubscriptionPlanPricing::isValidCustomMonths($customDurationMonths)) {
+                $this->failPlanSubscription('Custom duration must be between 1 and 12 months.');
+
+                return;
+            }
+
+            $customDiscountPercent = round((float) ($this->planSubscriptionData['custom_discount_percent'] ?? 0), 2);
+
+            if (! SubscriptionPlanPricing::isValidCustomPercent($customDiscountPercent)) {
+                $this->failPlanSubscription('Custom discount must be between 0 and 100 percent.');
+
+                return;
+            }
+
+            // Custom terms carry their own discount — the catalog toggle never applies.
+            $this->planSubscriptionData['include_discount'] = '0';
+            $this->planSubscriptionData['discount_id'] = '';
+        } elseif ($durationDays !== null && $durationDays > 0) {
             if ((int) ($plan->duration_days ?? 0) !== $durationDays) {
                 $this->failPlanSubscription('The selected duration is not available for this plan.');
 
@@ -476,6 +508,8 @@ class TherapistDetails extends Page
             durationMonths: $durationMonths,
             durationDays: $durationDays,
             discountId: $discountId,
+            customDurationMonths: $customDurationMonths,
+            customDiscountPercent: $customDiscountPercent,
         );
 
         try {
@@ -827,6 +861,7 @@ class TherapistDetails extends Page
                 'duration_days' => $plan->duration_days !== null && (int) $plan->duration_days > 0
                     ? (int) $plan->duration_days
                     : null,
+                'allows_custom' => SubscriptionPlanPricing::supportsCustomTerms($plan),
                 'discount' => $discountPayload,
             ];
         }
@@ -861,10 +896,24 @@ class TherapistDetails extends Page
                         return;
                     }
 
-                    if (! in_array($raw, ['1', '3', '6', '12'], true)) {
+                    if (preg_match('/^c:(\d{1,2})$/', $raw, $matches) === 1) {
+                        if (! SubscriptionPlanPricing::isValidCustomMonths((int) $matches[1])) {
+                            $fail('Custom duration must be between 1 and 12 months.');
+                        }
+
+                        return;
+                    }
+
+                    if (! in_array($raw, ['1', '12'], true)) {
                         $fail('Invalid duration selected.');
                     }
                 },
+            ],
+            'planSubscriptionData.custom_discount_percent' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                'max:100',
             ],
             'planSubscriptionData.include_discount' => [
                 'nullable',
@@ -899,6 +948,9 @@ class TherapistDetails extends Page
             'planSubscriptionData.plan_id.exists' => 'Selected plan is invalid.',
             'planSubscriptionData.duration_months.required' => 'Please select a subscription duration.',
             'planSubscriptionData.duration_months.in' => 'Invalid duration selected.',
+            'planSubscriptionData.custom_discount_percent.numeric' => 'Custom discount must be a number.',
+            'planSubscriptionData.custom_discount_percent.min' => 'Custom discount cannot be negative.',
+            'planSubscriptionData.custom_discount_percent.max' => 'Custom discount cannot exceed 100 percent.',
             'planSubscriptionData.discount_id.exists' => 'The selected discount is invalid.',
             'planSubscriptionData.extra_days.integer' => 'Extra days must be a whole number.',
             'planSubscriptionData.extra_days.min' => 'Extra days must be at least 1.',

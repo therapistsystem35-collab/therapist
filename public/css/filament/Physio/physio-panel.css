@@ -152,7 +152,8 @@
             .templates-page__header,
             .cases-page__header,
             .analytics-page__header,
-            .physio-patients-header
+            .physio-patients-header,
+            .is-page__header
         ) {
         flex-direction: row;
         align-items: flex-end;

@@ -24,6 +24,7 @@ interface IAppointmentRepository
         ?string $status       = null,
         ?int    $patientId    = null,
         ?string $locationType = null,
+        ?string $guestName    = null,
     ): Collection;
 
     /**
@@ -36,6 +37,7 @@ interface IAppointmentRepository
         ?string $status       = null,
         ?int    $patientId    = null,
         ?string $locationType = null,
+        ?string $guestName    = null,
     ): Collection;
 
     /**
@@ -50,6 +52,7 @@ interface IAppointmentRepository
         ?string $status       = null,
         ?int    $patientId    = null,
         ?string $locationType = null,
+        ?string $guestName    = null,
     ): Collection;
 
     /**
@@ -59,6 +62,13 @@ interface IAppointmentRepository
      * @return Collection<int, AppointmentSchedule>
      */
     public function listForPatient(int $therapistId, int $patientId): Collection;
+
+    /**
+     * Distinct walk-in (guest) names booked by the therapist, matching $term.
+     *
+     * @return list<string>
+     */
+    public function searchGuestNames(int $therapistId, string $term, int $limit = 5): array;
 
     public function findForTherapist(int $id, int $therapistId): ?AppointmentSchedule;
 

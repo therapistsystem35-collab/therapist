@@ -91,3 +91,54 @@ it('checks discount billing period flags', function () {
 it('lists only supported billing period months', function () {
     expect(SubscriptionPlanPricing::billingPeriodMonths())->toBe([1, 12]);
 });
+
+it('computes a custom percentage total and rounds to two decimals', function () {
+    expect(SubscriptionPlanPricing::computeTotalFromPercent(99.0, 7, 17.0))->toBe(575.19)
+        ->and(SubscriptionPlanPricing::computeTotalFromPercent(50.0, 5, 0.0))->toBe(250.0)
+        ->and(SubscriptionPlanPricing::computeTotalFromPercent(50.0, 5, 100.0))->toBe(0.0);
+});
+
+it('validates custom duration and discount ranges', function () {
+    expect(SubscriptionPlanPricing::isValidCustomMonths(1))->toBeTrue()
+        ->and(SubscriptionPlanPricing::isValidCustomMonths(12))->toBeTrue()
+        ->and(SubscriptionPlanPricing::isValidCustomMonths(0))->toBeFalse()
+        ->and(SubscriptionPlanPricing::isValidCustomMonths(13))->toBeFalse()
+        ->and(SubscriptionPlanPricing::isValidCustomPercent(0.0))->toBeTrue()
+        ->and(SubscriptionPlanPricing::isValidCustomPercent(100.0))->toBeTrue()
+        ->and(SubscriptionPlanPricing::isValidCustomPercent(-1.0))->toBeFalse()
+        ->and(SubscriptionPlanPricing::isValidCustomPercent(100.5))->toBeFalse();
+});
+
+it('allows custom terms only on paid plans that offer month billing', function () {
+    $monthly = new SubscriptionPlan([
+        'has_1_month' => true,
+        'has_12_month' => false,
+        'is_free_trial' => false,
+    ]);
+
+    $dayOnly = new SubscriptionPlan([
+        'has_1_month' => false,
+        'has_12_month' => false,
+        'duration_days' => 3,
+        'is_free_trial' => false,
+    ]);
+
+    $trial = new SubscriptionPlan([
+        'has_1_month' => true,
+        'has_12_month' => true,
+        'is_free_trial' => true,
+    ]);
+
+    expect(SubscriptionPlanPricing::supportsCustomTerms($monthly))->toBeTrue()
+        ->and(SubscriptionPlanPricing::supportsCustomTerms($dayOnly))->toBeFalse()
+        ->and(SubscriptionPlanPricing::supportsCustomTerms($trial))->toBeFalse();
+});
+
+it('builds a custom discount snapshot that reads as a percentage', function () {
+    $snapshot = SubscriptionPlanPricing::customDiscountSnapshot(25.0);
+
+    expect($snapshot['source'])->toBe('admin_custom')
+        ->and($snapshot['discount_type'])->toBe(DiscountType::Percentage->value)
+        ->and($snapshot['discount_value'])->toBe(25.0)
+        ->and($snapshot['expiry_date'])->toBeNull();
+});

@@ -14,6 +14,7 @@ use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use App\Filament\Physio\Concerns\ManagesAppointmentDetail;
 use App\Filament\Physio\Patients\Concerns\ManagesPatientAppointmentBooking;
+use App\Filament\Physio\Support\AppointmentDetailPayload;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
@@ -77,6 +78,29 @@ class PatientAppointmentsChain extends Page
             (int) auth()->id(),
             (int) $this->patient->id,
         );
+    }
+
+    /**
+     * Detail overlay payloads keyed by appointment id, so the chain can open
+     * the overlay client-side without a Livewire round-trip.
+     *
+     * @param  Collection<int, AppointmentSchedule>  $appointments
+     * @return array<int, array<string, mixed>>
+     */
+    public function appointmentDetailPayloads(Collection $appointments): array
+    {
+        $patientName = $this->patient->fullName();
+        $patientPhone = $this->patient->user?->phone;
+
+        return $appointments
+            ->mapWithKeys(fn (AppointmentSchedule $appointment): array => [
+                (int) $appointment->id => AppointmentDetailPayload::fromModel(
+                    $appointment,
+                    $patientName,
+                    $patientPhone,
+                ),
+            ])
+            ->all();
     }
 
     /**

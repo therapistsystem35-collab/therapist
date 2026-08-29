@@ -39,6 +39,21 @@
     const patientId = @js($appointmentsChainPatientId);
     const bookingFields = @js($bookingFields);
 
+    /** Re-read on click — the JSON island is re-rendered whenever the chain changes. */
+    const readDetailPayloads = () => {
+        const el = document.getElementById('pac-detail-payloads');
+
+        if (! el || ! el.textContent) {
+            return {};
+        }
+
+        try {
+            return JSON.parse(el.textContent);
+        } catch {
+            return {};
+        }
+    };
+
     window.physioAppointmentsChainPage = () => ({
         legendOpen: false,
         filterOpen: false,
@@ -51,7 +66,9 @@
         weekDays: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
         bookingModalOpen: false,
         bookingSubmitting: false,
-        showDetail: @entangle('showDetail'),
+        showDetail: false,
+        detail: null,
+        detailLastSession: null,
         appointmentActionSubmitting: false,
         deleteAppointmentModalOpen: false,
         pendingDeleteAppointmentId: null,
@@ -170,11 +187,35 @@
         },
         openManageAppointment(id) {
             if (this.appointmentActionSubmitting) return;
+            const payloads = readDetailPayloads();
+            const payload = payloads[String(id)] || payloads[id];
+            if (! payload) return;
             this.legendOpen = false;
             this.filterOpen = false;
-            $wire.openDetail(id).then(() => {
-                this.showDetail = true;
+            this.detail = payload;
+            this.detailLastSession = null;
+            this.showDetail = true;
+            $wire.loadDetailLastSession(payload.id).then((result) => {
+                if (this.showDetail && this.detail && this.detail.id === payload.id) {
+                    this.detailLastSession = result || null;
+                }
             });
+        },
+        closeAppointmentDetail() {
+            this.showDetail = false;
+            this.detail = null;
+            this.detailLastSession = null;
+        },
+        detailAction(callback) {
+            const id = this.detail && this.detail.id;
+            if (! id) return;
+            this.runWire('appointmentActionSubmitting', () =>
+                Promise.resolve(callback(id)).then(() => this.closeAppointmentDetail())
+            );
+        },
+        painColor(value) {
+            const level = Number(value);
+            return level >= 7 ? '#dc2626' : (level >= 4 ? '#d97706' : '#16a34a');
         },
         openDeleteAppointmentModal(id, name) {
             this.pendingDeleteAppointmentId = id;
@@ -192,7 +233,7 @@
             this.appointmentDeleteSubmitting = true;
             $wire.deleteAppointment(this.pendingDeleteAppointmentId)
                 .then(() => {
-                    this.showDetail = false;
+                    this.closeAppointmentDetail();
                     this.deleteAppointmentModalOpen = false;
                     this.pendingDeleteAppointmentId = null;
                     this.pendingDeleteAppointmentName = '';
@@ -215,7 +256,9 @@
         filterDate: null,
         bookingModalOpen: false,
         bookingSubmitting: false,
-        showDetail: @entangle('showDetail'),
+        showDetail: false,
+        detail: null,
+        detailLastSession: null,
         appointmentActionSubmitting: false,
         deleteAppointmentModalOpen: false,
         pendingDeleteAppointmentId: null,
@@ -526,6 +569,12 @@
             @endforeach
         </ol>
     @endif
+
+    <script
+        type="application/json"
+        id="pac-detail-payloads"
+        wire:key="pac-detail-payloads-{{ md5($appointments->map(fn ($a) => $a->id.':'.$a->status->value.':'.$a->date->toDateString().':'.$a->time)->implode('|')) }}"
+    >@json($this->appointmentDetailPayloads($appointments))</script>
 
     @include('filament.physio.patients.partials.booking-appointment-form-modal')
 
