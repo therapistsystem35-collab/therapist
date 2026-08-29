@@ -252,6 +252,14 @@ final class AppointmentService implements IAppointmentService
     {
         $appointment = $this->guardOwnership($id, $therapistId);
 
+        // A window that already closed can never be scheduled again — the
+        // auto-close scheduler would immediately complete it back.
+        if ($appointment->isPast()) {
+            throw new InvalidStatusTransitionException(
+                'Cannot set an appointment back to scheduled after its end time has passed.'
+            );
+        }
+
         $this->guardTransition($appointment->status, AppointmentStatus::Scheduled);
 
         $this->repository->updateStatus($id, AppointmentStatus::Scheduled);

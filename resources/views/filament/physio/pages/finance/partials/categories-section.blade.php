@@ -17,31 +17,44 @@
             <h2 class="is-card-title">Categories</h2>
             <p class="is-categories-card__subtitle">Manage income and expense categories used in transactions.</p>
         </div>
-        <button
-            type="button"
-            class="pcd-btn pcd-btn--primary pcd-btn--section-edit pcd-btn--compact is-categories-card__add-btn"
-            x-on:click="openAddCategoryModal()"
-        >
-            <x-ui.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-            <span class="pcd-btn__label">Add category</span>
-        </button>
-    </div>
+        <div class="is-categories-card__actions">
+            <div class="is-filter-dropdown">
+            <x-laralcn.dropdown-menu align="end" class="is-filter-menu">
+                <x-slot:trigger>
+                    <button
+                        type="button"
+                        class="is-filter-btn"
+                        title="Category type"
+                        aria-label="Category type"
+                    >
+                        <x-heroicon-o-funnel class="is-filter-btn__icon" aria-hidden="true" />
+                        <span class="is-filter-btn__label">{{ $categoryFilterType === 'expense' ? 'Expense' : 'Income' }}</span>
+                    </button>
+                </x-slot:trigger>
 
-    <div class="is-categories-card__filters">
-        <div class="is-filter-group is-filter-group--compact">
-            <span class="is-filter-group__label">Type</span>
-            <div class="is-period-pills is-type-pills" role="group" aria-label="Category type">
-                <button
-                    type="button"
-                    class="{{ $categoryFilterType === 'income' ? 'is-active' : '' }}"
-                    wire:click="setCategoryFilterType('income')"
-                >Income</button>
-                <button
-                    type="button"
-                    class="{{ $categoryFilterType === 'expense' ? 'is-active' : '' }}"
-                    wire:click="setCategoryFilterType('expense')"
-                >Expense</button>
+                <div class="is-filters-popover">
+                    <label class="is-filters-popover__label" for="is-category-type-filter">Type</label>
+                    <select
+                        id="is-category-type-filter"
+                        class="is-filters-popover__select"
+                        wire:change="setCategoryFilterType($event.target.value)"
+                        aria-label="Filter categories by type"
+                    >
+                        <option value="income" @selected($categoryFilterType === 'income')>Income</option>
+                        <option value="expense" @selected($categoryFilterType === 'expense')>Expense</option>
+                    </select>
+                </div>
+            </x-laralcn.dropdown-menu>
             </div>
+
+            <button
+                type="button"
+                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit pcd-btn--compact is-categories-card__add-btn"
+                x-on:click="openAddCategoryModal()"
+            >
+                <x-ui.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                <span class="pcd-btn__label">Add category</span>
+            </button>
         </div>
     </div>
 

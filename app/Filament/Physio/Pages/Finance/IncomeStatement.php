@@ -186,6 +186,10 @@ class IncomeStatement extends Page
 
     public function setPeriod(string $period): void
     {
+        if (! in_array($period, ['weekly', 'monthly', 'yearly'], true)) {
+            return;
+        }
+
         $this->period   = $period;
         PhysioUiPrefs::rememberDefaultPeriod($period);
         $this->dateFrom = '';
@@ -481,6 +485,10 @@ class IncomeStatement extends Page
 
     public function setCategoryFilterType(string $type): void
     {
+        if (! in_array($type, ['income', 'expense'], true)) {
+            return;
+        }
+
         $this->categoryFilterType = $type;
         $this->loadCategoryTable();
     }

@@ -24,6 +24,7 @@ use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
+use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
@@ -85,9 +86,32 @@ class TherapistService implements ITherapistService
             $user->assignRole(UserRole::Therapist);
 
             $usingDays = $dto->durationDays !== null && $dto->durationDays > 0;
-            $daysToAdd = $usingDays
-                ? $dto->durationDays
-                : SubscriptionDurationCalculator::daysFromMonths((int) $dto->durationMonths);
+            $customDuration = null;
+            $customPercent = null;
+
+            if ($dto->customDurationMonths !== null) {
+                if ($plan === null || ! SubscriptionPlanPricing::supportsCustomTerms($plan)) {
+                    throw new InvalidTherapistDataException('Custom terms are not available for this plan.');
+                }
+
+                $customDuration = (int) $dto->customDurationMonths;
+
+                if (! SubscriptionPlanPricing::isValidCustomMonths($customDuration)) {
+                    throw new InvalidTherapistDataException('Custom duration must be between 1 and 12 months.');
+                }
+
+                $customPercent = round((float) ($dto->customDiscountPercent ?? 0), 2);
+
+                if (! SubscriptionPlanPricing::isValidCustomPercent($customPercent)) {
+                    throw new InvalidTherapistDataException('Custom discount must be between 0 and 100 percent.');
+                }
+            }
+
+            $daysToAdd = match (true) {
+                $customDuration !== null => SubscriptionDurationCalculator::daysFromMonths($customDuration),
+                $usingDays => $dto->durationDays,
+                default => SubscriptionDurationCalculator::daysFromMonths((int) $dto->durationMonths),
+            };
 
             $profileData = [
                 'type' => $dto->type->value,
@@ -109,24 +133,52 @@ class TherapistService implements ITherapistService
             // Re-validate the discount server-side: only an active, non-expired
             // discount that belongs to the chosen plan may be applied.
             // Day-duration plans do not use month billing discounts.
+            // Custom terms never combine with a catalog discount.
             $discount = null;
-            if ($dto->discountId !== null && ! $usingDays) {
+            if ($dto->discountId !== null && ! $usingDays && $customDuration === null) {
                 $eligible = $this->discountRepository->findActiveForPlan($dto->planId);
-                if ($eligible !== null && (int) $eligible->id === $dto->discountId) {
+                if ($eligible !== null
+                    && (int) $eligible->id === $dto->discountId
+                    && SubscriptionPlanPricing::discountAppliesToPeriod($eligible, (int) $dto->durationMonths)
+                ) {
                     $discount = $eligible;
                 }
             }
 
-            $totalPrice = $usingDays
-                ? round(max((float) ($plan?->price ?? 0), 0.0), 2)
-                : $this->computeTotalPrice($plan, (int) $dto->durationMonths, $discount);
+            $totalPrice = match (true) {
+                $customDuration !== null => SubscriptionPlanPricing::computeTotalFromPercent(
+                    (float) ($plan?->price ?? 0),
+                    $customDuration,
+                    (float) $customPercent,
+                ),
+                $usingDays => round(max((float) ($plan?->price ?? 0), 0.0), 2),
+                default => $plan !== null
+                    ? SubscriptionPlanPricing::computeTotal((float) $plan->price, (int) $dto->durationMonths, $discount)
+                    : 0.0,
+            };
+
+            $planSnapshot = $plan !== null ? $this->buildPlanSnapshot($plan) : null;
+
+            if ($planSnapshot !== null && $customDuration !== null) {
+                $planSnapshot['billing_mode'] = 'custom_admin';
+            }
+
+            $discountSnapshot = match (true) {
+                $discount !== null => $this->buildDiscountSnapshot($discount),
+                $customPercent !== null && $customPercent > 0 => SubscriptionPlanPricing::customDiscountSnapshot($customPercent),
+                default => null,
+            };
 
             $subscription = Subscription::create([
                 'therapist_id' => $user->id,
                 'plan_id' => $dto->planId,
-                'duration' => $usingDays ? null : $dto->durationMonths,
-                'plan_json' => $plan !== null ? $this->buildPlanSnapshot($plan) : null,
-                'discount_json' => $discount !== null ? $this->buildDiscountSnapshot($discount) : null,
+                'duration' => match (true) {
+                    $customDuration !== null => $customDuration,
+                    $usingDays => null,
+                    default => $dto->durationMonths,
+                },
+                'plan_json' => $planSnapshot,
+                'discount_json' => $discountSnapshot,
                 'discount_id' => $discount?->id,
                 'total_price' => $totalPrice,
                 'status' => SubscriptionStatus::Active,
@@ -595,27 +647,6 @@ class TherapistService implements ITherapistService
             'has_1_month' => (bool) $discount->has_1_month,
             'has_12_month' => (bool) $discount->has_12_month,
         ];
-    }
-
-    private function computeTotalPrice(?SubscriptionPlan $plan, int $months, ?DiscountSubscriptionPlan $discount): float
-    {
-        if ($plan === null) {
-            return 0.0;
-        }
-
-        $total = (float) $plan->price * $months;
-
-        if ($discount !== null) {
-            $value = (float) $discount->discount_value;
-
-            if ($discount->discount_type === DiscountType::Percentage) {
-                $total -= $total * ($value / 100);
-            } else {
-                $total -= $value;
-            }
-        }
-
-        return round(max($total, 0.0), 2);
     }
 
     private function logPlanChange(TherapistProfile $profile, ?int $oldPlanId, int $newPlanId): void

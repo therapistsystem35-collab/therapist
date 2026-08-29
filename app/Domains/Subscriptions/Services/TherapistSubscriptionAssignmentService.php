@@ -52,12 +52,47 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
 
         $usingDays = $data->durationDays !== null && $data->durationDays > 0;
         $usingMonths = $data->durationMonths !== null && $data->durationMonths > 0;
+        $usingCustom = $data->customDurationMonths !== null;
 
-        if ($usingDays === $usingMonths) {
-            throw new DomainException('Select either a billing period in months or the plan duration in days.');
+        $selectedModes = (int) $usingDays + (int) $usingMonths + (int) $usingCustom;
+
+        if ($selectedModes !== 1) {
+            throw new DomainException('Select either a billing period in months, the plan duration in days, or custom terms.');
         }
 
-        if ($usingDays) {
+        $customDuration = null;
+        $customPercent = null;
+
+        if ($usingCustom) {
+            if (! SubscriptionPlanPricing::supportsCustomTerms($plan)) {
+                throw new DomainException('Custom terms are not available for this plan.');
+            }
+
+            if ($data->discountId !== null) {
+                throw new DomainException('Catalog discounts cannot be combined with custom terms.');
+            }
+
+            $customDuration = (int) $data->customDurationMonths;
+
+            if (! SubscriptionPlanPricing::isValidCustomMonths($customDuration)) {
+                throw new DomainException('Custom duration must be between 1 and 12 months.');
+            }
+
+            $customPercent = round((float) ($data->customDiscountPercent ?? 0), 2);
+
+            if (! SubscriptionPlanPricing::isValidCustomPercent($customPercent)) {
+                throw new DomainException('Custom discount must be between 0 and 100 percent.');
+            }
+
+            $daysToAdd = SubscriptionDurationCalculator::daysFromMonths($customDuration);
+            $discount = null;
+            $totalPrice = SubscriptionPlanPricing::computeTotalFromPercent(
+                (float) $plan->price,
+                $customDuration,
+                $customPercent,
+            );
+            $storedDuration = $customDuration;
+        } elseif ($usingDays) {
             if ((int) ($plan->duration_days ?? 0) !== $data->durationDays) {
                 throw new DomainException('The selected duration is not available for this plan.');
             }
@@ -97,15 +132,27 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
 
         $profileLimits = SubscriptionPlanUsageGuard::profileLimitsFromPlan($plan);
 
-        $subscription = DB::transaction(function () use ($profile, $plan, $discount, $data, $newEndsAt, $totalPrice, $profileLimits, $storedDuration): Subscription {
+        $planSnapshot = $this->buildPlanSnapshot($plan);
+
+        if ($customDuration !== null) {
+            $planSnapshot['billing_mode'] = 'custom_admin';
+        }
+
+        $discountSnapshot = match (true) {
+            $discount !== null => $this->buildDiscountSnapshot($discount),
+            $customPercent !== null && $customPercent > 0 => SubscriptionPlanPricing::customDiscountSnapshot($customPercent),
+            default => null,
+        };
+
+        $subscription = DB::transaction(function () use ($profile, $data, $newEndsAt, $totalPrice, $profileLimits, $storedDuration, $planSnapshot, $discountSnapshot, $discount): Subscription {
             $this->subscriptionRepository->cancelActiveRowsForTherapist($data->therapistUserId);
 
             $subscription = $this->subscriptionRepository->create([
                 'therapist_id' => $data->therapistUserId,
                 'plan_id' => $data->planId,
                 'duration' => $storedDuration,
-                'plan_json' => $this->buildPlanSnapshot($plan),
-                'discount_json' => $discount !== null ? $this->buildDiscountSnapshot($discount) : null,
+                'plan_json' => $planSnapshot,
+                'discount_json' => $discountSnapshot,
                 'discount_id' => $discount?->id,
                 'total_price' => $totalPrice,
                 'status' => SubscriptionStatus::Active,
@@ -132,6 +179,8 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
                 'plan_id' => $data->planId,
                 'duration_months' => $data->durationMonths,
                 'duration_days' => $data->durationDays,
+                'custom_duration_months' => $customDuration,
+                'custom_discount_percent' => $customPercent,
                 'is_free_trial' => (bool) $plan->is_free_trial,
                 'subscription_ends_at' => $newEndsAt->toIso8601String(),
             ],

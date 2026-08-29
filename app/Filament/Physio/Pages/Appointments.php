@@ -30,6 +30,7 @@ use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\ManagesAppointmentDetail;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
+use App\Filament\Physio\Support\AppointmentDetailPayload;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Pages\Page;
@@ -128,8 +129,11 @@ class Appointments extends Page
     }
 
     // Toolbar patient filter — separate from the slide-over patient search.
+    // A selection is either a registered patient ($toolbarSelectedPatientId)
+    // or a walk-in name ($toolbarSelectedGuestName); never both.
     public string $toolbarPatientSearch        = '';
     public int    $toolbarSelectedPatientId    = 0;
+    public string $toolbarSelectedGuestName    = '';
     public array  $toolbarPatientResults       = [];
 
     // ─── Slide-over state ─────────────────────────────────────────────────────
@@ -504,8 +508,10 @@ class Appointments extends Page
 
     public function updatedToolbarPatientSearch(): void
     {
-        $hadSelection = $this->toolbarSelectedPatientId > 0;
+        $hadSelection = $this->toolbarSelectedPatientId > 0
+            || $this->toolbarSelectedGuestName !== '';
         $this->toolbarSelectedPatientId = 0;
+        $this->toolbarSelectedGuestName = '';
 
         // Typing after a selection clears the patient filter — calendar must
         // refetch or it keeps showing the previous patient's events (Pattern D).
@@ -519,15 +525,19 @@ class Appointments extends Page
             return;
         }
 
+        $term = trim($this->toolbarPatientSearch);
+
         $results = app(IPatientRepository::class)
             ->searchForTherapist(
                 therapistUserId: $this->therapistId(),
-                term:        trim($this->toolbarPatientSearch),
+                term:        $term,
                 limit:       8,
             );
 
-        $this->toolbarPatientResults = $results
+        $patientHits = $results
             ->map(fn ($p): array => [
+                'key'   => 'patient-'.(int) $p->id,
+                'kind'  => 'patient',
                 'id'    => (int) $p->id,
                 'name'  => $this->patientUserDisplayName($p->user),
                 'phone' => $p->user?->phone !== null && $p->user->phone !== ''
@@ -536,12 +546,38 @@ class Appointments extends Page
             ])
             ->values()
             ->all();
+
+        // Walk-ins have no patient record — they are only searchable through
+        // the free-text name stored on their own appointments.
+        $guestHits = array_map(
+            fn (string $name): array => [
+                'key'   => 'guest-'.$name,
+                'kind'  => 'guest',
+                'id'    => 0,
+                'name'  => $name,
+                'phone' => null,
+            ],
+            $this->repository->searchGuestNames($this->therapistId(), $term, 5),
+        );
+
+        $this->toolbarPatientResults = array_merge($patientHits, $guestHits);
     }
 
     public function selectToolbarPatient(int $patientId, string $patientName): void
     {
         $this->toolbarSelectedPatientId = $patientId;
+        $this->toolbarSelectedGuestName = '';
         $this->toolbarPatientSearch     = $patientName;
+        $this->toolbarPatientResults    = [];
+
+        $this->dispatch('appointments-updated');
+    }
+
+    public function selectToolbarGuest(string $guestName): void
+    {
+        $this->toolbarSelectedPatientId = 0;
+        $this->toolbarSelectedGuestName = $guestName;
+        $this->toolbarPatientSearch     = $guestName;
         $this->toolbarPatientResults    = [];
 
         $this->dispatch('appointments-updated');
@@ -550,10 +586,21 @@ class Appointments extends Page
     public function clearToolbarPatient(): void
     {
         $this->toolbarSelectedPatientId = 0;
+        $this->toolbarSelectedGuestName = '';
         $this->toolbarPatientSearch     = '';
         $this->toolbarPatientResults    = [];
 
         $this->dispatch('appointments-updated');
+    }
+
+    /**
+     * Walk-in name the calendar queries are currently restricted to, if any.
+     */
+    private function toolbarGuestNameFilter(): ?string
+    {
+        return $this->toolbarSelectedGuestName !== ''
+            ? $this->toolbarSelectedGuestName
+            : null;
     }
 
     // ─── Calendar data ───────────────────────────────────────────────────────
@@ -585,6 +632,7 @@ class Appointments extends Page
                 patientId:    $this->toolbarSelectedPatientId > 0
                                   ? $this->toolbarSelectedPatientId : null,
                 locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
+                guestName:    $this->toolbarGuestNameFilter(),
             )
             ->map(fn (AppointmentSchedule $appt): array => $this->mapAppointmentToCalendarEvent($appt))
             ->values()
@@ -631,6 +679,7 @@ class Appointments extends Page
                 'injury_id'      => $appt->injury_id !== null ? (int) $appt->injury_id : null,
                 'duration_minutes' => $durationMinutes,
                 'continues_next_day' => $endAt->gt($dayEnd),
+                'detail' => AppointmentDetailPayload::fromModel($appt, $displayName),
             ],
         ];
     }
@@ -818,6 +867,7 @@ class Appointments extends Page
             status:       $this->statusFilter !== 'all' ? $this->statusFilter : null,
             patientId:    $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
             locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
+            guestName:    $this->toolbarGuestNameFilter(),
         );
 
         $byDate = $dotData->groupBy(
@@ -872,6 +922,7 @@ class Appointments extends Page
             patientId:    $this->toolbarSelectedPatientId > 0
                               ? $this->toolbarSelectedPatientId : null,
             locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
+            guestName:    $this->toolbarGuestNameFilter(),
         );
 
         $byDate = $appointments->groupBy(fn ($a) => $a->date->format('Y-m-d'));
@@ -951,6 +1002,7 @@ class Appointments extends Page
                 status:       $this->statusFilter !== 'all' ? $this->statusFilter : null,
                 patientId:    $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
                 locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
+                guestName:    $this->toolbarGuestNameFilter(),
             )
             ->all();
     }

@@ -32,6 +32,8 @@ class CreateTherapistAction
             durationDays: $dto->durationDays,
             discountId: $dto->discountId,
             password: $dto->password,
+            customDurationMonths: $dto->customDurationMonths,
+            customDiscountPercent: $dto->customDiscountPercent,
         ));
     }
 }

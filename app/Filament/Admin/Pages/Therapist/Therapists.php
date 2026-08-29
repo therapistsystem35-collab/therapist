@@ -8,6 +8,7 @@ use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
+use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\Actions\DeleteTherapistAction;
 use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
@@ -25,8 +26,8 @@ use App\Filament\Concerns\MapsTherapistDuplicateUserFields;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
@@ -91,6 +92,7 @@ class Therapists extends Page
         'clinic_address' => '',
         'plan_id' => '',
         'duration_months' => '',
+        'custom_discount_percent' => null,
         'include_discount' => '0',
         'discount_id' => '',
         'password' => '',
@@ -239,7 +241,7 @@ class Therapists extends Page
     }
 
     /**
-     * @return non-empty-string|null  Null = match all (*) for this text field.
+     * @return non-empty-string|null Null = match all (*) for this text field.
      */
     private function wildcardText(string $value): ?string
     {
@@ -305,6 +307,10 @@ class Therapists extends Page
             (string) ($this->createData['phone'] ?? ''),
         ) ?? '';
 
+        if (($this->createData['custom_discount_percent'] ?? '') === '') {
+            $this->createData['custom_discount_percent'] = null;
+        }
+
         $validator = Validator::make(
             ['createData' => $this->createData],
             $this->rules(),
@@ -335,6 +341,8 @@ class Therapists extends Page
         $allowedDurations = self::planDurations($plan);
         $rawDuration = (string) ($this->createData['duration_months'] ?? '');
         $usingDays = str_starts_with($rawDuration, 'd:');
+        $usingCustom = str_starts_with($rawDuration, 'c:');
+        $durationMonths = ($usingDays || $usingCustom) ? 0 : (int) $rawDuration;
 
         if ($usingDays) {
             $durationDays = (int) substr($rawDuration, 2);
@@ -344,7 +352,29 @@ class Therapists extends Page
 
                 return;
             }
-        } elseif (! in_array((int) $rawDuration, $allowedDurations, true)) {
+        } elseif ($usingCustom) {
+            if (! SubscriptionPlanPricing::supportsCustomTerms($plan)) {
+                $this->notifyCreateTherapistFailed('Custom terms are not available for this plan.');
+
+                return;
+            }
+
+            if (! SubscriptionPlanPricing::isValidCustomMonths((int) substr($rawDuration, 2))) {
+                $this->notifyCreateTherapistFailed('Custom duration must be between 1 and 12 months.');
+
+                return;
+            }
+
+            $customPercent = round((float) ($this->createData['custom_discount_percent'] ?? 0), 2);
+
+            if (! SubscriptionPlanPricing::isValidCustomPercent($customPercent)) {
+                $this->notifyCreateTherapistFailed('Custom discount must be between 0 and 100 percent.');
+
+                return;
+            }
+
+            $this->createData['custom_discount_percent'] = $customPercent;
+        } elseif (! in_array($durationMonths, $allowedDurations, true)) {
             $this->notifyCreateTherapistFailed('The selected duration is not available for this plan.');
 
             return;
@@ -353,6 +383,12 @@ class Therapists extends Page
         // Resolve the discount server-side so a client cannot inject an arbitrary id.
         $this->createData['discount_id'] = '';
         $includeDiscount = in_array((string) ($this->createData['include_discount'] ?? '0'), ['1', 'true'], true);
+
+        if ($usingCustom) {
+            // Custom terms carry their own discount — the catalog toggle never applies.
+            $this->createData['include_discount'] = '0';
+            $includeDiscount = false;
+        }
 
         if ($includeDiscount) {
             if ($usingDays) {
@@ -365,6 +401,12 @@ class Therapists extends Page
 
             if ($eligibleDiscount === null) {
                 $this->notifyCreateTherapistFailed('No active discount is available for this plan.');
+
+                return;
+            }
+
+            if (! SubscriptionPlanPricing::discountAppliesToPeriod($eligibleDiscount, $durationMonths)) {
+                $this->notifyCreateTherapistFailed('The active discount does not apply to the selected duration.');
 
                 return;
             }
@@ -638,6 +680,14 @@ class Therapists extends Page
                     ? rtrim(rtrim(number_format($value, 2), '0'), '.').'%'
                     : '$'.(($value === floor($value)) ? number_format($value, 0) : number_format($value, 2));
 
+                $discountDurations = [];
+
+                foreach (SubscriptionPlanPricing::billingPeriodMonths() as $months) {
+                    if (SubscriptionPlanPricing::discountAppliesToPeriod($discount, $months)) {
+                        $discountDurations[] = $months;
+                    }
+                }
+
                 $discountPayload = [
                     'id' => (int) $discount->id,
                     'type' => $isPercentage ? 'percentage' : 'fixed',
@@ -645,6 +695,7 @@ class Therapists extends Page
                     'label' => $valueLabel.' off',
                     'desc' => $valueLabel.' off'
                         .($discount->expiry_date !== null ? ' · valid until '.$discount->expiry_date->format('Y-m-d') : ''),
+                    'durations' => $discountDurations,
                 ];
             }
 
@@ -655,6 +706,7 @@ class Therapists extends Page
                 'duration_days' => $plan->duration_days !== null && (int) $plan->duration_days > 0
                     ? (int) $plan->duration_days
                     : null,
+                'allows_custom' => SubscriptionPlanPricing::supportsCustomTerms($plan),
                 'discount' => $discountPayload,
             ];
         }

@@ -414,3 +414,270 @@ it('rejects manual days notes longer than 500 characters', function (): void {
         ->call('submitManualDays')
         ->assertDispatched('close-manual-days-subscription-modal');
 });
+
+it('assigns custom terms with an admin duration and one-off discount', function (): void {
+    $this->freezeTime();
+
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create([
+        'subscription_ends_at' => now()->addDays(10),
+    ]);
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Starter Plan',
+        'price' => 100.0,
+        'max_patients' => 75,
+        'max_storage_mb' => 2048,
+        'has_1_month' => true,
+        'has_12_month' => false,
+    ]);
+
+    $expectedEndsAt = SubscriptionDurationCalculator::fromNow(
+        SubscriptionDurationCalculator::daysFromMonths(5),
+    );
+
+    $this->actingAs($admin);
+
+    $component = Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class);
+
+    expect($component->get('plansPayload')[(string) $plan->id]['allows_custom'] ?? null)->toBeTrue();
+
+    $component
+        ->call('submitPlanSubscription', [
+            'plan_id' => (string) $plan->id,
+            'duration_months' => 'c:5',
+            'custom_discount_percent' => '25',
+            'include_discount' => '0',
+            'discount_id' => '',
+        ])
+        ->assertHasNoErrors()
+        ->assertDispatched('therapist-subscriptions-changed');
+
+    $profile->refresh();
+    $subscription = Subscription::query()->where('therapist_id', $profile->user_id)->first();
+    $payment = Payment::query()->where('subscription_id', $subscription?->id)->first();
+    $log = AuditLog::query()
+        ->where('action', 'therapist.subscription_assigned')
+        ->where('entity_id', $profile->id)
+        ->first();
+
+    expect($subscription)->not->toBeNull()
+        ->and($subscription->duration)->toBe(5)
+        ->and($subscription->discount_id)->toBeNull()
+        ->and((float) $subscription->total_price)->toBe(375.0)
+        ->and(data_get($subscription->discount_json, 'source'))->toBe('admin_custom')
+        ->and((float) data_get($subscription->discount_json, 'discount_value'))->toBe(25.0)
+        ->and(data_get($subscription->plan_json, 'billing_mode'))->toBe('custom_admin')
+        ->and($profile->subscription_ends_at?->toDateTimeString())->toBe($expectedEndsAt->toDateTimeString())
+        ->and($profile->max_patients)->toBe(75)
+        ->and($payment)->not->toBeNull()
+        ->and((float) $payment->amount)->toBe(375.0)
+        ->and((float) data_get($payment->provider_response, 'custom_discount_percent'))->toBe(25.0)
+        ->and($log?->new_values['custom_duration_months'] ?? null)->toBe(5)
+        ->and((float) ($log?->new_values['custom_discount_percent'] ?? 0))->toBe(25.0);
+
+    // Discount subscription plan catalog must stay untouched by a per-therapist deal.
+    expect(\App\Domains\Subscriptions\Models\DiscountSubscriptionPlan::query()->count())->toBe(0);
+});
+
+it('stores no discount snapshot when custom terms use a zero percent discount', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 80.0,
+        'has_1_month' => true,
+        'has_12_month' => false,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->call('submitPlanSubscription', [
+            'plan_id' => (string) $plan->id,
+            'duration_months' => 'c:3',
+            'custom_discount_percent' => '0',
+            'include_discount' => '0',
+            'discount_id' => '',
+        ])
+        ->assertHasNoErrors()
+        ->assertDispatched('therapist-subscriptions-changed');
+
+    $subscription = Subscription::query()->where('therapist_id', $profile->user_id)->first();
+
+    expect($subscription->duration)->toBe(3)
+        ->and($subscription->discount_json)->toBeNull()
+        ->and((float) $subscription->total_price)->toBe(240.0);
+});
+
+it('creates an active zero-price subscription when custom terms discount is 100 percent', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 120.0,
+        'has_1_month' => true,
+        'has_12_month' => false,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->call('submitPlanSubscription', [
+            'plan_id' => (string) $plan->id,
+            'duration_months' => 'c:2',
+            'custom_discount_percent' => '100',
+            'include_discount' => '0',
+            'discount_id' => '',
+        ])
+        ->assertHasNoErrors()
+        ->assertDispatched('therapist-subscriptions-changed');
+
+    $subscription = Subscription::query()->where('therapist_id', $profile->user_id)->first();
+    $payment = Payment::query()->where('subscription_id', $subscription?->id)->first();
+
+    expect((float) $subscription->total_price)->toBe(0.0)
+        ->and($subscription->status->value)->toBe('active')
+        ->and($payment)->not->toBeNull()
+        ->and((float) $payment->amount)->toBe(0.0);
+});
+
+it('rejects custom terms on a free trial plan', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 0.0,
+        'has_1_month' => true,
+        'has_12_month' => false,
+        'duration_days' => 3,
+        'is_free_trial' => true,
+    ]);
+
+    $this->actingAs($admin);
+
+    $component = Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class);
+
+    expect($component->get('plansPayload')[(string) $plan->id]['allows_custom'] ?? null)->toBeFalse();
+
+    $component
+        ->call('submitPlanSubscription', [
+            'plan_id' => (string) $plan->id,
+            'duration_months' => 'c:6',
+            'custom_discount_percent' => '10',
+            'include_discount' => '0',
+            'discount_id' => '',
+        ])
+        ->assertNotDispatched('therapist-subscriptions-changed');
+
+    expect(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(0);
+});
+
+it('rejects custom terms combined with a catalog discount', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 100.0,
+        'has_1_month' => true,
+        'has_12_month' => true,
+    ]);
+
+    $discount = \App\Domains\Subscriptions\Models\DiscountSubscriptionPlan::query()->create([
+        'subscription_plan_id' => $plan->id,
+        'has_1_month' => true,
+        'has_12_month' => true,
+        'is_active' => true,
+        'expiry_date' => null,
+        'discount_type' => \App\Domains\Subscriptions\Enums\DiscountType::Percentage,
+        'discount_value' => 10,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->call('submitPlanSubscription', [
+            'plan_id' => (string) $plan->id,
+            'duration_months' => 'c:4',
+            'custom_discount_percent' => '30',
+            'include_discount' => '1',
+            'discount_id' => (string) $discount->id,
+        ])
+        ->assertHasNoErrors()
+        ->assertDispatched('therapist-subscriptions-changed');
+
+    $subscription = Subscription::query()->where('therapist_id', $profile->user_id)->first();
+
+    // The catalog toggle is ignored: only the custom percent is applied.
+    expect($subscription->discount_id)->toBeNull()
+        ->and(data_get($subscription->discount_json, 'source'))->toBe('admin_custom')
+        ->and((float) $subscription->total_price)->toBe(280.0);
+});
+
+it('rejects out-of-range custom duration and discount values', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 100.0,
+        'has_1_month' => true,
+        'has_12_month' => false,
+    ]);
+
+    $this->actingAs($admin);
+
+    $component = Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class);
+
+    $component->call('submitPlanSubscription', [
+        'plan_id' => (string) $plan->id,
+        'duration_months' => 'c:13',
+        'custom_discount_percent' => '10',
+        'include_discount' => '0',
+        'discount_id' => '',
+    ])->assertNotDispatched('therapist-subscriptions-changed');
+
+    $component->call('submitPlanSubscription', [
+        'plan_id' => (string) $plan->id,
+        'duration_months' => 'c:5',
+        'custom_discount_percent' => '101',
+        'include_discount' => '0',
+        'discount_id' => '',
+    ])->assertNotDispatched('therapist-subscriptions-changed');
+
+    expect(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(0);
+});
+
+it('still enforces plan usage limits for custom terms', function (): void {
+    $admin = User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create([
+        'max_patients' => 100,
+        'max_storage' => 5120,
+    ]);
+    $plan = SubscriptionPlan::factory()->create([
+        'name' => 'Small Plan',
+        'price' => 100.0,
+        'max_patients' => 2,
+        'max_storage_mb' => 10240,
+        'has_1_month' => true,
+        'has_12_month' => false,
+    ]);
+
+    \App\Domains\Patients\Models\Patient::factory()->count(3)->create([
+        'therapist_id' => $profile->user_id,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->call('submitPlanSubscription', [
+            'plan_id' => (string) $plan->id,
+            'duration_months' => 'c:6',
+            'custom_discount_percent' => '0',
+            'include_discount' => '0',
+            'discount_id' => '',
+        ])
+        ->assertNotDispatched('therapist-subscriptions-changed');
+
+    expect(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(0);
+});

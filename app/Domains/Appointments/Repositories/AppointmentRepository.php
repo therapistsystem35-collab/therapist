@@ -29,6 +29,7 @@ class AppointmentRepository implements IAppointmentRepository
         ?string $status       = null,
         ?int    $patientId    = null,
         ?string $locationType = null,
+        ?string $guestName    = null,
     ): Collection {
         $start = sprintf('%04d-%02d-01', $year, $month);
         $end   = Carbon::parse($start)->endOfMonth()->toDateString();
@@ -39,6 +40,7 @@ class AppointmentRepository implements IAppointmentRepository
             ->whereBetween('date', [$start, $end])
             ->when($status !== null, fn ($q) => $q->where('status', $status))
             ->when($patientId !== null, fn ($q) => $q->where('patient_id', $patientId))
+            ->when($guestName !== null, fn ($q) => $q->where('guest_patient_name', $guestName))
             ->when($locationType !== null, fn ($q) => $q->where('location_type', $locationType))
             ->groupBy('date', 'status')
             ->get();
@@ -57,17 +59,19 @@ class AppointmentRepository implements IAppointmentRepository
         ?string $status       = null,
         ?int    $patientId    = null,
         ?string $locationType = null,
+        ?string $guestName    = null,
     ): Collection {
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
             ->with([
-                'patient.user:id,first_name,last_name',
+                'patient.user:id,first_name,last_name,phone',
                 'injury:id,title',
             ])
             ->where('appointment_schedules.therapist_id', $therapistId)
             ->whereBetween('appointment_schedules.date', [$start, $end])
             ->when($status !== null, fn ($q) => $q->where('appointment_schedules.status', $status))
             ->when($patientId !== null, fn ($q) => $q->where('appointment_schedules.patient_id', $patientId))
+            ->when($guestName !== null, fn ($q) => $q->where('appointment_schedules.guest_patient_name', $guestName))
             ->when($locationType !== null, fn ($q) => $q->where('appointment_schedules.location_type', $locationType))
             ->orderBy('appointment_schedules.date')
             ->orderBy('appointment_schedules.time')
@@ -86,6 +90,7 @@ class AppointmentRepository implements IAppointmentRepository
         ?string $status       = null,
         ?int    $patientId    = null,
         ?string $locationType = null,
+        ?string $guestName    = null,
     ): Collection {
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
@@ -97,6 +102,7 @@ class AppointmentRepository implements IAppointmentRepository
             ->whereDate('appointment_schedules.date', $date)
             ->when($status !== null, fn ($q) => $q->where('appointment_schedules.status', $status))
             ->when($patientId !== null, fn ($q) => $q->where('appointment_schedules.patient_id', $patientId))
+            ->when($guestName !== null, fn ($q) => $q->where('appointment_schedules.guest_patient_name', $guestName))
             ->when($locationType !== null, fn ($q) => $q->where('appointment_schedules.location_type', $locationType))
             ->orderBy('appointment_schedules.time')
             ->get();
@@ -116,6 +122,30 @@ class AppointmentRepository implements IAppointmentRepository
             ->orderByDesc('appointment_schedules.time')
             ->orderByDesc('appointment_schedules.id')
             ->get();
+    }
+
+    /**
+     * Distinct walk-in names the therapist has booked, matching $term.
+     * Walk-ins have no patient row, so they can only be filtered by the
+     * free-text name stored on the appointment itself.
+     *
+     * @return list<string>
+     */
+    public function searchGuestNames(int $therapistId, string $term, int $limit = 5): array
+    {
+        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $term);
+
+        return AppointmentSchedule::query()
+            ->where('therapist_id', $therapistId)
+            ->whereNotNull('guest_patient_name')
+            ->where('guest_patient_name', 'ilike', '%'.$escaped.'%')
+            ->distinct()
+            ->orderBy('guest_patient_name')
+            ->limit($limit)
+            ->pluck('guest_patient_name')
+            ->map(fn ($name): string => (string) $name)
+            ->values()
+            ->all();
     }
 
     /**

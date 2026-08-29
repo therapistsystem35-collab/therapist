@@ -50,7 +50,9 @@
         currentMonth: @entangle('currentMonth'),
         currentDay: @entangle('currentDay'),
         appointmentModalOpen: false,
-        showDetail: @entangle('showDetail'),
+        showDetail: false,
+        detail: null,
+        detailLastSession: null,
         saveAppointmentSubmitting: false,
         appointmentActionSubmitting: false,
         deleteAppointmentModalOpen: false,
@@ -132,6 +134,37 @@
                 this[flag] = false;
             });
         },
+        openAppointmentDetail(payload) {
+            if (! payload || ! payload.id) return;
+            this.detail = payload;
+            this.detailLastSession = null;
+            this.appointmentActionSubmitting = false;
+            this.showDetail = true;
+            this.loadDetailLastSession(payload.id);
+        },
+        loadDetailLastSession(id) {
+            $wire.loadDetailLastSession(id).then((result) => {
+                if (this.showDetail && this.detail && this.detail.id === id) {
+                    this.detailLastSession = result || null;
+                }
+            });
+        },
+        closeAppointmentDetail() {
+            this.showDetail = false;
+            this.detail = null;
+            this.detailLastSession = null;
+        },
+        detailAction(callback) {
+            const id = this.detail && this.detail.id;
+            if (! id) return;
+            this.runWire('appointmentActionSubmitting', () =>
+                Promise.resolve(callback(id)).then(() => this.closeAppointmentDetail())
+            );
+        },
+        painColor(value) {
+            const level = Number(value);
+            return level >= 7 ? '#dc2626' : (level >= 4 ? '#d97706' : '#16a34a');
+        },
         openAppointmentCreateModal(fromCalendar = false) {
             this.saveAppointmentSubmitting = false;
             this.appointmentModalOpen = true;
@@ -146,7 +179,7 @@
             this.appointmentActionSubmitting = true;
             $wire.openEdit(encryptedId)
                 .then(() => {
-                    this.showDetail = false;
+                    this.closeAppointmentDetail();
                     this.appointmentModalOpen = true;
                     this.$nextTick(() => {
                         const form = document.querySelector('#appointment-form form[data-appt-form]');
@@ -175,7 +208,7 @@
             this.appointmentDeleteSubmitting = true;
             $wire.deleteAppointment(this.pendingDeleteAppointmentId)
                 .then(() => {
-                    this.showDetail = false;
+                    this.closeAppointmentDetail();
                     this.deleteAppointmentModalOpen = false;
                     this.pendingDeleteAppointmentId = null;
                     this.pendingDeleteAppointmentName = '';
@@ -213,7 +246,9 @@
         currentMonth: @entangle('currentMonth'),
         currentDay: @entangle('currentDay'),
         appointmentModalOpen: false,
-        showDetail: @entangle('showDetail'),
+        showDetail: false,
+        detail: null,
+        detailLastSession: null,
         saveAppointmentSubmitting: false,
         appointmentActionSubmitting: false,
         deleteAppointmentModalOpen: false,
@@ -223,7 +258,7 @@
         legendsModalOpen: false,
     }"
     x-on:open-appointment-modal.window="openAppointmentCreateModal(true)"
-    x-on:open-appointment-detail.window="showDetail = true"
+    x-on:open-appointment-detail.window="openAppointmentDetail($event.detail)"
     x-on:close-appointment-modal.window="appointmentModalOpen = false; saveAppointmentSubmitting = false; typeof appointmentDraftHandleSaved === 'function' && appointmentDraftHandleSaved($wire)"
     x-effect="document.body.style.overflow = (appointmentModalOpen || showDetail || deleteAppointmentModalOpen || legendsModalOpen) ? 'hidden' : ''"
 >
@@ -331,7 +366,8 @@
                             aria-expanded="false"
                             x-bind:aria-expanded="open ? 'true' : 'false'"
                             x-bind:class="{
-                                'search-input--selected': Number($wire.toolbarSelectedPatientId) > 0,
+                                'search-input--selected': Number($wire.toolbarSelectedPatientId) > 0
+                                    || String($wire.toolbarSelectedGuestName || '').length > 0,
                                 'search-input--has-clear': Number($wire.toolbarSelectedPatientId) > 0
                                     || String($wire.toolbarPatientSearch || '').length > 0,
                             }"
@@ -357,11 +393,13 @@
                         x-cloak
                         role="listbox"
                     >
-                        <template x-for="result in ($wire.toolbarPatientResults || [])" :key="result.id">
+                        <template x-for="result in ($wire.toolbarPatientResults || [])" :key="result.key || result.id">
                             <div
                                 role="option"
                                 class="appt-toolbar-patient-dropdown__row"
-                                x-on:mousedown.prevent="open = false; $wire.selectToolbarPatient(result.id, result.name)"
+                                x-on:mousedown.prevent="open = false; result.kind === 'guest'
+                                    ? $wire.selectToolbarGuest(result.name)
+                                    : $wire.selectToolbarPatient(result.id, result.name)"
                             >
                                 <div class="appt-toolbar-patient-dropdown__name" x-text="result.name"></div>
                                 <div
@@ -370,6 +408,11 @@
                                     x-text="result.phone"
                                     x-cloak
                                 ></div>
+                                <div
+                                    class="appt-toolbar-patient-dropdown__phone"
+                                    x-show="result.kind === 'guest'"
+                                    x-cloak
+                                >Walk-in</div>
                             </div>
                         </template>
                     </div>
@@ -379,7 +422,8 @@
                         x-show="open
                             && String($wire.toolbarPatientSearch || '').length >= 2
                             && ($wire.toolbarPatientResults || []).length === 0
-                            && Number($wire.toolbarSelectedPatientId) === 0"
+                            && Number($wire.toolbarSelectedPatientId) === 0
+                            && String($wire.toolbarSelectedGuestName || '').length === 0"
                         x-cloak
                     >
                         No patients found.

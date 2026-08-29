@@ -11,12 +11,69 @@ use Illuminate\Support\Carbon;
 
 final class SubscriptionPlanPricing
 {
+    public const CUSTOM_MIN_MONTHS = 1;
+
+    public const CUSTOM_MAX_MONTHS = 12;
+
+    public const CUSTOM_DISCOUNT_SOURCE = 'admin_custom';
+
     /**
      * @return list<int>
      */
     public static function billingPeriodMonths(): array
     {
         return [1, 12];
+    }
+
+    /**
+     * Custom admin terms replace the catalog billing period with an arbitrary
+     * month count and a one-off discount. Free-trial plans and day-only plans
+     * keep their fixed window.
+     */
+    public static function supportsCustomTerms(SubscriptionPlan $plan): bool
+    {
+        if ((bool) $plan->is_free_trial) {
+            return false;
+        }
+
+        return (bool) $plan->has_1_month || (bool) $plan->has_12_month;
+    }
+
+    public static function isValidCustomMonths(int $months): bool
+    {
+        return $months >= self::CUSTOM_MIN_MONTHS && $months <= self::CUSTOM_MAX_MONTHS;
+    }
+
+    public static function isValidCustomPercent(float $percent): bool
+    {
+        return $percent >= 0.0 && $percent <= 100.0;
+    }
+
+    public static function computeTotalFromPercent(float $monthlyPrice, int $months, float $percent): float
+    {
+        $total = $monthlyPrice * $months;
+
+        return round(max($total - ($total * ($percent / 100)), 0.0), 2);
+    }
+
+    /**
+     * Per-therapist discount snapshot. Deliberately not persisted to
+     * discount_subscription_plans so it cannot leak into other therapists,
+     * plan assignment, or physio self-checkout.
+     *
+     * @return array<string, mixed>
+     */
+    public static function customDiscountSnapshot(float $percent): array
+    {
+        return [
+            'source' => self::CUSTOM_DISCOUNT_SOURCE,
+            'discount_type' => DiscountType::Percentage->value,
+            'discount_value' => round($percent, 2),
+            'is_active' => true,
+            'expiry_date' => null,
+            'has_1_month' => false,
+            'has_12_month' => false,
+        ];
     }
 
     public static function billingPeriodFieldForMonths(int $months): ?string
