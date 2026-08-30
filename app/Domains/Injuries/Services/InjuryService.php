@@ -152,6 +152,7 @@ class InjuryService implements IInjuryService
             'general_health_status' => $this->normalizeOptionalString($data->generalHealthStatus),
             'activities_personal' => $this->normalizeOptionalString($data->activitiesPersonal),
             'activities_work' => $this->normalizeOptionalString($data->activitiesWork),
+            'activities_leisure' => $this->normalizeOptionalString($data->activitiesLeisure),
             'activities_devices' => $this->normalizeOptionalString($data->activitiesDevices),
         ];
 

@@ -263,14 +263,155 @@
     --pcd-section-head-border: #cfe4f4;
 }
 
-.psd-session-info-card .pcd-section__actions .psd-payment-badge {
-    align-self: center;
+.psd-session-fact--payment .psd-payment-badge {
+    margin-top: 0.1rem;
+}
+
+.psd-session-fact__v--payment {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
 }
 
 .psd-exercises-card {
     --pcd-section-accent: #1a6b9e;
     --pcd-section-head-bg: #eef5fa;
     --pcd-section-head-border: #cdeadf;
+}
+
+.psd-session-treatment-card {
+    --pcd-section-accent: #4caf93;
+    --pcd-section-head-bg: #eef8f4;
+    --pcd-section-head-border: #cce8dc;
+}
+
+.psd-session-treatment-card--editing {
+    --pcd-section-accent: #3d9a7f;
+}
+
+.psd-treatment-body {
+    padding-top: 0.25rem;
+}
+
+.psd-treatment-read {
+    min-height: 3.5rem;
+}
+
+.psd-treatment-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+}
+
+.psd-treatment-content__text {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--physio-text, #111827);
+    white-space: pre-wrap;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    overflow: hidden;
+}
+
+.psd-treatment-content__more {
+    align-self: flex-start;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--pcd-section-accent, #4caf93);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.psd-treatment-content__more:hover {
+    color: #3d9a7f;
+}
+
+.psd-treatment-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1.75rem 1rem;
+    text-align: center;
+}
+
+.psd-treatment-empty__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--pcd-section-accent, #4caf93) 12%, #ffffff);
+    color: var(--pcd-section-accent, #4caf93);
+}
+
+.psd-treatment-empty__title {
+    margin: 0.25rem 0 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--physio-text, #111827);
+}
+
+.psd-treatment-empty__sub {
+    margin: 0;
+    max-width: 22rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--physio-muted, #6b7280);
+}
+
+.psd-treatment-empty__hint {
+    font-weight: 600;
+    color: var(--pcd-section-accent, #4caf93);
+}
+
+.psd-treatment-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.psd-treatment-editor__input {
+    width: 100%;
+    min-height: 8.5rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.875rem;
+    background: #ffffff;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--physio-text, #111827);
+    resize: vertical;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.psd-treatment-editor__input:focus {
+    border-color: var(--pcd-section-accent, #4caf93);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pcd-section-accent, #4caf93) 18%, transparent);
+}
+
+.psd-treatment-editor__input.is-invalid {
+    border-color: #dc2626;
+}
+
+.psd-treatment-editor__footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid #eef2f7;
 }
 
 .psd-templates-card {
@@ -287,6 +428,25 @@ html[data-theme='dark'] .fi-panel-physio .psd-session-info-card {
 html[data-theme='dark'] .fi-panel-physio .psd-exercises-card {
     --pcd-section-head-bg: rgba(26, 107, 158, 0.14);
     --pcd-section-head-border: rgba(26, 107, 158, 0.28);
+}
+
+html[data-theme='dark'] .fi-panel-physio .psd-session-treatment-card {
+    --pcd-section-head-bg: rgba(76, 175, 147, 0.14);
+    --pcd-section-head-border: rgba(76, 175, 147, 0.28);
+}
+
+html[data-theme='dark'] .fi-panel-physio .psd-treatment-empty__icon {
+    background: rgba(76, 175, 147, 0.16);
+}
+
+html[data-theme='dark'] .fi-panel-physio .psd-treatment-editor__input {
+    background: #0f172a;
+    border-color: rgba(148, 163, 184, 0.2);
+    color: #f8fafc;
+}
+
+html[data-theme='dark'] .fi-panel-physio .psd-treatment-editor__footer {
+    border-top-color: rgba(148, 163, 184, 0.15);
 }
 
 html[data-theme='dark'] .fi-panel-physio .psd-templates-card {
@@ -406,6 +566,13 @@ html[data-theme='dark'] .fi-panel-physio .pcd-session-panel > .at-section.pcd-se
 
 .psd-session-fact__head .psd-session-fact__k {
     margin: 0;
+}
+
+.psd-session-fact__tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
 }
 
 .psd-session-fact__k {
@@ -551,7 +718,7 @@ html[data-theme='dark'] .fi-panel-physio .pcd-session-panel > .at-section.pcd-se
         border-top: 1px solid #f3f4f6;
     }
 
-    .psd-session-fact:nth-child(-n+2) {
+    .psd-session-fact:nth-child(-n+3) {
         border-top: none;
         padding-top: 0;
     }

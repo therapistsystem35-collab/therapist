@@ -1800,6 +1800,30 @@ describe('Add patient phone contact validation (+961 / 81999923)', function (): 
             ->assertHasNoErrors(['addForm_phone']);
     });
 
+    it('creates a patient from a country-code composed +961 seven-digit local number', function (): void {
+        $user = User::factory()->therapist()->create();
+        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user);
+
+        Livewire::test(PatientsList::class)
+            ->call('openAddModal')
+            ->call('createPatientDirectly', addPatientPayload([
+                'phone' => '+9611844622',
+                'firstName' => 'Country',
+                'lastName' => 'Picker',
+            ]))
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        expect(
+            User::query()
+                ->where('first_name', 'Country')
+                ->where('last_name', 'Picker')
+                ->value('phone')
+        )->toBe('01844622');
+    });
+
     it('keeps a Livewire-synced phone when the form payload phone is empty after morph', function (): void {
         $user = User::factory()->therapist()->create();
         TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);

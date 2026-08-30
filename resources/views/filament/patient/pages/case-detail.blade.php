@@ -110,8 +110,6 @@
                             <tr>
                                 <th>Date</th>
                                 <th>Duration</th>
-                                <th>Pain before</th>
-                                <th>Pain after</th>
                                 <th>Exercises</th>
                                 <th></th>
                             </tr>
@@ -127,8 +125,6 @@
                                 <tr wire:key="session-row-{{ $session->id }}">
                                     <td>{{ $session->session_date?->format('M d, Y') ?? '—' }}</td>
                                     <td>{{ $session->duration_minutes !== null ? $session->duration_minutes . ' min' : '—' }}</td>
-                                    <td>{{ $session->pain_level_before !== null ? $session->pain_level_before . '/10' : '—' }}</td>
-                                    <td>{{ $session->pain_level_after !== null ? $session->pain_level_after . '/10' : '—' }}</td>
                                     <td class="cd-cell-exercises">{{ $exerciseNames !== '' ? $exerciseNames : '—' }}</td>
                                     <td class="cd-cell-action">
                                         <div class="cd-action-group">
@@ -190,14 +186,6 @@
                                 <div class="cd-session-card__detail">
                                     <dt>Duration</dt>
                                     <dd>{{ $session->duration_minutes !== null ? $session->duration_minutes . ' min' : '—' }}</dd>
-                                </div>
-                                <div class="cd-session-card__detail">
-                                    <dt>Pain before</dt>
-                                    <dd>{{ $session->pain_level_before !== null ? $session->pain_level_before . '/10' : '—' }}</dd>
-                                </div>
-                                <div class="cd-session-card__detail">
-                                    <dt>Pain after</dt>
-                                    <dd>{{ $session->pain_level_after !== null ? $session->pain_level_after . '/10' : '—' }}</dd>
                                 </div>
                                 <div class="cd-session-card__detail cd-session-card__detail--full">
                                     <dt>Exercises</dt>

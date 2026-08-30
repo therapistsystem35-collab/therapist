@@ -31,15 +31,29 @@ final class PhoneNumberRules
     {
         $trimmed = trim((string) ($phone ?? ''));
 
-        if ($trimmed === '' || preg_match(self::E164_PATTERN, $trimmed) !== 1) {
+        if ($trimmed === '') {
             return false;
         }
 
-        if (! self::isLebanonE164($trimmed)) {
+        $formatted = app(PhoneE164Normalizer::class)->format($trimmed);
+
+        if (! is_string($formatted) || trim($formatted) === '') {
+            return false;
+        }
+
+        if (preg_match('/^\d{8}$/', $formatted) === 1) {
             return true;
         }
 
-        $local = self::localDigitsAfterDial($trimmed, self::LEBANON_DIAL);
+        if (preg_match(self::E164_PATTERN, $formatted) !== 1) {
+            return false;
+        }
+
+        if (! self::isLebanonE164($formatted)) {
+            return true;
+        }
+
+        $local = self::localDigitsAfterDial($formatted, self::LEBANON_DIAL);
         $length = strlen($local);
 
         if ($length === self::LEBANON_LOCAL_MIN_LENGTH) {
@@ -132,7 +146,7 @@ final class PhoneNumberRules
 
     public static function invalidMessage(): string
     {
-        return 'Phone must start with + followed by digits (e.g. +96171110001).';
+        return 'Phone must be a valid local Lebanese number (e.g. 03123456) or international format (e.g. +96171110001).';
     }
 
     public static function lebanonMessage(): string
@@ -140,7 +154,7 @@ final class PhoneNumberRules
         return 'Lebanese phone numbers must have 7 or 8 digits after +961.';
     }
 
-    private static function localDigitsAfterDial(string $e164, string $dial): string
+    public static function localDigitsAfterDial(string $e164, string $dial): string
     {
         $digits = substr($e164, 1);
 

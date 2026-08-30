@@ -280,7 +280,7 @@
             {{-- Tab navigation --}}
             <nav class="pp-tabs" role="tablist" aria-label="Subjective info sections">
                 <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'overview' }" :aria-selected="activeTab === 'overview'" x-on:click="goToTab('overview')">Overview</button>
-                <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'clinical' }" :aria-selected="activeTab === 'clinical'" x-on:click="goToTab('clinical')">Clinical Intake</button>
+                <button type="button" role="tab" class="pp-tab" :class="{ 'pp-tab--active': activeTab === 'clinical' }" :aria-selected="activeTab === 'clinical'" x-on:click="goToTab('clinical')">Dymographic</button>
             </nav>
 
             <div x-show="activeTab === null" x-cloak class="pp-tab-panel si-tab-empty">
@@ -289,7 +289,7 @@
                         <x-physio.icon name="file-text" class="pp-icon pp-icon--empty" />
                     </div>
                     <p class="si-tab-empty__title">Select a section</p>
-                    <p class="si-tab-empty__sub">Choose Overview or Clinical Intake above to view and edit details.</p>
+                    <p class="si-tab-empty__sub">Choose Overview or Dymographic above to view and edit details.</p>
                 </div>
             </div>
 
@@ -439,7 +439,7 @@
             >
                 <div class="pp-card-head">
                     <div>
-                        <p class="pp-section-label">Clinical Intake</p>
+                        <p class="pp-section-label">Dymographic</p>
                         <p class="pp-section-sub">Edit fields directly — save when something changes</p>
                     </div>
                 </div>

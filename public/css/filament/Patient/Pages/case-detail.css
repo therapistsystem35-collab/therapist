@@ -527,13 +527,6 @@
         text-align: center;
     }
 
-    .cd-table th:nth-child(3),
-    .cd-table td:nth-child(3),
-    .cd-table th:nth-child(4),
-    .cd-table td:nth-child(4) {
-        display: none;
-    }
-
     .cd-cell-action {
         width: auto;
     }

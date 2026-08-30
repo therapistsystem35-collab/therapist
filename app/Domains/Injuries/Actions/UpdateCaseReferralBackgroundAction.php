@@ -34,6 +34,7 @@ final class UpdateCaseReferralBackgroundAction
             generalHealthStatus: $data->generalHealthStatus,
             activitiesPersonal: $data->activitiesPersonal,
             activitiesWork: $data->activitiesWork,
+            activitiesLeisure: $data->activitiesLeisure,
             activitiesDevices: $data->activitiesDevices,
         );
 
@@ -45,6 +46,7 @@ final class UpdateCaseReferralBackgroundAction
             'general_health_status' => $injury->general_health_status,
             'activities_personal' => $injury->activities_personal,
             'activities_work' => $injury->activities_work,
+            'activities_leisure' => $injury->activities_leisure,
             'activities_devices' => $injury->activities_devices,
         ];
 
@@ -58,6 +60,7 @@ final class UpdateCaseReferralBackgroundAction
             'general_health_status' => $updated->general_health_status,
             'activities_personal' => $updated->activities_personal,
             'activities_work' => $updated->activities_work,
+            'activities_leisure' => $updated->activities_leisure,
             'activities_devices' => $updated->activities_devices,
         ];
 

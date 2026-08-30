@@ -31,6 +31,8 @@ class WorkoutSession extends Model
         'progression_evaluation',
         'duration_minutes',
         'notes',
+        'feedback',
+        'treatment',
     ];
 
     protected function casts(): array
@@ -42,6 +44,8 @@ class WorkoutSession extends Model
             'duration_minutes' => 'integer',
             'progression_evaluation' => 'encrypted',
             'notes' => 'encrypted',
+            'feedback' => 'encrypted',
+            'treatment' => 'encrypted',
         ];
     }
 

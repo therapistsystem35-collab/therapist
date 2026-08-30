@@ -39,6 +39,23 @@ describe('Phone number login', function (): void {
         $response->assertRedirect('/patient-dashboard');
     });
 
+    it('patient can log in with a legacy 7-digit local input when the stored phone has the corrected leading zero', function (): void {
+        User::factory()->patient()->create([
+            'phone' => '03123456',
+            'email' => null,
+            'password' => bcrypt('password'),
+            'is_active' => true,
+            'account_claimed_at' => now(),
+        ]);
+
+        $response = $this->post('/login', withTurnstile([
+            'email' => '3123456',
+            'password' => 'password',
+        ]));
+
+        $response->assertRedirect('/patient-dashboard');
+    });
+
     it('patient can still log in using their email address', function (): void {
         $patient = User::factory()->patient()->create([
             'email' => 'patient@theralink.test',

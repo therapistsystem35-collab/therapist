@@ -33,6 +33,7 @@ it('updates case-scoped activities without changing dormant injury referral colu
             generalHealthStatus: $case->general_health_status,
             activitiesPersonal: 'Case-specific personal activities',
             activitiesWork: 'Case-specific work activities',
+            activitiesLeisure: null,
             activitiesDevices: 'Case-specific devices',
         ),
         actorUserId: 123,
@@ -82,6 +83,7 @@ it('updates case-scoped referral and background fields without touching legacy p
             generalHealthStatus: 'Case-specific GHS',
             activitiesPersonal: 'Case-specific personal activities',
             activitiesWork: 'Case-specific work activities',
+            activitiesLeisure: 'Case-specific leisure activities',
             activitiesDevices: 'Case-specific devices',
         ),
         actorUserId: 123,
@@ -94,6 +96,7 @@ it('updates case-scoped referral and background fields without touching legacy p
         ->and($updated->general_health_status)->toBe('Case-specific GHS')
         ->and($updated->activities_personal)->toBe('Case-specific personal activities')
         ->and($updated->activities_work)->toBe('Case-specific work activities')
+        ->and($updated->activities_leisure)->toBe('Case-specific leisure activities')
         ->and($updated->activities_devices)->toBe('Case-specific devices');
 
     $patient->refresh();
@@ -112,6 +115,7 @@ it('updates case-scoped referral and background fields without touching legacy p
     assertRawColumnEncrypted('injuries', (int) $updated->id, 'general_health_status', 'Case-specific GHS');
     assertRawColumnEncrypted('injuries', (int) $updated->id, 'activities_personal', 'Case-specific personal activities');
     assertRawColumnEncrypted('injuries', (int) $updated->id, 'activities_work', 'Case-specific work activities');
+    assertRawColumnEncrypted('injuries', (int) $updated->id, 'activities_leisure', 'Case-specific leisure activities');
     assertRawColumnEncrypted('injuries', (int) $updated->id, 'activities_devices', 'Case-specific devices');
 });
 
@@ -130,6 +134,7 @@ it('writes an audited referral background update event with redacted field summa
             generalHealthStatus: null,
             activitiesPersonal: null,
             activitiesWork: null,
+            activitiesLeisure: null,
             activitiesDevices: null,
         ),
         actorUserId: (int) $actor->id,

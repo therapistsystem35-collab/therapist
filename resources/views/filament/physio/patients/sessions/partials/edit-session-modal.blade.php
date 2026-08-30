@@ -59,81 +59,6 @@
                         @enderror
                     </div>
 
-                    <div class="tm-field">
-                        <label for="session-edit-progression" class="tm-label">Progression evaluation</label>
-                        <select
-                            id="session-edit-progression"
-                            wire:model.blur="sessionEdit_progression"
-                            class="tm-input @error('sessionEdit_progression') is-invalid @enderror"
-                        >
-                            <option value="">Select progression</option>
-                            @foreach (\App\Domains\Sessions\Support\SessionProgressionEvaluations::optionsFor($sessionEdit_progression) as $progression)
-                                <option value="{{ $progression }}">{{ $progression }}</option>
-                            @endforeach
-                        </select>
-                        @error('sessionEdit_progression')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
-                    </div>
-
-                    <div class="tm-field tm-field--full">
-                        <div class="pcd-pain-slider">
-                            <div class="pcd-pain-slider__head">
-                                <label class="tm-label" for="session-edit-pain-before">Pain level before</label>
-                                <span class="pcd-pain-slider__value" aria-live="polite">{{ $sessionEdit_pain_before ?? 0 }}</span>
-                            </div>
-                            <input
-                                id="session-edit-pain-before"
-                                class="pcd-pain-slider__input @error('sessionEdit_pain_before') is-invalid @enderror"
-                                type="range"
-                                wire:model.live="sessionEdit_pain_before"
-                                min="0"
-                                max="10"
-                                step="1"
-                                aria-valuemin="0"
-                                aria-valuemax="10"
-                                aria-valuenow="{{ $sessionEdit_pain_before ?? 0 }}"
-                            />
-                            <div class="pcd-pain-slider__ticks" aria-hidden="true">
-                                @foreach (range(0, 10) as $tick)
-                                    <span @class(['is-active' => (int) ($sessionEdit_pain_before ?? 0) === $tick])>{{ $tick }}</span>
-                                @endforeach
-                            </div>
-                            @error('sessionEdit_pain_before')
-                                <span class="tm-error">{{ $message }}</span>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div class="tm-field tm-field--full">
-                        <div class="pcd-pain-slider">
-                            <div class="pcd-pain-slider__head">
-                                <label class="tm-label" for="session-edit-pain-after">Pain level after</label>
-                                <span class="pcd-pain-slider__value" aria-live="polite">{{ $sessionEdit_pain_after ?? 0 }}</span>
-                            </div>
-                            <input
-                                id="session-edit-pain-after"
-                                class="pcd-pain-slider__input @error('sessionEdit_pain_after') is-invalid @enderror"
-                                type="range"
-                                wire:model.live="sessionEdit_pain_after"
-                                min="0"
-                                max="10"
-                                step="1"
-                                aria-valuemin="0"
-                                aria-valuemax="10"
-                                aria-valuenow="{{ $sessionEdit_pain_after ?? 0 }}"
-                            />
-                            <div class="pcd-pain-slider__ticks" aria-hidden="true">
-                                @foreach (range(0, 10) as $tick)
-                                    <span @class(['is-active' => (int) ($sessionEdit_pain_after ?? 0) === $tick])>{{ $tick }}</span>
-                                @endforeach
-                            </div>
-                            @error('sessionEdit_pain_after')
-                                <span class="tm-error">{{ $message }}</span>
-                            @enderror
-                        </div>
-                    </div>
-
                     <div class="tm-field tm-field--full">
                         <label for="session-edit-notes" class="tm-label">Notes</label>
                         <textarea
@@ -145,6 +70,36 @@
                             placeholder="Session notes, observations…"
                         ></textarea>
                         @error('sessionEdit_notes')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="tm-field tm-field--full">
+                        <label for="session-edit-feedback" class="tm-label">Feedback</label>
+                        <textarea
+                            id="session-edit-feedback"
+                            rows="4"
+                            maxlength="5000"
+                            wire:model.blur="sessionEdit_feedback"
+                            class="tm-input tm-input--textarea @error('sessionEdit_feedback') is-invalid @enderror"
+                            placeholder="Patient feedback, response to treatment…"
+                        ></textarea>
+                        @error('sessionEdit_feedback')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="tm-field tm-field--full">
+                        <label for="session-edit-treatment" class="tm-label">Treatment</label>
+                        <textarea
+                            id="session-edit-treatment"
+                            rows="4"
+                            maxlength="5000"
+                            wire:model.blur="sessionEdit_treatment"
+                            class="tm-input tm-input--textarea @error('sessionEdit_treatment') is-invalid @enderror"
+                            placeholder="Treatment provided, techniques used, plan adjustments…"
+                        ></textarea>
+                        @error('sessionEdit_treatment')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>

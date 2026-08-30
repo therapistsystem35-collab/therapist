@@ -251,8 +251,8 @@ it('renders session info after cached remounts and does not leak a wire:id stub'
         'therapist_id' => $user->id,
         'session_date' => now()->subDays(5)->format('Y-m-d'),
         'duration_minutes' => 47,
-        'pain_level_before' => 7,
-        'pain_level_after' => 2,
+        'feedback' => 'Felt much better after mobilization.',
+        'treatment' => 'Manual therapy and gentle stretching.',
         'notes' => 'Older session notes unique to the info panel.',
     ]);
     $newest = WorkoutSession::factory()->create([
@@ -260,8 +260,8 @@ it('renders session info after cached remounts and does not leak a wire:id stub'
         'therapist_id' => $user->id,
         'session_date' => now()->subDays(1)->format('Y-m-d'),
         'duration_minutes' => 33,
-        'pain_level_before' => 8,
-        'pain_level_after' => 4,
+        'feedback' => 'Some soreness but improved range.',
+        'treatment' => 'Progressive loading exercises.',
         'notes' => 'Newest session notes unique to the info panel.',
     ]);
 
@@ -269,11 +269,11 @@ it('renders session info after cached remounts and does not leak a wire:id stub'
         $component
             ->assertSeeHtml('pcd-session-panel')
             ->assertSeeHtml('psd-session-info-heading')
+            ->assertSeeHtml('psd-session-treatment-heading')
             ->assertSee($session->session_date->format('M d, Y'))
             ->assertSee($session->duration_minutes.' min')
-            ->assertSee((string) $session->pain_level_before)
-            ->assertSee((string) $session->pain_level_after)
-            ->assertSee($user->fullName())
+            ->assertSee($session->feedback)
+            ->assertSee($session->treatment)
             ->assertSee($session->notes)
             ->assertDontSeeHtml('< wire:id');
     };
@@ -335,7 +335,69 @@ it('keeps the session panel read-only on a closed case', function (): void {
         ->assertSuccessful()
         ->assertDontSee('Add Payment')
         ->assertDontSee('Edit Session')
-        ->assertDontSee('Delete Session');
+        ->assertDontSee('Delete Session')
+        ->assertDontSee('Write treatment');
+});
+
+it('saves treatment notes inline from the treatment section', function (): void {
+    $user = caseSessionEmbedTherapist();
+    $this->actingAs($user);
+
+    $patient = makePatient((int) $user->id);
+    $case = Injury::factory()->forPatient($patient)->create([
+        'injury_date' => now()->subMonths(2)->format('Y-m-d'),
+        'title' => 'Inline Treatment Save Case',
+    ]);
+
+    $session = WorkoutSession::factory()->create([
+        'injury_id' => $case->id,
+        'therapist_id' => $user->id,
+        'session_date' => now()->subDay()->format('Y-m-d'),
+        'treatment' => null,
+    ]);
+
+    Livewire::test(CaseSessionPanel::class, [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+        'sessionId' => (int) $session->id,
+    ])
+        ->assertSee('Write treatment')
+        ->call('startTreatmentEdit')
+        ->assertSet('treatmentEditing', true)
+        ->assertSet('sessionTreatmentDraft', '')
+        ->set('sessionTreatmentDraft', 'Manual therapy and progressive loading.')
+        ->call('saveTreatment')
+        ->assertSet('sessionTreatmentDraft', null);
+
+    expect($session->fresh()->treatment)->toBe('Manual therapy and progressive loading.');
+});
+
+it('toggles the treatment section open and closed via Livewire', function (): void {
+    $user = caseSessionEmbedTherapist();
+    $this->actingAs($user);
+
+    $patient = makePatient((int) $user->id);
+    $case = Injury::factory()->forPatient($patient)->create([
+        'injury_date' => now()->subMonths(2)->format('Y-m-d'),
+        'title' => 'Treatment Toggle Case',
+    ]);
+
+    $session = WorkoutSession::factory()->create([
+        'injury_id' => $case->id,
+        'therapist_id' => $user->id,
+        'session_date' => now()->subDay()->format('Y-m-d'),
+    ]);
+
+    Livewire::test(CaseSessionPanel::class, [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+        'sessionId' => (int) $session->id,
+    ])
+        ->assertSet('sessionTreatmentOpen', true)
+        ->set('sessionTreatmentOpen', false)
+        ->assertSet('sessionTreatmentOpen', false)
+        ->set('sessionTreatmentOpen', true)
+        ->assertSet('sessionTreatmentOpen', true);
 });
 
 it('redirects the legacy session URL to case detail with session selected', function (): void {

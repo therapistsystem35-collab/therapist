@@ -23,7 +23,7 @@
             x-on:change="editReferralDraftQueueSave($wire)"
         >
             <div class="tm-section">
-                <p class="tm-section__title">Referral</p>
+                <p class="tm-section__title">Reason for Referral</p>
 
                 <div class="tm-grid">
                     <div class="tm-field">
@@ -54,13 +54,21 @@
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
-                </div>
-            </div>
 
-            <div class="tm-section">
-                <p class="tm-section__title">Reason for referral</p>
+                    <div class="tm-field tm-field--full">
+                        <label for="edit-case-referral-diagnosis" class="tm-label">Referral Diagnosis</label>
+                        <textarea
+                            id="edit-case-referral-diagnosis"
+                            rows="3"
+                            wire:model.blur="caseReferralEdit_diagnosis"
+                            class="tm-input tm-input--textarea @error('caseReferralEdit_diagnosis') is-invalid @enderror"
+                            maxlength="5000"
+                        ></textarea>
+                        @error('caseReferralEdit_diagnosis')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
 
-                <div class="tm-grid">
                     <div class="tm-field tm-field--full">
                         <label for="edit-case-chief-complaint" class="tm-label">Chief Complaint</label>
                         <textarea
@@ -118,15 +126,15 @@
                     </div>
 
                     <div class="tm-field tm-field--full">
-                        <label for="edit-case-referral-diagnosis" class="tm-label">Referral Diagnosis</label>
+                        <label for="edit-case-referral-medication" class="tm-label">Medication</label>
                         <textarea
-                            id="edit-case-referral-diagnosis"
+                            id="edit-case-referral-medication"
                             rows="3"
-                            wire:model.blur="caseReferralEdit_diagnosis"
-                            class="tm-input tm-input--textarea @error('caseReferralEdit_diagnosis') is-invalid @enderror"
+                            wire:model.blur="caseReferralEdit_referral_medication"
+                            class="tm-input tm-input--textarea @error('caseReferralEdit_referral_medication') is-invalid @enderror"
                             maxlength="5000"
                         ></textarea>
-                        @error('caseReferralEdit_diagnosis')
+                        @error('caseReferralEdit_referral_medication')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>

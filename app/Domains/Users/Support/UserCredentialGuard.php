@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Users\Support;
 
+use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Users\Models\User;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -85,8 +86,8 @@ final class UserCredentialGuard
         $user = User::query()
             ->where(function ($query) use ($input, $normalized): void {
                 $query->where('phone', $input)
-                    ->orWhere('phone', $normalized)
-                    ->orWhere('phone', '+'.$normalized);
+                    ->orWhere('phone', app(PhoneE164Normalizer::class)->format($input))
+                    ->orWhere('phone', ltrim($normalized, '+'));
             })
             ->first();
 
@@ -104,6 +105,6 @@ final class UserCredentialGuard
 
     public static function normalizePhone(string $phone): string
     {
-        return (string) preg_replace('/\D+/', '', $phone);
+        return app(PhoneE164Normalizer::class)->comparable($phone);
     }
 }

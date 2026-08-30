@@ -170,7 +170,7 @@ describe('Log Session optional payment', function (): void {
             ->and(Transaction::query()->where('therapist_id', $user->id)->count())->toBe($txBefore);
     });
 
-    it('rejects negative duration and out-of-range pain without creating a session', function (): void {
+    it('rejects negative duration without creating a session', function (): void {
         $user = sessionPaymentTherapist('pay-invalid-fields@example.com');
         ['patient' => $patient, 'case' => $case] = sessionPaymentFixture($user);
         $this->actingAs($user);
@@ -185,13 +185,9 @@ describe('Log Session optional payment', function (): void {
             ->call('openSessionModal')
             ->set('sessionForm_date', now()->format('Y-m-d'))
             ->set('sessionForm_duration', -5)
-            ->set('sessionForm_pain_before', 11)
-            ->set('sessionForm_pain_after', -1)
             ->call('createSession')
             ->assertHasErrors([
                 'sessionForm_duration',
-                'sessionForm_pain_before',
-                'sessionForm_pain_after',
             ])
             ->assertSet('showSessionModal', true);
 
@@ -313,7 +309,9 @@ describe('Session panel Add Payment', function (): void {
             'sessionId' => (int) $session->id,
         ])
             ->assertSuccessful()
-            ->assertDontSeeHtml('paymentModalOpen = true')
+            ->assertDontSee('Add Payment')
+            ->call('preparePaymentModal')
+            ->assertNotDispatched('open-session-payment-modal')
             ->call('saveSessionPayment')
             ->assertNotified();
 
@@ -341,5 +339,66 @@ describe('Session panel Add Payment', function (): void {
         }
 
         expect(Transaction::query()->where('therapist_id', $user->id)->count())->toBe(2);
+    });
+
+    it('shows inline validation errors when payment amount is invalid', function (): void {
+        $user = sessionPaymentTherapist('detail-pay-invalid@example.com');
+        ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
+        $this->actingAs($user);
+
+        Livewire::test(CaseSessionPanel::class, [
+            'patientId' => (int) $patient->id,
+            'caseId' => (int) $case->id,
+            'sessionId' => (int) $session->id,
+        ])
+            ->call('resetPaymentForm')
+            ->set('paymentForm.amount', '0')
+            ->set('paymentForm.transactionDate', now()->format('Y-m-d'))
+            ->call('saveSessionPayment')
+            ->assertHasErrors(['paymentForm.amount'])
+            ->assertSee('Amount must be greater than zero.')
+            ->assertNotDispatched('close-session-payment-modal');
+
+        expect(Transaction::query()->where('therapist_id', $user->id)->count())->toBe(0);
+    });
+
+    it('dispatches open-session-payment-modal when preparing the payment modal', function (): void {
+        $user = sessionPaymentTherapist('detail-pay-open@example.com');
+        ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
+        $this->actingAs($user);
+
+        Livewire::test(CaseSessionPanel::class, [
+            'patientId' => (int) $patient->id,
+            'caseId' => (int) $case->id,
+            'sessionId' => (int) $session->id,
+        ])
+            ->call('preparePaymentModal')
+            ->assertDispatched('open-session-payment-modal', sessionId: (int) $session->id);
+    });
+
+    it('records session payment in USD for therapists with LBP display currency', function (): void {
+        $user = sessionPaymentTherapist('detail-pay-lbp-usd@example.com');
+        $user->therapistProfile->update(['currency' => 'LBP', 'lbp_rate' => 90000]);
+        ['patient' => $patient, 'case' => $case, 'session' => $session] = sessionPaymentFixture($user);
+        $this->actingAs($user);
+
+        Livewire::test(CaseSessionPanel::class, [
+            'patientId' => (int) $patient->id,
+            'caseId' => (int) $case->id,
+            'sessionId' => (int) $session->id,
+        ])
+            ->call('resetPaymentForm')
+            ->set('paymentForm.amount', '30')
+            ->set('paymentForm.transactionDate', now()->format('Y-m-d'))
+            ->call('saveSessionPayment')
+            ->assertHasNoErrors()
+            ->assertNotified()
+            ->assertDispatched('close-session-payment-modal')
+            ->assertSee('$30.00');
+
+        $transaction = Transaction::query()->where('therapist_id', $user->id)->first();
+
+        expect($transaction)->not->toBeNull()
+            ->and((float) $transaction->amount)->toBe(30.0);
     });
 });

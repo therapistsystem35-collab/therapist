@@ -46,6 +46,7 @@ final class PatientProfileSectionAttributes
         'pmh',
         'family_history',
         'general_health_status',
+        'referral_medication',
     ];
 
     /**
@@ -60,6 +61,7 @@ final class PatientProfileSectionAttributes
         'pmh',
         'family_history',
         'general_health_status',
+        'referral_medication',
         'diagnosis',
     ];
 
@@ -116,6 +118,7 @@ final class PatientProfileSectionAttributes
         'pmh',
         'family_history',
         'general_health_status',
+        'referral_medication',
         'activities_personal',
         'activities_work',
         'activities_devices',

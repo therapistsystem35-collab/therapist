@@ -80,17 +80,11 @@
             id="mh-tab-surgical"
             x-on:click="goToTab('surgical')">Surgical History</button>
     <button type="button" role="tab" class="mh-tab"
-            :class="{ 'mh-tab--active': activeTab === 'sleep' }"
-            :aria-selected="(activeTab === 'sleep').toString()"
-            aria-controls="mh-panel-sleep"
-            id="mh-tab-sleep"
-            x-on:click="goToTab('sleep')">Sleep pattern</button>
-    <button type="button" role="tab" class="mh-tab"
             :class="{ 'mh-tab--active': activeTab === 'medications' }"
             :aria-selected="(activeTab === 'medications').toString()"
             aria-controls="mh-panel-medications"
             id="mh-tab-medications"
-            x-on:click="goToTab('medications')">Medications</button>
+            x-on:click="goToTab('medications')">Chronic medication</button>
     <button type="button" role="tab" class="mh-tab"
             :class="{ 'mh-tab--active': activeTab === 'documents' }"
             :aria-selected="(activeTab === 'documents').toString()"
@@ -905,103 +899,6 @@
     @endif
       @endif
     </div>
-  </div>
-  </div>
-
-  {{-- Tab: Sleep pattern --}}
-  <div
-    id="mh-panel-sleep"
-    class="mh-tab-panel"
-    role="tabpanel"
-    aria-labelledby="mh-tab-sleep"
-    x-show="activeTab === 'sleep'"
-    x-cloak
-  >
-  <div class="mh-card">
-    <div class="mh-card-head">
-      <p class="mh-section-label" id="mh-sleep-heading">Sleep pattern</p>
-      @if (! filled($patient->sleep_pattern) && ! $mhQuickAddBlocked)
-        <button type="button" class="mh-btn-primary" wire:click="editSleepPattern">+ Add sleep pattern</button>
-      @endif
-    </div>
-
-    <div class="mh-table-wrap">
-      <table class="mh-table">
-        <thead>
-          <tr>
-            <th style="width:40px;">#</th>
-            <th>Sleep pattern</th>
-            <th style="width:190px;"></th>
-          </tr>
-        </thead>
-        <tbody>
-          @if ($editingSleepPattern)
-            <tr class="mh-add-row" wire:key="edit-sleep-pattern-row">
-              <td style="color:var(--physio-muted);">1</td>
-              <td>
-                <div class="mh-field-stack">
-                  <textarea
-                    id="mh-sleep-pattern"
-                    rows="2"
-                    class="mh-inp mh-notes"
-                    wire:model.live.debounce.200ms="sleepPatternForm"
-                    maxlength="{{ $this->sleepPatternMaxLength() }}"
-                    placeholder="Hours of sleep, quality, disturbances, naps…"
-                    aria-labelledby="mh-sleep-heading"
-                  ></textarea>
-                  @error('sleepPatternForm')<p class="mh-field-error">{{ $message }}</p>@enderror
-                  <x-ui.char-limit-hint :value="$sleepPatternForm" :max="$this->sleepPatternMaxLength()" />
-                </div>
-              </td>
-              <td>
-                <div class="pcd-row-actions">
-                  <button type="button"
-                          class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
-                          wire:loading.attr="disabled"
-                          wire:target="saveSleepPattern"
-                          wire:click="saveSleepPattern">
-                    <span wire:loading.remove wire:target="saveSleepPattern">Save</span>
-                    <span wire:loading wire:target="saveSleepPattern">Saving…</span>
-                  </button>
-                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelEditSleepPattern">Cancel</button>
-                </div>
-              </td>
-            </tr>
-          @elseif (filled($patient->sleep_pattern))
-            <tr>
-              <td style="color:var(--physio-muted);">1</td>
-              <td>
-                <x-ui.truncated-notes :text="$patient->sleep_pattern" />
-              </td>
-              <td>
-                <div class="pcd-row-actions">
-                  <button type="button"
-                          class="pcd-icon-btn pcd-icon-btn--edit"
-                          wire:click="editSleepPattern"
-                          aria-label="Edit sleep pattern"
-                          title="Edit">
-                    <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
-                  </button>
-                </div>
-              </td>
-            </tr>
-          @else
-            <tr>
-              <td colspan="3" class="mh-empty-row">
-                <p class="mh-empty-inline">No sleep pattern recorded yet.</p>
-              </td>
-            </tr>
-          @endif
-        </tbody>
-      </table>
-    </div>
-
-    @if (! filled($patient->sleep_pattern) && ! $mhQuickAddBlocked)
-      @include('filament.physio.patients.partials.medical-history-quick-add-footer', [
-          'wireClick' => 'editSleepPattern',
-          'label' => 'Add sleep pattern',
-      ])
-    @endif
   </div>
   </div>
 

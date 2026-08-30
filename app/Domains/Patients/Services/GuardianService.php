@@ -8,6 +8,7 @@ use App\Domains\Patients\DTO\GuardianResolutionData;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -18,6 +19,7 @@ class GuardianService implements IGuardianService
     public function __construct(
         private readonly IPatientSearchService $patientSearchService,
         private readonly IPatientRepository $patientRepository,
+        private readonly PhoneE164Normalizer $phoneNormalizer,
     ) {}
 
     public function resolveOrCreateGuardian(
@@ -36,13 +38,14 @@ class GuardianService implements IGuardianService
         }
 
         $trimmedPhone = trim($phone);
+        $normalizedPhone = $this->phoneNormalizer->format($trimmedPhone) ?? $trimmedPhone;
 
         $guardianUser = $this->patientRepository->createPatientUser([
             'first_name' => trim($firstName),
             'middle_name' => null,
             'last_name' => trim($lastName),
             'email' => null,
-            'phone' => $trimmedPhone,
+            'phone' => $normalizedPhone,
             'date_of_birth' => null,
             'gender' => null,
             'password' => Str::password(40),

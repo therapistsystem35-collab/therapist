@@ -35,6 +35,7 @@ use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
 
 class PatientsList extends Page
@@ -1020,10 +1021,7 @@ class PatientsList extends Page
             }
         }
 
-        $this->validate(
-            $this->addPatientCreationValidationRules(),
-            $this->addPatientCreationValidationMessages(),
-        );
+        $this->validateAddPatientCreation();
 
         $therapistUserId = (int) (auth()->id() ?? 0);
 
@@ -1106,10 +1104,7 @@ class PatientsList extends Page
             }
         }
 
-        $this->validate(
-            $this->addPatientCreationValidationRules(),
-            $this->addPatientCreationValidationMessages(),
-        );
+        $this->validateAddPatientCreation();
 
         $therapistUserId = (int) (auth()->id() ?? 0);
 
@@ -1231,6 +1226,28 @@ class PatientsList extends Page
         return true;
     }
 
+    private function validateAddPatientCreation(): void
+    {
+        try {
+            $this->validate(
+                $this->addPatientCreationValidationRules(),
+                $this->addPatientCreationValidationMessages(),
+            );
+        } catch (ValidationException $exception) {
+            $message = collect($exception->errors())->flatten()->first();
+
+            if (is_string($message) && $message !== '') {
+                Notification::make()
+                    ->title('Could not create patient')
+                    ->body($message)
+                    ->danger()
+                    ->send();
+            }
+
+            throw $exception;
+        }
+    }
+
     /**
      * @return array<string, list<\Illuminate\Contracts\Validation\ValidationRule|string>>
      */
@@ -1291,7 +1308,7 @@ class PatientsList extends Page
             'addForm_guardianLastName.required' => 'Guardian last name is required.',
             'addForm_guardianLastName.regex' => 'Guardian last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'addForm_guardianPhone.required' => 'Guardian phone is required.',
-            'addForm_guardianPhone.regex' => 'Guardian phone must start with + followed by digits (e.g. +9613000001).',
+            'addForm_guardianPhone.regex' => PhoneNumberRules::invalidMessage(),
             'addForm_guardianRelationship.required' => 'Guardian relationship is required.',
             'addForm_guardianRelationship.in' => 'Please select a valid guardian relationship.',
             'addForm_isPrivatePatient' => PatientPracticeSettingGuard::requiredMessage(),

@@ -186,7 +186,7 @@
                     <div class="field-value">@arabicText($case->diagnose)</div>
                 </div>
             @endif
-            @if ($patient->reffered_by || $patient->referred_date || $patient->note || $patient->pmh || $patient->general_health_status)
+            @if ($patient->reffered_by || $patient->referred_date || $patient->note || $patient->pmh || $patient->general_health_status || $patient->referral_medication)
                 <div class="field-block">
                     <div class="field-label">Referral &amp; background (patient-level)</div>
                     @if ($patient->reffered_by)
@@ -203,6 +203,9 @@
                     @endif
                     @if ($patient->general_health_status)
                         <div class="field-value">@arabicText($patient->general_health_status)</div>
+                    @endif
+                    @if ($patient->referral_medication)
+                        <div class="field-value">Medication: @arabicText($patient->referral_medication)</div>
                     @endif
                 </div>
             @endif
@@ -243,8 +246,6 @@
                         <th>#</th>
                         <th>Date</th>
                         <th>Duration</th>
-                        <th>Pain before</th>
-                        <th>Pain after</th>
                         <th>Progression</th>
                         <th>Notes</th>
                     </tr>
@@ -255,8 +256,6 @@
                             <td>{{ $i + 1 }}</td>
                             <td>{{ $session->session_date ? Carbon::parse($session->session_date)->format('M d, Y') : '—' }}</td>
                             <td>{{ $session->duration_minutes ? $session->duration_minutes.' min' : '—' }}</td>
-                            <td>{{ $session->pain_level_before !== null ? $session->pain_level_before : '—' }}</td>
-                            <td>{{ $session->pain_level_after !== null ? $session->pain_level_after : '—' }}</td>
                             <td>@if ($session->progression_evaluation)@arabicText($session->progression_evaluation)@else — @endif</td>
                             <td>@if ($session->notes)@arabicText(\Illuminate\Support\Str::limit($session->notes, 120))@else — @endif</td>
                         </tr>

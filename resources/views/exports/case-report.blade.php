@@ -118,10 +118,6 @@
     .case-head__title { font-size: 15px; font-weight: bold; }
     .case-head__meta { font-size: 12px; color: #6b7280; margin-top: 5px; }
 
-    .pain-down { color: #16a34a; font-weight: 600; }
-    .pain-up { color: #dc2626; font-weight: 600; }
-    .pain-flat { color: #9ca3af; font-weight: 600; }
-
     .footer {
         border-top: 0.5px solid #e5e7eb;
         padding-top: 8px;
@@ -264,37 +260,16 @@ Assistive / Adaptive Devices: {!! $pdfText($case->activities_devices) !!}
                         <th>#</th>
                         <th>Date</th>
                         <th>Duration</th>
-                        <th>Pain</th>
                         <th>Progression</th>
                         <th>Notes</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($sortedSessions as $i => $session)
-                        @php
-                            $pre = $session->pain_level_before;
-                            $post = $session->pain_level_after;
-                        @endphp
                         <tr>
                             <td>{{ $session->case_ordinal ?? $i + 1 }}</td>
                             <td>{{ $session->session_date ? Carbon::parse($session->session_date)->format('M d, Y') : '—' }}</td>
                             <td>{{ $session->duration_minutes ? $session->duration_minutes.' min' : '—' }}</td>
-                            <td>
-                                @if ($pre !== null || $post !== null)
-                                    {{ $pre ?? '—' }} → {{ $post ?? '—' }}
-                                    @if ($pre !== null && $post !== null)
-                                        @if ($post < $pre)
-                                            <span class="pain-down">↓</span>
-                                        @elseif ($post > $pre)
-                                            <span class="pain-up">↑</span>
-                                        @else
-                                            <span class="pain-flat">→</span>
-                                        @endif
-                                    @endif
-                                @else
-                                    —
-                                @endif
-                            </td>
                             <td>@if ($session->progression_evaluation){!! $pdfText(Str::limit($session->progression_evaluation, 40)) !!}@else — @endif</td>
                             <td>@if ($session->notes){!! $pdfText(Str::limit($session->notes, 40)) !!}@else — @endif</td>
                         </tr>

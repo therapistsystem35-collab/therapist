@@ -52,20 +52,20 @@
         'caseReferralEdit_pmh',
         'caseReferralEdit_family_history',
         'caseReferralEdit_general_health_status',
+        'caseReferralEdit_referral_medication',
         'caseReferralEdit_diagnosis',
     ]);
     const caseActivitiesEditFields = @js([
         'caseActivitiesEdit_activities_personal',
         'caseActivitiesEdit_activities_work',
+        'caseActivitiesEdit_activities_leisure',
         'caseActivitiesEdit_activities_devices',
     ]);
     const sessionFormFields = @js([
         'sessionForm_date',
         'sessionForm_duration',
-        'sessionForm_progression',
-        'sessionForm_pain_before',
-        'sessionForm_pain_after',
         'sessionForm_notes',
+        'sessionForm_feedback',
         'sessionForm_paymentEnabled',
         'sessionForm_paymentAmount',
         'sessionForm_paymentDate',
@@ -164,19 +164,27 @@
 
             this.dischargeOpen = prefs.getBool(prefs.KEYS.caseDetailDischargeOpen, true);
             this.sessionsOpen = prefs.getBool(prefs.KEYS.caseDetailSessionsOpen, true);
+            this.referralBackgroundOpen = prefs.getBool(prefs.KEYS.caseDetailReferralOpen, false);
 
             this.$watch('dischargeOpen', (value) => prefs.setBool(prefs.KEYS.caseDetailDischargeOpen, value));
             this.$watch('sessionsOpen', (value) => prefs.setBool(prefs.KEYS.caseDetailSessionsOpen, value));
+            this.$watch('referralBackgroundOpen', (value) => prefs.setBool(prefs.KEYS.caseDetailReferralOpen, value));
         },
-        openCaseTextPreview(title, body) {
+        openCaseTextPreview(title, body, event) {
+            this._caseTextPreviewReturnFocus = event?.currentTarget ?? null;
             this.caseTextPreviewTitle = title;
             this.caseTextPreviewBody = body;
             this.caseTextPreviewOpen = true;
         },
         closeCaseTextPreview() {
+            const returnFocus = this._caseTextPreviewReturnFocus;
             this.caseTextPreviewOpen = false;
             this.caseTextPreviewTitle = '';
             this.caseTextPreviewBody = '';
+            this._caseTextPreviewReturnFocus = null;
+            this.$nextTick(() => {
+                returnFocus?.focus?.({ preventScroll: true });
+            });
         },
         submitCaseExport() {
             this.caseExportSubmitting = true;
@@ -273,7 +281,7 @@
         },
     });
 
-    window.pcdSessionsInteractive = function (initialSessionId) {
+    window.pcdSessionsInteractive = function () {
         const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         return {
@@ -301,11 +309,6 @@
                         block: 'nearest',
                     });
                 });
-            },
-            init() {
-                if (initialSessionId) {
-                    this.scrollToSession(initialSessionId);
-                }
             },
         };
     };
@@ -360,7 +363,7 @@
     x-on:close-remove-assigned-template-modal.window="if (($event.detail.context ?? null) === 'case') { removeAssignedTemplateModalOpen = false; removeAssignedTemplateSubmitting = false }"
     x-on:open-fill-template-modal.window="$nextTick(() => { $store.fillTemplateModal.open = true })"
     x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
-    x-effect="document.body.style.overflow = ($wire.showSessionModal || $wire.showDeleteCaseModal || closeCaseModalOpen || editCaseModalOpen || editCaseNotesModalOpen || editCaseReferralModalOpen || editCaseActivitiesModalOpen || editCaseDischargeModalOpen || uploadDocModalOpen || uploadDocSuccessModalOpen || assignTemplateModalOpen || assignTemplateSuccessModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)) ? 'hidden' : ''"
+    x-effect="window.theralinkBodyScrollLock?.syncOwner('case-detail', ($wire.showSessionModal || $wire.showDeleteCaseModal || closeCaseModalOpen || editCaseModalOpen || editCaseNotesModalOpen || editCaseReferralModalOpen || editCaseActivitiesModalOpen || editCaseDischargeModalOpen || uploadDocModalOpen || uploadDocSuccessModalOpen || assignTemplateModalOpen || assignTemplateSuccessModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)))"
     @scroll-to-case-info.window="$nextTick(() => { document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })"
 >
 
@@ -531,11 +534,19 @@
 
     @php
         $combinedReferralDisplay = $this->combinedReferralDisplay();
+        $referralFields = $this->combinedReferralFields();
         $activitiesDisplay = collect([
             filled($case->activities_personal) ? "Personal Activities:\n".$case->activities_personal : null,
             filled($case->activities_work) ? "Occupational / Work Activities:\n".$case->activities_work : null,
+            filled($case->activities_leisure) ? "Leisure Activities:\n".$case->activities_leisure : null,
             filled($case->activities_devices) ? "Assistive / Adaptive Devices:\n".$case->activities_devices : null,
         ])->filter()->implode("\n\n");
+        $activitiesFields = collect([
+            ['label' => 'Personal Activities', 'value' => $case->activities_personal],
+            ['label' => 'Occupational / Work Activities', 'value' => $case->activities_work],
+            ['label' => 'Leisure Activities', 'value' => $case->activities_leisure],
+            ['label' => 'Assistive / Adaptive Devices', 'value' => $case->activities_devices],
+        ])->filter(static fn (array $field): bool => filled($field['value']))->values()->all();
     @endphp
 
     {{-- ═══ CASE INFO + PAIN MAP ═══ --}}
@@ -611,7 +622,7 @@
                                 <button
                                     type="button"
                                     class="pcd-case-block__view"
-                                    x-on:click="openCaseTextPreview('Notes', {{ \Illuminate\Support\Js::from($caseNotesDisplay) }})"
+                                    x-on:click="openCaseTextPreview('Notes', {{ \Illuminate\Support\Js::from($caseNotesDisplay) }}, $event)"
                                     aria-label="View full notes"
                                     title="View full notes"
                                 >
@@ -639,7 +650,7 @@
                                 <button
                                     type="button"
                                     class="pcd-case-block__view"
-                                    x-on:click="openCaseTextPreview('Discharge summary', {{ \Illuminate\Support\Js::from($caseDischargeDisplay) }})"
+                                    x-on:click="openCaseTextPreview('Discharge summary', {{ \Illuminate\Support\Js::from($caseDischargeDisplay) }}, $event)"
                                     aria-label="View full discharge summary"
                                     title="View full discharge summary"
                                 >
@@ -669,7 +680,7 @@
                 aria-controls="pcd-referral-background-body"
             >
                 <div class="pcd-section__titles">
-                    <p id="pcd-referral-background-heading" class="pcd-section-label">Referral &amp; Background</p>
+                    <p id="pcd-referral-background-heading" class="pcd-section-label">Referral &amp; Assessment</p>
                     <p class="pcd-section__sub" x-show="!referralBackgroundOpen" x-cloak>Tap to expand</p>
                 </div>
             </button>
@@ -680,7 +691,7 @@
                 x-on:click="referralBackgroundOpen = !referralBackgroundOpen"
                 :aria-expanded="referralBackgroundOpen.toString()"
                 aria-controls="pcd-referral-background-body"
-                aria-label="Toggle Referral and Background"
+                aria-label="Toggle Referral and Assessment"
             >
                 <x-physio.icon name="chevron-down" class="pcd-icon pcd-icon--sm" />
             </button>
@@ -698,7 +709,7 @@
                 <div class="pcd-case-notes-grid">
                     <div class="pcd-case-block">
                         <div class="pcd-case-block__head">
-                            <p class="pcd-case-block__label">Referral</p>
+                            <p class="pcd-case-block__label">Reason For Referral</p>
                             <div class="pcd-case-block__actions">
                                 @unless ($isCaseClosed)
                                     <button
@@ -714,7 +725,7 @@
                                 <button
                                     type="button"
                                     class="pcd-case-block__view"
-                                    x-on:click="openCaseTextPreview('Referral', {{ \Illuminate\Support\Js::from($combinedReferralDisplay) }})"
+                                    x-on:click="openCaseTextPreview('Referral', {{ \Illuminate\Support\Js::from($combinedReferralDisplay) }}, $event)"
                                     aria-label="View full referral"
                                     title="View full referral"
                                 >
@@ -722,7 +733,18 @@
                                 </button>
                             </div>
                         </div>
-                        <p class="pcd-case-block__body pcd-case-block__body--pre {{ $combinedReferralDisplay !== 'No referral details' ? '' : 'is-empty' }}">{{ $combinedReferralDisplay }}</p>
+                        @if ($referralFields !== [])
+                            <div class="pcd-case-block__body pcd-case-field-list">
+                                @foreach ($referralFields as $field)
+                                    <div class="pcd-case-field">
+                                        <p class="pcd-case-field__label">{{ $field['label'] }}</p>
+                                        <p class="pcd-case-field__value">{{ $field['value'] }}</p>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <p class="pcd-case-block__body is-empty">No referral details</p>
+                        @endif
                     </div>
 
                     <div class="pcd-case-block">
@@ -743,7 +765,7 @@
                                 <button
                                     type="button"
                                     class="pcd-case-block__view"
-                                    x-on:click="openCaseTextPreview('Activities', {{ \Illuminate\Support\Js::from($activitiesDisplay !== '' ? $activitiesDisplay : 'No activities details') }})"
+                                    x-on:click="openCaseTextPreview('Activities', {{ \Illuminate\Support\Js::from($activitiesDisplay !== '' ? $activitiesDisplay : 'No activities details') }}, $event)"
                                     aria-label="View full activities"
                                     title="View full activities"
                                 >
@@ -751,7 +773,18 @@
                                 </button>
                             </div>
                         </div>
-                        <p class="pcd-case-block__body pcd-case-block__body--pre {{ $activitiesDisplay !== '' ? '' : 'is-empty' }}">{{ $activitiesDisplay !== '' ? $activitiesDisplay : 'No activities details' }}</p>
+                        @if ($activitiesFields !== [])
+                            <div class="pcd-case-block__body pcd-case-field-list">
+                                @foreach ($activitiesFields as $field)
+                                    <div class="pcd-case-field">
+                                        <p class="pcd-case-field__label">{{ $field['label'] }}</p>
+                                        <p class="pcd-case-field__value">{{ $field['value'] }}</p>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <p class="pcd-case-block__body is-empty">No activities details</p>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -812,7 +845,7 @@
                 @else
                     <div
                         class="pcd-sessions-interactive"
-                        x-data="window.pcdSessionsInteractive ? pcdSessionsInteractive(@js($selectedSessionId)) : {}"
+                        x-data="window.pcdSessionsInteractive ? pcdSessionsInteractive() : {}"
                         x-on:session-carousel-scroll-to.window="scrollToSession($event.detail.sessionId ?? $event.detail[0])"
                     >
                         <div class="pcd-session-carousel">
@@ -940,96 +973,20 @@
                     @enderror
                 </div>
 
-                <div class="pcd-modal-row2">
-                    <div>
-                        <label class="pcd-label" for="pcd-session-duration">Duration (minutes)</label>
-                        <input
-                            id="pcd-session-duration"
-                            class="pcd-input @error('sessionForm_duration') is-invalid @enderror"
-                            type="number"
-                            wire:model="sessionForm_duration"
-                            min="1"
-                            max="480"
-                            placeholder="e.g. 45"
-                        >
-                        @error('sessionForm_duration')
-                            <p class="pcd-field-error">{{ $message }}</p>
-                        @enderror
-                    </div>
-                    <div>
-                        <label class="pcd-label" for="pcd-session-progression">Progression evaluation</label>
-                        <select
-                            id="pcd-session-progression"
-                            class="pcd-input @error('sessionForm_progression') is-invalid @enderror"
-                            wire:model="sessionForm_progression"
-                        >
-                            <option value="">Select progression</option>
-                            @foreach (\App\Domains\Sessions\Support\SessionProgressionEvaluations::values() as $progression)
-                                <option value="{{ $progression }}">{{ $progression }}</option>
-                            @endforeach
-                        </select>
-                        @error('sessionForm_progression')
-                            <p class="pcd-field-error">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </div>
-
                 <div class="pcd-modal-field">
-                    <div class="pcd-pain-slider">
-                        <div class="pcd-pain-slider__head">
-                            <label class="pcd-label" for="pcd-session-pain-before">Pain level before</label>
-                            <span class="pcd-pain-slider__value" aria-live="polite">{{ $sessionForm_pain_before ?? 0 }}</span>
-                        </div>
-                        <input
-                            id="pcd-session-pain-before"
-                            class="pcd-pain-slider__input @error('sessionForm_pain_before') is-invalid @enderror"
-                            type="range"
-                            wire:model.live="sessionForm_pain_before"
-                            min="0"
-                            max="10"
-                            step="1"
-                            aria-valuemin="0"
-                            aria-valuemax="10"
-                            aria-valuenow="{{ $sessionForm_pain_before ?? 0 }}"
-                        >
-                        <div class="pcd-pain-slider__ticks" aria-hidden="true">
-                            @foreach (range(0, 10) as $tick)
-                                <span @class(['is-active' => (int) ($sessionForm_pain_before ?? 0) === $tick])>{{ $tick }}</span>
-                            @endforeach
-                        </div>
-                        @error('sessionForm_pain_before')
-                            <p class="pcd-field-error">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </div>
-
-                <div class="pcd-modal-field">
-                    <div class="pcd-pain-slider">
-                        <div class="pcd-pain-slider__head">
-                            <label class="pcd-label" for="pcd-session-pain-after">Pain level after</label>
-                            <span class="pcd-pain-slider__value" aria-live="polite">{{ $sessionForm_pain_after ?? 0 }}</span>
-                        </div>
-                        <input
-                            id="pcd-session-pain-after"
-                            class="pcd-pain-slider__input @error('sessionForm_pain_after') is-invalid @enderror"
-                            type="range"
-                            wire:model.live="sessionForm_pain_after"
-                            min="0"
-                            max="10"
-                            step="1"
-                            aria-valuemin="0"
-                            aria-valuemax="10"
-                            aria-valuenow="{{ $sessionForm_pain_after ?? 0 }}"
-                        >
-                        <div class="pcd-pain-slider__ticks" aria-hidden="true">
-                            @foreach (range(0, 10) as $tick)
-                                <span @class(['is-active' => (int) ($sessionForm_pain_after ?? 0) === $tick])>{{ $tick }}</span>
-                            @endforeach
-                        </div>
-                        @error('sessionForm_pain_after')
-                            <p class="pcd-field-error">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    <label class="pcd-label" for="pcd-session-duration">Duration (minutes)</label>
+                    <input
+                        id="pcd-session-duration"
+                        class="pcd-input @error('sessionForm_duration') is-invalid @enderror"
+                        type="number"
+                        wire:model="sessionForm_duration"
+                        min="1"
+                        max="480"
+                        placeholder="e.g. 45"
+                    >
+                    @error('sessionForm_duration')
+                        <p class="pcd-field-error">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="pcd-modal-field">
@@ -1043,6 +1000,21 @@
                         placeholder="Session notes, observations..."
                     ></textarea>
                     @error('sessionForm_notes')
+                        <p class="pcd-field-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="pcd-modal-field">
+                    <label class="pcd-label" for="pcd-session-feedback">Feedback</label>
+                    <textarea
+                        id="pcd-session-feedback"
+                        class="pcd-textarea pcd-textarea--tall @error('sessionForm_feedback') is-invalid @enderror"
+                        wire:model="sessionForm_feedback"
+                        rows="4"
+                        maxlength="5000"
+                        placeholder="Patient feedback, response to treatment..."
+                    ></textarea>
+                    @error('sessionForm_feedback')
                         <p class="pcd-field-error">{{ $message }}</p>
                     @enderror
                 </div>
@@ -1062,7 +1034,7 @@
                             <div class="pcd-modal-row2">
                                 <div>
                                     <label class="pcd-label" for="pcd-session-payment-amount">
-                                        Amount ({{ $this->therapistCurrencySymbol() }}) <span class="pcd-req">*</span>
+                                        Amount ({{ $this->sessionPaymentCurrencySymbol() }}) <span class="pcd-req">*</span>
                                     </label>
                                     <input
                                         id="pcd-session-payment-amount"

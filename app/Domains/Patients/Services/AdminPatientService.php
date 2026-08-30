@@ -18,6 +18,7 @@ use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -457,7 +458,7 @@ class AdminPatientService implements IAdminPatientService
 
     private function normalizePhone(string $phone): string
     {
-        return (string) preg_replace('/\D+/', '', $phone);
+        return app(PhoneE164Normalizer::class)->comparable($phone);
     }
 
     private function forgetAdminPatientListCaches(): void

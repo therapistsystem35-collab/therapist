@@ -304,10 +304,8 @@
     window.theralinkModalDraftSessionDefaults = {
         sessionForm_date: null,
         sessionForm_duration: 45,
-        sessionForm_progression: null,
-        sessionForm_pain_before: 0,
-        sessionForm_pain_after: 0,
         sessionForm_notes: null,
+        sessionForm_feedback: null,
         sessionForm_paymentEnabled: false,
         sessionForm_paymentAmount: null,
         sessionForm_paymentDate: null,
@@ -383,12 +381,152 @@
 
         wireSet(wire, 'sessionForm_date', today);
         wireSet(wire, 'sessionForm_duration', defaults.sessionForm_duration);
-        wireSet(wire, 'sessionForm_progression', defaults.sessionForm_progression);
-        wireSet(wire, 'sessionForm_pain_before', defaults.sessionForm_pain_before);
-        wireSet(wire, 'sessionForm_pain_after', defaults.sessionForm_pain_after);
         wireSet(wire, 'sessionForm_notes', defaults.sessionForm_notes);
+        wireSet(wire, 'sessionForm_feedback', defaults.sessionForm_feedback);
         wireSet(wire, 'sessionForm_paymentEnabled', defaults.sessionForm_paymentEnabled);
         wireSet(wire, 'sessionForm_paymentAmount', defaults.sessionForm_paymentAmount);
         wireSet(wire, 'sessionForm_paymentDate', defaults.sessionForm_paymentDate);
     };
+
+    window.theralinkBodyScrollLock = (() => {
+        const owners = new Map();
+        let lockCount = 0;
+        let scrollEl = null;
+        let scrollTop = 0;
+
+        const resolveScrollEl = () =>
+            document.querySelector('.physio-laralcn-shell__body')
+            || document.querySelector('.fi-main-ctn')
+            || document.documentElement;
+
+        const lock = () => {
+            if (lockCount === 0) {
+                scrollEl = resolveScrollEl();
+                scrollTop = scrollEl instanceof HTMLElement
+                    ? scrollEl.scrollTop
+                    : (window.scrollY || window.pageYOffset || 0);
+                document.body.style.overflow = 'hidden';
+
+                if (scrollEl instanceof HTMLElement && scrollEl !== document.documentElement) {
+                    scrollEl.style.overflow = 'hidden';
+                }
+            }
+
+            lockCount += 1;
+        };
+
+        const unlock = () => {
+            if (lockCount <= 0) {
+                return;
+            }
+
+            lockCount -= 1;
+
+            if (lockCount !== 0) {
+                return;
+            }
+
+            document.body.style.overflow = '';
+
+            if (scrollEl instanceof HTMLElement && scrollEl !== document.documentElement) {
+                scrollEl.style.overflow = '';
+                scrollEl.scrollTop = scrollTop;
+            } else {
+                window.scrollTo(0, scrollTop);
+            }
+
+            scrollEl = null;
+        };
+
+        const syncOwner = (ownerId, shouldLock) => {
+            const wasLocked = owners.get(ownerId) ?? false;
+
+            if (shouldLock === wasLocked) {
+                return;
+            }
+
+            owners.set(ownerId, shouldLock);
+
+            if (shouldLock) {
+                lock();
+            } else {
+                unlock();
+            }
+        };
+
+        return { syncOwner, resolveScrollEl: resolveScrollEl };
+    })();
+
+    window.theralinkCaseDetailScrollPreserve = (() => {
+        const resolveScrollEl = () =>
+            window.theralinkBodyScrollLock?.resolveScrollEl?.()
+            || document.querySelector('.physio-laralcn-shell__body')
+            || document.querySelector('.fi-main-ctn')
+            || document.documentElement;
+
+        const isCaseDetailLivewireTarget = (component) => {
+            const el = component?.el;
+
+            if (! el) {
+                return false;
+            }
+
+            if (el.classList?.contains('case-detail-page') || el.classList?.contains('pcd-session-panel')) {
+                return true;
+            }
+
+            if (typeof el.querySelector === 'function' && el.querySelector('.case-detail-page') !== null) {
+                return true;
+            }
+
+            return typeof el.closest === 'function' && el.closest('.case-detail-page') !== null;
+        };
+
+        const restoreScrollTop = (scrollEl, scrollTop) => {
+            if (scrollEl instanceof HTMLElement && scrollEl !== document.documentElement) {
+                scrollEl.scrollTop = scrollTop;
+
+                return;
+            }
+
+            window.scrollTo(0, scrollTop);
+        };
+
+        const register = () => {
+            if (window.__theralinkCaseDetailScrollPreserveReady) {
+                return;
+            }
+
+            if (typeof Livewire === 'undefined' || typeof Livewire.hook !== 'function') {
+                return;
+            }
+
+            window.__theralinkCaseDetailScrollPreserveReady = true;
+
+            Livewire.hook('commit', ({ component, succeed }) => {
+                if (! isCaseDetailLivewireTarget(component)) {
+                    return;
+                }
+
+                const scrollEl = resolveScrollEl();
+                const scrollTop = scrollEl instanceof HTMLElement
+                    ? scrollEl.scrollTop
+                    : (window.scrollY || window.pageYOffset || 0);
+
+                succeed(() => {
+                    requestAnimationFrame(() => {
+                        restoreScrollTop(scrollEl, scrollTop);
+                    });
+                });
+            });
+        };
+
+        if (typeof Livewire !== 'undefined' && typeof Livewire.hook === 'function') {
+            register();
+        } else {
+            document.addEventListener('livewire:init', register, { once: true });
+        }
+
+        return {};
+    })();
 })();

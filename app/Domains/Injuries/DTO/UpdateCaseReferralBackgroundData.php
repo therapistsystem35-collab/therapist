@@ -14,6 +14,7 @@ final readonly class UpdateCaseReferralBackgroundData
         public ?string $generalHealthStatus,
         public ?string $activitiesPersonal,
         public ?string $activitiesWork,
+        public ?string $activitiesLeisure,
         public ?string $activitiesDevices,
     ) {}
 }

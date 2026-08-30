@@ -30,6 +30,8 @@ class WorkoutSessionFactory extends Factory
             'progression_evaluation' => fake()->optional()->sentence(),
             'duration_minutes' => fake()->numberBetween(15, 90),
             'notes' => fake()->optional()->sentence(),
+            'feedback' => fake()->optional()->sentence(),
+            'treatment' => fake()->optional()->sentence(),
         ];
     }
 }

@@ -20,6 +20,7 @@ use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -169,8 +170,10 @@ trait ManagesPatientSubjectiveSections
         $this->profileForm_date_of_birth = $user?->date_of_birth?->format('Y-m-d');
         $gender = strtolower((string) ($user?->gender ?? ''));
         $this->profileForm_gender = in_array($gender, ['male', 'female'], true) ? $gender : null;
-        $this->profileForm_phone = $patient->phone;
-        $this->profileForm_family_tel = $patient->family_tel;
+        $this->profileForm_phone = $this->canTherapistEditIdentityField('phone')
+            ? $this->normalizedPhoneForDisplay($patient->phone)
+            : $patient->phone;
+        $this->profileForm_family_tel = $this->normalizedPhoneForDisplay($patient->family_tel);
         $this->profileForm_address = $user?->address;
         $this->profileForm_profession = $patient->profession;
         $this->profileForm_educational_level = $patient->educational_level;
@@ -183,10 +186,10 @@ trait ManagesPatientSubjectiveSections
         $this->profileForm_emergency_contact_name = $patient->emergency_contact_name;
         $this->profileForm_emergency_contact_relation = $patient->emergency_contact_relation;
         $this->profileForm_workplace = $patient->workplace;
-        $this->profileForm_work_phone = $patient->work_phone;
+        $this->profileForm_work_phone = $this->normalizedPhoneForDisplay($patient->work_phone);
         $this->profileForm_insurance_provider = $patient->insurance_provider;
         $this->profileForm_insurance_holder_name = $patient->insurance_holder_name;
-        $this->profileForm_insurance_phone = $patient->insurance_phone;
+        $this->profileForm_insurance_phone = $this->normalizedPhoneForDisplay($patient->insurance_phone);
         $this->profileForm_activities_personal = $patient->activities_personal;
         $this->profileForm_activities_work = $patient->activities_work;
         $this->profileForm_activities_devices = $patient->activities_devices;
@@ -515,9 +518,7 @@ trait ManagesPatientSubjectiveSections
         $this->authorize('update', $patient);
 
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
-        $this->normalizeOptionalInternationalPhone('phone');
-        $this->normalizeOptionalInternationalPhone('family_tel');
-        $this->normalizeOptionalInternationalPhone('insurance_phone');
+        $this->normalizeProfilePhoneFields();
         $this->normalizeNationalityPresetForForm();
 
         $this->validate(
@@ -611,7 +612,7 @@ trait ManagesPatientSubjectiveSections
         $this->authorize('update', $patient);
 
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
-        $this->normalizeOptionalInternationalPhone('phone');
+        $this->normalizeProfilePhoneFields();
         $this->normalizeNationalityPresetForForm();
 
         $this->assertNoLockedPortalIdentitySubmission($user);
@@ -720,7 +721,7 @@ trait ManagesPatientSubjectiveSections
 
         // Sync nested profileForm only for validation rule keys (profileForm.*).
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
-        $this->normalizeOptionalInternationalPhone('family_tel');
+        $this->normalizeProfilePhoneFields();
 
         $this->validate(
             UpdatePhysioPatientProfileRequest::patientContactRules(),
@@ -749,9 +750,7 @@ trait ManagesPatientSubjectiveSections
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
 
         $this->normalizeNbChildrenForForm();
-        $this->normalizeOptionalInternationalPhone('phone');
-        $this->normalizeOptionalInternationalPhone('family_tel');
-        $this->normalizeOptionalInternationalPhone('work_phone');
+        $this->normalizeProfilePhoneFields();
         $this->normalizeNationalityPresetForForm();
 
         $this->validate(
@@ -794,7 +793,7 @@ trait ManagesPatientSubjectiveSections
 
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
         $this->normalizeNbChildrenForForm();
-        $this->normalizeOptionalInternationalPhone('work_phone');
+        $this->normalizeProfilePhoneFields();
 
         $this->validate(
             UpdatePhysioPatientProfileRequest::clinicalIntakeRules(),
@@ -913,7 +912,7 @@ trait ManagesPatientSubjectiveSections
         $this->authorize('update', $patient);
 
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
-        $this->normalizeOptionalInternationalPhone('insurance_phone');
+        $this->normalizeProfilePhoneFields();
 
         $this->validate(
             UpdatePhysioPatientProfileRequest::insuranceRules(),
@@ -1274,6 +1273,61 @@ trait ManagesPatientSubjectiveSections
             $this->profileForm['nb_children'] = '';
         } else {
             $this->profileForm['nb_children'] = (string) (int) $this->profileForm['nb_children'];
+        }
+    }
+
+    /**
+     * Same live path as Add Patient: once a composed/local number is valid,
+     * write the shared normalizer result back so the country-picker local
+     * field shows the leading 0 (1844622 → 01844622).
+     */
+    public function updated(string $property): void
+    {
+        if (! in_array($property, [
+            'profileForm_phone',
+            'profileForm_family_tel',
+            'profileForm_work_phone',
+            'profileForm_insurance_phone',
+        ], true)) {
+            return;
+        }
+
+        if ($property === 'profileForm_phone' && ! $this->canTherapistEditIdentityField('phone')) {
+            return;
+        }
+
+        $normalized = app(PhoneE164Normalizer::class)->formatOrBlank($this->{$property}) ?? '';
+
+        if ($normalized === '' || ! PhoneNumberRules::isValid($normalized)) {
+            return;
+        }
+
+        $this->{$property} = $normalized;
+    }
+
+    private function normalizedPhoneForDisplay(?string $phone): ?string
+    {
+        $trimmed = trim((string) $phone);
+
+        if ($trimmed === '') {
+            return $phone;
+        }
+
+        $normalized = app(PhoneE164Normalizer::class)->format($trimmed) ?? $trimmed;
+
+        return PhoneNumberRules::isValid($normalized) ? $normalized : $phone;
+    }
+
+    private function normalizeProfilePhoneFields(): void
+    {
+        foreach (['phone', 'family_tel', 'work_phone', 'insurance_phone'] as $key) {
+            // Locked portal phone must stay untouched — rewriting it to the
+            // padded local form looks like an identity edit and 403s the save.
+            if ($key === 'phone' && ! $this->canTherapistEditIdentityField('phone')) {
+                continue;
+            }
+
+            $this->normalizeOptionalInternationalPhone($key);
         }
     }
 

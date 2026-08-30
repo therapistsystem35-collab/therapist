@@ -15,51 +15,68 @@ use Throwable;
 
 trait RecordsSessionPayment
 {
-    /**
-     * @return array{0: string, 1: float} [currency, lbpRate]
-     */
-    protected function resolveTherapistCurrencyContext(): array
+    protected function sessionPaymentCurrencySymbol(): string
     {
-        $profile = auth()->user()?->therapistProfile;
+        return CurrencyHelper::symbol('USD');
+    }
 
+    protected function minimumPaymentDisplayAmount(): float
+    {
+        return 0.01;
+    }
+
+    protected function paymentAmountInputStep(): string
+    {
+        return '0.01';
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    protected function paymentDisplayAmountRules(string $field): array
+    {
         return [
-            $profile?->currency ?? 'USD',
-            (float) ($profile?->lbp_rate ?? 90000.0),
+            $field => ['required', 'numeric', 'min:0.01'],
         ];
     }
 
-    protected function therapistCurrencySymbol(): string
+    /**
+     * @return array<string, string>
+     */
+    protected function paymentDisplayAmountMessages(string $field): array
     {
-        [$currency] = $this->resolveTherapistCurrencyContext();
+        return [
+            "{$field}.required" => 'Amount is required.',
+            "{$field}.min" => $this->paymentStorageAmountFailureMessage(),
+        ];
+    }
 
-        return CurrencyHelper::symbol($currency);
+    protected function paymentStorageAmountFailureMessage(): string
+    {
+        return 'Amount must be greater than zero.';
     }
 
     /**
-     * Format a storage-currency payment total for display (same LBP path as Quick Entry).
+     * Format a session payment total in USD (session fees are always stored in USD).
      */
     protected function formatSessionPaymentTotal(float $storageAmount): string
     {
-        [$currency, $lbpRate] = $this->resolveTherapistCurrencyContext();
-
-        return CurrencyHelper::formatStorageAmount($storageAmount, $currency, $lbpRate);
+        return CurrencyHelper::symbol('USD').number_format($storageAmount, 2, '.', ',');
     }
 
     /**
-     * Convert a display amount to storage amount using the same Quick Entry path.
+     * Session payment amounts are entered and stored in USD regardless of therapist display currency.
      *
      * @throws ValidationException
      */
     protected function resolvePaymentStorageAmount(float|string|null $displayAmount): float
     {
         $normalized = CurrencyHelper::normalizeAmountInput((string) ($displayAmount ?? ''));
-        $display = (float) $normalized;
-        [$currency, $lbpRate] = $this->resolveTherapistCurrencyContext();
-        $storageAmount = CurrencyHelper::resolveStorageAmount($display, $currency, $lbpRate);
+        $storageAmount = round((float) $normalized, 2);
 
         if ($storageAmount < 0.01) {
             throw ValidationException::withMessages([
-                'amount' => 'Amount must be greater than zero.',
+                'amount' => $this->paymentStorageAmountFailureMessage(),
             ]);
         }
 
