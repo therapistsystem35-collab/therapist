@@ -115,6 +115,10 @@ html[data-theme='dark'] .fi-panel-patient :is(
     select,
     textarea,
     .pt-input,
+    .pt-page .phone-country-input .flag-select__trigger,
+    .pt-page .phone-country-input .flag-select__panel,
+    .pt-page .phone-country-input .flag-select__search,
+    .pt-page .phone-country-input .flag-select__option,
     .pt-page .nationality-select .flag-select__trigger.pt-input,
     .pt-page .nationality-select .flag-select__panel,
     .pt-page .nationality-select .flag-select__search,
@@ -135,6 +139,7 @@ html[data-theme='dark'] .fi-panel-patient :is(
     input::placeholder,
     textarea::placeholder,
     .pt-input::placeholder,
+    .pt-page .phone-country-input .flag-select__search::placeholder,
     .panel-page-search__input::placeholder,
     .pt-page .nationality-select .flag-select__placeholder
 ) {
@@ -147,10 +152,43 @@ html[data-theme='dark'] .fi-panel-patient :is(
     .pt-prof-header-icon,
     .pt-prof-header-icon--password,
     .pt-appt-empty-icon-wrap,
+    .pt-eye-btn,
     .panel-page-search__icon,
     .panel-page-search__clear-icon
 ) {
     color: #ffffff !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient :is(
+    .pt-page .phone-country-input .flag-select__dial,
+    .pt-page .phone-country-input .flag-select__option-main,
+    .pt-page .phone-country-input .flag-select__option-meta,
+    .pt-page .phone-country-input .flag-select__placeholder,
+    .pt-page .nationality-select .flag-select__name,
+    .pt-page .nationality-select .flag-select__placeholder
+) {
+    color: #ffffff !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient .pt-page .phone-country-input .flag-select__option:hover,
+html[data-theme='dark'] .fi-panel-patient .pt-page .phone-country-input .flag-select__option:focus,
+html[data-theme='dark'] .fi-panel-patient .pt-page .phone-country-input .flag-select__option[aria-selected="true"] {
+    background: #182744 !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient :is(
+    .pt-page .phone-country-input .flag-select__flag,
+    .pt-page .nationality-select .flag-select__flag
+) {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12) !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient .pt-page input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(1.15);
+}
+
+html[data-theme='dark'] .fi-panel-patient .pt-eye-btn:hover {
+    color: #7bb6e7 !important;
 }
 
 html[data-theme='dark'] .fi-panel-patient :is(

@@ -22,7 +22,7 @@ use function Pest\Laravel\actingAs;
 function bookingMakeTherapist(): User
 {
     $user = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create(['user_id' => $user->id]);
 
     return $user;
 }
@@ -348,6 +348,57 @@ it('resetBookingForm restores bookingLocationType to clinic', function (): void 
         ->set('bookingLocationType', AppointmentLocationType::Private->value)
         ->call('resetBookingForm')
         ->assertSet('bookingLocationType', AppointmentLocationType::Clinic->value);
+});
+
+it('rejects a clinic booking whose bookingTherapistLocationId points at a soft-deleted location', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    $profile = $user->therapistProfile;
+
+    // Second active location so saveBooking() skips the single-location
+    // auto-fill; a third is soft-deleted and its id is what the client sends.
+    $profile->locations()->create(['name' => 'South Clinic', 'is_default' => false]);
+    $trashed = $profile->locations()->create(['name' => 'Old Clinic', 'is_default' => false]);
+    $trashed->delete();
+
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '2026-06-10')
+        ->set('bookingTime', '10:00')
+        ->set('bookingDuration', '45')
+        ->set('bookingType', AppointmentType::FollowUp->value)
+        ->set('bookingTherapistLocationId', (string) $trashed->id)
+        ->call('saveBooking')
+        ->assertHasErrors(['bookingTherapistLocationId']);
+
+    expect(AppointmentSchedule::where('patient_id', $patient->id)->exists())->toBeFalse();
+});
+
+it('accepts a clinic booking against an active location when another is soft-deleted', function (): void {
+    $user    = bookingMakeTherapist();
+    $patient = makePatient((int) $user->id);
+    $profile = $user->therapistProfile;
+
+    $active  = $profile->locations()->create(['name' => 'South Clinic', 'is_default' => false]);
+    $trashed = $profile->locations()->create(['name' => 'Old Clinic', 'is_default' => false]);
+    $trashed->delete();
+
+    actingAs($user);
+
+    bookingMakeComponent($user, $patient->id)
+        ->call('openBookingPanel')
+        ->set('bookingDate', '2026-06-10')
+        ->set('bookingTime', '10:00')
+        ->set('bookingDuration', '45')
+        ->set('bookingType', AppointmentType::FollowUp->value)
+        ->set('bookingTherapistLocationId', (string) $active->id)
+        ->call('saveBooking')
+        ->assertHasNoErrors();
+
+    $appt = AppointmentSchedule::where('patient_id', $patient->id)->firstOrFail();
+    expect($appt->therapist_location_id)->toBe($active->id);
 });
 
 // ═════════════════════════════════════════════════════════════════════════════

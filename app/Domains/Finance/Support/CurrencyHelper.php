@@ -38,6 +38,20 @@ class CurrencyHelper
     }
 
     /**
+     * Inverse of {@see resolveStorageAmount()} for display purposes.
+     */
+    public static function formatStorageAmount(float $storageAmount, string $currency, float $lbpRate): string
+    {
+        $symbol = self::symbol($currency);
+
+        if ($currency === 'LBP' && $lbpRate > 0) {
+            return $symbol.' '.number_format((int) round($storageAmount * $lbpRate, 0), 0, '.', ',');
+        }
+
+        return $symbol.number_format($storageAmount, 2, '.', ',');
+    }
+
+    /**
      * Smallest display amount that still persists as at least $0.01 storage.
      */
     public static function minimumDisplayAmount(string $currency, float $lbpRate): float

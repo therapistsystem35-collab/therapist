@@ -6,7 +6,7 @@
   Livewire round-trip. `detailLastSession` is filled in asynchronously after
   the overlay is already visible.
 
-  Expected Alpine root: detail, detailLastSession, showDetail,
+  Expected Alpine root: detail, detailLastSession, detailDaySessions, showDetail,
   appointmentActionSubmitting, appointmentDeleteSubmitting, runWire(),
   detailAction(), closeAppointmentDetail(), painColor(),
   openEditAppointment(), openDeleteAppointmentModal().
@@ -43,91 +43,126 @@
                     </button>
                 </div>
                 <div class="dc-body">
-                    <div class="dc-row">
-                        <x-physio.icon name="tag" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
-                        <div class="dc-row__content">
-                            <span class="dc-row__label">Type</span>
-                            <span
-                                class="d-type-badge"
-                                x-bind:class="detail?.typeClass"
-                                x-text="detail?.typeLabel"
-                            ></span>
+                    <div class="dc-body__col">
+                        <div class="dc-row">
+                            <x-physio.icon name="tag" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
+                            <div class="dc-row__content">
+                                <span class="dc-row__label">Type</span>
+                                <span
+                                    class="d-type-badge"
+                                    x-bind:class="detail?.typeClass"
+                                    x-text="detail?.typeLabel"
+                                ></span>
+                            </div>
                         </div>
-                    </div>
-                    <div class="dc-row">
-                        <x-physio.icon name="map-pin" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
-                        <div class="dc-row__content">
-                            <span class="dc-row__label">Location</span>
-                            <span class="appt-loc-badge">
-                                <span x-show="detail?.isPrivateLocation">
-                                    <x-physio.icon name="home" class="appt-icon appt-icon--xs appt-icon--muted" aria-hidden="true" />
-                                </span>
-                                <span x-show="! detail?.isPrivateLocation">
-                                    <x-physio.icon name="building" class="appt-icon appt-icon--xs appt-icon--muted" aria-hidden="true" />
-                                </span>
-                                <span x-text="detail?.locationLabel"></span>
-                            </span>
-                        </div>
-                    </div>
-                    <div class="dc-row">
-                        <x-physio.icon name="status-dot" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
-                        <div class="dc-row__content">
-                            <span class="dc-row__label">Status</span>
-                            <span
-                                class="d-status-pill"
-                                x-bind:class="detail?.statusValue"
-                                x-text="detail?.statusLabel"
-                            ></span>
-                        </div>
-                    </div>
-
-                    <div class="dc-row" x-show="detail?.phoneDisplay">
-                        <x-physio.icon name="phone" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
-                        <div class="dc-row__content">
-                            <span class="dc-row__label">Phone</span>
-                            <a
-                                class="dc-row__link"
-                                x-bind:href="'tel:' + (detail?.phone || '')"
-                                x-text="detail?.phoneDisplay"
-                            ></a>
-                        </div>
-                    </div>
-
-                    <div class="dc-row dc-row--top" x-show="detailLastSession">
-                        <x-physio.icon name="clock" class="appt-icon appt-icon--md appt-icon--muted appt-icon--align-top" aria-hidden="true" />
-                        <div class="dc-row__content">
-                            <span class="dc-row__label">Last session</span>
-                            <div class="dc-row__value">
-                                <span x-text="detailLastSession?.dateLabel"></span>
-                                <template x-if="detailLastSession?.painBefore !== null && detailLastSession?.painBefore !== undefined">
-                                    <span>
-                                        &nbsp;·&nbsp;
-                                        <span
-                                            class="dc-row__pain"
-                                            x-bind:style="'color:' + painColor(detailLastSession.painBefore)"
-                                            x-text="'Pain ' + detailLastSession.painBefore + '/10'"
-                                        ></span>
-                                        <template x-if="detailLastSession?.painAfter !== null && detailLastSession?.painAfter !== undefined">
-                                            <span>
-                                                →
-                                                <span
-                                                    class="dc-row__pain"
-                                                    x-bind:style="'color:' + painColor(detailLastSession.painAfter)"
-                                                    x-text="detailLastSession.painAfter + '/10'"
-                                                ></span>
-                                            </span>
-                                        </template>
+                        <div class="dc-row">
+                            <x-physio.icon name="map-pin" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
+                            <div class="dc-row__content">
+                                <span class="dc-row__label">Location</span>
+                                <span class="appt-loc-badge">
+                                    <span x-show="detail?.isPrivateLocation">
+                                        <x-physio.icon name="home" class="appt-icon appt-icon--xs appt-icon--muted" aria-hidden="true" />
                                     </span>
-                                </template>
+                                    <span x-show="! detail?.isPrivateLocation">
+                                        <x-physio.icon name="building" class="appt-icon appt-icon--xs appt-icon--muted" aria-hidden="true" />
+                                    </span>
+                                    <span x-text="detail?.locationLabel"></span>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="dc-row">
+                            <x-physio.icon name="status-dot" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
+                            <div class="dc-row__content">
+                                <span class="dc-row__label">Status</span>
+                                <span
+                                    class="d-status-pill"
+                                    x-bind:class="detail?.statusValue"
+                                    x-text="detail?.statusLabel"
+                                ></span>
+                            </div>
+                        </div>
+
+                        <div class="dc-row" x-show="detail?.phoneDisplay">
+                            <x-physio.icon name="phone" class="appt-icon appt-icon--md appt-icon--muted" aria-hidden="true" />
+                            <div class="dc-row__content">
+                                <span class="dc-row__label">Phone</span>
+                                <a
+                                    class="dc-row__link"
+                                    x-bind:href="'tel:' + (detail?.phone || '')"
+                                    x-text="detail?.phoneDisplay"
+                                ></a>
+                            </div>
+                        </div>
+
+                        <div class="dc-row dc-row--top" x-show="detail?.notes">
+                            <x-physio.icon name="note" class="appt-icon appt-icon--md appt-icon--muted appt-icon--align-top" aria-hidden="true" />
+                            <div class="dc-row__content">
+                                <span class="dc-row__label">Notes</span>
+                                <span class="dc-row__value dc-row__value--muted" x-text="detail?.notes"></span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="dc-row dc-row--top" x-show="detail?.notes">
-                        <x-physio.icon name="note" class="appt-icon appt-icon--md appt-icon--muted appt-icon--align-top" aria-hidden="true" />
-                        <div class="dc-row__content">
-                            <span class="dc-row__label">Notes</span>
-                            <span class="dc-row__value dc-row__value--muted" x-text="detail?.notes"></span>
+                    <div
+                        class="dc-body__col dc-body__col--side"
+                        x-show="detailDaySessions.length || detailLastSession"
+                    >
+                        <div class="dc-row dc-row--top" x-show="detailDaySessions.length">
+                            <x-physio.icon name="numbered-circle" class="appt-icon appt-icon--md appt-icon--muted appt-icon--align-top" aria-hidden="true" />
+                            <div class="dc-row__content">
+                                <span class="dc-row__label">
+                                    Sessions this day
+                                    <template x-if="detailDaySessions.length > 1">
+                                        <span x-text="'(' + detailDaySessions.length + ')'"></span>
+                                    </template>
+                                </span>
+                                <div class="dc-day-sessions">
+                                    <template x-for="session in detailDaySessions" x-bind:key="session.id">
+                                        <div class="dc-day-session">
+                                            <span class="dc-day-session__name" x-text="session.name"></span>
+                                            <span
+                                                class="dc-day-session__badge"
+                                            x-bind:class="session.isPaid ? 'is-paid' : 'is-unpaid'"
+                                            x-bind:title="session.amountLabel"
+                                            x-text="session.paidLabel"
+                                            ></span>
+                                        </div>
+                                    </template>
+                                </div>
+                                <template x-if="detailDaySessions.length > 1">
+                                    <span class="dc-day-sessions__note">Session fees are recorded per day, not per session.</span>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="dc-row dc-row--top" x-show="detailLastSession">
+                            <x-physio.icon name="clock" class="appt-icon appt-icon--md appt-icon--muted appt-icon--align-top" aria-hidden="true" />
+                            <div class="dc-row__content">
+                                <span class="dc-row__label">Last session</span>
+                                <div class="dc-row__value">
+                                    <span x-text="detailLastSession?.dateLabel"></span>
+                                    <template x-if="detailLastSession?.painBefore !== null && detailLastSession?.painBefore !== undefined">
+                                        <span>
+                                            &nbsp;·&nbsp;
+                                            <span
+                                                class="dc-row__pain"
+                                                x-bind:style="'color:' + painColor(detailLastSession.painBefore)"
+                                                x-text="'Pain ' + detailLastSession.painBefore + '/10'"
+                                            ></span>
+                                            <template x-if="detailLastSession?.painAfter !== null && detailLastSession?.painAfter !== undefined">
+                                                <span>
+                                                    →
+                                                    <span
+                                                        class="dc-row__pain"
+                                                        x-bind:style="'color:' + painColor(detailLastSession.painAfter)"
+                                                        x-text="detailLastSession.painAfter + '/10'"
+                                                    ></span>
+                                                </span>
+                                            </template>
+                                        </span>
+                                    </template>
+                                </div>
+                            </div>
                         </div>
                     </div>
 

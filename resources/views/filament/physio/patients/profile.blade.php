@@ -61,6 +61,7 @@
                 'bookingDuration',
                 'bookingType',
                 'bookingLocationType',
+                'bookingTherapistLocationId',
                 'bookingNotes',
             ]);
 

@@ -21,6 +21,7 @@
                     '#booking-time-minute': 'bookingTimeMinute',
                     '#booking-dur': 'bookingDuration',
                     '#booking-notes': 'bookingNotes',
+                    '#booking-location-id': 'bookingTherapistLocationId',
                 });
             }
             if (! $el.reportValidity()) return;
@@ -159,31 +160,16 @@
                         @enderror
                     </div>
 
-                    <div class="tm-field">
-                        <span class="tm-label">
-                            Location <span class="tm-required">*</span>
-                        </span>
-                        <div
-                            class="tm-type-grid appt-loc-toggle @error('bookingLocationType') is-invalid @enderror"
-                            role="radiogroup"
-                            aria-label="Appointment location"
-                            x-data="{ locationType: @entangle('bookingLocationType').live }"
-                        >
-                            @foreach (\App\Domains\Appointments\Enums\AppointmentLocationType::cases() as $locationCase)
-                                <button
-                                    type="button"
-                                    class="tm-choice-btn appt-loc-toggle__btn appt-loc-toggle__btn--{{ $locationCase->value }}"
-                                    x-bind:class="{ 'is-selected': locationType === @js($locationCase->value) }"
-                                    x-on:click="locationType = @js($locationCase->value); typeof $root.bookingDraftQueueSave === 'function' && $root.bookingDraftQueueSave($wire)"
-                                    role="radio"
-                                    x-bind:aria-checked="locationType === @js($locationCase->value) ? 'true' : 'false'"
-                                >{{ $locationCase->label() }}</button>
-                            @endforeach
-                        </div>
-                        @error('bookingLocationType')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
-                    </div>
+                    @include('filament.physio.partials.appointment-location-toggle', [
+                        'locationTypeProperty' => 'bookingLocationType',
+                        'locationIdProperty' => 'bookingTherapistLocationId',
+                        'locationIdValue' => $bookingTherapistLocationId,
+                        'draftSaveMethod' => 'bookingDraftQueueSave',
+                        'selectId' => 'booking-location-id',
+                        'locations' => $this->therapistLocations,
+                        'locationTypeErrorKey' => 'bookingLocationType',
+                        'locationIdErrorKey' => 'bookingTherapistLocationId',
+                    ])
                 </div>
             </div>
 

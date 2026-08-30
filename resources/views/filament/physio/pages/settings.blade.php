@@ -6,6 +6,7 @@
     @php
         $tabs = [
             'profile' => 'Profile',
+            'appointment' => 'Appointment',
             'security' => 'Security',
         ];
     @endphp
@@ -13,7 +14,7 @@
     <div
         class="tm-settings-page"
         x-data="{
-            activeTab: 'profile',
+            activeTab: @js($activeTab),
             confirmModalOpen: false,
             settingsSaveSubmitting: false,
             pendingSaveAction: null,
@@ -24,6 +25,12 @@
             revokeSubmitting: false,
             pendingRevokeFingerprintId: null,
             pendingRevokeLabel: '',
+            locationFormModalOpen: false,
+            locationFormSubmitting: false,
+            locationDeleteConfirmOpen: false,
+            locationDeleteSubmitting: false,
+            pendingDeleteLocationId: null,
+            pendingDeleteLocationName: '',
 
             stripLbpRateInput(val) {
                 return String(val || '').replace(/[^\d]/g, '');
@@ -46,6 +53,58 @@
 
             setTab(tab) {
                 this.activeTab = tab;
+            },
+            openCreateLocation() {
+                $wire.openCreateLocationModal().then((ready) => {
+                    this.locationFormModalOpen = ready === true;
+                });
+            },
+            openEditLocation(locationId) {
+                $wire.openEditLocationModal(locationId).then((ready) => {
+                    this.locationFormModalOpen = ready === true;
+                });
+            },
+            cancelLocationForm() {
+                if (this.locationFormSubmitting) {
+                    return;
+                }
+                this.locationFormModalOpen = false;
+                $wire.resetLocationForm();
+            },
+            submitLocationForm(formEl) {
+                if (this.locationFormSubmitting || (formEl && ! formEl.reportValidity())) {
+                    return;
+                }
+                this.locationFormSubmitting = true;
+                $wire.saveLocation()
+                    .catch(() => {})
+                    .finally(() => {
+                        this.locationFormSubmitting = false;
+                    });
+            },
+            requestLocationDelete(locationId, locationName) {
+                this.pendingDeleteLocationId = locationId;
+                this.pendingDeleteLocationName = locationName;
+                this.locationDeleteConfirmOpen = true;
+            },
+            cancelLocationDelete() {
+                if (this.locationDeleteSubmitting) {
+                    return;
+                }
+                this.locationDeleteConfirmOpen = false;
+                this.pendingDeleteLocationId = null;
+                this.pendingDeleteLocationName = '';
+            },
+            confirmLocationDelete() {
+                if (this.locationDeleteSubmitting || ! this.pendingDeleteLocationId) {
+                    return;
+                }
+                this.locationDeleteSubmitting = true;
+                $wire.deleteLocation(this.pendingDeleteLocationId)
+                    .catch(() => {})
+                    .finally(() => {
+                        this.locationDeleteSubmitting = false;
+                    });
             },
             requestSettingsSave(action, label, formEl = null) {
                 if (formEl && ! formEl.reportValidity()) {
@@ -139,7 +198,9 @@
         }"
         x-on:close-physio-password-confirm-modal.window="passwordConfirmModalOpen = false"
         x-on:close-physio-devices-revoke-confirm-modal.window="revokeConfirmModalOpen = false"
-        x-effect="document.body.style.overflow = ( confirmModalOpen || passwordConfirmModalOpen || revokeConfirmModalOpen) ? 'hidden' : ''"
+        x-on:close-physio-location-form-modal.window="locationFormModalOpen = false"
+        x-on:close-physio-location-delete-confirm-modal.window="locationDeleteConfirmOpen = false; pendingDeleteLocationId = null; pendingDeleteLocationName = ''"
+        x-effect="document.body.style.overflow = ( confirmModalOpen || passwordConfirmModalOpen || revokeConfirmModalOpen || locationFormModalOpen || locationDeleteConfirmOpen) ? 'hidden' : ''"
     >
         <header class="tm-settings-page__header">
             <div>
@@ -439,6 +500,183 @@
             </div>
         </div>
 
+        <div class="tm-settings-appointment" x-show="activeTab === 'appointment'" x-cloak>
+            <div class="tm-settings-profile-pair appt-settings-grid">
+            <div class="tm-settings-card appt-settings-card tm-settings-card--compact">
+                <header class="tm-settings-card__head appt-settings-head">
+                    <div>
+                        <h2 class="tm-settings-card__title">Appointment locations</h2>
+                        <p class="tm-settings-card__subtitle">
+                            Manage clinic locations used in appointment reminders.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                        x-on:click="openCreateLocation()"
+                    >
+                        <span class="pcd-btn__label">Add location</span>
+                    </button>
+                </header>
+
+                <div class="tm-settings-card__body">
+                    @if($locations->isEmpty())
+                        <div class="appt-location-empty">
+                            <div>
+                                <h3>No clinic locations yet</h3>
+                                <p>Add your first location so clinic reminders can show patients where to arrive.</p>
+                            </div>
+                            <button
+                                type="button"
+                                class="pcd-btn pcd-btn--secondary-blue pcd-btn--section-edit"
+                                x-on:click="openCreateLocation()"
+                            >
+                                <span class="pcd-btn__label">Add first location</span>
+                            </button>
+                        </div>
+                    @else
+                        <ul class="appt-location-list">
+                            @foreach($locations as $location)
+                                <li class="appt-location-row">
+                                    <div class="appt-location-row__main">
+                                        <div class="appt-location-row__titleline">
+                                            <h3>{{ $location->name }}</h3>
+                                            @if($location->is_default)
+                                                <span class="appt-location-badge">Default</span>
+                                            @endif
+                                        </div>
+                                        <dl class="appt-location-meta">
+                                            <div>
+                                                <dt>Address</dt>
+                                                <dd>{{ $location->address ?: 'No address set' }}</dd>
+                                            </div>
+                                            <div>
+                                                <dt>Phone</dt>
+                                                <dd>{{ $location->phone ?: 'No phone set' }}</dd>
+                                            </div>
+                                        </dl>
+                                    </div>
+                                    <div class="appt-location-row__actions">
+                                        @unless($location->is_default)
+                                            <button
+                                                type="button"
+                                                class="pcd-btn pcd-btn--secondary-blue pcd-btn--section-edit"
+                                                wire:click="setDefaultLocation({{ $location->id }})"
+                                                wire:loading.attr="disabled"
+                                                wire:target="setDefaultLocation({{ $location->id }})"
+                                            >
+                                                <span class="pcd-btn__label">Set default</span>
+                                            </button>
+                                        @endunless
+                                        <button
+                                            type="button"
+                                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
+                                            x-on:click="openEditLocation({{ $location->id }})"
+                                        >
+                                            <span class="pcd-btn__label">Edit</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="pcd-btn pcd-btn--danger-outline pcd-btn--section-edit"
+                                            x-on:click="requestLocationDelete({{ $location->id }}, @js($location->name))"
+                                        >
+                                            <span class="pcd-btn__label">Delete</span>
+                                        </button>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            </div>
+
+            <div
+                class="tm-settings-card appt-preview-card tm-settings-card--compact"
+                x-data="{
+                    template: 'clinic',
+                    location: $wire.entangle('formPreviewLocation.address').live,
+                    phone: $wire.entangle('formPreviewLocation.phone').live,
+                    therapistName: @js($reminderTherapistName),
+                    value(value) {
+                        const normalized = String(value || '').trim();
+
+                        return normalized === '' ? 'x' : normalized;
+                    },
+                }"
+            >
+                <header class="tm-settings-card__head appt-settings-head appt-preview-head">
+                    <div>
+                        <h2 class="tm-settings-card__title">Reminder preview</h2>
+                        <p class="tm-settings-card__subtitle">
+                            Switch locations to see how WhatsApp appointment reminders will look.
+                        </p>
+                    </div>
+                </header>
+
+                @if($locations->isNotEmpty())
+                    <div class="appt-preview-controls">
+                        <label class="appt-preview-select">
+                            <span>Preview location</span>
+                            <select class="tm-input appt-preview-select__input" wire:model.live="previewLocationId">
+                                @foreach($locations as $location)
+                                    <option value="{{ $location->id }}">{{ $location->name }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+
+                        @if($previewLocation !== null)
+                            <div class="appt-template-toggle" role="group" aria-label="Reminder template preview">
+                                <button
+                                    type="button"
+                                    class="appt-template-toggle__btn"
+                                    x-bind:class="{ 'is-selected': template === 'clinic' }"
+                                    x-on:click="template = 'clinic'"
+                                >
+                                    Clinic
+                                </button>
+                                <button
+                                    type="button"
+                                    class="appt-template-toggle__btn"
+                                    x-bind:class="{ 'is-selected': template === 'private' }"
+                                    x-on:click="template = 'private'"
+                                >
+                                    Private
+                                </button>
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
+                <div class="tm-settings-card__body">
+                    @if($previewLocation === null)
+                        <div class="appt-location-empty">
+                            <div>
+                                <h3>No preview location yet</h3>
+                                <p>Add a clinic location in the panel on the left to preview reminders here.</p>
+                            </div>
+                        </div>
+                    @else
+                        <form class="appt-preview-editor" wire:submit.prevent="savePreviewLocationDetails">
+                            <x-appointment-reminder-preview :therapist-name="$reminderTherapistName" />
+
+                            <div class="appt-preview-toolbar">
+                                <button
+                                    id="save-preview-location"
+                                    type="submit"
+                                    class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                                    wire:loading.attr="disabled"
+                                    wire:target="savePreviewLocationDetails"
+                                >
+                                    <span class="pcd-btn__label">Save preview location</span>
+                                </button>
+                            </div>
+                        </form>
+                    @endif
+                </div>
+            </div>
+            </div>
+        </div>
+
         <div class="tm-settings-card" x-show="activeTab === 'security'" x-cloak>
             <header class="tm-settings-card__head">
                 <h2 class="tm-settings-card__title">Security</h2>
@@ -581,6 +819,177 @@
                     </button>
                 </div>
             </form>
+        </div>
+
+        <div
+            class="tm-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="physio-location-form-title"
+            x-bind:class="{ 'is-open': locationFormModalOpen, 'tm-overlay--locked': locationFormSubmitting }"
+            x-cloak
+            x-on:click.self="cancelLocationForm()"
+            x-on:keydown.escape.window="locationFormModalOpen && cancelLocationForm()"
+        >
+            <div class="tm-modal tm-modal--case appt-location-modal" wire:click.stop x-on:click.stop>
+                <div class="tm-modal__header">
+                    <div>
+                        <h2 id="physio-location-form-title" class="tm-modal__title">
+                            {{ $editingLocationId ? 'Edit location' : 'Add location' }}
+                        </h2>
+                        <p class="tm-modal__subtitle">
+                            These details power the clinic reminder's location and phone variables.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        class="tm-modal__close"
+                        x-on:click="cancelLocationForm()"
+                        x-bind:disabled="locationFormSubmitting"
+                        aria-label="Close"
+                    >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M18 6 6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <form class="tm-modal__body" x-on:submit.prevent="submitLocationForm($el)">
+                    <div class="tm-section">
+                        <div class="tm-field">
+                            <label for="appointment-location-name" class="tm-label">
+                                Location name <span class="tm-required">*</span>
+                            </label>
+                            <input
+                                id="appointment-location-name"
+                                type="text"
+                                class="tm-input @error('formLocation.name') is-invalid @enderror"
+                                required
+                                minlength="2"
+                                maxlength="120"
+                                wire:model.blur="formLocation.name"
+                            />
+                            @error('formLocation.name')
+                                <span class="tm-error">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div class="tm-field">
+                            <label for="appointment-location-address" class="tm-label">Address</label>
+                            <textarea
+                                id="appointment-location-address"
+                                class="tm-input appt-location-textarea @error('formLocation.address') is-invalid @enderror"
+                                maxlength="500"
+                                rows="3"
+                                wire:model.blur="formLocation.address"
+                            ></textarea>
+                            @error('formLocation.address')
+                                <span class="tm-error">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div class="tm-field">
+                            <label for="appointment-location-phone" class="tm-label">Clinic phone</label>
+                            <input
+                                id="appointment-location-phone"
+                                type="text"
+                                class="tm-input @error('formLocation.phone') is-invalid @enderror"
+                                maxlength="40"
+                                placeholder="+961 70 123 456"
+                                wire:model.blur="formLocation.phone"
+                            />
+                            @error('formLocation.phone')
+                                <span class="tm-error">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <label class="appt-location-default-toggle">
+                            <input type="checkbox" wire:model="formLocation.is_default">
+                            <span>
+                                <strong>Make this the default clinic location</strong>
+                                <em>Used first for new clinic appointments and previews.</em>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="tm-form-footer">
+                        <button
+                            type="button"
+                            class="tm-btn tm-btn--ghost"
+                            x-on:click="cancelLocationForm()"
+                            x-bind:disabled="locationFormSubmitting"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            class="tm-btn tm-btn--primary"
+                            x-bind:disabled="locationFormSubmitting"
+                        >
+                            <span x-show="! locationFormSubmitting">{{ $editingLocationId ? 'Save location' : 'Add location' }}</span>
+                            <span x-show="locationFormSubmitting" x-cloak>Saving...</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div
+            class="tm-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="physio-location-delete-title"
+            x-bind:class="{ 'is-open': locationDeleteConfirmOpen, 'tm-overlay--locked': locationDeleteSubmitting }"
+            x-cloak
+            x-on:click.self="cancelLocationDelete()"
+            x-on:keydown.escape.window="locationDeleteConfirmOpen && cancelLocationDelete()"
+        >
+            <div class="tm-modal tm-modal--confirm tm-modal--alert" wire:click.stop x-on:click.stop>
+                <div class="tm-modal__header">
+                    <div class="tm-modal__header-main">
+                        <span class="tm-modal__alert-icon" aria-hidden="true">!</span>
+                        <div>
+                            <h2 id="physio-location-delete-title" class="tm-modal__title">Delete location?</h2>
+                            <p class="tm-modal__subtitle">This only works when the location is safe to remove.</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        class="tm-modal__close"
+                        x-on:click="cancelLocationDelete()"
+                        x-bind:disabled="locationDeleteSubmitting"
+                        aria-label="Close"
+                    >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M18 6 6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="tm-confirm-body">
+                    <p class="tm-confirm-text">
+                        Delete <strong x-text="pendingDeleteLocationName"></strong>? Existing guard rails will block deletion if it is the last, default, or has future appointments.
+                    </p>
+                </div>
+                <div class="tm-footer tm-footer--confirm">
+                    <button
+                        type="button"
+                        class="tm-btn tm-btn--cancel"
+                        x-on:click="cancelLocationDelete()"
+                        x-bind:disabled="locationDeleteSubmitting"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        class="tm-btn tm-btn--danger"
+                        x-on:click="confirmLocationDelete()"
+                        x-bind:disabled="locationDeleteSubmitting"
+                    >
+                        <span x-show="! locationDeleteSubmitting">Delete location</span>
+                        <span x-show="locationDeleteSubmitting" x-cloak>Deleting...</span>
+                    </button>
+                </div>
+            </div>
         </div>
 
         <x-settings-save-confirm-modal dialog-id="physio-settings-save-confirm" />

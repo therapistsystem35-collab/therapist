@@ -66,6 +66,7 @@ class AppointmentRepository implements IAppointmentRepository
             ->with([
                 'patient.user:id,first_name,last_name,phone',
                 'injury:id,title',
+                'therapistLocation' => static fn ($query) => $query->withTrashed()->select('id', 'name'),
             ])
             ->where('appointment_schedules.therapist_id', $therapistId)
             ->whereBetween('appointment_schedules.date', [$start, $end])
@@ -97,6 +98,7 @@ class AppointmentRepository implements IAppointmentRepository
             ->with([
                 'patient.user:id,first_name,last_name,phone',
                 'injury:id,title',
+                'therapistLocation' => static fn ($query) => $query->withTrashed()->select('id', 'name'),
             ])
             ->where('appointment_schedules.therapist_id', $therapistId)
             ->whereDate('appointment_schedules.date', $date)
@@ -115,7 +117,10 @@ class AppointmentRepository implements IAppointmentRepository
     {
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
-            ->with(['injury:id,title'])
+            ->with([
+                'injury:id,title',
+                'therapistLocation' => static fn ($query) => $query->withTrashed()->select('id', 'name'),
+            ])
             ->where('appointment_schedules.therapist_id', $therapistId)
             ->where('appointment_schedules.patient_id', $patientId)
             ->orderByDesc('appointment_schedules.date')
