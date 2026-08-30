@@ -66,9 +66,6 @@
         'sessionForm_duration',
         'sessionForm_notes',
         'sessionForm_feedback',
-        'sessionForm_paymentEnabled',
-        'sessionForm_paymentAmount',
-        'sessionForm_paymentDate',
     ]);
 
     window.physioCaseDetailPage = () => ({
@@ -1017,59 +1014,6 @@
                     @error('sessionForm_feedback')
                         <p class="pcd-field-error">{{ $message }}</p>
                     @enderror
-                </div>
-
-                <div class="pcd-modal-field pcd-session-payment">
-                    <label class="pcd-session-payment__toggle">
-                        <input
-                            type="checkbox"
-                            wire:model.live="sessionForm_paymentEnabled"
-                            class="pcd-session-payment__checkbox"
-                        >
-                        <span>Patient paid for this session</span>
-                    </label>
-
-                    @if ($sessionForm_paymentEnabled)
-                        <div class="pcd-session-payment__fields">
-                            <div class="pcd-modal-row2">
-                                <div>
-                                    <label class="pcd-label" for="pcd-session-payment-amount">
-                                        Amount ({{ $this->sessionPaymentCurrencySymbol() }}) <span class="pcd-req">*</span>
-                                    </label>
-                                    <input
-                                        id="pcd-session-payment-amount"
-                                        class="pcd-input @error('sessionForm_paymentAmount') is-invalid @enderror"
-                                        type="number"
-                                        step="0.01"
-                                        min="0.01"
-                                        wire:model="sessionForm_paymentAmount"
-                                        placeholder="0.00"
-                                    >
-                                    @error('sessionForm_paymentAmount')
-                                        <p class="pcd-field-error">{{ $message }}</p>
-                                    @enderror
-                                </div>
-                                <div>
-                                    <label class="pcd-label" for="pcd-session-payment-date">
-                                        Date <span class="pcd-req">*</span>
-                                    </label>
-                                    <input
-                                        id="pcd-session-payment-date"
-                                        class="pcd-input @error('sessionForm_paymentDate') is-invalid @enderror"
-                                        type="date"
-                                        wire:model.live="sessionForm_paymentDate"
-                                    >
-                                    @error('sessionForm_paymentDate')
-                                        <p class="pcd-field-error">{{ $message }}</p>
-                                    @enderror
-                                </div>
-                            </div>
-                            <div class="pcd-session-payment__category">
-                                <span class="pcd-label">Category</span>
-                                <span class="pcd-session-payment__badge" aria-label="Category: Session Fees">Session Fees</span>
-                            </div>
-                        </div>
-                    @endif
                 </div>
 
                 </fieldset>

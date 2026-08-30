@@ -27,6 +27,7 @@ use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\ManagesAppointmentDetail;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
@@ -35,7 +36,10 @@ use BackedEnum;
 use Carbon\Carbon;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Throwable;
 
@@ -150,6 +154,7 @@ class Appointments extends Page
     public string $newDuration      = '45';
     public string $newType          = 'followup';
     public string $newLocationType  = 'clinic';
+    public string $newTherapistLocationId = '';
     public string $newNotes         = '';
 
     /**
@@ -202,6 +207,29 @@ class Appointments extends Page
     public function getDurationOptions(): array
     {
         return ['30', '45', '60', '90'];
+    }
+
+    /**
+     * The authenticated therapist's clinic locations, scoped through
+     * therapistProfile.locations — never all therapist_locations rows.
+     * Cached for the component's lifecycle via #[Computed]; accessed in
+     * the blade as $this->therapistLocations.
+     */
+    #[Computed]
+    public function therapistLocations(): Collection
+    {
+        return app(ITherapistLocationService::class)
+            ->locationsForTherapistUser(auth()->user())
+            ->sortByDesc('is_default')
+            ->values();
+    }
+
+    private function defaultTherapistLocationId(): string
+    {
+        $locations = $this->therapistLocations;
+        $default   = $locations->firstWhere('is_default', true) ?? $locations->first();
+
+        return $default !== null ? (string) $default->id : '';
     }
 
     public function getDurationMin(): int
@@ -1094,6 +1122,7 @@ class Appointments extends Page
         $this->newDuration   = '45';
         $this->newType       = AppointmentType::FollowUp->value;
         $this->newLocationType = AppointmentLocationType::Clinic->value;
+        $this->newTherapistLocationId = $this->defaultTherapistLocationId();
         $this->showSlideover = true;
     }
 
@@ -1142,6 +1171,7 @@ class Appointments extends Page
         $this->newDuration   = '45';
         $this->newType       = AppointmentType::FollowUp->value;
         $this->newLocationType = AppointmentLocationType::Clinic->value;
+        $this->newTherapistLocationId = $this->defaultTherapistLocationId();
         $this->showSlideover = true;
     }
 
@@ -1190,6 +1220,9 @@ class Appointments extends Page
         $this->newDuration   = (string) $appt->duration;
         $this->newType       = $appt->type->value;
         $this->newLocationType = $appt->location_type->value;
+        $this->newTherapistLocationId = $appt->therapist_location_id !== null
+            ? (string) $appt->therapist_location_id
+            : ($appt->location_type === AppointmentLocationType::Clinic ? $this->defaultTherapistLocationId() : '');
         $this->newNotes      = (string) ($appt->notes ?? '');
 
         $this->editingPatientName = $this->appointmentPatientDisplayName($appt);
@@ -1231,6 +1264,18 @@ class Appointments extends Page
         $this->syncNewTimeFromFields();
         $this->newPatient = trim($this->newPatient);
 
+        // Recompute the clinic location deterministically from the current
+        // toggle + the therapist's actual locations, rather than trusting
+        // whatever the client last synced — a 1-location therapist never
+        // sees a dropdown, so this is the only place that value is set.
+        $locations = $this->therapistLocations;
+
+        if ($this->newLocationType === AppointmentLocationType::Private->value) {
+            $this->newTherapistLocationId = '';
+        } elseif ($locations->count() === 1) {
+            $this->newTherapistLocationId = (string) $locations->first()->id;
+        }
+
         $durationMin = $this->getDurationMin();
         $durationMax = $this->getDurationMax();
 
@@ -1246,7 +1291,16 @@ class Appointments extends Page
             'newDuration'     => ['required', 'numeric', "min:{$durationMin}", "max:{$durationMax}"],
             'newType'         => ['required', 'in:' . implode(',', AppointmentType::values())],
             'newLocationType' => ['required', 'in:' . implode(',', AppointmentLocationType::values())],
+            'newTherapistLocationId' => [
+                'required_if:newLocationType,clinic',
+                'nullable',
+                Rule::exists('therapist_locations', 'id')->whereNull('deleted_at'),
+            ],
             'newNotes'        => ['nullable', 'string', 'max:'.AppointmentFieldGuard::NOTES_MAX],
+        ];
+
+        $messages = [
+            'newTherapistLocationId.required_if' => 'Add a clinic location in Settings > Appointment before booking a clinic appointment.',
         ];
 
         if (! $this->isEditing) {
@@ -1263,7 +1317,7 @@ class Appointments extends Page
         }
 
         try {
-            $this->validate($rules);
+            $this->validate($rules, $messages);
         } catch (ValidationException $e) {
             $this->notifyError($e->validator->errors()->first() ?? 'Please check the form and try again.');
             throw $e;
@@ -1282,6 +1336,7 @@ class Appointments extends Page
                     injuryId:      $this->editingInjuryId > 0 ? $this->editingInjuryId : null,
                     notes:         blank($this->newNotes) ? null : trim($this->newNotes),
                     locationType:  AppointmentLocationType::from($this->newLocationType),
+                    therapistLocationId: $this->newTherapistLocationId !== '' ? (int) $this->newTherapistLocationId : null,
                 );
 
                 app(RescheduleAppointmentAction::class)->execute($data, $this->therapistId());
@@ -1327,6 +1382,7 @@ class Appointments extends Page
                 injuryId:         null,
                 notes:            blank($this->newNotes) ? null : trim($this->newNotes),
                 locationType:     AppointmentLocationType::from($this->newLocationType),
+                therapistLocationId: $this->newTherapistLocationId !== '' ? (int) $this->newTherapistLocationId : null,
             );
 
             app(CreateAppointmentAction::class)->execute($data);

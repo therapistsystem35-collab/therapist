@@ -63,6 +63,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\Therapists\Interface\Repositories\ITherapistLocationRepository::class,
+            \App\Domains\Therapists\Repositories\TherapistLocationRepository::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Therapists\Interface\Repositories\ITherapistDeletionGuardRepository::class,
             \App\Domains\Therapists\Repositories\TherapistDeletionGuardRepository::class,
         );
@@ -80,6 +85,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             \App\Domains\Therapists\Interface\Services\ITherapistQuotaLimitService::class,
             \App\Domains\Therapists\Services\TherapistQuotaLimitService::class,
+        );
+
+        $this->app->bind(
+            \App\Domains\Therapists\Interface\Services\ITherapistLocationService::class,
+            \App\Domains\Therapists\Services\TherapistLocationService::class,
         );
 
         $this->app->bind(

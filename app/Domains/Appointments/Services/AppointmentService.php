@@ -19,6 +19,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Therapists\Models\TherapistLocation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -38,6 +39,8 @@ final class AppointmentService implements IAppointmentService
     public function create(CreateAppointmentData $data): AppointmentSchedule
     {
         AppointmentFieldGuard::assertValidForCreate($data);
+
+        $this->assertLocationBelongsToTherapist($data->therapistLocationId, $data->therapistId);
 
         if ($data->patientId !== null) {
             $patient = Patient::query()
@@ -72,6 +75,7 @@ final class AppointmentService implements IAppointmentService
                 'duration'            => $data->duration,
                 'type'                => $data->type->value,
                 'location_type'       => $data->locationType->value,
+                'therapist_location_id' => $data->therapistLocationId,
                 'notes'               => $data->notes,
             ]);
 
@@ -113,6 +117,8 @@ final class AppointmentService implements IAppointmentService
     {
         AppointmentFieldGuard::assertValidForUpdate($data);
 
+        $this->assertLocationBelongsToTherapist($data->therapistLocationId, $therapistId);
+
         $appointment = $this->repository->findForTherapist($data->appointmentId, $therapistId);
 
         abort_if($appointment === null, 403);
@@ -144,6 +150,7 @@ final class AppointmentService implements IAppointmentService
             'duration'       => $data->duration,
             'type'           => $data->type->value,
             'location_type'  => $data->locationType->value,
+            'therapist_location_id' => $data->therapistLocationId,
             'notes'          => $data->notes,
         ]);
 
@@ -324,6 +331,25 @@ final class AppointmentService implements IAppointmentService
     }
 
     // ─── Internal guards ─────────────────────────────────────────────────────
+
+    /**
+     * A therapist_location_id is client-editable (Livewire property), so the
+     * UI-level scoping (dropdown listing only the therapist's own locations)
+     * is not sufficient on its own — re-verify ownership here before persist.
+     */
+    private function assertLocationBelongsToTherapist(?int $therapistLocationId, int $therapistId): void
+    {
+        if ($therapistLocationId === null) {
+            return;
+        }
+
+        $belongsToTherapist = TherapistLocation::query()
+            ->whereKey($therapistLocationId)
+            ->whereHas('therapistProfile', fn ($q) => $q->where('user_id', $therapistId))
+            ->exists();
+
+        abort_if(! $belongsToTherapist, 403);
+    }
 
     private function guardOwnership(int $id, int $therapistId): AppointmentSchedule
     {
