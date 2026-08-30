@@ -1024,6 +1024,27 @@ it('renders the private location badge in the detail panel', function (): void {
         ->assertSee('Private');
 });
 
+it('still shows a soft-deleted location name in the detail panel for a past appointment', function (): void {
+    [$user, $therapist] = apptPageMakeTherapist();
+    $patient            = apptPageMakePatient($therapist);
+
+    $location = $therapist->locations()->create([
+        'name' => 'Old Downtown Clinic',
+        'is_default' => false,
+    ]);
+    $appt = apptPageMakeAppt($therapist, $patient, [
+        'location_type'        => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => $location->id,
+    ]);
+    $location->delete(); // soft delete — the clinic was closed/renamed later
+
+    actingAs($user);
+
+    Livewire::test(Appointments::class)
+        ->call('openDetail', $appt->id)
+        ->assertSee('Old Downtown Clinic');
+});
+
 it('returns null from getDetailAppointment for an appointment owned by another therapist', function (): void {
     [$user1, $therapist1] = apptPageMakeTherapist();
     [, $therapist2]       = apptPageMakeTherapist();
