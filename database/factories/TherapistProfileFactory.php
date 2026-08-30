@@ -43,6 +43,26 @@ class TherapistProfileFactory extends Factory
         ]);
     }
 
+    /**
+     * Attaches a default "Main Clinic" location — the realistic production
+     * state (every therapist gets one via signup or the legacy backfill).
+     * Opt-in rather than automatic: TherapistLocationServiceTest relies on
+     * factory-built profiles starting with zero locations to exercise its
+     * CRUD guards (first-location-becomes-default, last-location delete
+     * block, etc.), so this can't be unconditional on every profile.
+     */
+    public function withDefaultLocation(): static
+    {
+        return $this->afterCreating(function (TherapistProfile $profile): void {
+            $profile->locations()->create([
+                'name' => 'Main Clinic',
+                'address' => filled($profile->clinic_address) ? trim($profile->clinic_address) : null,
+                'phone' => filled($profile->phone) ? trim($profile->phone) : null,
+                'is_default' => true,
+            ]);
+        });
+    }
+
     public function active(): static
     {
         return $this->afterCreating(function (TherapistProfile $profile): void {

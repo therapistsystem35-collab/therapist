@@ -23,5 +23,6 @@ readonly class CreateAppointmentData
         public ?int                    $injuryId,  // nullable — linked case (optional)
         public ?string                 $notes,     // nullable — scheduling notes only, NOT clinical
         public AppointmentLocationType $locationType,
+        public ?int                    $therapistLocationId = null, // nullable — set for Clinic, null for Private
     ) {}
 }

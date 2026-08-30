@@ -43,7 +43,7 @@ final class AppointmentDetailPayload
             'durationMinutes' => (int) $appointment->duration,
             'typeLabel' => $appointment->type->label(),
             'typeClass' => self::typeClass($appointment->type),
-            'locationLabel' => $appointment->location_type->label(),
+            'locationLabel' => self::locationLabel($appointment),
             'isPrivateLocation' => $appointment->location_type === AppointmentLocationType::Private,
             'statusValue' => $appointment->status->value,
             'statusLabel' => $appointment->status->label(),
@@ -82,5 +82,25 @@ final class AppointmentDetailPayload
             AppointmentType::ReAssessment => 're-assessment',
             AppointmentType::Discharge => 'discharge',
         };
+    }
+
+    private static function locationLabel(AppointmentSchedule $appointment): string
+    {
+        if ($appointment->location_type === AppointmentLocationType::Private) {
+            return $appointment->location_type->label();
+        }
+
+        // Historical display: a soft-deleted location must still resolve, so
+        // the name of a clinic a past visit happened at never goes blank.
+        // The plain relation is scoped away from trashed rows, so fall back
+        // to an explicit withTrashed() lookup when it was not eager-loaded
+        // (the repository already eager-loads it withTrashed for list views).
+        $location = $appointment->relationLoaded('therapistLocation')
+            ? $appointment->getRelation('therapistLocation')
+            : $appointment->therapistLocation()->withTrashed()->first();
+
+        $locationName = trim((string) ($location?->name ?? ''));
+
+        return $locationName !== '' ? $locationName : $appointment->location_type->label();
     }
 }

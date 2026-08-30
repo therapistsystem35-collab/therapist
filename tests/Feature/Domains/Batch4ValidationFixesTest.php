@@ -25,7 +25,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 function batch4MakeTherapist(): array
 {
     $user = User::factory()->therapist()->create();
-    $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $therapist = TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create(['user_id' => $user->id]);
 
     return [$user, $therapist];
 }
@@ -308,7 +308,7 @@ describe('Batch 4 - PatientProfile saveBooking rules', function (): void {
 
     it('rejects duration 999 on profile booking', function (): void {
         $user = User::factory()->therapist()->create();
-        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+        TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create(['user_id' => $user->id]);
         $patient = makePatient((int) $user->id);
         $this->actingAs($user);
 
@@ -324,7 +324,7 @@ describe('Batch 4 - PatientProfile saveBooking rules', function (): void {
 
     it('rejects malformed bookingTime on profile booking', function (): void {
         $user = User::factory()->therapist()->create();
-        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+        TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create(['user_id' => $user->id]);
         $patient = makePatient((int) $user->id);
         $this->actingAs($user);
 
@@ -339,7 +339,7 @@ describe('Batch 4 - PatientProfile saveBooking rules', function (): void {
 
     it('allows a past bookingDate on profile create', function (): void {
         $user = User::factory()->therapist()->create();
-        TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+        TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create(['user_id' => $user->id]);
         $patient = makePatient((int) $user->id);
         $this->actingAs($user);
 

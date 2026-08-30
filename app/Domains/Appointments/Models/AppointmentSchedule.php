@@ -10,6 +10,7 @@ use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Database\Factories\AppointmentScheduleFactory;
@@ -39,6 +40,7 @@ class AppointmentSchedule extends Model
         'duration',
         'type',
         'location_type',
+        'therapist_location_id',
         'status',
         'notes',
         'workout_session_id',
@@ -78,6 +80,11 @@ class AppointmentSchedule extends Model
     public function workoutSession(): BelongsTo
     {
         return $this->belongsTo(WorkoutSession::class, 'workout_session_id');
+    }
+
+    public function therapistLocation(): BelongsTo
+    {
+        return $this->belongsTo(TherapistLocation::class, 'therapist_location_id');
     }
 
     // ─── Helper methods ───────────────────────────────────────────────────────

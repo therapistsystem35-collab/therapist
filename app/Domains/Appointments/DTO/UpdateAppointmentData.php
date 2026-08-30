@@ -16,5 +16,6 @@ readonly class UpdateAppointmentData
         public ?int                    $injuryId,  // nullable — null explicitly unlinks case
         public ?string                 $notes,     // nullable — null explicitly clears notes
         public AppointmentLocationType $locationType,
+        public ?int                    $therapistLocationId = null, // nullable — set for Clinic, null for Private
     ) {}
 }

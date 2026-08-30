@@ -9,8 +9,12 @@ use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
+use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
 use Exception;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Computed;
 
 /**
  * Inline appointment booking modal (Pattern A) for patient profile-style pages.
@@ -37,6 +41,8 @@ trait ManagesPatientAppointmentBooking
 
     public string $bookingLocationType = 'clinic';
 
+    public string $bookingTherapistLocationId = '';
+
     public string $bookingNotes = '';
 
     public bool $bookingConflictWarn = false;
@@ -51,6 +57,7 @@ trait ManagesPatientAppointmentBooking
         $this->bookingDuration = '45';
         $this->bookingType = AppointmentType::FollowUp->value;
         $this->bookingLocationType = AppointmentLocationType::Clinic->value;
+        $this->bookingTherapistLocationId = $this->defaultTherapistLocationId();
         $this->bookingNotes = '';
     }
 
@@ -68,12 +75,37 @@ trait ManagesPatientAppointmentBooking
             'bookingDuration',
             'bookingType',
             'bookingLocationType',
+            'bookingTherapistLocationId',
             'bookingNotes',
         );
         $this->populateBookingTimeFields('09:00');
         $this->bookingDuration = '45';
         $this->bookingType = AppointmentType::FollowUp->value;
         $this->bookingLocationType = AppointmentLocationType::Clinic->value;
+        $this->bookingTherapistLocationId = $this->defaultTherapistLocationId();
+    }
+
+    /**
+     * The authenticated therapist's clinic locations, scoped through
+     * therapistProfile.locations — never all therapist_locations rows.
+     * Cached for the component's lifecycle via #[Computed]; accessed in
+     * the blade as $this->therapistLocations.
+     */
+    #[Computed]
+    public function therapistLocations(): Collection
+    {
+        return app(ITherapistLocationService::class)
+            ->locationsForTherapistUser(auth()->user())
+            ->sortByDesc('is_default')
+            ->values();
+    }
+
+    private function defaultTherapistLocationId(): string
+    {
+        $locations = $this->therapistLocations;
+        $default   = $locations->firstWhere('is_default', true) ?? $locations->first();
+
+        return $default !== null ? (string) $default->id : '';
     }
 
     public function setBookingTimePeriod(string $period): void
@@ -162,6 +194,18 @@ trait ManagesPatientAppointmentBooking
     {
         $this->syncBookingTimeFromFields();
 
+        // Recompute the clinic location deterministically from the current
+        // toggle + the therapist's actual locations, rather than trusting
+        // whatever the client last synced — a 1-location therapist never
+        // sees a dropdown, so this is the only place that value is set.
+        $locations = $this->therapistLocations;
+
+        if ($this->bookingLocationType === AppointmentLocationType::Private->value) {
+            $this->bookingTherapistLocationId = '';
+        } elseif ($locations->count() === 1) {
+            $this->bookingTherapistLocationId = (string) $locations->first()->id;
+        }
+
         try {
             $this->validate([
                 'bookingDate' => ['required', 'date', 'date_format:Y-m-d'],
@@ -177,7 +221,14 @@ trait ManagesPatientAppointmentBooking
                 ],
                 'bookingType' => ['required', 'in:'.implode(',', AppointmentType::values())],
                 'bookingLocationType' => ['required', 'in:'.implode(',', AppointmentLocationType::values())],
+                'bookingTherapistLocationId' => [
+                    'required_if:bookingLocationType,clinic',
+                    'nullable',
+                    Rule::exists('therapist_locations', 'id')->whereNull('deleted_at'),
+                ],
                 'bookingNotes' => ['nullable', 'string', 'max:'.AppointmentFieldGuard::NOTES_MAX],
+            ], [
+                'bookingTherapistLocationId.required_if' => 'Add a clinic location in Settings > Appointment before booking a clinic appointment.',
             ]);
         } catch (ValidationException $e) {
             $this->notifyError($e->validator->errors()->first() ?? 'Please check the form and try again.');
@@ -196,6 +247,7 @@ trait ManagesPatientAppointmentBooking
                 injuryId: null,
                 notes: blank($this->bookingNotes) ? null : trim($this->bookingNotes),
                 locationType: AppointmentLocationType::from($this->bookingLocationType),
+                therapistLocationId: $this->bookingTherapistLocationId !== '' ? (int) $this->bookingTherapistLocationId : null,
             );
 
             app(CreateAppointmentAction::class)->execute($data);

@@ -6,6 +6,7 @@ namespace App\Domains\Appointments\Support;
 
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 
 final class AppointmentFieldGuard
@@ -23,11 +24,29 @@ final class AppointmentFieldGuard
         self::assertDuration($data->duration);
         self::assertGuestNameLength($data->guestPatientName);
         self::assertPatientOrGuestExclusive($data->patientId, $data->guestPatientName);
+        self::assertLocationTypeConsistency($data->locationType, $data->therapistLocationId);
     }
 
     public static function assertValidForUpdate(UpdateAppointmentData $data): void
     {
         self::assertDuration($data->duration);
+        self::assertLocationTypeConsistency($data->locationType, $data->therapistLocationId);
+    }
+
+    /**
+     * Only guards against a Private appointment carrying a clinic location —
+     * NOT the reverse (Clinic without a location id is allowed at this layer
+     * so direct service callers / legacy data aren't broken). The Clinic ⇒
+     * location-required rule is enforced where the therapist actually picks
+     * one: the Livewire form validation on each booking surface.
+     */
+    public static function assertLocationTypeConsistency(
+        AppointmentLocationType $locationType,
+        ?int $therapistLocationId,
+    ): void {
+        if ($locationType === AppointmentLocationType::Private && $therapistLocationId !== null) {
+            throw new InvalidAppointmentDataException('A private appointment cannot have a clinic location.');
+        }
     }
 
     public static function assertDuration(int $durationMinutes): void
