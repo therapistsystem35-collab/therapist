@@ -16,6 +16,7 @@ it('renders the admin templates page with create button', function () {
     Livewire::test(Templates::class)
         ->assertSuccessful()
         ->assertSee('Create template')
+        ->assertSee('template-survey-designer-canvas', false)
         ->assertDontSee('Manage system-wide assessment and intake form templates');
 });
 

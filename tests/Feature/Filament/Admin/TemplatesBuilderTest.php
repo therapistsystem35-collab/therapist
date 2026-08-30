@@ -9,6 +9,7 @@ use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\NameCasing;
 use App\Filament\Admin\Pages\Templates;
 use App\Filament\Physio\Patients\Pages\PatientCaseTemplates;
 use Livewire\Livewire;
@@ -63,7 +64,7 @@ it('creates an admin-owned system template with fields of every supported type',
         ->call('createTemplate')
         ->assertNotified();
 
-    $template = Template::query()->where('name', 'Full field coverage')->firstOrFail();
+    $template = Template::query()->where('name', NameCasing::format('Full field coverage'))->firstOrFail();
     $fields = TemplateField::query()->where('template_id', $template->id)->orderBy('order_indx')->get();
 
     expect($fields)->toHaveCount(9)
@@ -102,7 +103,7 @@ it('creates a therapist-owned custom template with fields', function (): void {
         ->call('createTemplate')
         ->assertNotified();
 
-    $template = Template::query()->where('name', 'Therapist custom with fields')->firstOrFail();
+    $template = Template::query()->where('name', NameCasing::format('Therapist custom with fields'))->firstOrFail();
 
     expect($template->user_id)->toBe($therapist->id)
         ->and($template->is_default)->toBeFalse()
@@ -123,7 +124,7 @@ it('still creates a metadata-only template with zero fields when none are added'
         ->call('createTemplate')
         ->assertNotified();
 
-    $template = Template::query()->where('name', 'No fields template')->firstOrFail();
+    $template = Template::query()->where('name', NameCasing::format('No fields template'))->firstOrFail();
 
     expect(TemplateField::query()->where('template_id', $template->id)->count())->toBe(0);
 });
@@ -250,8 +251,8 @@ it('never renders grid as a selectable field type option in the admin create mod
     $this->actingAs($admin);
 
     Livewire::test(Templates::class)
-        ->call('addField')
-        ->assertDontSeeHtml('value="grid"');
+        ->assertDontSeeHtml('data-toolbox-type="grid"')
+        ->assertSee('template-survey-designer-canvas', false);
 });
 
 it('round trips fields from an admin-created system template through case assignment and fill', function (): void {
@@ -280,7 +281,7 @@ it('round trips fields from an admin-created system template through case assign
         ->call('createTemplate')
         ->assertNotified();
 
-    $template = Template::query()->where('name', 'Admin case intake')->firstOrFail();
+    $template = Template::query()->where('name', NameCasing::format('Admin case intake'))->firstOrFail();
 
     expect($template->type->value)->toBe('system')
         ->and(TemplateField::query()->where('template_id', $template->id)->count())->toBe(2);

@@ -153,7 +153,7 @@ it('reactivates a deactivated shared system template from the details page', fun
         ->toBeTrue();
 });
 
-it('shows preview and details tabs with overview fields on the details panel', function (): void {
+it('shows overview and the form preview on the details page', function (): void {
     $therapist = makeTherapistProfile();
     $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
 
@@ -172,7 +172,9 @@ it('shows preview and details tabs with overview fields on the details panel', f
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
         ->test(TemplateDetails::class)
         ->assertSuccessful()
-        ->assertSee('Preview')
+        ->assertDontSeeHtml('role="tablist"')
+        ->assertSeeHtml('template-details-shell')
+        ->assertSeeHtml('template-details-sidebar')
         ->assertSee('Questions')
         ->assertSee('Owner')
         ->assertSee('My custom template')

@@ -18,6 +18,7 @@ use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Services\FormEntryService;
+use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Filament\Physio\Patients\Support\FormEntryAnswerSaveQueue;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
@@ -169,6 +170,13 @@ trait ManagesAssignedTemplates
         }
 
         $this->fillModalMode = 'fill';
+        $this->dispatch(
+            'template-survey-fill-sync',
+            schema: $this->fillSurveySchema(),
+            data: $this->fillSurveyData(),
+            readOnly: false,
+            wireId: $this->getId(),
+        );
     }
 
     private function openTemplateEntryModal(int $entryId, string $mode): void
@@ -201,7 +209,13 @@ trait ManagesAssignedTemplates
             }
         }
 
-        $this->dispatch('open-fill-template-modal');
+        $this->dispatch(
+            'open-fill-template-modal',
+            schema: $this->fillSurveySchema(),
+            data: $this->fillSurveyData(),
+            readOnly: $this->isFillModalPreview() || $this->isCaseClosed(),
+            wireId: $this->getId(),
+        );
     }
 
     public function resetFillTemplateModal(): void
@@ -333,8 +347,91 @@ trait ManagesAssignedTemplates
     }
 
     /**
-     * @param  mixed  $value
+     * Persist a SurveyJS question value using the same Action as Livewire fillAnswers.
      */
+    public function saveSurveyFillAnswer(string $questionName, mixed $rawValue): void
+    {
+        if ($this->fillingEntryId === null || $this->isCaseClosed() || $this->fillModalMode !== 'fill') {
+            return;
+        }
+
+        if (! preg_match('/^field_(\d+)$/', $questionName, $matches)) {
+            return;
+        }
+
+        $fieldId = (int) $matches[1];
+        $entry = $this->fillingEntry;
+        $field = $entry?->template?->fields->firstWhere('id', $fieldId);
+        $type = TemplateFieldType::tryFrom((string) ($field?->type ?? ''));
+
+        if ($field === null || $type === null || ! $type->isAnswerable()) {
+            return;
+        }
+
+        $mapper = new SurveyJsTemplateMapper;
+        $stored = $mapper->serializeValue($type, $rawValue);
+
+        if ($type === TemplateFieldType::Multiselect) {
+            $this->fillAnswers[$fieldId] = is_array($rawValue) ? array_values($rawValue) : [];
+        } elseif ($type === TemplateFieldType::Grid) {
+            $this->fillAnswers[$fieldId] = is_array($rawValue) ? $rawValue : [];
+        } else {
+            $this->fillAnswers[$fieldId] = $stored;
+        }
+
+        $this->persistFillAnswer($fieldId, $stored);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function fillSurveySchema(): array
+    {
+        $entry = $this->fillingEntry;
+
+        if ($entry === null) {
+            return ['pages' => [['name' => 'page1', 'elements' => []]]];
+        }
+
+        $fields = $this->displayFieldsForEntry($entry)
+            ->map(static fn (TemplateField $field): array => [
+                'id' => (int) $field->id,
+                'label' => (string) $field->label,
+                'type' => (string) $field->type,
+                'required' => (bool) $field->required,
+                'option_json' => is_array($field->option_json) ? $field->option_json : null,
+            ])
+            ->values()
+            ->all();
+
+        return (new SurveyJsTemplateMapper)->fromDraftFields($fields, $this->entryDisplayName($entry));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function fillSurveyData(): array
+    {
+        $entry = $this->fillingEntry;
+
+        if ($entry === null) {
+            return [];
+        }
+
+        $fields = $this->displayFieldsForEntry($entry)
+            ->map(static fn (TemplateField $field): array => [
+                'id' => (int) $field->id,
+                'label' => (string) $field->label,
+                'type' => (string) $field->type,
+                'required' => (bool) $field->required,
+                'option_json' => is_array($field->option_json) ? $field->option_json : null,
+            ])
+            ->values()
+            ->all();
+
+        return (new SurveyJsTemplateMapper)->surveyDataFromFillAnswers($fields, $this->fillAnswers);
+    }
+
     private function serializeFillAnswerValue(int $fieldId, mixed $value): string
     {
         $entry = $this->fillingEntry;
@@ -398,6 +495,9 @@ trait ManagesAssignedTemplates
                         $this->fillSavedIndicator = true;
                     } catch (FormEntryAnswerCannotBeSavedException $exception) {
                         $this->fillFieldErrors[$fieldId] = $exception->getMessage();
+                        $this->dispatch('template-survey-fill-errors', errors: [
+                            'field_'.$fieldId => $exception->getMessage(),
+                        ]);
                     }
                 },
             );

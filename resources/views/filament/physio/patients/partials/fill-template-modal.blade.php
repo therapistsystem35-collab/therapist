@@ -1,6 +1,4 @@
 @php
-    use App\Domains\Templates\Enums\TemplateFieldType;
-
     $fillingEntry = $this->fillingEntry;
     $isCaseClosed = ($case->status ?? null) === 'closed';
     $saveStatusKey = $this->fillSaveStatusKey();
@@ -41,40 +39,22 @@
                     x-on:click="$store.fillTemplateModal.open = false; $wire.resetFillTemplateModal()"
                     aria-label="Close"
                 >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M18 6 6 18M6 6l12 12"/>
-                    </svg>
+                    <x-heroicon-o-x-mark class="size-4" />
                 </button>
             </header>
 
             @if ($fillingEntry !== null)
                 <div class="tpl-fillout-body">
-                    @foreach ($this->displayFieldsForEntry($fillingEntry) as $index => $field)
-                        @php
-                            $fieldId = (int) $field->id;
-                            $fieldType = TemplateFieldType::tryFrom((string) $field->type);
-                            $fieldValue = $isPreviewMode
-                                ? $this->fieldAnswerValue($fillingEntry, $field)
-                                : ($fillAnswers[$fieldId] ?? '');
-                            $selectedScale = is_string($fieldValue) ? $fieldValue : '';
-                        @endphp
-
-                        @include('filament.physio.templates.partials.template-field-render', [
-                            'field' => $field,
-                            'mode' => $isPreviewMode ? 'preview' : 'fill',
-                            'fieldId' => $fieldId,
-                            'fieldKey' => ($isPreviewMode ? 'preview-' : 'fill-').$fieldId,
-                            'wireKey' => ($isPreviewMode ? 'preview-field-' : 'fill-field-').$fieldId,
-                            'options' => $fieldType?->bearsOptions() ? $this->selectOptionsForField($field) : [],
-                            'scaleConfig' => $fieldType?->bearsScaleConfig() ? $this->scaleConfigForField($field) : ['min' => 0, 'max' => 10, 'step' => 1],
-                            'gridConfig' => $fieldType?->bearsGridConfig() ? $this->gridConfigForField($field) : null,
-                            'hasError' => isset($fillFieldErrors[$fieldId]),
-                            'errorMessage' => $fillFieldErrors[$fieldId] ?? null,
-                            'disabled' => $isCaseClosed || $isPreviewMode,
-                            'fieldValue' => $fieldValue,
-                            'selectedScale' => $selectedScale,
-                        ])
-                    @endforeach
+                    <script type="application/json" id="template-survey-fill-schema">@json($this->fillSurveySchema())</script>
+                    <script type="application/json" id="template-survey-fill-data">@json($this->fillSurveyData())</script>
+                    <div wire:ignore>
+                        <div
+                            id="template-survey-fill-host"
+                            class="tpl-survey-preview tpl-survey-fill-host"
+                            data-livewire-id="{{ $_instance->getId() }}"
+                            aria-label="Assigned template form"
+                        ></div>
+                    </div>
                 </div>
 
                 <footer class="tpl-fillout-footer">

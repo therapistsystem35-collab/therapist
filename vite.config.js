@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/js/filament/appointments-calendar.js',
+                'resources/js/filament/physio/template-survey-preview.js',
             ],
             refresh: true,
         }),

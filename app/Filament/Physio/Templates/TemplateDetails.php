@@ -13,7 +13,7 @@ use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
-use App\Domains\Templates\Services\FormEntryService;
+use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Pages\TemplatesList;
 use BackedEnum;
@@ -281,6 +281,32 @@ class TemplateDetails extends Page
     public function isDraftPreview(): bool
     {
         return $this->draftTemplate !== null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function previewSurveySchema(): array
+    {
+        if ($this->draftTemplate !== null) {
+            return (new SurveyJsTemplateMapper)->fromBuilderRows(
+                is_array($this->draftTemplate['fields'] ?? null) ? $this->draftTemplate['fields'] : [],
+                $this->templateName(),
+            );
+        }
+
+        $fields = ($this->loadedTemplate?->fields ?? collect())
+            ->map(static fn (TemplateField $field): array => [
+                'id' => (int) $field->id,
+                'label' => (string) $field->label,
+                'type' => (string) $field->type,
+                'required' => (bool) $field->required,
+                'option_json' => is_array($field->option_json) ? $field->option_json : null,
+            ])
+            ->values()
+            ->all();
+
+        return (new SurveyJsTemplateMapper)->fromDraftFields($fields, $this->templateName());
     }
 
     /**

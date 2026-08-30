@@ -1,0 +1,327 @@
+.tpl-survey-preview,
+.tpl-designer {
+    --sjs-form-accent: #1a6b9e;
+    --sjs-form-accent-hover: #155a7f;
+    --sjs-form-accent-soft: rgba(26, 107, 158, 0.12);
+    --sjs-form-surface: #e8f2f8;
+    --sjs2-color-project-brand-600: var(--sjs-form-accent);
+    --sjs2-color-utility-surface-survey: var(--sjs-form-surface);
+    --sjs-primary-backcolor: var(--sjs-form-accent);
+    --sjs-primary-backcolor-dark: var(--sjs-form-accent-hover);
+    --sjs-primary-backcolor-light: var(--sjs-form-accent-soft);
+    --sjs-primary-forecolor: #ffffff;
+    --sjs-primary-forecolor-light: var(--sjs-form-accent);
+    --sjs-secondary-backcolor: var(--sjs-form-accent);
+    --sjs-general-backcolor: var(--physio-surface, var(--tl-panel-surface, #ffffff));
+    --sjs-general-backcolor-dim: var(--sjs-form-surface);
+    --sjs-questionpanel-backcolor: var(--physio-surface, #ffffff);
+    --sjs-general-forecolor: var(--physio-text, var(--tl-panel-text, #0f172a));
+    --sjs-general-forecolor-light: var(--physio-muted, var(--tl-panel-text-muted, #6b7280));
+    --sjs-border-default: var(--physio-border, var(--tl-panel-border, #e5e7eb));
+    --sjs-special-red: var(--physio-danger, var(--tl-panel-status-danger-dot, #dc2626));
+    --sjs-special-red-light: var(--physio-danger-soft, var(--tl-panel-status-danger-bg, #fcebeb));
+    --sjs-corner-radius: var(--physio-radius-md, 12px);
+    --sjs-base-unit: 8px;
+}
+
+.dark .tpl-survey-preview,
+.dark .tpl-designer,
+html[data-theme='dark'] .tpl-survey-preview,
+html[data-theme='dark'] .tpl-designer {
+    --sjs-form-accent: #5ba4e0;
+    --sjs-form-accent-hover: #7bb6e7;
+    --sjs-form-accent-soft: rgba(91, 164, 224, 0.18);
+    --sjs-form-surface: #13203b;
+    --sjs2-color-project-brand-600: var(--sjs-form-accent);
+    --sjs2-color-utility-surface-survey: var(--sjs-form-surface);
+    --sjs-primary-backcolor: var(--sjs-form-accent);
+    --sjs-primary-backcolor-dark: var(--sjs-form-accent-hover);
+    --sjs-primary-backcolor-light: var(--sjs-form-accent-soft);
+    --sjs-primary-forecolor: #08111f;
+    --sjs-primary-forecolor-light: var(--sjs-form-accent);
+    --sjs-secondary-backcolor: var(--sjs-form-accent);
+    --sjs-general-backcolor: var(--physio-surface, #0f172a);
+    --sjs-general-backcolor-dim: var(--sjs-form-surface);
+    --sjs-questionpanel-backcolor: var(--physio-surface, #0f172a);
+    --sjs-general-forecolor: var(--physio-text, #f8fafc);
+    --sjs-general-forecolor-light: var(--physio-muted, #94a3b8);
+    --sjs-border-default: var(--physio-border, rgba(148, 163, 184, 0.15));
+}
+
+.tm-modal.tpl-survey-preview-modal {
+    max-width: 52rem;
+    width: min(52rem, calc(100vw - 2rem));
+}
+
+.tpl-survey-preview-fields {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.tpl-survey-preview-host {
+    min-height: 8rem;
+}
+
+.tpl-survey-preview .sd-root-modern,
+.tpl-survey-preview .sd-container-modern,
+.tpl-survey-preview .sd-body,
+.tpl-designer-card__widget .sd-root-modern,
+.tpl-designer-card__widget .sd-container-modern,
+.tpl-designer-card__widget .sd-body {
+    --sjs2-color-utility-surface-survey: var(--sjs-form-surface, #e8f2f8);
+    background: var(--sjs-form-surface, #e8f2f8);
+}
+
+.builder-card--designer {
+    min-width: 0;
+}
+
+.tpl-designer {
+    --color-primary: var(--sjs-form-accent, #1a6b9e);
+    --color-surface: #ffffff;
+    --color-border: #e5e7eb;
+    --color-muted: #6b7280;
+    --radius-card: 0.875rem;
+    --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    display: grid;
+    grid-template-columns: 11.5rem minmax(0, 1fr) 16.5rem;
+    gap: 1rem;
+    min-height: 32rem;
+    align-items: stretch;
+}
+
+.dark .tpl-designer {
+    --color-surface: #0f172a;
+    --color-border: rgba(148, 163, 184, 0.15);
+    --color-muted: #94a3b8;
+}
+
+.tpl-designer__toolbox,
+.tpl-designer__props {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.85rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--physio-surface-muted, #f8fafc);
+}
+
+.tpl-designer__toolbox-label,
+.tpl-designer__field-label {
+    margin: 0;
+    font-size: 0.63rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+}
+
+.tpl-designer__tool {
+    width: 100%;
+    text-align: left;
+    border: 1px solid var(--color-border);
+    border-radius: 0.65rem;
+    background: var(--color-surface);
+    color: var(--physio-text, #0f172a);
+    padding: 0.55rem 0.7rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: grab;
+}
+
+.tpl-designer__tool:hover {
+    border-color: var(--color-primary);
+}
+
+.tpl-designer__canvas {
+    min-width: 0;
+    min-height: 28rem;
+    padding: 0.75rem;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    overflow: auto;
+}
+
+.tpl-designer__empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 16rem;
+    padding: 1.5rem;
+    text-align: center;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+}
+
+.tpl-designer-card {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+}
+
+.tpl-designer-card.is-selected {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.tpl-designer-card.is-drop-target {
+    border-color: var(--color-primary);
+}
+
+.tpl-designer-card__header {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.65rem 0.75rem 0;
+}
+
+.tpl-designer-card__handle {
+    cursor: grab;
+    border: 0;
+    background: transparent;
+    color: var(--color-muted);
+    letter-spacing: -0.12em;
+    font-size: 0.9rem;
+    line-height: 1;
+    padding: 0.15rem;
+}
+
+.tpl-designer-card__title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--physio-text, #0f172a);
+}
+
+.tpl-designer-card__badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 0.1rem 0.5rem;
+    font-size: 0.63rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: var(--sjs-form-accent-soft, rgba(26, 107, 158, 0.12));
+    color: var(--sjs-form-accent-hover, #155a7f);
+}
+
+.tpl-designer-card__widget {
+    padding: 0 0.5rem 0.35rem;
+}
+
+.tpl-designer__hint {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--color-muted);
+}
+
+.tpl-designer__input {
+    width: 100%;
+    border: 1px solid var(--color-border);
+    border-radius: 0.65rem;
+    background: var(--color-surface);
+    color: var(--physio-text, #0f172a);
+    padding: 0.45rem 0.65rem;
+    font-size: 0.8125rem;
+}
+
+.tpl-designer__check {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+    color: var(--physio-text, #0f172a);
+}
+
+.tpl-designer__option-row {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+}
+
+.tpl-designer__link,
+.tpl-designer__ghost,
+.tpl-designer__danger {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 650;
+}
+
+.tpl-designer__link {
+    color: var(--color-primary);
+    text-align: left;
+    padding: 0.2rem 0;
+}
+
+.tpl-designer__ghost {
+    color: var(--color-muted);
+}
+
+.tpl-designer__danger {
+    color: var(--physio-danger, #dc2626);
+}
+
+.tpl-designer__prop-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 0.5rem;
+}
+
+.tpl-survey-details-host,
+.tpl-survey-fill-host {
+    min-height: 8rem;
+}
+
+.tpl-designer--compact {
+    min-height: 22rem;
+    grid-template-columns: 9.5rem minmax(0, 1fr) 14rem;
+}
+
+.tpl-designer--compact .tpl-designer__canvas {
+    min-height: 18rem;
+}
+
+@media (max-width: 1100px) {
+    .tpl-designer,
+    .tpl-designer--compact {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.tpl-survey-section {
+    margin: 0 0 0.75rem;
+}
+
+.tpl-survey-section__eyebrow {
+    margin: 0 0 0.35rem;
+    font-size: 0.63rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--physio-muted, #9ca3af);
+}
+
+.tpl-survey-section__title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--physio-text, #0f172a);
+}
+
+.dark .tpl-survey-section__title {
+    color: var(--physio-text, #f8fafc);
+}

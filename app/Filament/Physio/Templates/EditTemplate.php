@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Templates;
 
-use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Templates\Actions\CreateCustomTemplateAction;
 use App\Domains\Templates\Actions\UpdateCustomTemplateAction;
 use App\Domains\Templates\DTO\CreateCustomTemplateData;
 use App\Domains\Templates\DTO\UpdateCustomTemplateData;
 use App\Domains\Templates\Enums\TemplateFieldType;
+use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Support\SurveyJsTemplateMapper;
+use App\Domains\Templates\Support\TemplateAnswerValidator;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Pages\TemplatesList;
 use Filament\Pages\Page;
@@ -50,6 +52,16 @@ class EditTemplate extends Page
 
     /** @var array<int, array{id: int|null, label: string, type: string, required: bool, options: array<int, string>, scale_min: int, scale_max: int, scale_step: int}> */
     public array $newTemplate_fields = [];
+
+    /** @var array<string, mixed> */
+    public array $previewSurveyJson = [];
+
+    /** @var list<array<string, mixed>> */
+    #[Locked]
+    public array $previewNormalizedFields = [];
+
+    /** @var array<string, string> */
+    public array $previewFillErrors = [];
 
     #[Locked]
     public ?int $pendingRemoveFieldIndex = null;
@@ -99,6 +111,41 @@ class EditTemplate extends Page
         if (request()->boolean('draft')) {
             $this->restoreDraftFromSession();
         }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function designerSurveySchema(): array
+    {
+        return (new SurveyJsTemplateMapper)->forDesigner($this->newTemplate_fields);
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function designerLockedFieldIds(): array
+    {
+        return $this->lockedFieldIds();
+    }
+
+    /**
+     * @param  array<string, mixed>  $surveyJson
+     */
+    public function saveFromSurvey(array $surveyJson)
+    {
+        $this->newTemplate_fields = (new SurveyJsTemplateMapper)->toBuilderRows($surveyJson);
+
+        return $this->saveTemplate();
+    }
+
+    /**
+     * @param  array<string, mixed>  $surveyJson
+     */
+    public function previewFromSurvey(array $surveyJson): void
+    {
+        $this->newTemplate_fields = (new SurveyJsTemplateMapper)->toBuilderRows($surveyJson);
+        $this->previewTemplate();
     }
 
     public function updatedNewTemplateFields(mixed $value, ?string $key = null): void
@@ -230,17 +277,78 @@ class EditTemplate extends Page
         );
     }
 
-    public function previewTemplate()
+    public function previewTemplate(): void
     {
-        $this->storeDraftInSession();
+        try {
+            $fields = $this->templateService->normalizeCustomTemplateFields($this->newTemplate_fields);
+        } catch (ValidationException $exception) {
+            $this->notifyValidationFailure($exception);
+            $this->resetPreviewFill();
 
-        $parameters = ['draft' => 1];
-
-        if ($this->templateId !== null) {
-            $parameters['template_id'] = EncryptedId::encode($this->templateId);
+            throw $exception;
         }
 
-        return $this->redirect(TemplateDetails::getUrl($parameters, panel: 'physio'), navigate: false);
+        $this->previewNormalizedFields = $fields;
+        $this->previewFillErrors = [];
+        $this->previewSurveyJson = (new SurveyJsTemplateMapper)->fromDraftFields(
+            $fields,
+            trim($this->newTemplate_name),
+        );
+
+        $this->dispatch('open-template-survey-preview', schema: $this->previewSurveyJson);
+    }
+
+    /**
+     * @param  array<string, mixed>  $surveyData
+     */
+    public function completePreviewFill(array $surveyData): void
+    {
+        if ($this->previewNormalizedFields === []) {
+            return;
+        }
+
+        $mapper = new SurveyJsTemplateMapper;
+        $answers = $mapper->toAnswerStrings($this->previewNormalizedFields, $surveyData);
+        $errors = [];
+
+        foreach ($this->previewNormalizedFields as $index => $field) {
+            $type = TemplateFieldType::tryFrom((string) ($field['type'] ?? ''));
+
+            if ($type === null || ! $type->isAnswerable()) {
+                continue;
+            }
+
+            try {
+                TemplateAnswerValidator::assert(
+                    $type,
+                    (bool) ($field['required'] ?? false),
+                    (string) ($field['label'] ?? ''),
+                    is_array($field['option_json'] ?? null) ? $field['option_json'] : null,
+                    $answers[$index] ?? '',
+                );
+            } catch (FormEntryAnswerCannotBeSavedException $exception) {
+                $errors[$mapper->fieldName($index)] = $exception->getMessage();
+            }
+        }
+
+        if ($errors !== []) {
+            $this->previewFillErrors = $errors;
+            $this->dispatch('template-survey-preview-errors', errors: $errors);
+
+            return;
+        }
+
+        $this->previewFillErrors = [];
+        $this->notifySuccess('Preview looks valid.');
+        $this->resetPreviewFill();
+        $this->dispatch('close-template-survey-preview');
+    }
+
+    public function resetPreviewFill(): void
+    {
+        $this->previewSurveyJson = [];
+        $this->previewNormalizedFields = [];
+        $this->previewFillErrors = [];
     }
 
     public function saveTemplate()
@@ -380,7 +488,7 @@ class EditTemplate extends Page
         };
 
         return "{$reference}, so their wording and type are locked to protect that data. "
-            ."You can still add new questions, reorder any question, and delete one — "
+            .'You can still add new questions, reorder any question, and delete one — '
             .'deleting a question that already has answers archives it instead of removing it, so its answer history is kept.';
     }
 

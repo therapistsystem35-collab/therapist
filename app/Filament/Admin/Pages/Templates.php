@@ -12,6 +12,7 @@ use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
+use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -166,6 +167,7 @@ class Templates extends Page
             'is_default' => '1',
             'fields' => [],
         ];
+        $this->dispatch('template-survey-designer-reset');
     }
 
     public function addField(): void
@@ -231,6 +233,23 @@ class Templates extends Page
         }
 
         return $options;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function createDesignerSchema(): array
+    {
+        return (new SurveyJsTemplateMapper)->forDesigner($this->createData['fields']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $surveyJson
+     */
+    public function createTemplateFromSurvey(array $surveyJson): void
+    {
+        $this->createData['fields'] = (new SurveyJsTemplateMapper)->toBuilderRows($surveyJson);
+        $this->createTemplate();
     }
 
     public function createTemplate(): void
@@ -369,7 +388,7 @@ class Templates extends Page
     }
 
     /**
-     * @param array<string, mixed> $clientEditData
+     * @param  array<string, mixed>  $clientEditData
      */
     public function submitEditTemplateFromClient(int $templateId, array $clientEditData): void
     {

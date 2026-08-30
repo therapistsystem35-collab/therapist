@@ -132,14 +132,6 @@
                                 <span class="pcd-btn__label">Edit</span>
                             </button>
                         @endif
-                        <a
-                            href="{{ $this->previewUrlFor($template) }}"
-                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
-                            wire:navigate="false"
-                        >
-                            <x-physio.icon name="document" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                            <span class="pcd-btn__label">Preview</span>
-                        </a>
                         <button
                             type="button"
                             @class([

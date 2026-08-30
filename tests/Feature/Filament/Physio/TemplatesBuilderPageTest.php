@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Injuries\Models\Injury;
 use App\Core\Support\EncryptedId;
+use App\Domains\Injuries\Models\Injury;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
@@ -335,8 +335,13 @@ it('never renders grid as a selectable field type option in the physio builder',
 
     Livewire::actingAs($user)
         ->test(EditTemplate::class)
-        ->call('addField')
-        ->assertDontSeeHtml('value="grid"');
+        ->assertDontSeeHtml('data-toolbox-type="grid"')
+        ->assertSee('template-survey-designer-canvas', false)
+        ->assertSeeHtml('builder-card--meta')
+        ->assertSeeHtml('builder-meta-toggle')
+        ->assertSeeHtml('id="template-name"')
+        ->assertDontSeeHtml('templates-page__header')
+        ->assertDontSeeHtml('builder-sidebar');
 });
 
 it('requires confirmation before a delete removes a question, and cancelling keeps it', function (): void {
@@ -616,7 +621,7 @@ it('archives an answered question but hard-deletes an unanswered question when b
         ->toBe(['Replacement question']);
 });
 
-it('keeps add/delete/reorder controls available on a template with answers, flagging only the answered question as content-locked', function (): void {
+it('keeps locked field ids available to the mit designer on a template with answers', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);
     $patient = makePatient((int) $therapist->user_id);
@@ -630,14 +635,222 @@ it('keeps add/delete/reorder controls available on a template with answers, flag
         'order_indx' => 2,
     ]);
 
-    $html = Livewire::actingAs($user)
+    $component = Livewire::actingAs($user)
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(EditTemplate::class);
+
+    $html = $component->html();
+
+    expect($html)->toContain('template-survey-designer-canvas')
+        ->and($html)->toContain('data-toolbox-type="text"')
+        ->and($html)->not->toContain('wire:click="addField"')
+        ->and($component->instance()->designerLockedFieldIds())->toContain($template->fields->first()->id)
+        ->and($component->instance()->fieldsAreLocked())->toBeTrue();
+});
+
+it('opens an in-page survey preview from a valid draft without redirecting', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $component = Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_name', 'Preview checklist')
+        ->set('newTemplate_fields', [
+            [
+                'id' => null,
+                'label' => 'Pain today',
+                'type' => TemplateFieldType::Scale->value,
+                'required' => true,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+        ])
+        ->call('previewTemplate')
+        ->assertHasNoErrors()
+        ->assertNoRedirect()
+        ->assertDispatched('open-template-survey-preview');
+
+    $schema = $component->get('previewSurveyJson');
+
+    expect($schema['pages'][0]['elements'][0]['name'])->toBe('field_0')
+        ->and($schema['pages'][0]['elements'][0]['type'])->toBe('rating')
+        ->and($component->get('previewNormalizedFields'))->toHaveCount(1);
+});
+
+it('does not persist form answers when preview complete is valid', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+    $answersBefore = FormAnswer::query()->count();
+    $entriesBefore = FormEntry::query()->count();
+
+    Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_name', 'Preview checklist')
+        ->set('newTemplate_fields', [
+            [
+                'id' => null,
+                'label' => 'Pain today',
+                'type' => TemplateFieldType::Scale->value,
+                'required' => true,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+        ])
+        ->call('previewTemplate')
+        ->call('completePreviewFill', ['field_0' => 4])
+        ->assertHasNoErrors()
+        ->assertDispatched('close-template-survey-preview')
+        ->assertNotified('Preview looks valid.');
+
+    expect(FormAnswer::query()->count())->toBe($answersBefore)
+        ->and(FormEntry::query()->count())->toBe($entriesBefore);
+});
+
+it('keeps the preview open and reports a field error when complete is invalid', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $component = Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_name', 'Preview checklist')
+        ->set('newTemplate_fields', [
+            [
+                'id' => null,
+                'label' => 'Score',
+                'type' => TemplateFieldType::Number->value,
+                'required' => false,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+        ])
+        ->call('previewTemplate')
+        ->call('completePreviewFill', ['field_0' => 'not-a-number'])
+        ->assertNotDispatched('close-template-survey-preview')
+        ->assertDispatched('template-survey-preview-errors');
+
+    expect($component->get('previewFillErrors')['field_0'] ?? '')
+        ->toContain('must be a number')
+        ->and($component->get('previewNormalizedFields'))->not->toBe([]);
+});
+
+it('blocks preview when the builder has no questions', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_name', 'Empty preview')
+        ->set('newTemplate_fields', [])
+        ->call('previewTemplate')
+        ->assertHasErrors(['newTemplate_fields'])
+        ->assertNotDispatched('open-template-survey-preview');
+});
+
+it('loads surveyjs from same-origin vendor assets and not from a cdn', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $html = Livewire::actingAs($user)
         ->test(EditTemplate::class)
         ->html();
 
-    expect($html)->toContain('wire:click="addField"')
-        ->and(substr_count($html, 'draggable="true"'))->toBe(2)
-        ->and($html)->toContain('confirmRemoveField(0)')
-        ->and($html)->toContain('confirmRemoveField(1)')
-        ->and(substr_count($html, 'question-type-badge--locked'))->toBe(1);
+    expect($html)
+        ->toContain('js/vendor/survey-js/3.0.2/survey.core.min.js')
+        ->toContain('js/vendor/survey-js/3.0.2/survey-js-ui.min.js')
+        ->toContain('template-survey-designer-canvas')
+        ->not->toContain('survey-creator')
+        ->not->toContain('template-survey-creator-host')
+        ->not->toContain('unpkg.com')
+        ->not->toContain('cdn.jsdelivr.net');
+});
+
+it('seeds the surveyjs designer schema from builder rows on the create page', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $component = Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_name', 'Create-page designer form')
+        ->call('addField')
+        ->set('newTemplate_fields.0.label', 'Pain today')
+        ->set('newTemplate_fields.0.type', TemplateFieldType::Scale->value);
+
+    $schema = $component->instance()->designerSurveySchema();
+
+    expect($schema)->not->toHaveKey('title')
+        ->and($schema['pages'][0]['elements'][0]['title'])->toBe('Pain today')
+        ->and($schema['pages'][0]['elements'][0]['type'])->toBe('rating');
+});
+
+it('creates a template from surveyjs form json', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_name', 'builder checklist')
+        ->call('saveFromSurvey', [
+            'pages' => [[
+                'name' => 'page1',
+                'elements' => [
+                    [
+                        'type' => 'rating',
+                        'title' => 'Pain today',
+                        'isRequired' => true,
+                        'rateMin' => 0,
+                        'rateMax' => 10,
+                        'rateStep' => 1,
+                    ],
+                    [
+                        'type' => 'checkbox',
+                        'title' => 'Symptoms',
+                        'choices' => ['Swelling', 'Stiffness'],
+                    ],
+                ],
+            ]],
+        ])
+        ->assertHasNoErrors();
+
+    $template = Template::query()->where('name', 'Builder Checklist')->firstOrFail();
+    $fields = TemplateField::query()->where('template_id', $template->id)->orderBy('order_indx')->get();
+
+    expect($fields)->toHaveCount(2)
+        ->and($fields[0]->type)->toBe('scale')
+        ->and($fields[1]->type)->toBe('multiselect')
+        ->and($fields[1]->option_json)->toBe(['options' => ['Swelling', 'Stiffness']]);
+});
+
+it('opens preview from surveyjs form json without persisting answers', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $component = Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_name', 'Designer preview')
+        ->call('previewFromSurvey', [
+            'pages' => [[
+                'elements' => [
+                    [
+                        'type' => 'rating',
+                        'name' => 'field_0',
+                        'title' => 'Pain today',
+                        'isRequired' => true,
+                        'rateMin' => 0,
+                        'rateMax' => 10,
+                        'rateStep' => 1,
+                    ],
+                ],
+            ]],
+        ])
+        ->assertHasNoErrors()
+        ->assertNoRedirect()
+        ->assertDispatched('open-template-survey-preview');
+
+    expect($component->get('previewSurveyJson')['pages'][0]['elements'][0]['type'])->toBe('rating');
 });

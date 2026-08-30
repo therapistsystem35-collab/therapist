@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
@@ -432,7 +431,8 @@ it('renders grid row and column labels in the fill modal for a rom style field',
         ->assertSee('Neck')
         ->assertSee('Shoulder')
         ->assertSee('Left')
-        ->assertSee('Right');
+        ->assertSee('Right')
+        ->assertSee('template-survey-fill-host', false);
 });
 
 it('round-trips grid values as nested json in form answers', function (): void {

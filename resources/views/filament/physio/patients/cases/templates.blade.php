@@ -16,6 +16,8 @@
   href="{{ asset('css/filament/Physio/Patient/template-fillout.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/template-fillout.css')) }}">
 @endpush
 
+@include('components.survey-js-assets')
+
 @include('filament.physio.patients.partials.fill-template-modal-store')
 
 <div

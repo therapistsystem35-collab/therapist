@@ -1,7 +1,5 @@
 {{-- Interactive form preview (submit disabled). Expects $this on TemplateDetails. --}}
 @php
-    use App\Domains\Templates\Enums\TemplateFieldType;
-
     $fields = $this->previewFields();
     $showBackToBuilder = $this->isDraftPreview();
 @endphp
@@ -19,24 +17,14 @@
                 <p class="template-details-empty-copy">Add at least one question in the builder to preview this template.</p>
             </div>
         @else
-            @foreach ($fields as $index => $field)
-                @php
-                    $fieldType = TemplateFieldType::tryFrom((string) ($field->type ?? ''));
-                    $options = $fieldType?->bearsOptions() ? $this->previewOptionsForField($field) : [];
-                    $scaleConfig = $fieldType?->bearsScaleConfig() ? ($this->previewScaleForField($field) ?? ['min' => 0, 'max' => 10, 'step' => 1]) : null;
-                    $gridConfig = $fieldType?->bearsGridConfig() ? $this->previewGridForField($field) : null;
-                @endphp
-
-                @include('filament.physio.templates.partials.template-field-render', [
-                    'field' => $field,
-                    'mode' => 'preview',
-                    'fieldKey' => 'preview-'.$index,
-                    'wireKey' => 'preview-field-'.$index,
-                    'options' => $options,
-                    'scaleConfig' => $scaleConfig,
-                    'gridConfig' => $gridConfig,
-                ])
-            @endforeach
+            <script type="application/json" id="template-survey-details-schema">@json($this->previewSurveySchema())</script>
+            <div wire:ignore>
+                <div
+                    id="template-survey-details-host"
+                    class="tpl-survey-preview tpl-survey-details-host"
+                    aria-label="Template preview form"
+                ></div>
+            </div>
         @endif
 
         <div class="template-preview-footer">

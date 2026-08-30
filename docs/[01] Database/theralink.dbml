@@ -47,6 +47,7 @@ Table users {
   otp_attempts integer [default: 0, not null]
   login_attempts integer [default: 0, not null]
   last_login_at timestamp
+  last_seen_at timestamp
   locked_until timestamp
   blocked_at timestamp
   remember_token varchar(100)
@@ -58,6 +59,7 @@ Table users {
   Indexes {
     (first_name) [name: 'users_first_name_trgm_idx']
     (last_name) [name: 'users_last_name_trgm_idx']
+    (last_seen_at) [name: 'users_last_seen_at_index']
     (name_metaphone) [name: 'users_name_metaphone_index']
   }
   Note: 'Expression indexes: UNIQUE lower(email); btree lower(first_name), lower(last_name); GIN trigram on first_name, last_name'
@@ -277,9 +279,11 @@ Table patients {
   pmh text
   family_history text
   general_health_status text
+  referral_medication text
   sleep_pattern text
   activities_personal text
   activities_work text
+  activities_leisure text
   activities_devices text
   profession varchar(255)
   educational_level varchar(255)
@@ -297,6 +301,7 @@ Table patients {
   reports_access_status varchar(255) [default: 'not_applicable', not null]
   pending_since timestamp
   care_team_notice_dismissed_at timestamp
+  panel_theme varchar(16) [default: 'colored', not null]
   deleted_at timestamp
   created_at timestamp
   updated_at timestamp
@@ -334,12 +339,16 @@ Table guardian_patients {
   guardian_user_id bigint [not null]
   patient_id bigint [not null]
   relationship varchar(255) [not null]
+  revoked_at timestamp
+  revoked_by_user_id bigint
+  revocation_reason varchar(255)
   created_at timestamp
   updated_at timestamp
 
   Indexes {
     (guardian_user_id, patient_id) [unique]
   }
+  Note: 'The unique pair is a partial index (guardian_patients_active_unique) that only applies WHERE revoked_at IS NULL, so a revoked link can be re-created.'
 }
 
 Table medical_history {
@@ -440,6 +449,7 @@ Table injuries {
   general_health_status text
   activities_personal text
   activities_work text
+  activities_leisure text
   activities_devices text
   diagnose text
   injury_type varchar(255)
@@ -545,6 +555,8 @@ Table workout_sessions {
   progression_evaluation text
   duration_minutes integer
   notes text
+  feedback text
+  treatment text
   created_at timestamp
   updated_at timestamp
 
@@ -1152,6 +1164,7 @@ Ref: form_entries.template_id > templates.id [delete: set null]
 Ref: form_entries.therapist_id > users.id [delete: set null]
 Ref: guardian_patients.guardian_user_id > users.id [delete: cascade]
 Ref: guardian_patients.patient_id > patients.id [delete: cascade]
+Ref: guardian_patients.revoked_by_user_id > users.id [delete: set null]
 Ref: injuries.therapist_id > users.id [delete: cascade]
 Ref: injuries.user_id > users.id [delete: cascade]
 Ref: injury_documents.injury_id > injuries.id [delete: cascade]

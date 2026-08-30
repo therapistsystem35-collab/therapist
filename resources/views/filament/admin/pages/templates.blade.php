@@ -8,6 +8,8 @@
         <link href="{{ asset('css/filament/Admin/Pages/templates.css') }}" rel="stylesheet">
     @endpush
 
+    @include('components.survey-js-assets')
+
     @php
         $templateRowsById = $this->templates
             ->mapWithKeys(static function (\App\Domains\Templates\Models\Template $template): array {
@@ -135,8 +137,9 @@
                 if (this.templateCreateSubmitting) return;
                 if (!formEl || !formEl.reportValidity()) return;
                 this.templateCreateSubmitting = true;
+                const json = window.TheraLinkTemplateSurvey?.getDesignerJSON() || { pages: [{ name: 'page1', elements: [] }] };
                 $wire
-                    .createTemplate()
+                    .createTemplateFromSurvey(json)
                     .finally(() => { this.templateCreateSubmitting = false; });
             },
         }"

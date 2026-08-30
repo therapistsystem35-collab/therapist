@@ -47,16 +47,18 @@ it('renders grid row and column labels in the details page preview panel', funct
     Livewire::actingAs($user)
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
         ->test(TemplateDetails::class)
-        ->assertSee('Preview')
+        ->assertDontSeeHtml('role="tablist"')
+        ->assertSeeHtml('template-details-shell')
         ->assertSee('Questions')
         ->assertSee('Neck')
         ->assertSee('Shoulder')
         ->assertSee('Left')
         ->assertSee('Right')
-        ->assertSee('Submit is disabled in preview mode.');
+        ->assertSee('Submit is disabled in preview mode.')
+        ->assertSee('template-survey-details-host', false);
 });
 
-it('shows preview and details tabs for shared system templates without an edit action', function (): void {
+it('shows overview and the form preview for shared system templates without an edit action', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);
 
@@ -75,7 +77,8 @@ it('shows preview and details tabs for shared system templates without an edit a
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
         ->test(TemplateDetails::class)
         ->assertSuccessful()
-        ->assertSee('Preview')
+        ->assertDontSeeHtml('role="tablist"')
+        ->assertSeeHtml('template-details-sidebar')
         ->assertSee('Questions')
         ->assertSee('Shared template')
         ->assertDontSeeHtml('>Edit</a>');

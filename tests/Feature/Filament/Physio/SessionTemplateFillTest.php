@@ -66,6 +66,7 @@ it('assigns fills and reloads a session template entry', function (): void {
     $entry = FormEntry::query()->where('session_id', $session->id)->sole();
 
     $component->call('openFillTemplateModal', (int) $entry->id)
+        ->assertSee('template-survey-fill-host', false)
         ->set('fillAnswers.'.$field->id, 'Improved')
         ->call('openFillTemplateModal', (int) $entry->id);
 
