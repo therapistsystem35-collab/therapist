@@ -69,6 +69,7 @@
         showDetail: false,
         detail: null,
         detailLastSession: null,
+        detailDaySessions: [],
         appointmentActionSubmitting: false,
         deleteAppointmentModalOpen: false,
         pendingDeleteAppointmentId: null,
@@ -194,10 +195,12 @@
             this.filterOpen = false;
             this.detail = payload;
             this.detailLastSession = null;
+            this.detailDaySessions = [];
             this.showDetail = true;
-            $wire.loadDetailLastSession(payload.id).then((result) => {
+            $wire.loadDetailContext(payload.id).then((result) => {
                 if (this.showDetail && this.detail && this.detail.id === payload.id) {
-                    this.detailLastSession = result || null;
+                    this.detailLastSession = (result && result.lastSession) || null;
+                    this.detailDaySessions = (result && result.daySessions) || [];
                 }
             });
         },
@@ -205,6 +208,7 @@
             this.showDetail = false;
             this.detail = null;
             this.detailLastSession = null;
+            this.detailDaySessions = [];
         },
         detailAction(callback) {
             const id = this.detail && this.detail.id;
@@ -259,6 +263,7 @@
         showDetail: false,
         detail: null,
         detailLastSession: null,
+        detailDaySessions: [],
         appointmentActionSubmitting: false,
         deleteAppointmentModalOpen: false,
         pendingDeleteAppointmentId: null,

@@ -41,13 +41,8 @@ trait RecordsSessionPayment
     protected function formatSessionPaymentTotal(float $storageAmount): string
     {
         [$currency, $lbpRate] = $this->resolveTherapistCurrencyContext();
-        $symbol = CurrencyHelper::symbol($currency);
 
-        if ($currency === 'LBP' && $lbpRate > 0) {
-            return $symbol.' '.number_format((int) round($storageAmount * $lbpRate, 0), 0, '.', ',');
-        }
-
-        return $symbol.number_format($storageAmount, 2, '.', ',');
+        return CurrencyHelper::formatStorageAmount($storageAmount, $currency, $lbpRate);
     }
 
     /**

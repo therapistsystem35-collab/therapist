@@ -36,4 +36,18 @@ class CurrencyHelper
 
         return round($displayAmount, 2);
     }
+
+    /**
+     * Inverse of {@see resolveStorageAmount()} for display purposes.
+     */
+    public static function formatStorageAmount(float $storageAmount, string $currency, float $lbpRate): string
+    {
+        $symbol = self::symbol($currency);
+
+        if ($currency === 'LBP' && $lbpRate > 0) {
+            return $symbol.' '.number_format((int) round($storageAmount * $lbpRate, 0), 0, '.', ',');
+        }
+
+        return $symbol.number_format($storageAmount, 2, '.', ',');
+    }
 }
