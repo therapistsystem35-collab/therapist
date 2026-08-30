@@ -11,6 +11,8 @@
         $hasActiveSubscription = (bool) ($accountContext['has_active_subscription'] ?? false);
         $canCancelSubscription = (bool) ($accountContext['can_cancel_subscription'] ?? false);
         $plansPurchaseEnabled = $this->plansPurchaseEnabled;
+        $subscribeLocked = $this->subscribeLocked;
+        $subscribeLockedMessage = $this->subscribeLockedMessage;
         $cancellationGraceEndsAtLabel = $accountContext['cancellation_grace_ends_at_label']
             ?? now()->addDays(7)->format('M j, Y');
         $whishFlash = session('whish_flash');
@@ -33,6 +35,7 @@
             periods: @js($periods),
             plans: @js($plansPurchaseEnabled ? $plans : []),
             hasActiveSubscription: @js($hasActiveSubscription),
+            subscribeLocked: @js($subscribeLocked),
             subscribeModalOpen: false,
             cancelModalOpen: false,
             pendingPlan: null,
@@ -86,6 +89,10 @@
                 return months === 1 ? '1 mo' : months + ' mo';
             },
             openSubscribeModal(plan) {
+                if (this.subscribeLocked) {
+                    return;
+                }
+
                 this.pendingPlan = plan;
                 this.subscribeModalOpen = true;
             },
@@ -121,6 +128,18 @@
                 'plansPurchaseEnabled' => $plansPurchaseEnabled,
             ])
 
+            @if ($plansPurchaseEnabled && $subscribeLocked)
+                <div class="plans-view-mode__renew-lock" role="status">
+                    <span class="plans-view-mode__renew-lock-icon" aria-hidden="true">
+                        <x-heroicon-o-lock-closed class="size-4" />
+                    </span>
+                    <div class="plans-view-mode__renew-lock-copy">
+                        <p class="plans-view-mode__renew-lock-title">Renewal locked</p>
+                        <p class="plans-view-mode__renew-lock-text">{{ $subscribeLockedMessage }}</p>
+                    </div>
+                </div>
+            @endif
+
             @if ($plansPurchaseEnabled)
                 <div class="plans-view-mode__billing-bar" aria-label="Billing period">
                     <span class="plans-view-mode__billing-label">Billing period</span>
@@ -154,6 +173,8 @@
                         @foreach ($plans as $plan)
                             @include('filament.physio.pages.partials.subscription-plan-card', [
                                 'plan' => $plan,
+                                'subscribeLocked' => $subscribeLocked,
+                                'subscribeLockedMessage' => $subscribeLockedMessage,
                             ])
                         @endforeach
                     </div>

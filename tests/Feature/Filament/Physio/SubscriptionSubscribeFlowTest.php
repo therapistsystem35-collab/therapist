@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Settings\Models\AdminSetting;
+use App\Domains\Settings\Support\AdminSettingDefaults;
+use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Gateways\DemoSubscriptionPaymentGateway;
@@ -9,10 +13,6 @@ use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
-use App\Domains\Settings\Models\AdminSetting;
-use App\Domains\Settings\Support\AdminSettingDefaults;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Storage\Models\FileUsage;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Subscription as SubscriptionPage;
@@ -205,4 +205,132 @@ it('rejects subscribe when storage usage exceeds the selected plan limit', funct
         ->assertNotDispatched('close-subscribe-modal');
 
     expect(Subscription::query()->where('therapist_id', $user->id)->count())->toBe(0);
+});
+
+it('locks renewal on the subscription page while a paid plan is still running', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => now()->addDays(20),
+    ]);
+
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 40.0,
+        'max_patients' => 100,
+        'max_storage_mb' => 1024,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+        'duration' => 1,
+        'status' => SubscriptionStatus::Active,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(SubscriptionPage::class)
+        ->assertSee('Renewal locked')
+        ->assertSee('Subscription history');
+});
+
+it('rejects confirmSubscribe while a paid plan is still running', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => now()->addDays(20),
+    ]);
+
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 40.0,
+        'max_patients' => 100,
+        'max_storage_mb' => 1024,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+        'duration' => 1,
+        'status' => SubscriptionStatus::Active,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(SubscriptionPage::class)
+        ->call('confirmSubscribe', (int) $plan->id, 1)
+        ->assertNotDispatched('therapist-subscriptions-changed');
+
+    expect(Subscription::query()->where('therapist_id', $user->id)->count())->toBe(1);
+});
+
+it('keeps renewal open when the remaining access came from validity days only', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => now()->addDays(20),
+    ]);
+
+    SubscriptionPlan::factory()->create([
+        'price' => 40.0,
+        'max_patients' => 100,
+        'max_storage_mb' => 1024,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(SubscriptionPage::class)
+        ->assertDontSee('Renewal locked')
+        ->assertDontSeeHtml('plans-view-mode__subscribe-btn--locked');
+});
+
+it('keeps renewal open during the cancellation grace period', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => now()->addDays(5),
+    ]);
+
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 40.0,
+        'max_patients' => 100,
+        'max_storage_mb' => 1024,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    Subscription::factory()->create([
+        'therapist_id' => $user->id,
+        'plan_id' => $plan->id,
+        'duration' => 1,
+        'status' => SubscriptionStatus::Cancelled,
+        'cancelled_at' => now()->subDay(),
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(SubscriptionPage::class)
+        ->assertDontSee('Renewal locked')
+        ->assertDontSeeHtml('plans-view-mode__subscribe-btn--locked');
+});
+
+it('opens renewal once the subscription has expired', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => now()->subDay(),
+    ]);
+
+    SubscriptionPlan::factory()->create([
+        'price' => 40.0,
+        'max_patients' => 100,
+        'max_storage_mb' => 1024,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(SubscriptionPage::class)
+        ->assertDontSee('Renewal locked');
 });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Subscriptions\Actions\CancelTherapistSubscriptionAction;
 use App\Domains\Subscriptions\Actions\SubscribeTherapistToPlanAction;
 use App\Domains\Subscriptions\DTO\CancelTherapistSubscriptionData;
@@ -12,8 +13,8 @@ use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Interface\Services\ITherapistSubscriptionAccountService;
 use App\Domains\Subscriptions\Models\Subscription as SubscriptionModel;
 use App\Domains\Subscriptions\Services\SubscriptionPlanPreviewService;
+use App\Domains\Subscriptions\Services\SubscriptionRenewalGate;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Therapists\Interface\Services\ITherapistUsageService;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Therapists\Support\TherapistUsageTrendBuilder;
@@ -25,7 +26,6 @@ use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
-use Throwable;
 
 class Subscription extends Page
 {
@@ -50,6 +50,8 @@ class Subscription extends Page
     protected ITherapistUsageService $usageService;
 
     protected IAdminSettingService $adminSettingService;
+
+    protected SubscriptionRenewalGate $renewalGate;
 
     public bool $subscribeThankYouOpen = false;
 
@@ -78,7 +80,9 @@ class Subscription extends Page
         ISubscriptionRepository $subscriptionRepository,
         ITherapistUsageService $usageService,
         IAdminSettingService $adminSettingService,
+        SubscriptionRenewalGate $renewalGate,
     ): void {
+        $this->renewalGate = $renewalGate;
         $this->previewService = $previewService;
         $this->accountService = $accountService;
         $this->subscriptionRepository = $subscriptionRepository;
@@ -181,6 +185,26 @@ class Subscription extends Page
         return $this->adminSettingService->isPlansPurchaseEnabled();
     }
 
+    /**
+     * Renewing is closed only while a paid plan is still running — cancelling stays available.
+     */
+    public function getSubscribeLockedProperty(): bool
+    {
+        $user = Auth::user();
+
+        return $user instanceof User
+            && $this->renewalGate->isLocked($user);
+    }
+
+    public function getSubscribeLockedMessageProperty(): string
+    {
+        $user = Auth::user();
+
+        return $user instanceof User
+            ? $this->renewalGate->lockedMessage($user)
+            : '';
+    }
+
     public function cancelSubscription(CancelTherapistSubscriptionAction $action): void
     {
         $user = Auth::user();
@@ -231,6 +255,18 @@ class Subscription extends Page
 
         if ($user === null) {
             abort(403);
+        }
+
+        if ($this->renewalGate->isLocked($user)) {
+            Notification::make()
+                ->title('Renewal not available yet')
+                ->body($this->subscribeLockedMessage)
+                ->danger()
+                ->send();
+
+            $this->dispatch('close-subscribe-modal');
+
+            return;
         }
 
         $this->authorize('subscribe', SubscriptionModel::class);

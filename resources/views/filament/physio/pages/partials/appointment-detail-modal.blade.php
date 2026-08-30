@@ -8,7 +8,7 @@
 
   Expected Alpine root: detail, detailLastSession, detailDaySessions, showDetail,
   appointmentActionSubmitting, appointmentDeleteSubmitting, runWire(),
-  detailAction(), closeAppointmentDetail(), painColor(),
+  detailAction(), closeAppointmentDetail(),
   openEditAppointment(), openDeleteAppointmentModal().
 
   Optional locals (default true for calendar):
@@ -141,26 +141,6 @@
                                 <span class="dc-row__label">Last session</span>
                                 <div class="dc-row__value">
                                     <span x-text="detailLastSession?.dateLabel"></span>
-                                    <template x-if="detailLastSession?.painBefore !== null && detailLastSession?.painBefore !== undefined">
-                                        <span>
-                                            &nbsp;·&nbsp;
-                                            <span
-                                                class="dc-row__pain"
-                                                x-bind:style="'color:' + painColor(detailLastSession.painBefore)"
-                                                x-text="'Pain ' + detailLastSession.painBefore + '/10'"
-                                            ></span>
-                                            <template x-if="detailLastSession?.painAfter !== null && detailLastSession?.painAfter !== undefined">
-                                                <span>
-                                                    →
-                                                    <span
-                                                        class="dc-row__pain"
-                                                        x-bind:style="'color:' + painColor(detailLastSession.painAfter)"
-                                                        x-text="detailLastSession.painAfter + '/10'"
-                                                    ></span>
-                                                </span>
-                                            </template>
-                                        </span>
-                                    </template>
                                 </div>
                             </div>
                         </div>

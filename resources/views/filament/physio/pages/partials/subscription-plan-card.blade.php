@@ -4,6 +4,8 @@
     $activeDiscount = $plan['active_discount'] ?? null;
     $planDesc = trim((string) ($plan['desc'] ?? ''));
     $hasPlanDesc = $planDesc !== '';
+    $subscribeLocked = (bool) ($subscribeLocked ?? false);
+    $subscribeLockedMessage = (string) ($subscribeLockedMessage ?? '');
 @endphp
 
 <article
@@ -146,10 +148,18 @@
             <button
                 type="button"
                 class="plans-view-mode__subscribe-btn"
+                @class(['plans-view-mode__subscribe-btn--locked' => $subscribeLocked])
+                @disabled($subscribeLocked)
+                @if ($subscribeLocked)
+                    title="{{ $subscribeLockedMessage }}"
+                @endif
                 x-on:click="openSubscribeModal(planById({{ $planId }}))"
             >
-                Subscribe
+                {{ $subscribeLocked ? 'Renewal locked' : 'Subscribe' }}
             </button>
+            @if ($subscribeLocked)
+                <p class="plans-view-mode__subscribe-hint">{{ $subscribeLockedMessage }}</p>
+            @endif
         </div>
     </template>
 </article>

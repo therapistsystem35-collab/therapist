@@ -429,6 +429,77 @@
     box-shadow: 0 1px 3px rgba(26, 107, 158, 0.16);
 }
 
+.plans-view-mode__subscribe-btn--locked,
+.plans-view-mode__subscribe-btn:disabled {
+    border-color: var(--color-border, #e5e7eb);
+    background: color-mix(in srgb, var(--color-muted, #6b7280) 8%, #ffffff);
+    color: var(--color-muted, #6b7280);
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.plans-view-mode__subscribe-btn--locked:hover,
+.plans-view-mode__subscribe-btn:disabled:hover {
+    border-color: var(--color-border, #e5e7eb);
+    background: color-mix(in srgb, var(--color-muted, #6b7280) 8%, #ffffff);
+    color: var(--color-muted, #6b7280);
+    box-shadow: none;
+}
+
+.plans-view-mode__subscribe-hint {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--color-muted, #6b7280);
+}
+
+.plans-view-mode__renew-lock {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid color-mix(in srgb, #f59e0b 35%, #ffffff);
+    border-radius: var(--physio-radius-md);
+    background: color-mix(in srgb, #f59e0b 8%, #ffffff);
+}
+
+.plans-view-mode__renew-lock-icon {
+    display: inline-flex;
+    color: #b45309;
+}
+
+.plans-view-mode__renew-lock-title {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #92400e;
+}
+
+.plans-view-mode__renew-lock-text {
+    margin: 0.125rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: color-mix(in srgb, #92400e 80%, #000000);
+}
+
+html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__renew-lock {
+    border-color: rgba(245, 158, 11, 0.28);
+    background: rgba(245, 158, 11, 0.12);
+}
+
+html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__renew-lock-icon,
+html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__renew-lock-title,
+html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__renew-lock-text {
+    color: #fbbf24;
+}
+
+html[data-theme='dark'] .fi-panel-physio .plans-view-mode .plans-view-mode__subscribe-btn:disabled {
+    border-color: rgba(148, 163, 184, 0.2);
+    background: rgba(148, 163, 184, 0.1);
+    color: #94a3b8;
+}
+
 .plans-view-mode__subscribe-btn:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
