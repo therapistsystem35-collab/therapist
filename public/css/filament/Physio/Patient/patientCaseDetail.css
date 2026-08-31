@@ -878,6 +878,44 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     --pcd-section-accent: #1a6b9e;
 }
 
+#pcd-referral-assessment.pcd-section-card {
+    --pcd-section-head-bg: #ffffff;
+}
+
+#pcd-referral-assessment.pcd-section-card > .pcd-section__head,
+#pcd-referral-assessment.pcd-section-card > .pcd-section__toolbar-row,
+#pcd-referral-assessment.pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__head,
+#pcd-referral-assessment.pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__toolbar-row {
+    background: #ffffff;
+    padding: 10px 14px;
+    gap: 10px;
+}
+
+#pcd-referral-assessment .pcd-section__toggle--inline {
+    min-height: 34px;
+}
+
+#pcd-referral-assessment .pcd-section__titles {
+    gap: 2px;
+}
+
+#pcd-referral-assessment .pcd-section__titles .pcd-section-label {
+    font-size: 11px;
+    letter-spacing: 0.055em;
+    line-height: 1.3;
+}
+
+#pcd-referral-assessment .pcd-section__sub {
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+#pcd-referral-assessment .pcd-section__chevron {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+}
+
 .pcd-section__head {
     display: flex;
     align-items: center;
@@ -1381,10 +1419,10 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
 }
 
 .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block {
-    border-left: 3px solid var(--pcd-referral-col-accent, var(--tl-panel-border));
+    border-left: 3px solid color-mix(in srgb, var(--pcd-referral-col-accent, var(--tl-panel-border)) 28%, #ffffff);
     --pcd-field-label-color: var(--pcd-referral-col-accent-text, var(--pcd-ci-muted));
-    --pcd-field-value-bg: color-mix(in srgb, var(--pcd-referral-col-accent, var(--tl-panel-accent)) 8%, #ffffff);
-    --pcd-field-value-border: color-mix(in srgb, var(--pcd-referral-col-accent, var(--tl-panel-accent)) 14%, var(--pcd-ci-border));
+    --pcd-field-value-bg: color-mix(in srgb, var(--pcd-referral-col-accent, var(--tl-panel-accent)) 2%, #ffffff);
+    --pcd-field-value-border: color-mix(in srgb, var(--pcd-referral-col-accent, var(--tl-panel-accent)) 5%, #f1f5f9);
 }
 
 .pcd-case-notes-grid.pcd-case-notes-grid--referral .pcd-case-field__label {
@@ -1392,8 +1430,8 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
 }
 
 .pcd-case-notes-grid.pcd-case-notes-grid--referral .pcd-case-field__value {
-    padding: 5px 8px;
-    border-radius: 6px;
+    padding: 4px 7px;
+    border-radius: 5px;
     background: var(--pcd-field-value-bg);
     border: 1px solid var(--pcd-field-value-border);
 }
@@ -1422,7 +1460,7 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
 
 .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block + .pcd-case-block {
     border-top: 1px solid var(--tl-panel-border);
-    border-left: 3px solid var(--pcd-referral-col-accent, var(--tl-panel-border));
+    border-left: 3px solid color-mix(in srgb, var(--pcd-referral-col-accent, var(--tl-panel-border)) 28%, #ffffff);
 }
 
 .pcd-case-info-edit {
@@ -1518,7 +1556,7 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     }
 
     .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block + .pcd-case-block {
-        border-left: 3px solid var(--pcd-referral-col-accent, var(--tl-panel-border));
+        border-left: 3px solid color-mix(in srgb, var(--pcd-referral-col-accent, var(--tl-panel-border)) 28%, #ffffff);
         border-top: none;
     }
 
@@ -1562,13 +1600,17 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
-    padding: 8px 0;
+    gap: 3px;
+    padding: 5px 7px;
     min-width: 0;
+    border-radius: 5px;
+    background: var(--pcd-field-value-bg);
+    border: 1px solid var(--pcd-field-value-border);
 }
 
 .pcd-assess-col__row + .pcd-assess-col__row {
-    border-top: 1px solid var(--tl-panel-border);
+    margin-top: 6px;
+    border-top: none;
 }
 
 .pcd-assess-col__actions {
@@ -1642,6 +1684,11 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     .pcd-section__head,
     .pcd-section__toolbar-row {
         padding: 13px 18px;
+    }
+
+    #pcd-referral-assessment.pcd-section-card > .pcd-section__head,
+    #pcd-referral-assessment.pcd-section-card > .pcd-section__toolbar-row {
+        padding: 10px 14px;
     }
 
     .pcd-pain-map-panel {
@@ -2764,6 +2811,17 @@ html[data-theme='dark'] .fi-panel-physio .case-detail-page :is(.pcd-card, .pcd-c
     box-shadow: none;
 }
 
+html[data-theme='dark'] .fi-panel-physio .case-detail-page #pcd-referral-assessment.pcd-section-card {
+    --pcd-section-head-bg: var(--physio-surface);
+}
+
+html[data-theme='dark'] .fi-panel-physio .case-detail-page #pcd-referral-assessment.pcd-section-card > .pcd-section__head,
+html[data-theme='dark'] .fi-panel-physio .case-detail-page #pcd-referral-assessment.pcd-section-card > .pcd-section__toolbar-row,
+html[data-theme='dark'] .fi-panel-physio .case-detail-page #pcd-referral-assessment.pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__head,
+html[data-theme='dark'] .fi-panel-physio .case-detail-page #pcd-referral-assessment.pcd-section-card:has(.pcd-section-collapse--open) > .pcd-section__toolbar-row {
+    background: var(--physio-surface);
+}
+
 html[data-theme='dark'] .fi-panel-physio .case-detail-page :is(.pcd-card--table, .pcd-table thead tr, .pcd-table-shell, .pcd-dropdown-item:hover, .pcd-overflow-btn:hover, .pcd-section__chevron, .pcd-case-block__view, .pcd-icon-btn) {
     background: var(--physio-table-head);
     border-color: var(--physio-border);
@@ -2879,8 +2937,8 @@ html[data-theme='dark'] .fi-panel-physio .case-detail-page :is(.pcd-case-facts, 
 }
 
 html[data-theme='dark'] .fi-panel-physio .case-detail-page .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block {
-    --pcd-field-value-bg: color-mix(in srgb, var(--pcd-referral-col-accent, var(--tl-panel-accent)) 14%, var(--physio-surface));
-    --pcd-field-value-border: color-mix(in srgb, var(--pcd-referral-col-accent, var(--tl-panel-accent)) 22%, var(--physio-border));
+    --pcd-field-value-bg: color-mix(in srgb, var(--pcd-referral-col-accent, var(--tl-panel-accent)) 5%, var(--physio-surface));
+    --pcd-field-value-border: color-mix(in srgb, var(--pcd-referral-col-accent, var(--tl-panel-accent)) 8%, var(--physio-border));
 }
 
 html[data-theme='dark'] .fi-panel-physio .case-detail-page :is(.pcd-session-payment, .pcd-case-info__divider, .pcd-dropdown-sep, .pcd-case-fact + .pcd-case-fact, .pcd-pain-map-panel) {

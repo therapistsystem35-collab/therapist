@@ -53,13 +53,6 @@
                             @unless ($isCaseClosed)
                                 <button
                                     type="button"
-                                    class="pcd-assess-col__action"
-                                    wire:click="openFillTemplateModal({{ $entry->id }})"
-                                >
-                                    Edit
-                                </button>
-                                <button
-                                    type="button"
                                     class="pcd-assess-col__action pcd-assess-col__action--danger"
                                     wire:click="confirmRemoveAssignedTemplate({{ $entry->id }})"
                                 >

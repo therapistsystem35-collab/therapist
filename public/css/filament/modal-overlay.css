@@ -41,18 +41,14 @@
     display: none !important;
 }
 
-/* Lock page scroll while any teleported Livewire/Alpine tl-modal is open
-   (e.g. Log Session). Mirrors .tm-overlay lock in form-modal.css. */
+/* Lock window scroll while any teleported Livewire/Alpine tl-modal is open
+   (e.g. Log Session). Mirrors .tm-overlay lock in form-modal.css.
+
+   Do not set overflow:hidden on .fi-main-ctn / .fi-page / .fi-body — those
+   sit inside the LaralCN nested scroller. Clipping them collapses the
+   page height and jumps the user to the top when a dialog opens. */
 html:has(.tl-modal-overlay.is-open),
 html:has(.tl-modal-overlay.is-open) body {
-    overflow: hidden !important;
-    overscroll-behavior: none;
-}
-
-html:has(.tl-modal-overlay.is-open) .fi-main-ctn,
-html:has(.tl-modal-overlay.is-open) .fi-main,
-html:has(.tl-modal-overlay.is-open) .fi-page,
-html:has(.tl-modal-overlay.is-open) .fi-body {
     overflow: hidden !important;
     overscroll-behavior: none;
 }

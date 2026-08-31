@@ -698,7 +698,7 @@
         </div>
     </section>
 
-    <section id="pcd-referral-assessment" class="pcd-card pcd-section-card" aria-labelledby="pcd-referral-background-heading">
+    <section id="pcd-referral-assessment" class="pcd-card pcd-card--table pcd-section-card" aria-labelledby="pcd-referral-background-heading">
         <div class="pcd-section__head pcd-section__toolbar-row">
             <button
                 type="button"

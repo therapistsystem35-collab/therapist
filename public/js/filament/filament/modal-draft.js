@@ -397,20 +397,37 @@
 
         const resolveScrollEl = () =>
             document.querySelector('.physio-laralcn-shell__body')
+            || document.querySelector('.admin-laralcn-shell__body')
             || document.querySelector('.fi-main-ctn')
             || document.documentElement;
+
+        const readScrollTop = (el) => {
+            if (el instanceof HTMLElement && el !== document.documentElement && el !== document.body) {
+                return el.scrollTop;
+            }
+
+            return window.scrollY || window.pageYOffset || 0;
+        };
+
+        const pinScrollTop = (el, top) => {
+            if (el instanceof HTMLElement && el !== document.documentElement && el !== document.body) {
+                el.scrollTop = top;
+
+                return;
+            }
+
+            window.scrollTo(0, top);
+        };
 
         const lock = () => {
             if (lockCount === 0) {
                 scrollEl = resolveScrollEl();
-                scrollTop = scrollEl instanceof HTMLElement
-                    ? scrollEl.scrollTop
-                    : (window.scrollY || window.pageYOffset || 0);
+                scrollTop = readScrollTop(scrollEl);
                 document.body.style.overflow = 'hidden';
-
-                if (scrollEl instanceof HTMLElement && scrollEl !== document.documentElement) {
-                    scrollEl.style.overflow = 'hidden';
-                }
+                // Nested panel scrollers (.physio-laralcn-shell__body) must keep
+                // overflow:auto. Switching them to hidden resets scrollTop to 0.
+                pinScrollTop(scrollEl, scrollTop);
+                requestAnimationFrame(() => pinScrollTop(scrollEl, scrollTop));
             }
 
             lockCount += 1;
@@ -428,14 +445,8 @@
             }
 
             document.body.style.overflow = '';
-
-            if (scrollEl instanceof HTMLElement && scrollEl !== document.documentElement) {
-                scrollEl.style.overflow = '';
-                scrollEl.scrollTop = scrollTop;
-            } else {
-                window.scrollTo(0, scrollTop);
-            }
-
+            pinScrollTop(scrollEl, scrollTop);
+            requestAnimationFrame(() => pinScrollTop(scrollEl, scrollTop));
             scrollEl = null;
         };
 
