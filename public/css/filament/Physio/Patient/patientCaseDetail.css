@@ -1363,9 +1363,37 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     grid-template-columns: 1fr;
 }
 
+.pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block {
+    border-left: 3px solid var(--pcd-referral-col-accent, var(--tl-panel-border));
+}
+
+.pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block .pcd-case-block__label {
+    color: var(--pcd-referral-col-accent-text, var(--pcd-ci-muted));
+}
+
+.pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block--accent-referral {
+    --pcd-referral-col-accent: var(--tl-panel-accent-referral);
+    --pcd-referral-col-accent-text: var(--tl-panel-accent-referral-text);
+}
+
+.pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block--accent-clinical {
+    --pcd-referral-col-accent: var(--tl-panel-accent-clinical);
+    --pcd-referral-col-accent-text: var(--tl-panel-accent-clinical-text);
+}
+
+.pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block--accent-activities {
+    --pcd-referral-col-accent: var(--tl-panel-accent-activities);
+    --pcd-referral-col-accent-text: var(--tl-panel-accent-activities-text);
+}
+
+.pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block--accent-assessment {
+    --pcd-referral-col-accent: var(--tl-panel-accent-assessment);
+    --pcd-referral-col-accent-text: var(--tl-panel-accent-assessment-text);
+}
+
 .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block + .pcd-case-block {
     border-top: 1px solid var(--tl-panel-border);
-    border-left: none;
+    border-left: 3px solid var(--pcd-referral-col-accent, var(--tl-panel-border));
 }
 
 .pcd-case-info-edit {
@@ -1461,12 +1489,8 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     }
 
     .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block + .pcd-case-block {
+        border-left: 3px solid var(--pcd-referral-col-accent, var(--tl-panel-border));
         border-top: none;
-        border-left: none;
-    }
-
-    .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block:nth-child(even) {
-        border-left: 1px solid var(--tl-panel-border);
     }
 
     .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block:nth-child(n + 3) {
@@ -1483,25 +1507,20 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block:nth-child(n + 3) {
         border-top: none;
     }
-
-    .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block:nth-child(even) {
-        border-left: none;
-    }
-
-    .pcd-case-notes-grid.pcd-case-notes-grid--referral > .pcd-case-block:nth-child(n + 2) {
-        border-left: 1px solid var(--tl-panel-border);
-    }
 }
 
-.pcd-assess-col__view-all {
+.pcd-assess-col__assign {
     font-size: var(--physio-font-2xs);
     font-weight: 600;
-    color: var(--tl-panel-accent);
-    text-decoration: none;
+    color: var(--tl-panel-accent-assessment-text, var(--tl-panel-accent));
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
     white-space: nowrap;
 }
 
-.pcd-assess-col__view-all:hover {
+.pcd-assess-col__assign:hover {
     text-decoration: underline;
 }
 
@@ -1516,8 +1535,6 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     align-items: flex-start;
     gap: 4px;
     padding: 8px 0;
-    text-decoration: none;
-    color: inherit;
     min-width: 0;
 }
 
@@ -1525,8 +1542,29 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     border-top: 1px solid var(--tl-panel-border);
 }
 
-.pcd-assess-col__row:hover .pcd-assess-col__title {
-    color: var(--tl-panel-accent);
+.pcd-assess-col__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 2px;
+}
+
+.pcd-assess-col__action {
+    font-size: var(--physio-font-2xs);
+    font-weight: 600;
+    color: var(--tl-panel-accent-assessment-text, var(--tl-panel-accent));
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+.pcd-assess-col__action:hover {
+    text-decoration: underline;
+}
+
+.pcd-assess-col__action--danger {
+    color: var(--tl-panel-status-danger-text);
 }
 
 .pcd-assess-col__title {
