@@ -722,7 +722,7 @@
         >
             <div class="pcd-section-collapse__inner">
                 <div class="pcd-case-notes-grid pcd-case-notes-grid--referral">
-                    <div class="pcd-case-block">
+                    <div class="pcd-case-block pcd-case-block--accent-referral">
                         <div class="pcd-case-block__head">
                             <p class="pcd-case-block__label">Referral Source</p>
                             <div class="pcd-case-block__actions">
@@ -762,7 +762,7 @@
                         @endif
                     </div>
 
-                    <div class="pcd-case-block">
+                    <div class="pcd-case-block pcd-case-block--accent-clinical">
                         <div class="pcd-case-block__head">
                             <p class="pcd-case-block__label">Clinical Background</p>
                             <div class="pcd-case-block__actions">
@@ -802,7 +802,7 @@
                         @endif
                     </div>
 
-                    <div class="pcd-case-block">
+                    <div class="pcd-case-block pcd-case-block--accent-activities">
                         <div class="pcd-case-block__head">
                             <p class="pcd-case-block__label">Activities</p>
                             <div class="pcd-case-block__actions">
@@ -842,9 +842,7 @@
                         @endif
                     </div>
 
-                    @include('filament.physio.patients.partials.case-assessment-status-column', [
-                        'templatesUrl' => $caseTemplatesUrl,
-                    ])
+                    @include('filament.physio.patients.partials.case-assessment-status-column')
                 </div>
             </div>
         </div>
