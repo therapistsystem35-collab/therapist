@@ -364,6 +364,7 @@ it('resolves the guardian from this exact patient relationship', function (): vo
 
 it('sends approved variables and marks success so replay cannot duplicate delivery', function (): void {
     [$therapist] = reminderTherapist('Maya', 'Haddad');
+    $therapist->forceFill(['phone' => '+96170999999'])->save();
     $patient = reminderPatient($therapist);
     $jobId = (string) Str::uuid();
     $appointment = reminderAppointment($therapist, $patient, [
@@ -384,6 +385,8 @@ it('sends approved variables and marks success so replay cannot duplicate delive
             '1' => 'Rana Saleh',
             '2' => '2:30 PM',
             '3' => 'Maya Haddad',
+            '4' => 'Clinic location',
+            '5' => '+96170999999',
         ])
         ->and($appointment->fresh()->reminder_job_id)->toBeNull()
         ->and($appointment->fresh()->reminder_sent_at)->not->toBeNull();
@@ -394,6 +397,82 @@ it('sends approved variables and marks success so replay cannot duplicate delive
         ->and($sent->new_values['template'] ?? null)->toBe('theralink_appointment_reminder')
         ->and($sent->new_values['content_sid'] ?? null)->toBe('HXfea8bae2f376b88e6c789c5d7b207e7a')
         ->and($sent->new_values['location_type'] ?? null)->toBe('clinic');
+});
+
+it('uses default therapist location fallbacks for clinic reminders when appointment has no linked location', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $profile->locations()->create([
+        'name' => 'Downtown Clinic',
+        'address' => '123 Hamra Street, Beirut',
+        'phone' => '+96170123456',
+        'is_default' => true,
+    ]);
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'time' => '14:30:00',
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => null,
+    ]);
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    $variables = $this->channel->messages[0]->variables;
+
+    expect($variables)->toHaveKeys(['1', '2', '3', '4', '5'])
+        ->and($variables['4'])->toBe('123 Hamra Street, Beirut')
+        ->and($variables['5'])->toBe('+96170123456')
+        ->and($variables['4'])->not->toBe('')
+        ->and($variables['5'])->not->toBe('');
+});
+
+it('uses linked therapist location address and phone for clinic reminder variables', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $location = $profile->locations()->create([
+        'name' => 'Branch B',
+        'address' => '456 Verdun Ave',
+        'phone' => '+96170888888',
+        'is_default' => false,
+    ]);
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'time' => '14:30:00',
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => $location->id,
+    ]);
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    $variables = $this->channel->messages[0]->variables;
+
+    expect($variables['4'])->toBe('456 Verdun Ave')
+        ->and($variables['5'])->toBe('+96170888888');
+});
+
+it('never sends a three-variable payload for clinic appointment reminders', function (): void {
+    [$therapist] = reminderTherapist();
+    $therapist->forceFill(['phone' => null])->save();
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => null,
+    ]);
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    $variables = $this->channel->messages[0]->variables;
+
+    expect(array_keys($variables))->toHaveCount(5)
+        ->and($variables)->toHaveKeys(['1', '2', '3', '4', '5'])
+        ->and($variables)->not->toHaveCount(3)
+        ->and($variables['4'])->toBe('Clinic location')
+        ->and($variables['5'])->toBe('Contact your clinic')
+        ->and(collect($variables)->every(static fn (string $value): bool => trim($value) !== ''))->toBeTrue();
 });
 
 it('sends the private template SID when location_type is private', function (): void {
