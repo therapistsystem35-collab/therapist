@@ -369,6 +369,7 @@
                 'activeCasesCount' => $activeCasesCount,
                 'totalCasesCount' => $totalCasesCount,
                 'infoActionsMode' => 'interactive',
+                'appointmentsChainUrl' => $appointmentsChainUrl,
                 'recordFolders' => [
                     [
                         'href' => $subjectiveInfoUrl,

@@ -429,6 +429,34 @@ html[data-theme='dark'] .fi-panel-physio .si-page :is(.si-alert, .si-pill, .si-i
     border-color: var(--physio-border);
 }
 
+html[data-theme='dark'] .fi-panel-physio .si-page :is(.pp-info-group__title, .pp-info-dl__row dd, .pp-info-chip__v, .pp-section-label) {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page :is(.pp-info-dl__row dt, .pp-section-sub, .pp-info-chip__k) {
+    color: var(--physio-muted);
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page .pp-info-link {
+    color: var(--tl-panel-accent);
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page .pp-info-link:hover {
+    color: var(--tl-panel-accent-hover);
+}
+
+html[data-theme='dark'] .fi-panel-physio .si-page .pp-patient-info-card {
+    --pp-info-surface: var(--physio-table-head);
+    --pp-info-surface-alt: var(--physio-surface-elevated);
+    --pp-info-border: var(--physio-border);
+    --pp-info-border-strong: var(--physio-border);
+    --pp-info-chip-bg: var(--physio-table-head);
+    --pp-info-chip-border: var(--physio-border);
+    --pp-info-empty: var(--tl-panel-text-soft);
+    --pp-info-accent-soft: color-mix(in srgb, var(--physio-primary) 14%, var(--physio-surface));
+    --pp-info-accent-border: color-mix(in srgb, var(--physio-primary) 36%, var(--physio-border));
+}
+
 html[data-theme='dark'] .fi-panel-physio .si-page :is(.pp-patient-info-card, .pp-info-group, .pp-tabs, .pp-section-empty) {
     background: var(--physio-surface);
     border-color: var(--physio-border);

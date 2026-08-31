@@ -4,6 +4,7 @@
   $nextAppointment, $nextApptTime, $activeCasesCount, $totalCasesCount.
   Optional: $infoActionsMode = 'interactive' | 'profile-links' (default interactive).
   Optional: $patientProfileUrl for profile-links mode (Cases chip).
+  Optional: $appointmentsChainUrl — link for scheduled next-visit chip.
   Book now always opens the in-page booking modal via Alpine `openBookingModal()`.
   Optional: $recordFolders — compact folder links in the right-side actions grid with Cases / Next visit.
   Optional extended (subjective): $natDisplay, $bloodType, $address,
@@ -12,6 +13,7 @@
 @php
     $infoActionsMode = $infoActionsMode ?? 'interactive';
     $patientProfileUrl = $patientProfileUrl ?? null;
+    $appointmentsChainUrl = $appointmentsChainUrl ?? null;
     $casesSectionUrl = $patientProfileUrl ? $patientProfileUrl.'#section-cases' : null;
     $recordFolders = $recordFolders ?? [];
     $natDisplay = filled($natDisplay ?? null) ? (string) $natDisplay : null;
@@ -21,7 +23,13 @@
     $emergencyContactRelation = filled($emergencyContactRelation ?? null) ? (string) $emergencyContactRelation : null;
     $familyTel = filled($familyTel ?? null) ? (string) $familyTel : null;
     $showExtendedDetails = ($showExtendedDetails ?? false) === true;
-    $emergencySummary = collect([$emergencyContactName, $emergencyContactRelation])->filter()->implode(' · ');
+    $phoneTel = filled($patient->phone) ? preg_replace('/\s+/', '', trim((string) $patient->phone)) : null;
+    $familyTelUri = filled($familyTel) ? preg_replace('/\s+/', '', trim($familyTel)) : null;
+    $patientEmail = filled($patient->user?->email) ? (string) $patient->user->email : null;
+    $statusLabel = $patient->is_active ? 'Active patient' : 'Inactive patient';
+    $openSubtitle = $showExtendedDetails
+        ? 'Demographics, contact, and clinical details'
+        : 'Demographics and contact';
 @endphp
 
 <section
@@ -35,10 +43,14 @@
             x-on:click="infoOpen = !infoOpen"
             :aria-expanded="infoOpen.toString()"
             aria-controls="pp-patient-info-body"
+            aria-label="Patient information, {{ $statusLabel }}"
         >
             <div class="pp-info-toggle__titles">
                 <h2 id="pp-patient-info-heading" class="pp-section-label">Patient information</h2>
-                <p class="pp-section-sub" x-text="infoOpen ? '{{ $showExtendedDetails ? 'Demographics, contact, and clinical details' : 'Demographics and contact' }}' : 'Tap to expand details'"></p>
+                <p
+                    class="pp-section-sub"
+                    x-text="infoOpen ? @js($openSubtitle) : 'Show details'"
+                ></p>
             </div>
             <div class="pp-info-toggle__meta">
                 @if ($patient->is_active)
@@ -68,11 +80,11 @@
         <div class="pp-info-collapse__inner">
             <div class="pp-info-groups">
                 <div class="pp-info-group">
-                    <p class="pp-info-group__title">Identity</p>
+                    <h3 class="pp-info-group__title">Identity</h3>
                     <dl class="pp-info-dl">
                         <div class="pp-info-dl__row">
                             <dt>File number</dt>
-                            <dd>{{ $patient->file_no }}</dd>
+                            <dd class="{{ $patient->file_no ? '' : 'is-empty' }}">{{ $patient->file_no ?: '—' }}</dd>
                         </div>
                         <div class="pp-info-dl__row">
                             <dt>Age</dt>
@@ -92,22 +104,34 @@
                 </div>
 
                 <div class="pp-info-group">
-                    <p class="pp-info-group__title">Contact</p>
+                    <h3 class="pp-info-group__title">Contact</h3>
                     <dl class="pp-info-dl">
                         <div class="pp-info-dl__row">
                             <dt>Phone</dt>
-                            <dd class="{{ $patient->phone ? '' : 'is-empty' }}">@phoneDisplay($patient->phone, '—')</dd>
+                            <dd class="{{ $patient->phone ? '' : 'is-empty' }}">
+                                @if ($phoneTel)
+                                    <a href="tel:{{ $phoneTel }}" class="pp-info-link">@phoneDisplay($patient->phone)</a>
+                                @else
+                                    —
+                                @endif
+                            </dd>
                         </div>
                         <div class="pp-info-dl__row">
                             <dt>Email</dt>
-                            <dd class="{{ $patient->user?->email ? '' : 'is-empty' }}">{{ $patient->user?->email ?: '—' }}</dd>
+                            <dd class="{{ $patientEmail ? '' : 'is-empty' }}">
+                                @if ($patientEmail)
+                                    <a href="mailto:{{ $patientEmail }}" class="pp-info-link pp-info-link--truncate" title="{{ $patientEmail }}">{{ $patientEmail }}</a>
+                                @else
+                                    —
+                                @endif
+                            </dd>
                         </div>
                     </dl>
                 </div>
 
                 @if ($showExtendedDetails)
                     <div class="pp-info-group pp-info-group--details">
-                        <p class="pp-info-group__title">Additional details</p>
+                        <h3 class="pp-info-group__title">Additional details</h3>
                         <dl class="pp-info-dl">
                             <div class="pp-info-dl__row">
                                 <dt>Nationality</dt>
@@ -123,16 +147,22 @@
                             </div>
                             <div class="pp-info-dl__row">
                                 <dt>Emergency</dt>
-                                <dd class="{{ $emergencySummary || $familyTel ? '' : 'is-empty' }}">
-                                    @if ($emergencySummary || $familyTel)
-                                        @if ($emergencySummary)
-                                            {{ $emergencySummary }}
+                                <dd class="{{ $emergencyContactName || $emergencyContactRelation || $familyTel ? '' : 'is-empty' }}">
+                                    @if ($emergencyContactName || $emergencyContactRelation || $familyTel)
+                                        @if ($emergencyContactName)
+                                            {{ $emergencyContactName }}
                                         @endif
-                                        @if ($familyTel)
-                                            @if ($emergencySummary)
+                                        @if ($emergencyContactRelation)
+                                            @if ($emergencyContactName)
                                                 <span class="pp-field-meta">&nbsp;·</span>
                                             @endif
-                                            @phoneDisplay($familyTel, '—')
+                                            {{ $emergencyContactRelation }}
+                                        @endif
+                                        @if ($familyTelUri)
+                                            @if ($emergencyContactName || $emergencyContactRelation)
+                                                <span class="pp-field-meta">&nbsp;·</span>
+                                            @endif
+                                            <a href="tel:{{ $familyTelUri }}" class="pp-info-link">@phoneDisplay($familyTel)</a>
                                         @endif
                                     @else
                                         —
@@ -163,12 +193,21 @@
                             </span>
                         </button>
                         @if ($nextAppointment)
-                            <span class="pp-info-chip">
-                                <span class="pp-info-chip__k">Next visit</span>
-                                <span class="pp-info-chip__v">
-                                    {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}
+                            @if ($appointmentsChainUrl)
+                                <a href="{{ $appointmentsChainUrl }}" class="pp-info-chip pp-info-chip--action">
+                                    <span class="pp-info-chip__k">Next visit</span>
+                                    <span class="pp-info-chip__v">
+                                        {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}
+                                    </span>
+                                </a>
+                            @else
+                                <span class="pp-info-chip">
+                                    <span class="pp-info-chip__k">Next visit</span>
+                                    <span class="pp-info-chip__v">
+                                        {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}
+                                    </span>
                                 </span>
-                            </span>
+                            @endif
                         @else
                             <button type="button" class="pp-info-chip pp-info-chip--action" x-on:click="openBookingModal()">
                                 <span class="pp-info-chip__k">Next visit</span>
@@ -190,12 +229,21 @@
                             </span>
                         </a>
                         @if ($nextAppointment)
-                            <span class="pp-info-chip">
-                                <span class="pp-info-chip__k">Next visit</span>
-                                <span class="pp-info-chip__v">
-                                    {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}
+                            @if ($appointmentsChainUrl)
+                                <a href="{{ $appointmentsChainUrl }}" class="pp-info-chip pp-info-chip--action">
+                                    <span class="pp-info-chip__k">Next visit</span>
+                                    <span class="pp-info-chip__v">
+                                        {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}
+                                    </span>
+                                </a>
+                            @else
+                                <span class="pp-info-chip">
+                                    <span class="pp-info-chip__k">Next visit</span>
+                                    <span class="pp-info-chip__v">
+                                        {{ $nextAppointment->date->format('M d') }}{{ $nextApptTime ? ' · '.$nextApptTime : '' }}
+                                    </span>
                                 </span>
-                            </span>
+                            @endif
                         @else
                             <button type="button" class="pp-info-chip pp-info-chip--action" x-on:click="openBookingModal()">
                                 <span class="pp-info-chip__k">Next visit</span>
