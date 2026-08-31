@@ -368,15 +368,9 @@ class EditTemplate extends Page
         try {
             $this->validate($this->rules(), $this->messages());
             $fields = $this->templateService->normalizeCustomTemplateFields($this->newTemplate_fields);
-        } catch (ValidationException $exception) {
-            $this->notifyValidationFailure($exception);
 
-            throw $exception;
-        }
+            $wasCreate = $this->templateId === null;
 
-        $wasCreate = $this->templateId === null;
-
-        try {
             if ($wasCreate) {
                 $template = $this->createAction->execute(new CreateCustomTemplateData(
                     therapistId: (int) auth()->id(),
@@ -401,10 +395,15 @@ class EditTemplate extends Page
 
                 $message = 'Template updated.';
             }
-        } catch (Throwable $throwable) {
-            $this->notifyError('Template could not be saved.');
+        } catch (ValidationException $exception) {
+            $this->notifyValidationFailure($exception);
 
-            throw $throwable;
+            throw $exception;
+        } catch (Throwable $throwable) {
+            $message = trim($throwable->getMessage());
+            $this->notifyError($message !== '' ? $message : 'Template could not be saved.');
+
+            return;
         }
 
         $this->lockedFieldIdsCache = null;

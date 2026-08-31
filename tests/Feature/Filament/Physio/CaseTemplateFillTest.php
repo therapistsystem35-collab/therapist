@@ -227,6 +227,25 @@ it('blocks assign and fill mutations on a closed case', function (): void {
     expect(FormEntry::query()->where('injury_id', $case->id)->count())->toBe(0);
 });
 
+it('notifies the therapist when template assignment fails instead of surfacing a livewire error', function (): void {
+    $owner = makeTherapistProfile();
+    $intruder = makeTherapistProfile();
+    $patient = makePatient((int) $intruder->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $intruder->user_id,
+    ]);
+    $foreignTemplate = caseFillTemplate((int) $owner->user_id);
+
+    caseFillLivewire($case, $patient, User::query()->findOrFail($intruder->user_id))
+        ->set('assignPickerTemplateId', $foreignTemplate->id)
+        ->call('assignSelectedTemplate')
+        ->assertNotified('Template not found.')
+        ->assertSet('assignPickerTemplateId', $foreignTemplate->id);
+
+    expect(FormEntry::query()->where('injury_id', $case->id)->count())->toBe(0);
+});
+
 it('persists a yes or no boolean field through the fill modal', function (): void {
     $therapist = makeTherapistProfile();
     $patient = makePatient((int) $therapist->user_id);

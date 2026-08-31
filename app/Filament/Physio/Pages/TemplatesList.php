@@ -17,6 +17,7 @@ use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Locked;
+use Throwable;
 
 class TemplatesList extends Page
 {
@@ -124,36 +125,29 @@ class TemplatesList extends Page
             return;
         }
 
-        if ($template->type === TemplateType::System) {
-            if ($this->isSystemTemplateHidden($template)) {
-                $this->templateService->unhideSystemTemplateForTherapist($template, (int) auth()->id());
+        try {
+            if ($template->type === TemplateType::System) {
+                if ($this->isSystemTemplateHidden($template)) {
+                    $this->templateService->unhideSystemTemplateForTherapist($template, (int) auth()->id());
+                    $this->notifySuccess('Template activated.');
+                } else {
+                    $this->templateService->hideSystemTemplateForTherapist($template, (int) auth()->id());
+                    $this->notifySuccess('Template deactivated.');
+                }
+            } elseif (! $this->isActiveForTherapist($template)) {
+                $this->templateService->activateTemplate($template, (int) auth()->id());
                 $this->notifySuccess('Template activated.');
+            } elseif ($this->templateService->canHardDelete($template)) {
+                $this->templateService->deleteCustomTemplate($template);
+                $this->notifySuccess('Template deleted.');
             } else {
-                $this->templateService->hideSystemTemplateForTherapist($template, (int) auth()->id());
+                $this->templateService->deactivateTemplate($template, (int) auth()->id());
                 $this->notifySuccess('Template deactivated.');
             }
-
-            $this->closeActionModal();
-            $this->loadTemplates();
-
-            return;
-        }
-
-        if (! $this->isActiveForTherapist($template)) {
-            $this->templateService->activateTemplate($template, (int) auth()->id());
-            $this->notifySuccess('Template activated.');
-            $this->closeActionModal();
-            $this->loadTemplates();
+        } catch (Throwable $throwable) {
+            $this->notifyTemplateActionFailure($throwable);
 
             return;
-        }
-
-        if ($this->templateService->canHardDelete($template)) {
-            $this->templateService->deleteCustomTemplate($template);
-            $this->notifySuccess('Template deleted.');
-        } else {
-            $this->templateService->deactivateTemplate($template, (int) auth()->id());
-            $this->notifySuccess('Template deactivated.');
         }
 
         $this->closeActionModal();
@@ -314,5 +308,12 @@ class TemplatesList extends Page
         }
 
         return $this->findVisibleTemplate($this->pendingTemplateId);
+    }
+
+    private function notifyTemplateActionFailure(Throwable $throwable): void
+    {
+        $message = trim($throwable->getMessage());
+
+        $this->notifyError($message !== '' ? $message : 'Template action could not be completed.');
     }
 }

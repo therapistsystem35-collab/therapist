@@ -13,6 +13,7 @@ use App\Domains\Templates\DTO\AssignTemplateToSessionData;
 use App\Domains\Templates\DTO\SaveFormEntryAnswerData;
 use App\Domains\Templates\Enums\TemplateFieldType;
 use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
+use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\FormEntry;
@@ -23,6 +24,7 @@ use App\Filament\Physio\Patients\Support\FormEntryAnswerSaveQueue;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
+use Throwable;
 
 trait ManagesAssignedTemplates
 {
@@ -134,18 +136,29 @@ trait ManagesAssignedTemplates
         $therapistUserId = $this->therapistUserId();
         $templateId = (int) $this->assignPickerTemplateId;
 
-        if ($this->templateAssignmentContext() === 'case') {
-            app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
-                templateId: $templateId,
-                injuryId: $this->templateAssignmentTargetId(),
-                therapistUserId: $therapistUserId,
-            ));
-        } else {
-            app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(
-                templateId: $templateId,
-                sessionId: $this->templateAssignmentTargetId(),
-                therapistUserId: $therapistUserId,
-            ));
+        try {
+            if ($this->templateAssignmentContext() === 'case') {
+                app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+                    templateId: $templateId,
+                    injuryId: $this->templateAssignmentTargetId(),
+                    therapistUserId: $therapistUserId,
+                ));
+            } else {
+                app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(
+                    templateId: $templateId,
+                    sessionId: $this->templateAssignmentTargetId(),
+                    therapistUserId: $therapistUserId,
+                ));
+            }
+        } catch (TemplateCannotBeAssignedException $exception) {
+            $this->notifyError($exception->getMessage());
+
+            return;
+        } catch (Throwable $throwable) {
+            $message = trim($throwable->getMessage());
+            $this->notifyError($message !== '' ? $message : 'Template could not be assigned.');
+
+            return;
         }
 
         $this->assignPickerTemplateId = null;
