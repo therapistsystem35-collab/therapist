@@ -55,7 +55,8 @@ it('renders grid row and column labels in the details page preview panel', funct
         ->assertSee('Left')
         ->assertSee('Right')
         ->assertSee('Submit is disabled in preview mode.')
-        ->assertSee('template-survey-details-host', false);
+        ->assertSeeHtml('tpl-fillout-grid-table')
+        ->assertDontSee('template-survey-details-host', false);
 });
 
 it('shows overview and the form preview for shared system templates without an edit action', function (): void {

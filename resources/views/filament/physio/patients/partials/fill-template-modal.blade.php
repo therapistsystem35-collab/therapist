@@ -3,6 +3,9 @@
     $isCaseClosed = ($case->status ?? null) === 'closed';
     $saveStatusKey = $this->fillSaveStatusKey();
     $isPreviewMode = $this->isFillModalPreview();
+    $canEdit = ! $isPreviewMode && ! $isCaseClosed;
+    $isDirty = (bool) $this->fillIsDirty;
+    $renderMode = $canEdit ? 'fill' : 'preview';
 @endphp
 
 <template x-teleport="body">
@@ -24,14 +27,20 @@
                         {{ $fillingEntry !== null ? $this->entryDisplayName($fillingEntry) : 'Template details' }}
                     </h2>
                     <p class="tpl-fillout-header__copy">
-                        {{ $isPreviewMode ? 'Review the saved answers without entering edit mode.' : 'Answers save automatically as you work.' }}
+                        @if ($canEdit)
+                            Review answers and edit directly. Save when you are done making changes.
+                        @else
+                            Review the saved answers. This case is closed, so answers are read-only.
+                        @endif
                     </p>
-                    <span
-                        class="tpl-fillout-header__status tpl-fillout-header__status--{{ $saveStatusKey }}"
-                        wire:key="fill-save-status-{{ $saveStatusKey }}-{{ $fillSaveInFlight }}"
-                    >
-                        {{ $this->fillSaveStatusLabel() }}
-                    </span>
+                    @if ($saveStatusKey !== 'idle')
+                        <span
+                            class="tpl-fillout-header__status tpl-fillout-header__status--{{ $saveStatusKey }}"
+                            wire:key="fill-save-status-{{ $saveStatusKey }}-{{ $fillSaveInFlight }}-{{ $isDirty ? '1' : '0' }}"
+                        >
+                            {{ $this->fillSaveStatusLabel() }}
+                        </span>
+                    @endif
                 </div>
                 <button
                     type="button"
@@ -44,36 +53,57 @@
             </header>
 
             @if ($fillingEntry !== null)
-                <div class="tpl-fillout-body">
-                    <script type="application/json" id="template-survey-fill-schema">@json($this->fillSurveySchema())</script>
-                    <script type="application/json" id="template-survey-fill-data">@json($this->fillSurveyData())</script>
-                    <div wire:ignore>
-                        <div
-                            id="template-survey-fill-host"
-                            class="tpl-survey-preview tpl-survey-fill-host"
-                            data-livewire-id="{{ $_instance->getId() }}"
-                            aria-label="Assigned template form"
-                        ></div>
-                    </div>
+                <div class="tpl-fillout-body" aria-label="Assigned template form">
+                    @forelse ($this->displayFieldsForEntry($fillingEntry) as $field)
+                        @php
+                            $fieldId = (int) $field->id;
+                            $liveValue = $this->fillAnswers[$fieldId] ?? $this->fieldAnswerValue($fillingEntry, $field);
+                            $fieldType = (string) $field->type;
+                            $needsOptions = in_array($fieldType, ['select', 'multiselect'], true);
+                        @endphp
+                        @include('filament.physio.templates.partials.template-field-render', [
+                            'field' => $field,
+                            'fieldId' => $fieldId,
+                            'mode' => $renderMode,
+                            'disabled' => ! $canEdit,
+                            'fieldValue' => $liveValue,
+                            'selectedScale' => is_scalar($liveValue) ? (string) $liveValue : '',
+                            'options' => $needsOptions ? $this->selectOptionsForField($field) : [],
+                            'scaleConfig' => $fieldType === 'scale' ? $this->scaleConfigForField($field) : ['min' => 0, 'max' => 10, 'step' => 1],
+                            'gridConfig' => $fieldType === 'grid' ? $this->gridConfigForField($field) : ['rows' => [], 'columns' => [], 'input' => ['type' => 'number', 'min' => 0, 'max' => 100, 'suffix' => null]],
+                            'hasError' => isset($this->fillFieldErrors[$fieldId]),
+                            'errorMessage' => $this->fillFieldErrors[$fieldId] ?? null,
+                            'wireKey' => 'fill-field-'.$fieldId,
+                        ])
+                    @empty
+                        <p class="tpl-fillout-preview tpl-fillout-preview--subtle">This template has no questions yet.</p>
+                    @endforelse
                 </div>
 
                 <footer class="tpl-fillout-footer">
-                    @if ($isPreviewMode && ! $isCaseClosed)
-                        <button
-                            type="button"
-                            class="tpl-fillout-secondary-btn"
-                            wire:click="switchFillTemplateModalToEdit"
-                        >
-                            Edit answers
-                        </button>
-                    @endif
                     <button
                         type="button"
-                        class="tpl-fillout-done-btn"
+                        class="tpl-fillout-secondary-btn"
                         x-on:click="$store.fillTemplateModal.open = false; $wire.resetFillTemplateModal()"
                     >
-                        Done
+                        Close
                     </button>
+
+                    @if ($canEdit && $isDirty)
+                        <button
+                            type="button"
+                            class="tpl-fillout-done-btn"
+                            wire:click="saveFillTemplateAnswers"
+                            wire:loading.attr="disabled"
+                            wire:target="saveFillTemplateAnswers"
+                        >
+                            <x-loading.busy-button
+                                wire-target="saveFillTemplateAnswers"
+                                idle-label="Save"
+                                busy-label="Saving…"
+                            />
+                        </button>
+                    @endif
                 </footer>
             @endif
         </div>

@@ -66,8 +66,11 @@ it('assigns fills and reloads a session template entry', function (): void {
     $entry = FormEntry::query()->where('session_id', $session->id)->sole();
 
     $component->call('openFillTemplateModal', (int) $entry->id)
-        ->assertSee('template-survey-fill-host', false)
+        ->assertSeeHtml('tpl-fillout-body')
         ->set('fillAnswers.'.$field->id, 'Improved')
+        ->assertSet('fillIsDirty', true)
+        ->call('saveFillTemplateAnswers')
+        ->assertSet('fillIsDirty', false)
         ->call('openFillTemplateModal', (int) $entry->id);
 
     expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('Improved');

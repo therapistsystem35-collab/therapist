@@ -13,7 +13,7 @@ use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
-use App\Domains\Templates\Support\SurveyJsTemplateMapper;
+use App\Domains\Templates\Support\TemplateAnswerValidator;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Pages\TemplatesList;
 use BackedEnum;
@@ -267,6 +267,7 @@ class TemplateDetails extends Page
         if ($this->draftTemplate !== null) {
             return collect($this->draftTemplate['fields'] ?? [])->map(function (array $field): object {
                 return (object) [
+                    'id' => $field['id'] ?? null,
                     'label' => (string) ($field['label'] ?? ''),
                     'type' => (string) ($field['type'] ?? TemplateFieldType::Text->value),
                     'required' => (bool) ($field['required'] ?? false),
@@ -284,47 +285,12 @@ class TemplateDetails extends Page
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    public function previewSurveySchema(): array
-    {
-        if ($this->draftTemplate !== null) {
-            return (new SurveyJsTemplateMapper)->fromBuilderRows(
-                is_array($this->draftTemplate['fields'] ?? null) ? $this->draftTemplate['fields'] : [],
-                '',
-            );
-        }
-
-        $fields = ($this->loadedTemplate?->fields ?? collect())
-            ->map(static fn (TemplateField $field): array => [
-                'id' => (int) $field->id,
-                'label' => (string) $field->label,
-                'type' => (string) $field->type,
-                'required' => (bool) $field->required,
-                'option_json' => is_array($field->option_json) ? $field->option_json : null,
-            ])
-            ->values()
-            ->all();
-
-        return (new SurveyJsTemplateMapper)->fromDraftFields($fields, '');
-    }
-
-    /**
      * @param  TemplateField|object  $field
      * @return list<string>
      */
     public function previewOptionsForField(object $field): array
     {
-        if ($field instanceof TemplateField) {
-            return app(FormEntryService::class)->normalizeSelectOptions($field);
-        }
-
-        $optionJson = is_array($field->option_json ?? null) ? $field->option_json : [];
-
-        return array_values(array_filter(
-            array_map(static fn ($option): string => (string) $option, $optionJson['options'] ?? []),
-            static fn (string $option): bool => $option !== '',
-        ));
+        return TemplateAnswerValidator::normalizeSelectOptions($this->optionJsonForPreviewField($field));
     }
 
     /**
@@ -333,38 +299,16 @@ class TemplateDetails extends Page
      */
     public function previewGridForField(object $field): array
     {
-        if ($field instanceof TemplateField) {
-            return app(FormEntryService::class)->normalizeGridConfig($field);
-        }
-
-        return [
-            'rows' => [],
-            'columns' => [],
-            'input' => ['type' => 'number', 'min' => 0, 'max' => 100, 'suffix' => null],
-        ];
+        return TemplateAnswerValidator::normalizeGridConfig($this->optionJsonForPreviewField($field));
     }
 
     /**
      * @param  TemplateField|object  $field
-     * @return array{min: int, max: int, step: int}|null
+     * @return array{min: int, max: int, step: int}
      */
-    public function previewScaleForField(object $field): ?array
+    public function previewScaleForField(object $field): array
     {
-        if ($field instanceof TemplateField) {
-            return app(FormEntryService::class)->normalizeScaleConfig($field);
-        }
-
-        $optionJson = is_array($field->option_json ?? null) ? $field->option_json : null;
-
-        if ($optionJson === null) {
-            return null;
-        }
-
-        return [
-            'min' => (int) ($optionJson['min'] ?? 0),
-            'max' => (int) ($optionJson['max'] ?? 10),
-            'step' => max(1, (int) ($optionJson['step'] ?? 1)),
-        ];
+        return TemplateAnswerValidator::normalizeScaleConfig($this->optionJsonForPreviewField($field));
     }
 
     public function ownerLabel(): string
@@ -493,6 +437,15 @@ class TemplateDetails extends Page
     }
 
     /**
+     * @param  TemplateField|object  $field
+     * @return array<string, mixed>|null
+     */
+    private function optionJsonForPreviewField(object $field): ?array
+    {
+        return is_array($field->option_json ?? null) ? $field->option_json : null;
+    }
+
+    /**
      * @param  array<string, mixed>  $field
      * @return array<string, mixed>|null
      */
@@ -515,6 +468,10 @@ class TemplateDetails extends Page
                 'max' => (int) ($field['scale_max'] ?? 10),
                 'step' => max(1, (int) ($field['scale_step'] ?? 1)),
             ];
+        }
+
+        if ($type?->bearsGridConfig()) {
+            return is_array($field['option_json'] ?? null) ? $field['option_json'] : null;
         }
 
         return null;

@@ -60,6 +60,9 @@ it('assigns fills and reloads a case template entry', function (): void {
 
     $component->call('openFillTemplateModal', (int) $entry->id)
         ->set('fillAnswers.'.$field->id, '7')
+        ->assertSet('fillIsDirty', true)
+        ->call('saveFillTemplateAnswers')
+        ->assertSet('fillIsDirty', false)
         ->call('openFillTemplateModal', (int) $entry->id);
 
     expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('7')
@@ -377,14 +380,22 @@ it('opens filled entries in preview mode without persisting edits', function ():
     $component->call('openFillTemplateModal', (int) $entry->id)
         ->call('persistFillAnswer', (int) $field->id, '8')
         ->call('openViewTemplateModal', (int) $entry->id)
-        ->assertSet('fillModalMode', 'preview')
-        ->assertSee('Read-only view')
+        ->assertSet('fillModalMode', 'fill')
         ->assertSee('Pain level')
-        ->assertSee('8');
+        ->assertDontSeeHtml('wire:click="saveFillTemplateAnswers"')
+        ->assertSee('Close');
 
-    $component->set('fillAnswers.'.$field->id, '3');
+    $component->set('fillAnswers.'.$field->id, '3')
+        ->assertSet('fillIsDirty', true)
+        ->assertSeeHtml('wire:click="saveFillTemplateAnswers"');
 
     expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('8');
+
+    $component->call('saveFillTemplateAnswers')
+        ->assertSet('fillIsDirty', false)
+        ->assertDontSeeHtml('wire:click="saveFillTemplateAnswers"');
+
+    expect(FormAnswer::query()->where('form_entry_id', $entry->id)->value('value'))->toBe('3');
 });
 
 /**
@@ -432,7 +443,7 @@ it('renders grid row and column labels in the fill modal for a rom style field',
         ->assertSee('Shoulder')
         ->assertSee('Left')
         ->assertSee('Right')
-        ->assertSee('template-survey-fill-host', false);
+        ->assertSeeHtml('tpl-fillout-grid-table');
 });
 
 it('round-trips grid values as nested json in form answers', function (): void {
@@ -552,7 +563,10 @@ it('persists grid values typed cell-by-cell through the real wire:model binding 
     $component->call('openFillTemplateModal', (int) $entry->id)
         ->set('fillAnswers.'.$field->id.'.neck.left', '90')
         ->assertHasNoErrors()
-        ->set('fillAnswers.'.$field->id.'.shoulder.left', '170');
+        ->set('fillAnswers.'.$field->id.'.shoulder.left', '170')
+        ->assertSet('fillIsDirty', true)
+        ->call('saveFillTemplateAnswers')
+        ->assertSet('fillIsDirty', false);
 
     expect($component->get('fillFieldErrors')[(int) $field->id] ?? null)->toBeNull();
 

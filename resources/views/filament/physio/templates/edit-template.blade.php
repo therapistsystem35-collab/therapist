@@ -6,12 +6,10 @@
     @push('styles')
         <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Physio/Pages/template-details.css') }}" rel="stylesheet">
-        <link href="{{ asset(config('vendor-assets.survey_js_css')) }}?v={{ filemtime(public_path(config('vendor-assets.survey_js_css'))) }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Patient/template-fillout.css') }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Physio/Pages/surveyjs-physio.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/surveyjs-physio.css')) }}" rel="stylesheet">
     @endpush
 
-    <script src="{{ asset(config('vendor-assets.survey_js_core')) }}?v={{ filemtime(public_path(config('vendor-assets.survey_js_core'))) }}" nonce="{{ $cspNonce ?? '' }}"></script>
-    <script src="{{ asset(config('vendor-assets.survey_js_ui')) }}?v={{ filemtime(public_path(config('vendor-assets.survey_js_ui'))) }}" nonce="{{ $cspNonce ?? '' }}"></script>
     @php
         $surveyBuilderJs = public_path('js/filament/Physio/template-survey-preview.js');
     @endphp
@@ -26,26 +24,73 @@
         x-data="{
             saveSubmitting: false,
             discardSubmitting: false,
+            saveStatus: 'idle',
+            savedTimer: null,
             metaOpen: {{ $this->isEditing() && $this->getErrorBag()->isEmpty() ? 'false' : 'true' }},
+            markDirty() {
+                if (this.saveSubmitting || this.discardSubmitting) return;
+                if (this.saveStatus === 'saving') return;
+                this.saveStatus = 'dirty';
+            },
+            statusLabel() {
+                return ({
+                    idle: '',
+                    dirty: 'Unsaved changes',
+                    saving: 'Saving…',
+                    saved: 'Saved',
+                    error: 'Could not save',
+                })[this.saveStatus] || '';
+            },
             saveFromSurvey() {
                 if (this.saveSubmitting || this.discardSubmitting) return;
                 this.saveSubmitting = true;
+                this.saveStatus = 'saving';
+                if (this.savedTimer) {
+                    clearTimeout(this.savedTimer);
+                    this.savedTimer = null;
+                }
                 const json = window.TheraLinkTemplateSurvey?.getDesignerJSON() || {};
-                $wire.saveFromSurvey(json).finally(() => {
+                $wire.saveFromSurvey(json).then(() => {
+                    this.saveStatus = 'saved';
+                    this.savedTimer = setTimeout(() => {
+                        if (this.saveStatus === 'saved') this.saveStatus = 'idle';
+                    }, 2200);
+                }).catch(() => {
+                    this.saveStatus = 'error';
+                }).finally(() => {
                     this.saveSubmitting = false;
                     if (document.querySelector('.builder-card--meta .builder-field-error')) {
                         this.metaOpen = true;
+                        this.saveStatus = 'error';
                     }
                 });
             },
             discardChanges() {
                 if (this.saveSubmitting || this.discardSubmitting) return;
+                if (this.saveStatus === 'dirty' || this.saveStatus === 'error') {
+                    const ok = window.confirm(
+                        'Discard unsaved edits to this template? Question order, wording, and details changes on this page will be lost.',
+                    );
+                    if (!ok) return;
+                }
                 this.discardSubmitting = true;
+                this.saveStatus = 'idle';
                 $wire.discardUnsavedChanges().finally(() => {
                     this.discardSubmitting = false;
                 });
             },
+            init() {
+                window.addEventListener('theralink-template-designer-changed', () => this.markDirty());
+            },
         }"
+        x-on:keydown.window="
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+                event.preventDefault();
+                saveFromSurvey();
+            }
+        "
+        x-on:input.debounce.200ms="if ($event.target.closest('.builder-card--meta')) markDirty()"
+        x-on:change="if ($event.target.closest('.builder-card--meta')) markDirty()"
     >
         <div class="template-builder-toolbar">
             <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate class="template-builder-toolbar__crumb" />
@@ -146,10 +191,31 @@
                 </div>
 
                 <div class="template-card builder-card builder-card--designer">
-                    <div class="builder-card-header builder-card-header--compact">
-                        <div>
+                    <div class="builder-card-header builder-card-header--compact builder-card-header--designer">
+                        <div class="builder-card-header__main">
                             <p class="templates-eyebrow">Questions</p>
                             <h2 class="template-title">Form builder</h2>
+                        </div>
+                        <div class="builder-card-header__tools">
+                            <label class="builder-view-toggle" title="Preview fields as patients see them">
+                                <input
+                                    type="checkbox"
+                                    class="builder-view-toggle__input"
+                                    id="tpl-patient-view-toggle"
+                                    autocomplete="off"
+                                >
+                                <span class="builder-view-toggle__track" aria-hidden="true"></span>
+                                <span class="builder-view-toggle__label">Patient view</span>
+                            </label>
+                            <span
+                                class="builder-save-status"
+                                x-cloak
+                                x-show="saveStatus !== 'idle'"
+                                x-bind:class="'builder-save-status--' + saveStatus"
+                                x-text="statusLabel()"
+                                role="status"
+                                aria-live="polite"
+                            ></span>
                         </div>
                     </div>
 
@@ -208,7 +274,20 @@
 
         <div class="builder-footer">
             <div class="builder-footer-copy">
-                Discard clears unsaved edits. Save keeps your template on this page.
+                <span
+                    class="builder-save-status builder-save-status--footer"
+                    x-cloak
+                    x-show="saveStatus !== 'idle'"
+                    x-bind:class="'builder-save-status--' + saveStatus"
+                    x-text="statusLabel()"
+                    role="status"
+                    aria-live="polite"
+                ></span>
+                <span x-show="saveStatus === 'idle'">Discard clears unsaved edits. Save keeps your template on this page.</span>
+                <span x-show="saveStatus === 'dirty'" x-cloak>You have unsaved edits on this page.</span>
+                <span x-show="saveStatus === 'saving'" x-cloak>Saving your template…</span>
+                <span x-show="saveStatus === 'saved'" x-cloak>All changes are saved.</span>
+                <span x-show="saveStatus === 'error'" x-cloak>Fix the highlighted fields, then try again.</span>
             </div>
             <div class="builder-footer-actions">
                 <button

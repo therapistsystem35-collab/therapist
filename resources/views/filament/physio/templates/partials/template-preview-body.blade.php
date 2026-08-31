@@ -1,4 +1,4 @@
-{{-- Interactive form preview (submit disabled). Expects $this on TemplateDetails. --}}
+{{-- Native form preview (submit disabled). Expects $this on TemplateDetails. --}}
 @php
     $fields = $this->previewFields();
     $showBackToBuilder = $this->isDraftPreview();
@@ -22,13 +22,34 @@
                 <p class="template-details-empty-copy">Add at least one question in the builder to preview this template.</p>
             </div>
         @else
-            <script type="application/json" id="template-survey-details-schema">@json($this->previewSurveySchema())</script>
-            <div wire:ignore>
-                <div
-                    id="template-survey-details-host"
-                    class="tpl-survey-preview tpl-survey-details-host"
-                    aria-label="Template preview form"
-                ></div>
+            <div class="tpl-fillout-body template-preview-fields" aria-label="Template preview form">
+                @foreach ($fields as $index => $field)
+                    @php
+                        $fieldType = (string) ($field->type ?? '');
+                        $needsOptions = in_array($fieldType, ['select', 'multiselect'], true);
+                        $fieldId = isset($field->id) ? (int) $field->id : (int) $index;
+                        $fieldKey = 'preview-'.$index;
+                    @endphp
+                    @include('filament.physio.templates.partials.template-field-render', [
+                        'field' => $field,
+                        'fieldId' => $fieldId,
+                        'fieldKey' => $fieldKey,
+                        'mode' => 'display',
+                        'disabled' => true,
+                        'fieldValue' => null,
+                        'selectedScale' => '',
+                        'options' => $needsOptions ? $this->previewOptionsForField($field) : [],
+                        'scaleConfig' => $fieldType === 'scale'
+                            ? $this->previewScaleForField($field)
+                            : ['min' => 0, 'max' => 10, 'step' => 1],
+                        'gridConfig' => $fieldType === 'grid'
+                            ? $this->previewGridForField($field)
+                            : ['rows' => [], 'columns' => [], 'input' => ['type' => 'number', 'min' => 0, 'max' => 100, 'suffix' => null]],
+                        'hasError' => false,
+                        'errorMessage' => null,
+                        'wireKey' => 'preview-field-'.$fieldKey,
+                    ])
+                @endforeach
             </div>
         @endif
 

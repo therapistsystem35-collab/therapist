@@ -899,7 +899,7 @@ it('blocks preview when the builder has no questions', function (): void {
         ->assertNotDispatched('open-template-survey-preview');
 });
 
-it('loads surveyjs from same-origin vendor assets and not from a cdn', function (): void {
+it('loads the native designer without surveyjs runtime assets', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);
 
@@ -908,9 +908,11 @@ it('loads surveyjs from same-origin vendor assets and not from a cdn', function 
         ->html();
 
     expect($html)
-        ->toContain('js/vendor/survey-js/3.0.2/survey.core.min.js')
-        ->toContain('js/vendor/survey-js/3.0.2/survey-js-ui.min.js')
         ->toContain('template-survey-designer-canvas')
+        ->toContain('js/filament/Physio/template-survey-preview.js')
+        ->toContain('tpl-patient-view-toggle')
+        ->not->toContain('survey.core.min.js')
+        ->not->toContain('survey-js-ui.min.js')
         ->not->toContain('survey-creator')
         ->not->toContain('template-survey-creator-host')
         ->not->toContain('unpkg.com')

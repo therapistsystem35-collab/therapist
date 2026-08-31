@@ -49,6 +49,18 @@ let lockedFieldIds = new Set();
 /** @type {Array<object>} */
 let canvasSurveys = [];
 
+/** @type {ReturnType<typeof setTimeout> | null} */
+let titleNotifyTimer = null;
+
+/** @type {{ element: object, index: number } | null} */
+let pendingUndoDelete = null;
+
+/** @type {ReturnType<typeof setTimeout> | null} */
+let undoDeleteTimer = null;
+
+/** @type {number | null} */
+let enteringCardIndex = null;
+
 function surveyGlobal() {
     return window.Survey || null;
 }
@@ -429,6 +441,10 @@ function typeLabel(element) {
         return 'Scale';
     }
 
+    if (element.type === 'matrixdropdown') {
+        return 'Grid';
+    }
+
     return 'Text';
 }
 
@@ -501,6 +517,295 @@ function setDesignerInputInvalid(input, invalid) {
     input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
 }
 
+function notifyDesignerChanged() {
+    window.dispatchEvent(new CustomEvent('theralink-template-designer-changed'));
+}
+
+function notifyDesignerChangedDebounced(delayMs = 220) {
+    if (titleNotifyTimer) {
+        clearTimeout(titleNotifyTimer);
+    }
+
+    titleNotifyTimer = setTimeout(() => {
+        titleNotifyTimer = null;
+        notifyDesignerChanged();
+    }, delayMs);
+}
+
+function prefersReducedMotion() {
+    return typeof window !== 'undefined'
+        && typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function clearUndoDelete() {
+    if (undoDeleteTimer) {
+        clearTimeout(undoDeleteTimer);
+        undoDeleteTimer = null;
+    }
+
+    pendingUndoDelete = null;
+    document.getElementById('tpl-designer-undo')?.remove();
+}
+
+function showUndoDeleteToast() {
+    document.getElementById('tpl-designer-undo')?.remove();
+
+    const toast = document.createElement('div');
+    toast.id = 'tpl-designer-undo';
+    toast.className = 'tpl-designer-undo';
+    toast.setAttribute('role', 'status');
+
+    const copy = document.createElement('span');
+    copy.className = 'tpl-designer-undo__copy';
+    copy.textContent = 'Question deleted';
+
+    const undo = document.createElement('button');
+    undo.type = 'button';
+    undo.className = 'tpl-designer-undo__btn';
+    undo.textContent = 'Undo';
+    undo.addEventListener('click', () => {
+        undoDelete();
+    });
+
+    toast.appendChild(copy);
+    toast.appendChild(undo);
+
+    const canvas = document.getElementById(DESIGNER_CANVAS_ID);
+    const host = canvas?.closest('.tpl-designer') || canvas?.parentElement || document.body;
+    host.appendChild(toast);
+
+    if (undoDeleteTimer) {
+        clearTimeout(undoDeleteTimer);
+    }
+
+    undoDeleteTimer = setTimeout(() => {
+        clearUndoDelete();
+    }, 5000);
+}
+
+function undoDelete() {
+    if (! pendingUndoDelete) {
+        return;
+    }
+
+    const { element, index } = pendingUndoDelete;
+    clearUndoDelete();
+    insertElement(element, index);
+    announceDesigner('Question restored');
+}
+
+function duplicateSelected() {
+    if (selectedIndex === null || ! elements()[selectedIndex]) {
+        return;
+    }
+
+    const source = elements()[selectedIndex];
+    const clone = JSON.parse(JSON.stringify(source));
+    clone.name = uniqueName();
+    delete clone.theralinkFieldId;
+    insertElement(clone, selectedIndex + 1);
+    announceDesigner(`${typeLabel(clone)} duplicated`);
+}
+
+function applyPatientView(enabled) {
+    const designer = document.querySelector('.tpl-designer');
+    designer?.classList.toggle('tpl-designer--patient-view', enabled);
+
+    const toggle = document.getElementById('tpl-patient-view-toggle');
+    if (toggle instanceof HTMLInputElement && toggle.checked !== enabled) {
+        toggle.checked = enabled;
+    }
+
+    try {
+        window.sessionStorage.setItem('theralink-tpl-patient-view', enabled ? '1' : '0');
+    } catch {
+        // ignore storage failures
+    }
+}
+
+function bindPatientViewToggle() {
+    const toggle = document.getElementById('tpl-patient-view-toggle');
+    if (! (toggle instanceof HTMLInputElement) || toggle.dataset.bound === '1') {
+        return;
+    }
+
+    toggle.dataset.bound = '1';
+
+    let enabled = false;
+    try {
+        enabled = window.sessionStorage.getItem('theralink-tpl-patient-view') === '1';
+    } catch {
+        enabled = false;
+    }
+
+    applyPatientView(enabled);
+    toggle.addEventListener('change', () => {
+        applyPatientView(toggle.checked);
+    });
+}
+
+function announceDesigner(message) {
+    let live = document.getElementById('tpl-designer-live');
+
+    if (! live) {
+        live = document.createElement('div');
+        live.id = 'tpl-designer-live';
+        live.className = 'tpl-designer-live';
+        live.setAttribute('aria-live', 'polite');
+        live.setAttribute('aria-atomic', 'true');
+        document.body.appendChild(live);
+    }
+
+    live.textContent = '';
+    window.requestAnimationFrame(() => {
+        live.textContent = message;
+    });
+}
+
+function moveSelectedBy(delta) {
+    if (selectedIndex === null) {
+        return;
+    }
+
+    const from = selectedIndex;
+    const target = from + delta;
+
+    if (target < 0 || target >= elements().length) {
+        return;
+    }
+
+    moveElement(from, delta < 0 ? from - 1 : from + 2);
+    announceDesigner(`Moved to position ${(selectedIndex ?? 0) + 1} of ${elements().length}`);
+}
+
+function appendPropsGroup(host, title) {
+    const group = document.createElement('div');
+    group.className = 'tpl-designer__group';
+    const heading = document.createElement('p');
+    heading.className = 'tpl-designer__group-title';
+    heading.textContent = title;
+    group.appendChild(heading);
+    host.appendChild(group);
+
+    return group;
+}
+
+function buildEmptyCanvas() {
+    const empty = document.createElement('div');
+    empty.className = 'tpl-designer__empty';
+
+    const icon = document.createElement('div');
+    icon.className = 'tpl-designer__empty-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '+';
+
+    const title = document.createElement('p');
+    title.className = 'tpl-designer__empty-title';
+    title.textContent = 'No questions yet';
+
+    const copy = document.createElement('p');
+    copy.className = 'tpl-designer__empty-copy';
+    copy.textContent = 'Drag a type from the toolbox, or start with one of these:';
+
+    const chips = document.createElement('div');
+    chips.className = 'tpl-designer__empty-chips';
+
+    [
+        ['text', 'Text'],
+        ['scale', 'Scale'],
+        ['boolean', 'Yes / No'],
+        ['section', 'Section'],
+    ].forEach(([type, label]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'tpl-designer__empty-chip';
+        button.textContent = label;
+        button.addEventListener('click', () => {
+            insertElement(defaultElement(type), null);
+        });
+        chips.appendChild(button);
+    });
+
+    empty.appendChild(icon);
+    empty.appendChild(title);
+    empty.appendChild(copy);
+    empty.appendChild(chips);
+
+    return empty;
+}
+
+function bindDesignerKeyboard() {
+    if (document.documentElement.dataset.tplDesignerKeys === '1') {
+        return;
+    }
+
+    document.documentElement.dataset.tplDesignerKeys = '1';
+
+    document.addEventListener('keydown', (event) => {
+        const page = event.target instanceof Element
+            ? event.target.closest('.template-builder-page')
+            : null;
+        const designer = event.target instanceof Element
+            ? event.target.closest('.tpl-designer')
+            : null;
+
+        if (! page && ! designer) {
+            return;
+        }
+
+        const typing = event.target instanceof HTMLElement
+            && event.target.matches('input, textarea, select, [contenteditable="true"]');
+
+        if (event.altKey && event.key === 'ArrowUp' && designer) {
+            event.preventDefault();
+            moveSelectedBy(-1);
+
+            return;
+        }
+
+        if (event.altKey && event.key === 'ArrowDown' && designer) {
+            event.preventDefault();
+            moveSelectedBy(1);
+
+            return;
+        }
+
+        if (typing) {
+            return;
+        }
+
+        const key = event.key.toLowerCase();
+        const mod = event.metaKey || event.ctrlKey;
+
+        if (mod && key === 'd' && designer) {
+            event.preventDefault();
+            duplicateSelected();
+
+            return;
+        }
+
+        if (mod && key === 'z' && pendingUndoDelete && ! event.shiftKey) {
+            event.preventDefault();
+            undoDelete();
+
+            return;
+        }
+
+        if ((event.key === 'Delete' || event.key === 'Backspace') && designer) {
+            event.preventDefault();
+            removeSelected();
+
+            return;
+        }
+
+        if (! mod && key === 'n' && designer) {
+            event.preventDefault();
+            insertElement(defaultElement('text'), null);
+        }
+    });
+}
+
 function applyQuestionTitle(element, rawValue, index = null) {
     const value = String(rawValue ?? '').slice(0, FIELD_LIMITS.labelMax);
     element.title = value;
@@ -526,7 +831,7 @@ function applyQuestionTitle(element, rawValue, index = null) {
     // Keep section-header body preview in sync while typing (avoid full remount/focus loss).
     if (element.type === 'html') {
         const sectionTitle = document.querySelector(
-            `[data-designer-index="${targetIndex}"] .tpl-survey-section__title`,
+            `[data-designer-index="${targetIndex}"] .tpl-fillout-section__title`,
         );
         if (sectionTitle) {
             sectionTitle.textContent = value.trim() === '' ? 'Untitled section' : value;
@@ -553,6 +858,8 @@ function applyQuestionTitle(element, rawValue, index = null) {
         }
     }
 
+    notifyDesignerChangedDebounced();
+
     return value;
 }
 
@@ -577,12 +884,220 @@ function ensureAnswerLimits(element) {
 }
 
 function disposeCanvasSurveys() {
-    canvasSurveys.forEach((survey) => {
-        if (survey && typeof survey.dispose === 'function') {
-            survey.dispose();
-        }
-    });
     canvasSurveys = [];
+}
+
+function appendChoiceGroup(host, choices, inputType) {
+    const group = document.createElement('div');
+    group.className = 'tpl-fillout-choice-group';
+
+    choices.forEach((choice, index) => {
+        const label = document.createElement('label');
+        label.className = 'tpl-fillout-choice is-disabled';
+        const input = document.createElement('input');
+        input.type = inputType;
+        input.disabled = true;
+        input.tabIndex = -1;
+        if (inputType === 'radio') {
+            input.name = `designer-preview-${Date.now()}-${index}`;
+            input.value = typeof choice === 'object' ? String(choice?.value ?? '') : String(choice);
+        }
+        const text = document.createElement('span');
+        text.className = 'tpl-fillout-choice__label';
+        text.textContent = typeof choice === 'object'
+            ? String(choice?.text ?? choice?.value ?? '')
+            : String(choice);
+        label.appendChild(input);
+        label.appendChild(text);
+        group.appendChild(label);
+    });
+
+    host.appendChild(group);
+}
+
+function buildNativePreviewControl(element) {
+    const wrap = document.createElement('div');
+    wrap.className = 'tpl-designer-native';
+
+    if (element.type === 'html') {
+        const section = document.createElement('div');
+        section.className = 'tpl-fillout-section';
+        const eyebrow = document.createElement('p');
+        eyebrow.className = 'tpl-fillout-section__eyebrow';
+        eyebrow.textContent = 'Section';
+        const title = document.createElement('h3');
+        title.className = 'tpl-fillout-section__title';
+        title.textContent = element.title || 'Untitled section';
+        section.appendChild(eyebrow);
+        section.appendChild(title);
+        wrap.appendChild(section);
+
+        return wrap;
+    }
+
+    if (element.type === 'matrixdropdown') {
+        const rows = Array.isArray(element.rows) ? element.rows : [];
+        const columns = Array.isArray(element.columns) ? element.columns : [];
+        const tableWrap = document.createElement('div');
+        tableWrap.className = 'tpl-fillout-grid-wrap';
+        const table = document.createElement('table');
+        table.className = 'tpl-fillout-grid-table';
+        const thead = document.createElement('thead');
+        const headRow = document.createElement('tr');
+        headRow.appendChild(document.createElement('th'));
+        columns.forEach((column) => {
+            const th = document.createElement('th');
+            th.textContent = String(column?.title ?? column?.name ?? '');
+            headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        rows.forEach((row) => {
+            const tr = document.createElement('tr');
+            const rowLabel = document.createElement('td');
+            rowLabel.textContent = String(row?.text ?? row?.value ?? '');
+            tr.appendChild(rowLabel);
+            columns.forEach(() => {
+                const td = document.createElement('td');
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.className = 'tpl-fillout-grid-input';
+                input.disabled = true;
+                input.tabIndex = -1;
+                td.appendChild(input);
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        tableWrap.appendChild(table);
+        wrap.appendChild(tableWrap);
+
+        return wrap;
+    }
+
+    if (element.type === 'comment') {
+        const input = document.createElement('textarea');
+        input.className = 'tpl-designer-underline';
+        input.rows = 2;
+        input.disabled = true;
+        input.tabIndex = -1;
+        input.placeholder = 'Type your answer';
+        wrap.appendChild(input);
+
+        return wrap;
+    }
+
+    if (element.type === 'dropdown') {
+        const select = document.createElement('select');
+        select.className = 'tpl-fillout-input';
+        select.disabled = true;
+        select.tabIndex = -1;
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '— Select —';
+        select.appendChild(placeholder);
+        choiceTexts(element).forEach((optionText) => {
+            const option = document.createElement('option');
+            option.value = optionText;
+            option.textContent = optionText;
+            select.appendChild(option);
+        });
+        wrap.appendChild(select);
+
+        return wrap;
+    }
+
+    if (element.type === 'checkbox') {
+        appendChoiceGroup(wrap, choiceTexts(element), 'checkbox');
+
+        return wrap;
+    }
+
+    if (element.type === 'radiogroup') {
+        const choices = Array.isArray(element.choices) && element.choices.length > 0
+            ? element.choices
+            : [
+                { value: '1', text: 'Yes' },
+                { value: '0', text: 'No' },
+            ];
+        appendChoiceGroup(wrap, choices, 'radio');
+
+        return wrap;
+    }
+
+    if (element.type === 'rating') {
+        const min = Number(element.rateMin ?? 0);
+        const max = Number(element.rateMax ?? 10);
+        const step = Math.max(1, Number(element.rateStep ?? 1));
+        const labels = document.createElement('div');
+        labels.className = 'tpl-fillout-scale-labels';
+        const minLabel = document.createElement('span');
+        minLabel.textContent = String(min);
+        const maxLabel = document.createElement('span');
+        maxLabel.textContent = String(max);
+        labels.appendChild(minLabel);
+        labels.appendChild(maxLabel);
+        wrap.appendChild(labels);
+        const grid = document.createElement('div');
+        grid.className = 'tpl-fillout-scale-grid';
+        for (let level = min; level <= max; level += step) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'tpl-fillout-scale-btn';
+            button.disabled = true;
+            button.tabIndex = -1;
+            button.textContent = String(level);
+            grid.appendChild(button);
+        }
+        wrap.appendChild(grid);
+
+        return wrap;
+    }
+
+    const input = document.createElement('input');
+    input.className = 'tpl-designer-underline';
+    input.disabled = true;
+    input.tabIndex = -1;
+    if (element.type === 'text' && element.inputType === 'number') {
+        input.type = 'text';
+        input.inputMode = 'decimal';
+        input.placeholder = 'Enter a number';
+    } else if (element.type === 'text' && element.inputType === 'date') {
+        input.type = 'text';
+        input.placeholder = 'Select a date';
+    } else {
+        input.type = 'text';
+        input.placeholder = 'Type your answer';
+    }
+    wrap.appendChild(input);
+
+    return wrap;
+}
+
+function remountCardWidget(index) {
+    const element = elements()[index];
+    const card = document.querySelector(`[data-designer-index="${index}"]`);
+
+    if (!element || !card) {
+        return;
+    }
+
+    let host = card.querySelector(`[data-designer-widget="${index}"]`);
+    if (host) {
+        host.remove();
+    }
+
+    host = document.createElement('div');
+    host.className = 'tpl-designer-card__widget';
+    host.dataset.designerWidget = String(index);
+    if (element.type === 'html') {
+        host.classList.add('tpl-designer-card__widget--section');
+        card.classList.add('tpl-designer-card--section');
+    }
+    host.appendChild(buildNativePreviewControl(element));
+    card.appendChild(host);
 }
 
 function insertElement(element, atIndex) {
@@ -590,7 +1105,10 @@ function insertElement(element, atIndex) {
     const index = atIndex === null || atIndex === undefined ? list.length : atIndex;
     list.splice(Math.max(0, Math.min(index, list.length)), 0, element);
     selectedIndex = Math.max(0, Math.min(index, list.length - 1));
+    enteringCardIndex = selectedIndex;
     renderDesigner();
+    notifyDesignerChanged();
+    announceDesigner(`${typeLabel(element)} added`);
 }
 
 function moveElement(from, to) {
@@ -605,11 +1123,13 @@ function moveElement(from, to) {
     list.splice(dest, 0, moved);
     selectedIndex = dest;
     renderDesigner();
+    notifyDesignerChanged();
 }
 
 function clearDesignerDropState() {
     document.querySelectorAll('.tpl-designer-card').forEach((node) => {
         node.classList.remove('is-drop-target', 'is-drop-before', 'is-drop-after', 'is-dragging');
+        node.removeAttribute('aria-grabbed');
     });
 
     const canvas = document.getElementById(DESIGNER_CANVAS_ID);
@@ -629,6 +1149,7 @@ function beginCardDrag(event, index) {
 
     const card = event.currentTarget.closest('.tpl-designer-card');
     card?.classList.add('is-dragging');
+    card?.setAttribute('aria-grabbed', 'true');
     document.getElementById(DESIGNER_CANVAS_ID)?.classList.add('is-reordering');
 }
 
@@ -683,9 +1204,21 @@ function removeSelected() {
         return;
     }
 
+    const element = elements()[selectedIndex];
+
+    if (! element || isLocked(element)) {
+        return;
+    }
+
+    const removedIndex = selectedIndex;
+    const snapshot = JSON.parse(JSON.stringify(element));
     elements().splice(selectedIndex, 1);
     selectedIndex = elements().length === 0 ? null : Math.min(selectedIndex, elements().length - 1);
+    pendingUndoDelete = { element: snapshot, index: removedIndex };
     renderDesigner();
+    notifyDesignerChanged();
+    announceDesigner('Question removed');
+    showUndoDeleteToast();
 }
 
 function bindToolbox() {
@@ -740,6 +1273,7 @@ function renderProps() {
     }
 
     host.innerHTML = '';
+    host.classList.toggle('is-open', selectedIndex !== null && Boolean(elements()[selectedIndex]));
 
     if (selectedIndex === null || !elements()[selectedIndex]) {
         const empty = document.createElement('p');
@@ -754,16 +1288,42 @@ function renderProps() {
     const locked = isLocked(element);
     ensureAnswerLimits(element);
 
+    const sheetHead = document.createElement('div');
+    sheetHead.className = 'tpl-designer__props-head';
     const heading = document.createElement('p');
     heading.className = 'tpl-designer__toolbox-label';
     heading.textContent = locked ? 'Locked question' : 'Question settings';
-    host.appendChild(heading);
+    sheetHead.appendChild(heading);
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'tpl-designer__props-close';
+    close.setAttribute('aria-label', 'Close settings');
+    close.textContent = '×';
+    close.addEventListener('click', () => {
+        selectedIndex = null;
+        document.querySelectorAll('.tpl-designer-card').forEach((node) => {
+            node.classList.remove('is-selected');
+        });
+        renderProps();
+    });
+    sheetHead.appendChild(close);
+    host.appendChild(sheetHead);
+
+    if (locked) {
+        const lockedNote = document.createElement('p');
+        lockedNote.className = 'tpl-designer__hint tpl-designer__hint--locked';
+        lockedNote.textContent = 'This question already has patient answers, so its structure stays locked.';
+        host.appendChild(lockedNote);
+    }
+
+    const wording = appendPropsGroup(host, 'Wording');
 
     const titleLabel = document.createElement('label');
     titleLabel.className = 'tpl-designer__field-label';
     titleLabel.setAttribute('for', 'tpl-prop-title');
     titleLabel.textContent = element.type === 'html' ? 'Section title' : 'Question title';
-    host.appendChild(titleLabel);
+    wording.appendChild(titleLabel);
 
     const titleInput = document.createElement('input');
     titleInput.id = 'tpl-prop-title';
@@ -781,6 +1341,8 @@ function renderProps() {
         titleError.hidden = !empty;
         setDesignerInputInvalid(titleInput, empty);
         syncCounter(titleCounter, titleInput.value.length, FIELD_LIMITS.labelMax);
+        const card = document.querySelector(`[data-designer-index="${selectedIndex}"]`);
+        card?.classList.toggle('is-invalid', empty);
     };
     titleInput.addEventListener('input', () => {
         if (titleInput.value.length > FIELD_LIMITS.labelMax) {
@@ -790,12 +1352,13 @@ function renderProps() {
         syncTitleError();
     });
     titleInput.addEventListener('blur', syncTitleError);
-    host.appendChild(titleInput);
-    host.appendChild(titleCounter);
-    host.appendChild(titleError);
+    wording.appendChild(titleInput);
+    wording.appendChild(titleCounter);
+    wording.appendChild(titleError);
     syncTitleError();
 
     if (element.type !== 'html') {
+        const behavior = appendPropsGroup(host, 'Behavior');
         const requiredWrap = document.createElement('label');
         requiredWrap.className = 'tpl-designer__check';
         const required = document.createElement('input');
@@ -805,17 +1368,19 @@ function renderProps() {
         required.addEventListener('change', () => {
             element.isRequired = required.checked;
             remountCardWidget(selectedIndex);
+            notifyDesignerChanged();
         });
         requiredWrap.appendChild(required);
         requiredWrap.appendChild(document.createTextNode(' Required'));
-        host.appendChild(requiredWrap);
+        behavior.appendChild(requiredWrap);
     }
 
     if (isOptionType(element) && !locked) {
-        const optionsLabel = document.createElement('p');
-        optionsLabel.className = 'tpl-designer__field-label';
-        optionsLabel.textContent = 'Options';
-        host.appendChild(optionsLabel);
+        const optionsGroup = appendPropsGroup(host, 'Options');
+        const optionsHint = document.createElement('p');
+        optionsHint.className = 'tpl-designer__limit-hint';
+        optionsHint.textContent = `Up to ${FIELD_LIMITS.optionsMaxCount} options.`;
+        optionsGroup.appendChild(optionsHint);
 
         const choices = choiceTexts(element);
         choices.forEach((text, optionIndex) => {
@@ -844,6 +1409,7 @@ function renderProps() {
                 element.choices = next;
                 remountCardWidget(selectedIndex);
                 syncOptionError();
+                notifyDesignerChanged();
             });
             input.addEventListener('blur', syncOptionError);
             const remove = document.createElement('button');
@@ -854,12 +1420,13 @@ function renderProps() {
                 const next = choiceTexts(element).filter((_, index) => index !== optionIndex);
                 element.choices = next.length > 0 ? next : ['Option 1'];
                 renderDesigner();
+                notifyDesignerChanged();
             });
             row.appendChild(input);
             row.appendChild(remove);
-            host.appendChild(row);
-            host.appendChild(optionCounter);
-            host.appendChild(optionError);
+            optionsGroup.appendChild(row);
+            optionsGroup.appendChild(optionCounter);
+            optionsGroup.appendChild(optionError);
             syncOptionError();
         });
 
@@ -876,14 +1443,21 @@ function renderProps() {
             next.push(`Option ${next.length + 1}`);
             element.choices = next;
             renderDesigner();
+            notifyDesignerChanged();
         });
-        host.appendChild(addOption);
+        optionsGroup.appendChild(addOption);
         if (choices.length >= FIELD_LIMITS.optionsMaxCount) {
-            host.appendChild(designerError(`You can add at most ${FIELD_LIMITS.optionsMaxCount} options.`));
+            optionsGroup.appendChild(designerError(`You can add at most ${FIELD_LIMITS.optionsMaxCount} options.`));
         }
     }
 
     if (isScaleType(element)) {
+        const scaleGroup = appendPropsGroup(host, 'Scale');
+        const scaleHint = document.createElement('p');
+        scaleHint.className = 'tpl-designer__limit-hint';
+        scaleHint.textContent = 'Maximum must be greater than or equal to minimum.';
+        scaleGroup.appendChild(scaleHint);
+
         const scaleError = designerError('Maximum must be ≥ minimum, and step must be at least 1.');
         const syncScaleError = () => {
             const min = Number(element.rateMin ?? 0);
@@ -925,16 +1499,19 @@ function renderProps() {
                 applyScaleDisplayMode(element);
                 remountCardWidget(selectedIndex);
                 syncScaleError();
+                notifyDesignerChanged();
             });
+            input.addEventListener('blur', syncScaleError);
             field.appendChild(label);
             field.appendChild(input);
             scaleGrid.appendChild(field);
         });
-        host.appendChild(scaleGrid);
-        host.appendChild(scaleError);
+        scaleGroup.appendChild(scaleGrid);
+        scaleGroup.appendChild(scaleError);
         syncScaleError();
     }
 
+    const orderGroup = appendPropsGroup(host, 'Order');
     const actions = document.createElement('div');
     actions.className = 'tpl-designer__prop-actions';
 
@@ -942,80 +1519,36 @@ function renderProps() {
     up.type = 'button';
     up.className = 'tpl-designer__ghost';
     up.textContent = 'Move up';
+    up.title = 'Alt + ↑';
     up.disabled = selectedIndex === 0;
-    up.addEventListener('click', () => moveElement(selectedIndex, selectedIndex - 1));
+    up.addEventListener('click', () => moveSelectedBy(-1));
 
     const down = document.createElement('button');
     down.type = 'button';
     down.className = 'tpl-designer__ghost';
     down.textContent = 'Move down';
+    down.title = 'Alt + ↓';
     down.disabled = selectedIndex === elements().length - 1;
-    down.addEventListener('click', () => moveElement(selectedIndex, selectedIndex + 2));
+    down.addEventListener('click', () => moveSelectedBy(1));
 
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'tpl-designer__danger';
     del.textContent = 'Delete';
+    del.disabled = locked;
     del.addEventListener('click', removeSelected);
 
     actions.appendChild(up);
     actions.appendChild(down);
     actions.appendChild(del);
-    host.appendChild(actions);
+    orderGroup.appendChild(actions);
+
+    const shortcutHint = document.createElement('p');
+    shortcutHint.className = 'tpl-designer__limit-hint';
+    shortcutHint.textContent = 'Keyboard: Alt + ↑ / ↓ to reorder.';
+    orderGroup.appendChild(shortcutHint);
+
     revealDesignerPropsOnNarrowScreens();
-}
-
-function remountCardWidget(index) {
-    const element = elements()[index];
-    const Survey = surveyGlobal();
-    const card = document.querySelector(`[data-designer-index="${index}"]`);
-
-    if (!element || !Survey || !card) {
-        return;
-    }
-
-    const previous = canvasSurveys[index];
-    if (previous && typeof previous.dispose === 'function') {
-        previous.dispose();
-    }
-    canvasSurveys[index] = null;
-
-    // SurveyJS dispose can detach/empty the previous mount node — always remount into a fresh host.
-    let host = card.querySelector(`[data-designer-widget="${index}"]`);
-    if (host) {
-        host.remove();
-    }
-
-    host = document.createElement('div');
-    host.className = 'tpl-designer-card__widget';
-    host.dataset.designerWidget = String(index);
-    card.appendChild(host);
-
-    const clone = JSON.parse(JSON.stringify(element));
-    clone.titleLocation = 'hidden';
-    ensureAnswerLimits(clone);
-    applyScaleDisplayMode(clone);
-    applySurveyLibrarySettings(Survey);
-    const survey = new Survey.Model({
-        showNavigationButtons: false,
-        showCompletedPage: false,
-        showQuestionNumbers: 'off',
-        questionTitleLocation: 'hidden',
-        widthMode: 'responsive',
-        pages: [{ name: 'page1', elements: [clone] }],
-    });
-
-    if (typeof survey.applyTheme === 'function') {
-        survey.applyTheme(formLibraryTheme(card.closest('.tpl-survey-preview') || card));
-    }
-
-    if (typeof survey.render === 'function') {
-        survey.render(host);
-    } else if (typeof Survey.renderSurvey === 'function') {
-        Survey.renderSurvey(survey, host);
-    }
-
-    canvasSurveys[index] = survey;
 }
 
 function renderDesigner() {
@@ -1031,10 +1564,8 @@ function renderDesigner() {
     const list = elements();
 
     if (list.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'tpl-designer__empty';
-        empty.textContent = 'Drag a question type here, or click one in the toolbox.';
-        canvas.appendChild(empty);
+        canvas.appendChild(buildEmptyCanvas());
+        selectedIndex = null;
         renderProps();
 
         return;
@@ -1044,6 +1575,7 @@ function renderDesigner() {
         const card = document.createElement('article');
         card.className = 'tpl-designer-card';
         card.dataset.designerIndex = String(index);
+        card.setAttribute('aria-grabbed', 'false');
 
         if (index === selectedIndex) {
             card.classList.add('is-selected');
@@ -1053,6 +1585,15 @@ function renderDesigner() {
             card.classList.add('is-locked');
         }
 
+        const titleEmpty = String(element.title || '').trim() === '';
+        if (titleEmpty) {
+            card.classList.add('is-invalid');
+        }
+
+        if (enteringCardIndex === index && ! prefersReducedMotion()) {
+            card.classList.add('is-entering');
+        }
+
         const header = document.createElement('div');
         header.className = 'tpl-designer-card__header';
         header.draggable = true;
@@ -1060,10 +1601,25 @@ function renderDesigner() {
         const handle = document.createElement('span');
         handle.className = 'tpl-designer-card__handle';
         handle.setAttribute('role', 'button');
-        handle.setAttribute('aria-label', 'Drag to reorder');
-        handle.setAttribute('title', 'Drag to reorder');
+        handle.setAttribute('aria-label', 'Reorder. Drag, or use Alt + arrow keys when selected.');
+        handle.setAttribute('title', 'Drag to reorder · Alt + ↑/↓');
         handle.tabIndex = 0;
         handle.textContent = '⋮⋮';
+        handle.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowUp' && event.altKey) {
+                event.preventDefault();
+                selectedIndex = index;
+                moveSelectedBy(-1);
+
+                return;
+            }
+
+            if (event.key === 'ArrowDown' && event.altKey) {
+                event.preventDefault();
+                selectedIndex = index;
+                moveSelectedBy(1);
+            }
+        });
 
         const meta = document.createElement('div');
         meta.className = 'tpl-designer-card__meta';
@@ -1079,7 +1635,7 @@ function renderDesigner() {
         titleInput.setAttribute('aria-label', element.type === 'html' ? 'Section title' : 'Question title');
         titleInput.disabled = isLocked(element);
         titleInput.required = true;
-        titleInput.classList.toggle('is-invalid', titleInput.value.trim() === '');
+        titleInput.classList.toggle('is-invalid', titleEmpty);
         titleInput.addEventListener('click', (event) => {
             event.stopPropagation();
             selectedIndex = index;
@@ -1106,7 +1662,9 @@ function renderDesigner() {
             }
             selectedIndex = index;
             applyQuestionTitle(element, titleInput.value, index);
-            titleInput.classList.toggle('is-invalid', titleInput.value.trim() === '');
+            const empty = titleInput.value.trim() === '';
+            titleInput.classList.toggle('is-invalid', empty);
+            card.classList.toggle('is-invalid', empty);
 
             const propsTitle = document.getElementById('tpl-prop-title');
             if (!(propsTitle instanceof HTMLInputElement)) {
@@ -1123,16 +1681,25 @@ function renderDesigner() {
         titleInput.addEventListener('mousedown', (event) => {
             event.stopPropagation();
         });
-        meta.appendChild(badge);
         meta.appendChild(titleInput);
+        meta.appendChild(badge);
+        if (isLocked(element)) {
+            const lock = document.createElement('span');
+            lock.className = 'tpl-designer-card__lock';
+            lock.textContent = 'Locked';
+            lock.title = 'Has patient answers — structure locked';
+            meta.appendChild(lock);
+        }
 
         const actions = document.createElement('div');
         actions.className = 'tpl-designer-card__actions';
         const del = document.createElement('button');
         del.type = 'button';
-        del.className = 'tpl-designer-card__action tpl-designer-card__action--danger';
+        del.className = 'tpl-designer-card__action tpl-designer-card__action--danger tpl-designer-card__action--icon';
         del.setAttribute('aria-label', 'Delete question');
-        del.textContent = 'Delete';
+        del.setAttribute('title', isLocked(element) ? 'Locked — cannot delete' : 'Delete question');
+        del.textContent = '×';
+        del.disabled = isLocked(element);
         del.addEventListener('click', (event) => {
             event.stopPropagation();
             selectedIndex = index;
@@ -1208,6 +1775,14 @@ function renderDesigner() {
         remountCardWidget(index);
     });
 
+    if (enteringCardIndex !== null) {
+        const entered = enteringCardIndex;
+        enteringCardIndex = null;
+        window.setTimeout(() => {
+            document.querySelector(`[data-designer-index="${entered}"]`)?.classList.remove('is-entering');
+        }, prefersReducedMotion() ? 0 : 260);
+    }
+
     renderProps();
 }
 
@@ -1247,7 +1822,6 @@ function bootDesigner() {
     }
 
     canvas.dataset.ready = '1';
-    applySurveyLibrarySettings(surveyGlobal());
 
     const parsed = parseJsonScript(DESIGNER_SCHEMA_ID);
     designerSchema = parsed && typeof parsed === 'object'
@@ -1265,6 +1839,8 @@ function bootDesigner() {
 
     bindToolbox();
     bindCanvasDrop(canvas);
+    bindDesignerKeyboard();
+    bindPatientViewToggle();
     renderDesigner();
 }
 
@@ -1274,6 +1850,9 @@ window.TheraLinkTemplateSurvey = {
     applyErrors,
     getData,
     getDesignerJSON,
+    undoDelete,
+    duplicateSelected,
+    applyPatientView,
 };
 
 let livewireBound = false;

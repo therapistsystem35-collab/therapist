@@ -9,9 +9,8 @@
     @push('styles')
         <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Physio/Pages/template-details.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/filament/Physio/Patient/template-fillout.css') }}" rel="stylesheet">
     @endpush
-
-    @include('components.survey-js-assets')
 
     <div
         class="templates-page template-details-page"

@@ -73,12 +73,12 @@
     overflow: hidden;
 }
 
-.template-details-page .tpl-survey-details-host {
-    padding-bottom: 0.15rem;
-}
-
 .template-details-page .template-preview {
     padding: 1.1rem 1.15rem 1rem;
+}
+
+.template-details-page .template-preview-fields {
+    padding: 0;
 }
 
 .template-details-page .template-preview-footer {

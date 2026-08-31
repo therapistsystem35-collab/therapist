@@ -183,7 +183,7 @@ it('shows overview and the form preview on the details page', function (): void 
         ->assertSee('Delete');
 });
 
-it('renders the form title once in the preview heading and omits it from the survey schema', function (): void {
+it('renders native form controls in the preview heading without SurveyJS', function (): void {
     $therapist = makeTherapistProfile();
     $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
 
@@ -198,18 +198,31 @@ it('renders the form title once in the preview heading and omits it from the sur
         'is_active' => true,
     ]);
 
-    $component = Livewire::actingAs($user)
+    \App\Domains\Templates\Models\TemplateField::query()->create([
+        'template_id' => $template->id,
+        'label' => 'How are you feeling?',
+        'field_key' => 'feeling',
+        'type' => 'text',
+        'required' => false,
+        'option_json' => null,
+        'order_indx' => 1,
+    ]);
+
+    Livewire::actingAs($user)
         ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
         ->test(TemplateDetails::class)
         ->assertSuccessful()
         ->assertSeeHtml('template-preview-heading')
         ->assertSeeHtml('template-preview-heading__inner')
         ->assertSeeHtml('template-preview-heading__title')
+        ->assertSeeHtml('template-preview-fields')
+        ->assertSeeHtml('tpl-fillout-body')
+        ->assertSeeHtml('tpl-fillout-input')
+        ->assertDontSee('template-survey-details-host', false)
         ->assertSee('Form preview')
         ->assertSee('Follow-up intake')
-        ->assertSee('Weekly check-in questions.');
-
-    expect($component->instance()->previewSurveySchema())->not->toHaveKey('title');
+        ->assertSee('Weekly check-in questions.')
+        ->assertSee('How are you feeling?');
 });
 
 it('deletes an unused custom template from the details page and redirects to the library', function (): void {

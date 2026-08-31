@@ -27,7 +27,7 @@
     display: flex;
     flex-direction: column;
     width: 100%;
-    max-width: 36rem;
+    max-width: 34rem;
     min-height: 100%;
     background: #ffffff;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
@@ -49,7 +49,7 @@
     justify-content: space-between;
     gap: 1rem;
     flex-shrink: 0;
-    padding: 1.25rem 1.5rem 1rem;
+    padding: 1rem 1.15rem 0.85rem;
     border-bottom: 1px solid #f1f5f9;
     background: #f8fafc;
 }
@@ -96,6 +96,11 @@
     background: #eef5fa;
 }
 
+.tpl-fillout-header__status--dirty {
+    color: #92400e;
+    background: #fef3c7;
+}
+
 .tpl-fillout-header__status--saved {
     color: #166534;
     background: #ecfdf5;
@@ -132,28 +137,28 @@
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
-    padding: 1.25rem 1.5rem 1.5rem;
+    padding: 1rem 1.15rem 1.25rem;
 }
 
 .tpl-fillout-footer {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 0.75rem;
+    gap: 0.65rem;
     flex-shrink: 0;
-    padding: 1rem 1.5rem;
+    padding: 0.85rem 1.15rem;
     border-top: 1px solid #f1f5f9;
     background: #ffffff;
 }
 
 .tpl-fillout-done-btn {
-    height: 2.5rem;
-    padding: 0 1.25rem;
-    border-radius: 0.65rem;
+    height: 2.25rem;
+    padding: 0 1rem;
+    border-radius: 0.55rem;
     border: 1px solid #1a6b9e;
     background: #1a6b9e;
     color: #ffffff;
-    font-size: var(--physio-font-base);
+    font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
@@ -165,13 +170,13 @@
 }
 
 .tpl-fillout-secondary-btn {
-    height: 2.5rem;
-    padding: 0 1.05rem;
-    border-radius: 0.65rem;
+    height: 2.25rem;
+    padding: 0 0.95rem;
+    border-radius: 0.55rem;
     border: 1px solid #d0dce7;
     background: #ffffff;
     color: #0f172a;
-    font-size: var(--physio-font-base);
+    font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
     transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -494,9 +499,154 @@ html[data-theme='dark'] .fi-panel-physio .tpl-fillout-close:hover {
     line-height: 1.4;
 }
 
-/* —— Preview page wrapper spacing —— */
-.template-preview .tpl-fillout-field {
-    margin-bottom: 1.125rem;
+/* —— Compact sheet field system (native HTML controls) —— */
+.tpl-fillout-body .tpl-fillout-field {
+    margin-bottom: 0.4rem;
+}
+
+.tpl-fillout-body .tpl-fillout-field + .tpl-fillout-field,
+.tpl-fillout-body .tpl-fillout-section + .tpl-fillout-field,
+.tpl-fillout-body .tpl-fillout-field + .tpl-fillout-section {
+    padding-top: 0.45rem;
+    border-top: 1px solid #d0d9e4;
+}
+
+/* Header already has a bottom rule — no second line on the first block. */
+.tpl-fillout-body > .tpl-fillout-field:first-child,
+.tpl-fillout-body > .tpl-fillout-section:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+}
+
+.tpl-fillout-body .tpl-fillout-label {
+    margin-bottom: 0.2rem;
+    font-size: 0.8125rem;
+}
+
+.tpl-fillout-body .tpl-fillout-section {
+    margin-bottom: 0.35rem;
+    padding-top: 0.2rem;
+}
+
+/* Sibling borders handle separation; skip section <hr> so it doesn’t stack. */
+.tpl-fillout-body .tpl-fillout-section__rule {
+    display: none;
+}
+
+.tpl-fillout-body .tpl-fillout-input,
+.tpl-fillout-body .tpl-fillout-field select.tpl-fillout-input {
+    min-height: 2rem;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.8125rem;
+    border-radius: 0.45rem;
+    background: #ffffff;
+}
+
+.tpl-fillout-body .tpl-fillout-field select.tpl-fillout-input {
+    padding-right: 1.75rem;
+    background-position: right 0.55rem center;
+    background-size: 0.85rem;
+}
+
+.tpl-fillout-body .tpl-fillout-input--textarea {
+    min-height: 4.25rem;
+    padding: 0.45rem 0.55rem;
+}
+
+.tpl-fillout-body .tpl-fillout-input:focus {
+    box-shadow: 0 0 0 3px rgba(26, 107, 158, 0.12);
+}
+
+.tpl-fillout-body .tpl-fillout-choice-group {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.55rem;
+}
+
+.tpl-fillout-body .tpl-fillout-choice {
+    gap: 0.4rem;
+    padding: 0.35rem 0.55rem;
+    border-radius: 0.5rem;
+    transform: none;
+    box-shadow: none;
+}
+
+.tpl-fillout-body .tpl-fillout-choice:hover:not(.is-disabled) {
+    transform: none;
+    box-shadow: none;
+}
+
+.tpl-fillout-body .tpl-fillout-choice:has(input:checked) {
+    box-shadow: 0 0 0 2px rgba(26, 107, 158, 0.12);
+}
+
+.tpl-fillout-body .tpl-fillout-choice__label {
+    font-size: 0.8125rem;
+    white-space: nowrap;
+}
+
+.tpl-fillout-body .tpl-fillout-scale-labels {
+    margin-bottom: 0.35rem;
+    font-size: 0.7rem;
+}
+
+.tpl-fillout-body .tpl-fillout-scale-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.tpl-fillout-body .tpl-fillout-scale-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.15rem;
+    min-width: 2.15rem;
+    width: 2.15rem;
+    height: 2.15rem;
+    padding: 0;
+    border-radius: 0.4rem;
+    font-size: 0.8125rem;
+    line-height: 1;
+    box-shadow: none;
+}
+
+.tpl-fillout-body .tpl-fillout-scale-btn:hover:not(:disabled) {
+    transform: none;
+    box-shadow: none;
+}
+
+.tpl-fillout-body .tpl-fillout-scale-btn.is-selected {
+    box-shadow: none;
+}
+
+.tpl-fillout-body .tpl-fillout-preview {
+    min-height: 2rem;
+    padding: 0.4rem 0.55rem;
+    font-size: 0.8125rem;
+}
+
+.tpl-fillout-body .tpl-fillout-grid-input {
+    min-height: 1.75rem;
+    height: 1.75rem;
+    padding: 0.15rem 0.35rem;
+    font-size: 0.75rem;
+}
+
+.tpl-fillout-body .tpl-fillout-section__title {
+    font-size: 0.9rem;
+}
+
+.tpl-fillout-body .tpl-fillout-section__eyebrow {
+    font-size: 0.625rem;
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-body .tpl-fillout-field + .tpl-fillout-field,
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-body .tpl-fillout-section + .tpl-fillout-field,
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-body .tpl-fillout-field + .tpl-fillout-section {
+    border-top-color: rgba(148, 163, 184, 0.32);
 }
 
 @media (max-width: 767px) {
@@ -507,8 +657,8 @@ html[data-theme='dark'] .fi-panel-physio .tpl-fillout-close:hover {
     .tpl-fillout-header,
     .tpl-fillout-body,
     .tpl-fillout-footer {
-        padding-left: 1rem;
-        padding-right: 1rem;
+        padding-left: 0.9rem;
+        padding-right: 0.9rem;
     }
 
     .tpl-fillout-scale-grid {

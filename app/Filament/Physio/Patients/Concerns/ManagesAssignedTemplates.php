@@ -41,6 +41,8 @@ trait ManagesAssignedTemplates
 
     public bool $fillSavedIndicator = false;
 
+    public bool $fillIsDirty = false;
+
     public ?int $assignPickerTemplateId = null;
 
     /** @var list<int> */
@@ -155,12 +157,15 @@ trait ManagesAssignedTemplates
 
     public function openFillTemplateModal(int $entryId): void
     {
-        $this->openTemplateEntryModal($entryId, 'fill');
+        $this->openViewTemplateModal($entryId);
     }
 
     public function openViewTemplateModal(int $entryId): void
     {
-        $this->openTemplateEntryModal($entryId, 'preview');
+        $this->openTemplateEntryModal(
+            $entryId,
+            $this->isCaseClosed() ? 'preview' : 'fill',
+        );
     }
 
     public function switchFillTemplateModalToEdit(): void
@@ -170,10 +175,9 @@ trait ManagesAssignedTemplates
         }
 
         $this->fillModalMode = 'fill';
+        $this->fillIsDirty = false;
         $this->dispatch(
             'template-survey-fill-sync',
-            schema: $this->fillSurveySchema(),
-            data: $this->fillSurveyData(),
             readOnly: false,
             wireId: $this->getId(),
         );
@@ -193,6 +197,7 @@ trait ManagesAssignedTemplates
         $this->fillFieldErrors = [];
         $this->fillSaveInFlight = 0;
         $this->fillSavedIndicator = $entry->filled_at !== null;
+        $this->fillIsDirty = false;
         $this->fillAnswerSaveQueue()->reset();
 
         foreach ($this->answerableFieldsForEntry($entry) as $field) {
@@ -209,13 +214,7 @@ trait ManagesAssignedTemplates
             }
         }
 
-        $this->dispatch(
-            'open-fill-template-modal',
-            schema: $this->fillSurveySchema(),
-            data: $this->fillSurveyData(),
-            readOnly: $this->isFillModalPreview() || $this->isCaseClosed(),
-            wireId: $this->getId(),
-        );
+        $this->dispatch('open-fill-template-modal');
     }
 
     public function resetFillTemplateModal(): void
@@ -226,6 +225,7 @@ trait ManagesAssignedTemplates
         $this->fillFieldErrors = [];
         $this->fillSaveInFlight = 0;
         $this->fillSavedIndicator = false;
+        $this->fillIsDirty = false;
         $this->fillAnswerSaveQueue()->reset();
         $this->dispatch('close-fill-template-modal');
     }
@@ -293,6 +293,10 @@ trait ManagesAssignedTemplates
             return 'saving';
         }
 
+        if ($this->fillIsDirty) {
+            return 'dirty';
+        }
+
         if ($this->fillSavedIndicator) {
             return 'saved';
         }
@@ -302,15 +306,16 @@ trait ManagesAssignedTemplates
 
     public function fillSaveStatusLabel(): string
     {
-        if ($this->fillModalMode === 'preview') {
+        if ($this->fillModalMode === 'preview' || $this->isCaseClosed()) {
             return 'Read-only view';
         }
 
         return match ($this->fillSaveStatusKey()) {
             'error' => 'Some fields need attention',
             'saving' => 'Saving…',
-            'saved' => 'All changes saved',
-            default => 'Changes save automatically',
+            'dirty' => 'Unsaved changes',
+            'saved' => 'Saved',
+            default => '',
         };
     }
 
@@ -324,16 +329,8 @@ trait ManagesAssignedTemplates
             return;
         }
 
-        // $key is the dot-path below "fillAnswers" — just the field id for
-        // scalar/multiselect fields ("5"), but "5.neck.left" for a grid cell.
-        // Livewire has already applied the leaf update to $this->fillAnswers
-        // by this point, so re-read the field's current (possibly nested)
-        // value from there rather than trusting $value, which for a grid
-        // cell is only the single cell that changed, not the whole grid.
-        $fieldId = (int) explode('.', $key)[0];
-        $currentValue = $this->fillAnswers[$fieldId] ?? $value;
-
-        $this->persistFillAnswer($fieldId, $this->serializeFillAnswerValue($fieldId, $currentValue));
+        $this->fillIsDirty = true;
+        $this->fillSavedIndicator = false;
     }
 
     public function setFillAnswer(int $fieldId, string $value): void
@@ -343,11 +340,12 @@ trait ManagesAssignedTemplates
         }
 
         $this->fillAnswers[$fieldId] = $value;
-        $this->persistFillAnswer($fieldId, $value);
+        $this->fillIsDirty = true;
+        $this->fillSavedIndicator = false;
     }
 
     /**
-     * Persist a SurveyJS question value using the same Action as Livewire fillAnswers.
+     * Stage a SurveyJS question value in memory until the therapist clicks Save.
      */
     public function saveSurveyFillAnswer(string $questionName, mixed $rawValue): void
     {
@@ -379,7 +377,46 @@ trait ManagesAssignedTemplates
             $this->fillAnswers[$fieldId] = $stored;
         }
 
-        $this->persistFillAnswer($fieldId, $stored);
+        unset($this->fillFieldErrors[$fieldId]);
+        $this->fillIsDirty = true;
+        $this->fillSavedIndicator = false;
+    }
+
+    public function saveFillTemplateAnswers(): void
+    {
+        if ($this->fillingEntryId === null || $this->isCaseClosed() || $this->fillModalMode !== 'fill') {
+            return;
+        }
+
+        if (! $this->fillIsDirty) {
+            return;
+        }
+
+        $entry = $this->fillingEntry;
+
+        if ($entry === null) {
+            return;
+        }
+
+        $hadError = false;
+
+        foreach ($this->answerableFieldsForEntry($entry) as $field) {
+            $fieldId = (int) $field->id;
+            $serialized = $this->serializeFillAnswerValue($fieldId, $this->fillAnswers[$fieldId] ?? '');
+            $this->persistFillAnswer($fieldId, $serialized);
+
+            if (isset($this->fillFieldErrors[$fieldId])) {
+                $hadError = true;
+            }
+        }
+
+        if ($hadError) {
+            return;
+        }
+
+        $this->fillIsDirty = false;
+        $this->fillSavedIndicator = true;
+        $this->notifySuccess('Answers saved.');
     }
 
     /**

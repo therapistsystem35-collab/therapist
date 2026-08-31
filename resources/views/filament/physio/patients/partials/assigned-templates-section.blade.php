@@ -99,49 +99,52 @@
             @if ($assignedTemplates->isEmpty())
                 <p class="at-empty">No templates assigned yet.</p>
             @else
-                <div class="at-list">
-                    @foreach ($assignedTemplates as $entry)
-                        <div class="at-row" wire:key="assigned-template-{{ $entry->id }}">
-                            <div class="at-row__main">
-                                <p class="at-row__title">{{ $this->entryDisplayName($entry) }}</p>
-                                <p class="at-row__meta">{{ $this->entryStatusLabel($entry) }}</p>
-                                @if ($entry->filled_at === null)
-                                    <span class="at-badge at-badge--pending">Not yet filled</span>
-                                @endif
-                            </div>
-                            <div class="at-row__actions">
-                                @if ($entry->filled_at !== null)
-                                    <button
-                                        type="button"
-                                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                                        wire:click="openViewTemplateModal({{ $entry->id }})"
-                                    >
-                                        <span class="pcd-btn__label">View</span>
-                                    </button>
-                                @endif
-
-                                @unless ($isCaseClosed)
-                                    <button
-                                        type="button"
-                                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
-                                        wire:click="openFillTemplateModal({{ $entry->id }})"
-                                    >
-                                        <span class="pcd-btn__label">{{ $entry->filled_at === null ? 'Fill' : 'Edit' }}</span>
-                                    </button>
-                                @endunless
-
-                                @unless ($isCaseClosed)
-                                    <button
-                                        type="button"
-                                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-red pcd-btn--section-edit"
-                                        wire:click="confirmRemoveAssignedTemplate({{ $entry->id }})"
-                                    >
-                                        <span class="pcd-btn__label">Delete</span>
-                                    </button>
-                                @endunless
-                            </div>
-                        </div>
-                    @endforeach
+                <div class="at-table-shell">
+                    <table class="pcd-table at-table">
+                        <thead>
+                            <tr>
+                                <th class="pcd-table__th at-table__th--name">Template</th>
+                                <th class="pcd-table__th at-table__th--status">Status</th>
+                                <th class="pcd-table__th at-table__th--date">Assigned</th>
+                                <th class="pcd-table__th at-table__th--date">Last filled</th>
+                                <th class="pcd-table__th pcd-table__th--action">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($assignedTemplates as $entry)
+                                @php
+                                    $entryName = $this->entryDisplayName($entry);
+                                    $isFilled = $entry->filled_at !== null;
+                                @endphp
+                                <tr class="pcd-table__row" wire:key="assigned-template-row-{{ $entry->id }}">
+                                    <td class="pcd-table__td pcd-table__td--truncate">
+                                        <span class="pcd-table__truncate at-table__name" title="{{ $entryName }}">
+                                            {{ $entryName }}
+                                        </span>
+                                    </td>
+                                    <td class="pcd-table__td">
+                                        @if ($isFilled)
+                                            <span class="at-badge at-badge--filled">Filled</span>
+                                        @else
+                                            <span class="at-badge at-badge--pending">Not yet filled</span>
+                                        @endif
+                                    </td>
+                                    <td class="pcd-table__td pcd-table__td--nowrap">
+                                        {{ $entry->assigned_at?->format('M d, Y') ?? '—' }}
+                                    </td>
+                                    <td class="pcd-table__td pcd-table__td--nowrap">
+                                        {{ $isFilled ? $entry->filled_at->format('M d, Y') : '—' }}
+                                    </td>
+                                    <td class="pcd-table__td pcd-table__td--right">
+                                        @include('filament.physio.patients.partials.assigned-template-row-actions', [
+                                            'entry' => $entry,
+                                            'isCaseClosed' => $isCaseClosed,
+                                        ])
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
             @endif
 
