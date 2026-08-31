@@ -98,12 +98,19 @@ it('adds no-store headers to logout redirects', function (): void {
     expectNoStoreHeaders($response);
 });
 
-it('does not add no-store headers to the guest login page', function (): void {
+it('adds no-store and X-Robots-Tag headers to the guest login page', function (): void {
     $response = $this->get('/login')->assertOk();
 
-    expect($response->headers->get('Cache-Control'))->not->toBe('no-store, no-cache, must-revalidate, private')
-        ->and($response->headers->get('Pragma'))->not->toBe('no-cache')
-        ->and($response->headers->get('Expires'))->not->toBe('0');
+    expectNoStoreHeaders($response);
+    expect($response->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow');
+    $response->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+});
+
+it('adds no-store and X-Robots-Tag headers to forgot-password', function (): void {
+    $response = $this->get('/forgot-password')->assertOk();
+
+    expectNoStoreHeaders($response);
+    expect($response->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow');
 });
 
 it('bypasses asset-like paths explicitly', function (): void {
@@ -116,7 +123,8 @@ it('bypasses asset-like paths explicitly', function (): void {
 
     expect($cacheControl)->not->toContain('no-store')
         ->and($response->headers->get('Pragma'))->not->toBe('no-cache')
-        ->and($response->headers->get('Expires'))->not->toBe('0');
+        ->and($response->headers->get('Expires'))->not->toBe('0')
+        ->and($response->headers->get('X-Robots-Tag'))->toBeNull();
 });
 
 it('covers livewire update requests used for panel exports and updates', function (): void {
@@ -131,8 +139,21 @@ it('covers livewire update requests used for panel exports and updates', functio
         ->and($cacheControl)->toContain('no-cache')
         ->and($cacheControl)->toContain('must-revalidate')
         ->and($cacheControl)->toContain('private')
-        ->and($response->headers->get('Pragma'))->toBe('no-cache');
+        ->and($response->headers->get('Pragma'))->toBe('no-cache')
+        ->and($response->headers->get('X-Robots-Tag'))->toBeNull();
 
     $expires = (string) $response->headers->get('Expires');
     expect($expires === '0' || strtotime($expires) <= time())->toBeTrue();
+});
+
+it('adds X-Robots-Tag on auth paths via middleware unit path', function (): void {
+    $middleware = new PreventSensitiveResponseCaching();
+    $request = Request::create('/activate/example-token', 'GET');
+
+    $response = $middleware->handle($request, static fn () => response('ok'));
+
+    $cacheControl = strtolower((string) $response->headers->get('Cache-Control'));
+
+    expect($cacheControl)->toContain('no-store')
+        ->and($response->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow');
 });

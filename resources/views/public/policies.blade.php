@@ -21,11 +21,15 @@
     >
     <meta property="og:url" content="{{ $publicPoliciesUrl }}">
     <meta property="og:locale" content="{{ $ogLocale }}">
-    <meta property="og:image" content="https://theralink.cloud/Images/homepage.webp">
+    <meta property="og:locale:alternate" content="{{ ($locale ?? 'en') === 'ar' ? 'en_US' : 'ar_SA' }}">
+    <meta property="og:site_name" content="{{ config('app.name', 'TheraLink') }}">
+    <meta property="og:image" content="{{ asset('Images/homepage.webp') }}">
+    <meta property="og:image:width" content="1672">
+    <meta property="og:image:height" content="941">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ __('public/policies.twitter_title') }}">
     <meta name="twitter:description" content="{{ __('public/policies.twitter_description') }}">
-    <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.webp">
+    <meta name="twitter:image" content="{{ asset('Images/homepage.webp') }}">
     <link rel="canonical" href="{{ $publicPoliciesUrl }}">
     <link rel="alternate" hreflang="en" href="{{ url('/en/policies') }}">
     <link rel="alternate" hreflang="ar" href="{{ url('/ar/policies') }}">
@@ -35,8 +39,8 @@
         "@@context": "https://schema.org",
         "@@type": "Organization",
         "name": "TheraLink",
-        "url": "https://theralink.cloud",
-        "logo": "https://theralink.cloud/Images/Logo-dashboards.webp",
+        "url": @json(rtrim((string) config('app.url'), '/')),
+        "logo": @json(asset('Images/Logo-dashboards.webp')),
         {{-- add verified social/profile URLs here --}}
         "sameAs": []
     }
@@ -44,8 +48,10 @@
     @include('partials.favicon')
     <link rel="preload" href="{{ asset('fonts/manrope/manrope-latin-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/filament/public/policies.css') }}">
+    <link rel="preload" href="{{ asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2') }}"
+          as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}?v={{ filemtime(public_path('css/filament/public/home.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/filament/public/policies.css') }}?v={{ filemtime(public_path('css/filament/public/policies.css')) }}">
 </head>
 <body class="tl-policies-page">
     @include('partials.public-nav')

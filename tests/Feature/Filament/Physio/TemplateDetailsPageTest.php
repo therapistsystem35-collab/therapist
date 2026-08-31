@@ -203,6 +203,7 @@ it('renders the form title once in the preview heading and omits it from the sur
         ->test(TemplateDetails::class)
         ->assertSuccessful()
         ->assertSeeHtml('template-preview-heading')
+        ->assertSeeHtml('template-preview-heading__inner')
         ->assertSeeHtml('template-preview-heading__title')
         ->assertSee('Form preview')
         ->assertSee('Follow-up intake')

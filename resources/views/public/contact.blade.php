@@ -16,11 +16,15 @@
     <meta property="og:description" content="{{ __('public/contact.og_description') }}">
     <meta property="og:url" content="{{ $publicContactUrl }}">
     <meta property="og:locale" content="{{ $ogLocale }}">
-    <meta property="og:image" content="https://theralink.cloud/Images/homepage.webp">
+    <meta property="og:locale:alternate" content="{{ ($locale ?? 'en') === 'ar' ? 'en_US' : 'ar_SA' }}">
+    <meta property="og:site_name" content="{{ config('app.name', 'TheraLink') }}">
+    <meta property="og:image" content="{{ asset('Images/homepage.webp') }}">
+    <meta property="og:image:width" content="1672">
+    <meta property="og:image:height" content="941">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ __('public/contact.twitter_title') }}">
     <meta name="twitter:description" content="{{ __('public/contact.twitter_description') }}">
-    <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.webp">
+    <meta name="twitter:image" content="{{ asset('Images/homepage.webp') }}">
     <link rel="canonical" href="{{ $publicContactUrl }}">
     <link rel="alternate" hreflang="en" href="{{ url('/en/contact') }}">
     <link rel="alternate" hreflang="ar" href="{{ url('/ar/contact') }}">
@@ -30,16 +34,18 @@
         "@@context": "https://schema.org",
         "@@type": "Organization",
         "name": "TheraLink",
-        "url": "https://theralink.cloud",
-        "logo": "https://theralink.cloud/Images/Logo-dashboards.webp",
+        "url": @json(rtrim((string) config('app.url'), '/')),
+        "logo": @json(asset('Images/Logo-dashboards.webp')),
         {{-- add verified social/profile URLs here --}}
         "sameAs": []
     }
     </script>
     <link rel="preload" href="{{ asset('fonts/manrope/manrope-latin-wght-normal.woff2') }}"
           as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/filament/public/contact.css') }}">
+    <link rel="preload" href="{{ asset('fonts/ibm-plex-sans-arabic/ibm-plex-sans-arabic-wght-normal.woff2') }}"
+          as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}?v={{ filemtime(public_path('css/filament/public/home.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/filament/public/contact.css') }}?v={{ filemtime(public_path('css/filament/public/contact.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/public/contact-phone-picker.css') }}?v={{ filemtime(public_path('css/public/contact-phone-picker.css')) }}">
 </head>
 <body class="tl-contact-page">
@@ -328,6 +334,6 @@
         ],
         'includeFlagSelect' => true,
     ])
-    <script src="{{ asset('js/filament/public/contact.js') }}" defer></script>
+    <script src="{{ asset('js/filament/public/contact.js') }}?v={{ filemtime(public_path('js/filament/public/contact.js')) }}" defer></script>
 </body>
 </html>

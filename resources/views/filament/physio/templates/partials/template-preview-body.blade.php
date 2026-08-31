@@ -5,12 +5,14 @@
 @endphp
 
 <section class="physio-section-card template-preview-card" aria-labelledby="template-preview-form-heading">
-    <header class="template-preview-heading">
-        <p class="template-preview-heading__kicker">Form preview</p>
-        <h2 id="template-preview-form-heading" class="template-preview-heading__title" title="{{ $this->templateName() }}">{{ $this->templateName() }}</h2>
-        @if ($this->templateDescription() !== 'No description provided yet.')
-            <p class="template-preview-heading__desc">{{ $this->templateDescription() }}</p>
-        @endif
+    <header class="template-preview-heading physio-section-card__head">
+        <div class="template-preview-heading__inner">
+            <p class="template-preview-heading__kicker">Form preview</p>
+            <h2 id="template-preview-form-heading" class="template-preview-heading__title" title="{{ $this->templateName() }}">{{ $this->templateName() }}</h2>
+            @if ($this->templateDescription() !== 'No description provided yet.')
+                <p class="template-preview-heading__desc">{{ $this->templateDescription() }}</p>
+            @endif
+        </div>
     </header>
 
     <div class="template-preview">

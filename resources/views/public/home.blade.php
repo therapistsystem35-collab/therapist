@@ -25,11 +25,15 @@
     <meta property="og:description" content="{{ __('public/seo.og_description') }}">
     <meta property="og:url" content="{{ $publicHomeUrl }}">
     <meta property="og:locale" content="{{ $ogLocale }}">
-    <meta property="og:image" content="https://theralink.cloud/Images/homepage.webp">
+    <meta property="og:locale:alternate" content="{{ ($locale ?? 'en') === 'ar' ? 'en_US' : 'ar_SA' }}">
+    <meta property="og:site_name" content="{{ config('app.name', 'TheraLink') }}">
+    <meta property="og:image" content="{{ asset('Images/homepage.webp') }}">
+    <meta property="og:image:width" content="1672">
+    <meta property="og:image:height" content="941">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ __('public/seo.twitter_title') }}">
     <meta name="twitter:description" content="{{ __('public/seo.twitter_description') }}">
-    <meta name="twitter:image" content="https://theralink.cloud/Images/homepage.webp">
+    <meta name="twitter:image" content="{{ asset('Images/homepage.webp') }}">
 
     {{-- Favicon --}}
     @include('partials.favicon')
@@ -50,12 +54,27 @@
 
 
     {{-- Shared nav / footer / .tl-btn tokens from home.css --}}
-    <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/filament/shared/nationality-select.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/filament/public/home.css') }}?v={{ filemtime(public_path('css/filament/public/home.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/filament/shared/nationality-select.css') }}?v={{ filemtime(public_path('css/filament/shared/nationality-select.css')) }}">
 
     {{-- Homepage-specific: hero, sections, plan cards --}}
     <link rel="stylesheet" href="{{ asset('css/public-home.css') }}?v={{ filemtime(public_path('css/public-home.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/filament/public/waiting-list.css') }}?v={{ filemtime(public_path('css/filament/public/waiting-list.css')) }}">
+    {{-- Waiting list is below the fold — load non-blocking (CSP forbids onload attrs) --}}
+    <link id="tl-waiting-list-css" rel="stylesheet" href="{{ asset('css/filament/public/waiting-list.css') }}?v={{ filemtime(public_path('css/filament/public/waiting-list.css')) }}" media="print">
+    <script nonce="{{ $cspNonce }}">
+        (function () {
+            var link = document.getElementById('tl-waiting-list-css');
+            if (link) {
+                link.addEventListener('load', function () { link.media = 'all'; });
+                if (link.sheet) {
+                    link.media = 'all';
+                }
+            }
+        })();
+    </script>
+    <noscript>
+        <link rel="stylesheet" href="{{ asset('css/filament/public/waiting-list.css') }}?v={{ filemtime(public_path('css/filament/public/waiting-list.css')) }}">
+    </noscript>
 
     {{-- Structured data — SoftwareApplication (TheraLink is practice-management
          software, not a healthcare provider; per the Policies page's own wording). --}}
@@ -76,8 +95,8 @@
         "@@context": "https://schema.org",
         "@@type": "Organization",
         "name": @json(__('public/seo.organization_name')),
-        "url": "https://theralink.cloud",
-        "logo": "https://theralink.cloud/Images/Logo-dashboards.webp",
+        "url": @json(rtrim((string) config('app.url'), '/')),
+        "logo": @json(asset('Images/Logo-dashboards.webp')),
         {{-- add verified social/profile URLs here --}}
         "sameAs": []
     }
@@ -703,10 +722,6 @@
 </main>
 
 @include('partials.public-footer')
-
-@if (file_exists(public_path('hot')) || file_exists(public_path('build/manifest.json')))
-    @vite(['resources/js/app.js'])
-@endif
 
 @php
     use App\Support\Localization\PublicTranslator;

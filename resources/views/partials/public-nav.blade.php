@@ -131,4 +131,4 @@
     </style>
 </noscript>
 
-<script src="{{ asset('js/filament/public/public-nav.js') }}" nonce="{{ $cspNonce }}"></script>
+<script src="{{ asset('js/filament/public/public-nav.js') }}?v={{ filemtime(public_path('js/filament/public/public-nav.js')) }}" nonce="{{ $cspNonce }}"></script>

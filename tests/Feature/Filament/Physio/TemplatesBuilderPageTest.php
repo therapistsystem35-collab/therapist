@@ -60,6 +60,32 @@ it('does not render the removed patient template level option in the physio buil
         ->assertDontSeeHtml('value="patient"');
 });
 
+it('shows a view button to the details page when editing an existing template', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $template = Template::query()->create([
+        'user_id' => $user->id,
+        'name' => 'View from edit',
+        'desc' => null,
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $component = Livewire::actingAs($user)
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(EditTemplate::class)
+        ->assertSuccessful()
+        ->assertSeeHtml('template-builder-toolbar__actions')
+        ->assertSeeHtml('/physio-dashboard/templates/details?template_id=')
+        ->assertSee('View');
+
+    expect($component->instance()->detailsUrl())->toContain('/physio-dashboard/templates/details?template_id=');
+});
+
 it('creates a custom template with normalized field definitions from the consolidated builder page', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);

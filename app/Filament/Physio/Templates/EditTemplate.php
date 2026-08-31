@@ -19,6 +19,7 @@ use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Pages\TemplatesList;
+use App\Filament\Physio\Templates\TemplateDetails;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Validation\ValidationException;
@@ -526,6 +527,17 @@ class EditTemplate extends Page
     public function isEditing(): bool
     {
         return $this->templateId !== null;
+    }
+
+    public function detailsUrl(): ?string
+    {
+        if (! $this->isEditing() || $this->templateId === null) {
+            return null;
+        }
+
+        return TemplateDetails::getUrl([
+            'template_id' => EncryptedId::encode((int) $this->templateId),
+        ], panel: 'physio');
     }
 
     public function fieldsAreLocked(): bool

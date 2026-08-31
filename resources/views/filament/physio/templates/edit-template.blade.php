@@ -47,7 +47,20 @@
             },
         }"
     >
-        <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+        <div class="template-builder-toolbar">
+            <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate class="template-builder-toolbar__crumb" />
+            @if ($this->isEditing() && $this->detailsUrl())
+                <div class="template-builder-toolbar__actions">
+                    <a
+                        href="{{ $this->detailsUrl() }}"
+                        class="template-details-secondary-btn"
+                        wire:navigate="false"
+                    >
+                        View
+                    </a>
+                </div>
+            @endif
+        </div>
 
         <div class="builder-layout builder-layout--designer">
             <div class="builder-main">

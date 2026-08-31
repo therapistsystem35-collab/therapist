@@ -774,6 +774,12 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     box-shadow: 0 3px 10px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
+.tpl-survey-details-host .sd-question--html.sd-question--with-frame:hover,
+.tpl-survey-details-host .sd-element--html.sd-element--with-frame:hover {
+    border: 0;
+    box-shadow: none;
+}
+
 .tpl-survey-details-host .sd-question--with-frame .sd-question--with-frame,
 .tpl-survey-details-host .sd-element--with-frame .sd-element--with-frame,
 .tpl-survey-details-host .sd-element .sd-question:not(.sd-question--with-frame),
@@ -923,12 +929,81 @@ html[data-theme='dark'] .tpl-designer__props > .tpl-designer__toolbox-label {
     width: 100%;
 }
 
+/* Section headers are their own card (not a plain text block). */
+.tpl-survey-details-host .sd-question--html.sd-question--with-frame,
+.tpl-survey-details-host .sd-element--html.sd-element--with-frame,
+.tpl-survey-details-host .sd-element:has(.tpl-survey-section).sd-element--with-frame,
+.tpl-survey-details-host .sd-question:has(.tpl-survey-section).sd-question--with-frame {
+    --sd-question-container-background: transparent;
+    --sd-question-container-box-shadow: none;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+}
+
+.tpl-survey-details-host .sd-question--html .sd-question__header,
+.tpl-survey-details-host .sd-element--html .sd-element__header,
+.tpl-survey-details-host .sd-question--html .sd-question__title,
+.tpl-survey-details-host .sd-element--html .sd-title,
+.tpl-survey-details-host .sd-element:has(.tpl-survey-section) > .sd-element__header,
+.tpl-survey-details-host .sd-question:has(.tpl-survey-section) > .sd-question__header,
+.tpl-survey-details-host .sd-element:has(.tpl-survey-section) .sd-question__title,
+.tpl-survey-details-host .sd-question:has(.tpl-survey-section) .sd-question__title {
+    display: none;
+}
+
+.tpl-survey-details-host .sd-question--html .sd-question__header-and-content-container,
+.tpl-survey-details-host .sd-element--html .sd-question__header-and-content-container,
+.tpl-survey-details-host .sd-question--html .sd-question__container,
+.tpl-survey-details-host .sd-element--html .sd-question__container {
+    gap: 0;
+    padding: 0;
+}
+
+.tpl-survey-details-host .sd-question--html .sd-question__content,
+.tpl-survey-details-host .sd-element--html .sd-element__content {
+    padding: 0;
+}
+
 .tpl-survey-details-host .tpl-survey-section {
     margin: 0;
+    padding: 0.95rem 1.1rem;
+    border: 1px solid var(--physio-border, #e2e8f0);
+    border-left: 3px solid var(--tpl-q-card-accent, var(--physio-primary, #1a6b9e));
+    border-radius: var(--tpl-q-card-radius, 0.75rem);
+    background: linear-gradient(180deg, #f8fafc 0%, var(--physio-surface, #ffffff) 100%);
+    box-shadow: var(--tpl-q-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 1px rgba(15, 23, 42, 0.04));
+    box-sizing: border-box;
+}
+
+.tpl-survey-details-host .tpl-survey-section__eyebrow {
+    margin: 0 0 0.35rem;
+    color: var(--physio-primary, #1a6b9e);
 }
 
 .tpl-survey-details-host .tpl-survey-section__title {
-    font-size: 0.9375rem;
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    color: var(--physio-text, #0f172a);
+}
+
+html[data-theme='dark'] .tpl-survey-details-host .tpl-survey-section {
+    background: linear-gradient(180deg, rgba(148, 163, 184, 0.1) 0%, var(--physio-surface, #0f172a) 100%);
+    border-color: rgba(148, 163, 184, 0.18);
+    border-left-color: var(--tpl-q-card-accent, var(--physio-primary, #5ba4e0));
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+html[data-theme='dark'] .tpl-survey-details-host .tpl-survey-section__eyebrow {
+    color: var(--physio-primary, #5ba4e0);
+}
+
+html[data-theme='dark'] .tpl-survey-details-host .tpl-survey-section__title {
+    color: var(--physio-text, #f8fafc);
 }
 
 html[data-theme='dark'] .tpl-survey-details-host .sd-question--with-frame,
@@ -941,11 +1016,26 @@ html[data-theme='dark'] .tpl-survey-details-host .sd-element--with-frame {
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 
+html[data-theme='dark'] .tpl-survey-details-host .sd-question--html.sd-question--with-frame,
+html[data-theme='dark'] .tpl-survey-details-host .sd-element--html.sd-element--with-frame {
+    --sd-question-container-background: transparent;
+    --sd-question-container-box-shadow: none;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+
 html[data-theme='dark'] .tpl-survey-details-host .sd-question--with-frame:hover,
 html[data-theme='dark'] .tpl-survey-details-host .sd-element--with-frame:hover {
     border-color: rgba(148, 163, 184, 0.28);
     border-left-color: var(--tpl-q-card-accent);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+}
+
+html[data-theme='dark'] .tpl-survey-details-host .sd-question--html.sd-question--with-frame:hover,
+html[data-theme='dark'] .tpl-survey-details-host .sd-element--html.sd-element--with-frame:hover {
+    border: 0;
+    box-shadow: none;
 }
 
 .tpl-designer--compact {

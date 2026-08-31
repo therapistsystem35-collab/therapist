@@ -69,11 +69,16 @@
     max-width: none;
     margin-inline: 0;
     width: 100%;
-    padding: 1.1rem 1.15rem 1rem;
+    padding: 0;
+    overflow: hidden;
 }
 
 .template-details-page .tpl-survey-details-host {
     padding-bottom: 0.15rem;
+}
+
+.template-details-page .template-preview {
+    padding: 1.1rem 1.15rem 1rem;
 }
 
 .template-details-page .template-preview-footer {
@@ -83,17 +88,29 @@
 
 .template-preview-heading {
     position: relative;
-    margin: 0 0 1.35rem;
-    padding: 0.1rem 0 1.05rem 1rem;
+    margin: 0;
+    padding: 1.1rem 1.15rem 1rem;
     border-bottom: 1px solid var(--physio-border, #e2e8f0);
+    border-radius: 1rem 1rem 0 0;
+    background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
 }
 
-.template-preview-heading::before {
+.template-preview-heading.physio-section-card__head {
+    margin-bottom: 0;
+}
+
+.template-preview-heading__inner {
+    position: relative;
+    padding-left: 0.85rem;
+    min-width: 0;
+}
+
+.template-preview-heading__inner::before {
     content: "";
     position: absolute;
     left: 0;
     top: 0.15rem;
-    bottom: 1.05rem;
+    bottom: 0.15rem;
     width: 3px;
     border-radius: 999px;
     background: linear-gradient(180deg, #1a6b9e 0%, #4caf93 100%);
@@ -421,12 +438,16 @@
     }
 
     .template-details-page .template-preview-card {
+        padding: 0;
+    }
+
+    .template-details-page .template-preview {
         padding: 0.85rem 0.8rem 0.75rem;
     }
 
     .template-preview-heading {
-        margin-bottom: 1rem;
-        padding: 0.05rem 0 0.85rem 0.85rem;
+        padding: 0.9rem 0.85rem 0.8rem;
+        border-radius: 0.875rem 0.875rem 0 0;
     }
 
     .template-preview-heading__title {
@@ -560,6 +581,7 @@ html[data-theme='dark'] .fi-panel-physio .template-details-page :is(.template-de
 
 html[data-theme='dark'] .fi-panel-physio .template-details-page .template-preview-heading {
     border-bottom-color: var(--physio-border);
+    background: linear-gradient(180deg, rgba(148, 163, 184, 0.08) 0%, var(--physio-surface) 100%);
 }
 
 html[data-theme='dark'] .fi-panel-physio .template-details-page .template-preview-heading__title {

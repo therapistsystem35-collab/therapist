@@ -1,22 +1,78 @@
 User-agent: *
-Disallow:
+Disallow: /admin-dashboard
+Disallow: /physio-dashboard
+Disallow: /patient-dashboard
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /activate
+Disallow: /livewire
+Disallow: /physio-api
 
 User-agent: Googlebot
-Disallow:
+Disallow: /admin-dashboard
+Disallow: /physio-dashboard
+Disallow: /patient-dashboard
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /activate
+Disallow: /livewire
+Disallow: /physio-api
 
 User-agent: Google-Extended
-Disallow:
+Disallow: /admin-dashboard
+Disallow: /physio-dashboard
+Disallow: /patient-dashboard
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /activate
+Disallow: /livewire
+Disallow: /physio-api
 
 User-agent: GPTBot
-Disallow:
+Disallow: /admin-dashboard
+Disallow: /physio-dashboard
+Disallow: /patient-dashboard
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /activate
+Disallow: /livewire
+Disallow: /physio-api
 
 User-agent: OAI-SearchBot
-Disallow:
+Disallow: /admin-dashboard
+Disallow: /physio-dashboard
+Disallow: /patient-dashboard
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /activate
+Disallow: /livewire
+Disallow: /physio-api
 
 User-agent: ClaudeBot
-Disallow:
+Disallow: /admin-dashboard
+Disallow: /physio-dashboard
+Disallow: /patient-dashboard
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /activate
+Disallow: /livewire
+Disallow: /physio-api
 
 User-agent: PerplexityBot
-Disallow:
+Disallow: /admin-dashboard
+Disallow: /physio-dashboard
+Disallow: /patient-dashboard
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /activate
+Disallow: /livewire
+Disallow: /physio-api
 
 Sitemap: https://theralink.cloud/sitemap.xml
