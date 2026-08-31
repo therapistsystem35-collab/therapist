@@ -209,16 +209,6 @@ class TemplatesList extends Page
         return $this->canHardDelete($template) ? 'Delete' : 'Deactivate';
     }
 
-    public function contextualActionDisabled(Template $template): bool
-    {
-        return false;
-    }
-
-    public function contextualActionDisabledReason(Template $template): ?string
-    {
-        return null;
-    }
-
     public function contextualActionHeading(): string
     {
         $template = $this->pendingTemplate();
@@ -292,41 +282,6 @@ class TemplatesList extends Page
     public function contextualActionConfirmLabel(): string
     {
         return $this->contextualActionIsDelete() ? 'Delete' : 'Confirm';
-    }
-
-    /**
-     * @return list<array{label: string, variant: string}>
-     */
-    public function templateCategoryBadges(Template $template): array
-    {
-        $badges = [];
-
-        if ((bool) $template->applies_to_case) {
-            $badges[] = ['label' => 'Case', 'variant' => 'case'];
-        }
-
-        if ((bool) $template->applies_to_session) {
-            $badges[] = ['label' => 'Session', 'variant' => 'session'];
-        }
-
-        return $badges !== [] ? $badges : [['label' => 'None', 'variant' => 'none']];
-    }
-
-    public function templateOwnerLabel(Template $template): string
-    {
-        return $template->type === TemplateType::System
-            ? 'Shared template'
-            : 'My custom template';
-    }
-
-    public function templateStatusLabel(Template $template): string
-    {
-        return $this->isActiveForTherapist($template) ? 'Active' : 'Inactive';
-    }
-
-    public function templateStatusVariant(Template $template): string
-    {
-        return $this->isActiveForTherapist($template) ? 'active' : 'inactive';
     }
 
     public function templateQuestionCount(Template $template): int

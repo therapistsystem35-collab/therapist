@@ -332,7 +332,7 @@ it('rejects case assignment when the acting therapist does not own the case', fu
         'user_id' => $patient->user_id,
         'therapist_id' => $owner->user_id,
     ]);
-    $template = makeCaseTemplate((int) $owner->user_id);
+    $template = makeCaseTemplate((int) $intruder->user_id);
 
     expect(fn () => app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
         templateId: (int) $template->id,
@@ -353,13 +353,111 @@ it('rejects session assignment when the acting therapist does not own the sessio
         'injury_id' => $case->id,
         'therapist_id' => $owner->user_id,
     ]);
-    $template = makeSessionTemplate((int) $owner->user_id);
+    $template = makeSessionTemplate((int) $intruder->user_id);
 
     expect(fn () => app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(
         templateId: (int) $template->id,
         sessionId: (int) $session->id,
         therapistUserId: (int) $intruder->user_id,
     )))->toThrow(TemplateCannotBeAssignedException::class, 'You cannot assign a template to a session you do not own.');
+});
+
+it('rejects case assignment when the template belongs to another therapist', function () {
+    $owner = makeTherapistProfile();
+    $intruder = makeTherapistProfile();
+    $patient = makePatient((int) $intruder->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $intruder->user_id,
+    ]);
+    $template = makeCaseTemplate((int) $owner->user_id);
+
+    expect(fn () => app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+        templateId: (int) $template->id,
+        injuryId: (int) $case->id,
+        therapistUserId: (int) $intruder->user_id,
+    )))->toThrow(TemplateCannotBeAssignedException::class, 'Template not found.');
+});
+
+it('rejects session assignment when the template belongs to another therapist', function () {
+    $owner = makeTherapistProfile();
+    $intruder = makeTherapistProfile();
+    $patient = makePatient((int) $intruder->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $intruder->user_id,
+    ]);
+    $session = WorkoutSession::factory()->create([
+        'injury_id' => $case->id,
+        'therapist_id' => $intruder->user_id,
+    ]);
+    $template = makeSessionTemplate((int) $owner->user_id);
+
+    expect(fn () => app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(
+        templateId: (int) $template->id,
+        sessionId: (int) $session->id,
+        therapistUserId: (int) $intruder->user_id,
+    )))->toThrow(TemplateCannotBeAssignedException::class, 'Template not found.');
+});
+
+it('rejects case assignment when the therapist has hidden a shared system template', function () {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $system = Template::query()->create([
+        'user_id' => null,
+        'name' => 'Hidden system template',
+        'desc' => null,
+        'type' => 'system',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    app(\App\Domains\Templates\Interface\Repositories\ITemplateRepository::class)
+        ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
+
+    expect(fn () => app(AssignTemplateToCaseAction::class)->execute(new AssignTemplateToCaseData(
+        templateId: (int) $system->id,
+        injuryId: (int) $case->id,
+        therapistUserId: (int) $therapist->user_id,
+    )))->toThrow(TemplateCannotBeAssignedException::class, 'Inactive templates cannot be assigned.');
+});
+
+it('rejects session assignment when the therapist has hidden a shared system template', function () {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+    $case = Injury::factory()->create([
+        'user_id' => $patient->user_id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $session = WorkoutSession::factory()->create([
+        'injury_id' => $case->id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    $system = Template::query()->create([
+        'user_id' => null,
+        'name' => 'Hidden session system template',
+        'desc' => null,
+        'type' => 'system',
+        'applies_to_case' => false,
+        'applies_to_session' => true,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    app(\App\Domains\Templates\Interface\Repositories\ITemplateRepository::class)
+        ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
+
+    expect(fn () => app(AssignTemplateToSessionAction::class)->execute(new AssignTemplateToSessionData(
+        templateId: (int) $system->id,
+        sessionId: (int) $session->id,
+        therapistUserId: (int) $therapist->user_id,
+    )))->toThrow(TemplateCannotBeAssignedException::class, 'Inactive templates cannot be assigned.');
 });
 
 it('exposes form entries through the workout session relation', function () {

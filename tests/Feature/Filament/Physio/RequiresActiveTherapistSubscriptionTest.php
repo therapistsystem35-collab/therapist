@@ -15,6 +15,8 @@ use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Pages\Settings;
 use App\Filament\Physio\Pages\Subscription;
 use App\Filament\Physio\Pages\TemplatesList;
+use App\Filament\Physio\Templates\EditTemplate;
+use App\Filament\Physio\Templates\TemplateDetails;
 use Illuminate\Support\Carbon;
 
 /**
@@ -53,6 +55,11 @@ dataset('physio trait pages locked out', [
     'Notifications' => [Notifications::class],
 ]);
 
+dataset('physio hidden subscription-gated pages', [
+    'EditTemplate' => [EditTemplate::class],
+    'TemplateDetails' => [TemplateDetails::class],
+]);
+
 it('allows trait pages normally during post-expiry grace', function (string $pageClass): void {
     Carbon::setTestNow('2026-06-22 10:00:00');
 
@@ -78,6 +85,45 @@ it('denies trait pages when hard-locked except Settings', function (string $page
 
     Carbon::setTestNow();
 })->with('physio trait pages locked out');
+
+it('allows hidden subscription-gated pages during post-expiry grace without nav registration', function (string $pageClass): void {
+    Carbon::setTestNow('2026-06-22 10:00:00');
+
+    traitPageTherapist(now()->subDay());
+
+    expect(pageAccessSnapshot($pageClass))->toBe([
+        'canAccess' => true,
+        'shouldRegisterNavigation' => false,
+    ]);
+
+    Carbon::setTestNow();
+})->with('physio hidden subscription-gated pages');
+
+it('denies hidden subscription-gated pages when hard-locked', function (string $pageClass): void {
+    Carbon::setTestNow('2026-06-22 10:00:00');
+
+    traitPageTherapist(now()->subDays(5));
+
+    expect(pageAccessSnapshot($pageClass))->toBe([
+        'canAccess' => false,
+        'shouldRegisterNavigation' => false,
+    ]);
+
+    Carbon::setTestNow();
+})->with('physio hidden subscription-gated pages');
+
+it('allows hidden subscription-gated pages with an active subscription window without nav registration', function (string $pageClass): void {
+    Carbon::setTestNow('2026-06-22 10:00:00');
+
+    traitPageTherapist(now()->addDays(14));
+
+    expect(pageAccessSnapshot($pageClass))->toBe([
+        'canAccess' => true,
+        'shouldRegisterNavigation' => false,
+    ]);
+
+    Carbon::setTestNow();
+})->with('physio hidden subscription-gated pages');
 
 it('allows Settings during post-expiry grace and hard lockout', function (): void {
     Carbon::setTestNow('2026-06-22 10:00:00');

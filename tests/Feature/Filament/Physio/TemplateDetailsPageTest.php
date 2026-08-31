@@ -69,10 +69,9 @@ it('shows assigned case usage count in the overview without rendering the case u
         ->assertSeeHtml('<dd>1</dd>')
         ->assertDontSee('Case usage')
         ->assertDontSee('Knee rehab')
-        ->assertDontSee('Not yet filled')
-        ->call('toggleCaseUsageActive', $entry->id);
+        ->assertDontSee('Not yet filled');
 
-    expect($entry->fresh()->isActive())->toBeFalse()
+    expect($entry->fresh()->isActive())->toBeTrue()
         ->and($template->fresh()->isActive())->toBeTrue();
 });
 

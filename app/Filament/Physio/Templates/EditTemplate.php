@@ -18,6 +18,7 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Domains\Templates\Support\TemplateAnswerValidator;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Physio\Pages\TemplatesList;
 use App\Filament\Physio\Templates\TemplateDetails;
 use Filament\Pages\Page;
@@ -30,8 +31,7 @@ class EditTemplate extends Page
 {
     use DecryptsRouteIds;
     use NotifiesWithFilament;
-
-    private const DRAFT_SESSION_KEY = 'physio.templates.builder_draft';
+    use RequiresActiveTherapistSubscription;
 
     protected static ?string $navigationLabel = null;
 
@@ -108,10 +108,6 @@ class EditTemplate extends Page
             );
 
             $this->fillFromTemplate($template);
-        }
-
-        if (request()->boolean('draft')) {
-            $this->restoreDraftFromSession();
         }
     }
 
@@ -411,7 +407,6 @@ class EditTemplate extends Page
             throw $throwable;
         }
 
-        session()->forget(self::DRAFT_SESSION_KEY);
         $this->lockedFieldIdsCache = null;
         $this->fillFromTemplate($template);
         $this->notifySuccess($message);
@@ -475,7 +470,6 @@ class EditTemplate extends Page
     {
         $this->resetErrorBag();
         $this->lockedFieldIdsCache = null;
-        session()->forget(self::DRAFT_SESSION_KEY);
 
         if ($this->templateId !== null) {
             $template = $this->currentTemplate();
@@ -722,39 +716,6 @@ class EditTemplate extends Page
         return $row;
     }
 
-    private function storeDraftInSession(): void
-    {
-        session()->put(self::DRAFT_SESSION_KEY, [
-            'templateId' => $this->templateId,
-            'newTemplate_name' => $this->newTemplate_name,
-            'newTemplate_appliesToCase' => $this->newTemplate_appliesToCase,
-            'newTemplate_appliesToSession' => $this->newTemplate_appliesToSession,
-            'newTemplate_desc' => $this->newTemplate_desc,
-            'newTemplate_fields' => $this->newTemplate_fields,
-        ]);
-    }
-
-    private function restoreDraftFromSession(): void
-    {
-        $draft = session()->get(self::DRAFT_SESSION_KEY);
-
-        if (! is_array($draft)) {
-            return;
-        }
-
-        if (($draft['templateId'] ?? null) !== $this->templateId) {
-            return;
-        }
-
-        $this->newTemplate_name = (string) ($draft['newTemplate_name'] ?? $this->newTemplate_name);
-        $this->newTemplate_appliesToCase = (bool) ($draft['newTemplate_appliesToCase'] ?? $this->newTemplate_appliesToCase);
-        $this->newTemplate_appliesToSession = (bool) ($draft['newTemplate_appliesToSession'] ?? $this->newTemplate_appliesToSession);
-        $this->newTemplate_desc = $draft['newTemplate_desc'] ?? $this->newTemplate_desc;
-        $this->newTemplate_fields = is_array($draft['newTemplate_fields'] ?? null)
-            ? array_values($draft['newTemplate_fields'])
-            : $this->newTemplate_fields;
-    }
-
     private function atLeastOneAppliesToRule(): \Closure
     {
         return function (string $attribute, mixed $value, \Closure $fail): void {
@@ -764,5 +725,10 @@ class EditTemplate extends Page
 
             $fail('Select at least one template context.');
         };
+    }
+
+    protected static function navigationVisibleByDefault(): bool
+    {
+        return false;
     }
 }

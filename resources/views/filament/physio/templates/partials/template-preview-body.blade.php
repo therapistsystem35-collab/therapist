@@ -3,7 +3,6 @@
     use App\Domains\Templates\Enums\TemplateFieldType;
 
     $fields = $this->previewFields();
-    $showBackToBuilder = $this->isDraftPreview();
     $questionCount = $fields->filter(
         static fn ($field): bool => TemplateFieldType::tryFrom((string) ($field->type ?? ''))?->isAnswerable() ?? false,
     )->count();
@@ -43,15 +42,9 @@
                 </div>
                 <p class="template-details-empty-title">No questions yet</p>
                 <p class="template-details-empty-copy">
-                    @if ($showBackToBuilder)
-                        Add at least one question in the builder to preview this template.
-                    @else
-                        This template has no questions. Open the editor to start building the form.
-                    @endif
+                    This template has no questions. Open the editor to start building the form.
                 </p>
-                @if ($showBackToBuilder)
-                    <a href="{{ $this->backUrl() }}" class="template-details-secondary-btn" wire:navigate="false">{{ $this->backLabel() }}</a>
-                @elseif ($this->canEdit())
+                @if ($this->canEdit())
                     <a href="{{ $this->editUrl() }}" class="template-details-edit-btn" wire:navigate="false">Edit template</a>
                 @endif
             </div>
@@ -105,9 +98,6 @@
                 Read-only preview — answers are not collected here.
             </p>
             <div class="template-preview-footer-actions">
-                @if ($showBackToBuilder)
-                    <a href="{{ $this->backUrl() }}" class="template-details-secondary-btn" wire:navigate="false">{{ $this->backLabel() }}</a>
-                @endif
                 <button type="button" class="template-preview-submit" disabled>Submit form</button>
             </div>
         </div>

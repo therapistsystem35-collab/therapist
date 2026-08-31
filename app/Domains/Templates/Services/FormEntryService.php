@@ -17,6 +17,7 @@ use App\Domains\Templates\Exceptions\FormEntryCannotBeUpdatedException;
 use App\Domains\Templates\Exceptions\TemplateCannotBeAssignedException;
 use App\Domains\Templates\Interface\Repositories\IFormEntryRepository;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
+use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\FormAnswer;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
@@ -29,6 +30,7 @@ class FormEntryService implements IFormEntryService
 {
     public function __construct(
         private readonly IFormEntryRepository $formEntryRepository,
+        private readonly ITemplateService $templateService,
         private readonly IAuditLogService $auditLogService,
     ) {}
 
@@ -54,15 +56,7 @@ class FormEntryService implements IFormEntryService
 
     public function assignToCase(AssignTemplateToCaseData $data): FormEntry
     {
-        $template = Template::query()->find($data->templateId);
-
-        if ($template === null) {
-            throw TemplateCannotBeAssignedException::templateNotFound();
-        }
-
-        if (! $template->is_active) {
-            throw TemplateCannotBeAssignedException::inactive();
-        }
+        $template = $this->resolveAssignableTemplate($data->templateId, $data->therapistUserId);
 
         if (! $template->applies_to_case) {
             throw TemplateCannotBeAssignedException::contextMismatch('case');
@@ -89,15 +83,7 @@ class FormEntryService implements IFormEntryService
 
     public function assignToSession(AssignTemplateToSessionData $data): FormEntry
     {
-        $template = Template::query()->find($data->templateId);
-
-        if ($template === null) {
-            throw TemplateCannotBeAssignedException::templateNotFound();
-        }
-
-        if (! $template->is_active) {
-            throw TemplateCannotBeAssignedException::inactive();
-        }
+        $template = $this->resolveAssignableTemplate($data->templateId, $data->therapistUserId);
 
         if (! $template->applies_to_session) {
             throw TemplateCannotBeAssignedException::contextMismatch('session');
@@ -327,6 +313,21 @@ class FormEntryService implements IFormEntryService
         }
 
         return $rowSummaries !== [] ? implode('; ', $rowSummaries) : '—';
+    }
+
+    private function resolveAssignableTemplate(int $templateId, int $therapistUserId): Template
+    {
+        $template = $this->templateService->findVisibleToTherapist($templateId, $therapistUserId);
+
+        if ($template === null) {
+            throw TemplateCannotBeAssignedException::templateNotFound();
+        }
+
+        if (! $this->templateService->isActiveForTherapist($template, $therapistUserId)) {
+            throw TemplateCannotBeAssignedException::inactive();
+        }
+
+        return $template;
     }
 
     private function persistAssignmentActiveState(FormEntry $entry, int $therapistId, bool $active): FormEntry
