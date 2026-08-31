@@ -157,3 +157,32 @@ it('adds X-Robots-Tag on auth paths via middleware unit path', function (): void
     expect($cacheControl)->toContain('no-store')
         ->and($response->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow');
 });
+
+it('adds short public cache headers to guest about and policies pages', function (): void {
+    $about = $this->get('/en/about')->assertOk();
+    $policies = $this->get('/ar/policies')->assertOk();
+
+    foreach ([$about, $policies] as $response) {
+        $cacheControl = strtolower((string) $response->headers->get('Cache-Control'));
+
+        expect($cacheControl)->toContain('public')
+            ->and($cacheControl)->toContain('max-age=300')
+            ->and($cacheControl)->toContain('s-maxage=600')
+            ->and($cacheControl)->toContain('stale-while-revalidate=86400')
+            ->and($cacheControl)->not->toContain('no-store')
+            ->and($response->headers->get('Vary'))->toBe('Cookie, Accept-Encoding')
+            ->and($response->headers->get('Pragma'))->toBeNull();
+    }
+});
+
+it('adds no-store headers to authenticated about and policies pages', function (): void {
+    $patient = User::factory()->patient()->create(['is_active' => true]);
+
+    expectNoStoreHeaders($this->actingAs($patient)->get('/en/about')->assertOk());
+    expectNoStoreHeaders($this->actingAs($patient)->get('/en/policies')->assertOk());
+});
+
+it('does not add short public cache to guest home or contact pages', function (): void {
+    expectNoStoreHeaders($this->get(route('public.home', ['locale' => 'en']))->assertOk());
+    expectNoStoreHeaders($this->get(route('contact.show', ['locale' => 'en']))->assertOk());
+});

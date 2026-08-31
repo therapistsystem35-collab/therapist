@@ -21,6 +21,7 @@ final class PreventSensitiveResponseCaching
         'favicon.svg',
         'apple-touch-icon.png',
         'robots.txt',
+        'sitemap.xml',
     ];
 
     private const SENSITIVE_PREFIXES = [
@@ -52,6 +53,13 @@ final class PreventSensitiveResponseCaching
         'csrf-token',
     ];
 
+    private const PUBLIC_MARKETING_CACHE_PATHS = [
+        '*/about',
+        '*/policies',
+    ];
+
+    private const SHORT_PUBLIC_CACHE_CONTROL = 'public, max-age=300, s-maxage=600, stale-while-revalidate=86400';
+
     public function handle(Request $request, Closure $next): Response
     {
         try {
@@ -65,22 +73,35 @@ final class PreventSensitiveResponseCaching
 
     public function applyToResponse(Request $request, Response $response): Response
     {
-        if (! $this->shouldApply($request)) {
+        if ($this->isStaticPath($request)) {
             return $response;
         }
 
-        $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-        $response->headers->set('Pragma', 'no-cache');
-        $response->headers->set('Expires', '0');
+        if ($this->shouldUseShortPublicCache($request, $response)) {
+            $response->headers->set('Cache-Control', self::SHORT_PUBLIC_CACHE_CONTROL);
+            $response->headers->set('Vary', 'Cookie, Accept-Encoding');
+            $response->headers->remove('Pragma');
+            $response->headers->remove('Expires');
 
-        if ($this->isAuthNoindexPath($request)) {
-            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+            return $response;
+        }
+
+        if ($this->shouldApplyNoStore($request)) {
+            $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+            $response->headers->set('Pragma', 'no-cache');
+            $response->headers->set('Expires', '0');
+
+            if ($this->isAuthNoindexPath($request)) {
+                $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+            }
+
+            return $response;
         }
 
         return $response;
     }
 
-    public function shouldApply(Request $request): bool
+    public function shouldApplyNoStore(Request $request): bool
     {
         if ($this->isStaticPath($request)) {
             return false;
@@ -91,6 +112,10 @@ final class PreventSensitiveResponseCaching
         }
 
         if ($this->isAuthNoindexPath($request)) {
+            return true;
+        }
+
+        if ($request->user() !== null && $this->isPublicMarketingCachePath($request)) {
             return true;
         }
 
@@ -109,6 +134,20 @@ final class PreventSensitiveResponseCaching
         return false;
     }
 
+    private function shouldUseShortPublicCache(Request $request, Response $response): bool
+    {
+        if (! $request->isMethod('GET') || $request->user() !== null) {
+            return false;
+        }
+
+        if (! $response->isSuccessful()) {
+            return false;
+        }
+
+        return $request->routeIs('about', 'policies')
+            || $request->is(self::PUBLIC_MARKETING_CACHE_PATHS);
+    }
+
     private function isStaticPath(Request $request): bool
     {
         return $request->is(self::STATIC_PATHS);
@@ -117,5 +156,11 @@ final class PreventSensitiveResponseCaching
     private function isAuthNoindexPath(Request $request): bool
     {
         return $request->is(self::AUTH_NOINDEX_PATHS);
+    }
+
+    private function isPublicMarketingCachePath(Request $request): bool
+    {
+        return $request->routeIs('about', 'policies')
+            || $request->is(self::PUBLIC_MARKETING_CACHE_PATHS);
     }
 }

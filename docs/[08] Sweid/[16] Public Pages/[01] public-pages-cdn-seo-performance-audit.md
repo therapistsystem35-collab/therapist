@@ -21,7 +21,7 @@
 - Pages are **CDN-capable for static assets** once deploy lands (origin nginx sets long-lived cache headers; same-origin `asset()` works with Cloudflare/proxy cache rules).
 - **Live asset CDN cutover** still needs a non-empty `ASSET_URL` when a CDN host exists.
 - Home + contact HTML **must not** be shared-cached (CSRF / waiting-list / contact forms) — current `no-store` is correct, not a bug.
-- About + policies HTML are candidates for short edge cache **only** with cookie-aware bypass rules.
+- About + policies HTML use **short public cache** for guests (`max-age=300`, `Vary: Cookie`); authenticated users get `no-store`.
 
 ---
 
@@ -106,7 +106,7 @@ Locale-less `/`, `/home`, `/about`, `/contact`, `/policies` redirect via `Resolv
 | Hashed Vite `/build/assets/*` | **Yes (origin)** | `immutable` Cache-Control in nginx; optional `ASSET_URL` ready |
 | `/css`, `/js`, `/fonts`, `/Images` | **Yes (origin)** | Positive cache headers + `?v=filemtime` busting |
 | HTML `/{locale}/home`, `/{locale}/contact` | **No (shared cache)** | Intentional `no-store` — keep on origin |
-| HTML `/{locale}/about`, `/{locale}/policies` | **Conditional** | Not forced `no-store`, but `web` middleware sets session cookies — need bypass when Cookie present |
+| HTML `/{locale}/about`, `/{locale}/policies` | **Yes (guests)** | Short public cache in middleware; `no-store` when authenticated; `Vary: Cookie` |
 | Auth HTML | **Private + noindex** | `no-store` + `X-Robots-Tag` |
 | Full “static CDN cutover” | **Prepared** | Set `ASSET_URL` when CDN host exists; leave empty for same-origin |
 
@@ -175,12 +175,13 @@ Present:
   Cache-Control: private, no-store
   # Cloudflare: CDN-Cache-Control: no-store
 
-# Optional short HTML cache (cookie-aware) — not implemented
+# Optional short HTML cache (cookie-aware) — implemented in middleware for guests
 /{en,ar}/about
 /{en,ar}/policies
   Cache-Control: public, max-age=300, s-maxage=600, stale-while-revalidate=86400
   Vary: Cookie, Accept-Encoding
-  # Safer default: bypass edge cache when Cookie contains session|XSRF-TOKEN
+  # Authenticated users get no-store instead
+  # Edge/CDN cookie bypass still optional ops work (Cloudflare)
 
 # Auth — implemented in middleware
 /login
@@ -330,7 +331,7 @@ Sitemap: https://theralink.cloud/sitemap.xml
 10. ✅ Remove unused `spin-images/*.png`, orphaned `js/vendor/three/`, unused `homepage.png`.
 11. ✅ Drop `@vite` from marketing home.
 12. ✅ Preload IBM Plex on about/contact/policies. `srcset` skipped (hero ~50KB).
-13. ⬜ Optional: short edge cache for about/policies with cookie bypass.
+13. ✅ Short public cache for about/policies (guests only; `Vary: Cookie`). Cloudflare cookie bypass remains optional ops work.
 
 ---
 
@@ -338,7 +339,7 @@ Sitemap: https://theralink.cloud/sitemap.xml
 
 ### Is it optimized?
 
-**Mostly yes at origin.** Marketing HTML/SEO/runtime were already strong; caching headers, HSTS, asset hygiene, auth `noindex`, and consistent versioning are now in place. Remaining: optional live `ASSET_URL` cutover, about/policies HTML edge cache, `sameAs`, hero `srcset`.
+**Mostly yes at origin.** Marketing HTML/SEO/runtime were already strong; caching headers, HSTS, asset hygiene, auth `noindex`, and consistent versioning are now in place. Remaining: optional live `ASSET_URL` cutover (CDN), Cloudflare edge rules, `sameAs`, hero `srcset`.
 
 ### Need optimization?
 
@@ -372,6 +373,10 @@ curl -sI https://theralink.cloud/en/home | grep -i strict-transport
 # Home/contact still private / no-store
 curl -sI https://theralink.cloud/en/home | grep -i cache-control
 curl -sI https://theralink.cloud/en/contact | grep -i cache-control
+
+# About/policies short public cache for guests (expect max-age=300, Vary: Cookie)
+curl -sI https://theralink.cloud/en/about | grep -iE 'cache-control|vary'
+curl -sI https://theralink.cloud/ar/policies | grep -iE 'cache-control|vary'
 
 # Auth noindex + no-store
 curl -sI https://theralink.cloud/login | grep -iE 'cache-control|x-robots'
