@@ -71,6 +71,12 @@ html:has(.tm-overlay.is-open) body {
     max-height: calc(100dvh - 4rem);
     container-type: inline-size;
     container-name: tm-modal;
+    --tm-modal-scrollbar-thumb: var(--physio-primary, var(--color-primary, #1a6b9e));
+    --tm-modal-scrollbar-thumb-hover: var(
+        --physio-primary-hover,
+        color-mix(in srgb, var(--tm-modal-scrollbar-thumb) 82%, #0f172a)
+    );
+    --tm-modal-scrollbar-track: transparent;
 }
 
 .tm-modal__body {
@@ -81,6 +87,29 @@ html:has(.tm-overlay.is-open) body {
     overflow-anchor: none;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--tm-modal-scrollbar-thumb) var(--tm-modal-scrollbar-track);
+}
+
+.tm-modal__body::-webkit-scrollbar {
+    width: 8px;
+}
+
+.tm-modal__body::-webkit-scrollbar-track {
+    background: var(--tm-modal-scrollbar-track);
+}
+
+.tm-modal__body::-webkit-scrollbar-thumb {
+    background: var(--tm-modal-scrollbar-thumb);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+.tm-modal__body::-webkit-scrollbar-thumb:hover {
+    background: var(--tm-modal-scrollbar-thumb-hover);
+    border: 2px solid transparent;
+    background-clip: content-box;
 }
 
 .tm-modal__header {
@@ -1112,6 +1141,14 @@ html[data-theme='dark'] {
     --tm-modal-danger: var(--tl-panel-status-danger-dot, #f87171);
     --tm-modal-danger-soft: var(--tl-panel-status-danger-bg, rgba(248, 113, 113, 0.12));
     --tm-modal-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-modal,
+html[data-theme='dark'] .tm-modal,
+.dark .fi-panel-physio .tm-modal,
+.dark .tm-modal {
+    --tm-modal-scrollbar-thumb: var(--tm-modal-accent, #4a9cd6);
+    --tm-modal-scrollbar-thumb-hover: var(--tm-modal-accent-hover, #3b82c4);
 }
 
 html[data-theme='dark'] .fi-panel-physio .tm-modal-draft-restored,

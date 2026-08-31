@@ -8,19 +8,40 @@
 >
     <form
         wire:ignore
+        data-case-referral-form
         x-on:submit.prevent="
             if (editCaseReferralSubmitting) return;
+            if (typeof window.theralinkSyncFormFieldsToWire === 'function') {
+                window.theralinkSyncFormFieldsToWire($wire, $el, window.caseReferralFormSyncMap);
+            }
             if (! $el.reportValidity()) return;
             editCaseReferralSubmitting = true;
-            $wire.saveCaseReferral().finally(() => { editCaseReferralSubmitting = false; });
+            $wire.saveCaseReferral()
+                .then(() => {
+                    editCaseReferralModalOpen = false;
+                    if (typeof editReferralDraftHandleSaved === 'function') {
+                        editReferralDraftHandleSaved($wire);
+                    }
+                })
+                .finally(() => { editCaseReferralSubmitting = false; });
         "
     >
         <x-modal-draft-restored prefix="editReferral" />
         <fieldset
             class="tm-form-body"
             x-bind:disabled="editCaseReferralSubmitting"
-            x-on:input.debounce.400ms="editReferralDraftQueueSave($wire)"
-            x-on:change="editReferralDraftQueueSave($wire)"
+            x-on:input.debounce.400ms="
+                if (typeof window.theralinkSyncFormFieldsToWire === 'function') {
+                    window.theralinkSyncFormFieldsToWire($wire, $el.closest('form'), window.caseReferralFormSyncMap);
+                }
+                editReferralDraftQueueSave($wire);
+            "
+            x-on:change="
+                if (typeof window.theralinkSyncFormFieldsToWire === 'function') {
+                    window.theralinkSyncFormFieldsToWire($wire, $el.closest('form'), window.caseReferralFormSyncMap);
+                }
+                editReferralDraftQueueSave($wire);
+            "
         >
             <div class="tm-section">
                 <p class="tm-section__title">Reason for Referral</p>
@@ -31,14 +52,10 @@
                         <input
                             id="edit-case-referred-by"
                             type="text"
-                            wire:model.blur="caseReferralEdit_reffered_by"
-                            class="tm-input @error('caseReferralEdit_reffered_by') is-invalid @enderror"
+                            class="tm-input"
                             maxlength="255"
                             x-name-capitalize
                         />
-                        @error('caseReferralEdit_reffered_by')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
 
                     <div class="tm-field">
@@ -46,13 +63,9 @@
                         <input
                             id="edit-case-referred-date"
                             type="date"
-                            wire:model.blur="caseReferralEdit_referred_date"
-                            class="tm-input @error('caseReferralEdit_referred_date') is-invalid @enderror"
+                            class="tm-input"
                             max="{{ now()->toDateString() }}"
                         />
-                        @error('caseReferralEdit_referred_date')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
 
                     <div class="tm-field tm-field--full">
@@ -60,13 +73,9 @@
                         <textarea
                             id="edit-case-referral-diagnosis"
                             rows="3"
-                            wire:model.blur="caseReferralEdit_diagnosis"
-                            class="tm-input tm-input--textarea @error('caseReferralEdit_diagnosis') is-invalid @enderror"
+                            class="tm-input tm-input--textarea"
                             maxlength="5000"
                         ></textarea>
-                        @error('caseReferralEdit_diagnosis')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
 
                     <div class="tm-field tm-field--full">
@@ -74,13 +83,9 @@
                         <textarea
                             id="edit-case-chief-complaint"
                             rows="3"
-                            wire:model.blur="caseReferralEdit_note"
-                            class="tm-input tm-input--textarea @error('caseReferralEdit_note') is-invalid @enderror"
+                            class="tm-input tm-input--textarea"
                             maxlength="5000"
                         ></textarea>
-                        @error('caseReferralEdit_note')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
 
                     <div class="tm-field tm-field--full">
@@ -88,27 +93,19 @@
                         <textarea
                             id="edit-case-pmh"
                             rows="3"
-                            wire:model.blur="caseReferralEdit_pmh"
-                            class="tm-input tm-input--textarea @error('caseReferralEdit_pmh') is-invalid @enderror"
+                            class="tm-input tm-input--textarea"
                             maxlength="5000"
                         ></textarea>
-                        @error('caseReferralEdit_pmh')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
 
                     <div class="tm-field tm-field--full">
-                        <label for="edit-case-family-history" class="tm-label">FH — Family history</label>
+                        <label for="edit-case-family-history" class="tm-label">FH — Family History</label>
                         <textarea
                             id="edit-case-family-history"
                             rows="3"
-                            wire:model.blur="caseReferralEdit_family_history"
-                            class="tm-input tm-input--textarea @error('caseReferralEdit_family_history') is-invalid @enderror"
+                            class="tm-input tm-input--textarea"
                             maxlength="5000"
                         ></textarea>
-                        @error('caseReferralEdit_family_history')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
 
                     <div class="tm-field tm-field--full">
@@ -116,13 +113,9 @@
                         <textarea
                             id="edit-case-ghs"
                             rows="3"
-                            wire:model.blur="caseReferralEdit_general_health_status"
-                            class="tm-input tm-input--textarea @error('caseReferralEdit_general_health_status') is-invalid @enderror"
+                            class="tm-input tm-input--textarea"
                             maxlength="5000"
                         ></textarea>
-                        @error('caseReferralEdit_general_health_status')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
 
                     <div class="tm-field tm-field--full">
@@ -130,13 +123,9 @@
                         <textarea
                             id="edit-case-referral-medication"
                             rows="3"
-                            wire:model.blur="caseReferralEdit_referral_medication"
-                            class="tm-input tm-input--textarea @error('caseReferralEdit_referral_medication') is-invalid @enderror"
+                            class="tm-input tm-input--textarea"
                             maxlength="5000"
                         ></textarea>
-                        @error('caseReferralEdit_referral_medication')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
                 </div>
             </div>

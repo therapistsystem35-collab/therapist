@@ -25,10 +25,16 @@
         <div class="pcd-case-block__body pcd-assess-col__list">
             @foreach ($assignedTemplates as $entry)
                 <div class="pcd-assess-col__row" wire:key="case-assessment-status-{{ $entry->id }}">
-                    <span class="pcd-assess-col__title">{{ $this->entryDisplayName($entry) }}</span>
+                    <div class="pcd-assess-col__row-head">
+                        <span class="pcd-assess-col__title">{{ $this->entryDisplayName($entry) }}</span>
+                        @if ($entry->filled_at === null)
+                            <span class="at-badge at-badge--pending">Not yet filled</span>
+                        @else
+                            <span class="at-badge at-badge--filled">Filled</span>
+                        @endif
+                    </div>
                     <span class="pcd-assess-col__meta">{{ $this->entryStatusLabel($entry) }}</span>
                     @if ($entry->filled_at === null)
-                        <span class="at-badge at-badge--pending">Not yet filled</span>
                         @unless ($isCaseClosed)
                             <div class="pcd-assess-col__actions">
                                 <button
@@ -41,7 +47,6 @@
                             </div>
                         @endunless
                     @else
-                        <span class="at-badge at-badge--filled">Filled</span>
                         <div class="pcd-assess-col__actions">
                             <button
                                 type="button"

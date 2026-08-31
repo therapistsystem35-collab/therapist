@@ -368,11 +368,11 @@
         for (const [selector, field] of Object.entries(fieldMap)) {
             const el = formEl.querySelector(selector);
 
-            if (!el || typeof wire[field] === 'undefined') {
+            if (!el) {
                 continue;
             }
 
-            el.value = wire[field] ?? '';
+            el.value = wireGet(wire, field) ?? '';
         }
     };
 

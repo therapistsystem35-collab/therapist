@@ -63,6 +63,48 @@
         'caseActivitiesEdit_activities_leisure',
         'caseActivitiesEdit_activities_devices',
     ]);
+    const caseReferralFormSyncMap = {
+        '#edit-case-referred-by': 'caseReferralEdit_reffered_by',
+        '#edit-case-referred-date': 'caseReferralEdit_referred_date',
+        '#edit-case-referral-diagnosis': 'caseReferralEdit_diagnosis',
+        '#edit-case-chief-complaint': 'caseReferralEdit_note',
+        '#edit-case-pmh': 'caseReferralEdit_pmh',
+        '#edit-case-family-history': 'caseReferralEdit_family_history',
+        '#edit-case-ghs': 'caseReferralEdit_general_health_status',
+        '#edit-case-referral-medication': 'caseReferralEdit_referral_medication',
+    };
+    const caseActivitiesFormSyncMap = {
+        '#edit-case-activities-personal': 'caseActivitiesEdit_activities_personal',
+        '#edit-case-activities-work': 'caseActivitiesEdit_activities_work',
+        '#edit-case-activities-leisure': 'caseActivitiesEdit_activities_leisure',
+        '#edit-case-activities-devices': 'caseActivitiesEdit_activities_devices',
+    };
+    window.caseReferralFormSyncMap = caseReferralFormSyncMap;
+    window.caseActivitiesFormSyncMap = caseActivitiesFormSyncMap;
+
+    const syncReferralFormFromWire = (wire, formEl) => {
+        if (typeof window.theralinkSyncWireToFormFields === 'function') {
+            window.theralinkSyncWireToFormFields(wire, formEl, caseReferralFormSyncMap);
+        }
+    };
+
+    const syncReferralFormToWire = (wire, formEl) => {
+        if (typeof window.theralinkSyncFormFieldsToWire === 'function') {
+            window.theralinkSyncFormFieldsToWire(wire, formEl, caseReferralFormSyncMap);
+        }
+    };
+
+    const syncActivitiesFormFromWire = (wire, formEl) => {
+        if (typeof window.theralinkSyncWireToFormFields === 'function') {
+            window.theralinkSyncWireToFormFields(wire, formEl, caseActivitiesFormSyncMap);
+        }
+    };
+
+    const syncActivitiesFormToWire = (wire, formEl) => {
+        if (typeof window.theralinkSyncFormFieldsToWire === 'function') {
+            window.theralinkSyncFormFieldsToWire(wire, formEl, caseActivitiesFormSyncMap);
+        }
+    };
     const sessionFormFields = @js([
         'sessionForm_date',
         'sessionForm_duration',
@@ -257,9 +299,14 @@
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
             $wire.openEditCaseReferral().then(() => {
                 this.editCaseReferralModalOpen = true;
-                if (hasDraft) {
-                    this.$nextTick(() => this.editReferralDraftRestore($wire));
-                }
+                this.$nextTick(() => {
+                    const formEl = document.querySelector('[data-case-referral-form]');
+                    syncReferralFormFromWire($wire, formEl);
+                    if (hasDraft) {
+                        this.editReferralDraftRestore($wire);
+                        syncReferralFormFromWire($wire, formEl);
+                    }
+                });
             });
         },
         openEditCaseActivitiesModal() {
@@ -268,9 +315,14 @@
             const hasDraft = Alpine.store('formDrafts')?.get(draftKey) != null;
             $wire.openEditCaseActivities().then(() => {
                 this.editCaseActivitiesModalOpen = true;
-                if (hasDraft) {
-                    this.$nextTick(() => this.editActivitiesDraftRestore($wire));
-                }
+                this.$nextTick(() => {
+                    const formEl = document.querySelector('[data-case-activities-form]');
+                    syncActivitiesFormFromWire($wire, formEl);
+                    if (hasDraft) {
+                        this.editActivitiesDraftRestore($wire);
+                        syncActivitiesFormFromWire($wire, formEl);
+                    }
+                });
             });
         },
         openNewSessionModal() {
@@ -1248,9 +1300,13 @@
 
     @include('filament.physio.patients.partials.edit-case-notes-modal')
 
-    @include('filament.physio.patients.partials.edit-case-referral-modal')
+    <div wire:ignore>
+        @include('filament.physio.patients.partials.edit-case-referral-modal')
+    </div>
 
-    @include('filament.physio.patients.partials.edit-case-activities-modal')
+    <div wire:ignore>
+        @include('filament.physio.patients.partials.edit-case-activities-modal')
+    </div>
 
     @include('filament.physio.patients.partials.edit-case-discharge-modal')
 

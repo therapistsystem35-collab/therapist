@@ -1613,6 +1613,25 @@ html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
     border-top: none;
 }
 
+.pcd-assess-col__row-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+}
+
+.pcd-assess-col__row-head .pcd-assess-col__title {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pcd-assess-col__row-head .at-badge {
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
 .pcd-assess-col__actions {
     display: flex;
     flex-wrap: wrap;

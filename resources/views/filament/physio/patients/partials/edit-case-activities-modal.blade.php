@@ -8,19 +8,40 @@
 >
     <form
         wire:ignore
+        data-case-activities-form
         x-on:submit.prevent="
             if (editCaseActivitiesSubmitting) return;
+            if (typeof window.theralinkSyncFormFieldsToWire === 'function') {
+                window.theralinkSyncFormFieldsToWire($wire, $el, window.caseActivitiesFormSyncMap);
+            }
             if (! $el.reportValidity()) return;
             editCaseActivitiesSubmitting = true;
-            $wire.saveCaseActivities().finally(() => { editCaseActivitiesSubmitting = false; });
+            $wire.saveCaseActivities()
+                .then(() => {
+                    editCaseActivitiesModalOpen = false;
+                    if (typeof editActivitiesDraftHandleSaved === 'function') {
+                        editActivitiesDraftHandleSaved($wire);
+                    }
+                })
+                .finally(() => { editCaseActivitiesSubmitting = false; });
         "
     >
         <x-modal-draft-restored prefix="editActivities" />
         <fieldset
             class="tm-form-body"
             x-bind:disabled="editCaseActivitiesSubmitting"
-            x-on:input.debounce.400ms="editActivitiesDraftQueueSave($wire)"
-            x-on:change="editActivitiesDraftQueueSave($wire)"
+            x-on:input.debounce.400ms="
+                if (typeof window.theralinkSyncFormFieldsToWire === 'function') {
+                    window.theralinkSyncFormFieldsToWire($wire, $el.closest('form'), window.caseActivitiesFormSyncMap);
+                }
+                editActivitiesDraftQueueSave($wire);
+            "
+            x-on:change="
+                if (typeof window.theralinkSyncFormFieldsToWire === 'function') {
+                    window.theralinkSyncFormFieldsToWire($wire, $el.closest('form'), window.caseActivitiesFormSyncMap);
+                }
+                editActivitiesDraftQueueSave($wire);
+            "
         >
             <div class="tm-section">
                 <p class="tm-section__title">Activities</p>
@@ -31,13 +52,9 @@
                         <textarea
                             id="edit-case-activities-personal"
                             rows="3"
-                            wire:model.blur="caseActivitiesEdit_activities_personal"
-                            class="tm-input tm-input--textarea @error('caseActivitiesEdit_activities_personal') is-invalid @enderror"
+                            class="tm-input tm-input--textarea"
                             maxlength="5000"
                         ></textarea>
-                        @error('caseActivitiesEdit_activities_personal')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
 
                     <div class="tm-field tm-field--full">
@@ -45,13 +62,9 @@
                         <textarea
                             id="edit-case-activities-work"
                             rows="3"
-                            wire:model.blur="caseActivitiesEdit_activities_work"
-                            class="tm-input tm-input--textarea @error('caseActivitiesEdit_activities_work') is-invalid @enderror"
+                            class="tm-input tm-input--textarea"
                             maxlength="5000"
                         ></textarea>
-                        @error('caseActivitiesEdit_activities_work')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
 
                     <div class="tm-field tm-field--full">
@@ -59,13 +72,9 @@
                         <textarea
                             id="edit-case-activities-leisure"
                             rows="3"
-                            wire:model.blur="caseActivitiesEdit_activities_leisure"
-                            class="tm-input tm-input--textarea @error('caseActivitiesEdit_activities_leisure') is-invalid @enderror"
+                            class="tm-input tm-input--textarea"
                             maxlength="5000"
                         ></textarea>
-                        @error('caseActivitiesEdit_activities_leisure')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
 
                     <div class="tm-field tm-field--full">
@@ -73,13 +82,9 @@
                         <textarea
                             id="edit-case-activities-devices"
                             rows="3"
-                            wire:model.blur="caseActivitiesEdit_activities_devices"
-                            class="tm-input tm-input--textarea @error('caseActivitiesEdit_activities_devices') is-invalid @enderror"
+                            class="tm-input tm-input--textarea"
                             maxlength="5000"
                         ></textarea>
-                        @error('caseActivitiesEdit_activities_devices')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
                 </div>
             </div>
