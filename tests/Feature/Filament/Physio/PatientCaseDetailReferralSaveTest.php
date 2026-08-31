@@ -258,7 +258,7 @@ it('saveCaseReferral rejects a future referral date without persisting', functio
     expect($patient->fresh()->referred_date?->format('Y-m-d'))->toBe('2026-01-15');
 });
 
-it('renders one referral card with both referred-by and chief complaint and a single edit control', function (): void {
+it('renders referral source and clinical background groups with a shared edit action', function (): void {
     $user = caseDetailReferralPhysio();
     $patient = makePatient((int) $user->id);
     $patient->forceFill([
@@ -275,17 +275,20 @@ it('renders one referral card with both referred-by and chief complaint and a si
     $component = Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
         ->test(PatientCaseDetail::class)
         ->assertSuccessful()
+        ->assertSee('Referral Source')
+        ->assertSee('Clinical Background')
         ->assertSee('Dr. Combined Card')
         ->assertSee('Combined chief complaint')
         ->assertSee('Combined family history')
         ->assertSee('Combined referral diagnosis')
         ->assertDontSee('Edit reason for referral')
-        ->assertDontSee('No referral reason details');
+        ->assertDontSee('No referral reason details')
+        ->assertDontSee('Reason For Referral');
 
     $html = $component->html();
 
-    expect(substr_count($html, 'aria-label="Edit referral"'))->toBe(1)
-        ->and(substr_count($html, 'aria-label="View full referral"'))->toBe(1)
+    expect(substr_count($html, 'aria-label="Edit referral"'))->toBe(2)
+        ->and(substr_count($html, 'aria-label="View full referral"'))->toBe(2)
         ->and(substr_count($html, 'aria-label="Edit activities"'))->toBe(1)
         ->and(substr_count($html, 'Reason for Referral'))->toBe(1);
 });
@@ -316,15 +319,94 @@ it('renders referral and assessment labels plus one merged referral modal group 
 
     expect(substr_count($html, 'Reason for Referral'))->toBe(1);
 
-    $component->assertSeeHtmlInOrder([
-        'Reason for Referral',
-        'Referred by Dr.',
-        'Date of referral',
-        'Chief Complaint',
-        'Past Medical History',
-        'FH — Family history',
-        'General Health Status',
-        'Medication',
-        'Referral Diagnosis',
+    $component
+        ->assertSee('Referral Source')
+        ->assertSee('Clinical Background')
+        ->assertSeeHtmlInOrder([
+            'Referral Source',
+            'Clinical Background',
+            'Activities',
+            'Assessment templates',
+        ])
+        ->assertSeeHtmlInOrder([
+            'Reason for Referral',
+            'Referred by Dr.',
+            'Date of referral',
+            'Referral Diagnosis',
+            'Chief Complaint',
+            'Past Medical History',
+            'FH — Family history',
+            'General Health Status',
+            'Medication',
+        ]);
+});
+
+it('renders assessment template status rows and a view-all link on case detail', function (): void {
+    $user = caseDetailReferralPhysio();
+    $patient = makePatient((int) $user->id);
+    $case = Injury::factory()->forPatient($patient)->create();
+
+    $filledTemplate = \App\Domains\Templates\Models\Template::query()->create([
+        'user_id' => $user->id,
+        'name' => 'Pain Assessment',
+        'desc' => null,
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+        'is_active' => true,
     ]);
+    $unfilledTemplate = \App\Domains\Templates\Models\Template::query()->create([
+        'user_id' => $user->id,
+        'name' => 'ROM & Strength Assessment',
+        'desc' => null,
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    \App\Domains\Templates\Models\FormEntry::query()->create([
+        'template_id' => $filledTemplate->id,
+        'patient_user_id' => $patient->user_id,
+        'injury_id' => $case->id,
+        'session_id' => null,
+        'therapist_id' => $user->id,
+        'assigned_at' => now()->subDay(),
+        'filled_at' => now()->subHour(),
+        'is_active' => true,
+    ]);
+    \App\Domains\Templates\Models\FormEntry::query()->create([
+        'template_id' => $unfilledTemplate->id,
+        'patient_user_id' => $patient->user_id,
+        'injury_id' => $case->id,
+        'session_id' => null,
+        'therapist_id' => $user->id,
+        'assigned_at' => now(),
+        'filled_at' => null,
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($user);
+
+    $component = Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
+        ->test(PatientCaseDetail::class)
+        ->assertSuccessful()
+        ->assertSee('Assessment templates')
+        ->assertSee('View all')
+        ->assertSee('Pain Assessment')
+        ->assertSee('ROM & Strength Assessment')
+        ->assertSee('Last filled')
+        ->assertSee('Not yet filled')
+        ->assertSeeHtml('at-badge--filled')
+        ->assertSeeHtml('at-badge--pending')
+        ->assertDontSee('Assigned Templates');
+
+    $templatesUrl = \App\Filament\Physio\Patients\Pages\PatientCaseTemplates::getUrl([
+        'patient_id' => $component->get('encryptedPatientId'),
+        'case_id' => $component->get('encryptedCaseId'),
+    ], panel: 'physio');
+
+    $component->assertSeeHtml(e($templatesUrl));
 });
