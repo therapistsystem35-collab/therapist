@@ -21,13 +21,22 @@
 @endphp
 
 <template x-teleport="body">
-    <div x-show="showDetail && detail" x-cloak>
+    <div
+        x-show="showDetail && detail"
+        x-cloak
+        x-on:keydown.escape.window="showDetail && closeAppointmentDetail()"
+    >
         <div class="detail-overlay appt-detail-backdrop">
-            <div style="position:absolute;inset:0;" x-on:click="closeAppointmentDetail()"></div>
-            <div class="detail-card appt-detail-modal">
+            <div class="appt-detail-backdrop__dismiss" x-on:click="closeAppointmentDetail()"></div>
+            <div
+                class="detail-card appt-detail-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="appt-detail-title"
+            >
                 <div class="dc-header">
                     <div>
-                        <div class="dc-name" x-text="detail?.patientName || '—'"></div>
+                        <div id="appt-detail-title" class="dc-name" x-text="detail?.patientName || '—'"></div>
                         <div class="dc-time">
                             <span x-text="detail?.dateLabel"></span>
                             — <span x-text="detail?.timeLabel"></span> · <span x-text="detail?.durationMinutes"></span> min
@@ -193,7 +202,7 @@
 
                     </div>
 
-                    <div style="width:100%;height:1px;background:#f3f4f6;margin-bottom:8px;"></div>
+                    <div class="dc-actions__sep" role="presentation"></div>
 
                     <div class="appt-detail-secondary-row">
 
