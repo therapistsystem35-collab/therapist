@@ -34,6 +34,7 @@
         'heart-monitor' => 'heroicon-o-heart',
         'scissors' => 'heroicon-o-scissors',
         'activity' => 'heroicon-o-bolt',
+        'chart-bar' => 'heroicon-o-chart-bar',
         'files' => 'heroicon-o-document-duplicate',
         'file-text' => 'heroicon-o-document-text',
         'photo' => 'heroicon-o-photo',

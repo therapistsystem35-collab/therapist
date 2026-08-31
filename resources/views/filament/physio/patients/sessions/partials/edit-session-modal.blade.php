@@ -59,6 +59,81 @@
                         @enderror
                     </div>
 
+                    <div class="tm-field">
+                        <label for="session-edit-progression" class="tm-label">Progression evaluation</label>
+                        <select
+                            id="session-edit-progression"
+                            wire:model.blur="sessionEdit_progression"
+                            class="tm-input @error('sessionEdit_progression') is-invalid @enderror"
+                        >
+                            <option value="">Select progression</option>
+                            @foreach (\App\Domains\Sessions\Support\SessionProgressionEvaluations::optionsFor($sessionEdit_progression) as $progression)
+                                <option value="{{ $progression }}">{{ $progression }}</option>
+                            @endforeach
+                        </select>
+                        @error('sessionEdit_progression')
+                            <span class="tm-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="tm-field tm-field--full">
+                        <div class="pcd-pain-slider">
+                            <div class="pcd-pain-slider__head">
+                                <label class="tm-label" for="session-edit-pain-before">Pain level before</label>
+                                <span class="pcd-pain-slider__value" aria-live="polite">{{ $sessionEdit_pain_before ?? '—' }}</span>
+                            </div>
+                            <input
+                                id="session-edit-pain-before"
+                                class="pcd-pain-slider__input @error('sessionEdit_pain_before') is-invalid @enderror"
+                                type="range"
+                                wire:model.live="sessionEdit_pain_before"
+                                min="0"
+                                max="10"
+                                step="1"
+                                aria-valuemin="0"
+                                aria-valuemax="10"
+                                aria-valuenow="{{ $sessionEdit_pain_before ?? 0 }}"
+                            />
+                            <div class="pcd-pain-slider__ticks" aria-hidden="true">
+                                @foreach (range(0, 10) as $tick)
+                                    <span @class(['is-active' => $sessionEdit_pain_before !== null && (int) $sessionEdit_pain_before === $tick])>{{ $tick }}</span>
+                                @endforeach
+                            </div>
+                            @error('sessionEdit_pain_before')
+                                <span class="tm-error">{{ $message }}</span>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <div class="tm-field tm-field--full">
+                        <div class="pcd-pain-slider">
+                            <div class="pcd-pain-slider__head">
+                                <label class="tm-label" for="session-edit-pain-after">Pain level after</label>
+                                <span class="pcd-pain-slider__value" aria-live="polite">{{ $sessionEdit_pain_after ?? '—' }}</span>
+                            </div>
+                            <input
+                                id="session-edit-pain-after"
+                                class="pcd-pain-slider__input @error('sessionEdit_pain_after') is-invalid @enderror"
+                                type="range"
+                                wire:model.live="sessionEdit_pain_after"
+                                min="0"
+                                max="10"
+                                step="1"
+                                aria-valuemin="0"
+                                aria-valuemax="10"
+                                aria-valuenow="{{ $sessionEdit_pain_after ?? 0 }}"
+                            />
+                            <div class="pcd-pain-slider__ticks" aria-hidden="true">
+                                @foreach (range(0, 10) as $tick)
+                                    <span @class(['is-active' => $sessionEdit_pain_after !== null && (int) $sessionEdit_pain_after === $tick])>{{ $tick }}</span>
+                                @endforeach
+                            </div>
+                            @error('sessionEdit_pain_after')
+                                <span class="tm-error">{{ $message }}</span>
+                            @enderror
+                        </div>
+                    </div>
+
                     <div class="tm-field tm-field--full">
                         <label for="session-edit-notes" class="tm-label">Notes</label>
                         <textarea

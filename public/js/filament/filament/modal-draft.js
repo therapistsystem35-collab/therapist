@@ -304,11 +304,11 @@
     window.theralinkModalDraftSessionDefaults = {
         sessionForm_date: null,
         sessionForm_duration: 45,
+        sessionForm_progression: null,
+        sessionForm_pain_before: 0,
+        sessionForm_pain_after: 0,
         sessionForm_notes: null,
         sessionForm_feedback: null,
-        sessionForm_paymentEnabled: false,
-        sessionForm_paymentAmount: null,
-        sessionForm_paymentDate: null,
     };
 
     /**
@@ -382,11 +382,11 @@
 
         wireSet(wire, 'sessionForm_date', today);
         wireSet(wire, 'sessionForm_duration', defaults.sessionForm_duration);
+        wireSet(wire, 'sessionForm_progression', defaults.sessionForm_progression);
+        wireSet(wire, 'sessionForm_pain_before', defaults.sessionForm_pain_before);
+        wireSet(wire, 'sessionForm_pain_after', defaults.sessionForm_pain_after);
         wireSet(wire, 'sessionForm_notes', defaults.sessionForm_notes);
         wireSet(wire, 'sessionForm_feedback', defaults.sessionForm_feedback);
-        wireSet(wire, 'sessionForm_paymentEnabled', defaults.sessionForm_paymentEnabled);
-        wireSet(wire, 'sessionForm_paymentAmount', defaults.sessionForm_paymentAmount);
-        wireSet(wire, 'sessionForm_paymentDate', defaults.sessionForm_paymentDate);
     };
 
     window.theralinkBodyScrollLock = (() => {

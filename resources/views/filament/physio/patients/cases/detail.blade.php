@@ -4,6 +4,7 @@
     $patient = $this->patient;
     $case = $this->case;
     $sessions = $this->sessions;
+    $painChartPayload = $this->painChartPayload();
     $isCaseClosed = $case->status === 'closed';
 @endphp
 @push('styles')
@@ -66,6 +67,9 @@
     const sessionFormFields = @js([
         'sessionForm_date',
         'sessionForm_duration',
+        'sessionForm_progression',
+        'sessionForm_pain_before',
+        'sessionForm_pain_after',
         'sessionForm_notes',
         'sessionForm_feedback',
     ]);
@@ -166,7 +170,14 @@
             this.referralBackgroundOpen = prefs.getBool(prefs.KEYS.caseDetailReferralOpen, false);
 
             this.$watch('dischargeOpen', (value) => prefs.setBool(prefs.KEYS.caseDetailDischargeOpen, value));
-            this.$watch('sessionsOpen', (value) => prefs.setBool(prefs.KEYS.caseDetailSessionsOpen, value));
+            this.$watch('sessionsOpen', (value) => {
+                prefs.setBool(prefs.KEYS.caseDetailSessionsOpen, value);
+                if (value) {
+                    this.$nextTick(() => {
+                        setTimeout(() => window.dispatchEvent(new CustomEvent('pain-chart-resize')), 220);
+                    });
+                }
+            });
             this.$watch('referralBackgroundOpen', (value) => prefs.setBool(prefs.KEYS.caseDetailReferralOpen, value));
         },
         openCaseTextPreview(title, body, event) {
@@ -836,6 +847,39 @@
             aria-labelledby="pcd-sessions-heading"
         >
             <div class="pcd-section-collapse__inner">
+                @if ($painChartPayload['hasChart'] || $sessions->isNotEmpty())
+                    <div class="pcd-pain-chart-card">
+                        <div class="pcd-pain-chart-card__head">
+                            <p class="pcd-pain-chart-card__label">Pain progression</p>
+                            <p class="pcd-pain-chart-card__sub">Before and after pain levels across sessions</p>
+                        </div>
+
+                        @if ($painChartPayload['hasChart'])
+                            <div class="pcd-pain-chart-card__canvas-wrap">
+                                <canvas
+                                    id="pcd-pain-chart-canvas"
+                                    wire:ignore
+                                    role="img"
+                                    aria-label="Pain levels before and after across treatment sessions"
+                                ></canvas>
+                            </div>
+                        @else
+                            <div class="pcd-pain-chart-card__empty">
+                                <x-physio.icon name="chart-bar" class="pcd-icon pcd-icon--md pcd-pain-chart-card__empty-icon" aria-hidden="true" />
+                                <p class="pcd-pain-chart-card__empty-title">Not enough pain data yet</p>
+                                <p class="pcd-pain-chart-card__empty-sub">Log pain levels on at least two sessions to see the trend chart.</p>
+                            </div>
+                        @endif
+
+                        <script
+                            type="application/json"
+                            id="pcd-pain-chart-payload"
+                            wire:ignore
+                            wire:key="pcd-pain-chart-{{ md5(json_encode($painChartPayload)) }}"
+                        >@json($painChartPayload)</script>
+                    </div>
+                @endif
+
                 @if ($sessions->isEmpty())
                     <div class="pcd-empty-cell py-10 text-center">
                         <p class="pcd-empty-title">No sessions yet.</p>
@@ -972,20 +1016,96 @@
                     @enderror
                 </div>
 
+                <div class="pcd-modal-row2">
+                    <div>
+                        <label class="pcd-label" for="pcd-session-duration">Duration (minutes)</label>
+                        <input
+                            id="pcd-session-duration"
+                            class="pcd-input @error('sessionForm_duration') is-invalid @enderror"
+                            type="number"
+                            wire:model="sessionForm_duration"
+                            min="1"
+                            max="480"
+                            placeholder="e.g. 45"
+                        >
+                        @error('sessionForm_duration')
+                            <p class="pcd-field-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="pcd-label" for="pcd-session-progression">Progression evaluation</label>
+                        <select
+                            id="pcd-session-progression"
+                            class="pcd-input @error('sessionForm_progression') is-invalid @enderror"
+                            wire:model="sessionForm_progression"
+                        >
+                            <option value="">Select progression</option>
+                            @foreach (\App\Domains\Sessions\Support\SessionProgressionEvaluations::values() as $progression)
+                                <option value="{{ $progression }}">{{ $progression }}</option>
+                            @endforeach
+                        </select>
+                        @error('sessionForm_progression')
+                            <p class="pcd-field-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
                 <div class="pcd-modal-field">
-                    <label class="pcd-label" for="pcd-session-duration">Duration (minutes)</label>
-                    <input
-                        id="pcd-session-duration"
-                        class="pcd-input @error('sessionForm_duration') is-invalid @enderror"
-                        type="number"
-                        wire:model="sessionForm_duration"
-                        min="1"
-                        max="480"
-                        placeholder="e.g. 45"
-                    >
-                    @error('sessionForm_duration')
-                        <p class="pcd-field-error">{{ $message }}</p>
-                    @enderror
+                    <div class="pcd-pain-slider">
+                        <div class="pcd-pain-slider__head">
+                            <label class="pcd-label" for="pcd-session-pain-before">Pain level before</label>
+                            <span class="pcd-pain-slider__value" aria-live="polite">{{ $sessionForm_pain_before ?? 0 }}</span>
+                        </div>
+                        <input
+                            id="pcd-session-pain-before"
+                            class="pcd-pain-slider__input @error('sessionForm_pain_before') is-invalid @enderror"
+                            type="range"
+                            wire:model.live="sessionForm_pain_before"
+                            min="0"
+                            max="10"
+                            step="1"
+                            aria-valuemin="0"
+                            aria-valuemax="10"
+                            aria-valuenow="{{ $sessionForm_pain_before ?? 0 }}"
+                        >
+                        <div class="pcd-pain-slider__ticks" aria-hidden="true">
+                            @foreach (range(0, 10) as $tick)
+                                <span @class(['is-active' => (int) ($sessionForm_pain_before ?? 0) === $tick])>{{ $tick }}</span>
+                            @endforeach
+                        </div>
+                        @error('sessionForm_pain_before')
+                            <p class="pcd-field-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="pcd-modal-field">
+                    <div class="pcd-pain-slider">
+                        <div class="pcd-pain-slider__head">
+                            <label class="pcd-label" for="pcd-session-pain-after">Pain level after</label>
+                            <span class="pcd-pain-slider__value" aria-live="polite">{{ $sessionForm_pain_after ?? 0 }}</span>
+                        </div>
+                        <input
+                            id="pcd-session-pain-after"
+                            class="pcd-pain-slider__input @error('sessionForm_pain_after') is-invalid @enderror"
+                            type="range"
+                            wire:model.live="sessionForm_pain_after"
+                            min="0"
+                            max="10"
+                            step="1"
+                            aria-valuemin="0"
+                            aria-valuemax="10"
+                            aria-valuenow="{{ $sessionForm_pain_after ?? 0 }}"
+                        >
+                        <div class="pcd-pain-slider__ticks" aria-hidden="true">
+                            @foreach (range(0, 10) as $tick)
+                                <span @class(['is-active' => (int) ($sessionForm_pain_after ?? 0) === $tick])>{{ $tick }}</span>
+                            @endforeach
+                        </div>
+                        @error('sessionForm_pain_after')
+                            <p class="pcd-field-error">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
 
                 <div class="pcd-modal-field">
@@ -1132,6 +1252,258 @@
     @if ($fillingEntryId)
         @include('filament.physio.patients.partials.fill-template-modal', ['case' => $case])
     @endif
+
+    <x-chart-js-script />
+    @script
+    <script nonce="{{ $cspNonce }}">
+    (function () {
+        var chartInstance = null;
+
+        function destroyPainChart() {
+            if (chartInstance) {
+                chartInstance.destroy();
+                chartInstance = null;
+            }
+        }
+
+        function parsePayload() {
+            var el = document.getElementById('pcd-pain-chart-payload');
+            if (!el) {
+                return null;
+            }
+
+            try {
+                return JSON.parse(el.textContent || el.innerText || '{}');
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function readPainChartTheme() {
+            var root = document.querySelector('.pcd-pain-chart-card');
+            var fallback = document.querySelector('.fi-panel-physio') || document.documentElement;
+            var source = root || fallback;
+            var styles = getComputedStyle(source);
+
+            return {
+                before: styles.getPropertyValue('--pcd-pain-chart-before-color').trim() || '#d4846a',
+                after: styles.getPropertyValue('--pcd-pain-chart-after-color').trim() || '#4cae93',
+                beforeSoft: styles.getPropertyValue('--pcd-pain-chart-before-soft').trim() || 'rgba(212,132,106,0.1)',
+                afterSoft: styles.getPropertyValue('--pcd-pain-chart-after-soft').trim() || 'rgba(78,174,146,0.1)',
+                grid: styles.getPropertyValue('--tl-panel-chart-grid').trim() || 'rgba(0,0,0,0.05)',
+                tick: styles.getPropertyValue('--tl-panel-chart-text').trim() || '#64748b',
+                tickSoft: styles.getPropertyValue('--tl-panel-text-soft').trim() || '#94a3b8',
+                text: styles.getPropertyValue('--tl-panel-text').trim() || '#0f172a',
+                textMuted: styles.getPropertyValue('--tl-panel-text-muted').trim() || '#6b7280',
+                tooltipBg: styles.getPropertyValue('--tl-panel-chart-tooltip-bg').trim() || '#ffffff',
+                tooltipText: styles.getPropertyValue('--tl-panel-chart-tooltip-text').trim() || '#0f172a',
+                tooltipBorder: styles.getPropertyValue('--tl-panel-border').trim() || '#e5e7eb',
+            };
+        }
+
+        function buildPainChart() {
+            if (typeof Chart === 'undefined') {
+                return;
+            }
+
+            destroyPainChart();
+
+            var payload = parsePayload();
+            var canvas = document.getElementById('pcd-pain-chart-canvas');
+
+            if (!payload || !payload.hasChart || !canvas) {
+                return;
+            }
+
+            var theme = readPainChartTheme();
+            var points = payload.points || [];
+            var labels = points.map(function (point) {
+                return point.ordinal ? ('#' + point.ordinal) : point.label;
+            });
+            var beforeData = points.map(function (point) {
+                return point.before === null ? null : Number(point.before);
+            });
+            var afterData = points.map(function (point) {
+                return point.after === null ? null : Number(point.after);
+            });
+
+            chartInstance = new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Pain before',
+                            data: beforeData,
+                            borderColor: theme.before,
+                            backgroundColor: theme.beforeSoft,
+                            pointBackgroundColor: theme.before,
+                            pointBorderColor: theme.before,
+                            pointHoverBackgroundColor: theme.before,
+                            pointHoverBorderColor: theme.before,
+                            pointRadius: 2.5,
+                            pointHoverRadius: 5,
+                            pointHitRadius: 12,
+                            tension: 0.3,
+                            spanGaps: false,
+                            borderWidth: 2,
+                        },
+                        {
+                            label: 'Pain after',
+                            data: afterData,
+                            borderColor: theme.after,
+                            backgroundColor: theme.afterSoft,
+                            pointBackgroundColor: theme.after,
+                            pointBorderColor: theme.after,
+                            pointHoverBackgroundColor: theme.after,
+                            pointHoverBorderColor: theme.after,
+                            pointRadius: 2.5,
+                            pointHoverRadius: 5,
+                            pointHitRadius: 12,
+                            tension: 0.3,
+                            spanGaps: false,
+                            borderWidth: 2,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 10,
+                            ticks: {
+                                stepSize: 1,
+                                padding: 8,
+                                color: theme.tickSoft,
+                                font: { size: 11, weight: '500' },
+                            },
+                            grid: {
+                                color: theme.grid,
+                                lineWidth: 1,
+                                drawTicks: false,
+                            },
+                            border: { display: false },
+                        },
+                        x: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: {
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 8,
+                                color: theme.tick,
+                                font: { size: 11, weight: '600' },
+                                padding: 6,
+                            },
+                        },
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom',
+                            align: 'start',
+                            labels: {
+                                boxWidth: 8,
+                                boxHeight: 8,
+                                padding: 18,
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                color: theme.textMuted,
+                                font: { size: 12, weight: '500' },
+                            },
+                        },
+                        tooltip: {
+                            enabled: true,
+                            position: 'nearest',
+                            caretPadding: 8,
+                            padding: { top: 10, right: 12, bottom: 10, left: 12 },
+                            cornerRadius: 8,
+                            displayColors: true,
+                            usePointStyle: true,
+                            boxWidth: 8,
+                            boxHeight: 8,
+                            boxPadding: 4,
+                            backgroundColor: theme.tooltipBg,
+                            titleColor: theme.tooltipText,
+                            bodyColor: theme.textMuted,
+                            footerColor: theme.tickSoft,
+                            borderColor: theme.tooltipBorder,
+                            borderWidth: 1,
+                            titleFont: { size: 12, weight: '600' },
+                            bodyFont: { size: 12, weight: '500' },
+                            footerFont: { size: 11, weight: '500' },
+                            callbacks: {
+                                title: function (items) {
+                                    if (!items || !items.length) {
+                                        return '';
+                                    }
+
+                                    var index = items[0].dataIndex;
+                                    var point = points[index];
+
+                                    if (!point) {
+                                        return items[0].label || '';
+                                    }
+
+                                    return point.ordinal
+                                        ? ('Session #' + point.ordinal + ' · ' + point.label)
+                                        : point.label;
+                                },
+                                label: function (ctx) {
+                                    var value = ctx.parsed && ctx.parsed.y !== undefined
+                                        ? ctx.parsed.y
+                                        : ctx.raw;
+
+                                    if (value === null || value === undefined || Number.isNaN(Number(value))) {
+                                        return null;
+                                    }
+
+                                    return ' ' + ctx.dataset.label + ': ' + value + '/10';
+                                },
+                                afterBody: function (items) {
+                                    if (!items || !items.length) {
+                                        return [];
+                                    }
+
+                                    var index = items[0].dataIndex;
+                                    var progression = points[index] && points[index].progression;
+
+                                    return progression ? ['Progression: ' + progression] : [];
+                                },
+                            },
+                        },
+                    },
+                },
+            });
+        }
+
+        function scheduleBuild() {
+            setTimeout(buildPainChart, 30);
+        }
+
+        if (typeof Chart !== 'undefined') {
+            buildPainChart();
+        } else {
+            window.addEventListener('load', buildPainChart, { once: true });
+        }
+
+        $wire.on('pain-chart-updated', scheduleBuild);
+
+        document.addEventListener('physio-theme-applied', scheduleBuild);
+
+        window.addEventListener('pain-chart-resize', function () {
+            if (chartInstance) {
+                chartInstance.resize();
+            } else {
+                buildPainChart();
+            }
+        });
+    })();
+    </script>
+    @endscript
 
 </div>
 </x-filament::page>

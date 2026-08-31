@@ -743,6 +743,95 @@ svg.pcd-icon.pcd-icon--md {
     color: #a32d2d;
 }
 
+.pcd-pain-chart-card {
+    --pcd-pain-chart-before-color: #d4846a;
+    --pcd-pain-chart-after-color: var(--tl-panel-brand-green, #4cae93);
+    --pcd-pain-chart-before-soft: color-mix(in srgb, var(--pcd-pain-chart-before-color) 10%, transparent);
+    --pcd-pain-chart-after-soft: color-mix(in srgb, var(--pcd-pain-chart-after-color) 10%, transparent);
+
+    margin: 0 1rem 0.875rem;
+    padding: 0 0 0.125rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+@media (min-width: 768px) {
+    .pcd-pain-chart-card {
+        margin: 0 1.25rem 1rem;
+    }
+}
+
+.pcd-pain-chart-card__head {
+    margin-bottom: 0.75rem;
+}
+
+.pcd-pain-chart-card__label {
+    margin: 0;
+    font-size: var(--physio-font-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--tl-panel-accent, #1a6b9e);
+}
+
+.pcd-pain-chart-card__sub {
+    margin: 0.125rem 0 0;
+    font-size: var(--physio-font-xs);
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--tl-panel-text-soft, #94a3b8);
+}
+
+.pcd-pain-chart-card__canvas-wrap {
+    position: relative;
+    height: 232px;
+    padding-top: 0.25rem;
+    padding-bottom: 0.375rem;
+}
+
+.pcd-pain-chart-card__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 160px;
+    padding: 1.5rem 1rem;
+    text-align: center;
+    border: 1px dashed var(--tl-panel-border, #e5e7eb);
+    border-radius: 0.75rem;
+    background: var(--tl-panel-card-bg-muted, #f8fafc);
+}
+
+.pcd-pain-chart-card__empty-icon {
+    color: var(--tl-panel-text-soft, #94a3b8);
+}
+
+.pcd-pain-chart-card__empty-title {
+    margin: 0.25rem 0 0;
+    font-size: var(--physio-font-sm);
+    font-weight: 600;
+    color: var(--tl-panel-text, #374151);
+}
+
+.pcd-pain-chart-card__empty-sub {
+    margin: 0;
+    max-width: 20rem;
+    font-size: var(--physio-font-xs);
+    color: var(--tl-panel-text-muted, var(--physio-muted));
+}
+
+html[data-theme='dark'] .fi-panel-physio .pcd-pain-chart-card {
+    --pcd-pain-chart-before-color: #f0a080;
+    --pcd-pain-chart-after-color: #6ec9a8;
+}
+
+html[data-theme='white'] .fi-panel-physio .pcd-pain-chart-card {
+    --pcd-pain-chart-before-color: #cc8568;
+}
+
 .pcd-btn-view {
     font-size: var(--physio-font-xs);
     font-weight: 500;

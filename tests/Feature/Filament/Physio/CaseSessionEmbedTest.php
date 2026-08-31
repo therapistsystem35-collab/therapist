@@ -424,3 +424,203 @@ it('redirects the legacy session URL to case detail with session selected', func
         ->test(PatientSessionDetail::class)
         ->assertRedirect($expected);
 });
+
+it('creates a session with pain and progression fields from the case detail modal', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case] = caseSessionEmbedFixture($user, sessionCount: 0);
+    $this->actingAs($user);
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->call('openSessionModal')
+        ->set('sessionForm_date', now()->format('Y-m-d'))
+        ->set('sessionForm_duration', 45)
+        ->set('sessionForm_pain_before', 7)
+        ->set('sessionForm_pain_after', 4)
+        ->set('sessionForm_progression', 'Improving')
+        ->set('sessionForm_notes', 'Initial assessment')
+        ->call('createSession')
+        ->assertHasNoErrors()
+        ->assertNotified();
+
+    $session = WorkoutSession::query()->where('injury_id', $case->id)->first();
+
+    expect($session)->not->toBeNull()
+        ->and($session->pain_level_before)->toBe(7)
+        ->and($session->pain_level_after)->toBe(4)
+        ->and($session->progression_evaluation)->toBe('Improving')
+        ->and($session->notes)->toBe('Initial assessment');
+});
+
+it('preserves existing pain data when editing unrelated session fields', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, sessionCount: 1);
+    $this->actingAs($user);
+
+    $session = $sessions->first();
+    $session->update([
+        'pain_level_before' => 8,
+        'pain_level_after' => 5,
+        'progression_evaluation' => 'Stable',
+        'notes' => 'Original notes',
+    ]);
+
+    Livewire::test(CaseSessionPanel::class, [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+        'sessionId' => (int) $session->id,
+    ])
+        ->set('sessionEdit_notes', 'Updated notes only')
+        ->call('saveSession')
+        ->assertHasNoErrors()
+        ->assertNotified()
+        ->assertDispatched('session-updated');
+
+    $session->refresh();
+
+    expect($session->pain_level_before)->toBe(8)
+        ->and($session->pain_level_after)->toBe(5)
+        ->and($session->progression_evaluation)->toBe('Stable')
+        ->and($session->notes)->toBe('Updated notes only');
+});
+
+it('excludes sessions with no pain data from the chart payload axis', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, sessionCount: 8);
+    $this->actingAs($user);
+
+    $chronological = $sessions->sortBy([
+        ['session_date', 'asc'],
+        ['id', 'asc'],
+    ])->values();
+
+    foreach ([0, 1, 2, 3, 4] as $index) {
+        $chronological[$index]->update([
+            'pain_level_before' => 8 - $index,
+            'pain_level_after' => 6 - $index,
+        ]);
+    }
+
+    $chronological[5]->update([
+        'pain_level_before' => null,
+        'pain_level_after' => null,
+    ]);
+    $chronological[6]->update([
+        'pain_level_before' => null,
+        'pain_level_after' => null,
+    ]);
+
+    $chronological[7]->update([
+        'pain_level_before' => 3,
+        'pain_level_after' => 2,
+    ]);
+
+    $payload = Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->instance()
+        ->painChartPayload();
+
+    expect($payload['hasChart'])->toBeTrue()
+        ->and($payload['points'])->toHaveCount(6)
+        ->and(collect($payload['points'])->pluck('ordinal')->all())->toBe([1, 2, 3, 4, 5, 8])
+        ->and($payload['points'][4]['ordinal'])->toBe(5)
+        ->and($payload['points'][5]['ordinal'])->toBe(8)
+        ->and($payload['points'][5]['before'])->toBe(3)
+        ->and($payload['points'][5]['after'])->toBe(2);
+});
+
+it('keeps sessions with partial pain data on the chart axis with null gaps per line', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, sessionCount: 2);
+    $this->actingAs($user);
+
+    $chronological = $sessions->sortBy([
+        ['session_date', 'asc'],
+        ['id', 'asc'],
+    ])->values();
+
+    $chronological[0]->update([
+        'pain_level_before' => 7,
+        'pain_level_after' => 4,
+    ]);
+    $chronological[1]->update([
+        'pain_level_before' => 6,
+        'pain_level_after' => null,
+    ]);
+
+    $payload = Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->instance()
+        ->painChartPayload();
+
+    expect($payload['hasChart'])->toBeTrue()
+        ->and($payload['points'])->toHaveCount(2)
+        ->and($payload['points'][1]['before'])->toBe(6)
+        ->and($payload['points'][1]['after'])->toBeNull();
+});
+
+it('builds a pain chart payload when at least two sessions have pain readings', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, sessionCount: 2);
+    $this->actingAs($user);
+
+    $sessions->each(function (WorkoutSession $session, int $index): void {
+        $session->update([
+            'pain_level_before' => 7 - $index,
+            'pain_level_after' => 5 - $index,
+            'progression_evaluation' => $index === 0 ? 'Improving' : 'Stable',
+        ]);
+    });
+
+    $component = Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])->test(PatientCaseDetail::class);
+
+    $payload = $component->instance()->painChartPayload();
+
+    expect($payload['hasChart'])->toBeTrue()
+        ->and($payload['points'])->toHaveCount(2)
+        ->and($payload['points'][0]['before'])->toBe(7)
+        ->and($payload['points'][1]['after'])->toBe(4);
+
+    $component
+        ->assertSee('Pain progression')
+        ->assertSeeHtml('pcd-pain-chart-canvas');
+});
+
+it('shows a pain chart placeholder when fewer than two sessions have pain data', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, sessionCount: 2);
+    $this->actingAs($user);
+
+    $sessions->first()->update([
+        'pain_level_before' => 6,
+        'pain_level_after' => 4,
+    ]);
+
+    $sessions->last()->update([
+        'pain_level_before' => null,
+        'pain_level_after' => null,
+    ]);
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->tap(function ($component): void {
+            expect($component->instance()->painChartPayload()['hasChart'])->toBeFalse();
+        })
+        ->assertSee('Not enough pain data yet')
+        ->assertDontSeeHtml('id="pcd-pain-chart-canvas"');
+});

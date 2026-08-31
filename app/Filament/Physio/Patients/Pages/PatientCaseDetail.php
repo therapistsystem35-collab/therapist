@@ -325,6 +325,61 @@ class PatientCaseDetail extends Page
         }
 
         $this->evictCachedSessionPanel($sessionId);
+        $this->dispatch('pain-chart-updated');
+    }
+
+    #[On('session-updated')]
+    public function onSessionUpdated(): void
+    {
+        $this->dispatch('pain-chart-updated');
+    }
+
+    /**
+     * @return array{
+     *     hasChart: bool,
+     *     points: list<array{
+     *         label: string,
+     *         ordinal: int,
+     *         before: int|null,
+     *         after: int|null,
+     *         progression: string|null,
+     *     }>,
+     * }
+     */
+    public function painChartPayload(): array
+    {
+        $sessions = $this->sessions
+            ->sortBy([
+                ['session_date', 'asc'],
+                ['id', 'asc'],
+            ])
+            ->values();
+
+        $points = [];
+
+        foreach ($sessions as $session) {
+            $before = $session->pain_level_before;
+            $after = $session->pain_level_after;
+
+            if ($before === null && $after === null) {
+                continue;
+            }
+
+            $points[] = [
+                'label' => $session->session_date?->format('M j') ?? '—',
+                'ordinal' => (int) ($session->getAttribute('case_ordinal') ?? 0),
+                'before' => $before !== null ? (int) $before : null,
+                'after' => $after !== null ? (int) $after : null,
+                'progression' => filled($session->progression_evaluation)
+                    ? (string) $session->progression_evaluation
+                    : null,
+            ];
+        }
+
+        return [
+            'hasChart' => count($points) >= 2,
+            'points' => $points,
+        ];
     }
 
     private function isSessionPanelCached(int $sessionId): bool
@@ -538,8 +593,8 @@ class PatientCaseDetail extends Page
         $this->showSessionModal = true;
         $this->sessionForm_date = now()->format('Y-m-d');
         $this->sessionForm_duration = 45;
-        $this->sessionForm_pain_before = null;
-        $this->sessionForm_pain_after = null;
+        $this->sessionForm_pain_before = 0;
+        $this->sessionForm_pain_after = 0;
         $this->sessionForm_progression = null;
         $this->sessionForm_notes = null;
         $this->sessionForm_feedback = null;
@@ -571,6 +626,11 @@ class PatientCaseDetail extends Page
             'sessionForm_date.required' => 'Session date is required.',
             'sessionForm_duration.min' => 'Duration must be at least 1 minute.',
             'sessionForm_duration.max' => 'Duration may not be greater than 480 minutes.',
+            'sessionForm_pain_before.min' => 'Pain before must be between 0 and 10.',
+            'sessionForm_pain_before.max' => 'Pain before must be between 0 and 10.',
+            'sessionForm_pain_after.min' => 'Pain after must be between 0 and 10.',
+            'sessionForm_pain_after.max' => 'Pain after must be between 0 and 10.',
+            'sessionForm_progression.in' => 'Select a valid progression evaluation.',
         ]);
 
         $data = new CreateSessionData(
@@ -578,9 +638,9 @@ class PatientCaseDetail extends Page
             therapistId: (int) auth()->id(),
             sessionDate: $this->sessionForm_date,
             durationMinutes: $this->sessionForm_duration,
-            painLevelBefore: null,
-            painLevelAfter: null,
-            progressionEvaluation: null,
+            painLevelBefore: $this->sessionForm_pain_before,
+            painLevelAfter: $this->sessionForm_pain_after,
+            progressionEvaluation: $this->sessionForm_progression === '' ? null : $this->sessionForm_progression,
             notes: $this->sessionForm_notes === '' ? null : $this->sessionForm_notes,
             feedback: $this->sessionForm_feedback === '' ? null : $this->sessionForm_feedback,
         );
@@ -590,6 +650,7 @@ class PatientCaseDetail extends Page
         $this->showSessionModal = false;
         $this->selectSession((int) $session->id);
         $this->dispatch('session-carousel-scroll-to', sessionId: (int) $session->id);
+        $this->dispatch('pain-chart-updated');
         $this->notifySuccess('Session added successfully.');
     }
 

@@ -99,6 +99,9 @@
     const sessionEditFields = @js([
         'sessionEdit_date',
         'sessionEdit_duration',
+        'sessionEdit_pain_before',
+        'sessionEdit_pain_after',
+        'sessionEdit_progression',
         'sessionEdit_notes',
         'sessionEdit_feedback',
         'sessionEdit_treatment',

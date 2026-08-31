@@ -77,6 +77,12 @@ class CaseSessionPanel extends Component
 
     public ?int $sessionEdit_duration = null;
 
+    public ?int $sessionEdit_pain_before = null;
+
+    public ?int $sessionEdit_pain_after = null;
+
+    public ?string $sessionEdit_progression = null;
+
     public ?string $sessionEdit_notes = null;
 
     public ?string $sessionEdit_feedback = null;
@@ -385,6 +391,9 @@ class CaseSessionPanel extends Component
 
         $this->sessionEdit_date = $session->session_date->format('Y-m-d');
         $this->sessionEdit_duration = $session->duration_minutes;
+        $this->sessionEdit_pain_before = $session->pain_level_before;
+        $this->sessionEdit_pain_after = $session->pain_level_after;
+        $this->sessionEdit_progression = $session->progression_evaluation;
         $this->sessionEdit_notes = $session->notes;
         $this->sessionEdit_feedback = $session->feedback;
         $this->sessionEdit_treatment = $session->treatment;
@@ -401,6 +410,9 @@ class CaseSessionPanel extends Component
         $this->resetValidation([
             'sessionEdit_date',
             'sessionEdit_duration',
+            'sessionEdit_pain_before',
+            'sessionEdit_pain_after',
+            'sessionEdit_progression',
             'sessionEdit_notes',
             'sessionEdit_feedback',
             'sessionEdit_treatment',
@@ -413,6 +425,9 @@ class CaseSessionPanel extends Component
         $this->resetValidation([
             'sessionEdit_date',
             'sessionEdit_duration',
+            'sessionEdit_pain_before',
+            'sessionEdit_pain_after',
+            'sessionEdit_progression',
             'sessionEdit_notes',
             'sessionEdit_feedback',
             'sessionEdit_treatment',
@@ -502,21 +517,30 @@ class CaseSessionPanel extends Component
         $this->validate(
             array_merge(
                 ['sessionEdit_date' => SessionFormRules::sessionDateRules($case)],
-                SessionFormRules::sharedSessionFieldRules('sessionEdit', withTreatment: true),
+                SessionFormRules::sharedSessionFieldRules(
+                    'sessionEdit',
+                    withTreatment: true,
+                    currentProgression: $this->sessionEdit_progression,
+                ),
             ),
             [
                 'sessionEdit_date.required' => 'Session date is required.',
                 'sessionEdit_duration.min' => 'Duration must be at least 1 minute.',
                 'sessionEdit_duration.max' => 'Duration may not be greater than 480 minutes.',
+                'sessionEdit_pain_before.min' => 'Pain before must be between 0 and 10.',
+                'sessionEdit_pain_before.max' => 'Pain before must be between 0 and 10.',
+                'sessionEdit_pain_after.min' => 'Pain after must be between 0 and 10.',
+                'sessionEdit_pain_after.max' => 'Pain after must be between 0 and 10.',
+                'sessionEdit_progression.in' => 'Select a valid progression evaluation.',
             ],
         );
 
         $data = new UpdateSessionData(
             sessionDate: $this->sessionEdit_date,
             durationMinutes: $this->sessionEdit_duration,
-            painLevelBefore: null,
-            painLevelAfter: null,
-            progressionEvaluation: null,
+            painLevelBefore: $this->sessionEdit_pain_before,
+            painLevelAfter: $this->sessionEdit_pain_after,
+            progressionEvaluation: $this->sessionEdit_progression === '' ? null : $this->sessionEdit_progression,
             notes: $this->sessionEdit_notes === '' ? null : $this->sessionEdit_notes,
             feedback: $this->sessionEdit_feedback === '' ? null : $this->sessionEdit_feedback,
             treatment: $this->sessionEdit_treatment === '' ? null : $this->sessionEdit_treatment,
@@ -526,6 +550,7 @@ class CaseSessionPanel extends Component
 
         $this->resetEditSessionForm();
         $this->notifySuccess('Session updated successfully.');
+        $this->dispatch('session-updated');
         $this->dispatch('close-edit-session-modal');
     }
 
