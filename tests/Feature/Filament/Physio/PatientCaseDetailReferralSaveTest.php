@@ -341,7 +341,7 @@ it('renders referral and assessment labels plus one merged referral modal group 
         ]);
 });
 
-it('renders assessment template status rows and a view-all link on case detail', function (): void {
+it('renders assessment template rows with fill view edit and delete actions on case detail', function (): void {
     $user = caseDetailReferralPhysio();
     $patient = makePatient((int) $user->id);
     $case = Injury::factory()->forPatient($patient)->create();
@@ -390,23 +390,18 @@ it('renders assessment template status rows and a view-all link on case detail',
 
     $this->actingAs($user);
 
-    $component = Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
+    Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
         ->test(PatientCaseDetail::class)
         ->assertSuccessful()
         ->assertSee('Assessment templates')
-        ->assertSee('View all')
+        ->assertDontSee('View all')
         ->assertSee('Pain Assessment')
         ->assertSee('ROM & Strength Assessment')
         ->assertSee('Last filled')
         ->assertSee('Not yet filled')
         ->assertSeeHtml('at-badge--filled')
         ->assertSeeHtml('at-badge--pending')
-        ->assertDontSee('Assigned Templates');
-
-    $templatesUrl = \App\Filament\Physio\Patients\Pages\PatientCaseTemplates::getUrl([
-        'patient_id' => $component->get('encryptedPatientId'),
-        'case_id' => $component->get('encryptedCaseId'),
-    ], panel: 'physio');
-
-    $component->assertSeeHtml(e($templatesUrl));
+        ->assertSeeHtml('wire:click="openViewTemplateModal')
+        ->assertSeeHtml('wire:click="openFillTemplateModal')
+        ->assertSeeHtml('wire:click="confirmRemoveAssignedTemplate');
 });
