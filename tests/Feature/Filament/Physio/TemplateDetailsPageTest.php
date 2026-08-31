@@ -179,7 +179,7 @@ it('shows overview and the form preview on the details page', function (): void 
         ->assertSee('Owner')
         ->assertSee('My custom template')
         ->assertSee('Times used')
-        ->assertSee('Submit is disabled in preview mode.')
+        ->assertSee('Read-only preview — answers are not collected here.')
         ->assertSee('Delete');
 });
 
@@ -216,13 +216,17 @@ it('renders native form controls in the preview heading without SurveyJS', funct
         ->assertSeeHtml('template-preview-heading__inner')
         ->assertSeeHtml('template-preview-heading__title')
         ->assertSeeHtml('template-preview-fields')
+        ->assertSeeHtml('template-preview-q')
+        ->assertSeeHtml('tpl-fillout-type-badge')
         ->assertSeeHtml('tpl-fillout-body')
         ->assertSeeHtml('tpl-fillout-input')
         ->assertDontSee('template-survey-details-host', false)
         ->assertSee('Form preview')
+        ->assertSee('1 question')
         ->assertSee('Follow-up intake')
         ->assertSee('Weekly check-in questions.')
-        ->assertSee('How are you feeling?');
+        ->assertSee('How are you feeling?')
+        ->assertSee('Text');
 });
 
 it('deletes an unused custom template from the details page and redirects to the library', function (): void {

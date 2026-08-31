@@ -909,7 +909,7 @@ it('loads the native designer without surveyjs runtime assets', function (): voi
 
     expect($html)
         ->toContain('template-survey-designer-canvas')
-        ->toContain('js/filament/Physio/template-survey-preview.js')
+        ->toContain('js/filament/physio/template-survey-preview.js')
         ->toContain('tpl-patient-view-toggle')
         ->not->toContain('survey.core.min.js')
         ->not->toContain('survey-js-ui.min.js')

@@ -1,8 +1,13 @@
 @php
+    use App\Domains\Templates\Enums\TemplateFieldType;
+
     /** @var \App\Domains\Templates\Models\Template|null $template */
     $template = $this->loadedTemplate;
     $fields = $template?->fields ?? collect();
     $isDraft = $this->isDraftPreview();
+    $answerableCount = $fields->filter(
+        static fn ($field): bool => TemplateFieldType::tryFrom((string) ($field->type ?? ''))?->isAnswerable() ?? false,
+    )->count();
 @endphp
 
 <x-filament::page>
@@ -104,7 +109,7 @@
                                 <dl class="template-details-overview-dl">
                                     <div class="template-details-overview-dl__row">
                                         <dt>Questions</dt>
-                                        <dd>{{ $fields->count() }}</dd>
+                                        <dd>{{ $answerableCount }}</dd>
                                     </div>
                                     <div class="template-details-overview-dl__row">
                                         <dt>Times used</dt>

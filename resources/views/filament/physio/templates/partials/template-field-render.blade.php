@@ -18,6 +18,7 @@
         ? array_values(array_map(static fn ($item): string => (string) $item, $fieldValue))
         : [];
     $previewText = $stringValue !== '' ? $stringValue : 'No answer yet';
+    $typeBadge = trim((string) ($typeBadge ?? ''));
 @endphp
 
 @if ($fieldType === TemplateFieldType::Section)
@@ -28,12 +29,17 @@
     </div>
 @else
     <div @class(['tpl-fillout-field', $wrapperClass ?? null]) wire:key="{{ $wireKey ?? 'tpl-field-'.($fieldId ?? $fieldKey ?? $field->label) }}">
-        <label for="{{ $inputId }}" class="tpl-fillout-label">
-            {{ $field->label }}
-            @if ($field->required ?? false)
-                <span class="tpl-fillout-required">*</span>
+        <div class="tpl-fillout-label-row">
+            <label for="{{ $inputId }}" class="tpl-fillout-label">
+                {{ $field->label }}
+                @if ($field->required ?? false)
+                    <span class="tpl-fillout-required">*</span>
+                @endif
+            </label>
+            @if ($typeBadge !== '')
+                <span class="tpl-fillout-type-badge">{{ $typeBadge }}</span>
             @endif
-        </label>
+        </div>
 
         @switch($fieldType)
             @case(TemplateFieldType::Textarea)

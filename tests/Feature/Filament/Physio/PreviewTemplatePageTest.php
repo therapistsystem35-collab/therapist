@@ -54,7 +54,8 @@ it('renders grid row and column labels in the details page preview panel', funct
         ->assertSee('Shoulder')
         ->assertSee('Left')
         ->assertSee('Right')
-        ->assertSee('Submit is disabled in preview mode.')
+        ->assertSee('Read-only preview — answers are not collected here.')
+        ->assertSeeHtml('template-preview-q')
         ->assertSeeHtml('tpl-fillout-grid-table')
         ->assertDontSee('template-survey-details-host', false);
 });
@@ -119,7 +120,7 @@ it('renders draft preview from the builder session without a saved template id',
         ->assertSee('Draft preview template')
         ->assertSee('Pain level')
         ->assertSee('Back to builder')
-        ->assertSee('Submit is disabled in preview mode.')
+        ->assertSee('Read-only preview — answers are not collected here.')
         ->assertDontSeeHtml('role="tablist"');
 
     expect($component->instance()->isDraftPreview())->toBeTrue()
