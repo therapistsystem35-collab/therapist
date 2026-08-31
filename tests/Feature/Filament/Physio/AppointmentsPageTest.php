@@ -40,7 +40,7 @@ function apptPageMakeTherapist(): array
     $user      = User::factory()->therapist()->create([
         'email' => 'physio-' . uniqid() . '@theralink.test',
     ]);
-    $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    $therapist = TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create(['user_id' => $user->id]);
 
     return [$user, $therapist];
 }
@@ -767,6 +767,68 @@ describe('location_type', function (): void {
     });
 });
 
+describe('soft-deleted therapist_location validation', function (): void {
+
+    it('rejects a clinic appointment whose newTherapistLocationId points at a soft-deleted location', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        // Two active locations so saveAppointment() skips the single-location
+        // auto-fill and keeps the client-supplied id; a third gets trashed.
+        $therapist->locations()->create(['name' => 'North Clinic', 'is_default' => true]);
+        $therapist->locations()->create(['name' => 'South Clinic', 'is_default' => false]);
+        $trashed = $therapist->locations()->create(['name' => 'Old Clinic', 'is_default' => false]);
+        $trashed->delete();
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('openSlideover')
+            ->set('selectedPatientId', $patient->id)
+            ->set('newDate', '2026-06-10')
+            ->set('newTimeHour', '2')
+            ->set('newTimeMinute', '00')
+            ->set('newTimePeriod', 'PM')
+            ->set('newDuration', '45')
+            ->set('newType', AppointmentType::Initial->value)
+            ->set('newLocationType', AppointmentLocationType::Clinic->value)
+            ->set('newTherapistLocationId', (string) $trashed->id)
+            ->call('saveAppointment')
+            ->assertHasErrors(['newTherapistLocationId']);
+
+        expect(AppointmentSchedule::query()->where('patient_id', $patient->id)->exists())->toBeFalse();
+    });
+
+    it('accepts a clinic appointment against an active location when another is soft-deleted', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient            = apptPageMakePatient($therapist);
+
+        $active  = $therapist->locations()->create(['name' => 'North Clinic', 'is_default' => true]);
+        $therapist->locations()->create(['name' => 'South Clinic', 'is_default' => false]);
+        $trashed = $therapist->locations()->create(['name' => 'Old Clinic', 'is_default' => false]);
+        $trashed->delete();
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('openSlideover')
+            ->set('selectedPatientId', $patient->id)
+            ->set('newDate', '2026-06-10')
+            ->set('newTimeHour', '2')
+            ->set('newTimeMinute', '00')
+            ->set('newTimePeriod', 'PM')
+            ->set('newDuration', '45')
+            ->set('newType', AppointmentType::Initial->value)
+            ->set('newLocationType', AppointmentLocationType::Clinic->value)
+            ->set('newTherapistLocationId', (string) $active->id)
+            ->call('saveAppointment')
+            ->assertHasNoErrors();
+
+        $appt = AppointmentSchedule::query()->where('patient_id', $patient->id)->firstOrFail();
+        expect($appt->therapist_location_id)->toBe($active->id);
+    });
+});
+
 it('completeAppointment calls CompleteAppointmentAction with the therapist id', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
     $patient            = apptPageMakePatient($therapist);
@@ -960,6 +1022,27 @@ it('renders the private location badge in the detail panel', function (): void {
         ->call('openDetail', $appt->id)
         ->assertSee('appt-loc-badge', false)
         ->assertSee('Private');
+});
+
+it('still shows a soft-deleted location name in the detail panel for a past appointment', function (): void {
+    [$user, $therapist] = apptPageMakeTherapist();
+    $patient            = apptPageMakePatient($therapist);
+
+    $location = $therapist->locations()->create([
+        'name' => 'Old Downtown Clinic',
+        'is_default' => false,
+    ]);
+    $appt = apptPageMakeAppt($therapist, $patient, [
+        'location_type'        => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => $location->id,
+    ]);
+    $location->delete(); // soft delete — the clinic was closed/renamed later
+
+    actingAs($user);
+
+    Livewire::test(Appointments::class)
+        ->call('openDetail', $appt->id)
+        ->assertSee('Old Downtown Clinic');
 });
 
 it('returns null from getDetailAppointment for an appointment owned by another therapist', function (): void {

@@ -18,7 +18,7 @@ use function Pest\Laravel\actingAs;
 function subjectiveBookingTherapist(): User
 {
     $user = User::factory()->therapist()->create();
-    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create(['user_id' => $user->id]);
 
     return $user;
 }

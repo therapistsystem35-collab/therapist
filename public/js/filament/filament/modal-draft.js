@@ -360,6 +360,7 @@
             '#appt-dur': 'newDuration',
             '#appt-notes': 'newNotes',
             '#appt-patient': 'newPatient',
+            '#appt-location-id': 'newTherapistLocationId',
         };
 
         const fieldMap = mapping ?? defaultMapping;

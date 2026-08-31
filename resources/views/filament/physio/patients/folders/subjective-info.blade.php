@@ -181,6 +181,7 @@
         'bookingDuration',
         'bookingType',
         'bookingLocationType',
+        'bookingTherapistLocationId',
         'bookingNotes',
     ];
 @endphp

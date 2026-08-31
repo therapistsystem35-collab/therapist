@@ -18,6 +18,7 @@
                     '#appt-dur': 'newDuration',
                     '#appt-notes': 'newNotes',
                     '#appt-patient': 'newPatient',
+                    '#appt-location-id': 'newTherapistLocationId',
                 });
             }
             if (! $el.reportValidity()) return;
@@ -295,39 +296,21 @@
                             placeholder="e.g. 45"
                             class="tm-input @error('newDuration') is-invalid @enderror"
                         >
-                        <p class="tm-hint" style="margin:0.35rem 0 0;font-size:0.75rem;">
-                            Enter any duration between {{ $this->getDurationMin() }} and {{ $this->getDurationMax() }} minutes.
-                        </p>
                         @error('newDuration')
                             <span class="tm-error">{{ $message }}</span>
                         @enderror
                     </div>
 
-                    <div class="tm-field">
-                        <span class="tm-label">
-                            Location <span class="tm-required">*</span>
-                        </span>
-                        <div
-                            class="tm-type-grid appt-loc-toggle @error('newLocationType') is-invalid @enderror"
-                            role="radiogroup"
-                            aria-label="Appointment location"
-                            x-data="{ locationType: @entangle('newLocationType').live }"
-                        >
-                            @foreach (\App\Domains\Appointments\Enums\AppointmentLocationType::cases() as $locationCase)
-                                <button
-                                    type="button"
-                                    class="tm-choice-btn appt-loc-toggle__btn appt-loc-toggle__btn--{{ $locationCase->value }}"
-                                    x-bind:class="{ 'is-selected': locationType === @js($locationCase->value) }"
-                                    x-on:click="locationType = @js($locationCase->value); typeof $root.appointmentDraftQueueSave === 'function' && $root.appointmentDraftQueueSave($wire)"
-                                    role="radio"
-                                    x-bind:aria-checked="locationType === @js($locationCase->value) ? 'true' : 'false'"
-                                >{{ $locationCase->label() }}</button>
-                            @endforeach
-                        </div>
-                        @error('newLocationType')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
-                    </div>
+                    @include('filament.physio.partials.appointment-location-toggle', [
+                        'locationTypeProperty' => 'newLocationType',
+                        'locationIdProperty' => 'newTherapistLocationId',
+                        'locationIdValue' => $newTherapistLocationId,
+                        'draftSaveMethod' => 'appointmentDraftQueueSave',
+                        'selectId' => 'appt-location-id',
+                        'locations' => $this->therapistLocations,
+                        'locationTypeErrorKey' => 'newLocationType',
+                        'locationIdErrorKey' => 'newTherapistLocationId',
+                    ])
                 </div>
             </div>
 

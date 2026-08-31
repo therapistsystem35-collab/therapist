@@ -1,4 +1,5 @@
 @php
+    $cspNonce = \Illuminate\Support\Facades\Vite::cspNonce() ?? \Illuminate\Support\Facades\Vite::useCspNonce();
     $exercisesJsPath = public_path('js/filament/filament/exercises.js');
     $exercisesJsVer = is_file($exercisesJsPath) ? (string) filemtime($exercisesJsPath) : (string) time();
     $modalDraftJsPath = public_path('js/filament/filament/modal-draft.js');
@@ -7,7 +8,7 @@
 
 <script src="{{ asset('js/filament/filament/exercises.js') }}?v={{ $exercisesJsVer }}"></script>
 <script src="{{ asset('js/filament/filament/modal-draft.js') }}?v={{ $modalDraftJsVer }}"></script>
-<script>
+<script nonce="{{ $cspNonce }}">
 (() => {
     const registerFormDraftsStore = () => {
         if (window.__theralinkFormDraftsStoreReady) {

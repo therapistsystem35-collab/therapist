@@ -92,7 +92,10 @@ it('renders accidental-close restore wiring for all five create forms', function
         ->toContain('x-show="addPatientDraftRestored"');
 
     $sessionHtml = $this->get(draftPhase2CaseDetailUrl($patient, $case))->getContent();
-    expect($sessionHtml)->toContain('this.newSessionDraftRestore($wire)');
+    expect($sessionHtml)->toContain('this.newSessionDraftRestore($wire)')
+        ->not->toContain('sessionForm_paymentEnabled')
+        ->not->toContain('sessionForm_paymentAmount')
+        ->not->toContain('sessionForm_paymentDate');
 
     Livewire::withQueryParams([
         'patient_id' => EncryptedId::encode((int) $patient->id),

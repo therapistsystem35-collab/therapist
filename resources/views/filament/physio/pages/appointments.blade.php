@@ -38,6 +38,7 @@
         'newDuration',
         'newType',
         'newLocationType',
+        'newTherapistLocationId',
         'newNotes',
         'newPatient',
         'selectedPatientId',

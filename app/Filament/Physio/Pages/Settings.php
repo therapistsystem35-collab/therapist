@@ -4,10 +4,20 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Domains\Therapists\Actions\CreateTherapistLocationAction;
+use App\Domains\Therapists\Actions\DeleteTherapistLocationAction;
+use App\Domains\Therapists\Actions\SetDefaultTherapistLocationAction;
+use App\Domains\Therapists\Actions\UpdateTherapistLocationAction;
 use App\Domains\Therapists\Devices\Actions\RevokeDeviceSessionAction;
 use App\Domains\Therapists\Devices\Exceptions\DeviceSessionNotRevocableException;
 use App\Domains\Therapists\Devices\Interface\Services\IDeviceSessionService;
 use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Therapists\DTO\TherapistLocationData;
+use App\Domains\Therapists\Exceptions\CannotDeleteDefaultLocationException;
+use App\Domains\Therapists\Exceptions\CannotDeleteLastLocationException;
+use App\Domains\Therapists\Exceptions\LocationHasFutureAppointmentsException;
+use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
 use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
 use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
@@ -46,6 +56,8 @@ class Settings extends Page
 
     protected string $view = 'filament.physio.pages.settings';
 
+    public string $activeTab = 'profile';
+
     public string $formCurrency = 'USD';
 
     public string $formLbpRate = '90,000';
@@ -67,6 +79,24 @@ class Settings extends Page
         'confirm_password' => '',
     ];
 
+    /** @var array{name: string, address: string, phone: string, is_default: bool} */
+    public array $formLocation = [
+        'name' => '',
+        'address' => '',
+        'phone' => '',
+        'is_default' => false,
+    ];
+
+    public ?int $editingLocationId = null;
+
+    public ?int $previewLocationId = null;
+
+    /** @var array{address: string, phone: string} */
+    public array $formPreviewLocation = [
+        'address' => '',
+        'phone' => '',
+    ];
+
     protected IStorageService $storageService;
 
     protected IDeviceSessionService $deviceSessionService;
@@ -81,11 +111,13 @@ class Settings extends Page
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
+        $this->activeTab = $this->settingsTabFromSection(request()->query('section'));
         $this->formProfile = $this->profileFormFromUser(Auth::user());
         $this->formCurrency = Auth::user()?->therapistProfile?->currency ?? 'USD';
         $this->formLbpRate = $this->formatLbpRateForDisplay(
             Auth::user()?->therapistProfile?->lbp_rate ?? 90000.0
         );
+        $this->syncPreviewLocationFormFromSelected();
     }
 
     public function getTitle(): string
@@ -161,6 +193,12 @@ class Settings extends Page
 
     public function updated(string $propertyName): void
     {
+        if ($propertyName === 'previewLocationId') {
+            $this->syncPreviewLocationFormFromSelected();
+
+            return;
+        }
+
         if ($propertyName === 'formLbpRate') {
             if (trim($this->formLbpRate) !== '') {
                 $parsedRate = $this->parseLbpRateInput($this->formLbpRate);
@@ -173,13 +211,19 @@ class Settings extends Page
             return;
         }
 
-        foreach (['formProfile.', 'formSecurity.'] as $prefix) {
+        foreach (['formProfile.', 'formSecurity.', 'formLocation.', 'formPreviewLocation.'] as $prefix) {
             if (! str_starts_with($propertyName, $prefix)) {
                 continue;
             }
 
+            $rules = match (true) {
+                str_starts_with($propertyName, 'formLocation.') => $this->locationRules(),
+                str_starts_with($propertyName, 'formPreviewLocation.') => $this->previewLocationRules(),
+                default => $this->rules(),
+            };
+
             try {
-                $this->validateOnly($propertyName, $this->rules(), $this->messages(), $this->validationAttributes());
+                $this->validateOnly($propertyName, $rules, $this->messages(), $this->validationAttributes());
             } catch (ValidationException) {
                 // Field-level errors only.
             }
@@ -226,6 +270,12 @@ class Settings extends Page
             'formSecurity.current_password' => 'current password',
             'formSecurity.new_password' => 'new password',
             'formSecurity.confirm_password' => 'password confirmation',
+            'formLocation.name' => 'location name',
+            'formLocation.address' => 'location address',
+            'formLocation.phone' => 'location phone',
+            'formLocation.is_default' => 'default location',
+            'formPreviewLocation.address' => 'preview location',
+            'formPreviewLocation.phone' => 'preview phone',
         ];
     }
 
@@ -328,6 +378,226 @@ class Settings extends Page
         $this->dispatch('close-physio-devices-revoke-confirm-modal');
     }
 
+    public function openCreateLocationModal(): bool
+    {
+        $this->resetValidation();
+        $this->editingLocationId = null;
+        $this->formLocation = [
+            'name' => '',
+            'address' => '',
+            'phone' => '',
+            'is_default' => $this->currentLocations()->isEmpty(),
+        ];
+
+        return true;
+    }
+
+    public function openEditLocationModal(int $locationId): bool
+    {
+        $this->resetValidation();
+
+        $location = $this->locationForCurrentTherapist($locationId);
+
+        if ($location === null) {
+            $this->notifyLocationNotFound();
+
+            return false;
+        }
+
+        $this->editingLocationId = (int) $location->id;
+        $this->formLocation = [
+            'name' => (string) $location->name,
+            'address' => (string) ($location->address ?? ''),
+            'phone' => (string) ($location->phone ?? ''),
+            'is_default' => (bool) $location->is_default,
+        ];
+
+        return true;
+    }
+
+    public function saveLocation(
+        CreateTherapistLocationAction $createAction,
+        UpdateTherapistLocationAction $updateAction,
+    ): void {
+        /** @var User $user */
+        $user = Auth::user();
+        $profile = $user->therapistProfile;
+
+        if ($profile === null) {
+            $this->notifyLocationSaveFailed();
+
+            return;
+        }
+
+        try {
+            $this->validate($this->locationRules(), $this->messages(), $this->validationAttributes());
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailure($e);
+            throw $e;
+        }
+
+        $data = new TherapistLocationData(
+            name: (string) $this->formLocation['name'],
+            address: $this->formLocation['address'] !== '' ? (string) $this->formLocation['address'] : null,
+            phone: $this->formLocation['phone'] !== '' ? (string) $this->formLocation['phone'] : null,
+            isDefault: (bool) $this->formLocation['is_default'],
+        );
+
+        try {
+            if ($this->editingLocationId !== null) {
+                $location = $this->locationForCurrentTherapist($this->editingLocationId);
+
+                if ($location === null) {
+                    $this->notifyLocationNotFound();
+
+                    return;
+                }
+
+                $updateAction->execute($location, $data);
+                $title = 'Location updated';
+            } else {
+                $createAction->execute((int) $profile->id, $data);
+                $title = 'Location added';
+            }
+
+            $this->resetLocationForm();
+            $this->refreshTherapistProfileRelations();
+
+            Notification::make()
+                ->title($title)
+                ->body('Appointment location details are ready for reminder previews.')
+                ->success()
+                ->send();
+
+            $this->dispatch('close-physio-location-form-modal');
+        } catch (Throwable $e) {
+            Log::error('Physio settings location save failed', ['exception' => $e]);
+            $this->notifyLocationSaveFailed();
+        }
+    }
+
+    public function deleteLocation(int $locationId, DeleteTherapistLocationAction $action): void
+    {
+        $location = $this->locationForCurrentTherapist($locationId);
+
+        if ($location === null) {
+            $this->notifyLocationNotFound();
+
+            return;
+        }
+
+        try {
+            $action->execute($location);
+
+            if ($this->previewLocationId === $locationId) {
+                $this->previewLocationId = null;
+            }
+
+            $this->refreshTherapistProfileRelations();
+
+            Notification::make()
+                ->title('Location deleted')
+                ->body('That location is no longer available for clinic appointments.')
+                ->success()
+                ->send();
+
+            $this->dispatch('close-physio-location-delete-confirm-modal');
+        } catch (CannotDeleteLastLocationException|CannotDeleteDefaultLocationException|LocationHasFutureAppointmentsException $e) {
+            $this->notifyLocationDeleteBlocked($e);
+        } catch (Throwable $e) {
+            Log::error('Physio settings location delete failed', ['exception' => $e]);
+
+            Notification::make()
+                ->title('Location delete failed')
+                ->body('Something went wrong while deleting this location. Please try again.')
+                ->danger()
+                ->send();
+        }
+    }
+
+    public function setDefaultLocation(int $locationId, SetDefaultTherapistLocationAction $action): void
+    {
+        $location = $this->locationForCurrentTherapist($locationId);
+
+        if ($location === null) {
+            $this->notifyLocationNotFound();
+
+            return;
+        }
+
+        try {
+            $action->execute($location);
+            $this->previewLocationId = $locationId;
+            $this->refreshTherapistProfileRelations();
+            $this->syncPreviewLocationFormFromSelected();
+
+            Notification::make()
+                ->title('Default location updated')
+                ->body('New clinic appointments and previews now use this location first.')
+                ->success()
+                ->send();
+        } catch (Throwable $e) {
+            Log::error('Physio settings default location update failed', ['exception' => $e]);
+
+            Notification::make()
+                ->title('Default location update failed')
+                ->body('Something went wrong while changing the default location. Please try again.')
+                ->danger()
+                ->send();
+        }
+    }
+
+    public function savePreviewLocationDetails(UpdateTherapistLocationAction $action): void
+    {
+        $location = $this->selectedPreviewLocation();
+
+        if ($location === null) {
+            $this->notifyLocationNotFound();
+
+            return;
+        }
+
+        try {
+            $this->validate($this->previewLocationRules(), $this->messages(), $this->validationAttributes());
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailure($e);
+            throw $e;
+        }
+
+        try {
+            $action->execute($location, new TherapistLocationData(
+                name: (string) $location->name,
+                address: $this->formPreviewLocation['address'] !== '' ? (string) $this->formPreviewLocation['address'] : null,
+                phone: $this->formPreviewLocation['phone'] !== '' ? (string) $this->formPreviewLocation['phone'] : null,
+                isDefault: (bool) $location->is_default,
+            ));
+
+            $this->refreshTherapistProfileRelations();
+            $this->syncPreviewLocationFormFromSelected();
+
+            Notification::make()
+                ->title('Preview location saved')
+                ->body('The location card and reminder preview now use the updated details.')
+                ->success()
+                ->send();
+        } catch (Throwable $e) {
+            Log::error('Physio settings preview location save failed', ['exception' => $e]);
+            $this->notifyLocationSaveFailed();
+        }
+    }
+
+    public function resetLocationForm(): void
+    {
+        $this->resetValidation();
+        $this->editingLocationId = null;
+        $this->formLocation = [
+            'name' => '',
+            'address' => '',
+            'phone' => '',
+            'is_default' => false,
+        ];
+    }
+
     public function resetFormSecurity(): void
     {
         $this->resetValidation();
@@ -376,6 +646,30 @@ class Settings extends Page
             'formSecurity.current_password' => ['required', 'string', 'current_password'],
             'formSecurity.new_password' => ['required', 'string', Password::default()],
             'formSecurity.confirm_password' => ['required', 'string', 'same:formSecurity.new_password'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function locationRules(): array
+    {
+        return [
+            'formLocation.name' => ['required', 'string', 'min:2', 'max:120'],
+            'formLocation.address' => ['nullable', 'string', 'max:500'],
+            'formLocation.phone' => ['nullable', 'string', 'max:40'],
+            'formLocation.is_default' => ['boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function previewLocationRules(): array
+    {
+        return [
+            'formPreviewLocation.address' => ['nullable', 'string', 'max:500'],
+            'formPreviewLocation.phone' => ['nullable', 'string', 'max:40'],
         ];
     }
 
@@ -492,6 +786,127 @@ class Settings extends Page
             ->send();
     }
 
+    private function notifyLocationNotFound(): void
+    {
+        Notification::make()
+            ->title('Location not found')
+            ->body('That location is no longer available for this account.')
+            ->danger()
+            ->send();
+    }
+
+    private function notifyLocationSaveFailed(): void
+    {
+        Notification::make()
+            ->title('Location save failed')
+            ->body('Something went wrong while saving this appointment location. Please try again.')
+            ->danger()
+            ->send();
+    }
+
+    private function notifyLocationDeleteBlocked(Throwable $e): void
+    {
+        $body = match (true) {
+            $e instanceof CannotDeleteLastLocationException => 'Keep at least one clinic location on file for appointment reminders.',
+            $e instanceof CannotDeleteDefaultLocationException => 'Make another location the default before deleting this one.',
+            $e instanceof LocationHasFutureAppointmentsException => 'This location has future appointments. Move or cancel those appointments first.',
+            default => $e->getMessage(),
+        };
+
+        Notification::make()
+            ->title('Location cannot be deleted')
+            ->body($body)
+            ->danger()
+            ->send();
+    }
+
+    private function settingsTabFromSection(mixed $section): string
+    {
+        return match ($section) {
+            'account', 'profile' => 'profile',
+            'security' => 'security',
+            'appointment' => 'appointment',
+            default => 'profile',
+        };
+    }
+
+    private function locationForCurrentTherapist(int $locationId): ?TherapistLocation
+    {
+        $location = app(ITherapistLocationService::class)->find($locationId);
+        $profileId = Auth::user()?->therapistProfile?->id;
+
+        if ($location === null || $profileId === null || (int) $location->therapist_profile_id !== (int) $profileId) {
+            return null;
+        }
+
+        return $location;
+    }
+
+    private function refreshTherapistProfileRelations(): void
+    {
+        Auth::user()?->load('therapistProfile.locations');
+    }
+
+    private function selectedPreviewLocation(): ?TherapistLocation
+    {
+        $locations = $this->currentLocations();
+
+        if ($locations->isEmpty()) {
+            return null;
+        }
+
+        $location = $this->previewLocationId !== null
+            ? $locations->firstWhere('id', $this->previewLocationId)
+            : $locations->firstWhere('is_default', true);
+
+        return $location ?? $locations->first();
+    }
+
+    private function syncPreviewLocationFormFromSelected(): void
+    {
+        $location = $this->selectedPreviewLocation();
+
+        if ($location === null) {
+            $this->previewLocationId = null;
+            $this->formPreviewLocation = [
+                'address' => '',
+                'phone' => '',
+            ];
+
+            return;
+        }
+
+        $this->previewLocationId = (int) $location->id;
+        $this->formPreviewLocation = [
+            'address' => (string) ($location->address ?? ''),
+            'phone' => (string) ($location->phone ?? ''),
+        ];
+    }
+
+    private function reminderTherapistName(): string
+    {
+        $name = trim((string) Auth::user()?->fullName());
+
+        return $name !== '' ? $name : 'Therapist';
+    }
+
+    private function currentLocations()
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+
+        if ($user === null) {
+            return collect();
+        }
+
+        $user->load('therapistProfile.locations');
+
+        return app(ITherapistLocationService::class)
+            ->locationsForTherapistUser($user)
+            ->sortByDesc('is_default')
+            ->values();
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -508,9 +923,17 @@ class Settings extends Page
             session()->getId(),
         );
 
+        $locations = $this->currentLocations();
+        $defaultLocation = $locations->firstWhere('is_default', true);
+        $previewLocation = $this->selectedPreviewLocation();
+
         return array_merge(parent::getViewData(), [
             'storageStats' => $storageStats,
             'devices' => $devices,
+            'locations' => $locations,
+            'defaultLocation' => $defaultLocation,
+            'previewLocation' => $previewLocation,
+            'reminderTherapistName' => $this->reminderTherapistName(),
         ]);
     }
 

@@ -28,6 +28,7 @@ class CreateAppointmentAction
             injuryId: $data->injuryId,
             notes: $data->notes,
             locationType: $data->locationType,
+            therapistLocationId: $data->therapistLocationId,
         );
 
         return $this->service->create($data);

@@ -256,6 +256,12 @@
 
 /* ── Physio Settings — profile tab currency + storage pair ── */
 
+.tm-settings-page,
+.tm-settings-appointment {
+    min-width: 0;
+    max-width: 100%;
+}
+
 .tm-label-hint {
     font-weight: 400;
     color: var(--physio-muted);
@@ -498,17 +504,733 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     color: #1a6b9e;
 }
 
+.appt-settings-card,
+.appt-preview-card {
+    overflow: hidden;
+    container-type: inline-size;
+    container-name: appt-settings-panel;
+}
+
+.appt-settings-grid {
+    margin-top: 0;
+    grid-template-columns: 1fr;
+}
+
+.appt-settings-grid > .tm-settings-card {
+    align-self: stretch;
+    min-width: 0;
+    width: 100%;
+}
+
+@media (max-width: 1200px) {
+    .tm-settings-profile-pair.appt-settings-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .appt-preview-card .appt-preview-editor {
+        max-width: 36rem;
+        margin-inline: auto;
+        width: 100%;
+    }
+}
+
+@media (min-width: 1201px) {
+    .tm-settings-profile-pair.appt-settings-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.appt-settings-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.appt-location-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.appt-location-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+    padding: 1rem;
+    border: 1px solid #e5edf3;
+    border-radius: 18px;
+    background:
+        linear-gradient(135deg, rgba(26, 107, 158, 0.06), rgba(255, 255, 255, 0) 42%),
+        #ffffff;
+}
+
+.appt-location-row__main {
+    min-width: 0;
+}
+
+@container appt-settings-panel (min-width: 34rem) {
+    .appt-location-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+    }
+}
+
+.appt-location-row__titleline {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.appt-location-row__titleline h3,
+.appt-location-empty h3,
+.appt-reminder-preview h3 {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--physio-text, #111827);
+}
+
+.appt-location-badge,
+.appt-reminder-preview__badge {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    border-radius: 999px;
+    padding: 0.18rem 0.6rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.appt-location-badge {
+    background: #e8f5ef;
+    color: #087047;
+}
+
+.appt-location-meta {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    margin: 0.85rem 0 0;
+}
+
+@container appt-settings-panel (min-width: 26rem) {
+    .appt-location-meta {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.appt-location-meta div {
+    min-width: 0;
+}
+
+.appt-location-meta dt {
+    margin: 0 0 0.15rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--physio-muted, #64748b);
+}
+
+.appt-location-meta dd {
+    margin: 0;
+    color: #334155;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+
+.appt-location-row__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    width: 100%;
+}
+
+@container appt-settings-panel (min-width: 34rem) {
+    .appt-location-row__actions {
+        width: auto;
+        justify-content: flex-end;
+    }
+}
+
+.appt-location-empty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px dashed #b7d0e2;
+    border-radius: 18px;
+    background: #f8fbfd;
+}
+
+.appt-location-empty p {
+    margin: 0.25rem 0 0;
+    color: var(--physio-muted, #64748b);
+    font-size: 0.88rem;
+}
+
+.appt-preview-head {
+    margin-bottom: 0;
+}
+
+.appt-preview-controls {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 1rem 0 1.25rem;
+    padding: 0 0.15rem 1.15rem;
+    border-bottom: 1px solid #e8eef3;
+    flex-wrap: wrap;
+}
+
+.appt-preview-select {
+    display: grid;
+    gap: 0.35rem;
+    flex: 1 1 12rem;
+    min-width: 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--physio-muted, #64748b);
+}
+
+.appt-preview-select__input {
+    width: 100%;
+}
+
+.appt-preview-controls .appt-template-toggle {
+    flex-shrink: 0;
+}
+
+.appt-preview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+}
+
+.appt-preview-editor {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 0.35rem;
+}
+
+.appt-preview-card .tm-settings-card__body {
+    padding-top: 1.15rem;
+}
+
+.appt-preview-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 0.65fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.appt-preview-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.appt-template-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid #dbe8f1;
+    border-radius: 999px;
+    background: #f8fbfd;
+}
+
+.appt-template-toggle__btn {
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 800;
+    line-height: 1;
+    padding: 0.58rem 0.9rem;
+    transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.appt-template-toggle__btn:hover,
+.appt-template-toggle__btn.is-selected {
+    background: #1a6b9e;
+    color: #ffffff;
+    box-shadow: 0 10px 22px rgba(26, 107, 158, 0.18);
+}
+
+.appt-preview-stage {
+    display: grid;
+    place-items: start center;
+    min-width: 0;
+    width: 100%;
+}
+
+.appt-phone-shell {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 28px;
+    background:
+        linear-gradient(135deg, rgba(26, 107, 158, 0.1), rgba(8, 112, 71, 0.08)),
+        #eef7f7;
+    padding: 1.5rem 1.25rem;
+    margin-top: 0.25rem;
+}
+
+.appt-phone {
+    position: relative;
+    width: min(100%, 23rem);
+    min-height: 35rem;
+    border: 10px solid #111827;
+    border-radius: 42px;
+    background: #111827;
+    box-shadow: 0 28px 70px rgba(15, 23, 42, 0.28);
+    overflow: hidden;
+}
+
+.appt-phone__speaker {
+    position: absolute;
+    z-index: 2;
+    top: 0.55rem;
+    left: 50%;
+    width: 5rem;
+    height: 0.34rem;
+    border-radius: 999px;
+    background: #263244;
+    transform: translateX(-50%);
+}
+
+.appt-phone__screen {
+    min-height: 35rem;
+    border-radius: 31px;
+    background:
+        radial-gradient(circle at 20% 8%, rgba(255, 255, 255, 0.85), transparent 24%),
+        linear-gradient(155deg, #e8f5ef 0%, #d9eee9 45%, #cde8e1 100%);
+    overflow: hidden;
+}
+
+.appt-phone__topbar {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 2.1rem 1rem 0.85rem;
+    background: rgba(255, 255, 255, 0.72);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    backdrop-filter: blur(14px);
+}
+
+.appt-phone__avatar {
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 999px;
+    background: #087047;
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 900;
+}
+
+.appt-phone__topbar p,
+.appt-phone__topbar span {
+    margin: 0;
+}
+
+.appt-phone__topbar p {
+    color: #0f172a;
+    font-size: 0.9rem;
+    font-weight: 900;
+}
+
+.appt-phone__topbar span {
+    display: block;
+    color: #64748b;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.appt-phone__chat {
+    padding: 1rem 0.8rem 1.5rem;
+}
+
+.appt-phone__bubble {
+    max-width: 92%;
+    margin-left: auto;
+    padding: 0.85rem 0.9rem;
+    border-radius: 18px 18px 4px 18px;
+    background: #dcf8c6;
+    color: #1f2937;
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+}
+
+.appt-phone__bubble p {
+    margin: 0 0 0.55rem;
+    font-size: 0.76rem;
+    line-height: 1.42;
+}
+
+.appt-phone__bubble p:last-child {
+    margin-bottom: 0;
+}
+
+.appt-phone__bubble span {
+    font-weight: 800;
+}
+
+.appt-phone__headline,
+.appt-phone__rtl:first-of-type {
+    font-weight: 900;
+}
+
+.appt-phone__bubble hr {
+    height: 1px;
+    border: 0;
+    background: rgba(15, 23, 42, 0.12);
+    margin: 0.72rem 0;
+}
+
+.appt-phone__homebar {
+    position: absolute;
+    bottom: 0.48rem;
+    left: 50%;
+    width: 6rem;
+    height: 0.28rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.35);
+    transform: translateX(-50%);
+}
+
+.appt-reminder-preview {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid #dbe8f1;
+    border-radius: 20px;
+    background: #fbfdff;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06);
+    overflow: hidden;
+}
+
+.appt-reminder-preview__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem;
+    background: linear-gradient(135deg, #edf7fd, #ffffff);
+    border-bottom: 1px solid #e5edf3;
+}
+
+.appt-reminder-preview--private .appt-reminder-preview__header {
+    background: linear-gradient(135deg, #fff7ed, #ffffff);
+}
+
+.appt-reminder-preview__eyebrow {
+    margin: 0 0 0.2rem;
+    color: var(--physio-muted, #64748b);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.appt-reminder-preview__badge {
+    background: #e8f2fa;
+    color: #155a7f;
+}
+
+.appt-reminder-preview--private .appt-reminder-preview__badge {
+    background: #ffedd5;
+    color: #9a3412;
+}
+
+.appt-reminder-preview__vars {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.appt-reminder-preview__vars div {
+    min-width: 0;
+}
+
+.appt-reminder-preview__vars dt {
+    margin: 0;
+    color: #1a6b9e;
+    font-size: 0.68rem;
+    font-weight: 800;
+}
+
+.appt-reminder-preview__vars dd {
+    margin: 0.08rem 0 0;
+    color: #334155;
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+}
+
+.appt-reminder-preview__body {
+    padding: 1rem;
+    min-width: 0;
+}
+
+.appt-reminder-preview__body pre {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: inherit;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: #1f2937;
+}
+
+.appt-reminder-preview__notice {
+    margin: 0 0 0.75rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 14px;
+    border: 1px solid #fed7aa;
+    background: #fff7ed;
+    color: #9a3412;
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.appt-location-modal {
+    max-width: min(34rem, calc(100vw - 2rem));
+}
+
+.appt-location-modal .tm-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    padding: 1.25rem 1.5rem 1.35rem;
+}
+
+.appt-location-modal .tm-form-footer {
+    margin-top: 0.25rem;
+}
+
+.appt-location-textarea {
+    min-height: 6rem;
+    resize: vertical;
+}
+
+.appt-location-default-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    margin-top: 0.35rem;
+    padding: 1rem 1.15rem;
+    border: 1px solid #dbe8f1;
+    border-radius: 16px;
+    background: #f8fbfd;
+    color: #334155;
+    cursor: pointer;
+}
+
+.appt-location-default-toggle input {
+    margin-top: 0.15rem;
+    accent-color: #1a6b9e;
+}
+
+.appt-location-default-toggle strong,
+.appt-location-default-toggle em {
+    display: block;
+}
+
+.appt-location-default-toggle strong {
+    font-size: 0.88rem;
+    color: var(--physio-text, #111827);
+}
+
+.appt-location-default-toggle em {
+    margin-top: 0.35rem;
+    color: var(--physio-muted, #64748b);
+    font-size: 0.78rem;
+    font-style: normal;
+    line-height: 1.45;
+}
+
 /* Widen the Currency/Storage/Devices row to three columns once there's room,
    without touching the shared two-column default other tm-settings pages use. */
 @media (min-width: 1180px) {
-    .tm-settings-profile-pair {
+    .tm-settings-page .tm-settings-profile-pair:not(.appt-settings-grid) {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* ── Settings page — responsive layout ── */
+
+@media (max-width: 1279px) {
+    .appt-preview-card .appt-phone {
+        width: min(100%, 20rem);
+        min-height: 31rem;
+    }
+
+    .appt-preview-card .appt-phone__screen {
+        min-height: 31rem;
+    }
+}
+
+@media (max-width: 860px) {
+    .tm-settings-page .tm-settings-profile-pair:not(.appt-settings-grid) {
+        grid-template-columns: 1fr;
+    }
+
+    .appt-preview-grid,
+    .appt-preview-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .appt-settings-head,
+    .appt-location-empty {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .appt-settings-head .pcd-btn,
+    .appt-location-empty .pcd-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 640px) {
+    .appt-preview-controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .appt-preview-controls .appt-template-toggle {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .appt-preview-select {
+        flex: 1 1 auto;
+    }
+
+    .stg-stats-row {
+        grid-template-columns: 1fr;
+        gap: 0.85rem;
+    }
+
+    .appt-location-row__actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem;
+    }
+
+    .appt-location-row__actions .pcd-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .appt-location-row__actions .pcd-btn:only-child,
+    .appt-location-row__actions .pcd-btn:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
     }
 }
 
 @media (max-width: 480px) {
     .dev-device-row {
         flex-direction: column;
+    }
+
+    .tm-settings-page .tm-settings-card {
+        padding: 0.9rem;
+    }
+
+    .appt-location-row {
+        padding: 0.85rem;
+        border-radius: 14px;
+    }
+
+    .appt-location-row__actions {
+        grid-template-columns: 1fr;
+    }
+
+    .appt-phone-shell {
+        padding: 0.75rem;
+        border-radius: 20px;
+    }
+
+    .appt-phone {
+        border-width: 8px;
+        border-radius: 34px;
+        min-height: 28rem;
+        width: min(100%, 17.5rem);
+    }
+
+    .appt-phone__screen {
+        min-height: 28rem;
+        border-radius: 25px;
+    }
+
+    .appt-phone__bubble {
+        max-width: 96%;
+    }
+
+    .appt-phone__topbar {
+        padding-top: 1.75rem;
+    }
+
+    .appt-template-toggle__btn {
+        flex: 1 1 0;
+        text-align: center;
+    }
+}
+
+@container appt-settings-panel (max-width: 24rem) {
+    .appt-preview-controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .appt-preview-controls .appt-template-toggle {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .appt-location-row__actions {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+
+    .appt-location-row__actions .pcd-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 560px) {
+    .appt-reminder-preview__vars {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -533,7 +1255,7 @@ html[data-theme='dark'] .fi-panel-physio .tm-settings-page {
     color: var(--physio-text);
 }
 
-html[data-theme='dark'] .fi-panel-physio :is(.tm-settings-tab, .tm-settings-card, .dev-device-row) {
+html[data-theme='dark'] .fi-panel-physio :is(.tm-settings-tab, .tm-settings-card, .dev-device-row, .appt-location-row, .appt-reminder-preview) {
     background: var(--physio-surface);
     border-color: var(--physio-border);
     color: var(--physio-text);
@@ -559,4 +1281,33 @@ html[data-theme='dark'] .fi-panel-physio :is(.tm-settings-page__subtitle, .tm-se
 html[data-theme='dark'] .fi-panel-physio .dev-badge {
     background: var(--physio-table-head);
     border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.appt-location-meta dd, .appt-reminder-preview__vars dd, .appt-reminder-preview__body pre, .appt-location-default-toggle, .appt-location-empty p) {
+    color: var(--physio-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.appt-location-empty, .appt-location-default-toggle, .appt-reminder-preview__header) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.appt-location-badge, .appt-reminder-preview__badge) {
+    background: color-mix(in srgb, var(--physio-primary) 18%, var(--physio-surface));
+    color: var(--physio-primary);
+}
+
+html[data-theme='dark'] .fi-panel-physio .appt-reminder-preview__notice {
+    background: rgba(154, 52, 18, 0.18);
+    border-color: rgba(251, 146, 60, 0.38);
+    color: #fed7aa;
+}
+
+html[data-theme='dark'] .fi-panel-physio :is(.appt-template-toggle, .appt-phone-shell) {
+    background: var(--physio-table-head);
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .appt-preview-controls {
+    border-bottom-color: var(--physio-border);
 }
