@@ -282,6 +282,9 @@
     <symbol id="tl-icon-check" viewBox="0 0 24 24">
         <path d="m5 13 4 4 10-10" />
     </symbol>
+    <symbol id="tl-icon-x" viewBox="0 0 24 24">
+        <path d="m18 6-12 12M6 6l12 12" />
+    </symbol>
     <symbol id="tl-icon-tag" viewBox="0 0 24 24">
         <path d="M10.5 3h3.9a2 2 0 0 1 1.4.6l5.6 5.6a2 2 0 0 1 0 2.8l-6.9 6.9a2 2 0 0 1-2.8 0L5.5 12.5A2 2 0 0 1 5 11.1V7.2A4.2 4.2 0 0 1 10.5 3Z" />
         <circle cx="9.5" cy="9.5" r="1.2" />

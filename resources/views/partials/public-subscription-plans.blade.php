@@ -149,12 +149,16 @@
                                     <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
                                     <span>{{ __('public/features.plan_feature_partial_analytics') }}</span>
                                 </li>
+                                <li class="tl-public-plans__feature--unavailable">
+                                    <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-x"></use></svg>
+                                    <span>{{ __('public/features.plan_feature_whatsapp_reminders') }}</span>
+                                </li>
                             @elseif ($isBasic)
                                 <li>
                                     <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
                                     <span>{{ __('public/features.plan_feature_full_analytics') }}</span>
                                 </li>
-                                <li>
+                                <li class="tl-public-plans__feature--highlight">
                                     <svg class="tl-public-plans__feature-icon tl-icon" aria-hidden="true"><use href="#tl-icon-check"></use></svg>
                                     <span>{{ __('public/features.plan_feature_whatsapp_reminders') }}</span>
                                 </li>
