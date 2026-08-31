@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Services;
 
 use App\Core\Logging\LogRedactor;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
 use App\Domains\Appointments\Interface\Services\IAppointmentReminderRecipientResolver;
@@ -18,6 +19,8 @@ use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -35,6 +38,7 @@ final class AppointmentReminderService implements IAppointmentReminderService
         private readonly IAuditLogService $auditLogService,
         private readonly IAdminSettingService $adminSettingService,
         private readonly IFeatureAccessService $featureAccessService,
+        private readonly ITherapistLocationService $therapistLocationService,
     ) {}
 
     public function arm(
@@ -212,17 +216,12 @@ final class AppointmentReminderService implements IAppointmentReminderService
             return;
         }
 
-        $therapistName = trim((string) $appointment->therapist?->fullName());
         $template = $this->templateResolver->resolve($appointment->location_type);
 
         $this->messageChannel->send(new MessageData(
             to: $recipient->phone,
             body: '',
-            variables: [
-                '1' => $recipient->recipientName,
-                '2' => Carbon::parse((string) $appointment->time)->format('g:i A'),
-                '3' => $therapistName !== '' ? $therapistName : 'Therapist',
-            ],
+            variables: $this->buildReminderVariables($appointment, $recipient->recipientName),
             contentSid: $template->contentSid,
         ));
 
@@ -308,5 +307,83 @@ final class AppointmentReminderService implements IAppointmentReminderService
             $appointment->date->format('Y-m-d').' '.(string) $appointment->time,
             (string) config('app.timezone'),
         );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function buildReminderVariables(AppointmentSchedule $appointment, string $recipientName): array
+    {
+        $therapistName = trim((string) $appointment->therapist?->fullName());
+
+        $variables = [
+            '1' => $recipientName,
+            '2' => Carbon::parse((string) $appointment->time)->format('g:i A'),
+            '3' => $therapistName !== '' ? $therapistName : 'Therapist',
+        ];
+
+        if ($appointment->location_type !== AppointmentLocationType::Clinic) {
+            return $variables;
+        }
+
+        $location = $this->resolveClinicLocation($appointment);
+
+        $variables['4'] = $this->formatClinicLocationVariable($location);
+        $variables['5'] = $this->formatClinicContactPhoneVariable($location, $appointment);
+
+        return $variables;
+    }
+
+    private function resolveClinicLocation(AppointmentSchedule $appointment): ?TherapistLocation
+    {
+        if ($appointment->therapistLocation !== null) {
+            return $appointment->therapistLocation;
+        }
+
+        $therapist = $appointment->therapist;
+
+        if ($therapist === null) {
+            return null;
+        }
+
+        return $this->therapistLocationService->defaultLocationForTherapistUser($therapist);
+    }
+
+    private function formatClinicLocationVariable(?TherapistLocation $location): string
+    {
+        if ($location === null) {
+            return 'Clinic location';
+        }
+
+        $address = trim((string) ($location->address ?? ''));
+
+        if ($address !== '') {
+            return $address;
+        }
+
+        $name = trim((string) $location->name);
+
+        return $name !== '' ? $name : 'Clinic location';
+    }
+
+    private function formatClinicContactPhoneVariable(
+        ?TherapistLocation $location,
+        AppointmentSchedule $appointment,
+    ): string {
+        if ($location !== null) {
+            $locationPhone = trim((string) ($location->phone ?? ''));
+
+            if ($locationPhone !== '') {
+                return $locationPhone;
+            }
+        }
+
+        $therapistPhone = trim((string) ($appointment->therapist?->phone ?? ''));
+
+        if ($therapistPhone !== '') {
+            return $therapistPhone;
+        }
+
+        return 'Contact your clinic';
     }
 }
