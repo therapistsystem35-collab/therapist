@@ -564,6 +564,7 @@
         $combinedReferralDisplay = $this->combinedReferralDisplay();
         $referralSourceFields = $this->referralSourceFields();
         $clinicalBackgroundFields = $this->clinicalBackgroundFields();
+        $reasonForReferralFields = array_merge($referralSourceFields, $clinicalBackgroundFields);
         $activitiesDisplay = collect([
             filled($case->activities_personal) ? "Personal Activities:\n".$case->activities_personal : null,
             filled($case->activities_work) ? "Occupational / Work Activities:\n".$case->activities_work : null,
@@ -738,7 +739,7 @@
                 <div class="pcd-case-notes-grid pcd-case-notes-grid--referral">
                     <div class="pcd-case-block pcd-case-block--accent-referral">
                         <div class="pcd-case-block__head">
-                            <p class="pcd-case-block__label">Referral Source</p>
+                            <p class="pcd-case-block__label">Reason for Referral</p>
                             <div class="pcd-case-block__actions">
                                 @unless ($isCaseClosed)
                                     <button
@@ -754,7 +755,7 @@
                                 <button
                                     type="button"
                                     class="pcd-case-block__view"
-                                    x-on:click="openCaseTextPreview('Referral', {{ \Illuminate\Support\Js::from($combinedReferralDisplay) }}, $event)"
+                                    x-on:click="openCaseTextPreview('Reason for Referral', {{ \Illuminate\Support\Js::from($combinedReferralDisplay) }}, $event)"
                                     aria-label="View full referral"
                                     title="View full referral"
                                 >
@@ -762,9 +763,9 @@
                                 </button>
                             </div>
                         </div>
-                        @if ($referralSourceFields !== [])
+                        @if ($reasonForReferralFields !== [])
                             <div class="pcd-case-block__body pcd-case-field-list">
-                                @foreach ($referralSourceFields as $field)
+                                @foreach ($reasonForReferralFields as $field)
                                     <div class="pcd-case-field">
                                         <p class="pcd-case-field__label">{{ $field['label'] }}</p>
                                         <p class="pcd-case-field__value">{{ $field['value'] }}</p>
@@ -773,46 +774,6 @@
                             </div>
                         @else
                             <p class="pcd-case-block__body is-empty">No referral details</p>
-                        @endif
-                    </div>
-
-                    <div class="pcd-case-block pcd-case-block--accent-clinical">
-                        <div class="pcd-case-block__head">
-                            <p class="pcd-case-block__label">Clinical Background</p>
-                            <div class="pcd-case-block__actions">
-                                @unless ($isCaseClosed)
-                                    <button
-                                        type="button"
-                                        class="pcd-case-block__view"
-                                        x-on:click="openEditCaseReferralModal()"
-                                        aria-label="Edit referral"
-                                        title="Edit referral"
-                                    >
-                                        <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                    </button>
-                                @endunless
-                                <button
-                                    type="button"
-                                    class="pcd-case-block__view"
-                                    x-on:click="openCaseTextPreview('Referral', {{ \Illuminate\Support\Js::from($combinedReferralDisplay) }}, $event)"
-                                    aria-label="View full referral"
-                                    title="View full referral"
-                                >
-                                    <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                </button>
-                            </div>
-                        </div>
-                        @if ($clinicalBackgroundFields !== [])
-                            <div class="pcd-case-block__body pcd-case-field-list">
-                                @foreach ($clinicalBackgroundFields as $field)
-                                    <div class="pcd-case-field">
-                                        <p class="pcd-case-field__label">{{ $field['label'] }}</p>
-                                        <p class="pcd-case-field__value">{{ $field['value'] }}</p>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @else
-                            <p class="pcd-case-block__body is-empty">No clinical background details</p>
                         @endif
                     </div>
 

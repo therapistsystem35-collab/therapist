@@ -54,7 +54,7 @@
             >
                 <div class="pcd-section__titles">
                     <p id="pcd-templates-heading" class="pcd-section-label">Assigned Templates</p>
-                    <p class="pcd-section__sub" x-text="templatesOpen ? 'Assessments linked to this case' : 'Tap to expand'"></p>
+                    <p class="pcd-section__sub" x-text="templatesOpen ? 'Re-assessment for this session' : 'Tap to expand'"></p>
                 </div>
             </button>
             <div class="pcd-section__actions">

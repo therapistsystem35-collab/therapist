@@ -258,7 +258,7 @@ it('saveCaseReferral rejects a future referral date without persisting', functio
     expect($patient->fresh()->referred_date?->format('Y-m-d'))->toBe('2026-01-15');
 });
 
-it('renders referral source and clinical background groups with a shared edit action', function (): void {
+it('renders reason for referral and activities with shared referral edit actions', function (): void {
     $user = caseDetailReferralPhysio();
     $patient = makePatient((int) $user->id);
     $patient->forceFill([
@@ -275,8 +275,7 @@ it('renders referral source and clinical background groups with a shared edit ac
     $component = Livewire::withQueryParams(caseDetailReferralQueryParams($patient, $case))
         ->test(PatientCaseDetail::class)
         ->assertSuccessful()
-        ->assertSee('Referral Source')
-        ->assertSee('Clinical Background')
+        ->assertSee('Reason for Referral')
         ->assertSee('Dr. Combined Card')
         ->assertSee('Combined chief complaint')
         ->assertSee('Combined family history')
@@ -287,10 +286,10 @@ it('renders referral source and clinical background groups with a shared edit ac
 
     $html = $component->html();
 
-    expect(substr_count($html, 'aria-label="Edit referral"'))->toBe(2)
-        ->and(substr_count($html, 'aria-label="View full referral"'))->toBe(2)
+    expect(substr_count($html, 'aria-label="Edit referral"'))->toBe(1)
+        ->and(substr_count($html, 'aria-label="View full referral"'))->toBe(1)
         ->and(substr_count($html, 'aria-label="Edit activities"'))->toBe(1)
-        ->and(substr_count($html, 'Reason for Referral'))->toBe(1);
+        ->and(substr_count($html, 'Reason for Referral'))->toBe(3);
 });
 
 it('renders referral and assessment labels plus one merged referral modal group with all 8 fields', function (): void {
@@ -317,25 +316,22 @@ it('renders referral and assessment labels plus one merged referral modal group 
 
     $html = $component->html();
 
-    expect(substr_count($html, 'Reason for Referral'))->toBe(1);
+    expect(substr_count($html, 'Reason for Referral'))->toBe(3);
 
     $component
-        ->assertSee('Referral Source')
-        ->assertSee('Clinical Background')
+        ->assertSee('Reason for Referral')
         ->assertSeeHtmlInOrder([
-            'Referral Source',
-            'Clinical Background',
+            'Reason for Referral',
             'Activities',
             'Assessment templates',
         ])
         ->assertSeeHtmlInOrder([
-            'Reason for Referral',
             'Referred by Dr.',
             'Date of referral',
             'Referral Diagnosis',
             'Chief Complaint',
             'Past Medical History',
-            'FH — Family history',
+            'Family History',
             'General Health Status',
             'Medication',
         ]);
