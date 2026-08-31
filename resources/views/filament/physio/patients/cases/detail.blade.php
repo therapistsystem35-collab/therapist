@@ -377,6 +377,12 @@
         dischargeOpen: true,
         sessionsOpen: true,
         sessionSubmitting: false,
+        scrollToCaseTemplates() {
+            this.referralBackgroundOpen = true;
+            this.$nextTick(() => {
+                document.getElementById('pcd-referral-assessment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        },
     }"
     x-on:close-close-case-modal.window="closeCaseModalOpen = false; closeCaseSubmitting = false"
     x-on:close-edit-case-modal.window="editCaseModalOpen = false; editCaseSubmitting = false; typeof editCaseDetailDraftHandleSaved === 'function' && editCaseDetailDraftHandleSaved($wire)"
