@@ -34,6 +34,10 @@
     animation: tpl-fillout-panel-in 0.25s ease-out;
 }
 
+.tpl-fillout-panel--custom-layout {
+    max-width: 34rem;
+}
+
 @keyframes tpl-fillout-panel-in {
     from {
         transform: translateX(100%);
@@ -932,4 +936,127 @@ html[data-theme='dark'] .fi-panel-physio :is(.tpl-fillout-panel, .tpl-fillout-he
 html[data-theme='dark'] .fi-panel-physio :is(.tpl-fillout-pill, .tpl-fillout-grid-table th, .tpl-fillout-empty, .tpl-fillout-chip) {
     background: var(--physio-table-head);
     border-color: var(--physio-border);
+}
+
+/* —— ROM & Strength custom fill layout (seeded system template) —— */
+.rom-strength-fill__grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.rom-strength-fill__panel {
+    min-width: 0;
+}
+
+.rom-strength-fill__panel + .rom-strength-fill__panel {
+    padding-top: 1.25rem;
+    border-top: 1px solid #e2e8f0;
+}
+
+.rom-strength-fill__title {
+    margin: 0 0 0.55rem;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #94a3b8;
+}
+
+.rom-strength-fill__error {
+    margin: 0.45rem 0 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #dc2626;
+}
+
+.tpl-fillout-body .rom-strength-fill .tpl-fillout-grid-wrap {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.625rem;
+    background: #ffffff;
+}
+
+@media (max-width: 767px) {
+    .tpl-fillout-panel--custom-layout {
+        max-width: 100%;
+    }
+
+    /* Keep Left/Right columns beside each other — scroll horizontally instead of card stack */
+    .rom-strength-fill .tpl-fillout-grid-wrap {
+        overflow-x: auto;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.625rem;
+        background: #ffffff;
+    }
+
+    .rom-strength-fill .tpl-fillout-grid-table,
+    .rom-strength-fill .tpl-fillout-grid-table thead,
+    .rom-strength-fill .tpl-fillout-grid-table tbody,
+    .rom-strength-fill .tpl-fillout-grid-table tr,
+    .rom-strength-fill .tpl-fillout-grid-table th,
+    .rom-strength-fill .tpl-fillout-grid-table td {
+        display: revert;
+    }
+
+    .rom-strength-fill .tpl-fillout-grid-table thead {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
+    }
+
+    .rom-strength-fill .tpl-fillout-grid-table tr {
+        padding: 0;
+        border: none;
+        border-radius: 0;
+        background: transparent;
+    }
+
+    .rom-strength-fill .tpl-fillout-grid-table tr + tr {
+        margin-top: 0;
+    }
+
+    .rom-strength-fill .tpl-fillout-grid-table td {
+        padding: 0.5rem 0.625rem;
+        text-align: center;
+    }
+
+    .rom-strength-fill .tpl-fillout-grid-table td:first-child {
+        margin-bottom: 0;
+        text-align: left;
+        font-size: 0.8125rem;
+        font-weight: 500;
+    }
+
+    .rom-strength-fill .tpl-fillout-grid-table td:not(:first-child) {
+        display: table-cell;
+        grid-template-columns: unset;
+        gap: unset;
+        padding-top: 0.5rem;
+    }
+
+    .rom-strength-fill .tpl-fillout-grid-table td:not(:first-child)::before {
+        content: none;
+    }
+
+    .rom-strength-fill .tpl-fillout-grid-input {
+        min-height: 1.75rem;
+        width: 3.625rem;
+        text-align: center;
+    }
+}
+
+html[data-theme='dark'] .fi-panel-physio .rom-strength-fill__panel + .rom-strength-fill__panel {
+    border-top-color: var(--physio-border, rgba(148, 163, 184, 0.32));
+}
+
+html[data-theme='dark'] .fi-panel-physio .tpl-fillout-body .rom-strength-fill .tpl-fillout-grid-wrap {
+    background: var(--physio-surface);
+    border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .rom-strength-fill__title {
+    color: var(--physio-muted, #94a3b8);
 }

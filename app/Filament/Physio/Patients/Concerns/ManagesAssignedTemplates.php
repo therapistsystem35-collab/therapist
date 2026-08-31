@@ -20,6 +20,7 @@ use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\TemplateField;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Domains\Templates\Support\SurveyJsTemplateMapper;
+use App\Domains\Templates\Support\TemplateFillLayoutResolver;
 use App\Filament\Physio\Patients\Support\FormEntryAnswerSaveQueue;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
@@ -618,6 +619,23 @@ trait ManagesAssignedTemplates
     public function isFillModalPreview(): bool
     {
         return $this->fillModalMode === 'preview';
+    }
+
+    public function fillLayoutView(): ?string
+    {
+        $entry = $this->fillingEntry;
+
+        if ($entry === null) {
+            return null;
+        }
+
+        return app(TemplateFillLayoutResolver::class)->resolve($entry->template);
+    }
+
+    public function fieldForEntryByKey(FormEntry $entry, string $fieldKey): ?TemplateField
+    {
+        return $this->activeFieldsForEntry($entry)
+            ->first(static fn (TemplateField $field): bool => (string) $field->field_key === $fieldKey);
     }
 
     public function fieldAnswerValue(FormEntry $entry, TemplateField $field): string|array

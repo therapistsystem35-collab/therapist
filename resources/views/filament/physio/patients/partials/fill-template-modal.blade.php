@@ -6,6 +6,7 @@
     $canEdit = ! $isPreviewMode && ! $isCaseClosed;
     $isDirty = (bool) $this->fillIsDirty;
     $renderMode = $canEdit ? 'fill' : 'preview';
+    $customFillLayout = $fillingEntry !== null ? $this->fillLayoutView() : null;
 @endphp
 
 <template x-teleport="body">
@@ -20,7 +21,7 @@
         aria-modal="true"
         aria-labelledby="fill-template-title"
     >
-        <div class="tpl-fillout-panel" wire:click.stop x-on:click.stop>
+        <div @class(['tpl-fillout-panel', 'tpl-fillout-panel--custom-layout' => $customFillLayout !== null]) wire:click.stop x-on:click.stop>
             <header class="tpl-fillout-header">
                 <div class="tpl-fillout-header__main">
                     <h2 id="fill-template-title" class="tpl-fillout-header__title">
@@ -54,30 +55,39 @@
 
             @if ($fillingEntry !== null)
                 <div class="tpl-fillout-body" aria-label="Assigned template form">
-                    @forelse ($this->displayFieldsForEntry($fillingEntry) as $field)
-                        @php
-                            $fieldId = (int) $field->id;
-                            $liveValue = $this->fillAnswers[$fieldId] ?? $this->fieldAnswerValue($fillingEntry, $field);
-                            $fieldType = (string) $field->type;
-                            $needsOptions = in_array($fieldType, ['select', 'multiselect'], true);
-                        @endphp
-                        @include('filament.physio.templates.partials.template-field-render', [
-                            'field' => $field,
-                            'fieldId' => $fieldId,
-                            'mode' => $renderMode,
-                            'disabled' => ! $canEdit,
-                            'fieldValue' => $liveValue,
-                            'selectedScale' => is_scalar($liveValue) ? (string) $liveValue : '',
-                            'options' => $needsOptions ? $this->selectOptionsForField($field) : [],
-                            'scaleConfig' => $fieldType === 'scale' ? $this->scaleConfigForField($field) : ['min' => 0, 'max' => 10, 'step' => 1],
-                            'gridConfig' => $fieldType === 'grid' ? $this->gridConfigForField($field) : ['rows' => [], 'columns' => [], 'input' => ['type' => 'number', 'min' => 0, 'max' => 100, 'suffix' => null]],
-                            'hasError' => isset($this->fillFieldErrors[$fieldId]),
-                            'errorMessage' => $this->fillFieldErrors[$fieldId] ?? null,
-                            'wireKey' => 'fill-field-'.$fieldId,
+                    @if ($customFillLayout)
+                        @include($customFillLayout, [
+                            'fillingEntry' => $fillingEntry,
+                            'canEdit' => $canEdit,
+                            'fillAnswers' => $this->fillAnswers,
+                            'fillFieldErrors' => $this->fillFieldErrors,
                         ])
-                    @empty
-                        <p class="tpl-fillout-preview tpl-fillout-preview--subtle">This template has no questions yet.</p>
-                    @endforelse
+                    @else
+                        @forelse ($this->displayFieldsForEntry($fillingEntry) as $field)
+                            @php
+                                $fieldId = (int) $field->id;
+                                $liveValue = $this->fillAnswers[$fieldId] ?? $this->fieldAnswerValue($fillingEntry, $field);
+                                $fieldType = (string) $field->type;
+                                $needsOptions = in_array($fieldType, ['select', 'multiselect'], true);
+                            @endphp
+                            @include('filament.physio.templates.partials.template-field-render', [
+                                'field' => $field,
+                                'fieldId' => $fieldId,
+                                'mode' => $renderMode,
+                                'disabled' => ! $canEdit,
+                                'fieldValue' => $liveValue,
+                                'selectedScale' => is_scalar($liveValue) ? (string) $liveValue : '',
+                                'options' => $needsOptions ? $this->selectOptionsForField($field) : [],
+                                'scaleConfig' => $fieldType === 'scale' ? $this->scaleConfigForField($field) : ['min' => 0, 'max' => 10, 'step' => 1],
+                                'gridConfig' => $fieldType === 'grid' ? $this->gridConfigForField($field) : ['rows' => [], 'columns' => [], 'input' => ['type' => 'number', 'min' => 0, 'max' => 100, 'suffix' => null]],
+                                'hasError' => isset($this->fillFieldErrors[$fieldId]),
+                                'errorMessage' => $this->fillFieldErrors[$fieldId] ?? null,
+                                'wireKey' => 'fill-field-'.$fieldId,
+                            ])
+                        @empty
+                            <p class="tpl-fillout-preview tpl-fillout-preview--subtle">This template has no questions yet.</p>
+                        @endforelse
+                    @endif
                 </div>
 
                 <footer class="tpl-fillout-footer">

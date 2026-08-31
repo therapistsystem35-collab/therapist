@@ -68,6 +68,9 @@ it('assigns fills and reloads the seeded ROM & Strength grid template on a case'
     $gridValue = json_encode(['neck' => ['left' => '90', 'right' => '85']], JSON_THROW_ON_ERROR);
 
     $component->call('openFillTemplateModal', (int) $entry->id)
+        ->assertSeeHtml('rom-strength-fill')
+        ->assertSee('R.O.M. — Range of Motion')
+        ->assertSee('Muscle Strength — / 5')
         ->assertSee('Neck')
         ->assertSee('Left')
         ->assertSee('Right')
