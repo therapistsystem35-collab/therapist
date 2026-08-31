@@ -11,18 +11,18 @@ use App\Domains\Injuries\Actions\DeleteCaseAction;
 use App\Domains\Injuries\Actions\SavePainMapAction;
 use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\Actions\UpdateCaseReferralBackgroundAction;
-use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
-use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
-use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
-use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
-use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\Injuries\DTO\SavePainMapData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
+use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
+use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Support\CaseBodyAreas;
+use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\Sessions\Actions\CreateSessionAction;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
@@ -30,10 +30,10 @@ use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use App\Filament\Physio\Patients\Concerns\GuardsClosedPhysioCase;
 use App\Filament\Physio\Patients\Concerns\ManagesAssignedTemplates;
 use App\Filament\Physio\Patients\Concerns\ManagesCaseDocuments;
-use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -56,6 +56,8 @@ class PatientCaseDetail extends Page
     public string $encryptedPatientId = '';
 
     public string $encryptedCaseId = '';
+
+    public bool $autoOpenAssign = false;
 
     /**
      * #[Locked] — security identifier. Set ONLY in mount() after the
@@ -216,6 +218,9 @@ class PatientCaseDetail extends Page
         $this->initCaseEditFields($case);
         $this->initializeAssignedTemplateSupport();
         $this->resolveInitialSelectedSession();
+
+        $this->autoOpenAssign = request()->query('action') === 'assign'
+            && $case->status !== 'closed';
     }
 
     protected function templateAssignmentContext(): string
@@ -518,18 +523,9 @@ class PatientCaseDetail extends Page
         return $case;
     }
 
-    public function getAssignedTemplatesForAssessmentProperty(): \Illuminate\Database\Eloquent\Collection
-    {
-        if ($this->caseId <= 0) {
-            return new \Illuminate\Database\Eloquent\Collection;
-        }
-
-        return app(IFormEntryService::class)->listForCase($this->caseId);
-    }
-
     public function physicalExamAssessmentCompleted(): bool
     {
-        return PhysicalExamSystemTemplates::isCompleted($this->assignedTemplatesForAssessment);
+        return PhysicalExamSystemTemplates::isCompleted($this->assignedTemplates);
     }
 
     /**
@@ -1009,24 +1005,51 @@ class PatientCaseDetail extends Page
     /**
      * @return array<int, array{label: string, value: string}>
      */
-    public function combinedReferralFields(): array
+    public function referralSourceFields(): array
     {
         $patient = $this->patient;
         if ($patient === null) {
             return [];
         }
 
-        return collect([
+        return $this->filledDisplayFields([
             ['label' => 'Referred by Dr.', 'value' => $patient->reffered_by],
             ['label' => 'Date of referral', 'value' => $patient->referred_date?->format('M d, Y')],
+        ]);
+    }
+
+    /**
+     * @return array<int, array{label: string, value: string}>
+     */
+    public function clinicalBackgroundFields(): array
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            return [];
+        }
+
+        return $this->filledDisplayFields([
             ['label' => 'Chief Complaint', 'value' => $patient->note],
             ['label' => 'Past Medical History', 'value' => $patient->pmh],
             ['label' => 'Family History', 'value' => $patient->family_history],
             ['label' => 'General Health Status', 'value' => $patient->general_health_status],
             ['label' => 'Medication', 'value' => $patient->referral_medication],
             ['label' => 'Referral Diagnosis', 'value' => $patient->diagnosis],
-        ])
+        ]);
+    }
+
+    /**
+     * @param  list<array{label: string, value: mixed}>  $fields
+     * @return array<int, array{label: string, value: string}>
+     */
+    private function filledDisplayFields(array $fields): array
+    {
+        return collect($fields)
             ->filter(static fn (array $field): bool => filled($field['value']))
+            ->map(static fn (array $field): array => [
+                'label' => $field['label'],
+                'value' => (string) $field['value'],
+            ])
             ->values()
             ->all();
     }

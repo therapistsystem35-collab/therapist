@@ -485,7 +485,7 @@
             @if ($treatmentEditing)
               Save or cancel your changes below
             @elseif ($sessionTreatmentOpen)
-              {{ filled($session->treatment) ? 'Recorded for this session' : 'Document techniques and interventions' }}
+              {{ filled($session->treatment) ? 'Treatment recorded for this session' : 'What was done in this session' }}
             @else
               Tap to expand
             @endif
@@ -622,7 +622,7 @@
       >
         <div class="pcd-section__titles">
           <p id="psd-exercises-heading" class="pcd-section-label">Exercises</p>
-          <p class="pcd-section__sub" x-text="sessionExercisesOpen ? 'Exercises performed in this session' : 'Tap to expand'"></p>
+          <p class="pcd-section__sub" x-text="sessionExercisesOpen ? 'Exercise assignments for this patient' : 'Tap to expand'"></p>
         </div>
       </button>
       <div class="pcd-section__actions flex flex-wrap items-center gap-2">

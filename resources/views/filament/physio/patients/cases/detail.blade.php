@@ -36,6 +36,7 @@
 (() => {
     const caseId = @js($caseDetailCaseId);
     const patientId = @js($caseDetailPatientId);
+    const autoOpenAssign = @js($this->autoOpenAssign);
     const caseEditDetailFields = @js([
         'caseEdit_diagnose',
         'caseEdit_injury_type',
@@ -158,6 +159,16 @@
                 },
             }));
 
+            if (autoOpenAssign) {
+                this.referralBackgroundOpen = true;
+                this.openAssignTemplateModal();
+                const url = new URL(window.location.href);
+                if (url.searchParams.has('action')) {
+                    url.searchParams.delete('action');
+                    window.history.replaceState({}, '', url.pathname + url.search);
+                }
+            }
+
             const prefs = window.theralinkPhysioUiPrefs;
             if (! prefs) {
                 return;
@@ -165,7 +176,9 @@
 
             this.dischargeOpen = prefs.getBool(prefs.KEYS.caseDetailDischargeOpen, true);
             this.sessionsOpen = prefs.getBool(prefs.KEYS.caseDetailSessionsOpen, true);
-            this.referralBackgroundOpen = prefs.getBool(prefs.KEYS.caseDetailReferralOpen, false);
+            this.referralBackgroundOpen = autoOpenAssign
+                ? true
+                : prefs.getBool(prefs.KEYS.caseDetailReferralOpen, false);
 
             this.$watch('dischargeOpen', (value) => prefs.setBool(prefs.KEYS.caseDetailDischargeOpen, value));
             this.$watch('sessionsOpen', (value) => {
@@ -230,6 +243,12 @@
                 if (! hasDraft) {
                     await $wire.openAssignTemplateModal();
                 }
+            });
+        },
+        scrollToCaseTemplates() {
+            this.referralBackgroundOpen = true;
+            this.$nextTick(() => {
+                document.getElementById('pcd-referral-assessment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
         },
         openEditCaseReferralModal() {
@@ -356,6 +375,12 @@
         dischargeOpen: true,
         sessionsOpen: true,
         sessionSubmitting: false,
+        scrollToCaseTemplates() {
+            this.referralBackgroundOpen = true;
+            this.$nextTick(() => {
+                document.getElementById('pcd-referral-assessment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        },
     }"
     x-on:close-close-case-modal.window="closeCaseModalOpen = false; closeCaseSubmitting = false"
     x-on:close-edit-case-modal.window="editCaseModalOpen = false; editCaseSubmitting = false; typeof editCaseDetailDraftHandleSaved === 'function' && editCaseDetailDraftHandleSaved($wire)"
@@ -373,6 +398,7 @@
     x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
     x-effect="window.theralinkBodyScrollLock?.syncOwner('case-detail', ($wire.showSessionModal || $wire.showDeleteCaseModal || closeCaseModalOpen || editCaseModalOpen || editCaseNotesModalOpen || editCaseReferralModalOpen || editCaseActivitiesModalOpen || editCaseDischargeModalOpen || uploadDocModalOpen || uploadDocSuccessModalOpen || assignTemplateModalOpen || assignTemplateSuccessModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)))"
     @scroll-to-case-info.window="$nextTick(() => { document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })"
+    @scroll-to-case-templates.window="scrollToCaseTemplates()"
 >
 
     <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
@@ -393,14 +419,6 @@
                 >
                     <x-physio.icon name="upload" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                     <span class="pcd-btn__label">Upload doc</span>
-                </button>
-                <button
-                    type="button"
-                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                    x-on:click="openAssignTemplateModal()"
-                >
-                    <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                    <span class="pcd-btn__label">Assign template</span>
                 </button>
             @endunless
 
@@ -430,14 +448,14 @@
                     x-transition:leave-start="opacity-100 scale-100"
                     x-transition:leave-end="opacity-0 scale-95"
                 >
-                    <a
-                        href="{{ \App\Filament\Physio\Patients\Pages\PatientCaseTemplates::getUrl(['patient_id' => $encryptedPatientId, 'case_id' => $encryptedCaseId], panel: 'physio') }}"
+                    <button
+                        type="button"
                         class="pcd-dropdown-item"
-                        x-on:click="open = false"
+                        x-on:click="open = false; $dispatch('scroll-to-case-templates')"
                     >
                         <x-physio.icon name="file-text" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                         Templates
-                    </a>
+                    </button>
                     <a
                         href="{{ \App\Filament\Physio\Patients\Pages\PatientCaseDocuments::getUrl(['patient_id' => $encryptedPatientId, 'case_id' => $encryptedCaseId], panel: 'physio') }}"
                         class="pcd-dropdown-item"
@@ -542,7 +560,9 @@
 
     @php
         $combinedReferralDisplay = $this->combinedReferralDisplay();
-        $referralFields = $this->combinedReferralFields();
+        $referralSourceFields = $this->referralSourceFields();
+        $clinicalBackgroundFields = $this->clinicalBackgroundFields();
+        $reasonForReferralFields = array_merge($referralSourceFields, $clinicalBackgroundFields);
         $activitiesDisplay = collect([
             filled($case->activities_personal) ? "Personal Activities:\n".$case->activities_personal : null,
             filled($case->activities_work) ? "Occupational / Work Activities:\n".$case->activities_work : null,
@@ -678,7 +698,7 @@
         </div>
     </section>
 
-    <section class="pcd-card pcd-section-card" aria-labelledby="pcd-referral-background-heading">
+    <section id="pcd-referral-assessment" class="pcd-card pcd-section-card" aria-labelledby="pcd-referral-background-heading">
         <div class="pcd-section__head pcd-section__toolbar-row">
             <button
                 type="button"
@@ -714,10 +734,10 @@
             aria-labelledby="pcd-referral-background-heading"
         >
             <div class="pcd-section-collapse__inner">
-                <div class="pcd-case-notes-grid">
-                    <div class="pcd-case-block">
+                <div class="pcd-case-notes-grid pcd-case-notes-grid--referral">
+                    <div class="pcd-case-block pcd-case-block--accent-referral">
                         <div class="pcd-case-block__head">
-                            <p class="pcd-case-block__label">Reason For Referral</p>
+                            <p class="pcd-case-block__label">Reason for Referral</p>
                             <div class="pcd-case-block__actions">
                                 @unless ($isCaseClosed)
                                     <button
@@ -733,7 +753,7 @@
                                 <button
                                     type="button"
                                     class="pcd-case-block__view"
-                                    x-on:click="openCaseTextPreview('Referral', {{ \Illuminate\Support\Js::from($combinedReferralDisplay) }}, $event)"
+                                    x-on:click="openCaseTextPreview('Reason for Referral', {{ \Illuminate\Support\Js::from($combinedReferralDisplay) }}, $event)"
                                     aria-label="View full referral"
                                     title="View full referral"
                                 >
@@ -741,9 +761,9 @@
                                 </button>
                             </div>
                         </div>
-                        @if ($referralFields !== [])
+                        @if ($reasonForReferralFields !== [])
                             <div class="pcd-case-block__body pcd-case-field-list">
-                                @foreach ($referralFields as $field)
+                                @foreach ($reasonForReferralFields as $field)
                                     <div class="pcd-case-field">
                                         <p class="pcd-case-field__label">{{ $field['label'] }}</p>
                                         <p class="pcd-case-field__value">{{ $field['value'] }}</p>
@@ -755,7 +775,7 @@
                         @endif
                     </div>
 
-                    <div class="pcd-case-block">
+                    <div class="pcd-case-block pcd-case-block--accent-activities">
                         <div class="pcd-case-block__head">
                             <p class="pcd-case-block__label">Activities</p>
                             <div class="pcd-case-block__actions">
@@ -794,6 +814,8 @@
                             <p class="pcd-case-block__body is-empty">No activities details</p>
                         @endif
                     </div>
+
+                    @include('filament.physio.patients.partials.case-assessment-status-column')
                 </div>
             </div>
         </div>

@@ -5,15 +5,14 @@ declare(strict_types=1);
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Templates\Models\FormEntry;
 use App\Domains\Templates\Models\Template;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientCaseDocuments;
-use App\Filament\Physio\Patients\Pages\PatientCaseTemplates;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
-use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use Livewire\Livewire;
 
 function closedCasePhysioTherapist(): User
@@ -121,7 +120,7 @@ describe('Closed case read-only — case documents page', function (): void {
     });
 });
 
-describe('Closed case read-only — case templates page', function (): void {
+describe('Closed case read-only — case assessment templates', function (): void {
     it('blocks template assign on a closed case', function (): void {
         ['user' => $user, 'patient' => $patient, 'case' => $case] = closedCaseFixture();
 
@@ -131,7 +130,7 @@ describe('Closed case read-only — case templates page', function (): void {
             'patient_id' => EncryptedId::encode((int) $patient->id),
             'case_id' => EncryptedId::encode((int) $case->id),
         ])
-            ->test(PatientCaseTemplates::class)
+            ->test(PatientCaseDetail::class)
             ->assertSuccessful()
             ->call('openAssignTemplateModal')
             ->set('assignPickerTemplateId', 1)
@@ -166,12 +165,11 @@ describe('Closed case read-only — case templates page', function (): void {
 
         $this->actingAs($user);
 
-        // Assigned-template list lives on PatientCaseTemplates (not case detail).
         Livewire::withQueryParams([
             'patient_id' => EncryptedId::encode((int) $patient->id),
             'case_id' => EncryptedId::encode((int) $case->id),
         ])
-            ->test(PatientCaseTemplates::class)
+            ->test(PatientCaseDetail::class)
             ->assertSuccessful()
             ->assertSee('Closed case follow-up')
             ->assertSee('wire:click="openViewTemplateModal', false)

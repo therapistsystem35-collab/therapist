@@ -68,6 +68,14 @@
     --tl-panel-chart-tooltip-bg: #ffffff;
     --tl-panel-chart-tooltip-text: #0f172a;
     --tl-panel-loading-track: #eef5fa;
+    --tl-panel-accent-referral: var(--tl-panel-accent);
+    --tl-panel-accent-referral-text: var(--tl-panel-accent-hover);
+    --tl-panel-accent-clinical: var(--tl-panel-brand-green);
+    --tl-panel-accent-clinical-text: color-mix(in srgb, var(--tl-panel-brand-green) 72%, #0f172a);
+    --tl-panel-accent-activities: var(--tl-panel-status-warning-dot);
+    --tl-panel-accent-activities-text: var(--tl-panel-status-warning-text);
+    --tl-panel-accent-assessment: #5b6abf;
+    --tl-panel-accent-assessment-text: #434f96;
 }
 
 html[data-theme='colored'] .fi-panel-physio {
@@ -189,4 +197,12 @@ html[data-theme='dark'] .fi-panel-physio {
     --tl-panel-chart-tooltip-bg: #111c34;
     --tl-panel-chart-tooltip-text: #f8fafc;
     --tl-panel-loading-track: rgba(91, 164, 224, 0.12);
+    --tl-panel-accent-referral: var(--tl-panel-accent);
+    --tl-panel-accent-referral-text: var(--tl-panel-accent-hover);
+    --tl-panel-accent-clinical: #6ec4ae;
+    --tl-panel-accent-clinical-text: #8fd4c0;
+    --tl-panel-accent-activities: var(--tl-panel-status-warning-dot);
+    --tl-panel-accent-activities-text: var(--tl-panel-status-warning-text);
+    --tl-panel-accent-assessment: #9aa6e8;
+    --tl-panel-accent-assessment-text: #c5cdf4;
 }

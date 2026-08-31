@@ -1880,6 +1880,28 @@
     color: var(--marketing-ink) !important;
 }
 
+.tl-public-plans__features li.tl-public-plans__feature--unavailable {
+    color: var(--tl-text-secondary);
+}
+
+.tl-public-plans__features li.tl-public-plans__feature--unavailable span {
+    text-decoration: line-through;
+    text-decoration-color: currentColor;
+}
+
+.tl-public-plans__features li.tl-public-plans__feature--unavailable .tl-public-plans__feature-icon {
+    color: var(--tl-text-secondary);
+}
+
+.tl-public-plans__features li.tl-public-plans__feature--highlight {
+    font-weight: 600;
+    color: var(--tl-text);
+}
+
+.tl-public-plans__features li.tl-public-plans__feature--highlight .tl-public-plans__feature-icon {
+    color: var(--tl-green-dark);
+}
+
 /* Plan CTA button */
 .tl-public-plans__cta {
     display: inline-flex;

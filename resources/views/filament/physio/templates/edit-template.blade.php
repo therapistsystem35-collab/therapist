@@ -11,10 +11,10 @@
     @endpush
 
     @php
-        $surveyBuilderJs = public_path('js/filament/Physio/template-survey-preview.js');
+        $surveyBuilderJs = public_path('js/filament/physio/template-survey-preview.js');
     @endphp
     @if (file_exists($surveyBuilderJs))
-        <script src="{{ asset('js/filament/Physio/template-survey-preview.js') }}?v={{ filemtime($surveyBuilderJs) }}" nonce="{{ $cspNonce ?? '' }}"></script>
+        <script src="{{ asset('js/filament/physio/template-survey-preview.js') }}?v={{ filemtime($surveyBuilderJs) }}" nonce="{{ $cspNonce ?? '' }}"></script>
     @else
         @vite(['resources/js/filament/physio/template-survey-preview.js'])
     @endif
