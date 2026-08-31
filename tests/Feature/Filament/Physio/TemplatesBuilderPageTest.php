@@ -100,7 +100,8 @@ it('creates a custom template with normalized field definitions from the consoli
             ],
         ])
         ->call('saveTemplate')
-        ->assertHasNoErrors();
+        ->assertHasNoErrors()
+        ->assertNoRedirect();
 
     $template = Template::query()->where('name', 'Follow-Up Checklist')->firstOrFail();
     $fields = TemplateField::query()->where('template_id', $template->id)->orderBy('order_indx')->get();
@@ -112,6 +113,96 @@ it('creates a custom template with normalized field definitions from the consoli
         ->and($fields[1]->option_json)->toBe(['min' => 0, 'max' => 10, 'step' => 1])
         ->and($fields[2]->type)->toBe('multiselect')
         ->and($fields[2]->option_json)->toBe(['options' => ['Swelling', 'Stiffness']]);
+});
+
+it('stays on the builder after create and switches into edit mode for the saved template', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $component = Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_name', 'Stay put checklist')
+        ->set('newTemplate_fields', [
+            [
+                'id' => null,
+                'label' => 'Pain',
+                'type' => TemplateFieldType::Text->value,
+                'required' => false,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+        ])
+        ->call('saveTemplate')
+        ->assertHasNoErrors()
+        ->assertNoRedirect()
+        ->assertNotSet('templateId', null);
+
+    $template = Template::query()->where('name', 'Stay Put Checklist')->firstOrFail();
+
+    expect($component->get('templateId'))->toBe((int) $template->id)
+        ->and($component->get('newTemplate_fields.0.id'))->toBe((int) $template->fields()->firstOrFail()->id);
+});
+
+it('discards unsaved builder edits without leaving the page', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $template = Template::query()->create([
+        'user_id' => $user->id,
+        'name' => 'Saved template',
+        'desc' => 'Saved description',
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $field = $template->fields()->create([
+        'label' => 'Saved field',
+        'field_key' => 'saved_field',
+        'type' => 'text',
+        'required' => false,
+        'order_indx' => 1,
+    ]);
+
+    Livewire::actingAs($user)
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(EditTemplate::class)
+        ->set('newTemplate_name', 'Draft rename')
+        ->set('newTemplate_desc', 'Draft description')
+        ->set('newTemplate_fields', [
+            [
+                'id' => $field->id,
+                'label' => 'Draft field',
+                'type' => TemplateFieldType::Text->value,
+                'required' => false,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+            [
+                'id' => null,
+                'label' => 'Temp added',
+                'type' => TemplateFieldType::Text->value,
+                'required' => false,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+        ])
+        ->call('discardUnsavedChanges')
+        ->assertHasNoErrors()
+        ->assertNoRedirect()
+        ->assertSet('newTemplate_name', 'Saved template')
+        ->assertSet('newTemplate_desc', 'Saved description')
+        ->assertSet('newTemplate_fields.0.label', 'Saved field')
+        ->assertCount('newTemplate_fields', 1)
+        ->assertDispatched('template-survey-designer-reset');
 });
 
 it('updates an unused custom template from the consolidated builder page', function (): void {
@@ -304,6 +395,30 @@ it('rejects missing field labels through consolidated builder normalization', fu
         ->assertHasErrors(['newTemplate_fields.0.label']);
 });
 
+it('shows a field error under the template name when it is empty on save', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    Livewire::actingAs($user)
+        ->test(EditTemplate::class)
+        ->set('newTemplate_name', '')
+        ->set('newTemplate_fields', [
+            [
+                'id' => null,
+                'label' => 'Pain',
+                'type' => TemplateFieldType::Text->value,
+                'required' => false,
+                'options' => [],
+                'scale_min' => 0,
+                'scale_max' => 10,
+                'scale_step' => 1,
+            ],
+        ])
+        ->call('saveTemplate')
+        ->assertHasErrors(['newTemplate_name'])
+        ->assertSee('Template name is required.');
+});
+
 it('rejects a grid field type during consolidated builder save validation since grid is seed-defined only', function (): void {
     $therapist = makeTherapistProfile();
     $user = User::query()->findOrFail($therapist->user_id);
@@ -338,8 +453,14 @@ it('never renders grid as a selectable field type option in the physio builder',
         ->assertDontSeeHtml('data-toolbox-type="grid"')
         ->assertSee('template-survey-designer-canvas', false)
         ->assertSeeHtml('builder-card--meta')
+        ->assertSeeHtml('builder-card-header--compact')
         ->assertSeeHtml('builder-meta-toggle')
         ->assertSeeHtml('id="template-name"')
+        ->assertSeeHtml('maxlength="255"')
+        ->assertSeeHtml('maxlength="5000"')
+        ->assertSeeHtml('wire:model.blur="newTemplate_name"')
+        ->assertDontSee('Preview Template')
+        ->assertDontSeeHtml('template-survey-preview-modal')
         ->assertDontSeeHtml('templates-page__header')
         ->assertDontSeeHtml('builder-sidebar');
 });

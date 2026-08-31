@@ -228,16 +228,29 @@ class TemplatesList extends Page
         }
 
         if (! $this->isActiveForTherapist($template)) {
-            return 'Activate template';
+            return 'Activate template?';
         }
 
         if ($template->type === TemplateType::System) {
-            return 'Deactivate template';
+            return 'Deactivate template?';
         }
 
         return $this->canHardDelete($template)
-            ? 'Delete “'.$template->name.'”?'
-            : 'Deactivate template';
+            ? 'Delete template?'
+            : 'Deactivate template?';
+    }
+
+    public function contextualActionSubjectName(): ?string
+    {
+        $template = $this->pendingTemplate();
+
+        if ($template === null) {
+            return null;
+        }
+
+        $name = trim((string) $template->name);
+
+        return $name !== '' ? $name : null;
     }
 
     public function contextualActionBody(): string
@@ -257,7 +270,7 @@ class TemplatesList extends Page
         }
 
         if ($this->canHardDelete($template)) {
-            return 'This action cannot be undone. “'.$template->name.'” has no filled entries yet, so it will be permanently deleted from your library.';
+            return 'This action cannot be undone. The template has no filled entries yet, so it will be permanently deleted from your library.';
         }
 
         return 'Existing filled entries stay intact, but this template will no longer appear when assigning forms to patients.';

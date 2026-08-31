@@ -71,25 +71,36 @@
                     x-show="matches(@js($template->name), @js($template->desc ?? ''))"
                     x-cloak
                 >
-                    @php $questionCount = $this->templateQuestionCount($template); @endphp
+                    @php
+                        $questionCount = $this->templateQuestionCount($template);
+                        $cardActionLabel = $this->contextualActionLabel($template);
+                    @endphp
+                    <button
+                        type="button"
+                        @class([
+                            'template-card-icon-btn',
+                            'template-card-icon-btn--corner',
+                            'template-card-icon-btn--danger' => $cardActionLabel === 'Delete',
+                        ])
+                        wire:click="confirmTemplateAction({{ $template->id }})"
+                        title="{{ $cardActionLabel }}"
+                        aria-label="{{ $cardActionLabel }}"
+                    >
+                        @if ($cardActionLabel === 'Delete')
+                            <x-physio.icon name="trash" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        @elseif ($cardActionLabel === 'Activate')
+                            <x-physio.icon name="arrow-path" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        @else
+                            <x-physio.icon name="archive-box" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                        @endif
+                    </button>
                     <div class="template-library-body">
                         <div class="template-icon{{ $this->isActiveForTherapist($template) ? '' : ' template-icon--muted' }}" aria-hidden="true">
                             <x-dynamic-component :component="$this->templateIcon($template)" class="template-icon__svg" />
                         </div>
                         <div class="template-card-main">
-                            <div class="template-card-header-row">
-                                <div class="template-card-toplabels">
-                                    @foreach ($this->templateCategoryBadges($template) as $badge)
-                                        <span class="template-category-chip template-category-chip--{{ $badge['variant'] }}">{{ $badge['label'] }}</span>
-                                    @endforeach
-                                    <span class="template-ownership-caption">{{ $this->templateOwnerLabel($template) }}</span>
-                                </div>
-                                <span class="template-status-pill template-status-pill--{{ $this->templateStatusVariant($template) }}">
-                                    {{ $this->templateStatusLabel($template) }}
-                                </span>
-                            </div>
-                            <h2 class="template-title">{{ $template->name }}</h2>
-                            <p class="template-description">{{ $template->desc ?? 'No description provided.' }}</p>
+                            <h2 class="template-title" title="{{ $template->name }}">{{ $template->name }}</h2>
+                            <p class="template-description" title="{{ $template->desc ?? 'No description provided.' }}">{{ $template->desc ?? 'No description provided.' }}</p>
                             <div class="template-stats-row" aria-label="Template stats">
                                 <span class="template-stat {{ $questionCount === 0 ? 'template-stat--empty' : '' }}">
                                     @if ($questionCount === 0)
@@ -104,14 +115,6 @@
                         </div>
                     </div>
                     <div class="template-card-actions template-library-actions">
-                        <a
-                            href="{{ $this->detailsUrlFor($template) }}"
-                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
-                            wire:navigate="false"
-                        >
-                            <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                            <span class="pcd-btn__label">View</span>
-                        </a>
                         @if ($this->canEditTemplate($template))
                             <a
                                 href="{{ $this->editUrlFor($template) }}"
@@ -132,23 +135,14 @@
                                 <span class="pcd-btn__label">Edit</span>
                             </button>
                         @endif
-                        <button
-                            type="button"
-                            @class([
-                                'pcd-btn',
-                                'pcd-btn--secondary',
-                                'pcd-btn--section-edit',
-                                'pcd-btn--compact',
-                                'pcd-btn--secondary-red' => $this->contextualActionLabel($template) === 'Delete',
-                            ])
-                            wire:click="confirmTemplateAction({{ $template->id }})"
-                            @disabled($this->contextualActionDisabled($template))
-                            @if ($this->contextualActionDisabled($template))
-                                title="{{ $this->contextualActionDisabledReason($template) }}"
-                            @endif
+                        <a
+                            href="{{ $this->detailsUrlFor($template) }}"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit pcd-btn--compact"
+                            wire:navigate="false"
                         >
-                            <span class="pcd-btn__label">{{ $this->contextualActionLabel($template) }}</span>
-                        </button>
+                            <x-physio.icon name="eye" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">View</span>
+                        </a>
                     </div>
                 </article>
             @empty
@@ -187,6 +181,12 @@
                         'template-action-modal--danger' => $this->contextualActionIsDelete(),
                     ])>
                         <h2 class="template-action-modal__title">{{ $this->contextualActionHeading() }}</h2>
+                        @if ($this->contextualActionSubjectName() !== null)
+                            <p
+                                class="template-action-modal__name"
+                                title="{{ $this->contextualActionSubjectName() }}"
+                            >{{ $this->contextualActionSubjectName() }}</p>
+                        @endif
                         <p class="template-action-modal__body">{{ $this->contextualActionBody() }}</p>
                         <div class="template-action-modal__actions">
                             <button

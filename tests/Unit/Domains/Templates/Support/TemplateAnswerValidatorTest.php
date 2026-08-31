@@ -81,3 +81,23 @@ it('accepts a valid boolean yes value', function (): void {
 
     expect(true)->toBeTrue();
 });
+
+it('rejects a text answer that exceeds the maximum length', function (): void {
+    expect(fn () => TemplateAnswerValidator::assert(
+        TemplateFieldType::Text,
+        false,
+        'Note',
+        null,
+        str_repeat('a', TemplateAnswerValidator::TEXT_MAX_LENGTH + 1),
+    ))->toThrow(FormEntryAnswerCannotBeSavedException::class, 'may not exceed 255 characters');
+});
+
+it('rejects a textarea answer that exceeds the maximum length', function (): void {
+    expect(fn () => TemplateAnswerValidator::assert(
+        TemplateFieldType::Textarea,
+        false,
+        'Notes',
+        null,
+        str_repeat('a', TemplateAnswerValidator::TEXTAREA_MAX_LENGTH + 1),
+    ))->toThrow(FormEntryAnswerCannotBeSavedException::class, 'may not exceed 5000 characters');
+});

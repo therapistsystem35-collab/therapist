@@ -395,3 +395,18 @@ it('rejects grid as a field type through domain normalization since it is seed-d
     expect(fn () => app(ITemplateService::class)->normalizeCustomTemplateFields($fields))
         ->toThrow(ValidationException::class);
 });
+
+it('rejects a select option that exceeds the maximum length', function (): void {
+    $fields = [[
+        'label' => 'Side',
+        'type' => 'select',
+        'required' => false,
+        'options' => [str_repeat('x', 256)],
+        'scale_min' => 0,
+        'scale_max' => 10,
+        'scale_step' => 1,
+    ]];
+
+    expect(fn () => app(ITemplateService::class)->normalizeCustomTemplateFields($fields))
+        ->toThrow(ValidationException::class);
+});

@@ -5,6 +5,8 @@
     line-height: 1.4;
     color: #6b7280;
     margin: 0 0 1rem;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .tl-breadcrumb__link {
@@ -109,22 +111,8 @@
     list-style: none;
     margin: 0;
     padding: 0;
-}
-
-.tl-breadcrumb__list--truncate {
-    max-width: 20rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-@media (min-width: 768px) {
-    .tl-breadcrumb__list--truncate {
-        max-width: none;
-        overflow: visible;
-        text-overflow: clip;
-        white-space: normal;
-    }
+    min-width: 0;
+    max-width: 100%;
 }
 
 .tl-breadcrumb__item {
@@ -138,4 +126,27 @@
     margin-inline: 0.35rem;
     color: inherit;
     font-weight: 400;
+}
+
+/*
+ * Truncate only the current page label when it is very long.
+ * Keeps the normal breadcrumb look for short names.
+ */
+.tl-breadcrumb__list--truncate .tl-breadcrumb__item:last-child {
+    max-width: 100%;
+}
+
+.tl-breadcrumb__list--truncate .tl-breadcrumb__current {
+    display: inline-block;
+    max-width: min(100%, 22rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+}
+
+@media (max-width: 767px) {
+    .tl-breadcrumb__list--truncate .tl-breadcrumb__current {
+        max-width: min(100%, 12.5rem);
+    }
 }

@@ -24,33 +24,11 @@
     <div
         class="templates-page template-builder-page"
         x-data="{
-            previewModalOpen: false,
-            previewFillSubmitting: false,
             saveSubmitting: false,
+            discardSubmitting: false,
             metaOpen: {{ $this->isEditing() && $this->getErrorBag()->isEmpty() ? 'false' : 'true' }},
-            closePreviewModal() {
-                if (this.previewFillSubmitting) return;
-                this.previewModalOpen = false;
-                window.TheraLinkTemplateSurvey?.destroy();
-                $wire.resetPreviewFill();
-            },
-            closePreviewModalFromServer() {
-                this.previewModalOpen = false;
-                window.TheraLinkTemplateSurvey?.destroy();
-            },
-            submitPreviewFill() {
-                if (this.previewFillSubmitting) return;
-                this.previewFillSubmitting = true;
-                const data = window.TheraLinkTemplateSurvey?.getData() || {};
-                $wire.completePreviewFill(data).finally(() => { this.previewFillSubmitting = false; });
-            },
-            previewFromSurvey() {
-                if (this.previewFillSubmitting || this.saveSubmitting) return;
-                const json = window.TheraLinkTemplateSurvey?.getDesignerJSON() || {};
-                $wire.previewFromSurvey(json);
-            },
             saveFromSurvey() {
-                if (this.saveSubmitting || this.previewFillSubmitting) return;
+                if (this.saveSubmitting || this.discardSubmitting) return;
                 this.saveSubmitting = true;
                 const json = window.TheraLinkTemplateSurvey?.getDesignerJSON() || {};
                 $wire.saveFromSurvey(json).finally(() => {
@@ -60,10 +38,14 @@
                     }
                 });
             },
+            discardChanges() {
+                if (this.saveSubmitting || this.discardSubmitting) return;
+                this.discardSubmitting = true;
+                $wire.discardUnsavedChanges().finally(() => {
+                    this.discardSubmitting = false;
+                });
+            },
         }"
-        x-on:open-template-survey-preview.window="previewModalOpen = true"
-        x-on:close-template-survey-preview.window="closePreviewModalFromServer()"
-        x-effect="document.body.style.overflow = previewModalOpen ? 'hidden' : ''"
     >
         <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -98,7 +80,16 @@
                             <div class="builder-form-grid builder-form-grid--meta">
                         <div class="builder-field">
                             <label for="template-name">Template Name</label>
-                            <input id="template-name" type="text" wire:model="newTemplate_name" x-name-capitalize required maxlength="255">
+                            <input
+                                id="template-name"
+                                type="text"
+                                wire:model.blur="newTemplate_name"
+                                x-name-capitalize
+                                required
+                                minlength="1"
+                                maxlength="255"
+                                class="@error('newTemplate_name') is-invalid @enderror"
+                            >
                             @error('newTemplate_name')
                                 <p class="builder-field-error">{{ $message }}</p>
                             @enderror
@@ -125,7 +116,13 @@
                         </div>
                         <div class="builder-field full-width">
                             <label for="template-description">Template Description</label>
-                            <textarea id="template-description" rows="2" wire:model="newTemplate_desc" maxlength="5000"></textarea>
+                            <textarea
+                                id="template-description"
+                                rows="2"
+                                wire:model.blur="newTemplate_desc"
+                                maxlength="5000"
+                                class="@error('newTemplate_desc') is-invalid @enderror"
+                            ></textarea>
                             @error('newTemplate_desc')
                                 <p class="builder-field-error">{{ $message }}</p>
                             @enderror
@@ -136,7 +133,7 @@
                 </div>
 
                 <div class="template-card builder-card builder-card--designer">
-                    <div class="builder-card-header">
+                    <div class="builder-card-header builder-card-header--compact">
                         <div>
                             <p class="templates-eyebrow">Questions</p>
                             <h2 class="template-title">Form builder</h2>
@@ -198,22 +195,25 @@
 
         <div class="builder-footer">
             <div class="builder-footer-copy">
-                Add questions from the toolbox, preview the patient form, then save the template.
+                Discard clears unsaved edits. Save keeps your template on this page.
             </div>
             <div class="builder-footer-actions">
-                <a href="{{ $this->cancelUrl() }}" class="secondary-btn" wire:navigate="false">Cancel</a>
                 <button
                     type="button"
                     class="secondary-btn"
-                    x-bind:disabled="previewFillSubmitting || saveSubmitting"
-                    x-on:click="previewFromSurvey()"
+                    x-bind:disabled="saveSubmitting || discardSubmitting"
+                    x-on:click="discardChanges()"
                 >
-                    Preview Template
+                    <x-loading.busy-button
+                        alpine-busy="discardSubmitting"
+                        idle-label="Cancel"
+                        busy-label="Discarding…"
+                    />
                 </button>
                 <button
                     type="button"
                     class="create-template-btn"
-                    x-bind:disabled="saveSubmitting || previewFillSubmitting"
+                    x-bind:disabled="saveSubmitting || discardSubmitting"
                     x-on:click="saveFromSurvey()"
                 >
                     <x-loading.busy-button
@@ -224,7 +224,5 @@
                 </button>
             </div>
         </div>
-
-        @include('filament.physio.templates.partials.template-survey-preview-modal')
     </div>
 </x-filament::page>

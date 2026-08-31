@@ -49,7 +49,7 @@
                     @if ($this->canDelete())
                         <button
                             type="button"
-                            class="template-details-delete-btn"
+                            class="template-details-delete-btn template-details-delete-btn--toolbar"
                             x-on:click="openDeleteModal()"
                         >
                             Delete
@@ -121,6 +121,18 @@
                     </section>
                 </aside>
             </div>
+
+            @if ($this->canDelete())
+                <div class="template-details-mobile-footer">
+                    <button
+                        type="button"
+                        class="template-details-delete-btn template-details-delete-btn--mobile"
+                        x-on:click="openDeleteModal()"
+                    >
+                        Delete template
+                    </button>
+                </div>
+            @endif
         @endif
 
         @unless ($isDraft)
@@ -132,11 +144,11 @@
                     lock-when="deleteSubmitting"
                     dialog-id="physio-delete-template-modal"
                 >
-                    <p class="tm-confirm-text">
-                        Permanently remove
-                        <strong class="tm-confirm-name">{{ $template?->name ?? 'this template' }}</strong>
-                        from your library?
-                    </p>
+                    <p class="tm-confirm-text">Permanently remove this template from your library?</p>
+                    <p
+                        class="tm-confirm-name tm-confirm-name--block"
+                        title="{{ $template?->name ?? 'this template' }}"
+                    >{{ $template?->name ?? 'this template' }}</p>
                     <p class="tm-confirm-hint">
                         Deletion is only available when this template has no filled patient entries yet.
                     </p>

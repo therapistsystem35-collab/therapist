@@ -479,12 +479,18 @@ final class SurveyJsTemplateMapper
         ], $field);
 
         return match ($type) {
-            TemplateFieldType::Text => $element + ['type' => 'text'],
+            TemplateFieldType::Text => $element + [
+                'type' => 'text',
+                'maxLength' => TemplateAnswerValidator::TEXT_MAX_LENGTH,
+            ],
             TemplateFieldType::Number => $element + [
                 'type' => 'text',
                 'inputType' => 'number',
             ],
-            TemplateFieldType::Textarea => $element + ['type' => 'comment'],
+            TemplateFieldType::Textarea => $element + [
+                'type' => 'comment',
+                'maxLength' => TemplateAnswerValidator::TEXTAREA_MAX_LENGTH,
+            ],
             TemplateFieldType::Select => $element + [
                 'type' => 'dropdown',
                 'choices' => TemplateAnswerValidator::normalizeSelectOptions($optionJson),
@@ -524,7 +530,17 @@ final class SurveyJsTemplateMapper
             'rateMin' => $config['min'],
             'rateMax' => $config['max'],
             'rateStep' => $config['step'],
+            'displayMode' => $this->scaleDisplayMode($config['min'], $config['max'], $config['step']),
         ];
+    }
+
+    private function scaleDisplayMode(int $min, int $max, int $step): string
+    {
+        $safeStep = max(1, $step);
+        $count = (int) floor(($max - $min) / $safeStep) + 1;
+
+        // SurveyJS button rating is hard-capped; use dropdown for wide ranges.
+        return $count > 20 ? 'dropdown' : 'buttons';
     }
 
     /**

@@ -291,7 +291,7 @@ class TemplateDetails extends Page
         if ($this->draftTemplate !== null) {
             return (new SurveyJsTemplateMapper)->fromBuilderRows(
                 is_array($this->draftTemplate['fields'] ?? null) ? $this->draftTemplate['fields'] : [],
-                $this->templateName(),
+                '',
             );
         }
 
@@ -306,7 +306,7 @@ class TemplateDetails extends Page
             ->values()
             ->all();
 
-        return (new SurveyJsTemplateMapper)->fromDraftFields($fields, $this->templateName());
+        return (new SurveyJsTemplateMapper)->fromDraftFields($fields, '');
     }
 
     /**

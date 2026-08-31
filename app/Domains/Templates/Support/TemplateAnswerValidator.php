@@ -9,6 +9,23 @@ use App\Domains\Templates\Exceptions\FormEntryAnswerCannotBeSavedException;
 
 final class TemplateAnswerValidator
 {
+    public const TEXT_MAX_LENGTH = 255;
+
+    public const TEXTAREA_MAX_LENGTH = 5000;
+
+    public const LABEL_MAX_LENGTH = 255;
+
+    public const OPTION_MAX_LENGTH = 255;
+
+    public const OPTIONS_MAX_COUNT = 50;
+
+    public const SCALE_VALUE_MIN = -100;
+
+    public const SCALE_VALUE_MAX = 1000;
+
+    public const SCALE_STEP_MIN = 1;
+
+    public const SCALE_STEP_MAX = 100;
     /**
      * @param  array<string, mixed>|null  $optionJson
      */
@@ -53,7 +70,8 @@ final class TemplateAnswerValidator
             TemplateFieldType::Date => self::assertDate($label, $value),
             TemplateFieldType::Boolean => self::assertBoolean($label, $value),
             TemplateFieldType::Select => self::assertSelect($label, $optionJson, $value),
-            TemplateFieldType::Text, TemplateFieldType::Textarea => null,
+            TemplateFieldType::Text => self::assertMaxLength($label, $value, self::TEXT_MAX_LENGTH),
+            TemplateFieldType::Textarea => self::assertMaxLength($label, $value, self::TEXTAREA_MAX_LENGTH),
             default => throw FormEntryAnswerCannotBeSavedException::invalidValue(
                 sprintf('Unsupported field type "%s".', $type->value),
             ),
@@ -204,6 +222,15 @@ final class TemplateAnswerValidator
         }
 
         return $result;
+    }
+
+    private static function assertMaxLength(string $label, string $value, int $maxLength): void
+    {
+        if (mb_strlen($value) > $maxLength) {
+            throw FormEntryAnswerCannotBeSavedException::invalidValue(
+                sprintf('"%s" may not exceed %d characters.', $label, $maxLength),
+            );
+        }
     }
 
     private static function assertNumber(string $label, string $value): void

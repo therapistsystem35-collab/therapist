@@ -109,12 +109,20 @@ html:has(.tm-overlay.is-open) body {
     font-size: 1.05rem;
     font-weight: 700;
     color: #111827;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .tm-modal__subtitle {
     margin: 0.2rem 0 0;
     font-size: 0.82rem;
     color: #6b7280;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 /* Tap-to-reveal title help (touch-friendly; never hover-only). */
@@ -754,10 +762,36 @@ form:has(.tm-form-footer) .tm-section {
     font-size: 0.9rem;
     color: #374151;
     line-height: 1.55;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .tm-confirm-name {
     color: #111827;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.tm-confirm-name--block {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 0 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.65rem;
+    background: #f8fafc;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.4;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    box-sizing: border-box;
 }
 
 .tm-confirm-notice {
@@ -1118,6 +1152,15 @@ html[data-theme='dark'] .fi-panel-physio :is(.tm-modal__title, .tm-confirm-name,
 .dark :is(.tm-modal__title, .tm-confirm-name, .tm-label),
 html[data-theme='dark'] :is(.tm-modal__title, .tm-confirm-name, .tm-label),
 .dark .fi-panel-physio :is(.tm-modal__title, .tm-confirm-name, .tm-label) {
+    color: var(--tm-modal-text);
+}
+
+html[data-theme='dark'] .fi-panel-physio .tm-confirm-name--block,
+.dark .tm-confirm-name--block,
+html[data-theme='dark'] .tm-confirm-name--block,
+.dark .fi-panel-physio .tm-confirm-name--block {
+    background: color-mix(in srgb, var(--tm-modal-surface) 70%, #1e293b);
+    border-color: var(--tm-modal-border-soft);
     color: var(--tm-modal-text);
 }
 

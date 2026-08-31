@@ -45,6 +45,10 @@ it('renders the physio templates list with real visible templates and no dummy c
         ->assertSee('x-model="search"', false)
         ->assertSee('Shared Session Intake')
         ->assertSee('My Knee Follow-up')
+        ->assertSee('View')
+        ->assertSee('Edit')
+        ->assertSee('template-card-icon-btn', false)
+        ->assertSee('wire:click="confirmTemplateAction', false)
         ->assertDontSee('Patient intake')
         ->assertDontSee('Pain assessment (VAS)')
         ->assertDontSee('Discharge summary');
@@ -59,6 +63,34 @@ it('returns physio templates over HTTP', function (): void {
         ->assertOk()
         ->assertSee('Templates', false)
         ->assertSee('Create template', false);
+});
+
+it('exposes create, view, edit, and compact delete on unused custom templates', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+
+    $template = Template::query()->create([
+        'user_id' => $user->id,
+        'name' => 'Custom intake',
+        'desc' => null,
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(TemplatesList::class)
+        ->assertSee('Create template')
+        ->assertSee('View')
+        ->assertSee('Edit')
+        ->assertSee('aria-label="Delete"', false)
+        ->assertSee('template-card-icon-btn--danger', false)
+        ->assertSee('templates/create', false)
+        ->assertSee('templates/details', false);
+
+    expect($template->fresh())->not->toBeNull();
 });
 
 it('hard deletes an unused custom template from the consolidated list action', function (): void {
@@ -152,8 +184,7 @@ it('deactivates a shared system template on the list but keeps it visible as ina
         ->call('confirmTemplateAction', $system->id)
         ->call('performTemplateAction')
         ->assertSee('Pain Assessment')
-        ->assertSee('Inactive')
-        ->assertSee('Activate');
+        ->assertSee('aria-label="Activate"', false);
 
     expect(Template::query()->whereKey($system->id)->exists())->toBeTrue()
         ->and($system->fresh()->is_active)->toBeTrue()
@@ -183,11 +214,10 @@ it('reactivates a deactivated shared system template from the list', function ()
     Livewire::actingAs($user)
         ->test(TemplatesList::class)
         ->assertSee('ROM & Strength Assessment')
-        ->assertSee('Inactive')
+        ->assertSee('aria-label="Activate"', false)
         ->call('confirmTemplateAction', $system->id)
         ->call('performTemplateAction')
-        ->assertSee('Active')
-        ->assertSee('Deactivate');
+        ->assertSee('aria-label="Deactivate"', false);
 
     expect(app(\App\Domains\Templates\Interface\Services\ITemplateService::class)
         ->isActiveForTherapist($system, (int) $therapist->user_id))

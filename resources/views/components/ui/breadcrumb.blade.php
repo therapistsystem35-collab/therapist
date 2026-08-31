@@ -21,7 +21,7 @@
             @endphp
             <li class="tl-breadcrumb__item">
                 @if ($isCurrent)
-                    <span class="tl-breadcrumb__current" aria-current="page">{{ $label }}</span>
+                    <span class="tl-breadcrumb__current" aria-current="page" title="{{ $label }}">{{ $label }}</span>
                 @else
                     <a class="tl-breadcrumb__link" href="{{ $url }}">{{ $label }}</a>
                 @endif

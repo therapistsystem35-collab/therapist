@@ -54,8 +54,10 @@ it('maps every answerable field type and omits section from answers', function (
         ->and($elements[0]['type'])->toBe('html')
         ->and($elements[0]['name'])->toBe('section_0')
         ->and($elements[1])->toMatchArray(['type' => 'text', 'name' => 'field_1', 'title' => 'Name', 'isRequired' => true])
+        ->and($elements[1]['maxLength'])->toBe(255)
         ->and($elements[2]['inputType'])->toBe('number')
         ->and($elements[3]['type'])->toBe('comment')
+        ->and($elements[3]['maxLength'])->toBe(5000)
         ->and($elements[4]['type'])->toBe('dropdown')
         ->and($elements[4]['choices'])->toBe(['Left', 'Right'])
         ->and($elements[5]['type'])->toBe('radiogroup')
@@ -69,6 +71,7 @@ it('maps every answerable field type and omits section from answers', function (
         ->and($elements[8]['rateMin'])->toBe(0)
         ->and($elements[8]['rateMax'])->toBe(10)
         ->and($elements[8]['rateStep'])->toBe(1)
+        ->and($elements[8]['displayMode'])->toBe('buttons')
         ->and($elements[9]['type'])->toBe('matrixdropdown')
         ->and($elements[9]['rows'][0]['value'])->toBe('neck')
         ->and($elements[9]['columns'][0]['name'])->toBe('left')
@@ -170,7 +173,23 @@ it('maps builder rows with options and scale_min without option_json', function 
         ->and($elements[1]['type'])->toBe('checkbox')
         ->and($elements[1]['choices'])->toBe(['Swelling', 'Stiffness'])
         ->and($elements[2]['type'])->toBe('rating')
-        ->and($elements[2]['rateMax'])->toBe(5);
+        ->and($elements[2]['rateMax'])->toBe(5)
+        ->and($elements[2]['displayMode'])->toBe('buttons');
+});
+
+it('maps wide scales to dropdown display mode so values above twenty still appear', function (): void {
+    $mapper = new SurveyJsTemplateMapper;
+    $survey = $mapper->fromDraftFields([
+        mapperDraftField('Pain', TemplateFieldType::Scale->value, true, ['min' => 0, 'max' => 50, 'step' => 1]),
+    ], 'Wide scale');
+
+    expect($survey['pages'][0]['elements'][0])->toMatchArray([
+        'type' => 'rating',
+        'rateMin' => 0,
+        'rateMax' => 50,
+        'rateStep' => 1,
+        'displayMode' => 'dropdown',
+    ]);
 });
 
 it('round-trips designer json back to builder rows including field ids', function (): void {

@@ -6,6 +6,19 @@ const DESIGNER_PROPS_ID = 'template-survey-designer-props';
 const DESIGNER_SCHEMA_ID = 'template-survey-designer-schema';
 const DESIGNER_LOCKED_IDS_ID = 'template-survey-designer-locked-ids';
 
+/** Keep in sync with App\Domains\Templates\Support\TemplateAnswerValidator */
+const FIELD_LIMITS = {
+    labelMax: 255,
+    optionMax: 255,
+    optionsMaxCount: 50,
+    textAnswerMax: 255,
+    textareaAnswerMax: 5000,
+    scaleValueMin: -100,
+    scaleValueMax: 1000,
+    scaleStepMin: 1,
+    scaleStepMax: 100,
+};
+
 /** @type {object | null} */
 let previewSurvey = null;
 
@@ -24,6 +37,9 @@ let selectedIndex = null;
 /** @type {number | null} */
 let dragFromIndex = null;
 
+/** @type {boolean} */
+let dragPlaceAfter = false;
+
 /** @type {string | null} */
 let toolboxDragType = null;
 
@@ -35,6 +51,34 @@ let canvasSurveys = [];
 
 function surveyGlobal() {
     return window.Survey || null;
+}
+
+function applySurveyLibrarySettings(Survey) {
+    if (! Survey || ! Survey.settings) {
+        return;
+    }
+
+    const maxButtons = FIELD_LIMITS.scaleValueMax - FIELD_LIMITS.scaleValueMin + 1;
+    const current = Number(Survey.settings.ratingMaximumRateValueCount || 0);
+    Survey.settings.ratingMaximumRateValueCount = Math.max(current, maxButtons);
+}
+
+function scaleItemCount(element) {
+    const min = Number(element.rateMin ?? 0);
+    const max = Number(element.rateMax ?? 10);
+    const step = Math.max(1, Number(element.rateStep ?? 1));
+
+    return Math.floor((max - min) / step) + 1;
+}
+
+function applyScaleDisplayMode(element) {
+    if (! isScaleType(element)) {
+        return;
+    }
+
+    // Let SurveyJS recompute choices from min/max/step instead of a stale rateCount.
+    delete element.rateCount;
+    element.displayMode = scaleItemCount(element) > 20 ? 'dropdown' : 'buttons';
 }
 
 function eventPayload(payload) {
@@ -109,6 +153,16 @@ function mountInto(hostId, schema, previousData) {
         return null;
     }
 
+    applySurveyLibrarySettings(Survey);
+
+    if (Array.isArray(schema?.pages?.[0]?.elements)) {
+        schema.pages[0].elements.forEach((element) => {
+            if (element && typeof element === 'object') {
+                applyScaleDisplayMode(element);
+            }
+        });
+    }
+
     const survey = new Survey.Model(schema);
     survey.showCompletedPage = false;
     survey.showNavigationButtons = false;
@@ -180,6 +234,7 @@ function mountDetails(schema) {
 
     if (detailsSurvey) {
         detailsSurvey.mode = 'display';
+        detailsSurvey.showTitle = false;
     }
 }
 
@@ -294,7 +349,12 @@ function defaultElement(typeValue) {
         case 'date':
             return { type: 'text', inputType: 'date', name, title: 'Untitled question' };
         case 'textarea':
-            return { type: 'comment', name, title: 'Untitled question' };
+            return {
+                type: 'comment',
+                name,
+                title: 'Untitled question',
+                maxLength: FIELD_LIMITS.textareaAnswerMax,
+            };
         case 'select':
             return { type: 'dropdown', name, title: 'Untitled question', choices: ['Option 1'] };
         case 'multiselect':
@@ -317,6 +377,7 @@ function defaultElement(typeValue) {
                 rateMin: 0,
                 rateMax: 10,
                 rateStep: 1,
+                displayMode: 'buttons',
             };
         case 'section':
             return {
@@ -326,7 +387,12 @@ function defaultElement(typeValue) {
                 html: sectionHtml('Untitled section'),
             };
         default:
-            return { type: 'text', name, title: 'Untitled question' };
+            return {
+                type: 'text',
+                name,
+                title: 'Untitled question',
+                maxLength: FIELD_LIMITS.textAnswerMax,
+            };
     }
 }
 
@@ -398,6 +464,118 @@ function choiceTexts(element) {
     });
 }
 
+function designerError(message) {
+    const error = document.createElement('p');
+    error.className = 'tpl-designer__error';
+    error.textContent = message;
+
+    return error;
+}
+
+function designerHint(message) {
+    const hint = document.createElement('p');
+    hint.className = 'tpl-designer__limit-hint';
+    hint.textContent = message;
+
+    return hint;
+}
+
+function designerCounter(current, max) {
+    const counter = document.createElement('p');
+    counter.className = 'tpl-designer__counter';
+    counter.textContent = `${current} / ${max}`;
+    counter.classList.toggle('is-near-limit', current >= Math.floor(max * 0.9));
+    counter.classList.toggle('is-at-limit', current >= max);
+
+    return counter;
+}
+
+function syncCounter(counter, current, max) {
+    counter.textContent = `${current} / ${max}`;
+    counter.classList.toggle('is-near-limit', current >= Math.floor(max * 0.9));
+    counter.classList.toggle('is-at-limit', current >= max);
+}
+
+function setDesignerInputInvalid(input, invalid) {
+    input.classList.toggle('is-invalid', invalid);
+    input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+}
+
+function applyQuestionTitle(element, rawValue, index = null) {
+    const value = String(rawValue ?? '').slice(0, FIELD_LIMITS.labelMax);
+    element.title = value;
+
+    if (element.type === 'html') {
+        element.html = sectionHtml(value || 'Untitled section');
+    }
+
+    const targetIndex = index === null ? selectedIndex : index;
+
+    if (targetIndex === null) {
+        return value;
+    }
+
+    const cardTitle = document.querySelector(
+        `[data-designer-index="${targetIndex}"] .tpl-designer-card__title-input`,
+    );
+    if (cardTitle instanceof HTMLInputElement && document.activeElement !== cardTitle && cardTitle.value !== value) {
+        cardTitle.value = value;
+        cardTitle.classList.toggle('is-invalid', value.trim() === '');
+    }
+
+    // Keep section-header body preview in sync while typing (avoid full remount/focus loss).
+    if (element.type === 'html') {
+        const sectionTitle = document.querySelector(
+            `[data-designer-index="${targetIndex}"] .tpl-survey-section__title`,
+        );
+        if (sectionTitle) {
+            sectionTitle.textContent = value.trim() === '' ? 'Untitled section' : value;
+        }
+    }
+
+    const propsTitle = document.getElementById('tpl-prop-title');
+    if (
+        selectedIndex === targetIndex
+        && propsTitle instanceof HTMLInputElement
+        && document.activeElement !== propsTitle
+        && propsTitle.value !== value
+    ) {
+        propsTitle.value = value;
+        const empty = value.trim() === '';
+        setDesignerInputInvalid(propsTitle, empty);
+        const counter = propsTitle.nextElementSibling;
+        if (counter?.classList?.contains('tpl-designer__counter')) {
+            syncCounter(counter, value.length, FIELD_LIMITS.labelMax);
+        }
+        const error = counter?.nextElementSibling;
+        if (error?.classList?.contains('tpl-designer__error')) {
+            error.hidden = !empty;
+        }
+    }
+
+    return value;
+}
+
+function clampInt(value, min, max, fallback) {
+    const parsed = Number.parseInt(String(value), 10);
+
+    if (! Number.isFinite(parsed)) {
+        return fallback;
+    }
+
+    return Math.min(max, Math.max(min, parsed));
+}
+
+function ensureAnswerLimits(element) {
+    if (element.type === 'text' && ! element.inputType) {
+        element.maxLength = FIELD_LIMITS.textAnswerMax;
+    }
+
+    if (element.type === 'comment') {
+        element.maxLength = FIELD_LIMITS.textareaAnswerMax;
+    }
+}
+
 function disposeCanvasSurveys() {
     canvasSurveys.forEach((survey) => {
         if (survey && typeof survey.dispose === 'function') {
@@ -427,6 +605,77 @@ function moveElement(from, to) {
     list.splice(dest, 0, moved);
     selectedIndex = dest;
     renderDesigner();
+}
+
+function clearDesignerDropState() {
+    document.querySelectorAll('.tpl-designer-card').forEach((node) => {
+        node.classList.remove('is-drop-target', 'is-drop-before', 'is-drop-after', 'is-dragging');
+    });
+
+    const canvas = document.getElementById(DESIGNER_CANVAS_ID);
+    canvas?.classList.remove('is-reordering');
+}
+
+function beginCardDrag(event, index) {
+    dragFromIndex = index;
+    toolboxDragType = null;
+    dragPlaceAfter = false;
+
+    const transfer = event.dataTransfer;
+    if (transfer) {
+        transfer.effectAllowed = 'move';
+        transfer.setData('text/plain', `reorder:${index}`);
+    }
+
+    const card = event.currentTarget.closest('.tpl-designer-card');
+    card?.classList.add('is-dragging');
+    document.getElementById(DESIGNER_CANVAS_ID)?.classList.add('is-reordering');
+}
+
+function updateCardDropIndicator(card, event) {
+    const rect = card.getBoundingClientRect();
+    const placeAfter = event.clientY > rect.top + (rect.height / 2);
+    dragPlaceAfter = placeAfter;
+
+    document.querySelectorAll('.tpl-designer-card').forEach((node) => {
+        if (node === card) {
+            return;
+        }
+
+        node.classList.remove('is-drop-target', 'is-drop-before', 'is-drop-after');
+    });
+
+    card.classList.add('is-drop-target');
+    card.classList.toggle('is-drop-before', !placeAfter);
+    card.classList.toggle('is-drop-after', placeAfter);
+}
+
+function finishCardDrop(event, targetIndex) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const from = dragFromIndex;
+    const placeAfter = dragPlaceAfter;
+    clearDesignerDropState();
+
+    if (toolboxDragType) {
+        const insertAt = placeAfter ? targetIndex + 1 : targetIndex;
+        insertElement(defaultElement(toolboxDragType), insertAt);
+        toolboxDragType = null;
+        dragFromIndex = null;
+
+        return;
+    }
+
+    if (from === null || from === targetIndex) {
+        dragFromIndex = null;
+
+        return;
+    }
+
+    const to = placeAfter ? targetIndex + 1 : targetIndex;
+    moveElement(from, to);
+    dragFromIndex = null;
 }
 
 function removeSelected() {
@@ -464,6 +713,25 @@ function bindToolbox() {
     });
 }
 
+function revealDesignerPropsOnNarrowScreens() {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+        return;
+    }
+
+    if (! window.matchMedia('(max-width: 1100px)').matches) {
+        return;
+    }
+
+    const host = document.getElementById(DESIGNER_PROPS_ID);
+    if (! host) {
+        return;
+    }
+
+    requestAnimationFrame(() => {
+        host.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    });
+}
+
 function renderProps() {
     const host = document.getElementById(DESIGNER_PROPS_ID);
 
@@ -484,6 +752,7 @@ function renderProps() {
 
     const element = elements()[selectedIndex];
     const locked = isLocked(element);
+    ensureAnswerLimits(element);
 
     const heading = document.createElement('p');
     heading.className = 'tpl-designer__toolbox-label';
@@ -500,21 +769,31 @@ function renderProps() {
     titleInput.id = 'tpl-prop-title';
     titleInput.className = 'tpl-designer__input';
     titleInput.type = 'text';
-    titleInput.maxLength = 255;
-    titleInput.value = element.title || '';
+    titleInput.required = true;
+    titleInput.minLength = 1;
+    titleInput.maxLength = FIELD_LIMITS.labelMax;
+    titleInput.value = (element.title || '').slice(0, FIELD_LIMITS.labelMax);
     titleInput.disabled = locked;
+    const titleCounter = designerCounter(titleInput.value.length, FIELD_LIMITS.labelMax);
+    const titleError = designerError('Question title is required.');
+    const syncTitleError = () => {
+        const empty = titleInput.value.trim() === '';
+        titleError.hidden = !empty;
+        setDesignerInputInvalid(titleInput, empty);
+        syncCounter(titleCounter, titleInput.value.length, FIELD_LIMITS.labelMax);
+    };
     titleInput.addEventListener('input', () => {
-        element.title = titleInput.value;
-        if (element.type === 'html') {
-            element.html = sectionHtml(titleInput.value || 'Untitled section');
+        if (titleInput.value.length > FIELD_LIMITS.labelMax) {
+            titleInput.value = titleInput.value.slice(0, FIELD_LIMITS.labelMax);
         }
-        const titleEl = document.querySelector(`[data-designer-index="${selectedIndex}"] .tpl-designer-card__title`);
-        if (titleEl) {
-            titleEl.textContent = element.title || 'Untitled question';
-        }
-        remountCardWidget(selectedIndex);
+        applyQuestionTitle(element, titleInput.value, selectedIndex);
+        syncTitleError();
     });
+    titleInput.addEventListener('blur', syncTitleError);
     host.appendChild(titleInput);
+    host.appendChild(titleCounter);
+    host.appendChild(titleError);
+    syncTitleError();
 
     if (element.type !== 'html') {
         const requiredWrap = document.createElement('label');
@@ -538,19 +817,35 @@ function renderProps() {
         optionsLabel.textContent = 'Options';
         host.appendChild(optionsLabel);
 
-        choiceTexts(element).forEach((text, optionIndex) => {
+        const choices = choiceTexts(element);
+        choices.forEach((text, optionIndex) => {
             const row = document.createElement('div');
             row.className = 'tpl-designer__option-row';
             const input = document.createElement('input');
             input.className = 'tpl-designer__input';
             input.type = 'text';
-            input.value = text;
+            input.required = true;
+            input.maxLength = FIELD_LIMITS.optionMax;
+            input.value = text.slice(0, FIELD_LIMITS.optionMax);
+            const optionCounter = designerCounter(input.value.length, FIELD_LIMITS.optionMax);
+            const optionError = designerError('Option text is required.');
+            const syncOptionError = () => {
+                const empty = input.value.trim() === '';
+                optionError.hidden = !empty;
+                setDesignerInputInvalid(input, empty);
+                syncCounter(optionCounter, input.value.length, FIELD_LIMITS.optionMax);
+            };
             input.addEventListener('input', () => {
+                if (input.value.length > FIELD_LIMITS.optionMax) {
+                    input.value = input.value.slice(0, FIELD_LIMITS.optionMax);
+                }
                 const next = choiceTexts(element);
                 next[optionIndex] = input.value;
                 element.choices = next;
                 remountCardWidget(selectedIndex);
+                syncOptionError();
             });
+            input.addEventListener('blur', syncOptionError);
             const remove = document.createElement('button');
             remove.type = 'button';
             remove.className = 'tpl-designer__link';
@@ -563,42 +858,81 @@ function renderProps() {
             row.appendChild(input);
             row.appendChild(remove);
             host.appendChild(row);
+            host.appendChild(optionCounter);
+            host.appendChild(optionError);
+            syncOptionError();
         });
 
         const addOption = document.createElement('button');
         addOption.type = 'button';
         addOption.className = 'tpl-designer__link';
         addOption.textContent = '+ Add option';
+        addOption.disabled = choices.length >= FIELD_LIMITS.optionsMaxCount;
         addOption.addEventListener('click', () => {
             const next = choiceTexts(element);
+            if (next.length >= FIELD_LIMITS.optionsMaxCount) {
+                return;
+            }
             next.push(`Option ${next.length + 1}`);
             element.choices = next;
             renderDesigner();
         });
         host.appendChild(addOption);
+        if (choices.length >= FIELD_LIMITS.optionsMaxCount) {
+            host.appendChild(designerError(`You can add at most ${FIELD_LIMITS.optionsMaxCount} options.`));
+        }
     }
 
     if (isScaleType(element)) {
-        ['rateMin', 'rateMax', 'rateStep'].forEach((key, i) => {
+        const scaleError = designerError('Maximum must be ≥ minimum, and step must be at least 1.');
+        const syncScaleError = () => {
+            const min = Number(element.rateMin ?? 0);
+            const max = Number(element.rateMax ?? 10);
+            const step = Number(element.rateStep ?? 1);
+            const invalid = max < min
+                || step < FIELD_LIMITS.scaleStepMin
+                || step > FIELD_LIMITS.scaleStepMax
+                || min < FIELD_LIMITS.scaleValueMin
+                || max > FIELD_LIMITS.scaleValueMax;
+            scaleError.hidden = !invalid;
+        };
+
+        const scaleGrid = document.createElement('div');
+        scaleGrid.className = 'tpl-designer__scale-grid';
+
+        [
+            ['rateMin', 'Min', FIELD_LIMITS.scaleValueMin, FIELD_LIMITS.scaleValueMax, 0],
+            ['rateMax', 'Max', FIELD_LIMITS.scaleValueMin, FIELD_LIMITS.scaleValueMax, 10],
+            ['rateStep', 'Step', FIELD_LIMITS.scaleStepMin, FIELD_LIMITS.scaleStepMax, 1],
+        ].forEach(([key, labelText, min, max, fallback]) => {
+            const field = document.createElement('div');
+            field.className = 'tpl-designer__scale-field';
             const label = document.createElement('label');
             label.className = 'tpl-designer__field-label';
-            label.textContent = ['Min', 'Max', 'Step'][i];
+            label.textContent = labelText;
             const input = document.createElement('input');
             input.className = 'tpl-designer__input';
             input.type = 'number';
-            input.value = String(element[key] ?? [0, 10, 1][i]);
+            input.inputMode = 'numeric';
+            input.min = String(min);
+            input.max = String(max);
+            input.step = '1';
+            input.value = String(element[key] ?? fallback);
             input.disabled = locked;
             input.addEventListener('change', () => {
-                const parsed = Number.parseInt(input.value, 10);
-                element[key] = Number.isFinite(parsed) ? parsed : [0, 10, 1][i];
-                if (key === 'rateStep') {
-                    element[key] = Math.max(1, element[key]);
-                }
+                element[key] = clampInt(input.value, min, max, fallback);
+                input.value = String(element[key]);
+                applyScaleDisplayMode(element);
                 remountCardWidget(selectedIndex);
+                syncScaleError();
             });
-            host.appendChild(label);
-            host.appendChild(input);
+            field.appendChild(label);
+            field.appendChild(input);
+            scaleGrid.appendChild(field);
         });
+        host.appendChild(scaleGrid);
+        host.appendChild(scaleError);
+        syncScaleError();
     }
 
     const actions = document.createElement('div');
@@ -628,14 +962,15 @@ function renderProps() {
     actions.appendChild(down);
     actions.appendChild(del);
     host.appendChild(actions);
+    revealDesignerPropsOnNarrowScreens();
 }
 
 function remountCardWidget(index) {
-    const host = document.querySelector(`[data-designer-widget="${index}"]`);
     const element = elements()[index];
     const Survey = surveyGlobal();
+    const card = document.querySelector(`[data-designer-index="${index}"]`);
 
-    if (!host || !element || !Survey) {
+    if (!element || !Survey || !card) {
         return;
     }
 
@@ -643,21 +978,41 @@ function remountCardWidget(index) {
     if (previous && typeof previous.dispose === 'function') {
         previous.dispose();
     }
+    canvasSurveys[index] = null;
 
-    host.innerHTML = '';
+    // SurveyJS dispose can detach/empty the previous mount node — always remount into a fresh host.
+    let host = card.querySelector(`[data-designer-widget="${index}"]`);
+    if (host) {
+        host.remove();
+    }
+
+    host = document.createElement('div');
+    host.className = 'tpl-designer-card__widget';
+    host.dataset.designerWidget = String(index);
+    card.appendChild(host);
+
+    const clone = JSON.parse(JSON.stringify(element));
+    clone.titleLocation = 'hidden';
+    ensureAnswerLimits(clone);
+    applyScaleDisplayMode(clone);
+    applySurveyLibrarySettings(Survey);
     const survey = new Survey.Model({
         showNavigationButtons: false,
         showCompletedPage: false,
         showQuestionNumbers: 'off',
-        pages: [{ name: 'page1', elements: [JSON.parse(JSON.stringify(element))] }],
+        questionTitleLocation: 'hidden',
+        widthMode: 'responsive',
+        pages: [{ name: 'page1', elements: [clone] }],
     });
 
     if (typeof survey.applyTheme === 'function') {
-        survey.applyTheme(formLibraryTheme(host));
+        survey.applyTheme(formLibraryTheme(card.closest('.tpl-survey-preview') || card));
     }
 
     if (typeof survey.render === 'function') {
         survey.render(host);
+    } else if (typeof Survey.renderSurvey === 'function') {
+        Survey.renderSurvey(survey, host);
     }
 
     canvasSurveys[index] = survey;
@@ -700,12 +1055,14 @@ function renderDesigner() {
 
         const header = document.createElement('div');
         header.className = 'tpl-designer-card__header';
+        header.draggable = true;
 
-        const handle = document.createElement('button');
-        handle.type = 'button';
+        const handle = document.createElement('span');
         handle.className = 'tpl-designer-card__handle';
+        handle.setAttribute('role', 'button');
         handle.setAttribute('aria-label', 'Drag to reorder');
-        handle.draggable = true;
+        handle.setAttribute('title', 'Drag to reorder');
+        handle.tabIndex = 0;
         handle.textContent = '⋮⋮';
 
         const meta = document.createElement('div');
@@ -713,14 +1070,79 @@ function renderDesigner() {
         const badge = document.createElement('span');
         badge.className = 'tpl-designer-card__badge';
         badge.textContent = typeLabel(element);
-        const title = document.createElement('p');
-        title.className = 'tpl-designer-card__title';
-        title.textContent = element.title || 'Untitled question';
+        const titleInput = document.createElement('input');
+        titleInput.type = 'text';
+        titleInput.className = 'tpl-designer-card__title-input';
+        titleInput.value = (element.title || '').slice(0, FIELD_LIMITS.labelMax);
+        titleInput.maxLength = FIELD_LIMITS.labelMax;
+        titleInput.placeholder = element.type === 'html' ? 'Section title' : 'Question title';
+        titleInput.setAttribute('aria-label', element.type === 'html' ? 'Section title' : 'Question title');
+        titleInput.disabled = isLocked(element);
+        titleInput.required = true;
+        titleInput.classList.toggle('is-invalid', titleInput.value.trim() === '');
+        titleInput.addEventListener('click', (event) => {
+            event.stopPropagation();
+            selectedIndex = index;
+            document.querySelectorAll('.tpl-designer-card').forEach((node) => {
+                node.classList.toggle('is-selected', node === card);
+            });
+            if (document.activeElement !== titleInput) {
+                renderProps();
+            }
+        });
+        titleInput.addEventListener('focus', () => {
+            selectedIndex = index;
+            document.querySelectorAll('.tpl-designer-card').forEach((node) => {
+                node.classList.toggle('is-selected', node === card);
+            });
+            const propsTitle = document.getElementById('tpl-prop-title');
+            if (!propsTitle) {
+                renderProps();
+            }
+        });
+        titleInput.addEventListener('input', () => {
+            if (titleInput.value.length > FIELD_LIMITS.labelMax) {
+                titleInput.value = titleInput.value.slice(0, FIELD_LIMITS.labelMax);
+            }
+            selectedIndex = index;
+            applyQuestionTitle(element, titleInput.value, index);
+            titleInput.classList.toggle('is-invalid', titleInput.value.trim() === '');
+
+            const propsTitle = document.getElementById('tpl-prop-title');
+            if (!(propsTitle instanceof HTMLInputElement)) {
+                renderProps();
+            }
+        });
+        titleInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                titleInput.blur();
+            }
+            event.stopPropagation();
+        });
+        titleInput.addEventListener('mousedown', (event) => {
+            event.stopPropagation();
+        });
         meta.appendChild(badge);
-        meta.appendChild(title);
+        meta.appendChild(titleInput);
+
+        const actions = document.createElement('div');
+        actions.className = 'tpl-designer-card__actions';
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'tpl-designer-card__action tpl-designer-card__action--danger';
+        del.setAttribute('aria-label', 'Delete question');
+        del.textContent = 'Delete';
+        del.addEventListener('click', (event) => {
+            event.stopPropagation();
+            selectedIndex = index;
+            removeSelected();
+        });
+        actions.appendChild(del);
 
         header.appendChild(handle);
         header.appendChild(meta);
+        header.appendChild(actions);
         card.appendChild(header);
 
         const widget = document.createElement('div');
@@ -728,40 +1150,50 @@ function renderDesigner() {
         widget.dataset.designerWidget = String(index);
         card.appendChild(widget);
 
-        handle.addEventListener('dragstart', (event) => {
-            dragFromIndex = index;
-            toolboxDragType = null;
-            event.dataTransfer?.setData('text/plain', String(index));
-            event.dataTransfer.effectAllowed = 'move';
-        });
-
-        handle.addEventListener('dragend', () => {
-            dragFromIndex = null;
-        });
-
-        card.addEventListener('dragover', (event) => {
-            event.preventDefault();
-            card.classList.add('is-drop-target');
-        });
-
-        card.addEventListener('dragleave', () => {
-            card.classList.remove('is-drop-target');
-        });
-
-        card.addEventListener('drop', (event) => {
-            event.preventDefault();
-            card.classList.remove('is-drop-target');
-
-            if (toolboxDragType) {
-                insertElement(defaultElement(toolboxDragType), index);
-                toolboxDragType = null;
+        header.addEventListener('dragstart', (event) => {
+            if (event.target.closest('.tpl-designer-card__action, .tpl-designer-card__title-input')) {
+                event.preventDefault();
 
                 return;
             }
 
-            if (dragFromIndex !== null && dragFromIndex !== index) {
-                moveElement(dragFromIndex, index);
+            beginCardDrag(event, index);
+        });
+
+        header.addEventListener('dragend', () => {
+            dragFromIndex = null;
+            clearDesignerDropState();
+        });
+
+        card.addEventListener('dragover', (event) => {
+            if (dragFromIndex === null && !toolboxDragType) {
+                return;
             }
+
+            event.preventDefault();
+            event.stopPropagation();
+            updateCardDropIndicator(card, event);
+        });
+
+        card.addEventListener('dragenter', (event) => {
+            if (dragFromIndex === null && !toolboxDragType) {
+                return;
+            }
+
+            event.preventDefault();
+        });
+
+        card.addEventListener('dragleave', (event) => {
+            const next = event.relatedTarget;
+            if (next instanceof Node && card.contains(next)) {
+                return;
+            }
+
+            card.classList.remove('is-drop-target', 'is-drop-before', 'is-drop-after');
+        });
+
+        card.addEventListener('drop', (event) => {
+            finishCardDrop(event, index);
         });
 
         card.addEventListener('click', () => {
@@ -815,6 +1247,7 @@ function bootDesigner() {
     }
 
     canvas.dataset.ready = '1';
+    applySurveyLibrarySettings(surveyGlobal());
 
     const parsed = parseJsonScript(DESIGNER_SCHEMA_ID);
     designerSchema = parsed && typeof parsed === 'object'
@@ -883,13 +1316,30 @@ function bindLivewire() {
         destroyFill();
     });
 
-    window.Livewire.on('template-survey-designer-reset', () => {
-        designerSchema = { pages: [{ name: 'page1', elements: [] }] };
-        selectedIndex = null;
-        const canvas = document.getElementById(DESIGNER_CANVAS_ID);
-        if (canvas) {
-            renderDesigner();
+    window.Livewire.on('template-survey-designer-reset', (...args) => {
+        const payload = eventPayload(args[0]);
+        const schema = payload.schema && typeof payload.schema === 'object'
+            ? payload.schema
+            : { pages: [{ name: 'page1', elements: [] }] };
+        const ids = Array.isArray(payload.lockedIds) ? payload.lockedIds : [];
+
+        designerSchema = schema;
+        lockedFieldIds = new Set(
+            ids.map((id) => Number(id)).filter((id) => id > 0),
+        );
+        selectedIndex = elements().length > 0 ? 0 : null;
+
+        const schemaEl = document.getElementById(DESIGNER_SCHEMA_ID);
+        if (schemaEl) {
+            schemaEl.textContent = JSON.stringify(schema);
         }
+
+        const lockedEl = document.getElementById(DESIGNER_LOCKED_IDS_ID);
+        if (lockedEl) {
+            lockedEl.textContent = JSON.stringify(ids);
+        }
+
+        requestAnimationFrame(() => renderDesigner());
     });
 }
 

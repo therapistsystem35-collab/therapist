@@ -183,6 +183,34 @@ it('shows overview and the form preview on the details page', function (): void 
         ->assertSee('Delete');
 });
 
+it('renders the form title once in the preview heading and omits it from the survey schema', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);
+
+    $template = Template::query()->create([
+        'user_id' => $user->id,
+        'name' => 'Follow-up intake',
+        'desc' => 'Weekly check-in questions.',
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $component = Livewire::actingAs($user)
+        ->withQueryParams(['template_id' => EncryptedId::encode((int) $template->id)])
+        ->test(TemplateDetails::class)
+        ->assertSuccessful()
+        ->assertSeeHtml('template-preview-heading')
+        ->assertSeeHtml('template-preview-heading__title')
+        ->assertSee('Form preview')
+        ->assertSee('Follow-up intake')
+        ->assertSee('Weekly check-in questions.');
+
+    expect($component->instance()->previewSurveySchema())->not->toHaveKey('title');
+});
+
 it('deletes an unused custom template from the details page and redirects to the library', function (): void {
     $therapist = makeTherapistProfile();
     $user = \App\Domains\Users\Models\User::query()->findOrFail($therapist->user_id);

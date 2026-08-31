@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Templates;
 
+use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Templates\Actions\CreateCustomTemplateAction;
 use App\Domains\Templates\Actions\UpdateCustomTemplateAction;
@@ -111,6 +112,20 @@ class EditTemplate extends Page
         if (request()->boolean('draft')) {
             $this->restoreDraftFromSession();
         }
+    }
+
+    public function updated(string $propertyName): void
+    {
+        if (
+            $propertyName !== 'newTemplate_name'
+            && $propertyName !== 'newTemplate_desc'
+            && $propertyName !== 'newTemplate_appliesToCase'
+            && $propertyName !== 'newTemplate_appliesToSession'
+        ) {
+            return;
+        }
+
+        $this->validateOnly($propertyName);
     }
 
     /**
@@ -351,7 +366,7 @@ class EditTemplate extends Page
         $this->previewFillErrors = [];
     }
 
-    public function saveTemplate()
+    public function saveTemplate(): void
     {
         try {
             $this->validate($this->rules(), $this->messages());
@@ -362,9 +377,11 @@ class EditTemplate extends Page
             throw $exception;
         }
 
+        $wasCreate = $this->templateId === null;
+
         try {
-            if ($this->templateId === null) {
-                $this->createAction->execute(new CreateCustomTemplateData(
+            if ($wasCreate) {
+                $template = $this->createAction->execute(new CreateCustomTemplateData(
                     therapistId: (int) auth()->id(),
                     name: trim($this->newTemplate_name),
                     description: $this->normalizedDescription(),
@@ -375,7 +392,7 @@ class EditTemplate extends Page
 
                 $message = 'Template created.';
             } else {
-                $this->updateAction->execute(new UpdateCustomTemplateData(
+                $template = $this->updateAction->execute(new UpdateCustomTemplateData(
                     templateId: $this->templateId,
                     therapistId: (int) auth()->id(),
                     name: trim($this->newTemplate_name),
@@ -394,9 +411,23 @@ class EditTemplate extends Page
         }
 
         session()->forget(self::DRAFT_SESSION_KEY);
+        $this->lockedFieldIdsCache = null;
+        $this->fillFromTemplate($template);
         $this->notifySuccess($message);
 
-        return $this->redirect(TemplatesList::getUrl(panel: 'physio'), navigate: false);
+        $this->dispatch('template-survey-designer-reset', [
+            'schema' => $this->designerSurveySchema(),
+            'lockedIds' => $this->designerLockedFieldIds(),
+        ]);
+
+        if ($wasCreate) {
+            $editUrl = static::getUrl([
+                'template_id' => EncryptedId::encode((int) $template->id),
+            ], panel: 'physio');
+
+            // Keep scroll/position; only update the URL so refresh stays on this template.
+            $this->js('window.history.replaceState({}, "", '.json_encode($editUrl).')');
+        }
     }
 
     public function getTitle(): string
@@ -437,6 +468,41 @@ class EditTemplate extends Page
                 'url' => null,
             ],
         ];
+    }
+
+    public function discardUnsavedChanges(): void
+    {
+        $this->resetErrorBag();
+        $this->lockedFieldIdsCache = null;
+        session()->forget(self::DRAFT_SESSION_KEY);
+
+        if ($this->templateId !== null) {
+            $template = $this->currentTemplate();
+
+            if ($template === null) {
+                $this->notifyError('Template could not be reloaded.');
+
+                return;
+            }
+
+            $template->load([
+                'fields' => static fn ($query) => $query->active()->orderBy('order_indx'),
+            ]);
+            $this->fillFromTemplate($template);
+        } else {
+            $this->newTemplate_name = '';
+            $this->newTemplate_desc = null;
+            $this->newTemplate_appliesToCase = true;
+            $this->newTemplate_appliesToSession = false;
+            $this->newTemplate_fields = [];
+        }
+
+        $this->dispatch('template-survey-designer-reset', [
+            'schema' => $this->designerSurveySchema(),
+            'lockedIds' => $this->designerLockedFieldIds(),
+        ]);
+
+        $this->notifySuccess('Unsaved changes discarded.');
     }
 
     public function cancelUrl(): string
@@ -540,7 +606,7 @@ class EditTemplate extends Page
     protected function rules(): array
     {
         return [
-            'newTemplate_name' => ['required', 'string', 'max:255'],
+            'newTemplate_name' => ['required', 'string', 'min:1', 'max:255'],
             'newTemplate_appliesToCase' => ['boolean', $this->atLeastOneAppliesToRule()],
             'newTemplate_appliesToSession' => ['boolean'],
             'newTemplate_desc' => ['nullable', 'string', 'max:5000'],
@@ -556,6 +622,7 @@ class EditTemplate extends Page
     {
         return [
             'newTemplate_name.required' => 'Template name is required.',
+            'newTemplate_name.min' => 'Template name is required.',
             'newTemplate_name.max' => 'Template name may not exceed 255 characters.',
             'newTemplate_desc.max' => 'Description may not exceed 5000 characters.',
             'newTemplate_fields.required' => 'Add at least one field.',

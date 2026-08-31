@@ -38,6 +38,7 @@
                     <textarea
                         id="{{ $inputId }}"
                         rows="4"
+                        maxlength="{{ \App\Domains\Templates\Support\TemplateAnswerValidator::TEXTAREA_MAX_LENGTH }}"
                         class="tpl-fillout-input tpl-fillout-input--textarea @if($hasError ?? false) is-invalid @endif"
                         wire:model.live.debounce.600ms="fillAnswers.{{ $fieldId }}"
                         @disabled($disabled ?? false)
@@ -245,6 +246,7 @@
                     <input
                         id="{{ $inputId }}"
                         type="text"
+                        maxlength="{{ \App\Domains\Templates\Support\TemplateAnswerValidator::TEXT_MAX_LENGTH }}"
                         class="tpl-fillout-input @if($hasError ?? false) is-invalid @endif"
                         wire:model.live.debounce.600ms="fillAnswers.{{ $fieldId }}"
                         @disabled($disabled ?? false)

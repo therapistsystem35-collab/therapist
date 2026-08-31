@@ -16,6 +16,7 @@ use App\Domains\Templates\Interface\Repositories\ITemplateRepository;
 use App\Domains\Templates\Interface\Services\ITemplateService;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Models\TemplateField;
+use App\Domains\Templates\Support\TemplateAnswerValidator;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 use Exception;
@@ -358,9 +359,12 @@ class TemplateService implements ITemplateService
                 ]);
             }
 
-            if (strlen($label) > 255) {
+            if (strlen($label) > TemplateAnswerValidator::LABEL_MAX_LENGTH) {
                 throw ValidationException::withMessages([
-                    "newTemplate_fields.{$index}.label" => 'The label may not be greater than 255 characters.',
+                    "newTemplate_fields.{$index}.label" => sprintf(
+                        'The label may not be greater than %d characters.',
+                        TemplateAnswerValidator::LABEL_MAX_LENGTH,
+                    ),
                 ]);
             }
 
@@ -385,6 +389,26 @@ class TemplateService implements ITemplateService
                     ]);
                 }
 
+                if (count($options) > TemplateAnswerValidator::OPTIONS_MAX_COUNT) {
+                    throw ValidationException::withMessages([
+                        "newTemplate_fields.{$index}.options" => sprintf(
+                            'Select fields may have at most %d options.',
+                            TemplateAnswerValidator::OPTIONS_MAX_COUNT,
+                        ),
+                    ]);
+                }
+
+                foreach ($options as $option) {
+                    if (strlen($option) > TemplateAnswerValidator::OPTION_MAX_LENGTH) {
+                        throw ValidationException::withMessages([
+                            "newTemplate_fields.{$index}.options" => sprintf(
+                                'Each option may not be greater than %d characters.',
+                                TemplateAnswerValidator::OPTION_MAX_LENGTH,
+                            ),
+                        ]);
+                    }
+                }
+
                 $optionJson = ['options' => $options];
             }
 
@@ -393,9 +417,41 @@ class TemplateService implements ITemplateService
                 $max = (int) ($field['scale_max'] ?? 10);
                 $step = (int) ($field['scale_step'] ?? 1);
 
-                if ($step < 1) {
+                if ($step < TemplateAnswerValidator::SCALE_STEP_MIN) {
                     throw ValidationException::withMessages([
-                        "newTemplate_fields.{$index}.scale_step" => 'Scale step must be at least 1.',
+                        "newTemplate_fields.{$index}.scale_step" => sprintf(
+                            'Scale step must be at least %d.',
+                            TemplateAnswerValidator::SCALE_STEP_MIN,
+                        ),
+                    ]);
+                }
+
+                if ($step > TemplateAnswerValidator::SCALE_STEP_MAX) {
+                    throw ValidationException::withMessages([
+                        "newTemplate_fields.{$index}.scale_step" => sprintf(
+                            'Scale step may not be greater than %d.',
+                            TemplateAnswerValidator::SCALE_STEP_MAX,
+                        ),
+                    ]);
+                }
+
+                if ($min < TemplateAnswerValidator::SCALE_VALUE_MIN || $min > TemplateAnswerValidator::SCALE_VALUE_MAX) {
+                    throw ValidationException::withMessages([
+                        "newTemplate_fields.{$index}.scale_min" => sprintf(
+                            'Scale minimum must be between %d and %d.',
+                            TemplateAnswerValidator::SCALE_VALUE_MIN,
+                            TemplateAnswerValidator::SCALE_VALUE_MAX,
+                        ),
+                    ]);
+                }
+
+                if ($max < TemplateAnswerValidator::SCALE_VALUE_MIN || $max > TemplateAnswerValidator::SCALE_VALUE_MAX) {
+                    throw ValidationException::withMessages([
+                        "newTemplate_fields.{$index}.scale_max" => sprintf(
+                            'Scale maximum must be between %d and %d.',
+                            TemplateAnswerValidator::SCALE_VALUE_MIN,
+                            TemplateAnswerValidator::SCALE_VALUE_MAX,
+                        ),
                     ]);
                 }
 

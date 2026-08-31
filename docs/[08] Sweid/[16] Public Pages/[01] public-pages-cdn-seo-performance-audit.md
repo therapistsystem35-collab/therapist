@@ -88,7 +88,6 @@ Locale-less `/`, `/home`, `/about`, `/contact`, `/policies` redirect via `Resolv
 | P2 | Render-blocking CSS (~150KB+ stylesheets in `<head>` on home) | No critical-CSS split |
 | P2 | No `srcset` / responsive images | Mobile still loads full hero WebP (acceptable at 50KB; still not ideal) |
 | P2 | Conditional `@vite(['resources/js/app.js'])` on home | Can pull panel-oriented CSS/JS if manifest exists |
-| P2 | `robots.txt` AI bot stanzas with empty `Disallow:` | Documents bots but **allows** crawl (misleading if intent was block) |
 | P3 | Missing `og:site_name`, `og:locale:alternate`, image dimensions | Minor social/SEO polish |
 | P3 | Empty Organization `sameAs: []` | Incomplete Knowledge Graph signal |
 | P3 | About/contact/policies preload Manrope only | Arabic FOUT more likely on those pages |
