@@ -9,7 +9,17 @@
                 <div class="appt-phone__speaker" aria-hidden="true"></div>
                 <div class="appt-phone__screen">
                     <div class="appt-phone__topbar">
-                        <div class="appt-phone__avatar" aria-hidden="true">T</div>
+                        <div class="appt-phone__avatar" aria-hidden="true">
+                            <img
+                                src="{{ asset('Images/icon.png') }}"
+                                alt=""
+                                class="appt-phone__avatar-logo"
+                                width="34"
+                                height="34"
+                                loading="lazy"
+                                decoding="async"
+                            />
+                        </div>
                         <div>
                             <p>TheraLink</p>
                             <span>WhatsApp Business</span>
