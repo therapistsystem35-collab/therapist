@@ -57,6 +57,8 @@ class PatientCaseDetail extends Page
 
     public string $encryptedCaseId = '';
 
+    public bool $autoOpenAssign = false;
+
     /**
      * #[Locked] — security identifier. Set ONLY in mount() after the
      * encrypted query-string id has been decoded and patient + case
@@ -216,6 +218,9 @@ class PatientCaseDetail extends Page
         $this->initCaseEditFields($case);
         $this->initializeAssignedTemplateSupport();
         $this->resolveInitialSelectedSession();
+
+        $this->autoOpenAssign = request()->query('action') === 'assign'
+            && $case->status !== 'closed';
     }
 
     protected function templateAssignmentContext(): string

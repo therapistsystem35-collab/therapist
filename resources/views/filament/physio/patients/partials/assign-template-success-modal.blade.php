@@ -1,10 +1,3 @@
-@php
-    $caseTemplatesUrl = \App\Filament\Physio\Patients\Pages\PatientCaseTemplates::getUrl([
-        'patient_id' => $encryptedPatientId,
-        'case_id' => $encryptedCaseId,
-    ], panel: 'physio');
-@endphp
-
 <x-confirm-modal
     title="Template assigned"
     subtitle="The template is ready."
@@ -27,15 +20,15 @@
         >
             No thank you
         </button>
-        <a
-            href="{{ $caseTemplatesUrl }}"
+        <button
+            type="button"
             class="tm-btn tm-btn--primary"
             x-show="assignTemplateSuccessContext === 'case'"
             x-cloak
-            x-on:click="assignTemplateSuccessModalOpen = false"
+            x-on:click="assignTemplateSuccessModalOpen = false; $dispatch('scroll-to-case-templates')"
         >
             View it now
-        </a>
+        </button>
         <button
             type="button"
             class="tm-btn tm-btn--primary"

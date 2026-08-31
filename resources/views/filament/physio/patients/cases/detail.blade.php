@@ -38,6 +38,7 @@
 (() => {
     const caseId = @js($caseDetailCaseId);
     const patientId = @js($caseDetailPatientId);
+    const autoOpenAssign = @js($this->autoOpenAssign);
     const caseEditDetailFields = @js([
         'caseEdit_diagnose',
         'caseEdit_injury_type',
@@ -160,6 +161,16 @@
                 },
             }));
 
+            if (autoOpenAssign) {
+                this.referralBackgroundOpen = true;
+                this.openAssignTemplateModal();
+                const url = new URL(window.location.href);
+                if (url.searchParams.has('action')) {
+                    url.searchParams.delete('action');
+                    window.history.replaceState({}, '', url.pathname + url.search);
+                }
+            }
+
             const prefs = window.theralinkPhysioUiPrefs;
             if (! prefs) {
                 return;
@@ -167,7 +178,9 @@
 
             this.dischargeOpen = prefs.getBool(prefs.KEYS.caseDetailDischargeOpen, true);
             this.sessionsOpen = prefs.getBool(prefs.KEYS.caseDetailSessionsOpen, true);
-            this.referralBackgroundOpen = prefs.getBool(prefs.KEYS.caseDetailReferralOpen, false);
+            this.referralBackgroundOpen = autoOpenAssign
+                ? true
+                : prefs.getBool(prefs.KEYS.caseDetailReferralOpen, false);
 
             this.$watch('dischargeOpen', (value) => prefs.setBool(prefs.KEYS.caseDetailDischargeOpen, value));
             this.$watch('sessionsOpen', (value) => {
@@ -232,6 +245,12 @@
                 if (! hasDraft) {
                     await $wire.openAssignTemplateModal();
                 }
+            });
+        },
+        scrollToCaseTemplates() {
+            this.referralBackgroundOpen = true;
+            this.$nextTick(() => {
+                document.getElementById('pcd-referral-assessment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
         },
         openEditCaseReferralModal() {
@@ -375,6 +394,7 @@
     x-on:close-fill-template-modal.window="$store.fillTemplateModal.open = false"
     x-effect="window.theralinkBodyScrollLock?.syncOwner('case-detail', ($wire.showSessionModal || $wire.showDeleteCaseModal || closeCaseModalOpen || editCaseModalOpen || editCaseNotesModalOpen || editCaseReferralModalOpen || editCaseActivitiesModalOpen || editCaseDischargeModalOpen || uploadDocModalOpen || uploadDocSuccessModalOpen || assignTemplateModalOpen || assignTemplateSuccessModalOpen || removeAssignedTemplateModalOpen || caseTextPreviewOpen || ($store.fillTemplateModal && $store.fillTemplateModal.open)))"
     @scroll-to-case-info.window="$nextTick(() => { document.getElementById('case-info-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })"
+    @scroll-to-case-templates.window="scrollToCaseTemplates()"
 >
 
     <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
@@ -395,14 +415,6 @@
                 >
                     <x-physio.icon name="upload" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                     <span class="pcd-btn__label">Upload doc</span>
-                </button>
-                <button
-                    type="button"
-                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                    x-on:click="openAssignTemplateModal()"
-                >
-                    <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                    <span class="pcd-btn__label">Assign template</span>
                 </button>
             @endunless
 
@@ -432,14 +444,14 @@
                     x-transition:leave-start="opacity-100 scale-100"
                     x-transition:leave-end="opacity-0 scale-95"
                 >
-                    <a
-                        href="{{ \App\Filament\Physio\Patients\Pages\PatientCaseTemplates::getUrl(['patient_id' => $encryptedPatientId, 'case_id' => $encryptedCaseId], panel: 'physio') }}"
+                    <button
+                        type="button"
                         class="pcd-dropdown-item"
-                        x-on:click="open = false"
+                        x-on:click="open = false; $dispatch('scroll-to-case-templates')"
                     >
                         <x-physio.icon name="file-text" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                         Templates
-                    </a>
+                    </button>
                     <a
                         href="{{ \App\Filament\Physio\Patients\Pages\PatientCaseDocuments::getUrl(['patient_id' => $encryptedPatientId, 'case_id' => $encryptedCaseId], panel: 'physio') }}"
                         class="pcd-dropdown-item"
@@ -546,10 +558,6 @@
         $combinedReferralDisplay = $this->combinedReferralDisplay();
         $referralSourceFields = $this->referralSourceFields();
         $clinicalBackgroundFields = $this->clinicalBackgroundFields();
-        $caseTemplatesUrl = \App\Filament\Physio\Patients\Pages\PatientCaseTemplates::getUrl([
-            'patient_id' => $this->encryptedPatientId,
-            'case_id' => $this->encryptedCaseId,
-        ], panel: 'physio');
         $activitiesDisplay = collect([
             filled($case->activities_personal) ? "Personal Activities:\n".$case->activities_personal : null,
             filled($case->activities_work) ? "Occupational / Work Activities:\n".$case->activities_work : null,
@@ -685,7 +693,7 @@
         </div>
     </section>
 
-    <section class="pcd-card pcd-section-card" aria-labelledby="pcd-referral-background-heading">
+    <section id="pcd-referral-assessment" class="pcd-card pcd-section-card" aria-labelledby="pcd-referral-background-heading">
         <div class="pcd-section__head pcd-section__toolbar-row">
             <button
                 type="button"
