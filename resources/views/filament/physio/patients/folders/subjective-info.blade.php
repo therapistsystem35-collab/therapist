@@ -133,6 +133,10 @@
         ['patient_id' => $this->encryptedPatientId],
         panel: 'physio',
     );
+    $appointmentsChainUrl = \App\Filament\Physio\Patients\Pages\PatientAppointmentsChain::getUrl(
+        ['patient_id' => $this->encryptedPatientId],
+        panel: 'physio',
+    );
     $overviewDraftFields = [];
 
     foreach ([
@@ -269,6 +273,7 @@
       'totalCasesCount' => $totalCasesCount,
       'infoActionsMode' => 'profile-links',
       'patientProfileUrl' => $patientProfileUrl,
+      'appointmentsChainUrl' => $appointmentsChainUrl,
       'showExtendedDetails' => true,
       'natDisplay' => $natDisplay,
       'bloodType' => $portalContact['blood_type'],
