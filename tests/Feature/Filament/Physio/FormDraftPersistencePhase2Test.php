@@ -14,8 +14,10 @@ use App\Filament\Physio\Pages\Appointments;
 use App\Filament\Physio\Pages\Dashboard;
 use App\Filament\Physio\Pages\ExerciseDetails;
 use App\Filament\Physio\Pages\Exercises;
+use App\Filament\Physio\Pages\Finance\IncomeStatement;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Pages\Settings;
+use App\Filament\Physio\Pages\Subscription;
 use App\Filament\Physio\Patients\Pages\PatientAppointmentsChain;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
@@ -283,7 +285,6 @@ it('does not load exercises.js or modal-draft.js on non-consumer physio pages', 
 
     foreach ([
         Dashboard::getUrl(panel: 'physio'),
-        Settings::getUrl(panel: 'physio'),
     ] as $url) {
         $html = $this->get($url)->assertOk()->getContent();
 
@@ -326,6 +327,9 @@ it('loads modal-draft.js on consumer pages and both scripts in order on exercise
         PatientAppointmentsChain::getUrl([
             'patient_id' => EncryptedId::encode((int) $patient->id),
         ], panel: 'physio'),
+        Settings::getUrl(panel: 'physio'),
+        IncomeStatement::getUrl(panel: 'physio'),
+        Subscription::getUrl(panel: 'physio'),
     ];
 
     foreach ($modalDraftConsumers as $url) {

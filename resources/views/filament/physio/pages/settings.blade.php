@@ -1,4 +1,6 @@
 <x-filament::page>
+    @include('filament.physio.partials.modal-draft-js')
+
     @push('styles')
         <link href="{{ asset('css/filament/Physio/Pages/settings.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/settings.css')) }}" rel="stylesheet">
     @endpush
@@ -256,7 +258,7 @@
         x-on:close-physio-devices-revoke-confirm-modal.window="revokeConfirmModalOpen = false"
         x-on:close-physio-location-form-modal.window="closeLocationFormFromServer()"
         x-on:close-physio-location-delete-confirm-modal.window="locationDeleteConfirmOpen = false; pendingDeleteLocationId = null; pendingDeleteLocationName = ''"
-        x-effect="document.body.style.overflow = ( confirmModalOpen || passwordConfirmModalOpen || revokeConfirmModalOpen || locationFormModalOpen || locationDeleteConfirmOpen) ? 'hidden' : ''"
+        x-effect="window.theralinkBodyScrollLock?.syncOwner('settings', (confirmModalOpen || passwordConfirmModalOpen || revokeConfirmModalOpen || locationFormModalOpen || locationDeleteConfirmOpen))"
     >
         <header class="tm-settings-page__header">
             <div>

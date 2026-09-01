@@ -25,7 +25,7 @@
         x-on:close-create-exercise-modal.window="createModalOpen = false; typeof createExerciseDraftHandleSaved === 'function' && createExerciseDraftHandleSaved($wire)"
         x-on:close-edit-exercise-library-modal.window="closeEditModalFromServer()"
         x-on:exercise-created.window="refreshLibraryFromJson(false, false, true)"
-        x-effect="document.body.style.overflow = (createModalOpen || editModalOpen) ? 'hidden' : ''"
+        x-effect="window.theralinkBodyScrollLock?.syncOwner('exercises', (createModalOpen || editModalOpen))"
     >
         <div wire:ignore class="exercises-page__library-island">
         <header class="exercises-page__header">

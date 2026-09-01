@@ -1,4 +1,6 @@
 <x-filament::page>
+    @include('filament.physio.partials.modal-draft-js')
+
     @push('styles')
         <link href="{{ asset('css/filament/Physio/Pages/income-statement.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/income-statement.css')) }}" rel="stylesheet">
     @endpush
@@ -337,7 +339,7 @@
         x-on:display-currency-reverted.window="onDisplayCurrencyReverted($event.detail)"
         x-on:close-category-form-modal.window="closeCategoryFormModalFromServer()"
         x-on:close-category-delete-modal.window="closeCategoryDeleteModalFromServer()"
-        x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen || categoryFormModalOpen || categoryDeleteModalOpen || createTransactionModalOpen) ? 'hidden' : ''"
+        x-effect="window.theralinkBodyScrollLock?.syncOwner('income-statement', (editModalOpen || deleteModalOpen || categoryFormModalOpen || categoryDeleteModalOpen || createTransactionModalOpen))"
         x-effect="displayCurrency = $wire.displayCurrency"
     >
         <header class="is-page__header">

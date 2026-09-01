@@ -269,7 +269,7 @@
         x-on:close-export-modal.window="exportModalOpen = false"
         x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false; typeof bookingDraftHandleSaved === 'function' && bookingDraftHandleSaved($wire)"
         x-init="if (window.location.hash === '#section-cases' && typeof scrollToCases === 'function') { scrollToCases(); }"
-        x-effect="document.body.style.overflow = (createCaseModalOpen || editCaseModalOpen || deletePatientModalOpen || unlinkBlockedModalOpen || exportModalOpen || bookingModalOpen || activationConfirmModalOpen) ? 'hidden' : ''"
+        x-effect="window.theralinkBodyScrollLock?.syncOwner('patient-profile', (createCaseModalOpen || editCaseModalOpen || deletePatientModalOpen || unlinkBlockedModalOpen || exportModalOpen || bookingModalOpen || activationConfirmModalOpen))"
     >
         @if ($patient)
             @php

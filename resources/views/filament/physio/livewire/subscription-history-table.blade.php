@@ -12,7 +12,7 @@
             this.validityNoteText = '';
         },
     }"
-    x-effect="document.body.style.overflow = validityNoteModalOpen ? 'hidden' : ''"
+    x-effect="window.theralinkBodyScrollLock?.syncOwner('subscription-history', validityNoteModalOpen)"
 >
     <div class="physio-subscription-history__filters" role="search">
         <label class="physio-subscription-history__filter-field">

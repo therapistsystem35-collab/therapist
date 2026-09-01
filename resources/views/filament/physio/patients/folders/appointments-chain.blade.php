@@ -278,7 +278,7 @@
         legendOpen = false;
     "
     x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false; typeof bookingDraftHandleSaved === 'function' && bookingDraftHandleSaved($wire)"
-    x-effect="document.body.style.overflow = (bookingModalOpen || showDetail || deleteAppointmentModalOpen) ? 'hidden' : ''"
+    x-effect="window.theralinkBodyScrollLock?.syncOwner('appointments-chain', (bookingModalOpen || showDetail || deleteAppointmentModalOpen))"
 >
     <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 

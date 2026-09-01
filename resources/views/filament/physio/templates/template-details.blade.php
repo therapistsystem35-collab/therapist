@@ -10,6 +10,8 @@
 @endphp
 
 <x-filament::page>
+    @include('filament.physio.partials.modal-draft-js')
+
     @push('styles')
         <link href="{{ asset('css/filament/Physio/Pages/templates.css') }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Physio/Pages/template-details.css') }}" rel="stylesheet">
@@ -39,7 +41,7 @@
                 }
             },
         }"
-        x-effect="document.body.style.overflow = deleteModalOpen ? 'hidden' : ''"
+        x-effect="window.theralinkBodyScrollLock?.syncOwner('template-details', deleteModalOpen)"
     >
         <div class="template-details-toolbar">
             <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate class="template-details-toolbar__crumb" />

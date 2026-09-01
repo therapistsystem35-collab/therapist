@@ -419,7 +419,7 @@
     x-on:open-appointment-modal.window="openAppointmentCreateModal(true, $event.detail?.date)"
     x-on:open-appointment-detail.window="openAppointmentDetail($event.detail)"
     x-on:close-appointment-modal.window="appointmentModalOpen = false; saveAppointmentSubmitting = false; isEditingLocal = false; editingEditId = ''; patientPickerOpen = false; typeof appointmentDraftHandleSaved === 'function' && appointmentDraftHandleSaved($wire)"
-    x-effect="document.body.style.overflow = (appointmentModalOpen || showDetail || deleteAppointmentModalOpen || legendsModalOpen) ? 'hidden' : ''"
+    x-effect="window.theralinkBodyScrollLock?.syncOwner('appointments', (appointmentModalOpen || showDetail || deleteAppointmentModalOpen || legendsModalOpen))"
 >
     {{-- ── ROW 1: title + stat strip, one line ────────────────────── --}}
     <div class="appt-row1">

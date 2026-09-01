@@ -347,6 +347,7 @@ html[data-theme='white'] .physio-laralcn-shell [data-collapsible='icon'] .laralc
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
+    touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     border-bottom-left-radius: var(--physio-shell-content-radius);
@@ -746,4 +747,15 @@ html.laralcn-sidebar-mobile-open body.laralcn-sidebar-mobile-open {
     left: 0;
     right: 0;
     width: 100%;
+}
+
+/* Touchscreen laptops: background-attachment:fixed breaks nested touch scroll on Windows */
+@media (pointer: coarse) {
+    .physio-laralcn-shell,
+    .physio-laralcn-shell__provider,
+    .fi-body:has([data-physio-laralcn-shell]) .fi-layout,
+    .physio-laralcn-shell .laralcn-sidebar-panel__inner,
+    .physio-laralcn-shell .laralcn-sidebar-mobile__panel {
+        background-attachment: scroll;
+    }
 }

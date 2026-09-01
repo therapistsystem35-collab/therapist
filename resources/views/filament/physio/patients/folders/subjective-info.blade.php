@@ -259,7 +259,7 @@
          guardianHandoffSubmitting: false,
      }"
      x-on:close-booking-modal.window="bookingModalOpen = false; bookingSubmitting = false; typeof bookingDraftHandleSaved === 'function' && bookingDraftHandleSaved($wire)"
-     x-effect="document.body.style.overflow = (guardianHandoffModalOpen || bookingModalOpen) ? 'hidden' : ''">
+     x-effect="window.theralinkBodyScrollLock?.syncOwner('subjective-info', (guardianHandoffModalOpen || bookingModalOpen))">
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
   <p class="si-title">Subjective Info</p>

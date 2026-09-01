@@ -190,7 +190,7 @@
             createPatientDirectlySubmitting: false,
         }"
         x-on:close-add-patient-modal.window="createModalOpen = false; clearPatientModalBusyState(); typeof addPatientDraftHandleSaved === 'function' && addPatientDraftHandleSaved($wire)"
-        x-effect="document.body.style.overflow = createModalOpen ? 'hidden' : ''"
+        x-effect="window.theralinkBodyScrollLock?.syncOwner('patients-list', createModalOpen)"
     >
     <div class="physio-patients-layout patients-page fi-not-prose">
         <header class="patients-page__header physio-patients-header">

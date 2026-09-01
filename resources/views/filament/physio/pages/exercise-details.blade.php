@@ -156,7 +156,7 @@
         x-on:close-edit-exercise-modal.window="editModalOpen = false"
         x-on:close-delete-exercise-modal.window="deleteModalOpen = false; deleteSubmitting = false"
         x-on:close-upload-exercise-image-modal.window="uploadImageModalOpen = false; imageUploadSubmitting = false"
-        x-effect="document.body.style.overflow = (editModalOpen || deleteModalOpen || deleteAttachmentModalOpen || uploadImageModalOpen || attachmentPreviewOpen) ? 'hidden' : ''"
+        x-effect="window.theralinkBodyScrollLock?.syncOwner('exercise-details', (editModalOpen || deleteModalOpen || deleteAttachmentModalOpen || uploadImageModalOpen || attachmentPreviewOpen))"
     >
         <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 

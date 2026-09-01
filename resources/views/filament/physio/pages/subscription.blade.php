@@ -1,4 +1,6 @@
 <x-filament::page>
+    @include('filament.physio.partials.modal-draft-js')
+
     @push('styles')
         <link href="{{ asset('css/filament/Physio/Pages/subscription.css') }}" rel="stylesheet">
     @endpush
@@ -111,7 +113,7 @@
                 this.$wire.resetCancelSubscriptionModal();
             },
         }"
-        x-effect="document.body.style.overflow = (subscribeModalOpen || cancelModalOpen || $wire.subscribeThankYouOpen) ? 'hidden' : ''"
+        x-effect="window.theralinkBodyScrollLock?.syncOwner('subscription', (subscribeModalOpen || cancelModalOpen || $wire.subscribeThankYouOpen))"
         x-on:close-cancel-subscription-modal.window="closeCancelModal()"
         x-on:close-subscribe-modal.window="closeSubscribeModal(true)"
     >
