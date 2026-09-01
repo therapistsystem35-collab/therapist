@@ -631,6 +631,83 @@ it('paginates the physio exercises JSON endpoint', function (): void {
     expect($response->json('data'))->toHaveCount(2);
 });
 
+it('omits stats from the physio exercises JSON endpoint when filters are applied', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    Exercise::query()->create([
+        'name' => 'Knee drill',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'knee',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    $response = $this->actingAs($user)->getJson(route('physio.api.exercises', [
+        'body_area' => 'knee',
+    ]));
+
+    $response->assertOk();
+    expect($response->json())->not->toHaveKey('stats');
+});
+
+it('omits stats from the physio exercises JSON endpoint on page two', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    foreach (range(1, 3) as $i) {
+        Exercise::query()->create([
+            'name' => sprintf('Paged Stock %02d', $i),
+            'desc' => null,
+            'instructions' => null,
+            'target_munscle' => null,
+            'body_area' => 'knee',
+            'difficulety_klevel' => 'beginner',
+            'equipment_needed' => null,
+            'is_default' => true,
+            'is_active' => true,
+        ]);
+    }
+
+    $response = $this->actingAs($user)->getJson(route('physio.api.exercises', [
+        'page' => 2,
+        'per_page' => 2,
+    ]));
+
+    $response->assertOk();
+    expect($response->json())->not->toHaveKey('stats');
+});
+
+it('includes stats when with_stats is requested alongside filters', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    Exercise::query()->create([
+        'name' => 'Knee drill',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'knee',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    $response = $this->actingAs($user)->getJson(route('physio.api.exercises', [
+        'body_area' => 'knee',
+        'with_stats' => 1,
+    ]));
+
+    $response->assertOk();
+    $response->assertJsonStructure(['stats' => ['total', 'defaultLibrary', 'myCustom', 'myActive', 'myInactive']]);
+    $response->assertJsonPath('stats.total', 1);
+});
+
 it('forbids the physio exercises JSON endpoint for admins', function (): void {
     $admin = User::factory()->admin()->create();
 

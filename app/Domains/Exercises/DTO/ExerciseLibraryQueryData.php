@@ -21,4 +21,13 @@ final readonly class ExerciseLibraryQueryData
         public string $activeStatus = 'all',
         public string $defaultFilter = 'all',
     ) {}
+
+    public function hasListFilters(): bool
+    {
+        return trim($this->search) !== ''
+            || trim($this->bodyArea) !== ''
+            || trim($this->difficulty) !== ''
+            || $this->librarySource !== 'all'
+            || $this->activeStatus !== 'all';
+    }
 }

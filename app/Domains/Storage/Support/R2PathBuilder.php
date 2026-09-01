@@ -88,6 +88,18 @@ final class R2PathBuilder
         );
     }
 
+    public static function physioExportPath(int $therapistId, string $type, string $timestamp, string $extension): string
+    {
+        return sprintf(
+            'physio-exports/%d/%s_%s_%s.%s',
+            $therapistId,
+            $type,
+            $timestamp,
+            (string) Str::uuid(),
+            ltrim($extension, '.'),
+        );
+    }
+
     public static function backupPath(string $filename): string
     {
         return 'backup/scheduled/'.ltrim($filename, '/');

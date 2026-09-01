@@ -9,6 +9,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\PatientsList;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 it('allows a physio therapist to mount the patients list page', function (): void {
@@ -1279,6 +1280,37 @@ it('keeps caseloadCount stable while totalCount follows table filters', function
 
     expect($component->get('caseloadCount'))->toBe(6)
         ->and($component->get('totalCount'))->toBe(4);
+});
+
+it('serves filtered patient counts from cache on subsequent renders', function (): void {
+    $user = User::factory()->therapist()->create();
+    $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    Patient::factory()->count(10)->create([
+        'therapist_id' => $therapistProfile->user_id,
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test(PatientsList::class);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    Livewire::test(PatientsList::class);
+
+    $filteredCountQueries = collect(DB::getQueryLog())
+        ->pluck('query')
+        ->filter(function (string $sql): bool {
+            $normalized = strtolower($sql);
+
+            return str_contains($normalized, 'count(')
+                && str_contains($normalized, 'patients')
+                && str_contains($normalized, 'users');
+        })
+        ->count();
+
+    expect($filteredCountQueries)->toBe(0);
 });
 
 it('normalizes empty filter sentinels to all on apply', function (): void {

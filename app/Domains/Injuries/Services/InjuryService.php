@@ -19,6 +19,7 @@ use App\Domains\PatientPortal\Actions\QueuePatientCaseReportEmailAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
+use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -312,6 +313,7 @@ class InjuryService implements IInjuryService
 
         Cache::forget(PatientRepository::openCaseCountKey($therapistUserId));
         Cache::forget(PatientRepository::closedCaseCountKey($therapistUserId));
+        PhysioPatientListCacheInvalidator::forgetForTherapist($therapistUserId);
     }
 
     private function notifyCaseOpened(Injury $injury): void

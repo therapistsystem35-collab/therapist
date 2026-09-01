@@ -57,6 +57,84 @@ it('lists default active exercises and therapist-owned exercises for a physio', 
         ->and($results->pluck('name'))->not->toContain('Other therapist custom');
 });
 
+it('aggregates physio library stats in a single query', function () {
+    $therapist = makeTherapistProfile();
+    $other = makeTherapistProfile();
+
+    Exercise::query()->create([
+        'name' => 'Default Active Stock',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    Exercise::query()->create([
+        'name' => 'Default Inactive Hidden',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'is_default' => true,
+        'is_active' => false,
+    ]);
+
+    Exercise::query()->create([
+        'name' => 'My Active Custom',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'user_id' => $therapist->user_id,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    Exercise::query()->create([
+        'name' => 'My Inactive Custom',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'user_id' => $therapist->user_id,
+        'is_default' => false,
+        'is_active' => false,
+    ]);
+
+    Exercise::query()->create([
+        'name' => 'Other Therapist Custom',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => null,
+        'difficulety_klevel' => null,
+        'equipment_needed' => null,
+        'user_id' => $other->user_id,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $stats = app(IExerciseRepository::class)->physioLibraryStats((int) $therapist->user_id);
+
+    expect($stats)->toBe([
+        'total' => 3,
+        'defaultLibrary' => 1,
+        'myCustom' => 2,
+        'myActive' => 1,
+        'myInactive' => 1,
+    ]);
+});
+
 it('reports when an exercise is referenced by session_exercise', function () {
     $exercise = Exercise::query()->create([
         'name' => 'Referenced',

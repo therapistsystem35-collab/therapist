@@ -143,28 +143,35 @@ class ExerciseRepository implements IExerciseRepository
 
     public function physioLibraryStats(int $therapistUserId): array
     {
-        $base = $this->physioLibraryBaseQuery($therapistUserId);
+        /** @var object{total: int|string, default_library: int|string, my_custom: int|string, my_active: int|string, my_inactive: int|string}|null $row */
+        $row = $this->physioLibraryBaseQuery($therapistUserId)
+            ->toBase()
+            ->selectRaw(
+                'COUNT(*) AS total,
+                COUNT(*) FILTER (WHERE is_default = true) AS default_library,
+                COUNT(*) FILTER (WHERE is_default = false AND user_id = ?) AS my_custom,
+                COUNT(*) FILTER (WHERE is_default = false AND user_id = ? AND is_active = true) AS my_active,
+                COUNT(*) FILTER (WHERE is_default = false AND user_id = ? AND is_active = false) AS my_inactive',
+                [$therapistUserId, $therapistUserId, $therapistUserId],
+            )
+            ->first();
 
-        $total = (int) (clone $base)->count();
-        $defaultLibrary = (int) (clone $base)->where('is_default', true)->count();
-        $myCustom = (int) (clone $base)->where('is_default', false)->where('user_id', $therapistUserId)->count();
-        $myActive = (int) (clone $base)
-            ->where('is_default', false)
-            ->where('user_id', $therapistUserId)
-            ->where('is_active', true)
-            ->count();
-        $myInactive = (int) (clone $base)
-            ->where('is_default', false)
-            ->where('user_id', $therapistUserId)
-            ->where('is_active', false)
-            ->count();
+        if ($row === null) {
+            return [
+                'total' => 0,
+                'defaultLibrary' => 0,
+                'myCustom' => 0,
+                'myActive' => 0,
+                'myInactive' => 0,
+            ];
+        }
 
         return [
-            'total' => $total,
-            'defaultLibrary' => $defaultLibrary,
-            'myCustom' => $myCustom,
-            'myActive' => $myActive,
-            'myInactive' => $myInactive,
+            'total' => (int) $row->total,
+            'defaultLibrary' => (int) $row->default_library,
+            'myCustom' => (int) $row->my_custom,
+            'myActive' => (int) $row->my_active,
+            'myInactive' => (int) $row->my_inactive,
         ];
     }
 

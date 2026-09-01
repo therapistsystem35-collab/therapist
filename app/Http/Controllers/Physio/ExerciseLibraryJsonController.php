@@ -38,7 +38,10 @@ class ExerciseLibraryJsonController
             ->values()
             ->all();
 
-        return response()->json([
+        $includeStats = $request->boolean('with_stats')
+            || ($query->page === 1 && ! $query->hasListFilters());
+
+        $response = [
             'data' => $rows,
             'meta' => [
                 'current_page' => $paginator->currentPage(),
@@ -47,8 +50,13 @@ class ExerciseLibraryJsonController
                 'total' => $paginator->total(),
                 'has_more' => $paginator->hasMorePages(),
             ],
-            'stats' => $exerciseRepository->physioLibraryStats($therapistUserId),
-        ]);
+        ];
+
+        if ($includeStats) {
+            $response['stats'] = $exerciseRepository->physioLibraryStats($therapistUserId);
+        }
+
+        return response()->json($response);
     }
 
     /**

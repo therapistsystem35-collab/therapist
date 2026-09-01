@@ -12,4 +12,16 @@ final readonly class PhysioPatientListFilterData
         public ?string $accountStatusFilter = null,
         public ?string $practiceTypeFilter = null,
     ) {}
+
+    public function cacheFingerprint(): string
+    {
+        $payload = json_encode([
+            'search' => trim((string) ($this->search ?? '')),
+            'case' => (string) ($this->caseStatusFilter ?? ''),
+            'account' => (string) ($this->accountStatusFilter ?? ''),
+            'practice' => (string) ($this->practiceTypeFilter ?? ''),
+        ], JSON_THROW_ON_ERROR);
+
+        return hash('xxh128', $payload);
+    }
 }

@@ -7,12 +7,18 @@ namespace App\Domains\Subscriptions\Services;
 use App\Domains\Analytics\Repositories\AnalyticsRepository;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
+use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use Illuminate\Support\Facades\Cache;
 
 final class FeatureAccessService implements IFeatureAccessService
 {
     public const PLAN_FEATURES_TTL_SECONDS = AnalyticsRepository::ANALYTICS_TTL_SECONDS;
+
+    /**
+     * @var array<int, Subscription|null>
+     */
+    private array $resolvedSubscriptions = [];
 
     public function __construct(
         private readonly ISubscriptionRepository $subscriptionRepository,
@@ -45,7 +51,7 @@ final class FeatureAccessService implements IFeatureAccessService
 
     private function resolveCatalogPlan(int $therapistUserId): ?SubscriptionPlan
     {
-        $subscription = $this->subscriptionRepository->findLatestPlanSubscriptionForTherapist($therapistUserId);
+        $subscription = $this->resolveSubscription($therapistUserId);
 
         // Default-deny when no resolvable catalog plan (manual plan_json-only extension,
         // missing plan row, or no subscription history) is intentional — not a bug.
@@ -71,5 +77,15 @@ final class FeatureAccessService implements IFeatureAccessService
         $resolved->features = $features;
 
         return $resolved;
+    }
+
+    private function resolveSubscription(int $therapistUserId): ?Subscription
+    {
+        if (array_key_exists($therapistUserId, $this->resolvedSubscriptions)) {
+            return $this->resolvedSubscriptions[$therapistUserId];
+        }
+
+        return $this->resolvedSubscriptions[$therapistUserId] = $this->subscriptionRepository
+            ->findLatestPlanSubscriptionForTherapist($therapistUserId);
     }
 }

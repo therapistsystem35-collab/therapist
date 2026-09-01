@@ -17,6 +17,7 @@ use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
+use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
@@ -270,6 +271,7 @@ class PatientService implements IPatientService
         Cache::forget(PatientRepository::closedCaseCountKey((int) $patient->therapist_id));
         Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
         AdminPatientListCacheInvalidator::forget();
+        PhysioPatientListCacheInvalidator::forgetForTherapist((int) $patient->therapist_id);
 
         return $patient;
     }

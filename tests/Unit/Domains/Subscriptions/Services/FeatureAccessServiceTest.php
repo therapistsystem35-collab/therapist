@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Subscriptions\Actions\UpdateSubscriptionPlanAction;
 use App\Domains\Subscriptions\DTO\UpdateSubscriptionPlanDTO;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
@@ -97,6 +98,39 @@ it('reflects Starter catalog flags for a therapist on the Starter plan', functio
         ->and($service->hasAnalyticsMetric($therapistUserId, 'session_busiest_days'))->toBeFalse()
         ->and($service->hasAnalyticsMetric($therapistUserId, 'case_opened_closed'))->toBeFalse()
         ->and($service->hasAnalyticsMetric($therapistUserId, 'inactive_patients_list'))->toBeFalse();
+});
+
+it('resolves the catalog plan once per therapist per service instance', function (): void {
+    $therapistUserId = 99;
+    $plan = SubscriptionPlan::factory()->make([
+        'id' => 1,
+        'features' => SubscriptionPlanFeatureCatalog::basicFeatures(),
+    ]);
+    $subscription = Subscription::factory()->make([
+        'therapist_id' => $therapistUserId,
+        'plan_id' => (int) $plan->id,
+    ]);
+    $subscription->setRelation('plan', $plan);
+
+    Cache::put(
+        FeatureAccessService::planFeaturesCacheKey((int) $plan->id),
+        SubscriptionPlanFeatureCatalog::basicFeatures(),
+        FeatureAccessService::PLAN_FEATURES_TTL_SECONDS,
+    );
+
+    $repository = Mockery::mock(ISubscriptionRepository::class);
+    $repository->shouldReceive('findLatestPlanSubscriptionForTherapist')
+        ->once()
+        ->with($therapistUserId)
+        ->andReturn($subscription);
+
+    $service = new FeatureAccessService($repository);
+
+    foreach (FEATURE_ACCESS_ALL_METRIC_KEYS as $key) {
+        expect($service->hasAnalyticsMetric($therapistUserId, $key))->toBeTrue();
+    }
+
+    expect($service->hasAnalyticsMetric($therapistUserId, 'stat_cards'))->toBeTrue();
 });
 
 it('reflects Basic catalog flags and all nine analytics metrics', function (): void {

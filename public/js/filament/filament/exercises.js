@@ -406,10 +406,13 @@ window.physioExercisesPage = function (options) {
                 return String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' });
             });
         },
-        buildLibraryQueryUrl(page) {
+        buildLibraryQueryUrl(page, withStats) {
             var url = new URL(this.libraryJsonUrl, window.location.origin);
             url.searchParams.set('page', String(page));
             url.searchParams.set('per_page', String(EXERCISE_PAGE_SIZE));
+            if (withStats) {
+                url.searchParams.set('with_stats', '1');
+            }
             if (trimmed(this.search) !== '') {
                 url.searchParams.set('q', trimmed(this.search));
             }
@@ -428,11 +431,12 @@ window.physioExercisesPage = function (options) {
 
             return url.toString();
         },
-        async refreshLibraryFromJson(silent, append) {
+        async refreshLibraryFromJson(silent, append, withStats) {
             if (!this.libraryJsonUrl) {
                 return;
             }
             append = !!append;
+            withStats = !!withStats;
             var nextPage = append ? Number(this.meta.current_page || 1) + 1 : 1;
             if (append && !this.meta.has_more) {
                 return;
@@ -450,7 +454,7 @@ window.physioExercisesPage = function (options) {
                 if (token && token.getAttribute('content')) {
                     headers['X-CSRF-TOKEN'] = token.getAttribute('content');
                 }
-                var res = await fetch(this.buildLibraryQueryUrl(nextPage), {
+                var res = await fetch(this.buildLibraryQueryUrl(nextPage, withStats), {
                     credentials: 'same-origin',
                     headers: headers,
                 });
@@ -926,7 +930,7 @@ window.physioExercisesPage = function (options) {
             try {
                 var updateResult = await wire.updateExercise(this.editingExerciseIdLocal, payload);
                 if (updateResult && updateResult.ok) {
-                    await this.refreshLibraryFromJson(true, false);
+                    await this.refreshLibraryFromJson(true, false, true);
                     if (typeof this.editExerciseDraftHandleSaved === 'function') {
                         this.editExerciseDraftHandleSaved(wire);
                     }
