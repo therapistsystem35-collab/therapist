@@ -346,18 +346,17 @@
                 <p class="is-page__subtitle">Track income, expenses, and profitability over time.</p>
             </div>
             <div class="is-page__header-actions">
-                <a
-                    href="{{ route('filament.physio.exports.income-statement', array_filter([
+                <x-physio.export-form
+                    route="filament.physio.exports.income-statement"
+                    :fields="array_filter([
                         'period' => $period,
                         'date_from' => $dateFrom !== '' ? $dateFrom : null,
                         'date_to' => $dateTo !== '' ? $dateTo : null,
                         'currency' => $displayCurrency,
-                    ])) }}"
-                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                >
-                    <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                    <span class="pcd-btn__label">Export PDF</span>
-                </a>
+                    ])"
+                    icon="file-text"
+                    label="Export PDF"
+                />
             </div>
         </header>
 

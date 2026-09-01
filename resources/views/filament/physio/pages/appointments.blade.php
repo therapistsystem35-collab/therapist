@@ -689,49 +689,53 @@
                      view-scoped: Day / Week / Month each print the matching
                      range. x-show keys to Alpine `calView` (synced via
                      changeCalendarView). --}}
-                <a
-                    href="{{ route('filament.physio.exports.appointments.day', [
+                <x-physio.export-form
+                    route="filament.physio.exports.appointments.day"
+                    :fields="[
                         'year' => $currentYear,
                         'month' => $currentMonth,
                         'day' => $currentDay,
-                    ]) }}"
-                    class="appt-icon-btn appt-export-btn"
-                    x-show="calView === 'day'"
-                    x-cloak
+                    ]"
+                    button-class="appt-icon-btn appt-export-btn"
+                    icon="printer"
+                    icon-only
+                    icon-component="physio.icon"
                     title="Print today's schedule as PDF"
                     aria-label="Print today's schedule as PDF"
-                >
-                    <x-physio.icon name="printer" class="appt-icon appt-icon--sm" aria-hidden="true" />
-                </a>
+                    x-show="calView === 'day'"
+                    x-cloak
+                />
 
-                <a
-                    href="{{ route('filament.physio.exports.appointments.week', [
+                <x-physio.export-form
+                    route="filament.physio.exports.appointments.week"
+                    :fields="[
                         'year' => $currentYear,
                         'month' => $currentMonth,
                         'day' => $currentDay,
-                    ]) }}"
-                    class="appt-icon-btn appt-export-btn"
-                    x-show="calView === 'week'"
-                    x-cloak
+                    ]"
+                    button-class="appt-icon-btn appt-export-btn"
+                    icon-only
+                    icon-component="physio.icon"
                     title="Export this week's schedule as PDF"
                     aria-label="Export this week's schedule as PDF"
-                >
-                    <x-physio.icon name="download" class="appt-icon appt-icon--sm" aria-hidden="true" />
-                </a>
+                    x-show="calView === 'week'"
+                    x-cloak
+                />
 
-                <a
-                    href="{{ route('filament.physio.exports.appointments.month', [
+                <x-physio.export-form
+                    route="filament.physio.exports.appointments.month"
+                    :fields="[
                         'year' => $currentYear,
                         'month' => $currentMonth,
-                    ]) }}"
-                    class="appt-icon-btn appt-export-btn"
-                    x-show="calView === 'month'"
-                    x-cloak
+                    ]"
+                    button-class="appt-icon-btn appt-export-btn"
+                    icon-only
+                    icon-component="physio.icon"
                     title="Export this month's schedule as PDF"
                     aria-label="Export this month's schedule as PDF"
-                >
-                    <x-physio.icon name="download" class="appt-icon appt-icon--sm" aria-hidden="true" />
-                </a>
+                    x-show="calView === 'month'"
+                    x-cloak
+                />
             </div>
         </div>
     </div>

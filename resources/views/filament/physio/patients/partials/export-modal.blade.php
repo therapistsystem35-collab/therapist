@@ -2,7 +2,7 @@
     Export modal partial (Pattern A). Required variables:
       - $modalTitle         (string)
       - $modalSubtitle      (?string)
-      - $exportRoute        (string) named route for GET form action
+      - $exportRoute        (string) named route for POST form action
       - $encryptedPatientId (string)
       - $encryptedCaseId    (?string) required for case report export
       - $showScopeToggle    (bool) full record vs cases-only scope pills
@@ -18,7 +18,7 @@
     dialog-id="export-record-modal"
 >
     <form
-        method="GET"
+        method="POST"
         action="{{ route($exportRoute) }}"
         x-data="{
             exporting: false,
@@ -49,6 +49,7 @@
         x-on:reset-export-modal.window="resetScope()"
         x-on:submit="exporting = true; setTimeout(() => $dispatch('close-export-modal'), 1200)"
     >
+        @csrf
         <input type="hidden" name="patient_id" value="{{ $encryptedPatientId }}">
         @if (! empty($encryptedCaseId))
             <input type="hidden" name="case_id" value="{{ $encryptedCaseId }}">
@@ -63,7 +64,7 @@
                 aria-live="polite"
             >
                 <span class="tl-loading-spinner" aria-hidden="true"></span>
-                <span>Preparing PDF export…</span>
+                <span>Export queued…</span>
             </div>
 
             <p class="tm-export-hint">

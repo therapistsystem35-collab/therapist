@@ -23,28 +23,25 @@
             </div>
             <div class="analytics-page__header-actions">
                 @if ($exportsEnabled)
-                    <a
-                        href="{{ route('filament.physio.exports.analytics.pdf', array_filter([
+                    <x-physio.export-form
+                        route="filament.physio.exports.analytics.pdf"
+                        :fields="array_filter([
                             'period' => $period,
                             'date_from' => $dateFrom !== '' ? $dateFrom : null,
                             'date_to' => $dateTo !== '' ? $dateTo : null,
-                        ])) }}"
-                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                    >
-                        <x-ui.icon name="file-text" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                        <span class="pcd-btn__label">Export PDF</span>
-                    </a>
-                    <a
-                        href="{{ route('filament.physio.exports.analytics.xlsx', array_filter([
+                        ])"
+                        icon="file-text"
+                        label="Export PDF"
+                    />
+                    <x-physio.export-form
+                        route="filament.physio.exports.analytics.xlsx"
+                        :fields="array_filter([
                             'period' => $period,
                             'date_from' => $dateFrom !== '' ? $dateFrom : null,
                             'date_to' => $dateTo !== '' ? $dateTo : null,
-                        ])) }}"
-                        class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                    >
-                        <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                        <span class="pcd-btn__label">Export Excel</span>
-                    </a>
+                        ])"
+                        label="Export Excel"
+                    />
                 @else
                     <span
                         class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit analytics-export-btn--locked"
@@ -444,13 +441,11 @@
                         <div class="analytics-inactive-header-actions">
                             <span class="analytics-flag-badge">{{ $inactivePatients['flagged_count'] }} flagged</span>
                             @if ($exportsEnabled)
-                                <a
-                                    href="{{ route('filament.physio.exports.inactive-patients') }}"
-                                    class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit pcd-btn--compact"
-                                >
-                                    <x-ui.icon name="download" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                    <span class="pcd-btn__label">Export</span>
-                                </a>
+                                <x-physio.export-form
+                                    route="filament.physio.exports.inactive-patients"
+                                    label="Export"
+                                    :compact="true"
+                                />
                             @else
                                 <span
                                     class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit pcd-btn--compact analytics-export-btn--locked"

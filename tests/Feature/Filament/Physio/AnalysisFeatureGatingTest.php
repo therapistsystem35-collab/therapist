@@ -9,8 +9,12 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Domains\Analytics\Repositories\AnalyticsRepository;
 use App\Filament\Physio\Pages\Analysis;
+use App\Domains\Exports\Enums\TherapistExportStatus;
+use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
+use App\Domains\Exports\Models\PhysioExportRequest;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 /**
@@ -168,37 +172,42 @@ it('forbids all three analytics export routes for starter-plan therapists', func
     [$user] = analysisFeatureGatingTherapistWithPlan(SubscriptionPlanFeatureCatalog::starterFeatures());
 
     $this->actingAs($user)
-        ->get('/physio-dashboard/exports/analytics/pdf?period=monthly')
+        ->post('/physio-dashboard/exports/analytics/pdf', ['period' => 'monthly'])
         ->assertForbidden();
 
     $this->actingAs($user)
-        ->get('/physio-dashboard/exports/analytics/xlsx?period=monthly')
+        ->post('/physio-dashboard/exports/analytics/xlsx', ['period' => 'monthly'])
         ->assertForbidden();
 
     $this->actingAs($user)
-        ->get('/physio-dashboard/exports/inactive-patients')
+        ->post('/physio-dashboard/exports/inactive-patients')
         ->assertForbidden();
 });
 
 it('allows all three analytics export routes for basic-plan therapists', function (): void {
+    Queue::fake();
+
     Carbon::setTestNow('2026-06-16');
 
     [$user] = analysisFeatureGatingTherapistWithPlan(SubscriptionPlanFeatureCatalog::basicFeatures());
 
     $this->actingAs($user)
-        ->get('/physio-dashboard/exports/analytics/pdf?period=monthly')
-        ->assertOk()
-        ->assertHeader('content-type', 'application/pdf');
+        ->post('/physio-dashboard/exports/analytics/pdf', ['period' => 'monthly'])
+        ->assertRedirect();
+
+    PhysioExportRequest::query()->update(['status' => TherapistExportStatus::Ready]);
 
     $this->actingAs($user)
-        ->get('/physio-dashboard/exports/analytics/xlsx?period=monthly')
-        ->assertOk()
-        ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        ->post('/physio-dashboard/exports/analytics/xlsx', ['period' => 'monthly'])
+        ->assertRedirect();
+
+    PhysioExportRequest::query()->update(['status' => TherapistExportStatus::Ready]);
 
     $this->actingAs($user)
-        ->get('/physio-dashboard/exports/inactive-patients')
-        ->assertOk()
-        ->assertDownload();
+        ->post('/physio-dashboard/exports/inactive-patients')
+        ->assertRedirect();
+
+    Queue::assertPushed(GeneratePhysioExportJob::class, 3);
 
     Carbon::setTestNow();
 });

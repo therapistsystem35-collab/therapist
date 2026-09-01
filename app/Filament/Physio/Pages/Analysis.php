@@ -7,6 +7,10 @@ namespace App\Filament\Physio\Pages;
 use App\Domains\Analytics\DTO\AnalyticsFilterData;
 use App\Domains\Analytics\Interface\Services\IAnalyticsService;
 use App\Core\Support\PhysioUiPrefs;
+use App\Domains\Exports\Actions\RequestPhysioExportAction;
+use App\Domains\Exports\DTO\RequestPhysioExportData;
+use App\Domains\Exports\Enums\PhysioExportType;
+use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
@@ -14,6 +18,7 @@ use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Carbon\Carbon;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 
@@ -142,9 +147,31 @@ class Analysis extends Page
         $this->loadAnalytics();
     }
 
-    public function exportInactivePatients(): mixed
-    {
-        return redirect()->route('filament.physio.exports.inactive-patients');
+    public function exportInactivePatients(
+        RequestPhysioExportAction $requestExportAction,
+    ): void {
+        $therapistId = $this->resolveTherapistId();
+
+        try {
+            $requestExportAction->execute(new RequestPhysioExportData(
+                exportType: PhysioExportType::InactivePatientsXlsx,
+                therapistId: $therapistId,
+                requestedBy: $therapistId,
+                payload: [],
+            ));
+
+            Notification::make()
+                ->title('Export queued')
+                ->body('We will notify you when your file is ready.')
+                ->info()
+                ->send();
+        } catch (PhysioExportAlreadyInProgressException $exception) {
+            Notification::make()
+                ->title('Export already in progress')
+                ->body($exception->getMessage())
+                ->warning()
+                ->send();
+        }
     }
 
     /**

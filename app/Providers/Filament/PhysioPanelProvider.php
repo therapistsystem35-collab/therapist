@@ -31,6 +31,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use App\Http\Controllers\Exports\PhysioExportController;
+use App\Http\Controllers\Exports\PhysioExportDownloadController;
 
 class PhysioPanelProvider extends PanelProvider
 {
@@ -112,24 +113,26 @@ class PhysioPanelProvider extends PanelProvider
                 RecordUserLastSeen::class,
             ])
             ->authenticatedRoutes(function (): void {
-                Route::get('/exports/analytics/pdf', [PhysioExportController::class, 'analyticsPdf'])
+                Route::post('/exports/analytics/pdf', [PhysioExportController::class, 'analyticsPdf'])
                     ->name('exports.analytics.pdf');
-                Route::get('/exports/analytics/xlsx', [PhysioExportController::class, 'analyticsXlsx'])
+                Route::post('/exports/analytics/xlsx', [PhysioExportController::class, 'analyticsXlsx'])
                     ->name('exports.analytics.xlsx');
-                Route::get('/exports/inactive-patients', [PhysioExportController::class, 'inactivePatients'])
+                Route::post('/exports/inactive-patients', [PhysioExportController::class, 'inactivePatients'])
                     ->name('exports.inactive-patients');
-                Route::get('/exports/patient-record', [PhysioExportController::class, 'patientRecord'])
+                Route::post('/exports/patient-record', [PhysioExportController::class, 'patientRecord'])
                     ->name('exports.patient-record');
-                Route::get('/exports/case-report', [PhysioExportController::class, 'caseReport'])
+                Route::post('/exports/case-report', [PhysioExportController::class, 'caseReport'])
                     ->name('exports.case-report');
-                Route::get('/exports/income-statement', [PhysioExportController::class, 'incomeStatement'])
+                Route::post('/exports/income-statement', [PhysioExportController::class, 'incomeStatement'])
                     ->name('exports.income-statement');
-                Route::get('/exports/appointments/day', [PhysioExportController::class, 'appointmentsDay'])
+                Route::post('/exports/appointments/day', [PhysioExportController::class, 'appointmentsDay'])
                     ->name('exports.appointments.day');
-                Route::get('/exports/appointments/week', [PhysioExportController::class, 'appointmentsWeek'])
+                Route::post('/exports/appointments/week', [PhysioExportController::class, 'appointmentsWeek'])
                     ->name('exports.appointments.week');
-                Route::get('/exports/appointments/month', [PhysioExportController::class, 'appointmentsMonth'])
+                Route::post('/exports/appointments/month', [PhysioExportController::class, 'appointmentsMonth'])
                     ->name('exports.appointments.month');
+                Route::get('/physio-exports/{exportRequest}/download', PhysioExportDownloadController::class)
+                    ->name('exports.download');
             })
             ->spa()
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('components.csp-bootstrap')->render())

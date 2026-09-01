@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
@@ -12,6 +13,7 @@ use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 
 // ─── Admin panel ─────────────────────────────────────────────────────────────
@@ -100,25 +102,27 @@ function directExportTherapistWithBasicPlan(): User
 }
 
 it('redirects guests from physio export routes', function (): void {
-    $this->get('/physio-dashboard/exports/analytics/pdf')->assertRedirect();
+    $this->post('/physio-dashboard/exports/analytics/pdf')->assertRedirect();
 });
 
 it('redirects admin users from physio export routes', function (): void {
     $admin = User::factory()->admin()->create();
 
     $this->actingAs($admin)
-        ->get('/physio-dashboard/exports/analytics/pdf')
+        ->post('/physio-dashboard/exports/analytics/pdf')
         ->assertRedirect();
 });
 
-it('streams physio analytics pdf for the authenticated therapist', function (): void {
+it('queues physio analytics pdf export for the authenticated therapist', function (): void {
+    Queue::fake();
+
     $therapist = directExportTherapistWithBasicPlan();
 
     $response = $this->actingAs($therapist)
-        ->get('/physio-dashboard/exports/analytics/pdf?period=monthly');
+        ->post('/physio-dashboard/exports/analytics/pdf', ['period' => 'monthly']);
 
-    $response->assertOk()
-        ->assertHeader('content-type', 'application/pdf');
+    $response->assertRedirect();
+    Queue::assertPushed(GeneratePhysioExportJob::class);
 });
 
 it('forbids physio patient record export for another therapists patient', function (): void {
@@ -132,27 +136,18 @@ it('forbids physio patient record export for another therapists patient', functi
     $encryptedId = EncryptedId::encode((int) $patient->id);
 
     $this->actingAs($intruder)
-        ->get('/physio-dashboard/exports/patient-record?patient_id='.$encryptedId.'&sections[]=personal_info')
+        ->post('/physio-dashboard/exports/patient-record', [
+            'patient_id' => $encryptedId,
+            'sections' => ['personal_info'],
+        ])
         ->assertForbidden();
 });
 
 it('patient record PDF includes only requested sections (cases-only vs full)', function (): void {
     $therapist = directExportTherapistWithBasicPlan();
     $patient = Patient::factory()->create(['therapist_id' => $therapist->id]);
-    $encryptedId = EncryptedId::encode((int) $patient->id);
 
     $this->actingAs($therapist);
-
-    $casesOnly = $this->get('/physio-dashboard/exports/patient-record?patient_id='.$encryptedId.'&sections[]=cases&sections[]=notes');
-    $casesOnly->assertOk()->assertHeader('content-type', 'application/pdf');
-
-    $full = $this->get(
-        '/physio-dashboard/exports/patient-record?patient_id='.$encryptedId
-        .'&sections[]=personal_info&sections[]=referral&sections[]=medications'
-        .'&sections[]=medical_history&sections[]=surgical_history&sections[]=rehabilitation'
-        .'&sections[]=cases&sections[]=notes'
-    );
-    $full->assertOk()->assertHeader('content-type', 'application/pdf');
 
     // View-level assertion: unchecked / omitted sections must not render.
     $patient->load('user');
@@ -197,7 +192,9 @@ it('patient record PDF includes only requested sections (cases-only vs full)', f
         ->toContain('Cases, sessions, examinations');
 });
 
-it('streams physio inactive patients export without applying date filters', function (): void {
+it('queues physio inactive patients export without applying date filters', function (): void {
+    Queue::fake();
+
     Carbon\Carbon::setTestNow('2026-06-16');
 
     $therapist = directExportTherapistWithBasicPlan();
@@ -216,14 +213,14 @@ it('streams physio inactive patients export without applying date filters', func
     Injury::factory()->forPatient($patient)->create();
 
     $response = $this->actingAs($therapist)
-        ->get('/physio-dashboard/exports/inactive-patients?period=weekly&date_from=2020-01-01&date_to=2020-01-31');
+        ->post('/physio-dashboard/exports/inactive-patients', [
+            'period' => 'weekly',
+            'date_from' => '2020-01-01',
+            'date_to' => '2020-01-31',
+        ]);
 
-    $response->assertOk()
-        ->assertDownload();
-
-    // By design: inactive-patients export ignores analytics date-range params.
-    expect($response->headers->get('content-type'))
-        ->toContain('spreadsheetml');
+    $response->assertRedirect();
+    Queue::assertPushed(GeneratePhysioExportJob::class);
 });
 
 // ─── Patient panel ─────────────────────────────────────────────────────────────
@@ -270,7 +267,7 @@ it('streams a patient case report and writes a download audit log', function ():
         ->exists())->toBeTrue();
 });
 
-it('registers all thirteen direct export routes on their panels', function (): void {
+it('registers all fourteen direct export routes on their panels', function (): void {
     $routeNames = [
         'filament.admin.exports.analytics',
         'filament.admin.exports.patients',
@@ -283,6 +280,7 @@ it('registers all thirteen direct export routes on their panels', function (): v
         'filament.physio.exports.appointments.day',
         'filament.physio.exports.appointments.week',
         'filament.physio.exports.appointments.month',
+        'filament.physio.exports.download',
         'filament.patient.exports.case',
         'filament.patient.exports.session',
     ];

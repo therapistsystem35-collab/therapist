@@ -27,6 +27,7 @@ final class SystemMessageBuilder
         $maxPatients = (int) ($payload['max_patients'] ?? 0);
         $expiresAt = (string) ($payload['expires_at'] ?? '');
         $failureReason = (string) ($payload['reason'] ?? 'an unexpected error occurred');
+        $exportLabel = (string) ($payload['export_label'] ?? '');
 
         return match ($type) {
             SystemNotificationType::STORAGE_80 => $recipientRole === 'admin'
@@ -126,19 +127,31 @@ final class SystemMessageBuilder
                 default => throw new InvalidArgumentException('THERAPIST_ACTIVATION_MESSAGE_FAILED is admin-only.'),
             },
             SystemNotificationType::EXPORT_READY => match ($recipientRole) {
-                'requesting_user' => [
-                    'title' => 'Export Ready',
-                    'message' => $expiresAt !== ''
-                        ? "Export ready for {$therapistName} — download before {$expiresAt}."
-                        : "Export ready for {$therapistName}.",
-                ],
+                'requesting_user' => $exportLabel !== ''
+                    ? [
+                        'title' => 'Export Ready',
+                        'message' => $expiresAt !== ''
+                            ? "Your {$exportLabel} is ready — download before {$expiresAt}."
+                            : "Your {$exportLabel} is ready.",
+                    ]
+                    : [
+                        'title' => 'Export Ready',
+                        'message' => $expiresAt !== ''
+                            ? "Export ready for {$therapistName} — download before {$expiresAt}."
+                            : "Export ready for {$therapistName}.",
+                    ],
                 default => throw new InvalidArgumentException('EXPORT_READY is requesting-user-only.'),
             },
             SystemNotificationType::EXPORT_FAILED => match ($recipientRole) {
-                'requesting_user' => [
-                    'title' => 'Export Failed',
-                    'message' => "Export failed for {$therapistName}: {$failureReason}",
-                ],
+                'requesting_user' => $exportLabel !== ''
+                    ? [
+                        'title' => 'Export Failed',
+                        'message' => "Your {$exportLabel} failed: {$failureReason}",
+                    ]
+                    : [
+                        'title' => 'Export Failed',
+                        'message' => "Export failed for {$therapistName}: {$failureReason}",
+                    ],
                 default => throw new InvalidArgumentException('EXPORT_FAILED is requesting-user-only.'),
             },
             SystemNotificationType::BACKUP_FAILED => match ($recipientRole) {

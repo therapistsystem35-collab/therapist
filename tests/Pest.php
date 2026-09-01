@@ -19,6 +19,11 @@ $testEnv = [
     'CACHE_STORE' => 'array',
     'SESSION_DRIVER' => 'array',
     'MAIL_MAILER' => 'array',
+    'LOG_CHANNEL' => 'single',
+    'LOG_LEVEL' => 'debug',
+    'LOGBULL_PROJECT_ID' => '',
+    'CONTACT_TO_EMAIL' => 'info@theralink.cloud',
+    'WHISH_ENABLED' => 'false',
     'TURNSTILE_SITE_KEY' => '1x00000000000000000000AA',
     'TURNSTILE_SECRET_KEY' => '1x0000000000000000000000000000000AA',
 ];

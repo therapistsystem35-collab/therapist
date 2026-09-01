@@ -530,10 +530,11 @@
                     @endunless
 
                     <form
-                        method="GET"
+                        method="POST"
                         action="{{ route('filament.physio.exports.case-report') }}"
                         x-on:submit="open = false; submitCaseExport()"
                     >
+                        @csrf
                         <input type="hidden" name="patient_id" value="{{ $encryptedPatientId }}">
                         <input type="hidden" name="case_id" value="{{ $encryptedCaseId }}">
                         <input type="hidden" name="sections[]" value="cases">

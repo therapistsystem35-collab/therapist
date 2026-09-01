@@ -15,6 +15,7 @@ final class ExportFailed implements NotifiableEvent
         public readonly int $fromUserId,
         public readonly string $therapistName,
         public readonly string $reason,
+        public readonly ?string $exportLabel = null,
     ) {}
 
     public function getType(): NotificationType
@@ -40,6 +41,7 @@ final class ExportFailed implements NotifiableEvent
         return [
             'therapist_name' => $this->therapistName,
             'reason' => $this->reason,
+            'export_label' => $this->exportLabel,
         ];
     }
 }

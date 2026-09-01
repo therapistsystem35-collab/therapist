@@ -18,6 +18,7 @@ final class ExportReady implements NotifiableEvent, ProvidesNotificationMetadata
         public readonly string $expiresAt,
         public readonly string $downloadUrl,
         public readonly ?string $expiresAtIso = null,
+        public readonly ?string $exportLabel = null,
     ) {}
 
     public function getType(): NotificationType
@@ -43,6 +44,7 @@ final class ExportReady implements NotifiableEvent, ProvidesNotificationMetadata
         return [
             'therapist_name' => $this->therapistName,
             'expires_at' => $this->expiresAt,
+            'export_label' => $this->exportLabel,
         ];
     }
 

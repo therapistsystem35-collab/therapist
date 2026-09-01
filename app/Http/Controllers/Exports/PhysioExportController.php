@@ -4,255 +4,200 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Exports;
 
-use App\Core\Export\ExportResponse;
 use App\Core\Export\ResolvesPeriodDateRange;
 use App\Core\Support\EncryptedId;
-use App\Domains\Analytics\Actions\ExportPhysioAnalyticsExcelAction;
-use App\Domains\Analytics\Actions\ExportPhysioAnalyticsPdfAction;
-use App\Domains\Analytics\Actions\ExportPhysioInactivePatientsExcelAction;
-use App\Domains\Analytics\DTO\AnalyticsFilterData;
-use App\Domains\Appointments\Actions\ExportAppointmentsDayPdfAction;
-use App\Domains\Appointments\Actions\ExportAppointmentsMonthPdfAction;
-use App\Domains\Appointments\Actions\ExportAppointmentsWeekPdfAction;
-use App\Domains\Finance\Actions\ExportIncomeStatementAction;
-use App\Domains\Finance\Interface\Services\ITransactionService;
-use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Actions\ExportCaseReportAction;
-use App\Domains\Patients\Actions\ExportPatientRecordAction;
+use App\Domains\Exports\Actions\RequestPhysioExportAction;
+use App\Domains\Exports\DTO\RequestPhysioExportData;
+use App\Domains\Exports\Enums\PhysioExportType;
+use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
-use Carbon\Carbon;
+use Filament\Notifications\Notification;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class PhysioExportController extends Controller
 {
     use AuthorizesRequests;
 
-    public function analyticsPdf(
-        Request $request,
-        ExportPhysioAnalyticsPdfAction $action,
-    ): StreamedResponse {
+    public function __construct(
+        private readonly RequestPhysioExportAction $requestExportAction,
+    ) {}
+
+    public function analyticsPdf(Request $request): RedirectResponse
+    {
         $this->authorizePhysioAnalytics();
 
-        $period = (string) $request->query('period', 'monthly');
-        $dateFrom = (string) $request->query('date_from', '');
-        $dateTo = (string) $request->query('date_to', '');
-
-        [$from, $to] = ResolvesPeriodDateRange::resolve($period, $dateFrom, $dateTo);
-        $therapistId = (int) auth()->id();
-
-        $binary = $action->execute(
-            new AnalyticsFilterData($therapistId, $from, $to),
-            auth()->user()?->fullName() ?? '',
-            $period,
-            $dateFrom,
-            $dateTo,
+        return $this->queueExport(
+            PhysioExportType::AnalyticsPdf,
+            $this->analyticsPayload($request),
         );
-
-        return ExportResponse::stream($binary);
     }
 
-    public function analyticsXlsx(
-        Request $request,
-        ExportPhysioAnalyticsExcelAction $action,
-    ): StreamedResponse {
+    public function analyticsXlsx(Request $request): RedirectResponse
+    {
         $this->authorizePhysioAnalytics();
 
-        $period = (string) $request->query('period', 'monthly');
-        $dateFrom = (string) $request->query('date_from', '');
-        $dateTo = (string) $request->query('date_to', '');
-
-        [$from, $to] = ResolvesPeriodDateRange::resolve($period, $dateFrom, $dateTo);
-        $therapistId = (int) auth()->id();
-
-        $binary = $action->execute(
-            new AnalyticsFilterData($therapistId, $from, $to),
-            $period,
-            $dateFrom,
-            $dateTo,
+        return $this->queueExport(
+            PhysioExportType::AnalyticsXlsx,
+            $this->analyticsPayload($request),
         );
-
-        return ExportResponse::stream($binary);
     }
 
-    public function inactivePatients(
-        ExportPhysioInactivePatientsExcelAction $action,
-    ): StreamedResponse {
+    public function inactivePatients(): RedirectResponse
+    {
         $this->authorizePhysioAnalytics();
 
-        return ExportResponse::stream($action->execute((int) auth()->id()));
+        return $this->queueExport(PhysioExportType::InactivePatientsXlsx, []);
     }
 
-    public function patientRecord(
-        Request $request,
-        ExportPatientRecordAction $action,
-    ): StreamedResponse {
+    public function patientRecord(Request $request): RedirectResponse
+    {
         $this->authorizeTherapistProfile();
 
-        $patientId = EncryptedId::decode((string) $request->query('patient_id'));
+        $patientId = EncryptedId::decode((string) $request->input('patient_id'));
         $this->authorizePatientOwnership($patientId);
 
-        $allowed = [
-            'personal_info', 'referral', 'medications',
-            'medical_history', 'surgical_history',
-            'rehabilitation', 'cases', 'notes',
-        ];
-
-        /** @var list<string> $requested */
-        $requested = array_values(array_filter(
-            (array) $request->query('sections', []),
-            static fn (mixed $section): bool => is_string($section) && $section !== '',
-        ));
-
-        $sections = array_values(array_intersect($requested, $allowed));
-
-        $patient = Patient::query()->findOrFail($patientId);
-        $pdf = $action->execute($patient, $sections);
-
-        return ExportResponse::streamPdf(
-            $pdf,
-            'patient-record-'.$patient->file_no.'-'.now()->format('Y-m-d').'.pdf',
-        );
+        return $this->queueExport(PhysioExportType::PatientRecordPdf, [
+            'patient_id' => (string) $request->input('patient_id'),
+            'sections' => $this->normalizedSections($request, [
+                'personal_info', 'referral', 'medications',
+                'medical_history', 'surgical_history',
+                'rehabilitation', 'cases', 'notes',
+            ]),
+        ]);
     }
 
-    public function caseReport(
-        Request $request,
-        ExportCaseReportAction $action,
-    ): StreamedResponse {
+    public function caseReport(Request $request): RedirectResponse
+    {
         $this->authorizeTherapistProfile();
 
-        $patientId = EncryptedId::decode((string) $request->query('patient_id'));
-        $caseId = EncryptedId::decode((string) $request->query('case_id'));
+        $patientId = EncryptedId::decode((string) $request->input('patient_id'));
+        $caseId = EncryptedId::decode((string) $request->input('case_id'));
         $this->authorizePatientOwnership($patientId);
 
         $patient = Patient::query()->findOrFail($patientId);
         $this->authorizeCaseBelongsToPatient($caseId, (int) $patient->user_id);
 
-        $allowed = ['personal_info', 'referral', 'cases', 'notes'];
-
-        /** @var list<string> $requested */
-        $requested = array_values(array_filter(
-            (array) $request->query('sections', []),
-            static fn (mixed $section): bool => is_string($section) && $section !== '',
-        ));
-
-        $sections = array_values(array_intersect($requested, $allowed));
-
-        $case = Injury::query()->findOrFail($caseId);
-        $pdf = $action->execute($patient, $case, $sections);
-
-        return ExportResponse::streamPdf(
-            $pdf,
-            'case-report-'.$case->id.'-'.now()->format('Y-m-d').'.pdf',
-        );
+        return $this->queueExport(PhysioExportType::CaseReportPdf, [
+            'patient_id' => (string) $request->input('patient_id'),
+            'case_id' => (string) $request->input('case_id'),
+            'sections' => $this->normalizedSections($request, [
+                'personal_info', 'referral', 'cases', 'notes',
+            ]),
+        ]);
     }
 
-    public function incomeStatement(
-        Request $request,
-        ExportIncomeStatementAction $exportAction,
-        ITransactionService $transactionService,
-    ): StreamedResponse {
+    public function incomeStatement(Request $request): RedirectResponse
+    {
         $this->authorizeTherapistProfile();
 
-        $period = (string) $request->query('period', 'monthly');
-        $dateFrom = (string) $request->query('date_from', '');
-        $dateTo = (string) $request->query('date_to', '');
-        $currency = (string) $request->query('currency', 'USD');
+        $currency = (string) $request->input('currency', 'USD');
 
         if (! in_array($currency, ['USD', 'LBP'], true)) {
             abort(422);
         }
 
-        [$from, $to] = ResolvesPeriodDateRange::resolve($period, $dateFrom, $dateTo);
-        $therapistId = (int) auth()->id();
-        $bucket = ResolvesPeriodDateRange::incomeStatementBucket($from, $to, $period, $dateFrom, $dateTo);
-        $lbpRate = (float) (auth()->user()?->therapistProfile?->lbp_rate ?? 90000.0);
-
-        $statement = $transactionService->getStatementForPeriod($therapistId, $from, $to, $bucket);
-
-        $pdf = $exportAction->execute(
-            statement: $statement,
-            from: $from,
-            to: $to,
-            therapistName: auth()->user()?->fullName() ?? '',
-            currency: $currency,
-            lbpRate: $lbpRate,
-        );
-
-        return ExportResponse::streamPdf(
-            $pdf,
-            'income-statement-'.$from->format('Y-m-d').'-to-'.$to->format('Y-m-d').'.pdf',
-        );
+        return $this->queueExport(PhysioExportType::IncomeStatementPdf, [
+            'period' => (string) $request->input('period', 'monthly'),
+            'date_from' => (string) $request->input('date_from', ''),
+            'date_to' => (string) $request->input('date_to', ''),
+            'currency' => $currency,
+            'lbp_rate' => (float) (auth()->user()?->therapistProfile?->lbp_rate ?? 90000.0),
+        ]);
     }
 
-    public function appointmentsDay(
-        Request $request,
-        ExportAppointmentsDayPdfAction $action,
-    ): StreamedResponse {
+    public function appointmentsDay(Request $request): RedirectResponse
+    {
         $this->authorizeTherapistProfile();
 
-        $therapistId = (int) auth()->id();
-        $date = Carbon::create(
-            (int) $request->query('year', now()->year),
-            (int) $request->query('month', now()->month),
-            (int) $request->query('day', now()->day),
-        );
-
-        $binary = $action->execute(
-            $therapistId,
-            auth()->user()?->fullName() ?? '',
-            $date,
-        );
-
-        return ExportResponse::stream($binary);
+        return $this->queueExport(PhysioExportType::AppointmentsDayPdf, [
+            'year' => (int) $request->input('year', now()->year),
+            'month' => (int) $request->input('month', now()->month),
+            'day' => (int) $request->input('day', now()->day),
+        ]);
     }
 
-    public function appointmentsWeek(
-        Request $request,
-        ExportAppointmentsWeekPdfAction $action,
-    ): StreamedResponse {
+    public function appointmentsWeek(Request $request): RedirectResponse
+    {
         $this->authorizeTherapistProfile();
 
-        $therapistId = (int) auth()->id();
-        $weekStart = Carbon::create(
-            (int) $request->query('year', now()->year),
-            (int) $request->query('month', now()->month),
-            (int) $request->query('day', now()->day),
-        );
-
-        $binary = $action->execute(
-            $therapistId,
-            auth()->user()?->fullName() ?? '',
-            $weekStart,
-        );
-
-        return ExportResponse::stream($binary);
+        return $this->queueExport(PhysioExportType::AppointmentsWeekPdf, [
+            'year' => (int) $request->input('year', now()->year),
+            'month' => (int) $request->input('month', now()->month),
+            'day' => (int) $request->input('day', now()->day),
+        ]);
     }
 
-    public function appointmentsMonth(
-        Request $request,
-        ExportAppointmentsMonthPdfAction $action,
-    ): StreamedResponse {
+    public function appointmentsMonth(Request $request): RedirectResponse
+    {
         $this->authorizeTherapistProfile();
 
+        return $this->queueExport(PhysioExportType::AppointmentsMonthPdf, [
+            'year' => (int) $request->input('year', now()->year),
+            'month' => (int) $request->input('month', now()->month),
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function analyticsPayload(Request $request): array
+    {
+        return [
+            'period' => (string) $request->input('period', 'monthly'),
+            'date_from' => (string) $request->input('date_from', ''),
+            'date_to' => (string) $request->input('date_to', ''),
+        ];
+    }
+
+    /**
+     * @param  list<string>  $allowed
+     * @return list<string>
+     */
+    private function normalizedSections(Request $request, array $allowed): array
+    {
+        /** @var list<string> $requested */
+        $requested = array_values(array_filter(
+            (array) $request->input('sections', []),
+            static fn (mixed $section): bool => is_string($section) && $section !== '',
+        ));
+
+        return array_values(array_intersect($requested, $allowed));
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function queueExport(PhysioExportType $type, array $payload): RedirectResponse
+    {
         $therapistId = (int) auth()->id();
-        $monthAnchor = Carbon::create(
-            (int) $request->query('year', now()->year),
-            (int) $request->query('month', now()->month),
-            1,
-        );
 
-        $binary = $action->execute(
-            $therapistId,
-            auth()->user()?->fullName() ?? '',
-            $monthAnchor,
-        );
+        try {
+            $this->requestExportAction->execute(new RequestPhysioExportData(
+                exportType: $type,
+                therapistId: $therapistId,
+                requestedBy: $therapistId,
+                payload: $payload,
+            ));
 
-        return ExportResponse::stream($binary);
+            Notification::make()
+                ->title('Export queued')
+                ->body('We will notify you when your file is ready.')
+                ->info()
+                ->send();
+        } catch (PhysioExportAlreadyInProgressException $exception) {
+            Notification::make()
+                ->title('Export already in progress')
+                ->body($exception->getMessage())
+                ->warning()
+                ->send();
+        }
+
+        return redirect()->back();
     }
 
     private function authorizePhysioAnalytics(): void

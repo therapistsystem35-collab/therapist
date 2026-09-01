@@ -21,8 +21,10 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Appointments;
+use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use Carbon\Carbon;
 use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Mockery\MockInterface;
 
@@ -2961,7 +2963,9 @@ describe('openSlideoverForDate', function () {
 
 describe('exportWeekSchedule', function () {
 
-    it('streams a week schedule PDF via the direct export route', function (): void {
+    it('queues a week schedule PDF export via the export route', function (): void {
+        Queue::fake();
+
         [$user, $therapist] = apptPageMakeTherapist();
         $patient = apptPageMakePatient($therapist);
 
@@ -2970,9 +2974,14 @@ describe('exportWeekSchedule', function () {
 
         actingAs($user);
 
-        $this->get('/physio-dashboard/exports/appointments/week?year=2026&month=5&day=25')
-            ->assertOk()
-            ->assertHeader('content-type', 'application/pdf');
+        $this->post('/physio-dashboard/exports/appointments/week', [
+            'year' => 2026,
+            'month' => 5,
+            'day' => 25,
+        ])
+            ->assertRedirect();
+
+        Queue::assertPushed(GeneratePhysioExportJob::class);
     });
 
     it('groups appointments under the correct day inside the rendered PDF view', function (): void {
@@ -3038,7 +3047,9 @@ describe('exportWeekSchedule', function () {
 
 describe('exportMonthSchedule', function () {
 
-    it('streams a month schedule PDF via the direct export route', function (): void {
+    it('queues a month schedule PDF export via the export route', function (): void {
+        Queue::fake();
+
         [$user, $therapist] = apptPageMakeTherapist();
         $patient = apptPageMakePatient($therapist);
 
@@ -3047,9 +3058,13 @@ describe('exportMonthSchedule', function () {
 
         actingAs($user);
 
-        $this->get('/physio-dashboard/exports/appointments/month?year=2026&month=5')
-            ->assertOk()
-            ->assertHeader('content-type', 'application/pdf');
+        $this->post('/physio-dashboard/exports/appointments/month', [
+            'year' => 2026,
+            'month' => 5,
+        ])
+            ->assertRedirect();
+
+        Queue::assertPushed(GeneratePhysioExportJob::class);
     });
 
     it('groups appointments under the correct day inside the month PDF view', function (): void {

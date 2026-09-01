@@ -16,7 +16,7 @@ The Physio panel is a **server-rendered Livewire + Filament SPA** with a custom 
 2. **Appointments** adds a **~516KB synchronous calendar bundle** at page top.
 3. Several list pages run **uncached COUNT queries** or **per-row N+1** on every render/filter.
 4. **All 9 PDF exports** run **synchronous DomPDF** on the HTTP worker.
-5. **Analytics** can fire **11 subscription-plan DB lookups** per filter apply when feature gates are checked repeatedly.
+5. ~~**Analytics** can fire **11 subscription-plan DB lookups** per filter apply when feature gates are checked repeatedly.~~ **Fixed (C4)** — subscription lookup memoized per request in `FeatureAccessService`.
 
 Conversely, the team has already implemented strong patterns in several areas: **cursor pagination**, **Redis-backed dashboard/appointment stat caches**, **Pattern B1 exercises JSON island**, **Alpine draft modals (Pattern A)**, **Chart.js lazy load on Analysis**, **SPA mode**, and **correct no-store headers** for sensitive HTML.
 
@@ -89,7 +89,7 @@ These are intentional, correct, or high-ROI optimizations already in place. Chan
 
 **What happens:** Chart script and canvas work deferred via IntersectionObserver / idle callbacks.  
 **Status:** ✅ Good.  
-**Action:** Keep; ensure `data-navigate-once` on script tags (see issue #15).
+**Action:** Keep. `data-navigate-once` on Chart.js is done (B6 ✅).
 
 ### 9. nginx long-cache for static assets
 
@@ -123,12 +123,12 @@ These are intentional, correct, or high-ROI optimizations already in place. Chan
 
 ---
 
-#### A2. Global JS: `exercises.js` + `modal-draft.js` on all pages 🟠
+#### A2. Global JS: `exercises.js` + `modal-draft.js` on all pages 🟠 — done ✅
 
 | | |
 |---|---|
 | **What happens** | `panel-scripts.blade.php` loads `exercises.js` (~36KB) and `modal-draft.js` (~16KB) globally. Only Exercises and modal-heavy pages need them. |
-| **Optimized?** | ❌ No |
+| **Optimized?** | ✅ Done — scoped to consuming pages via `@include` partials (`exercises-js.blade.php`, `modal-draft-js.blade.php`) with `@pushOnce` + `data-navigate-once`. |
 | **Change** | Load via `@push('scripts')` on pages that use exercise picker or Pattern-A modals; or dynamic `import()` from a thin 2KB loader. |
 | **Priority** | 🟠 High |
 | **Impact** | **−50KB JS parse/compile** on ~18/22 pages. |
@@ -227,24 +227,24 @@ These are intentional, correct, or high-ROI optimizations already in place. Chan
 
 ---
 
-#### B5. Stale `livewire:navigated` listener on Appointments 🟡
+#### B5. Stale `livewire:navigated` listener on Appointments 🟡 — done ✅
 
 | | |
 |---|---|
 | **What happens** | Calendar init may register document listeners that persist after SPA navigate away — duplicate handlers on return. |
-| **Optimized?** | ❌ Bug/perf leak |
+| **Optimized?** | ✅ Done — `livewire:navigating` teardown, `window.__physioCalendarInit` guard, install-generation guards, `data-navigate-once` on calendar bundle. |
 | **Change** | `livewire:navigating` teardown; init guard `window.__physioCalendarInit`; use `data-navigate-once` on bundle script. |
 | **Priority** | 🟡 Medium |
 | **Impact** | Prevents duplicate fetches/listeners on repeat visits. |
 
 ---
 
-#### B6. Chart.js missing `data-navigate-once` 🟡
+#### B6. Chart.js missing `data-navigate-once` 🟡 — done ✅
 
 | | |
 |---|---|
 | **What happens** | Analysis may re-inject Chart.js script on SPA navigation. |
-| **Optimized?** | ❌ |
+| **Optimized?** | ✅ Done — `chart-js-script` component and Analysis `ensureChartJs()` fallback both set `data-navigate-once`. |
 | **Change** | Add `data-navigate-once` to Chart script tag (Livewire Navigate convention). |
 | **Priority** | 🟡 Medium |
 | **Impact** | Avoid redundant script load on Analysis revisits. |
@@ -291,12 +291,12 @@ These are intentional, correct, or high-ROI optimizations already in place. Chan
 
 ---
 
-#### C4. Analytics — 11× subscription plan lookups per `loadAnalytics()` 🔴
+#### C4. Analytics — 11× subscription plan lookups per `loadAnalytics()` 🔴 — done ✅
 
 | | |
 |---|---|
 | **What happens** | `FeatureAccessService::hasAnalyticsMetric()` called per metric; each may call `findLatestPlanSubscriptionForTherapist()` without request-level memoization. |
-| **Optimized?** | ❌ No |
+| **Optimized?** | ✅ Done — per-therapist subscription lookup memoized in `FeatureAccessService::resolveSubscription()` (request-scoped service instance); plan features still read from `Cache::remember` each call. |
 | **Change** | Memoize resolved catalog plan on service (request singleton) or pass one `PlanFeatures` object into `loadAnalytics()`. |
 | **Priority** | 🔴 Critical |
 | **Impact** | **−10 DB queries** per Apply click on Analysis. |
@@ -400,9 +400,9 @@ Therapist role and subscription middleware run before page logic — correct fai
 
 1. **A1** — Route-scope global CSS (unload case/template/modal CSS off unrelated pages).
 2. **C1** — Fix Templates list N+1.
-3. **C4** — Memoize subscription plan in Analytics feature checks.
-4. **A2** — Defer global `exercises.js` / `modal-draft.js` to consuming pages.
-5. **B6** — `data-navigate-once` on Chart.js (and calendar bundle).
+3. **C4** — Memoize subscription plan in Analytics feature checks. — done ✅
+4. **A2** — Defer global `exercises.js` / `modal-draft.js` to consuming pages. — done ✅
+5. **B6** — `data-navigate-once` on Chart.js (and calendar bundle). — done ✅ *(calendar `data-navigate-once` + listener teardown: B5 ✅)*
 
 ### Phase 2 — High impact (1–2 weeks)
 

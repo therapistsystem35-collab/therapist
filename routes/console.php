@@ -32,10 +32,22 @@ Schedule::command('theralink:clean-therapist-exports')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Delete R2 objects and expire physio export requests past their expires_at.
+Schedule::command('theralink:clean-physio-exports')
+    ->dailyAt('04:15')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Fail therapist export requests stuck in pending/generating past the job timeout.
 Schedule::command('theralink:reconcile-stuck-therapist-exports')
     ->everyFifteenMinutes()
     ->name('reconcile-stuck-therapist-exports')
+    ->withoutOverlapping();
+
+// Fail physio export requests stuck in pending/generating past the job timeout.
+Schedule::command('theralink:reconcile-stuck-physio-exports')
+    ->everyFifteenMinutes()
+    ->name('reconcile-stuck-physio-exports')
     ->withoutOverlapping();
 
 // Grant 3-day subscription grace and renewal notice when expiry is today or tomorrow.

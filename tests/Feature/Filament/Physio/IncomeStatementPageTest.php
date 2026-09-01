@@ -9,8 +9,10 @@ use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Finance\IncomeStatement;
+use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -510,13 +512,19 @@ it('keeps chart canvas elements present when Quick Entry type changes', function
 
 // ── PDF export ────────────────────────────────────────────────────────────────
 
-it('serves income statement pdf via the direct export route', function (): void {
+it('queues income statement pdf export via the export route', function (): void {
+    Queue::fake();
+
     $user = incomeStatementUser('is-pdf@example.com');
     $this->actingAs($user);
 
-    $this->get('/physio-dashboard/exports/income-statement?period=monthly&currency=USD')
-        ->assertOk()
-        ->assertHeader('content-type', 'application/pdf');
+    $this->post('/physio-dashboard/exports/income-statement', [
+        'period' => 'monthly',
+        'currency' => 'USD',
+    ])
+        ->assertRedirect();
+
+    Queue::assertPushed(GeneratePhysioExportJob::class);
 });
 
 // ── Page-level period (stats/charts — not the transactions table) ─────────────
