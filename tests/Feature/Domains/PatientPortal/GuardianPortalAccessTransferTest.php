@@ -17,6 +17,7 @@ use App\Filament\Patient\Pages\Profile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 
@@ -252,6 +253,12 @@ describe('Guardian portal access transfer — redis session store', function ():
     it('destroys live redis-backed sessions indexed for revocation', function (): void {
         if (! extension_loaded('redis') && ! class_exists(\Predis\Client::class)) {
             test()->markTestSkipped('Redis client not available in this environment.');
+        }
+
+        try {
+            Redis::connection()->ping();
+        } catch (\Throwable $e) {
+            test()->markTestSkipped('Redis is not available: '.$e->getMessage());
         }
 
         config([

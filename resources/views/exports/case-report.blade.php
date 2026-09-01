@@ -260,6 +260,7 @@ Assistive / Adaptive Devices: {!! $pdfText($case->activities_devices) !!}
                         <th>#</th>
                         <th>Date</th>
                         <th>Duration</th>
+                        <th>Pain</th>
                         <th>Progression</th>
                         <th>Notes</th>
                     </tr>
@@ -270,6 +271,13 @@ Assistive / Adaptive Devices: {!! $pdfText($case->activities_devices) !!}
                             <td>{{ $session->case_ordinal ?? $i + 1 }}</td>
                             <td>{{ $session->session_date ? Carbon::parse($session->session_date)->format('M d, Y') : '—' }}</td>
                             <td>{{ $session->duration_minutes ? $session->duration_minutes.' min' : '—' }}</td>
+                            <td>
+                                @if ($session->pain_level_before !== null || $session->pain_level_after !== null)
+                                    {{ $session->pain_level_before ?? '—' }} → {{ $session->pain_level_after ?? '—' }}
+                                @else
+                                    —
+                                @endif
+                            </td>
                             <td>@if ($session->progression_evaluation){!! $pdfText(Str::limit($session->progression_evaluation, 40)) !!}@else — @endif</td>
                             <td>@if ($session->notes){!! $pdfText(Str::limit($session->notes, 40)) !!}@else — @endif</td>
                         </tr>

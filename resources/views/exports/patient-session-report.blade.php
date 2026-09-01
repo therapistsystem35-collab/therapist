@@ -35,6 +35,14 @@
 
         return $minutes.' min '.$remainder.' sec';
     };
+
+    $formatPain = static function (mixed $level): string {
+        if ($level === null) {
+            return '—';
+        }
+
+        return ((int) $level).'/10';
+    };
 @endphp
 <!DOCTYPE html>
 <html>
@@ -156,6 +164,29 @@
                         <div class="val">{{ $session->duration_minutes !== null ? $session->duration_minutes.' min' : '—' }}</div>
                     </div>
                 </td>
+            </tr>
+            <tr>
+                <td>
+                    <div class="stat-card">
+                        <div class="lbl">Pain before</div>
+                        <div class="val">{{ $formatPain($session->pain_level_before) }}</div>
+                    </div>
+                </td>
+                <td>
+                    <div class="stat-card">
+                        <div class="lbl">Pain after</div>
+                        <div class="val">{{ $formatPain($session->pain_level_after) }}</div>
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <div class="stat-card">
+                        <div class="lbl">Status</div>
+                        <div class="val">Completed</div>
+                    </div>
+                </td>
+                <td></td>
             </tr>
         </table>
     </div>

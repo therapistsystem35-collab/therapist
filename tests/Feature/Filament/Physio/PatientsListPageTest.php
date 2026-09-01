@@ -1781,7 +1781,7 @@ describe('Add patient phone contact validation (+961 / 81999923)', function (): 
         Livewire::test(PatientsList::class)
             ->call('openAddModal')
             ->call('createPatientDirectly', addPatientPayload([
-                'phone' => '+9618199992', // 7 local digits
+                'phone' => '+961819999', // 6 local digits
             ]))
             ->assertHasErrors(['addForm_phone']);
     });

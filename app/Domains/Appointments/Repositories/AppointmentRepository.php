@@ -162,7 +162,11 @@ class AppointmentRepository implements IAppointmentRepository
     public function findForTherapist(int $id, int $therapistId): ?AppointmentSchedule
     {
         return AppointmentSchedule::query()
-            ->with(['patient.user', 'injury'])
+            ->with([
+                'patient.user',
+                'injury',
+                'therapistLocation' => static fn ($query) => $query->withTrashed()->select('id', 'name'),
+            ])
             ->whereKey($id)
             ->where('therapist_id', $therapistId)
             ->first();

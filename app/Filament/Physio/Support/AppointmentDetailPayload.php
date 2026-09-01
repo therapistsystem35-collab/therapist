@@ -133,7 +133,14 @@ final class AppointmentDetailPayload
         // (the repository already eager-loads it withTrashed for list views).
         $location = $appointment->relationLoaded('therapistLocation')
             ? $appointment->getRelation('therapistLocation')
-            : $appointment->therapistLocation()->withTrashed()->first();
+            : null;
+
+        // Soft-deleted clinics are excluded from the default relation. If the
+        // relation was eager-loaded without withTrashed(), it is null even
+        // though the historical name must still display.
+        if ($location === null && $appointment->therapist_location_id !== null) {
+            $location = $appointment->therapistLocation()->withTrashed()->first();
+        }
 
         $locationName = trim((string) ($location?->name ?? ''));
 

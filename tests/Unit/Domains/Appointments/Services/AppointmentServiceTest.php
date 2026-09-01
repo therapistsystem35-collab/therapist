@@ -690,6 +690,16 @@ describe('markNoShow', function () {
 
 describe('revertToScheduled', function () {
 
+    beforeEach(function (): void {
+        // Appointments default to 2026-06-01 10:00. Freeze "now" before that
+        // window so success paths are not rejected as already-closed.
+        Carbon::setTestNow(Carbon::create(2026, 5, 15, 12, 0, 0));
+    });
+
+    afterEach(function (): void {
+        Carbon::setTestNow();
+    });
+
     it('transitions completed → scheduled successfully', function () {
         [$therapist] = svcMakeTherapist();
         $patient     = svcMakePatient($therapist);
@@ -730,6 +740,19 @@ describe('revertToScheduled', function () {
         [$therapist] = svcMakeTherapist();
         $patient     = svcMakePatient($therapist);
         $appt        = svcMakeAppt($therapist, $patient);
+
+        expect(fn () => $this->service->revertToScheduled($appt->id, $therapist->user_id))
+            ->toThrow(InvalidStatusTransitionException::class);
+    });
+
+    it('throws InvalidStatusTransitionException when the appointment window has already closed', function () {
+        Carbon::setTestNow(Carbon::create(2026, 6, 2, 12, 0, 0));
+
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+        $appt        = svcMakeAppt($therapist, $patient, [
+            'status' => AppointmentStatus::Completed->value,
+        ]);
 
         expect(fn () => $this->service->revertToScheduled($appt->id, $therapist->user_id))
             ->toThrow(InvalidStatusTransitionException::class);

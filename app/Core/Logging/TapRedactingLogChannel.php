@@ -12,16 +12,25 @@ final class TapRedactingLogChannel
 {
     public function __invoke(IlluminateLogger $logger): void
     {
-        $monolog = $logger->getLogger();
+        self::monolog($logger)->pushProcessor(new LogBullRedactionProcessor());
+    }
 
-        if (! $monolog instanceof MonologLogger) {
+    public static function monolog(IlluminateLogger $logger): MonologLogger
+    {
+        $inner = $logger->getLogger();
+
+        while ($inner instanceof IlluminateLogger) {
+            $inner = $inner->getLogger();
+        }
+
+        if (! $inner instanceof MonologLogger) {
             throw new UnexpectedValueException(sprintf(
                 'Log redaction tap expected an underlying %s instance, got %s.',
                 MonologLogger::class,
-                is_object($monolog) ? $monolog::class : get_debug_type($monolog),
+                is_object($inner) ? $inner::class : get_debug_type($inner),
             ));
         }
 
-        $monolog->pushProcessor(new LogBullRedactionProcessor());
+        return $inner;
     }
 }

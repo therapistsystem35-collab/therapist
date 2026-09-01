@@ -1040,9 +1040,16 @@ it('still shows a soft-deleted location name in the detail panel for a past appo
 
     actingAs($user);
 
-    Livewire::test(Appointments::class)
-        ->call('openDetail', $appt->id)
-        ->assertSee('Old Downtown Clinic');
+    $component = Livewire::test(Appointments::class)
+        ->call('openDetail', $appt->id);
+
+    $events = $component->instance()->getCalendarEvents('2026-05-26', '2026-05-27');
+    $event = collect($events)->first(
+        static fn (array $event): bool => (int) ($event['extendedProps']['appointment_id'] ?? 0) === (int) $appt->id,
+    );
+
+    expect($event)->not->toBeNull()
+        ->and($event['extendedProps']['detail']['locationLabel'] ?? null)->toBe('Old Downtown Clinic');
 });
 
 it('returns null from getDetailAppointment for an appointment owned by another therapist', function (): void {

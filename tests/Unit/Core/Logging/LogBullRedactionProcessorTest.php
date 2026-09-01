@@ -56,6 +56,24 @@ it('applies redaction and level filtering to the runtime LogBull channel', funct
         ->and($logger->getHandlers())->each->toBeInstanceOf(FilterHandler::class);
 });
 
+it('still taps redaction when LogBull is unconfigured', function (): void {
+    config(['logging.channels.logbull.project_id' => '']);
+    Log::forgetChannel('logbull');
+
+    $logger = Log::channel('logbull')->getLogger();
+
+    $processorClasses = array_map(
+        static fn (object $processor): string => $processor::class,
+        $logger->getProcessors(),
+    );
+
+    expect($logger)->toBeInstanceOf(Logger::class)
+        ->and($processorClasses)->toContain(LogBullRedactionProcessor::class)
+        ->and($logger->getHandlers())->each->toBeInstanceOf(FilterHandler::class);
+
+    Log::forgetChannel('logbull');
+});
+
 it('applies redaction to the runtime single log channel', function (): void {
     Log::forgetChannel('single');
 
