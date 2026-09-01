@@ -11,5 +11,5 @@ return [
         'https://raw.githubusercontent.com/Abdulkader-Safi/LaralCN-UI/main/registry',
     ),
     'js' => 'alpine',
-    'css_path' => 'resources/css/app.css',
+    'css_path' => 'resources/css/laralcn-tokens.css',
 ];

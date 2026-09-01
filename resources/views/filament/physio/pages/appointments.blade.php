@@ -1,17 +1,5 @@
 <x-filament-panels::page>
 
-@php
-    $appointmentsCalendarJs = public_path('js/filament/appointments-calendar.bundle.js');
-@endphp
-@if (file_exists($appointmentsCalendarJs))
-<script
-    src="{{ asset('js/filament/appointments-calendar.bundle.js') }}?v={{ filemtime($appointmentsCalendarJs) }}"
-    nonce="{{ $cspNonce ?? '' }}"
-></script>
-@else
-@vite(['resources/js/filament/appointments-calendar.js'])
-@endif
-
 @push('styles')
 <link
     rel="stylesheet"
@@ -53,8 +41,18 @@
         pendingDeleteAppointmentName: '',
         appointmentDeleteSubmitting: false,
         legendsModalOpen: false,
+        calendarBooting: true,
         init() {
             this.formDraft = this.defaultAppointmentDraft();
+            if (document.getElementById('appt-fullcalendar')) {
+                this.calendarBooting = true;
+                window.addEventListener('appt-calendar-booting', () => {
+                    this.calendarBooting = true;
+                });
+                window.addEventListener('appt-calendar-ready', () => {
+                    this.calendarBooting = false;
+                });
+            }
             Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'appointment',
                 key: (wire, component) => component.isEditingLocal
@@ -409,6 +407,7 @@
         pendingDeleteAppointmentName: '',
         appointmentDeleteSubmitting: false,
         legendsModalOpen: false,
+        calendarBooting: true,
     }"
     x-on:open-appointment-modal.window="openAppointmentCreateModal(true, $event.detail?.date)"
     x-on:open-appointment-detail.window="openAppointmentDetail($event.detail)"
@@ -731,7 +730,13 @@
     </div>
 
     {{-- ── CALENDAR CARD ───────────────────────────────────────────── --}}
-    <div class="cal-card cal-card--timegrid">
+    <div class="cal-card cal-card--timegrid relative">
+
+        <x-loading.section-overlay
+            alpine-show="calendarBooting"
+            variant="skeleton"
+            class="appt-calendar-skeleton"
+        />
 
         @php
             $calendarConfig = [
@@ -752,6 +757,8 @@
         <script nonce="{{ $cspNonce }}">
         if (typeof window.__apptCalendarInstall === 'function') {
             window.__apptCalendarInstall($wire);
+        } else {
+            window.__apptCalendarPendingWire = $wire;
         }
         </script>
         @endscript
@@ -855,4 +862,8 @@
     ])
 
 </div>{{-- /cal-wrap --}}
+
+@push('scripts')
+    @vite(['resources/js/filament/appointments-calendar.js'])
+@endpush
 </x-filament-panels::page>

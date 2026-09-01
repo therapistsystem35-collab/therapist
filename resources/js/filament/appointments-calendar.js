@@ -1,25 +1,44 @@
-import { Calendar } from '@fullcalendar/core';
-import dayGridPlugin from '@fullcalendar/daygrid';
-import timeGridPlugin from '@fullcalendar/timegrid';
-import interactionPlugin from '@fullcalendar/interaction';
-
-window.FullCalendarLib = {
-    Calendar,
-    dayGridPlugin,
-    timeGridPlugin,
-    interactionPlugin,
-};
-
-window.dispatchEvent(new CustomEvent('fullcalendar-lib-ready'));
-
 /** @type {import('@fullcalendar/core').Calendar | null} */
 let calendar = null;
 
 /** @type {object | null} */
 let installedWire = null;
 
+/** @type {object | null} */
+let wireEventsBoundFor = null;
+
+/** @type {Promise<object> | null} */
+let fullCalendarLibPromise = null;
+
 function getLib() {
     return window.FullCalendarLib || null;
+}
+
+async function loadFullCalendarLib() {
+    if (window.FullCalendarLib) {
+        return window.FullCalendarLib;
+    }
+
+    if (!fullCalendarLibPromise) {
+        fullCalendarLibPromise = Promise.all([
+            import('@fullcalendar/core'),
+            import('@fullcalendar/daygrid'),
+            import('@fullcalendar/timegrid'),
+            import('@fullcalendar/interaction'),
+        ]).then(([core, dayGrid, timeGrid, interaction]) => {
+            window.FullCalendarLib = {
+                Calendar: core.Calendar,
+                dayGridPlugin: dayGrid.default,
+                timeGridPlugin: timeGrid.default,
+                interactionPlugin: interaction.default,
+            };
+            window.dispatchEvent(new CustomEvent('fullcalendar-lib-ready'));
+
+            return window.FullCalendarLib;
+        });
+    }
+
+    return fullCalendarLibPromise;
 }
 
 function readConfig() {
@@ -92,13 +111,8 @@ function renderApptDayHeader(arg) {
 /**
  * @param {object} $wire Livewire component proxy from @script or Livewire.find()
  */
-function buildCalendar($wire) {
-    const lib = getLib();
-
-    if (!lib) {
-        return;
-    }
-
+async function buildCalendar($wire) {
+    const lib = await loadFullCalendarLib();
     const config = readConfig();
     const view = config.calendarView || 'day';
     const isTimeGrid = isTimeGridView(view);
@@ -232,6 +246,7 @@ function buildCalendar($wire) {
 
     calendar.render();
     window.__apptCalendar = calendar;
+    window.dispatchEvent(new CustomEvent('appt-calendar-ready'));
 }
 
 function refetchEvents() {
@@ -291,48 +306,23 @@ function syncNavigation(payload) {
     }
 }
 
-function initCalendar($wire) {
+async function initCalendar($wire) {
     if (!document.getElementById('appt-fullcalendar')) {
         return;
     }
 
-    function boot() {
-        if (!document.getElementById('appt-fullcalendar')) {
-            return false;
-        }
+    window.dispatchEvent(new CustomEvent('appt-calendar-booting'));
 
-        if (getLib()) {
-            buildCalendar($wire);
-
-            return true;
-        }
-
-        return false;
-    }
-
-    if (boot()) {
-        return;
-    }
-
-    const onLibReady = () => {
-        boot();
-    };
-
-    window.addEventListener('fullcalendar-lib-ready', onLibReady);
-
-    let attempts = 0;
-    const poll = setInterval(() => {
-        if (boot()) {
-            clearInterval(poll);
-            window.removeEventListener('fullcalendar-lib-ready', onLibReady);
-        } else if (++attempts >= 100) {
-            clearInterval(poll);
-            window.removeEventListener('fullcalendar-lib-ready', onLibReady);
-        }
-    }, 50);
+    await buildCalendar($wire);
 }
 
 function bindWireEvents($wire) {
+    if (wireEventsBoundFor === $wire) {
+        return;
+    }
+
+    wireEventsBoundFor = $wire;
+
     $wire.on('appointments-updated', () => {
         setTimeout(refetchEvents, 30);
     });
@@ -383,12 +373,12 @@ function findAppointmentsWire() {
  *
  * @param {object} $wire Livewire proxy from @script or Livewire.find()
  */
-window.__apptCalendarInstall = function apptCalendarInstall($wire) {
+function apptCalendarInstall($wire) {
     if (!$wire || !document.getElementById('appt-fullcalendar')) {
         return;
     }
 
-    if (installedWire === $wire && window.__apptCalendar) {
+    if (installedWire === $wire && calendar) {
         return;
     }
 
@@ -397,6 +387,25 @@ window.__apptCalendarInstall = function apptCalendarInstall($wire) {
 
     bindWireEvents($wire);
     initCalendar($wire);
+}
+
+function drainPendingWire() {
+    const pending = window.__apptCalendarPendingWire;
+
+    if (!pending) {
+        return;
+    }
+
+    window.__apptCalendarPendingWire = null;
+    apptCalendarInstall(pending);
+}
+
+window.__apptCalendarInstall = function ($wire) {
+    if (window.__apptCalendarModuleReady) {
+        apptCalendarInstall($wire);
+    } else {
+        window.__apptCalendarPendingWire = $wire;
+    }
 };
 
 window.__apptCalendarBoot = () => {
@@ -423,15 +432,27 @@ function onAppointmentsNavigated() {
     }
 }
 
+function onAppointmentsNavigating() {
+    destroyCalendar();
+    installedWire = null;
+    wireEventsBoundFor = null;
+}
+
 if (!window.__apptNavHandlerBound) {
     window.__apptNavHandlerBound = true;
     document.addEventListener('livewire:navigated', onAppointmentsNavigated);
+    document.addEventListener('livewire:navigating', onAppointmentsNavigating);
 }
+
+window.__apptCalendarModuleReady = true;
+drainPendingWire();
 
 if (document.getElementById('appt-fullcalendar')) {
     const $wire = findAppointmentsWire();
 
-    if ($wire && typeof window.__apptCalendarInstall === 'function') {
+    if ($wire) {
         window.__apptCalendarInstall($wire);
+    } else if (window.__apptCalendarPendingWire) {
+        drainPendingWire();
     }
 }

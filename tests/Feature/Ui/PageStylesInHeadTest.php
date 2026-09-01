@@ -40,7 +40,9 @@ it('serves physio appointments page stylesheets from head not body', function ()
     assertHeadContainsCss($html, 'appointments.css');
     assertHeadContainsCss($html, 'theme-tokens.css');
     assertHeadContainsCss($html, 'form-modal.css');
-    expect($html)->toContain('window.theralinkPhysioTheme');
+    expect($html)->toContain('window.theralinkPhysioTheme')
+        ->and($html)->toContain('filament-panel')
+        ->and($html)->not->toContain('resources/css/app.css');
     assertNoBodyStylesheets($html);
 });
 

@@ -421,6 +421,10 @@ html[data-theme='dark'] .fi-panel-physio .appt-icon-btn--active {
     overflow: hidden;
 }
 
+.cal-card--timegrid .appt-calendar-skeleton {
+    min-height: 520px;
+}
+
 /* ── Calendar nav (prev/next/Today/date/tabs/export) — now part of
    Row 2 above, not its own header block inside the calendar card. ── */
 .cal-title {
