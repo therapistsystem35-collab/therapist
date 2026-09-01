@@ -25,6 +25,16 @@ class PatientDocumentService implements IPatientDocumentService
         return $this->patientDocumentRepository->listForPatient($patientUserId);
     }
 
+    public function countForPatient(int $patientUserId): int
+    {
+        return $this->patientDocumentRepository->countForPatient($patientUserId);
+    }
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
+    {
+        return $this->patientDocumentRepository->paginateForPatient($patientUserId, $page, $perPage);
+    }
+
     public function listForPatientAndTherapist(int $patientUserId, int $therapistUserId): Collection
     {
         return $this->patientDocumentRepository->listForPatientAndTherapist($patientUserId, $therapistUserId);

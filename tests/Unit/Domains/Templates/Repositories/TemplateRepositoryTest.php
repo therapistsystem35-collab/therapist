@@ -201,3 +201,94 @@ it('lists only default templates for admin library', function () {
     expect($results)->toHaveCount(1)
         ->and($results->first()->name)->toBe('Admin default');
 });
+
+it('returns hidden system template ids only for the given therapist', function (): void {
+    $therapist1 = makeTherapistProfile();
+    $therapist2 = makeTherapistProfile();
+
+    $hiddenForTherapist1 = Template::query()->create([
+        'user_id' => null,
+        'name' => 'Hidden for therapist 1',
+        'desc' => null,
+        'type' => 'system',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    $hiddenForTherapist2 = Template::query()->create([
+        'user_id' => null,
+        'name' => 'Hidden for therapist 2',
+        'desc' => null,
+        'type' => 'system',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    $repository = app(ITemplateRepository::class);
+    $repository->hideSystemTemplateForTherapist((int) $hiddenForTherapist1->id, (int) $therapist1->user_id);
+    $repository->hideSystemTemplateForTherapist((int) $hiddenForTherapist2->id, (int) $therapist2->user_id);
+
+    expect($repository->hiddenSystemTemplateIdsForTherapist((int) $therapist1->user_id))
+        ->toBe([(int) $hiddenForTherapist1->id])
+        ->and($repository->hiddenSystemTemplateIdsForTherapist((int) $therapist2->user_id))
+        ->toBe([(int) $hiddenForTherapist2->id]);
+});
+
+it('returns only template ids that have answered data', function (): void {
+    $therapist = makeTherapistProfile();
+    $patient = makePatient((int) $therapist->user_id);
+
+    $unusedTemplate = Template::query()->create([
+        'user_id' => $therapist->user_id,
+        'name' => 'Unused template',
+        'desc' => null,
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $usedTemplate = Template::query()->create([
+        'user_id' => $therapist->user_id,
+        'name' => 'Used template',
+        'desc' => null,
+        'type' => 'custom',
+        'applies_to_case' => true,
+        'applies_to_session' => false,
+        'is_default' => false,
+        'is_active' => true,
+    ]);
+
+    $field = $usedTemplate->fields()->create([
+        'label' => 'Pain note',
+        'field_key' => 'pain_note',
+        'type' => 'text',
+        'required' => true,
+        'order_indx' => 1,
+    ]);
+
+    $entry = \App\Domains\Templates\Models\FormEntry::query()->create([
+        'template_id' => $usedTemplate->id,
+        'therapist_id' => $therapist->user_id,
+        'patient_user_id' => $patient->user_id,
+        'assigned_at' => now(),
+        'filled_at' => now(),
+    ]);
+
+    \App\Domains\Templates\Models\FormAnswer::query()->create([
+        'form_entry_id' => $entry->id,
+        'template_field_id' => $field->id,
+        'value' => 'Filled value',
+    ]);
+
+    $repository = app(ITemplateRepository::class);
+
+    expect($repository->templateIdsWithAnsweredData([]))->toBe([])
+        ->and($repository->templateIdsWithAnsweredData([(int) $unusedTemplate->id, (int) $usedTemplate->id]))
+        ->toBe([(int) $usedTemplate->id]);
+});

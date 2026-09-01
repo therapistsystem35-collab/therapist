@@ -64,8 +64,12 @@
 
         <div class="templates-list" role="list">
             @forelse ($templates as $template)
+                @php
+                    $isActive = $this->isActiveForTherapist($template);
+                    $cardActionLabel = $this->contextualActionLabel($template);
+                @endphp
                 <article
-                    class="template-card template-library-card{{ $this->isActiveForTherapist($template) ? '' : ' template-library-card--inactive' }}"
+                    class="template-card template-library-card{{ $isActive ? '' : ' template-library-card--inactive' }}"
                     role="listitem"
                     wire:key="physio-template-{{ $template->id }}"
                     x-show="matches(@js($template->name), @js($template->desc ?? ''))"
@@ -73,7 +77,6 @@
                 >
                     @php
                         $questionCount = $this->templateQuestionCount($template);
-                        $cardActionLabel = $this->contextualActionLabel($template);
                     @endphp
                     <button
                         type="button"
@@ -95,7 +98,7 @@
                         @endif
                     </button>
                     <div class="template-library-body">
-                        <div class="template-icon{{ $this->isActiveForTherapist($template) ? '' : ' template-icon--muted' }}" aria-hidden="true">
+                        <div class="template-icon{{ $isActive ? '' : ' template-icon--muted' }}" aria-hidden="true">
                             <x-dynamic-component :component="$this->templateIcon($template)" class="template-icon__svg" />
                         </div>
                         <div class="template-card-main">

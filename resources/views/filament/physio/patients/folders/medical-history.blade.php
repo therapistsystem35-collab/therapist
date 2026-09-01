@@ -22,7 +22,7 @@
                  await $wire.cancelAddForTabSwitch(tab);
              }
              this.activeTab = tab;
-             if (tab === 'rehab' || tab === 'surgical') {
+             if (tab === 'rehab' || tab === 'surgical' || tab === 'medications' || tab === 'documents') {
                  this.sectionLoading = tab;
                  $wire.loadSection(tab).finally(() => {
                      if (this.activeTab === tab) {
@@ -910,7 +910,12 @@
     x-show="activeTab === 'medications'"
     x-cloak
   >
-  @include('filament.physio.patients.partials.medications-section')
+  <div class="relative min-h-[120px]">
+    <x-loading.section-overlay alpine-show="sectionLoading === 'medications'" variant="spinner" message="Loading records…" />
+    @if ($loadedSections['medications'] ?? false)
+      @include('filament.physio.patients.partials.medications-section')
+    @endif
+  </div>
   </div>
 
   {{-- Tab: Documents --}}
@@ -946,6 +951,9 @@
         @endif
       </div>
     </div>
+
+    <div class="relative min-h-[120px]">
+      <x-loading.section-overlay alpine-show="sectionLoading === 'documents'" variant="spinner" message="Loading documents…" />
 
         <div x-show="showUpload" x-cloak class="doc-upload-panel">
           <p class="doc-upload-title">Upload New Document</p>
@@ -989,6 +997,7 @@
           </div>
         </div>
 
+        @if ($loadedSections['documents'] ?? false)
         @if ($documents->count() > 0)
           <div class="doc-table-wrap hidden md:block">
             <table class="doc-table">
@@ -1207,6 +1216,22 @@
             </div>
           @endif
         @endif
+        @endif
+
+        @if (($loadedSections['documents'] ?? false) && $this->documentsLastPage > 1)
+          <div class="mh-table-pagination">
+            <x-ui.pagination-numbered
+              :total="$documentTotal"
+              :per-page="$documentsPerPage"
+              :current-page="$this->effectiveDocumentsPage"
+              :last-page="$this->documentsLastPage"
+              on-page="gotoDocumentsPage"
+              label="documents"
+              :show-summary="false"
+            />
+          </div>
+        @endif
+    </div>
   </div>
   </div>
 

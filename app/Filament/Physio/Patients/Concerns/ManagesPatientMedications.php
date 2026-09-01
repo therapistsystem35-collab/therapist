@@ -20,7 +20,8 @@ use Livewire\Attributes\Locked;
 /**
  * Medication / Antecedents CRUD for Physio patient pages.
  *
- * Host must expose `$this->patient` (Patient|null) and `notifySuccess(string)`.
+ * Host must expose `$this->patient` (Patient|null), `$this->loadedSections`,
+ * and `notifySuccess(string)`.
  */
 trait ManagesPatientMedications
 {
@@ -52,20 +53,38 @@ trait ManagesPatientMedications
     #[Locked]
     public ?int $deletingMedicationId = null;
 
-    public function getMedicationsProperty(): Collection
+    public Collection $medicationRecords;
+
+    public int $medicationTotal = 0;
+
+    public int $medicationPage = 1;
+
+    public int $medicationPerPage = 10;
+
+    public function getMedicationLastPageProperty(): int
     {
-        $patient = $this->patient;
+        return max(1, (int) ceil($this->medicationTotal / max(1, $this->medicationPerPage)));
+    }
 
-        if ($patient === null) {
-            return new Collection;
-        }
+    public function getEffectiveMedicationPageProperty(): int
+    {
+        return max(1, min($this->medicationPage, $this->medicationLastPage));
+    }
 
-        return app(IMedicationService::class)->listForPatient((int) $patient->user_id);
+    public function getMedicationRowOffsetProperty(): int
+    {
+        return ($this->effectiveMedicationPage - 1) * $this->medicationPerPage;
+    }
+
+    public function gotoMedicationPage(int $page): void
+    {
+        $this->medicationPage = max(1, min($page, $this->medicationLastPage));
+        $this->loadMedicationPage();
     }
 
     public function refreshMedications(): void
     {
-        // Medications are loaded via the computed medications property on each render.
+        $this->reloadMedicationSection();
     }
 
     public function showAddMedicationForm(): void
@@ -83,6 +102,10 @@ trait ManagesPatientMedications
         if (method_exists($this, 'clearDocumentUiState')) {
             $this->clearDocumentUiState();
         }
+
+        $this->ensureMedicationSectionLoaded();
+        $this->medicationPage = $this->medicationLastPage;
+        $this->loadMedicationPage();
 
         $this->showAddMedication = true;
         $this->editingMedicationId = null;
@@ -157,7 +180,9 @@ trait ManagesPatientMedications
         }
 
         $this->showAddMedication = false;
-        $this->refreshMedications();
+        $this->reloadMedicationSection();
+        $this->medicationPage = $this->medicationLastPage;
+        $this->loadMedicationPage();
         $this->notifySuccess('Medication added.');
     }
 
@@ -315,6 +340,48 @@ trait ManagesPatientMedications
         $this->deletingMedicationId = null;
         $this->refreshMedications();
         $this->notifySuccess('Medication deleted.');
+    }
+
+    public function loadMedicationPage(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            $this->medicationRecords = new Collection;
+
+            return;
+        }
+
+        $this->medicationRecords = app(IMedicationService::class)
+            ->paginateForPatient(
+                (int) $patient->user_id,
+                $this->effectiveMedicationPage,
+                $this->medicationPerPage,
+            );
+        $this->loadedSections['medications'] = true;
+    }
+
+    public function reloadMedicationSection(): void
+    {
+        $patient = $this->patient;
+        if ($patient === null) {
+            $this->medicationTotal = 0;
+            $this->medicationRecords = new Collection;
+
+            return;
+        }
+
+        $this->medicationTotal = app(IMedicationService::class)
+            ->countForPatient((int) $patient->user_id);
+        $this->loadMedicationPage();
+    }
+
+    private function ensureMedicationSectionLoaded(): void
+    {
+        if (($this->loadedSections['medications'] ?? false) === true) {
+            return;
+        }
+
+        $this->reloadMedicationSection();
     }
 
     private function medicationBelongsToPatient(MedicationHistory $medication, Patient $patient): bool

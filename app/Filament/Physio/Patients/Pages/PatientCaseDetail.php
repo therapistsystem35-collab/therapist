@@ -265,12 +265,15 @@ class PatientCaseDetail extends Page
         $wasCached = $this->isSessionPanelCached($sessionId);
         $this->cacheSessionPanel($sessionId);
 
-        $this->sessionPanelLoading = ! $wasCached;
-        $this->sessionPanelLoadingSessionId = $wasCached ? null : $sessionId;
+        // Panels are not in the DOM while selectedSessionId is null, so a
+        // cached id still needs a fresh nested mount after deselect.
+        $needsFreshMount = $this->selectedSessionId === null || ! $wasCached;
+        $this->sessionPanelLoading = $needsFreshMount;
+        $this->sessionPanelLoadingSessionId = $needsFreshMount ? $sessionId : null;
         $this->selectedSessionId = (int) $session->id;
         $this->dispatch('session-carousel-scroll-to', sessionId: $this->selectedSessionId);
 
-        if ($wasCached) {
+        if ($wasCached && ! $needsFreshMount) {
             $this->prefetchAdjacentSessions($this->selectedSessionId);
         }
     }

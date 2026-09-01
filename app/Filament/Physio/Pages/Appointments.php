@@ -37,7 +37,6 @@ use Carbon\Carbon;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Vite;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
@@ -118,11 +117,6 @@ class Appointments extends Page
         $this->currentMonth = (int) $today->month;
         $this->currentDay = (int) $today->day;
         $this->calendarView = PhysioUiPrefs::calendarView('day');
-
-        Vite::useScriptTagAttributes([
-            'data-navigate-once' => true,
-            'defer' => true,
-        ]);
     }
 
     // ─── Search / filter ──────────────────────────────────────────────────────

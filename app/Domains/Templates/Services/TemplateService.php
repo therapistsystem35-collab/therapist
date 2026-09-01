@@ -289,6 +289,43 @@ class TemplateService implements ITemplateService
         return $template->isActive();
     }
 
+    public function templateRowFlags(int $therapistId, Collection $templates): array
+    {
+        $hiddenTemplateIds = array_flip(
+            $this->templateRepository->hiddenSystemTemplateIdsForTherapist($therapistId),
+        );
+
+        $customTemplateIds = $templates
+            ->filter(static fn (Template $template): bool => $template->type === TemplateType::Custom)
+            ->map(static fn (Template $template): int => (int) $template->id)
+            ->values()
+            ->all();
+
+        $answeredTemplateIds = array_flip(
+            $this->templateRepository->templateIdsWithAnsweredData($customTemplateIds),
+        );
+
+        $flags = [];
+
+        foreach ($templates as $template) {
+            $templateId = (int) $template->id;
+
+            $isActive = $template->type === TemplateType::System
+                ? $template->isActive() && ! isset($hiddenTemplateIds[$templateId])
+                : $template->isActive();
+
+            $canHardDelete = $template->type === TemplateType::Custom
+                && ! isset($answeredTemplateIds[$templateId]);
+
+            $flags[$templateId] = [
+                'isActive' => $isActive,
+                'canHardDelete' => $canHardDelete,
+            ];
+        }
+
+        return $flags;
+    }
+
     public function canEditCustomTemplateMetadata(Template $template, int $actingUserId): bool
     {
         if ($template->type !== TemplateType::Custom) {

@@ -38,3 +38,14 @@ it('returns the correct count of medications for a patient', function () {
 
     expect($results)->toHaveCount(2);
 });
+
+it('counts and paginates medications for a patient', function (): void {
+    $patient = makePatient();
+    $repository = app(IMedicationRepository::class);
+
+    MedicationHistory::factory()->count(5)->create(['user_id' => $patient->user_id]);
+
+    expect($repository->countForPatient((int) $patient->user_id))->toBe(5)
+        ->and($repository->paginateForPatient((int) $patient->user_id, 1, 2))->toHaveCount(2)
+        ->and($repository->paginateForPatient((int) $patient->user_id, 3, 2))->toHaveCount(1);
+});

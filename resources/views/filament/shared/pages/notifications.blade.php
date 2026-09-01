@@ -6,10 +6,9 @@
     @endphp
 
     @push('styles')
-        <link rel="stylesheet" href="{{ asset('css/filament/form-modal.css') }}?v={{ @filemtime(public_path('css/filament/form-modal.css')) }}">
-        @if ($isPhysioPanel)
-            <link rel="stylesheet" href="{{ asset('css/filament/Physio/physio-panel.css') }}?v={{ @filemtime(public_path('css/filament/Physio/physio-panel.css')) }}">
-        @endif
+        @unless ($isPhysioPanel)
+            <link rel="stylesheet" href="{{ asset('css/filament/form-modal.css') }}?v={{ @filemtime(public_path('css/filament/form-modal.css')) }}">
+        @endunless
         <link rel="stylesheet" href="{{ asset('css/filament/shared/notifications.css') }}?v={{ @filemtime(public_path('css/filament/shared/notifications.css')) }}">
     @endpush
 

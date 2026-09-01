@@ -19,6 +19,7 @@
 @endphp
 
 <x-filament::page>
+    @include('filament.physio.partials.exercises-js')
     @push('styles')
         <link href="{{ asset('css/filament/Physio/Pages/exercises.css') }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Physio/Pages/exercise-details.css') }}" rel="stylesheet">

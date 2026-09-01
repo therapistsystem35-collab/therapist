@@ -11,6 +11,10 @@ interface IMedicationRepository
 {
     public function listForPatient(int $patientUserId): Collection;
 
+    public function countForPatient(int $patientUserId): int;
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection;
+
     /**
      * @param  array<string, mixed>  $attributes
      */

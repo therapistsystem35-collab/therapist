@@ -64,6 +64,12 @@ interface ITemplateService
 
     public function isActiveForTherapist(Template $template, int $therapistId): bool;
 
+    /**
+     * @param  Collection<int, Template>  $templates
+     * @return array<int, array{isActive: bool, canHardDelete: bool}>
+     */
+    public function templateRowFlags(int $therapistId, Collection $templates): array;
+
     public function canEditCustomTemplateMetadata(Template $template, int $actingUserId): bool;
 
     public function canMutateCustomTemplateFields(Template $template, int $actingUserId): bool;

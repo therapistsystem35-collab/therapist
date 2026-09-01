@@ -87,7 +87,11 @@
 
         @stack('styles')
 
-        {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::STYLES_AFTER, scopes: $renderHookScopes) }}
+        {{ \Filament\Support\Facades\FilamentView::renderHook(
+            \Filament\View\PanelsRenderHook::STYLES_AFTER,
+            scopes: $renderHookScopes,
+            data: ['livewire' => $livewire],
+        ) }}
 
         @if (! filament()->hasDarkMode())
             <script nonce="{{ $cspNonce }}" data-navigate-once>

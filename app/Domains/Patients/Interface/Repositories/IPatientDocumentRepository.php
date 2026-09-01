@@ -11,6 +11,10 @@ interface IPatientDocumentRepository
 {
     public function listForPatient(int $patientUserId): Collection;
 
+    public function countForPatient(int $patientUserId): int;
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection;
+
     /**
      * Scoped to the given therapist via `patients.therapist_id` — a patient can be
      * linked to more than one therapist, and documents are not directly tagged with

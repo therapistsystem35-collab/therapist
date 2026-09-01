@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Sessions\Models\SessionExercise;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -57,10 +59,12 @@ it('loads with no session selected and lists carousel newest-first', function ()
     ])->test(PatientCaseDetail::class);
 
     $component->assertSet('selectedSessionId', null)
+        ->assertSet('cachedSessionIds', [])
         ->assertSeeHtml('pcd-session-carousel')
         ->assertSeeHtml('wire:click="selectSession(')
         ->assertDontSeeHtml('pcd-session-card--active')
-        ->assertDontSeeHtml('pcd-session-panel-body');
+        ->assertDontSeeHtml('pcd-session-panel-body')
+        ->assertDontSeeHtml('pcd-session-panel');
 
     $html = $component->html();
     $newestPos = strpos($html, 'data-session-id="'.$newest->id.'"');
@@ -69,6 +73,55 @@ it('loads with no session selected and lists carousel newest-first', function ()
     expect($newestPos)->not->toBeFalse()
         ->and($oldestPos)->not->toBeFalse()
         ->and($newestPos)->toBeLessThan($oldestPos);
+});
+
+it('does not query session exercises until a session is selected', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user);
+    SessionExercise::factory()->count(4)->create([
+        'session_id' => (int) $sessions->last()->id,
+    ]);
+    $this->actingAs($user);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])->test(PatientCaseDetail::class)
+        ->assertSet('selectedSessionId', null)
+        ->assertSet('cachedSessionIds', []);
+
+    $exerciseQueries = collect(DB::getQueryLog())->filter(
+        fn (array $query): bool => str_contains(strtolower((string) $query['query']), 'session_exercise')
+    );
+
+    expect($exerciseQueries)->toHaveCount(0);
+});
+
+it('remounts the session panel after deselect instead of leaving a hidden child running', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user);
+    $this->actingAs($user);
+
+    $session = $sessions->last();
+
+    Livewire::withQueryParams([
+        'patient_id' => EncryptedId::encode((int) $patient->id),
+        'case_id' => EncryptedId::encode((int) $case->id),
+    ])
+        ->test(PatientCaseDetail::class)
+        ->call('selectSession', (int) $session->id)
+        ->call('onSessionPanelMounted', (int) $session->id)
+        ->call('selectSession', (int) $session->id)
+        ->assertSet('selectedSessionId', null)
+        ->assertDontSeeHtml('pcd-session-panel-body')
+        ->call('selectSession', (int) $session->id)
+        ->assertSet('selectedSessionId', (int) $session->id)
+        ->assertSet('sessionPanelLoading', true)
+        ->assertSet('sessionPanelLoadingSessionId', (int) $session->id)
+        ->assertSeeHtml('pcd-session-panel-body');
 });
 
 it('selects a session from the query string when valid', function (): void {
@@ -125,7 +178,9 @@ it('deselects the active session when its card is clicked again', function (): v
         ->call('selectSession', (int) $session->id)
         ->assertSet('selectedSessionId', null)
         ->assertSet('cachedSessionIds', fn (array $cached): bool => in_array((int) $session->id, $cached, true))
-        ->assertDontSeeHtml('pcd-session-card--active');
+        ->assertDontSeeHtml('pcd-session-card--active')
+        ->assertDontSeeHtml('pcd-session-panel-body')
+        ->assertDontSeeHtml('pcd-session-panel');
 });
 
 it('keeps session panels cached so revisiting a tab does not reload', function (): void {

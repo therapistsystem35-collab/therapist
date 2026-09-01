@@ -1,4 +1,5 @@
 <x-filament::page>
+@include('filament.physio.partials.modal-draft-js')
 @include('filament.physio.patients._responsive-utils')
 @php
     $patient = $this->patient;
@@ -10,8 +11,6 @@
 @push('styles')
 <link rel="stylesheet"
   href="{{ asset('css/filament/modal-overlay.css') }}?v={{ filemtime(public_path('css/filament/modal-overlay.css')) }}">
-<link rel="stylesheet"
-  href="{{ asset('css/filament/form-modal.css') }}?v={{ filemtime(public_path('css/filament/form-modal.css')) }}">
 <link rel="stylesheet"
   href="{{ asset('css/filament/Physio/Pages/exercises.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/exercises.css')) }}">
 <link rel="stylesheet"
@@ -1017,28 +1016,31 @@
                             </button>
                         </div>
 
-                        @foreach ($cachedSessionIds as $cachedSessionId)
-                        <div
-                            class="pcd-session-panel-frame @if($selectedSessionId !== $cachedSessionId) hidden @endif"
-                            wire:key="session-panel-wrap-{{ $cachedSessionId }}"
-                        >
-                            <div class="pcd-session-panel-body tl-loading-section-anchor tl-loading-section-anchor--min">
-                                @if ($sessionPanelLoading && $sessionPanelLoadingSessionId === $cachedSessionId && $selectedSessionId === $cachedSessionId)
-                                    <x-loading.section-overlay
-                                        variant="spinner"
-                                        message="Loading session…"
-                                    />
-                                @endif
+                        {{-- B1: never mount CaseSessionPanel while nothing is selected. --}}
+                        @if ($selectedSessionId !== null)
+                            @foreach ($cachedSessionIds as $cachedSessionId)
+                            <div
+                                class="pcd-session-panel-frame @if($selectedSessionId !== $cachedSessionId) hidden @endif"
+                                wire:key="session-panel-wrap-{{ $cachedSessionId }}"
+                            >
+                                <div class="pcd-session-panel-body tl-loading-section-anchor tl-loading-section-anchor--min">
+                                    @if ($sessionPanelLoading && $sessionPanelLoadingSessionId === $cachedSessionId && $selectedSessionId === $cachedSessionId)
+                                        <x-loading.section-overlay
+                                            variant="spinner"
+                                            message="Loading session…"
+                                        />
+                                    @endif
 
-                                <livewire:app.filament.physio.patients.livewire.case-session-panel
-                                    :patient-id="$patientId"
-                                    :case-id="$caseId"
-                                    :session-id="$cachedSessionId"
-                                    :key="'session-'.$cachedSessionId"
-                                />
+                                    <livewire:app.filament.physio.patients.livewire.case-session-panel
+                                        :patient-id="$patientId"
+                                        :case-id="$caseId"
+                                        :session-id="$cachedSessionId"
+                                        :key="'session-'.$cachedSessionId"
+                                    />
+                                </div>
                             </div>
-                        </div>
-                        @endforeach
+                            @endforeach
+                        @endif
                     </div>
                 @endif
             </div>

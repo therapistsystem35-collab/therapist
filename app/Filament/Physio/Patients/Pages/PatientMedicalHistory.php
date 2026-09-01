@@ -261,6 +261,12 @@ class PatientMedicalHistory extends Page
 
     public int $surgicalPerPage = 10;
 
+    public int $documentsPage = 1;
+
+    public int $documentsPerPage = 10;
+
+    public int $documentTotal = 0;
+
     public function mount(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
@@ -284,13 +290,14 @@ class PatientMedicalHistory extends Page
         $this->allergyRecords = new Collection;
         $this->rehabRecords = new Collection;
         $this->surgicalRecords = new Collection;
+        $this->medicationRecords = new Collection;
+        $this->documents = new Collection;
 
         $this->refreshSectionCounts();
         $this->loadChronicPage();
         $this->loadAllergyPage();
         $this->loadedSections['chronic'] = true;
         $this->loadedSections['allergy'] = true;
-        $this->loadDocuments();
 
         if (is_string(session('error')) && session('error') !== '') {
             $this->notifyError(session('error'));
@@ -315,7 +322,7 @@ class PatientMedicalHistory extends Page
             return;
         }
 
-        if (! in_array($section, ['rehab', 'surgical'], true)) {
+        if (! in_array($section, ['rehab', 'surgical', 'medications', 'documents'], true)) {
             return;
         }
 
@@ -324,6 +331,8 @@ class PatientMedicalHistory extends Page
         match ($section) {
             'rehab' => $this->loadRehabPage(),
             'surgical' => $this->loadSurgicalPage(),
+            'medications' => $this->reloadMedicationSection(),
+            'documents' => $this->reloadDocumentsSection(),
             default => null,
         };
 
@@ -333,8 +342,7 @@ class PatientMedicalHistory extends Page
 
     public function loadDocuments(): void
     {
-        $this->documents = app(IPatientDocumentService::class)
-            ->listForPatient((int) $this->patient->user_id);
+        $this->reloadDocumentsSection();
     }
 
     public function showAdd(string $section = 'chronic'): void
@@ -613,6 +621,11 @@ class PatientMedicalHistory extends Page
         return max(1, (int) ceil($this->surgicalTotal / max(1, $this->surgicalPerPage)));
     }
 
+    public function getDocumentsLastPageProperty(): int
+    {
+        return max(1, (int) ceil($this->documentTotal / max(1, $this->documentsPerPage)));
+    }
+
     public function getEffectiveChronicPageProperty(): int
     {
         return max(1, min($this->chronicPage, $this->chronicLastPage));
@@ -631,6 +644,11 @@ class PatientMedicalHistory extends Page
     public function getEffectiveSurgicalPageProperty(): int
     {
         return max(1, min($this->surgicalPage, $this->surgicalLastPage));
+    }
+
+    public function getEffectiveDocumentsPageProperty(): int
+    {
+        return max(1, min($this->documentsPage, $this->documentsLastPage));
     }
 
     public function getChronicRowOffsetProperty(): int
@@ -1140,6 +1158,7 @@ class PatientMedicalHistory extends Page
 
             $this->reset('uploadFile', 'uploadCategory');
             $this->showUploadForm = false;
+            $this->documentsPage = 1;
             $this->loadDocuments();
             $this->notifySuccess('Document uploaded successfully.');
         } catch (StorageQuotaExceededException $exception) {
@@ -1338,6 +1357,12 @@ class PatientMedicalHistory extends Page
         $this->loadSurgicalPage();
     }
 
+    public function gotoDocumentsPage(int $page): void
+    {
+        $this->documentsPage = max(1, min($page, $this->documentsLastPage));
+        $this->loadDocumentsPage();
+    }
+
     private function refreshSectionCounts(): void
     {
         $userId = $this->patient->user_id;
@@ -1386,6 +1411,24 @@ class PatientMedicalHistory extends Page
                 $this->effectiveSurgicalPage,
                 $this->surgicalPerPage,
             );
+    }
+
+    private function loadDocumentsPage(): void
+    {
+        $this->documents = app(IPatientDocumentService::class)
+            ->paginateForPatient(
+                (int) $this->patient->user_id,
+                $this->effectiveDocumentsPage,
+                $this->documentsPerPage,
+            );
+        $this->loadedSections['documents'] = true;
+    }
+
+    private function reloadDocumentsSection(): void
+    {
+        $this->documentTotal = app(IPatientDocumentService::class)
+            ->countForPatient((int) $this->patient->user_id);
+        $this->loadDocumentsPage();
     }
 
     private function reloadChronicSection(): void

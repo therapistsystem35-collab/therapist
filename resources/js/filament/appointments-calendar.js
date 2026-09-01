@@ -10,6 +10,12 @@ let wireEventsBoundFor = null;
 /** @type {Promise<object> | null} */
 let fullCalendarLibPromise = null;
 
+/** @type {boolean} */
+let installInFlight = false;
+
+/** @type {number} */
+let installGeneration = 0;
+
 function getLib() {
     return window.FullCalendarLib || null;
 }
@@ -111,8 +117,13 @@ function renderApptDayHeader(arg) {
 /**
  * @param {object} $wire Livewire component proxy from @script or Livewire.find()
  */
-async function buildCalendar($wire) {
+async function buildCalendar($wire, generation) {
     const lib = await loadFullCalendarLib();
+
+    if (generation !== installGeneration) {
+        return;
+    }
+
     const config = readConfig();
     const view = config.calendarView || 'day';
     const isTimeGrid = isTimeGridView(view);
@@ -245,6 +256,13 @@ async function buildCalendar($wire) {
     });
 
     calendar.render();
+
+    if (generation !== installGeneration) {
+        destroyCalendar();
+
+        return;
+    }
+
     window.__apptCalendar = calendar;
     window.dispatchEvent(new CustomEvent('appt-calendar-ready'));
 }
@@ -307,13 +325,15 @@ function syncNavigation(payload) {
 }
 
 async function initCalendar($wire) {
+    const generation = ++installGeneration;
+
     if (!document.getElementById('appt-fullcalendar')) {
         return;
     }
 
     window.dispatchEvent(new CustomEvent('appt-calendar-booting'));
 
-    await buildCalendar($wire);
+    await buildCalendar($wire, generation);
 }
 
 function bindWireEvents($wire) {
@@ -378,15 +398,26 @@ function apptCalendarInstall($wire) {
         return;
     }
 
+    bindCalendarNavHandlers();
+
     if (installedWire === $wire && calendar) {
         return;
     }
 
+    if (installInFlight && installedWire === $wire) {
+        return;
+    }
+
     installedWire = $wire;
+    installInFlight = true;
     window.__apptCalendarBoot = () => initCalendar($wire);
 
     bindWireEvents($wire);
-    initCalendar($wire);
+    initCalendar($wire).finally(() => {
+        if (installedWire === $wire) {
+            installInFlight = false;
+        }
+    });
 }
 
 function drainPendingWire() {
@@ -432,17 +463,32 @@ function onAppointmentsNavigated() {
     }
 }
 
-function onAppointmentsNavigating() {
-    destroyCalendar();
-    installedWire = null;
-    wireEventsBoundFor = null;
-}
+function bindCalendarNavHandlers() {
+    if (window.__physioCalendarInit) {
+        return;
+    }
 
-if (!window.__apptNavHandlerBound) {
-    window.__apptNavHandlerBound = true;
+    window.__physioCalendarInit = true;
     document.addEventListener('livewire:navigated', onAppointmentsNavigated);
     document.addEventListener('livewire:navigating', onAppointmentsNavigating);
 }
+
+function unbindCalendarNavHandlers() {
+    document.removeEventListener('livewire:navigated', onAppointmentsNavigated);
+    document.removeEventListener('livewire:navigating', onAppointmentsNavigating);
+    window.__physioCalendarInit = false;
+}
+
+function onAppointmentsNavigating() {
+    installGeneration += 1;
+    installInFlight = false;
+    destroyCalendar();
+    installedWire = null;
+    wireEventsBoundFor = null;
+    unbindCalendarNavHandlers();
+}
+
+bindCalendarNavHandlers();
 
 window.__apptCalendarModuleReady = true;
 drainPendingWire();

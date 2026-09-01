@@ -156,6 +156,7 @@ it('shows formatted file size in the documents table', function (): void {
 
     Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
         ->test(PatientMedicalHistory::class)
+        ->call('loadSection', 'documents')
         ->assertSee('103.60 KB')
         ->assertDontSee('Uploaded by');
 });

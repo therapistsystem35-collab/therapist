@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Physio\Support;
+
+use App\Filament\Physio\Pages\Analysis;
+use App\Filament\Physio\Pages\Appointments;
+use App\Filament\Physio\Pages\Dashboard;
+use App\Filament\Physio\Pages\ExerciseDetails;
+use App\Filament\Physio\Pages\Exercises;
+use App\Filament\Physio\Pages\Finance\IncomeStatement;
+use App\Filament\Physio\Pages\Notifications;
+use App\Filament\Physio\Pages\PatientsList;
+use App\Filament\Physio\Pages\Settings;
+use App\Filament\Physio\Pages\Subscription;
+use App\Filament\Physio\Pages\TemplatesList;
+use App\Filament\Physio\Patients\Pages\PatientAppointmentsChain;
+use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
+use App\Filament\Physio\Patients\Pages\PatientCaseDocuments;
+use App\Filament\Physio\Patients\Pages\PatientCases;
+use App\Filament\Physio\Patients\Pages\PatientFolder;
+use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
+use App\Filament\Physio\Patients\Pages\PatientProfile;
+use App\Filament\Physio\Patients\Pages\PatientSessionDetail;
+use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
+use App\Filament\Physio\Templates\EditTemplate;
+use App\Filament\Physio\Templates\TemplateDetails;
+
+final class PhysioStyleRegistry
+{
+    private const BUNDLE_DASHBOARD = 'dashboard';
+
+    private const BUNDLE_PCD = 'pcd';
+
+    private const BUNDLE_MODALS = 'modals';
+
+    private const BUNDLE_CASE_FULL = 'case-full';
+
+    /**
+     * @return list<string> Public asset paths relative to /public (no leading slash).
+     */
+    public static function resolve(mixed $livewire): array
+    {
+        if (! is_object($livewire)) {
+            return self::pathsForBundles(self::defaultBundles());
+        }
+
+        $bundles = self::bundlesFor($livewire);
+
+        return self::pathsForBundles($bundles);
+    }
+
+    /**
+     * @param list<string> $bundles
+     * @return list<string>
+     */
+    private static function pathsForBundles(array $bundles): array
+    {
+        $paths = [];
+
+        foreach ($bundles as $bundle) {
+            $path = self::pathForBundle($bundle);
+
+            if ($path !== null) {
+                $paths[] = $path;
+            }
+        }
+
+        return $paths;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function bundlesFor(object $livewire): array
+    {
+        $pageClass = $livewire::class;
+
+        return match ($pageClass) {
+            Dashboard::class => [
+                self::BUNDLE_DASHBOARD,
+            ],
+            Analysis::class => [
+                self::BUNDLE_PCD,
+            ],
+            PatientCaseDetail::class,
+            PatientCaseDocuments::class,
+            PatientSessionDetail::class => [
+                self::BUNDLE_MODALS,
+                self::BUNDLE_CASE_FULL,
+            ],
+            Appointments::class,
+            PatientsList::class,
+            Settings::class,
+            Exercises::class,
+            ExerciseDetails::class,
+            TemplatesList::class,
+            Subscription::class,
+            IncomeStatement::class,
+            TemplateDetails::class,
+            EditTemplate::class,
+            Notifications::class,
+            PatientFolder::class,
+            PatientProfile::class,
+            PatientCases::class,
+            PatientSubjectiveInfo::class,
+            PatientMedicalHistory::class,
+            PatientAppointmentsChain::class => [
+                self::BUNDLE_PCD,
+                self::BUNDLE_MODALS,
+            ],
+            default => self::defaultBundles(),
+        };
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function defaultBundles(): array
+    {
+        return [
+            self::BUNDLE_PCD,
+            self::BUNDLE_MODALS,
+        ];
+    }
+
+    private static function pathForBundle(string $bundle): ?string
+    {
+        return match ($bundle) {
+            self::BUNDLE_DASHBOARD => 'css/filament/Physio/Pages/dashboard.css',
+            self::BUNDLE_PCD => 'css/filament/Physio/physio-pcd-components.css',
+            self::BUNDLE_MODALS => 'css/filament/form-modal.css',
+            self::BUNDLE_CASE_FULL => 'css/filament/Physio/Patient/patientCaseDetail.css',
+            default => null,
+        };
+    }
+}

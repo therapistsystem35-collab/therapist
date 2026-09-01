@@ -48,6 +48,7 @@ it('renders self-hosted Chart.js on the analytics page without integrity attribu
 
     expect($html)
         ->toContain($chartJsUrl)
+        ->toMatch('/<script(?=[^>]*data-navigate-once)[^>]*src="[^"]*'.preg_quote(parse_url($chartJsUrl, PHP_URL_PATH) ?: $chartJsUrl, '/').'/')
         ->not->toContain('integrity="'.$chartJsUrl.'"')
         ->not->toContain('crossorigin="anonymous"');
 });
@@ -67,6 +68,8 @@ it('applies nonce and self-hosted URL in the analytics dynamic Chart.js loader',
     expect($html)
         ->toContain($chartJsUrl)
         ->toContain('script.nonce = csp.nonce')
+        ->toContain('script.setAttribute(')
+        ->toContain('data-navigate-once')
         ->not->toContain('script.integrity = chartJs.integrity')
         ->not->toContain('script.crossOrigin = chartJs.crossorigin');
 });
@@ -114,7 +117,8 @@ it('assigns a per-request CSP nonce through the web middleware stack', function 
     expect($content)
         ->toContain('id="theralink-csp-nonce"')
         ->toContain('window.__theralinkCsp')
-        ->toContain(asset(config('vendor-assets.chart_js')));
+        ->toContain(asset(config('vendor-assets.chart_js')))
+        ->toMatch('/<script(?=[^>]*data-navigate-once)[^>]*chart\\.umd\\.js/');
 
     expect(Vite::cspNonce())->not->toBeNull()->not->toBe('');
 });

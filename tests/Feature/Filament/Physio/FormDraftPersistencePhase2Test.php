@@ -5,15 +5,21 @@ declare(strict_types=1);
 use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Appointments;
+use App\Filament\Physio\Pages\Dashboard;
+use App\Filament\Physio\Pages\ExerciseDetails;
 use App\Filament\Physio\Pages\Exercises;
 use App\Filament\Physio\Pages\PatientsList;
+use App\Filament\Physio\Pages\Settings;
+use App\Filament\Physio\Patients\Pages\PatientAppointmentsChain;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
+use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Livewire;
 
@@ -255,4 +261,93 @@ it('cleans up correctly after successful submit across all five create forms', f
         ->call('createSession')
         ->assertSet('showSessionModal', false)
         ->assertNotified();
+});
+
+function draftPhase2ScriptPath(string $file): string
+{
+    return 'js/filament/filament/'.$file;
+}
+
+function draftPhase2AssertHasNavigateOnceScript(string $html, string $file): void
+{
+    $path = draftPhase2ScriptPath($file);
+
+    expect($html)->toContain($path)
+        ->toMatch('/<script(?=[^>]*data-navigate-once)[^>]*src="[^"]*'.preg_quote($path, '/').'/');
+}
+
+it('does not load exercises.js or modal-draft.js on non-consumer physio pages', function (): void {
+    $user = draftPhase2Therapist('draft-scoped-absent@example.com');
+
+    $this->actingAs($user);
+
+    foreach ([
+        Dashboard::getUrl(panel: 'physio'),
+        Settings::getUrl(panel: 'physio'),
+    ] as $url) {
+        $html = $this->get($url)->assertOk()->getContent();
+
+        expect($html)->not->toContain(draftPhase2ScriptPath('exercises.js'))
+            ->not->toContain(draftPhase2ScriptPath('modal-draft.js'))
+            ->toContain('clearAll() {')
+            ->toContain("Alpine.store('formDrafts')?.clearAll();");
+    }
+});
+
+it('loads modal-draft.js on consumer pages and both scripts in order on exercise pages', function (): void {
+    $user = draftPhase2Therapist('draft-scoped-present@example.com');
+    $patient = draftPhase2Patient((int) $user->id);
+    $case = draftPhase2Case($patient);
+
+    $exercise = Exercise::query()->create([
+        'name' => 'Scoped Script Detail',
+        'desc' => 'd',
+        'instructions' => null,
+        'target_munscle' => null,
+        'body_area' => 'knee',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null,
+        'is_default' => true,
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($user);
+
+    $modalDraftConsumers = [
+        Exercises::getUrl(panel: 'physio'),
+        ExerciseDetails::getUrl(['exercise' => (int) $exercise->getKey()], panel: 'physio'),
+        Appointments::getUrl(panel: 'physio'),
+        PatientsList::getUrl(panel: 'physio'),
+        draftPhase2PatientProfileUrl($patient),
+        draftPhase2CaseDetailUrl($patient, $case),
+        PatientSubjectiveInfo::getUrl([
+            'patient_id' => EncryptedId::encode((int) $patient->id),
+        ], panel: 'physio'),
+        PatientAppointmentsChain::getUrl([
+            'patient_id' => EncryptedId::encode((int) $patient->id),
+        ], panel: 'physio'),
+    ];
+
+    foreach ($modalDraftConsumers as $url) {
+        $html = $this->get($url)->assertOk()->getContent();
+        draftPhase2AssertHasNavigateOnceScript($html, 'modal-draft.js');
+    }
+
+    foreach ([
+        Exercises::getUrl(panel: 'physio'),
+        ExerciseDetails::getUrl(['exercise' => (int) $exercise->getKey()], panel: 'physio'),
+    ] as $url) {
+        $html = $this->get($url)->assertOk()->getContent();
+        draftPhase2AssertHasNavigateOnceScript($html, 'exercises.js');
+
+        $modalDraftPos = strpos($html, draftPhase2ScriptPath('modal-draft.js'));
+        $exercisesPos = strpos($html, draftPhase2ScriptPath('exercises.js'));
+
+        expect($modalDraftPos)->toBeInt()
+            ->and($exercisesPos)->toBeInt()
+            ->and($modalDraftPos)->toBeLessThan($exercisesPos);
+    }
+
+    $patientsHtml = $this->get(PatientsList::getUrl(panel: 'physio'))->assertOk()->getContent();
+    expect($patientsHtml)->not->toContain(draftPhase2ScriptPath('exercises.js'));
 });

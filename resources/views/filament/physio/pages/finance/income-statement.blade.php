@@ -37,7 +37,9 @@
 
     <div
         class="is-page"
+        x-on:is-charts-mounted.window="chartsBooting = false"
         x-data="{
+            chartsBooting: true,
             editModalOpen: false,
             deleteModalOpen: false,
             categoryFormModalOpen: false,
@@ -371,10 +373,16 @@
         @endphp
         {{-- Stat cards — totals served from getCachedStatCardTotals() only --}}
         <div
-            class="is-stat-grid"
+            class="is-stat-grid tl-stat-skeleton-anchor"
             wire:loading.class="is-stat-grid--loading"
             wire:target="setPeriod, applyFilters, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, setCategoryFilterType, saveCategoryForm, deleteCustomCategory, setDisplayCurrency"
         >
+            <x-loading.stat-grid-skeleton
+                class="tl-stat-skeleton-overlay tl-stat-skeleton-grid--3"
+                wire:loading
+                wire:target="setPeriod, applyFilters, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, setDisplayCurrency"
+                :count="3"
+            />
             <div class="is-stat-card is-stat-card--revenue">
                 <div class="is-stat-icon is-stat-icon--revenue" aria-hidden="true">
                     <x-ui.icon name="trending-up" class="is-stat-icon__svg" />
@@ -546,7 +554,18 @@
                 x-transition:leave-start="is-view-panel-leave-start"
                 x-transition:leave-end="is-view-panel-leave-end"
             >
-                <div class="is-two-col">
+                <div class="is-two-col tl-chart-skeleton-anchor">
+                    <x-loading.section-overlay
+                        alpine-show="chartsBooting"
+                        variant="skeleton"
+                        class="tl-chart-skeleton-overlay"
+                    />
+                    <x-loading.section-overlay
+                        variant="skeleton"
+                        class="tl-chart-skeleton-overlay"
+                        wire:loading
+                        wire:target="setPeriod, applyFilters, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, setDisplayCurrency"
+                    />
                     {{-- Revenue vs Expenses line chart --}}
                     <div class="is-card">
                         <span class="is-card-eyebrow">Trend</span>
@@ -721,6 +740,11 @@
                         </div>
                     </div>
 
+                    <div class="tl-loading-table-anchor">
+                        <x-loading.table-overlay
+                            wire:target="nextPage, prevPage, setTransactionsFilter, applyTransactionsCustomRange, clearTransactionsCustomRange"
+                        />
+
                     @if ($transactions->isEmpty())
                         <div class="is-empty-state">
                             <x-ui.icon name="receipt-off" class="is-empty-state__icon" aria-hidden="true" />
@@ -817,6 +841,7 @@
                         />
                         </div>
                     @endif
+                    </div>{{-- /tl-loading-table-anchor --}}
                 </div>
             </section>
 
@@ -1176,6 +1201,8 @@
                         },
                     });
                 }
+
+                window.dispatchEvent(new CustomEvent('is-charts-mounted'));
             }
 
             // ── Guaranteed post-mount init (Livewire 3 runs after component mount)

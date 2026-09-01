@@ -9,6 +9,7 @@ use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\TemplatesList;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 it('renders the physio templates list with real visible templates and no dummy catalog entries', function (): void {
@@ -240,4 +241,88 @@ it('cannot delete a shared system template from the list action', function (): v
     ]);
 
     expect(app(\App\Domains\Templates\Interface\Services\ITemplateService::class)->canHardDelete($system))->toBeFalse();
+});
+
+it('issues no per-row hidden or answered-data queries when rendering the templates list', function (): void {
+    $therapist = makeTherapistProfile();
+    $user = User::query()->findOrFail($therapist->user_id);
+    $patient = makePatient((int) $therapist->user_id);
+
+    for ($i = 1; $i <= 5; $i++) {
+        $system = Template::query()->create([
+            'user_id' => null,
+            'name' => "System template {$i}",
+            'desc' => null,
+            'type' => 'system',
+            'applies_to_case' => true,
+            'applies_to_session' => false,
+            'is_default' => true,
+            'is_active' => true,
+        ]);
+
+        if ($i <= 2) {
+            app(\App\Domains\Templates\Interface\Repositories\ITemplateRepository::class)
+                ->hideSystemTemplateForTherapist((int) $system->id, (int) $therapist->user_id);
+        }
+    }
+
+    for ($i = 1; $i <= 8; $i++) {
+        $custom = Template::query()->create([
+            'user_id' => $user->id,
+            'name' => "Custom template {$i}",
+            'desc' => null,
+            'type' => 'custom',
+            'applies_to_case' => true,
+            'applies_to_session' => false,
+            'is_default' => false,
+            'is_active' => true,
+        ]);
+
+        if ($i <= 3) {
+            $field = TemplateField::query()->create([
+                'template_id' => $custom->id,
+                'label' => "Field {$i}",
+                'field_key' => "field_{$i}",
+                'type' => 'text',
+                'required' => true,
+                'order_indx' => 1,
+            ]);
+
+            $entry = FormEntry::query()->create([
+                'template_id' => $custom->id,
+                'therapist_id' => $therapist->user_id,
+                'patient_user_id' => $patient->user_id,
+                'assigned_at' => now(),
+                'filled_at' => now(),
+            ]);
+
+            FormAnswer::query()->create([
+                'form_entry_id' => $entry->id,
+                'template_field_id' => $field->id,
+                'value' => 'Filled value',
+            ]);
+        }
+    }
+
+    $this->actingAs($user);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    Livewire::test(TemplatesList::class);
+
+    $queries = collect(DB::getQueryLog())->pluck('query');
+
+    $hiddenExistsQueries = $queries->filter(
+        fn (string $sql): bool => str_contains(strtolower($sql), 'therapist_hidden_templates')
+            && str_contains(strtolower($sql), 'exists')
+    )->count();
+
+    $answeredExistsQueries = $queries->filter(
+        fn (string $sql): bool => str_contains(strtolower($sql), 'form_answers')
+            && str_contains(strtolower($sql), 'exists')
+    )->count();
+
+    expect($hiddenExistsQueries)->toBe(0)
+        ->and($answeredExistsQueries)->toBe(0);
 });

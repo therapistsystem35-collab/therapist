@@ -13,6 +13,10 @@ interface IMedicationService
 {
     public function listForPatient(int $patientUserId): Collection;
 
+    public function countForPatient(int $patientUserId): int;
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection;
+
     public function create(CreateMedicationData $data): MedicationHistory;
 
     public function update(MedicationHistory $medication, UpdateMedicationData $data): MedicationHistory;

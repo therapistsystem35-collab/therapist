@@ -6,11 +6,6 @@
     $isCaseClosed = $case->status === 'closed';
 @endphp
 
-@push('styles')
-<link rel="stylesheet"
-  href="{{ asset('css/filament/Physio/Patient/patientCaseDetail.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/patientCaseDetail.css')) }}">
-@endpush
-
 <div
     class="case-detail-page"
     x-data="{

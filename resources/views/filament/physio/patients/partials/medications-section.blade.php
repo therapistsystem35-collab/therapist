@@ -23,10 +23,10 @@
         </tr>
       </thead>
       <tbody>
-        @forelse ($this->medications as $index => $medication)
+        @forelse ($medicationRecords as $index => $medication)
           @if ($this->editingMedicationId === $medication->id)
             <tr style="background:#f9fafb;">
-              <td style="color:var(--physio-muted);">{{ $index + 1 }}</td>
+              <td style="color:var(--physio-muted);">{{ $this->medicationRowOffset + $index + 1 }}</td>
               <td>
                 <input type="text" class="mh-inp" wire:model="medEditForm_name" placeholder="Chronic medication name">
                 @error('medEditForm_name')<p class="mh-field-error">{{ $message }}</p>@enderror
@@ -82,7 +82,7 @@
             </tr>
           @else
             <tr>
-              <td style="color:var(--physio-muted);">{{ $index + 1 }}</td>
+              <td style="color:var(--physio-muted);">{{ $this->medicationRowOffset + $index + 1 }}</td>
               <td>{{ $medication->medicationm_name }}</td>
               <td>{{ $medication->start_date?->format('M d, Y') ?? '—' }}</td>
               <td style="color:{{ $medication->end_date ? '#374151' : 'var(--physio-muted)' }};">
@@ -115,7 +115,7 @@
 
         @if ($this->showAddMedication)
           <tr style="background:#eef5fa;">
-            <td style="color:var(--physio-muted);">{{ $this->medications->count() + 1 }}</td>
+            <td style="color:var(--physio-muted);">{{ $this->medicationRowOffset + $medicationRecords->count() + 1 }}</td>
             <td>
               <input type="text" class="mh-inp" wire:model="medForm_name" placeholder="Chronic medication name *">
               @error('medForm_name')<p class="mh-field-error">{{ $message }}</p>@enderror
@@ -159,5 +159,19 @@
         'wireClick' => 'showAddMedicationForm',
         'label' => 'Add chronic medication',
     ])
+  @endif
+
+  @if ($this->medicationLastPage > 1)
+    <div class="mh-table-pagination">
+      <x-ui.pagination-numbered
+        :total="$medicationTotal"
+        :per-page="$medicationPerPage"
+        :current-page="$this->effectiveMedicationPage"
+        :last-page="$this->medicationLastPage"
+        on-page="gotoMedicationPage"
+        label="medications"
+        :show-summary="false"
+      />
+    </div>
   @endif
 </div>

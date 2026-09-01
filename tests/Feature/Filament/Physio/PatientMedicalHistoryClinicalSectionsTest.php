@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\MedicalHistory;
+use App\Domains\Patients\Models\MedicationHistory;
+use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Domains\Patients\Models\SurgicalHistory;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -31,7 +33,7 @@ function clinicalSectionsLivewire(User $therapist, \App\Domains\Patients\Models\
         ->test(PatientMedicalHistory::class);
 }
 
-it('loads chronic and allergy sections on mount but defers rehab and surgical data', function (): void {
+it('loads chronic and allergy sections on mount but defers rehab, surgical, medications, and documents', function (): void {
     $therapist = clinicalSectionsPhysioUser();
     $patient = clinicalSectionsPatient($therapist);
 
@@ -51,20 +53,40 @@ it('loads chronic and allergy sections on mount but defers rehab and surgical da
         'user_id' => $patient->user_id,
         'surgery_name' => 'Deferred surgery',
     ]);
+    MedicationHistory::factory()->create([
+        'user_id' => $patient->user_id,
+        'medicationm_name' => 'Deferred Atenolol',
+    ]);
+    PatientDocument::query()->create([
+        'user_id' => $patient->user_id,
+        'file_path' => 'patient-documents/deferred-chart.pdf',
+        'file_name' => 'deferred-chart.pdf',
+        'file_type' => 'pdf',
+        'file_size' => 1024,
+        'formatted_file_size' => '1.00 KB',
+        'category' => 'Scan',
+        'uploaded_by' => $therapist->id,
+    ]);
 
     clinicalSectionsLivewire($therapist, $patient)
         ->assertSet('loadedSections.chronic', true)
         ->assertSet('loadedSections.allergy', true)
         ->assertSet('loadedSections.rehab', false)
         ->assertSet('loadedSections.surgical', false)
+        ->assertSet('loadedSections.medications', false)
+        ->assertSet('loadedSections.documents', false)
         ->assertSet('rehabTotal', 1)
         ->assertSet('surgicalTotal', 1)
         ->assertCount('rehabRecords', 0)
         ->assertCount('surgicalRecords', 0)
+        ->assertCount('medicationRecords', 0)
+        ->assertCount('documents', 0)
         ->assertSee('Asthma')
         ->assertSee('Peanuts')
         ->assertDontSee('Deferred rehab')
-        ->assertDontSee('Deferred surgery');
+        ->assertDontSee('Deferred surgery')
+        ->assertDontSee('Deferred Atenolol')
+        ->assertDontSee('deferred-chart.pdf');
 });
 
 it('lazy-loads rehab only on first section open and skips repeat fetches', function (): void {
@@ -423,4 +445,47 @@ it('paginates surgical records after the section is loaded', function (): void {
         ->assertCount('surgicalRecords', 10)
         ->call('gotoSurgicalPage', 2)
         ->assertCount('surgicalRecords', 2);
+});
+
+it('paginates medications after the section is loaded', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    MedicationHistory::factory()->count(12)->create([
+        'user_id' => $patient->user_id,
+    ]);
+
+    clinicalSectionsLivewire($therapist, $patient)
+        ->assertCount('medicationRecords', 0)
+        ->call('loadSection', 'medications')
+        ->assertSet('medicationTotal', 12)
+        ->assertCount('medicationRecords', 10)
+        ->call('gotoMedicationPage', 2)
+        ->assertCount('medicationRecords', 2);
+});
+
+it('paginates documents after the section is loaded', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    for ($i = 1; $i <= 12; $i++) {
+        PatientDocument::query()->create([
+            'user_id' => $patient->user_id,
+            'file_path' => "patient-documents/chart-{$i}.pdf",
+            'file_name' => "chart-{$i}.pdf",
+            'file_type' => 'pdf',
+            'file_size' => 1024,
+            'formatted_file_size' => '1.00 KB',
+            'category' => 'Scan',
+            'uploaded_by' => $therapist->id,
+        ]);
+    }
+
+    clinicalSectionsLivewire($therapist, $patient)
+        ->assertCount('documents', 0)
+        ->call('loadSection', 'documents')
+        ->assertSet('documentTotal', 12)
+        ->assertCount('documents', 10)
+        ->call('gotoDocumentsPage', 2)
+        ->assertCount('documents', 2);
 });

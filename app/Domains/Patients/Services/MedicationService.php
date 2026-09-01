@@ -23,6 +23,16 @@ class MedicationService implements IMedicationService
         return $this->medicationRepository->listForPatient($patientUserId);
     }
 
+    public function countForPatient(int $patientUserId): int
+    {
+        return $this->medicationRepository->countForPatient($patientUserId);
+    }
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
+    {
+        return $this->medicationRepository->paginateForPatient($patientUserId, $page, $perPage);
+    }
+
     public function create(CreateMedicationData $data): MedicationHistory
     {
         $this->assertValidDateRange($data->startDate, $data->endDate);

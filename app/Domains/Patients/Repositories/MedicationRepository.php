@@ -6,16 +6,32 @@ namespace App\Domains\Patients\Repositories;
 
 use App\Domains\Patients\Interface\Repositories\IMedicationRepository;
 use App\Domains\Patients\Models\MedicationHistory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class MedicationRepository implements IMedicationRepository
 {
     public function listForPatient(int $patientUserId): Collection
     {
+        return $this->patientQuery($patientUserId)->get();
+    }
+
+    public function countForPatient(int $patientUserId): int
+    {
         return MedicationHistory::query()
             ->where('user_id', $patientUserId)
-            ->orderBy('start_date')
-            ->orderBy('id')
+            ->count();
+    }
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
+    {
+        $safePage = max(1, $page);
+        $safePerPage = max(1, $perPage);
+        $offset = ($safePage - 1) * $safePerPage;
+
+        return $this->patientQuery($patientUserId)
+            ->offset($offset)
+            ->limit($safePerPage)
             ->get();
     }
 
@@ -45,5 +61,16 @@ class MedicationRepository implements IMedicationRepository
     public function findById(int $id): ?MedicationHistory
     {
         return MedicationHistory::query()->find($id);
+    }
+
+    /**
+     * @return Builder<MedicationHistory>
+     */
+    private function patientQuery(int $patientUserId): Builder
+    {
+        return MedicationHistory::query()
+            ->where('user_id', $patientUserId)
+            ->orderBy('start_date')
+            ->orderBy('id');
     }
 }

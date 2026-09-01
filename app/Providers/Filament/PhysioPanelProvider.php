@@ -12,6 +12,7 @@ use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
 use App\Http\Middleware\PreventSensitiveResponseCaching;
 use App\Filament\Physio\Pages\Settings;
+use App\Filament\Physio\Support\PhysioStyleRegistry;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -135,7 +136,16 @@ class PhysioPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.theme-bootstrap')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.css-gate-critical')->render())
             ->renderHook(PanelsRenderHook::HEAD_START, fn (): string => view('filament.physio.ui-prefs-script')->render())
-            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => view('filament.physio.styles')->render())
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                function (array $data = []): string {
+                    $livewire = $data['livewire'] ?? null;
+
+                    return view('filament.physio.styles', [
+                        'stylesheets' => PhysioStyleRegistry::resolve($livewire),
+                    ])->render();
+                },
+            )
             ->renderHook(PanelsRenderHook::CONTENT_START, fn (): string => view('filament.physio.content-shell-start')->render())
             ->renderHook(PanelsRenderHook::CONTENT_END, fn (): string => view('filament.physio.content-shell-end')->render())
             ->renderHook(

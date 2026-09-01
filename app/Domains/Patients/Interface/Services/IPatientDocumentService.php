@@ -13,6 +13,10 @@ interface IPatientDocumentService
 {
     public function listForPatient(int $patientUserId): Collection;
 
+    public function countForPatient(int $patientUserId): int;
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection;
+
     public function listForPatientAndTherapist(int $patientUserId, int $therapistUserId): Collection;
 
     public function findById(int $id): ?PatientDocument;

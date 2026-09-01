@@ -2,7 +2,7 @@
     @push('styles')
         <link rel="stylesheet" href="{{ asset('css/filament/Physio/Pages/analytics.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/analytics.css')) }}">
     @endpush
-<div class="analytics-page">
+<div class="analytics-page" x-data="{ chartsBooting: true }" x-on:theralink-analytics-charts-mounted.window="chartsBooting = false">
         @php
             $canStatCards = $statCards !== null;
             $canSessionStatus = $appointmentStatus !== null;
@@ -116,7 +116,13 @@
         </div>
 
         {{-- Stat cards --}}
-        <div class="analytics-stat-grid-wrapper" wire:loading.class="opacity-60">
+        <div class="analytics-stat-grid-wrapper tl-stat-skeleton-anchor">
+            <x-loading.stat-grid-skeleton
+                class="tl-stat-skeleton-overlay"
+                wire:loading
+                wire:target="setPeriod, applyFilters, clearDateRange"
+                :count="4"
+            />
             <div @class(['analytics-stat-grid', 'is-locked-preview' => ! $canStatCards])>
                 <div class="analytics-card analytics-stat-card">
                     <div class="analytics-stat-icon analytics-stat-icon--calendar">
@@ -189,6 +195,19 @@
                 </p>
             </div>
         @endif
+
+        <div class="analytics-charts-region tl-chart-skeleton-anchor">
+            <x-loading.section-overlay
+                alpine-show="chartsBooting"
+                variant="skeleton"
+                class="tl-chart-skeleton-overlay"
+            />
+            <x-loading.section-overlay
+                variant="skeleton"
+                class="tl-chart-skeleton-overlay"
+                wire:loading
+                wire:target="setPeriod, applyFilters, clearDateRange"
+            />
 
         {{-- Section 1: Appointments booked vs completed + Appointment status --}}
         <div class="analytics-two-col">
@@ -507,7 +526,8 @@
                     @include('filament.physio.pages.partials.analytics-feature-lock', ['planName' => $upgradePlan, 'height' => 240])
                 @endif
             </div>
-        </div>
+        </div>{{-- /analytics-three-col --}}
+        </div>{{-- /analytics-charts-region --}}
     </div>
 
     @php
@@ -1042,6 +1062,7 @@
 
                 destroyCharts();
                 observeChartTargets();
+                window.dispatchEvent(new CustomEvent('theralink-analytics-charts-mounted'));
 
                 return true;
             }
@@ -1052,7 +1073,8 @@
                     return;
                 }
 
-                var script = document.querySelector('script[data-analytics-chartjs]');
+                var script = document.querySelector('script[data-analytics-chartjs]')
+                    || document.querySelector('script[src*="chart.umd.js"]');
 
                 if (!script) {
                     var csp = window.__theralinkCsp || {};
@@ -1061,6 +1083,7 @@
                     script = document.createElement('script');
                     script.src = chartJs.url || @js(asset(config('vendor-assets.chart_js')));
                     script.dataset.analyticsChartjs = '1';
+                    script.setAttribute('data-navigate-once', '');
                     script.async = true;
 
                     if (csp.nonce) {

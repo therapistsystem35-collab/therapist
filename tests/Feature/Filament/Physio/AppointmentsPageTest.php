@@ -145,6 +145,20 @@ it('renders the appointments page for an authenticated therapist', function (): 
         ->assertSee('Appointments');
 });
 
+it('loads the calendar bundle once per SPA session and registers a teardown guard', function (): void {
+    [$user] = apptPageMakeTherapist();
+    actingAs($user);
+
+    $html = $this->get(Appointments::getUrl(panel: 'physio'))->assertOk()->getContent();
+
+    expect($html)
+        ->toMatch('/<script(?=[^>]*data-navigate-once)[^>]*appointments-calendar|<script(?=[^>]*appointments-calendar)[^>]*data-navigate-once/')
+        ->and(file_get_contents(resource_path('js/filament/appointments-calendar.js')))
+        ->toContain('window.__physioCalendarInit')
+        ->toContain("document.addEventListener('livewire:navigating', onAppointmentsNavigating)")
+        ->toContain('unbindCalendarNavHandlers');
+});
+
 it('shows the stat strip labels on the page', function (): void {
     [$user] = apptPageMakeTherapist();
     actingAs($user);

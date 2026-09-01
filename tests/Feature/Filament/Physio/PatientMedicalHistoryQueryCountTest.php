@@ -10,7 +10,7 @@ use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
-it('issues fewer list queries on mount when rehab and surgical are deferred', function (): void {
+it('issues no rehab, surgical, medication, or document list queries on mount', function (): void {
     $profile = makeTherapistProfile();
     $therapist = \App\Domains\Users\Models\User::query()->findOrFail($profile->user_id);
     $patient = makePatient((int) $therapist->id);
@@ -42,4 +42,17 @@ it('issues fewer list queries on mount when rehab and surgical are deferred', fu
 
     expect($rehabListQueries)->toBe(0)
         ->and($surgicalListQueries)->toBe(0);
+
+    $medicationListQueries = $queries->filter(
+        fn (string $sql): bool => str_contains(strtolower($sql), 'medication_history')
+            && ! str_contains(strtolower($sql), 'count(')
+    )->count();
+
+    $documentListQueries = $queries->filter(
+        fn (string $sql): bool => str_contains(strtolower($sql), 'patient_document')
+            && ! str_contains(strtolower($sql), 'count(')
+    )->count();
+
+    expect($medicationListQueries)->toBe(0)
+        ->and($documentListQueries)->toBe(0);
 });

@@ -84,4 +84,15 @@ interface ITemplateRepository
     public function unhideSystemTemplateForTherapist(int $templateId, int $therapistId): void;
 
     public function isSystemTemplateHiddenForTherapist(int $templateId, int $therapistId): bool;
+
+    /**
+     * @return list<int>
+     */
+    public function hiddenSystemTemplateIdsForTherapist(int $therapistId): array;
+
+    /**
+     * @param  list<int>  $templateIds
+     * @return list<int>
+     */
+    public function templateIdsWithAnsweredData(array $templateIds): array;
 }

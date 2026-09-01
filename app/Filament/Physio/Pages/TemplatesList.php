@@ -38,6 +38,9 @@ class TemplatesList extends Page
 
     public Collection $templates;
 
+    /** @var array<int, array{isActive: bool, canHardDelete: bool}> */
+    public array $templateRowFlags = [];
+
     #[Locked]
     public ?int $pendingTemplateId = null;
 
@@ -60,7 +63,9 @@ class TemplatesList extends Page
 
     public function loadTemplates(): void
     {
-        $this->templates = $this->templateService->listVisibleToTherapist((int) auth()->id());
+        $therapistId = (int) auth()->id();
+        $this->templates = $this->templateService->listVisibleToTherapist($therapistId);
+        $this->templateRowFlags = $this->templateService->templateRowFlags($therapistId, $this->templates);
     }
 
     public function getTitle(): string
@@ -156,6 +161,12 @@ class TemplatesList extends Page
 
     public function isActiveForTherapist(Template $template): bool
     {
+        $templateId = (int) $template->id;
+
+        if (isset($this->templateRowFlags[$templateId])) {
+            return $this->templateRowFlags[$templateId]['isActive'];
+        }
+
         return $this->templateService->isActiveForTherapist($template, (int) auth()->id());
     }
 
@@ -166,6 +177,12 @@ class TemplatesList extends Page
 
     public function canHardDelete(Template $template): bool
     {
+        $templateId = (int) $template->id;
+
+        if (isset($this->templateRowFlags[$templateId])) {
+            return $this->templateRowFlags[$templateId]['canHardDelete'];
+        }
+
         return $this->templateService->canHardDelete($template);
     }
 

@@ -229,14 +229,30 @@ class TemplateRepository implements ITemplateRepository
             ->exists();
     }
 
-    /**
-     * @return list<int>
-     */
-    private function hiddenSystemTemplateIdsForTherapist(int $therapistId): array
+    public function hiddenSystemTemplateIdsForTherapist(int $therapistId): array
     {
         return DB::table('therapist_hidden_templates')
             ->where('therapist_id', $therapistId)
             ->pluck('template_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+    }
+
+    /**
+     * @param  list<int>  $templateIds
+     * @return list<int>
+     */
+    public function templateIdsWithAnsweredData(array $templateIds): array
+    {
+        if ($templateIds === []) {
+            return [];
+        }
+
+        return DB::table('form_answers')
+            ->join('template_fields', 'template_fields.id', '=', 'form_answers.template_field_id')
+            ->whereIn('template_fields.template_id', $templateIds)
+            ->distinct()
+            ->pluck('template_fields.template_id')
             ->map(static fn ($id): int => (int) $id)
             ->all();
     }

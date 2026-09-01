@@ -6,15 +6,32 @@ namespace App\Domains\Patients\Repositories;
 
 use App\Domains\Patients\Interface\Repositories\IPatientDocumentRepository;
 use App\Domains\Patients\Models\PatientDocument;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class PatientDocumentRepository implements IPatientDocumentRepository
 {
     public function listForPatient(int $patientUserId): Collection
     {
+        return $this->patientQuery($patientUserId)->get();
+    }
+
+    public function countForPatient(int $patientUserId): int
+    {
         return PatientDocument::query()
             ->where('user_id', $patientUserId)
-            ->orderByDesc('created_at')
+            ->count();
+    }
+
+    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
+    {
+        $safePage = max(1, $page);
+        $safePerPage = max(1, $perPage);
+        $offset = ($safePage - 1) * $safePerPage;
+
+        return $this->patientQuery($patientUserId)
+            ->offset($offset)
+            ->limit($safePerPage)
             ->get();
     }
 
@@ -49,5 +66,16 @@ class PatientDocumentRepository implements IPatientDocumentRepository
     public function delete(PatientDocument $document): void
     {
         $document->delete();
+    }
+
+    /**
+     * @return Builder<PatientDocument>
+     */
+    private function patientQuery(int $patientUserId): Builder
+    {
+        return PatientDocument::query()
+            ->where('user_id', $patientUserId)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 }

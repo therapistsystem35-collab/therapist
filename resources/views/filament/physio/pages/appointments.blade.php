@@ -1,4 +1,5 @@
 <x-filament-panels::page>
+@include('filament.physio.partials.modal-draft-js')
 
 @push('styles')
 <link
@@ -46,12 +47,10 @@
             this.formDraft = this.defaultAppointmentDraft();
             if (document.getElementById('appt-fullcalendar')) {
                 this.calendarBooting = true;
-                window.addEventListener('appt-calendar-booting', () => {
-                    this.calendarBooting = true;
-                });
-                window.addEventListener('appt-calendar-ready', () => {
-                    this.calendarBooting = false;
-                });
+                this._onCalendarBooting = () => { this.calendarBooting = true; };
+                this._onCalendarReady = () => { this.calendarBooting = false; };
+                window.addEventListener('appt-calendar-booting', this._onCalendarBooting);
+                window.addEventListener('appt-calendar-ready', this._onCalendarReady);
             }
             Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'appointment',
@@ -83,6 +82,14 @@
                     }
                 },
             }));
+        },
+        destroy() {
+            if (this._onCalendarBooting) {
+                window.removeEventListener('appt-calendar-booting', this._onCalendarBooting);
+            }
+            if (this._onCalendarReady) {
+                window.removeEventListener('appt-calendar-ready', this._onCalendarReady);
+            }
         },
         currentDateStr() {
             const year = Number(this.currentYear);
@@ -864,6 +871,11 @@
 </div>{{-- /cal-wrap --}}
 
 @push('scripts')
-    @vite(['resources/js/filament/appointments-calendar.js'])
+<script
+    type="module"
+    src="{{ \Illuminate\Support\Facades\Vite::asset('resources/js/filament/appointments-calendar.js') }}"
+    data-navigate-once
+    nonce="{{ $cspNonce ?? '' }}"
+></script>
 @endpush
 </x-filament-panels::page>
