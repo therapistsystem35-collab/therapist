@@ -9,7 +9,7 @@
   Expected Alpine root: detail, detailLastSession, detailDaySessions, showDetail,
   appointmentActionSubmitting, appointmentDeleteSubmitting, runWire(),
   detailAction(), closeAppointmentDetail(),
-  openEditAppointment(), openDeleteAppointmentModal().
+  openEditAppointment(detail), openDeleteAppointmentModal().
 
   Optional locals (default true for calendar):
   - $showEdit
@@ -222,9 +222,9 @@
                                 type="button"
                                 class="appt-detail-secondary-btn"
                                 x-bind:disabled="appointmentActionSubmitting"
-                                x-on:click="openEditAppointment(detail?.editId)"
+                                x-on:click="openEditAppointment(detail)"
                             >
-                                <x-loading.busy-button alpine-busy="appointmentActionSubmitting" idle-label="Edit" busy-label="Opening…" />
+                                Edit
                             </button>
                         @endif
 

@@ -37,8 +37,8 @@ use function Pest\Laravel\actingAs;
  */
 function apptPageMakeTherapist(): array
 {
-    $user      = User::factory()->therapist()->create([
-        'email' => 'physio-' . uniqid() . '@theralink.test',
+    $user = User::factory()->therapist()->create([
+        'email' => 'physio-'.uniqid().'@theralink.test',
     ]);
     $therapist = TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create(['user_id' => $user->id]);
 
@@ -50,7 +50,7 @@ function apptPageMakePatient(TherapistProfile $therapist): Patient
     $patientUser = User::factory()->patient()->create();
 
     return Patient::factory()->create([
-        'user_id'      => $patientUser->id,
+        'user_id' => $patientUser->id,
         'therapist_id' => $therapist->user_id,
     ]);
 }
@@ -85,7 +85,7 @@ function apptPageSetNewTime(Livewire\Features\SupportTesting\Testable $component
 }
 
 /**
- * @param array<string, mixed> $overrides
+ * @param  array<string, mixed>  $overrides
  */
 function apptPageMakeAppt(
     TherapistProfile $therapist,
@@ -94,12 +94,12 @@ function apptPageMakeAppt(
 ): AppointmentSchedule {
     return AppointmentSchedule::create(array_merge([
         'therapist_id' => $therapist->user_id,
-        'patient_id'   => $patient->id,
-        'date'         => '2026-05-26',
-        'time'         => '10:00:00',
-        'duration'     => 45,
-        'type'         => AppointmentType::FollowUp->value,
-        'status'       => AppointmentStatus::Scheduled->value,
+        'patient_id' => $patient->id,
+        'date' => '2026-05-26',
+        'time' => '10:00:00',
+        'duration' => 45,
+        'type' => AppointmentType::FollowUp->value,
+        'status' => AppointmentStatus::Scheduled->value,
     ], $overrides));
 }
 
@@ -187,7 +187,7 @@ describe('stat cards', function () {
 
     it('counts every appointment on today regardless of status', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // Today (2026-05-27) — all four count.
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
@@ -205,7 +205,7 @@ describe('stat cards', function () {
 
     it('counts only scheduled appointments from today through end of week', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // Past day in same week — excluded (today-forward only).
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-25', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
@@ -228,7 +228,7 @@ describe('stat cards', function () {
 
     it('counts missed appointments across the full Sun-Sat week', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // Sun (start of week) missed.
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-24', 'time' => '09:00:00', 'status' => AppointmentStatus::Missed->value]);
@@ -250,12 +250,12 @@ describe('stat cards', function () {
 
     it('isolates the today count to the acting therapist', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        [, $other]          = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $otherPatient       = apptPageMakePatient($other);
+        [, $other] = apptPageMakeTherapist();
+        $patient = apptPageMakePatient($therapist);
+        $otherPatient = apptPageMakePatient($other);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00']);
-        apptPageMakeAppt($other,     $otherPatient, ['date' => '2026-05-27', 'time' => '10:00:00']);
+        apptPageMakeAppt($other, $otherPatient, ['date' => '2026-05-27', 'time' => '10:00:00']);
 
         actingAs($user);
 
@@ -290,7 +290,7 @@ describe('month grid', function () {
             ->set('currentYear', 2026)
             ->set('currentMonth', 5);
 
-        $grid     = $component->instance()->getMonthGrid();
+        $grid = $component->instance()->getMonthGrid();
         $todayCel = collect($grid)->firstWhere('date', '2026-05-27');
 
         expect($todayCel)->not->toBeNull();
@@ -299,7 +299,7 @@ describe('month grid', function () {
 
     it('groups appointment counts per (date, status) only for this therapist', function (): void {
         [$user1, $therapist1] = apptPageMakeTherapist();
-        [, $therapist2]       = apptPageMakeTherapist();
+        [, $therapist2] = apptPageMakeTherapist();
         $p1 = apptPageMakePatient($therapist1);
         $p2 = apptPageMakePatient($therapist2);
 
@@ -314,9 +314,9 @@ describe('month grid', function () {
             ->set('currentYear', 2026)
             ->set('currentMonth', 5);
 
-        $grid    = $component->instance()->getMonthGrid();
-        $may10   = collect($grid)->firstWhere('date', '2026-05-10');
-        $totals  = (int) collect($may10['appointments'])->sum('total');
+        $grid = $component->instance()->getMonthGrid();
+        $may10 = collect($grid)->firstWhere('date', '2026-05-10');
+        $totals = (int) collect($may10['appointments'])->sum('total');
 
         expect($totals)->toBe(2);
     });
@@ -339,7 +339,7 @@ describe('week columns', function () {
 
     it('returns this therapist appointments per day with eager-loaded patient + injury', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-26', 'time' => '09:00:00']);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-26', 'time' => '11:00:00']);
@@ -362,7 +362,7 @@ describe('week columns', function () {
 
     it('getWeekColumnsWithPositions exposes every appointment per column', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-26', 'time' => '09:00:00']);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-26', 'time' => '10:00:00']);
@@ -389,7 +389,7 @@ describe('day appointments', function () {
 
     it('returns appointments for the selected day sorted by time', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '11:00:00']);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00']);
@@ -426,7 +426,7 @@ describe('day appointments', function () {
 
 it('hides another therapist appointments from the month grid, week columns, and day view', function (): void {
     [$user1, $therapist1] = apptPageMakeTherapist();
-    [, $therapist2]       = apptPageMakeTherapist();
+    [, $therapist2] = apptPageMakeTherapist();
 
     $p1 = apptPageMakePatient($therapist1);
     $p2 = apptPageMakePatient($therapist2);
@@ -442,8 +442,8 @@ it('hides another therapist appointments from the month grid, week columns, and 
         ->set('currentDay', 27);
 
     // Month grid — totals must include only therapist1's row
-    $grid    = $component->instance()->getMonthGrid();
-    $may27   = collect($grid)->firstWhere('date', '2026-05-27');
+    $grid = $component->instance()->getMonthGrid();
+    $may27 = collect($grid)->firstWhere('date', '2026-05-27');
     expect((int) collect($may27['appointments'])->sum('total'))->toBe(1);
 
     // Week columns — therapist1 only
@@ -505,7 +505,7 @@ it('rejects saveAppointment with no patient selected or name entered', function 
 });
 
 it('aborts 403 when saveAppointment receives another therapist patient id', function (): void {
-    [$user1]        = apptPageMakeTherapist();
+    [$user1] = apptPageMakeTherapist();
     [, $therapist2] = apptPageMakeTherapist();
     $foreignPatient = apptPageMakePatient($therapist2);
 
@@ -536,7 +536,7 @@ it('aborts 403 when saveAppointment receives another therapist patient id', func
 
 it('saveAppointment calls CreateAppointmentAction with a CreateAppointmentData DTO', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
+    $patient = apptPageMakePatient($therapist);
     actingAs($user);
 
     $this->mock(
@@ -547,14 +547,14 @@ it('saveAppointment calls CreateAppointmentAction with a CreateAppointmentData D
                 ->withArgs(function ($data) use ($therapist, $patient): bool {
                     return $data instanceof \App\Domains\Appointments\DTO\CreateAppointmentData
                         && $data->therapistId === $therapist->user_id
-                        && $data->patientId   === $patient->id
+                        && $data->patientId === $patient->id
                         && $data->guestPatientName === null
-                        && $data->date        === '2026-06-10'
-                        && $data->time        === '14:00:00'
-                        && $data->duration    === 45
-                        && $data->type        === AppointmentType::Initial
-                        && $data->injuryId    === null
-                        && $data->notes       === 'first session';
+                        && $data->date === '2026-06-10'
+                        && $data->time === '14:00:00'
+                        && $data->duration === 45
+                        && $data->type === AppointmentType::Initial
+                        && $data->injuryId === null
+                        && $data->notes === 'first session';
                 });
         },
     );
@@ -623,7 +623,7 @@ describe('location_type', function (): void {
 
     it('persists location_type clinic by default on create', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
         actingAs($user);
 
         Livewire::test(Appointments::class)
@@ -644,7 +644,7 @@ describe('location_type', function (): void {
 
     it('persists an explicit private selection on create', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
         actingAs($user);
 
         Livewire::test(Appointments::class)
@@ -666,7 +666,7 @@ describe('location_type', function (): void {
 
     it('saveAppointment calls CreateAppointmentAction with the selected locationType', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
         actingAs($user);
 
         $this->mock(
@@ -694,7 +694,7 @@ describe('location_type', function (): void {
 
     it('rejects an invalid newLocationType value', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
         actingAs($user);
 
         Livewire::test(Appointments::class)
@@ -713,8 +713,8 @@ describe('location_type', function (): void {
 
     it('openEdit prefills newLocationType from the existing appointment', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
             'location_type' => AppointmentLocationType::Private->value,
         ]);
         actingAs($user);
@@ -726,20 +726,20 @@ describe('location_type', function (): void {
 
     it('updates location_type when saving an edit', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
             'location_type' => AppointmentLocationType::Clinic->value,
         ]);
         actingAs($user);
 
         Livewire::test(Appointments::class)
             ->call('openEdit', EncryptedId::encode($appt->id))
-            ->set('newDate',     '2026-07-01')
+            ->set('newDate', '2026-07-01')
             ->set('newTimeHour', '11')
             ->set('newTimeMinute', '30')
             ->set('newTimePeriod', 'AM')
             ->set('newDuration', '90')
-            ->set('newType',     AppointmentType::ReAssessment->value)
+            ->set('newType', AppointmentType::ReAssessment->value)
             ->set('newLocationType', AppointmentLocationType::Private->value)
             ->call('saveAppointment')
             ->assertNotified();
@@ -749,12 +749,12 @@ describe('location_type', function (): void {
 
     it('preserves location_type when dragging an appointment via rescheduleFromCalendar', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
-            'date'          => '2026-07-05',
-            'time'          => '10:00:00',
-            'duration'      => 45,
-            'status'        => AppointmentStatus::Scheduled->value,
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '10:00:00',
+            'duration' => 45,
+            'status' => AppointmentStatus::Scheduled->value,
             'location_type' => AppointmentLocationType::Private->value,
         ]);
         actingAs($user);
@@ -771,7 +771,7 @@ describe('soft-deleted therapist_location validation', function (): void {
 
     it('rejects a clinic appointment whose newTherapistLocationId points at a soft-deleted location', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // Two active locations so saveAppointment() skips the single-location
         // auto-fill and keeps the client-supplied id; a third gets trashed.
@@ -801,9 +801,9 @@ describe('soft-deleted therapist_location validation', function (): void {
 
     it('accepts a clinic appointment against an active location when another is soft-deleted', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
-        $active  = $therapist->locations()->create(['name' => 'North Clinic', 'is_default' => true]);
+        $active = $therapist->locations()->create(['name' => 'North Clinic', 'is_default' => true]);
         $therapist->locations()->create(['name' => 'South Clinic', 'is_default' => false]);
         $trashed = $therapist->locations()->create(['name' => 'Old Clinic', 'is_default' => false]);
         $trashed->delete();
@@ -831,8 +831,8 @@ describe('soft-deleted therapist_location validation', function (): void {
 
 it('completeAppointment calls CompleteAppointmentAction with the therapist id', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient);
+    $patient = apptPageMakePatient($therapist);
+    $appt = apptPageMakeAppt($therapist, $patient);
 
     actingAs($user);
 
@@ -853,8 +853,8 @@ it('completeAppointment calls CompleteAppointmentAction with the therapist id', 
 
 it('cancelAppointment calls CancelAppointmentAction with the therapist id', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient);
+    $patient = apptPageMakePatient($therapist);
+    $appt = apptPageMakeAppt($therapist, $patient);
 
     actingAs($user);
 
@@ -875,8 +875,8 @@ it('cancelAppointment calls CancelAppointmentAction with the therapist id', func
 
 it('markNoShow calls MarkNoShowAction with the therapist id', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient);
+    $patient = apptPageMakePatient($therapist);
+    $appt = apptPageMakeAppt($therapist, $patient);
 
     actingAs($user);
 
@@ -898,8 +898,8 @@ it('rescheduleToActive calls RescheduleToScheduledAction with the therapist id',
     // RescheduleToScheduledAction; the mock verifies the (id, therapistId)
     // contract and that the success notification fires.
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient, [
+    $patient = apptPageMakePatient($therapist);
+    $appt = apptPageMakeAppt($therapist, $patient, [
         'status' => AppointmentStatus::Completed->value,
         'date' => '2026-05-28',
     ]);
@@ -927,8 +927,8 @@ it('rescheduleToActive surfaces service exceptions as an error notification', fu
     // thrown message into the user-facing notify channel rather than
     // letting the exception escape and 500 the request cycle.
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient, [
+    $patient = apptPageMakePatient($therapist);
+    $appt = apptPageMakeAppt($therapist, $patient, [
         'date' => '2026-05-28',
     ]);
 
@@ -957,8 +957,8 @@ it('rescheduleToActive surfaces service exceptions as an error notification', fu
 
 it('deleteAppointment calls DeleteAppointmentAction with the therapist id', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient);
+    $patient = apptPageMakePatient($therapist);
+    $appt = apptPageMakeAppt($therapist, $patient);
 
     actingAs($user);
 
@@ -980,8 +980,8 @@ it('deleteAppointment calls DeleteAppointmentAction with the therapist id', func
 
 it('opens and closes the detail panel for an appointment owned by this therapist', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient);
+    $patient = apptPageMakePatient($therapist);
+    $appt = apptPageMakeAppt($therapist, $patient);
 
     actingAs($user);
 
@@ -996,8 +996,8 @@ it('opens and closes the detail panel for an appointment owned by this therapist
 
 it('renders the clinic location badge in the detail panel', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient, [
+    $patient = apptPageMakePatient($therapist);
+    $appt = apptPageMakeAppt($therapist, $patient, [
         'location_type' => AppointmentLocationType::Clinic->value,
     ]);
 
@@ -1011,8 +1011,8 @@ it('renders the clinic location badge in the detail panel', function (): void {
 
 it('renders the private location badge in the detail panel', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient, [
+    $patient = apptPageMakePatient($therapist);
+    $appt = apptPageMakeAppt($therapist, $patient, [
         'location_type' => AppointmentLocationType::Private->value,
     ]);
 
@@ -1026,14 +1026,14 @@ it('renders the private location badge in the detail panel', function (): void {
 
 it('still shows a soft-deleted location name in the detail panel for a past appointment', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
+    $patient = apptPageMakePatient($therapist);
 
     $location = $therapist->locations()->create([
         'name' => 'Old Downtown Clinic',
         'is_default' => false,
     ]);
     $appt = apptPageMakeAppt($therapist, $patient, [
-        'location_type'        => AppointmentLocationType::Clinic->value,
+        'location_type' => AppointmentLocationType::Clinic->value,
         'therapist_location_id' => $location->id,
     ]);
     $location->delete(); // soft delete — the clinic was closed/renamed later
@@ -1047,9 +1047,9 @@ it('still shows a soft-deleted location name in the detail panel for a past appo
 
 it('returns null from getDetailAppointment for an appointment owned by another therapist', function (): void {
     [$user1, $therapist1] = apptPageMakeTherapist();
-    [, $therapist2]       = apptPageMakeTherapist();
-    $p2                   = apptPageMakePatient($therapist2);
-    $foreignAppt          = apptPageMakeAppt($therapist2, $p2);
+    [, $therapist2] = apptPageMakeTherapist();
+    $p2 = apptPageMakePatient($therapist2);
+    $foreignAppt = apptPageMakeAppt($therapist2, $p2);
 
     actingAs($user1);
 
@@ -1085,8 +1085,8 @@ it('openPatientPicker loads this therapist patients for the create dropdown', fu
     $match->user->update([
         'first_name' => 'Aurelia',
         'middle_name' => null,
-        'last_name'  => 'Hawthorne',
-        'phone'      => '+1-555-0142',
+        'last_name' => 'Hawthorne',
+        'phone' => '+1-555-0142',
     ]);
     $match->user->refresh();
 
@@ -1111,7 +1111,7 @@ it('openPatientPicker loads this therapist patients for the create dropdown', fu
 
 it('openPatientPicker never returns another therapist patients', function (): void {
     [$user1, $therapist1] = apptPageMakeTherapist();
-    [, $therapist2]       = apptPageMakeTherapist();
+    [, $therapist2] = apptPageMakeTherapist();
 
     $mine = apptPageMakePatient($therapist1);
     $mine->user->update(['first_name' => 'Shared', 'last_name' => 'Name']);
@@ -1147,6 +1147,20 @@ it('openPatientPicker is idempotent and does not clear a loaded list', function 
     expect($component->get('patientPickerOptions'))->toBe($first);
 });
 
+it('openPatientPicker returns the picker rows for Alpine to copy locally', function (): void {
+    [$user, $therapist] = apptPageMakeTherapist();
+    $patient = apptPageMakePatient($therapist);
+
+    actingAs($user);
+
+    $returned = Livewire::test(Appointments::class)
+        ->instance()
+        ->openPatientPicker();
+
+    expect($returned)->toBeArray()
+        ->and(collect($returned)->pluck('id')->all())->toContain($patient->id);
+});
+
 it('updatedNewPatient clears selection when the typed name diverges', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
     $patient = apptPageMakePatient($therapist);
@@ -1177,7 +1191,7 @@ it('updatedNewPatient clears selection when the field is emptied', function (): 
 
 it('selectPatient sets the id, mirrors the name, and clears the result list', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
+    $patient = apptPageMakePatient($therapist);
     $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
 
     actingAs($user);
@@ -1192,7 +1206,7 @@ it('selectPatient sets the id, mirrors the name, and clears the result list', fu
 
 it('selectPatient accepts patient names containing quotes and backslashes', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
+    $patient = apptPageMakePatient($therapist);
     $patient->user->update(['first_name' => "Sean O'Brien", 'last_name' => 'Test\\Name']);
 
     $displayName = $patient->user->fresh()->fullName();
@@ -1209,7 +1223,7 @@ it('selectPatient accepts patient names containing quotes and backslashes', func
 
 it('patientSearchResults resets when the slide-over opens', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
+    $patient = apptPageMakePatient($therapist);
     $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
 
     actingAs($user);
@@ -1226,7 +1240,7 @@ it('patientSearchResults resets when the slide-over opens', function (): void {
 
 it('patientSearchResults resets when the slide-over closes', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
+    $patient = apptPageMakePatient($therapist);
     $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
 
     actingAs($user);
@@ -1249,7 +1263,7 @@ it('patientSearchResults resets when the slide-over closes', function (): void {
 
 it('invalidates the stat-card cache after a successful save', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
+    $patient = apptPageMakePatient($therapist);
     actingAs($user);
 
     // Seed every stat-card cache with an impossibly high stale value. The
@@ -1257,8 +1271,8 @@ it('invalidates the stat-card cache after a successful save', function (): void 
     // re-render repopulates each key with the fresh count from the repo —
     // never the stale 999. If invalidateCache() did NOT fire, the cache
     // would still hold 999 on the next read.
-    cache()->put("therapist:{$therapist->user_id}:appt_today_count",  999, 60);
-    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_today_count", 999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week", 999, 60);
     cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
     cache()->put(\App\Domains\Appointments\Repositories\AppointmentRepository::thisWeekCountKey((int) $therapist->user_id), 999, 60);
 
@@ -1302,13 +1316,13 @@ it('populates every stat-card cache key after the first render', function (): vo
 
 it('returns the fresh DB count after invalidation, not the stale cached value', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
+    $patient = apptPageMakePatient($therapist);
     actingAs($user);
 
     cache()->put("therapist:{$therapist->user_id}:appt_today_count", 999, 60);
 
     apptPageMakeAppt($therapist, $patient, [
-        'date'   => '2026-05-27',
+        'date' => '2026-05-27',
         'status' => AppointmentStatus::Scheduled->value,
     ]);
 
@@ -1333,12 +1347,12 @@ it('returns the fresh DB count after invalidation, not the stale cached value', 
 
 it('clears the stat-card cache after completing an appointment', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient);
+    $patient = apptPageMakePatient($therapist);
+    $appt = apptPageMakeAppt($therapist, $patient);
     actingAs($user);
 
-    cache()->put("therapist:{$therapist->user_id}:appt_today_count",  999, 60);
-    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_today_count", 999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week", 999, 60);
     cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
 
     $this->mock(
@@ -1355,12 +1369,12 @@ it('clears the stat-card cache after completing an appointment', function (): vo
 
 it('clears the stat-card cache after cancelling an appointment', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient);
+    $patient = apptPageMakePatient($therapist);
+    $appt = apptPageMakeAppt($therapist, $patient);
     actingAs($user);
 
-    cache()->put("therapist:{$therapist->user_id}:appt_today_count",  999, 60);
-    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_today_count", 999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week", 999, 60);
     cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
 
     $this->mock(
@@ -1377,12 +1391,12 @@ it('clears the stat-card cache after cancelling an appointment', function (): vo
 
 it('clears the stat-card cache after marking an appointment as no-show', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient);
+    $patient = apptPageMakePatient($therapist);
+    $appt = apptPageMakeAppt($therapist, $patient);
     actingAs($user);
 
-    cache()->put("therapist:{$therapist->user_id}:appt_today_count",  999, 60);
-    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_today_count", 999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week", 999, 60);
     cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
 
     $this->mock(
@@ -1399,12 +1413,12 @@ it('clears the stat-card cache after marking an appointment as no-show', functio
 
 it('clears the stat-card cache after deleting an appointment', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient);
+    $patient = apptPageMakePatient($therapist);
+    $appt = apptPageMakeAppt($therapist, $patient);
     actingAs($user);
 
-    cache()->put("therapist:{$therapist->user_id}:appt_today_count",  999, 60);
-    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week",  999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_today_count", 999, 60);
+    cache()->put("therapist:{$therapist->user_id}:appt_remaining_week", 999, 60);
     cache()->put("therapist:{$therapist->user_id}:appt_missed_week", 999, 60);
 
     $this->mock(
@@ -1531,7 +1545,7 @@ it('calculates the correct top position for 09:00', function (): void {
     actingAs($user);
 
     $component = Livewire::test(Appointments::class);
-    $pos       = $component->instance()->getApptPosition('09:00', 45);
+    $pos = $component->instance()->getApptPosition('09:00', 45);
 
     expect($pos['top'])->toBe(56);
 });
@@ -1541,7 +1555,7 @@ it('enforces the minimum block height of 36px', function (): void {
     actingAs($user);
 
     $component = Livewire::test(Appointments::class);
-    $pos       = $component->instance()->getApptPosition('09:00', 15);
+    $pos = $component->instance()->getApptPosition('09:00', 15);
 
     expect($pos['height'])->toBe(36);
 });
@@ -1573,7 +1587,7 @@ it('returns 10 hour slots from 08:00 to 17:00', function (): void {
     actingAs($user);
 
     $component = Livewire::test(Appointments::class);
-    $slots     = $component->instance()->getHourSlots();
+    $slots = $component->instance()->getHourSlots();
 
     expect($slots)->toHaveCount(10);
     expect($slots[0])->toBe('08:00');
@@ -1588,14 +1602,14 @@ describe('openEdit', function () {
 
     it('pre-fills every form field from the appointment row', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         $appt = apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-06-10',
-            'time'     => '14:30:00',
+            'date' => '2026-06-10',
+            'time' => '14:30:00',
             'duration' => 60,
-            'type'     => AppointmentType::Initial->value,
-            'notes'    => 'bring x-ray',
+            'type' => AppointmentType::Initial->value,
+            'notes' => 'bring x-ray',
         ]);
 
         actingAs($user);
@@ -1616,9 +1630,9 @@ describe('openEdit', function () {
 
     it('stores editingApptId as an encrypted string and exposes the patient name', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient);
-        $encrypted          = EncryptedId::encode($appt->id);
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient);
+        $encrypted = EncryptedId::encode($appt->id);
 
         actingAs($user);
 
@@ -1630,15 +1644,15 @@ describe('openEdit', function () {
         expect($name)->not->toBeEmpty();
         expect($name)->toBe(apptPagePatientDisplayName($patient->user->fresh()));
         expect($component->get('newPatient'))->toBe($name);
+        expect($component->get('selectedPatientId'))->toBe((int) $patient->id);
     });
 
     it('opens a completed appointment for edit (record correction is allowed)', function (): void {
         // Terminal-status guard was intentionally removed: a therapist may
-        // need to correct date/time/notes/type on a completed/cancelled/
-        // missed row after the fact. patient_id is still immutable; status
-        // is never in the update payload.
+        // need to correct date/time/notes/type/patient on a completed/cancelled/
+        // missed row after the fact. Status is never in the update payload.
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         $appt = apptPageMakeAppt($therapist, $patient, [
             'status' => AppointmentStatus::Completed->value,
@@ -1654,7 +1668,7 @@ describe('openEdit', function () {
 
     it('opens a missed appointment for edit', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         $appt = apptPageMakeAppt($therapist, $patient, [
             'status' => AppointmentStatus::Missed->value,
@@ -1670,7 +1684,7 @@ describe('openEdit', function () {
 
     it('opens a cancelled appointment for edit', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         $appt = apptPageMakeAppt($therapist, $patient, [
             'status' => AppointmentStatus::Cancelled->value,
@@ -1685,10 +1699,10 @@ describe('openEdit', function () {
     });
 
     it('refuses to open another therapist appointment for edit', function (): void {
-        [$user1]        = apptPageMakeTherapist();
+        [$user1] = apptPageMakeTherapist();
         [, $therapist2] = apptPageMakeTherapist();
         $foreignPatient = apptPageMakePatient($therapist2);
-        $foreignAppt    = apptPageMakeAppt($therapist2, $foreignPatient);
+        $foreignAppt = apptPageMakeAppt($therapist2, $foreignPatient);
 
         actingAs($user1);
 
@@ -1708,13 +1722,12 @@ describe('saveAppointment in edit mode', function () {
 
     it('calls RescheduleAppointmentAction with an UpdateAppointmentData DTO', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient);
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient);
 
         actingAs($user);
 
-        // CreateAppointmentAction must never be called on the edit path —
-        // patient_id is immutable, so re-creating would be a critical bug.
+        // CreateAppointmentAction must never be called on the edit path.
         $this->mock(
             CreateAppointmentAction::class,
             fn (MockInterface $mock) => $mock->shouldNotReceive('execute'),
@@ -1728,26 +1741,28 @@ describe('saveAppointment in edit mode', function () {
                     ->withArgs(function ($data, int $therapistId) use ($appt, $therapist): bool {
                         return $data instanceof UpdateAppointmentData
                             && $data->appointmentId === $appt->id
-                            && $data->date          === '2026-07-01'
-                            && $data->time          === '11:30:00'
-                            && $data->duration      === 90
-                            && $data->type          === AppointmentType::ReAssessment
-                            && $data->injuryId      === null
-                            && $data->notes         === 'updated note'
-                            && $therapistId         === $therapist->user_id;
+                            && $data->date === '2026-07-01'
+                            && $data->time === '11:30:00'
+                            && $data->duration === 90
+                            && $data->type === AppointmentType::ReAssessment
+                            && $data->injuryId === null
+                            && $data->notes === 'updated note'
+                            && $data->updatePatient === true
+                            && $data->patientId === $appt->patient_id
+                            && $therapistId === $therapist->user_id;
                     });
             },
         );
 
         Livewire::test(Appointments::class)
             ->call('openEdit', EncryptedId::encode($appt->id))
-            ->set('newDate',     '2026-07-01')
+            ->set('newDate', '2026-07-01')
             ->set('newTimeHour', '11')
             ->set('newTimeMinute', '30')
             ->set('newTimePeriod', 'AM')
             ->set('newDuration', '90')
-            ->set('newType',     AppointmentType::ReAssessment->value)
-            ->set('newNotes',    '  updated note  ')
+            ->set('newType', AppointmentType::ReAssessment->value)
+            ->set('newNotes', '  updated note  ')
             ->call('saveAppointment')
             ->assertSet('showSlideover', false)
             ->assertSet('isEditing', false)
@@ -1755,36 +1770,90 @@ describe('saveAppointment in edit mode', function () {
             ->assertNotified();
     });
 
-    it('does not change patient_id when saving an edit', function (): void {
+    it('changes patient_id when saving an edit with another owned patient', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient);
-        $originalPatientId  = $appt->patient_id;
+        $patient = apptPageMakePatient($therapist);
+        $otherPatient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient);
 
         actingAs($user);
 
-        // Let the real RescheduleAppointmentAction run end-to-end; the
-        // service strips patient_id from the update payload by design.
+        $otherName = apptPagePatientDisplayName($otherPatient->user->fresh());
+
         Livewire::test(Appointments::class)
             ->call('openEdit', EncryptedId::encode($appt->id))
-            ->set('newDate',     '2026-07-15')
+            ->set('newDate', '2026-07-15')
             ->set('newTimeHour', '9')
             ->set('newTimeMinute', '00')
             ->set('newTimePeriod', 'AM')
             ->set('newDuration', '45')
-            ->set('newType',     AppointmentType::FollowUp->value)
-            // Even if a malicious client managed to set selectedPatientId,
-            // it must NOT make it into the persisted row.
-            ->set('selectedPatientId', 999_999)
+            ->set('newType', AppointmentType::FollowUp->value)
+            ->set('selectedPatientLabel', $otherName)
+            ->set('newPatient', $otherName)
+            ->set('selectedPatientId', $otherPatient->id)
             ->call('saveAppointment');
+
+        $fresh = $appt->fresh();
+        expect((int) $fresh->patient_id)->toBe((int) $otherPatient->id)
+            ->and($fresh->guest_patient_name)->toBeNull();
+    });
+
+    it('rejects a foreign patient id when saving an edit', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient);
+        $originalPatientId = $appt->patient_id;
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('openEdit', EncryptedId::encode($appt->id))
+            ->set('selectedPatientId', 999_999)
+            ->call('saveAppointment')
+            ->assertNotified();
 
         expect((int) $appt->fresh()->patient_id)->toBe((int) $originalPatientId);
     });
 
+    it('reassigns the patient through submitEditAppointmentFromClient', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient = apptPageMakePatient($therapist);
+        $otherPatient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-15',
+            'time' => '09:00:00',
+        ]);
+
+        actingAs($user);
+
+        $otherName = apptPagePatientDisplayName($otherPatient->user->fresh());
+
+        Livewire::test(Appointments::class)
+            ->call('submitEditAppointmentFromClient', EncryptedId::encode($appt->id), [
+                'newDate' => '2026-07-15',
+                'newTimeHour' => '9',
+                'newTimeMinute' => '00',
+                'newTimePeriod' => 'AM',
+                'newDuration' => '45',
+                'newType' => AppointmentType::FollowUp->value,
+                'newLocationType' => AppointmentLocationType::Clinic->value,
+                'newTherapistLocationId' => (string) $therapist->locations()->first()->id,
+                'newNotes' => '',
+                'newPatient' => $otherName,
+                'selectedPatientId' => (int) $otherPatient->id,
+                'selectedPatientLabel' => $otherName,
+                'injuryId' => 0,
+                'originalPatientId' => (int) $patient->id,
+            ])
+            ->assertSet('isEditing', false);
+
+        expect((int) $appt->fresh()->patient_id)->toBe((int) $otherPatient->id);
+    });
+
     it('surfaces a friendly error when reschedule throws AppointmentNotEditableException', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient);
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient);
 
         actingAs($user);
 
@@ -1807,7 +1876,7 @@ describe('saveAppointment in edit mode', function () {
 
     it('still works in create mode after the page was previously used for an edit', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         actingAs($user);
 
@@ -1821,12 +1890,12 @@ describe('saveAppointment in edit mode', function () {
             ->assertSet('isEditing', false)
             ->call('openSlideover')
             ->set('selectedPatientId', $patient->id)
-            ->set('newDate',     '2026-08-01')
+            ->set('newDate', '2026-08-01')
             ->set('newTimeHour', '10')
             ->set('newTimeMinute', '00')
             ->set('newTimePeriod', 'AM')
             ->set('newDuration', '45')
-            ->set('newType',     AppointmentType::Initial->value)
+            ->set('newType', AppointmentType::Initial->value)
             ->call('saveAppointment')
             ->assertNotified();
     });
@@ -1836,19 +1905,21 @@ describe('saveAppointment in edit mode', function () {
 // Blade rendering — patient field swap on isEditing
 // ═════════════════════════════════════════════════════════════════════════════
 
-it('renders the read-only patient block when editing and hides the patient dropdown', function (): void {
+it('renders the patient picker when editing and still uses the edit labels', function (): void {
     [$user, $therapist] = apptPageMakeTherapist();
-    $patient            = apptPageMakePatient($therapist);
-    $appt               = apptPageMakeAppt($therapist, $patient);
+    $patient = apptPageMakePatient($therapist);
+    $appt = apptPageMakeAppt($therapist, $patient);
 
     actingAs($user);
 
     $component = Livewire::test(Appointments::class)
         ->call('openEdit', EncryptedId::encode($appt->id))
         ->assertSee('Edit appointment')
-        ->assertSee('Patient cannot be changed on an existing appointment.')
         ->assertSee('Save changes')
-        ->assertDontSeeHtml('id="appt-patient"');
+        ->assertSeeHtml('id="appt-patient"')
+        ->assertSeeHtml('openEditAppointment(detail)')
+        ->assertSeeHtml('patientPickerOptionsLocal')
+        ->assertDontSee('Patient cannot be changed on an existing appointment.');
 
     $patientName = apptPagePatientDisplayName($patient->user->fresh());
 
@@ -1877,7 +1948,7 @@ describe('status filter', function () {
 
     it('day view shows only scheduled when status filter is scheduled', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Completed->value]);
@@ -1898,7 +1969,7 @@ describe('status filter', function () {
 
     it('day view shows only completed when status filter is completed', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Completed->value]);
@@ -1918,7 +1989,7 @@ describe('status filter', function () {
 
     it('day view shows only cancelled when status filter is cancelled', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Cancelled->value]);
@@ -1938,7 +2009,7 @@ describe('status filter', function () {
 
     it('day view shows only missed when status filter is missed', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Missed->value]);
@@ -1958,7 +2029,7 @@ describe('status filter', function () {
 
     it('day view shows all appointments when status filter is all', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Completed->value]);
@@ -1977,7 +2048,7 @@ describe('status filter', function () {
 
     it('status filter applies to week columns', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '10:00:00', 'status' => AppointmentStatus::Completed->value]);
@@ -1998,7 +2069,7 @@ describe('status filter', function () {
 
     it('status filter applies to month grid dot counts', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-10', 'time' => '09:00:00', 'status' => AppointmentStatus::Scheduled->value]);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-10', 'time' => '10:00:00', 'status' => AppointmentStatus::Completed->value]);
@@ -2010,7 +2081,7 @@ describe('status filter', function () {
             ->set('currentMonth', 5)
             ->set('statusFilter', 'scheduled');
 
-        $grid  = $component->instance()->getMonthGrid();
+        $grid = $component->instance()->getMonthGrid();
         $may10 = collect($grid)->firstWhere('date', '2026-05-10');
 
         expect((int) collect($may10['appointments'])->sum('total'))->toBe(1);
@@ -2025,16 +2096,16 @@ describe('location filter', function () {
 
     it('day view shows only clinic when location filter is clinic', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, [
-            'date'          => '2026-05-27',
-            'time'          => '09:00:00',
+            'date' => '2026-05-27',
+            'time' => '09:00:00',
             'location_type' => AppointmentLocationType::Clinic->value,
         ]);
         apptPageMakeAppt($therapist, $patient, [
-            'date'          => '2026-05-27',
-            'time'          => '10:00:00',
+            'date' => '2026-05-27',
+            'time' => '10:00:00',
             'location_type' => AppointmentLocationType::Private->value,
         ]);
 
@@ -2053,16 +2124,16 @@ describe('location filter', function () {
 
     it('day view shows only private when location filter is private', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, [
-            'date'          => '2026-05-27',
-            'time'          => '09:00:00',
+            'date' => '2026-05-27',
+            'time' => '09:00:00',
             'location_type' => AppointmentLocationType::Clinic->value,
         ]);
         apptPageMakeAppt($therapist, $patient, [
-            'date'          => '2026-05-27',
-            'time'          => '10:00:00',
+            'date' => '2026-05-27',
+            'time' => '10:00:00',
             'location_type' => AppointmentLocationType::Private->value,
         ]);
 
@@ -2081,16 +2152,16 @@ describe('location filter', function () {
 
     it('day view shows both location types when location filter is all', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, [
-            'date'          => '2026-05-27',
-            'time'          => '09:00:00',
+            'date' => '2026-05-27',
+            'time' => '09:00:00',
             'location_type' => AppointmentLocationType::Clinic->value,
         ]);
         apptPageMakeAppt($therapist, $patient, [
-            'date'          => '2026-05-27',
-            'time'          => '10:00:00',
+            'date' => '2026-05-27',
+            'time' => '10:00:00',
             'location_type' => AppointmentLocationType::Private->value,
         ]);
 
@@ -2107,24 +2178,24 @@ describe('location filter', function () {
 
     it('location filter combines with status filter (both applied together)', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, [
-            'date'          => '2026-05-27',
-            'time'          => '09:00:00',
-            'status'        => AppointmentStatus::Scheduled->value,
+            'date' => '2026-05-27',
+            'time' => '09:00:00',
+            'status' => AppointmentStatus::Scheduled->value,
             'location_type' => AppointmentLocationType::Clinic->value,
         ]);
         apptPageMakeAppt($therapist, $patient, [
-            'date'          => '2026-05-27',
-            'time'          => '10:00:00',
-            'status'        => AppointmentStatus::Completed->value,
+            'date' => '2026-05-27',
+            'time' => '10:00:00',
+            'status' => AppointmentStatus::Completed->value,
             'location_type' => AppointmentLocationType::Clinic->value,
         ]);
         apptPageMakeAppt($therapist, $patient, [
-            'date'          => '2026-05-27',
-            'time'          => '11:00:00',
-            'status'        => AppointmentStatus::Scheduled->value,
+            'date' => '2026-05-27',
+            'time' => '11:00:00',
+            'status' => AppointmentStatus::Scheduled->value,
             'location_type' => AppointmentLocationType::Private->value,
         ]);
 
@@ -2145,16 +2216,16 @@ describe('location filter', function () {
 
     it('location filter applies to calendar events via getCalendarEvents', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         $clinic = apptPageMakeAppt($therapist, $patient, [
-            'date'          => '2026-05-27',
-            'time'          => '09:00:00',
+            'date' => '2026-05-27',
+            'time' => '09:00:00',
             'location_type' => AppointmentLocationType::Clinic->value,
         ]);
         $private = apptPageMakeAppt($therapist, $patient, [
-            'date'          => '2026-05-27',
-            'time'          => '10:00:00',
+            'date' => '2026-05-27',
+            'time' => '10:00:00',
             'location_type' => AppointmentLocationType::Private->value,
         ]);
 
@@ -2300,8 +2371,8 @@ describe('toolbar patient filter', function () {
         $match = apptPageMakePatient($therapist);
         $match->user->update([
             'first_name' => 'Toolbar',
-            'last_name'  => 'Search',
-            'phone'      => '+1-555-7777',
+            'last_name' => 'Search',
+            'phone' => '+1-555-7777',
         ]);
 
         $noise = apptPageMakePatient($therapist);
@@ -2322,7 +2393,7 @@ describe('toolbar patient filter', function () {
 
     it('updatedToolbarPatientSearch returns empty for terms shorter than 2 chars', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
         $patient->user->update(['first_name' => 'Toolbar', 'last_name' => 'Search']);
 
         actingAs($user);
@@ -2335,7 +2406,7 @@ describe('toolbar patient filter', function () {
 
     it('selectToolbarPatient sets id, mirrors name, clears results', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
         $patient->user->update(['first_name' => 'Toolbar', 'last_name' => 'Search']);
 
         actingAs($user);
@@ -2350,7 +2421,7 @@ describe('toolbar patient filter', function () {
 
     it('selectToolbarPatient accepts patient names containing quotes and backslashes', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
         $patient->user->update(['first_name' => "Sean O'Brien", 'last_name' => 'Test\\Name']);
 
         $displayName = $patient->user->fresh()->fullName();
@@ -2371,15 +2442,15 @@ describe('toolbar patient filter', function () {
         $match = apptPageMakePatient($therapist);
         $match->user->update([
             'first_name' => 'PhoneMatch',
-            'last_name'  => 'Test',
-            'phone'      => '+1-555-9876',
+            'last_name' => 'Test',
+            'phone' => '+1-555-9876',
         ]);
 
         $noise = apptPageMakePatient($therapist);
         $noise->user->update([
             'first_name' => 'Other',
-            'last_name'  => 'Patient',
-            'phone'      => '+1-555-0001',
+            'last_name' => 'Patient',
+            'phone' => '+1-555-0001',
         ]);
 
         actingAs($user);
@@ -2395,7 +2466,7 @@ describe('toolbar patient filter', function () {
 
     it('toolbar search never returns another therapist patients', function (): void {
         [$user1, $therapist1] = apptPageMakeTherapist();
-        [, $therapist2]       = apptPageMakeTherapist();
+        [, $therapist2] = apptPageMakeTherapist();
 
         $mine = apptPageMakePatient($therapist1);
         $mine->user->update(['first_name' => 'SharedToolbar', 'last_name' => 'Name']);
@@ -2429,7 +2500,7 @@ describe('week view appointments', function () {
 
     it('appointment booked on Tuesday appears in week view for that week', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // Tuesday May 26, 2026 — inside the Sun May 24 → Sat May 30 week.
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-26', 'time' => '10:00:00']);
@@ -2449,7 +2520,7 @@ describe('week view appointments', function () {
 
     it('appointment booked via CreateAppointmentAction appears in week view', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         actingAs($user);
 
@@ -2458,14 +2529,14 @@ describe('week view appointments', function () {
         app(CreateAppointmentAction::class)->execute(
             new \App\Domains\Appointments\DTO\CreateAppointmentData(
                 therapistId: $therapist->user_id,
-                patientId:   $patient->id,
+                patientId: $patient->id,
                 guestPatientName: null,
-                date:        '2026-05-28', // Thursday — inside the target week
-                time:        '11:30:00',
-                duration:    45,
-                type:        AppointmentType::FollowUp,
-                injuryId:    null,
-                notes:       null,
+                date: '2026-05-28', // Thursday — inside the target week
+                time: '11:30:00',
+                duration: 45,
+                type: AppointmentType::FollowUp,
+                injuryId: null,
+                notes: null,
                 locationType: AppointmentLocationType::Clinic,
             ),
         );
@@ -2482,7 +2553,7 @@ describe('week view appointments', function () {
 
     it('getWeekColumnsWithPositions uses Sunday–Saturday boundaries', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // Sun May 24 — inclusive start of the target week
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-24', 'time' => '09:00:00']);
@@ -2500,7 +2571,7 @@ describe('week view appointments', function () {
             ->set('currentMonth', 5)
             ->set('currentDay', 27);
 
-        $cols  = $component->instance()->getWeekColumnsWithPositions();
+        $cols = $component->instance()->getWeekColumnsWithPositions();
         $dates = collect($cols)->pluck('date')->all();
 
         expect($dates)->toBe([
@@ -2514,12 +2585,12 @@ describe('week view appointments', function () {
 
     it('week column date keys match getForRange query boundaries', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // One appointment on every day of the target week.
         foreach (
             ['2026-05-24', '2026-05-25', '2026-05-26', '2026-05-27',
-             '2026-05-28', '2026-05-29', '2026-05-30'] as $date
+                '2026-05-28', '2026-05-29', '2026-05-30'] as $date
         ) {
             apptPageMakeAppt($therapist, $patient, ['date' => $date, 'time' => '09:00:00']);
         }
@@ -2541,21 +2612,21 @@ describe('week view appointments', function () {
 
     it('getForRange returns appointments created via CreateAppointmentAction', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         actingAs($user);
 
         app(CreateAppointmentAction::class)->execute(
             new \App\Domains\Appointments\DTO\CreateAppointmentData(
                 therapistId: $therapist->user_id,
-                patientId:   $patient->id,
+                patientId: $patient->id,
                 guestPatientName: null,
-                date:        '2026-05-29', // Friday — inside the target week, not in the past
-                time:        '10:30:00',
-                duration:    60,
-                type:        AppointmentType::FollowUp,
-                injuryId:    null,
-                notes:       null,
+                date: '2026-05-29', // Friday — inside the target week, not in the past
+                time: '10:30:00',
+                duration: 60,
+                type: AppointmentType::FollowUp,
+                injuryId: null,
+                notes: null,
                 locationType: AppointmentLocationType::Clinic,
             ),
         );
@@ -2601,7 +2672,7 @@ describe('dynamic time grid', function () {
 
     it('starts 1 hour before the earliest appointment in day view', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '07:00:00']);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '14:00:00']);
@@ -2622,7 +2693,7 @@ describe('dynamic time grid', function () {
 
     it('ends 1 hour after the latest appointment end in day view', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // 07:00 is the earliest; the 8-hour minimum cannot push the end past
         // the latest appointment's natural buffer.
@@ -2651,7 +2722,7 @@ describe('dynamic time grid', function () {
         // any 18:30 appointment would have been positioned below the
         // visible grid (or clipped entirely depending on the container).
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '18:30:00']);
 
@@ -2670,7 +2741,7 @@ describe('dynamic time grid', function () {
 
     it('enforces a minimum 8-hour span', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // A lone 30-min appointment at noon. Without the floor the grid
         // would be 11:00..13:00 (3 slots) — too narrow to feel like a grid.
@@ -2692,7 +2763,7 @@ describe('dynamic time grid', function () {
 
     it('week view computes the grid range across all 7 days', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // Earliest of the week is Monday 06:00.
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-25', 'time' => '06:00:00']);
@@ -2716,7 +2787,7 @@ describe('dynamic time grid', function () {
 
     it('getGridStartHour reflects the dynamic grid start', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '07:00:00']);
 
@@ -2747,7 +2818,7 @@ describe('dynamic time grid', function () {
 
     it('getApptPosition uses the dynamic grid start hour, not a hardcoded 8', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // Earliest appt at 07:00 → gridStart = 6.
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '07:00:00']);
@@ -2770,7 +2841,7 @@ describe('dynamic time grid', function () {
 
     it('appointment at the grid start hour has top = 0', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // Earliest 07:00 → gridStart = 6.
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '07:00:00']);
@@ -2790,7 +2861,7 @@ describe('dynamic time grid', function () {
 
     it('getApptPosition never returns a negative top (clamps to 0)', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // Only appt at 12:00 → gridStart = 11.
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-27', 'time' => '12:00:00']);
@@ -2871,7 +2942,7 @@ describe('exportWeekSchedule', function () {
 
     it('streams a week schedule PDF via the direct export route', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-25', 'time' => '09:00:00']);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-29', 'time' => '14:00:00']);
@@ -2885,12 +2956,12 @@ describe('exportWeekSchedule', function () {
 
     it('groups appointments under the correct day inside the rendered PDF view', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
         $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
 
         apptPageMakeAppt($therapist, $patient, [
-            'date'  => '2026-05-25',  // Mon — week start is Sun May 24
-            'time'  => '09:00:00',
+            'date' => '2026-05-25',  // Mon — week start is Sun May 24
+            'time' => '09:00:00',
             'notes' => 'Bring X-ray',
         ]);
 
@@ -2901,8 +2972,8 @@ describe('exportWeekSchedule', function () {
         $weekStart = \Carbon\Carbon::parse('2026-05-24');
 
         $byDate = collect([apptPageMakeAppt($therapist, $patient, [
-            'date'  => '2026-05-25',
-            'time'  => '11:00:00',
+            'date' => '2026-05-25',
+            'time' => '11:00:00',
         ])])->groupBy(fn ($a) => $a->date->format('Y-m-d'));
 
         // Direct view assertion — guarantees the print template's columns
@@ -2913,21 +2984,21 @@ describe('exportWeekSchedule', function () {
             ->get();
 
         $byDate = $appts->groupBy(fn ($a) => $a->date->format('Y-m-d'));
-        $days   = [];
+        $days = [];
         for ($i = 0; $i < 7; $i++) {
-            $d  = $weekStart->copy()->addDays($i);
+            $d = $weekStart->copy()->addDays($i);
             $ds = $d->format('Y-m-d');
             $days[] = [
-                'label'        => $d->format('l, M d Y'),
-                'date'         => $ds,
+                'label' => $d->format('l, M d Y'),
+                'date' => $ds,
                 'appointments' => $byDate->get($ds, collect())->sortBy('time')->values()->all(),
             ];
         }
 
         $html = view('filament.physio.appointments.week-print', [
-            'days'          => $days,
+            'days' => $days,
             'therapistName' => 'Test Therapist',
-            'weekLabel'     => 'May 24 – May 30, 2026',
+            'weekLabel' => 'May 24 – May 30, 2026',
         ])->render();
 
         expect($html)->toContain('Weekly Schedule');
@@ -2948,7 +3019,7 @@ describe('exportMonthSchedule', function () {
 
     it('streams a month schedule PDF via the direct export route', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-03', 'time' => '09:00:00']);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-28', 'time' => '14:00:00']);
@@ -2962,12 +3033,12 @@ describe('exportMonthSchedule', function () {
 
     it('groups appointments under the correct day inside the month PDF view', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
         $patient->user->update(['first_name' => 'Aurelia', 'last_name' => 'Hawthorne']);
 
         apptPageMakeAppt($therapist, $patient, [
-            'date'  => '2026-05-12',
-            'time'  => '09:00:00',
+            'date' => '2026-05-12',
+            'time' => '09:00:00',
             'notes' => 'Monthly review',
         ]);
 
@@ -2980,21 +3051,21 @@ describe('exportMonthSchedule', function () {
             ->get();
 
         $byDate = $appts->groupBy(fn ($a) => $a->date->format('Y-m-d'));
-        $days   = [];
+        $days = [];
         for ($i = 0; $i < 31; $i++) {
-            $d  = $monthStart->copy()->addDays($i);
+            $d = $monthStart->copy()->addDays($i);
             $ds = $d->format('Y-m-d');
             $days[] = [
-                'label'        => $d->format('l, M d Y'),
-                'date'         => $ds,
+                'label' => $d->format('l, M d Y'),
+                'date' => $ds,
                 'appointments' => $byDate->get($ds, collect())->sortBy('time')->values()->all(),
             ];
         }
 
         $html = view('filament.physio.appointments.month-print', [
-            'days'          => $days,
+            'days' => $days,
             'therapistName' => 'Test Therapist',
-            'monthLabel'    => 'May 2026',
+            'monthLabel' => 'May 2026',
         ])->render();
 
         expect($html)->toContain('Monthly Schedule');
@@ -3017,8 +3088,8 @@ describe('getVisitNumber', function () {
 
     it('returns 1 for the only appointment a patient has had', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
             'date' => '2026-05-27',
             'time' => '10:00:00',
         ]);
@@ -3031,7 +3102,7 @@ describe('getVisitNumber', function () {
 
     it('counts non-cancelled appointments up to and including the given id', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // Three real visits — the third one is the row we ask about.
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-20']);
@@ -3049,10 +3120,10 @@ describe('getVisitNumber', function () {
 
     it('excludes cancelled appointments from the count', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, [
-            'date'   => '2026-05-20',
+            'date' => '2026-05-20',
             'status' => AppointmentStatus::Cancelled->value,
         ]);
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-22']);
@@ -3067,17 +3138,17 @@ describe('getVisitNumber', function () {
 
     it('scopes to the active therapist so cross-therapist history is ignored', function (): void {
         [$user1, $therapist1] = apptPageMakeTherapist();
-        [, $therapist2]       = apptPageMakeTherapist();
+        [, $therapist2] = apptPageMakeTherapist();
 
         // Same patient seen by therapist2 first — those rows must NOT bleed
         // into therapist1's "Visit #N" surface for the same patient.
         $patientUser = User::factory()->patient()->create();
         $patientForT1 = Patient::factory()->create([
-            'user_id'      => $patientUser->id,
+            'user_id' => $patientUser->id,
             'therapist_id' => $therapist1->user_id,
         ]);
         $patientForT2 = Patient::factory()->create([
-            'user_id'      => $patientUser->id,
+            'user_id' => $patientUser->id,
             'therapist_id' => $therapist2->user_id,
         ]);
 
@@ -3106,12 +3177,12 @@ describe('getDayTotalHours', function () {
 
     it('formats minute-only totals when under an hour', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // Frozen day = 2026-05-27. One 45m appointment.
         apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-05-27',
-            'time'     => '09:00:00',
+            'date' => '2026-05-27',
+            'time' => '09:00:00',
             'duration' => 45,
         ]);
 
@@ -3123,16 +3194,16 @@ describe('getDayTotalHours', function () {
 
     it('returns clean "Xh" when the total lands on a whole hour', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-05-27',
-            'time'     => '09:00:00',
+            'date' => '2026-05-27',
+            'time' => '09:00:00',
             'duration' => 60,
         ]);
         apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-05-27',
-            'time'     => '11:00:00',
+            'date' => '2026-05-27',
+            'time' => '11:00:00',
             'duration' => 60,
         ]);
 
@@ -3144,7 +3215,7 @@ describe('getDayTotalHours', function () {
 
     it('formats mixed hours and minutes as "Xh Ym"', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // 60 + 45 + 45 = 150m → "2h 30m"
         apptPageMakeAppt($therapist, $patient, [
@@ -3165,16 +3236,16 @@ describe('getDayTotalHours', function () {
 
     it('excludes cancelled appointments from the booked-hours total', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         apptPageMakeAppt($therapist, $patient, [
             'date' => '2026-05-27', 'time' => '09:00:00', 'duration' => 60,
         ]);
         apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-05-27',
-            'time'     => '11:00:00',
+            'date' => '2026-05-27',
+            'time' => '11:00:00',
             'duration' => 90,
-            'status'   => AppointmentStatus::Cancelled->value,
+            'status' => AppointmentStatus::Cancelled->value,
         ]);
 
         actingAs($user);
@@ -3192,14 +3263,14 @@ describe('getDetailContext', function () {
         actingAs($user);
 
         $component = Livewire::test(Appointments::class);
-        $ctx       = $component->instance()->getDetailContext();
+        $ctx = $component->instance()->getDetailContext();
 
         expect($ctx)->toBe(['lastSession' => null, 'visitNumber' => 0]);
     });
 
     it('returns the visit number and last session for an open appointment', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         // Two prior appointments + the one we'll open → ordinal 3.
         apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-10']);
@@ -3209,22 +3280,22 @@ describe('getDetailContext', function () {
         // Two recorded sessions — the most recent one (May 22) is what
         // the detail modal must surface as "where we left off".
         $injury = Injury::factory()->create([
-            'user_id'      => $patient->user_id,
+            'user_id' => $patient->user_id,
             'therapist_id' => $therapist->user_id,
         ]);
         WorkoutSession::factory()->create([
-            'injury_id'         => $injury->id,
-            'therapist_id'      => $therapist->user_id,
-            'session_date'      => '2026-05-15',
+            'injury_id' => $injury->id,
+            'therapist_id' => $therapist->user_id,
+            'session_date' => '2026-05-15',
             'pain_level_before' => 6,
-            'pain_level_after'  => 4,
+            'pain_level_after' => 4,
         ]);
         $latestSession = WorkoutSession::factory()->create([
-            'injury_id'         => $injury->id,
-            'therapist_id'      => $therapist->user_id,
-            'session_date'      => '2026-05-22',
+            'injury_id' => $injury->id,
+            'therapist_id' => $therapist->user_id,
+            'session_date' => '2026-05-22',
             'pain_level_before' => 5,
-            'pain_level_after'  => 2,
+            'pain_level_after' => 2,
         ]);
 
         actingAs($user);
@@ -3243,7 +3314,7 @@ describe('getDetailContext', function () {
 
     it('returns a null lastSession when the patient has no recorded sessions', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
+        $patient = apptPageMakePatient($therapist);
 
         $appt = apptPageMakeAppt($therapist, $patient, ['date' => '2026-05-25']);
 
@@ -3261,17 +3332,17 @@ describe('getDetailContext', function () {
 
     it('does not leak another patient\'s sessions into the detail context', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $alice              = apptPageMakePatient($therapist);
-        $bob                = apptPageMakePatient($therapist);
+        $alice = apptPageMakePatient($therapist);
+        $bob = apptPageMakePatient($therapist);
 
         // Bob has a session — Alice does not. Opening Alice's appointment
         // must not return Bob's session as Alice's "last session".
         $bobInjury = Injury::factory()->create([
-            'user_id'      => $bob->user_id,
+            'user_id' => $bob->user_id,
             'therapist_id' => $therapist->user_id,
         ]);
         WorkoutSession::factory()->create([
-            'injury_id'    => $bobInjury->id,
+            'injury_id' => $bobInjury->id,
             'therapist_id' => $therapist->user_id,
             'session_date' => '2026-05-22',
         ]);
@@ -3297,10 +3368,10 @@ describe('calendar events', function (): void {
 
     it('emits an explicit end time for sub-hour appointments', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-07-05',
-            'time'     => '08:00:00',
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '08:00:00',
             'duration' => 45,
         ]);
 
@@ -3323,12 +3394,43 @@ describe('calendar events', function (): void {
             ->and($event['extendedProps']['continues_next_day'])->toBeFalse();
     });
 
+    it('embeds edit fields on the calendar detail payload so the form can open without a round-trip', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '14:30:00',
+            'duration' => 45,
+            'notes' => 'bring x-ray',
+        ]);
+
+        actingAs($user);
+
+        $events = Livewire::test(Appointments::class)
+            ->instance()
+            ->getCalendarEvents('2026-07-01', '2026-07-31');
+
+        $event = collect($events)->firstWhere('extendedProps.appointment_id', $appt->id);
+        $detail = $event['extendedProps']['detail'] ?? null;
+
+        expect($detail)->toBeArray()
+            ->and(EncryptedId::decode($detail['editId']))->toBe((int) $appt->id)
+            ->and($detail['patientId'])->toBe((int) $patient->id)
+            ->and($detail['date'])->toBe('2026-07-05')
+            ->and($detail['timeHour'])->toBe('2')
+            ->and($detail['timeMinute'])->toBe('30')
+            ->and($detail['timePeriod'])->toBe('PM')
+            ->and($detail['durationMinutes'])->toBe(45)
+            ->and($detail['type'])->toBe(AppointmentType::FollowUp->value)
+            ->and($detail['notes'])->toBe('bring x-ray');
+    });
+
     it('clamps calendar end to same day for late-night appointments', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-07-05',
-            'time'     => '23:55:00',
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '23:55:00',
             'duration' => 60,
         ]);
 
@@ -3350,10 +3452,10 @@ describe('calendar events', function (): void {
 
     it('formats long appointments with explicit end time', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-07-05',
-            'time'     => '14:00:00',
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '14:00:00',
             'duration' => 90,
         ]);
 
@@ -3371,10 +3473,10 @@ describe('calendar events', function (): void {
 
     it('carries a clinic location className and extendedProp', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
-            'date'          => '2026-07-05',
-            'time'          => '09:00:00',
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '09:00:00',
             'location_type' => AppointmentLocationType::Clinic->value,
         ]);
 
@@ -3392,10 +3494,10 @@ describe('calendar events', function (): void {
 
     it('carries a private location className and extendedProp', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
-            'date'          => '2026-07-05',
-            'time'          => '09:00:00',
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '09:00:00',
             'location_type' => AppointmentLocationType::Private->value,
         ]);
 
@@ -3416,12 +3518,12 @@ describe('calendar drag and resize', function (): void {
 
     it('reschedules a scheduled appointment via rescheduleFromCalendar', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-07-05',
-            'time'     => '10:00:00',
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '10:00:00',
             'duration' => 45,
-            'status'   => AppointmentStatus::Scheduled->value,
+            'status' => AppointmentStatus::Scheduled->value,
         ]);
 
         actingAs($user);
@@ -3438,12 +3540,12 @@ describe('calendar drag and resize', function (): void {
 
     it('reschedules a completed appointment via rescheduleFromCalendar', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-07-05',
-            'time'     => '11:00:00',
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '11:00:00',
             'duration' => 45,
-            'status'   => AppointmentStatus::Completed->value,
+            'status' => AppointmentStatus::Completed->value,
         ]);
 
         actingAs($user);
@@ -3459,12 +3561,12 @@ describe('calendar drag and resize', function (): void {
 
     it('reschedules a missed appointment via rescheduleFromCalendar', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-07-05',
-            'time'     => '11:00:00',
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '11:00:00',
             'duration' => 45,
-            'status'   => AppointmentStatus::Missed->value,
+            'status' => AppointmentStatus::Missed->value,
         ]);
 
         actingAs($user);
@@ -3481,12 +3583,12 @@ describe('calendar drag and resize', function (): void {
 
     it('reschedules a cancelled appointment via rescheduleFromCalendar', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-07-05',
-            'time'     => '11:00:00',
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '11:00:00',
             'duration' => 45,
-            'status'   => AppointmentStatus::Cancelled->value,
+            'status' => AppointmentStatus::Cancelled->value,
         ]);
 
         actingAs($user);
@@ -3503,12 +3605,12 @@ describe('calendar drag and resize', function (): void {
 
     it('allows dragging a completed appointment to a past date', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-07-10',
-            'time'     => '11:00:00',
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-10',
+            'time' => '11:00:00',
             'duration' => 45,
-            'status'   => AppointmentStatus::Completed->value,
+            'status' => AppointmentStatus::Completed->value,
         ]);
 
         actingAs($user);
@@ -3526,12 +3628,12 @@ describe('calendar drag and resize', function (): void {
 
     it('allows dragging a scheduled appointment to a future date', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-07-05',
-            'time'     => '10:00:00',
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '10:00:00',
             'duration' => 45,
-            'status'   => AppointmentStatus::Scheduled->value,
+            'status' => AppointmentStatus::Scheduled->value,
         ]);
 
         actingAs($user);
@@ -3549,12 +3651,12 @@ describe('calendar drag and resize', function (): void {
 
     it('allows dragging a missed appointment to a future date while preserving status', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-06-01',
-            'time'     => '09:00:00',
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-06-01',
+            'time' => '09:00:00',
             'duration' => 45,
-            'status'   => AppointmentStatus::Missed->value,
+            'status' => AppointmentStatus::Missed->value,
         ]);
 
         actingAs($user);
@@ -3571,12 +3673,12 @@ describe('calendar drag and resize', function (): void {
 
     it('updates duration via resizeFromCalendar', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
-        $patient            = apptPageMakePatient($therapist);
-        $appt               = apptPageMakeAppt($therapist, $patient, [
-            'date'     => '2026-07-05',
-            'time'     => '10:00:00',
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '10:00:00',
             'duration' => 45,
-            'status'   => AppointmentStatus::Scheduled->value,
+            'status' => AppointmentStatus::Scheduled->value,
         ]);
 
         actingAs($user);

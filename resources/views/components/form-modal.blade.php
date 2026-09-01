@@ -8,6 +8,8 @@
     'wireResetMethod' => 'resetCreateForm',
     'lockWhen' => null,
     'alpineCloseMethod' => null,
+    'alpineTitle' => null,
+    'alpineSubtitle' => null,
     'overlayClass' => '',
     'modalClass' => '',
     /** Teleport to body + tl-modal-overlay for viewport-centered fixed positioning. */
@@ -66,7 +68,13 @@
                 @endif
             >
                 <div class="tm-modal__title-row">
-                    <h2 id="{{ $dialogId }}-title" class="tm-modal__title">{{ $title }}</h2>
+                    <h2
+                        id="{{ $dialogId }}-title"
+                        class="tm-modal__title"
+                        @if ($alpineTitle)
+                            x-text="{{ $alpineTitle }}"
+                        @endif
+                    >{{ $title }}</h2>
                     @if (filled($titleHelp))
                         <button
                             type="button"
@@ -92,7 +100,12 @@
                         <p class="tm-modal__help-text">{{ $titleHelp }}</p>
                     </div>
                 @elseif ($subtitle)
-                    <p class="tm-modal__subtitle">{{ $subtitle }}</p>
+                    <p
+                        class="tm-modal__subtitle"
+                        @if ($alpineSubtitle)
+                            x-text="{{ $alpineSubtitle }}"
+                        @endif
+                    >{{ $subtitle }}</p>
                 @endif
             </div>
             <button

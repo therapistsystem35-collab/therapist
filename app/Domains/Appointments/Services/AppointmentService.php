@@ -64,19 +64,19 @@ final class AppointmentService implements IAppointmentService
 
         return DB::transaction(function () use ($data): AppointmentSchedule {
             $appointment = $this->repository->create([
-                'therapist_id'        => $data->therapistId,
-                'patient_id'          => $data->patientId,
-                'guest_patient_name'  => $data->guestPatientName !== null
+                'therapist_id' => $data->therapistId,
+                'patient_id' => $data->patientId,
+                'guest_patient_name' => $data->guestPatientName !== null
                     ? trim($data->guestPatientName)
                     : null,
-                'injury_id'           => $data->injuryId,
-                'date'                => $data->date,
-                'time'                => $data->time,
-                'duration'            => $data->duration,
-                'type'                => $data->type->value,
-                'location_type'       => $data->locationType->value,
+                'injury_id' => $data->injuryId,
+                'date' => $data->date,
+                'time' => $data->time,
+                'duration' => $data->duration,
+                'type' => $data->type->value,
+                'location_type' => $data->locationType->value,
                 'therapist_location_id' => $data->therapistLocationId,
-                'notes'               => $data->notes,
+                'notes' => $data->notes,
             ]);
 
             $resolvedStatus = AppointmentScheduleStatusResolver::afterScheduleChange(
@@ -108,10 +108,12 @@ final class AppointmentService implements IAppointmentService
     }
 
     // ─── Update ───────────────────────────────────────────────────────────────
-    // patient_id, therapist_id, status, and workout_session_id are never in the
-    // update payload — each has its own dedicated mutation path. Therapist
-    // can edit date/time/type/notes on ANY appointment regardless of status,
-    // because clinical history corrections are part of normal record-keeping.
+    // therapist_id, status, and workout_session_id are never in the update
+    // payload — each has its own dedicated mutation path. Patient can be
+    // reassigned when UpdateAppointmentData::$updatePatient is true.
+    // Therapist can edit date/time/type/notes on ANY appointment regardless
+    // of status, because clinical history corrections are part of normal
+    // record-keeping.
 
     public function update(UpdateAppointmentData $data, int $therapistId): AppointmentSchedule
     {
@@ -125,34 +127,45 @@ final class AppointmentService implements IAppointmentService
 
         $originalStart = $this->scheduleStartKey($appointment);
         $originalLocationType = $appointment->location_type;
+        $originalPatientId = $appointment->patient_id !== null ? (int) $appointment->patient_id : null;
+        $originalGuestName = filled($appointment->guest_patient_name)
+            ? trim((string) $appointment->guest_patient_name)
+            : null;
 
-        if ($data->injuryId !== null && $data->injuryId !== $appointment->injury_id) {
-            $patientUserId = Patient::query()
-                ->where('id', $appointment->patient_id)
-                ->value('user_id');
+        $resolvedInjuryId = $this->resolveInjuryIdForUpdate($data, $appointment, $therapistId);
 
-            $injuryBelongsToPatient = Injury::query()
-                ->where('id', $data->injuryId)
-                ->where('user_id', $patientUserId)
-                ->exists();
+        $patientChanged = false;
+        $payload = [
+            'injury_id' => $resolvedInjuryId,
+            'date' => $data->date,
+            'time' => $data->time,
+            'duration' => $data->duration,
+            'type' => $data->type->value,
+            'location_type' => $data->locationType->value,
+            'therapist_location_id' => $data->therapistLocationId,
+            'notes' => $data->notes,
+        ];
 
-            abort_if(! $injuryBelongsToPatient, 403);
+        if ($data->updatePatient) {
+            $this->assertPatientBelongsToTherapist($data->patientId, $therapistId);
+
+            $nextPatientId = $data->patientId;
+            $nextGuestName = $data->patientId !== null
+                ? null
+                : ($data->guestPatientName !== null ? trim($data->guestPatientName) : null);
+
+            $patientChanged = $originalPatientId !== $nextPatientId
+                || $originalGuestName !== $nextGuestName;
+
+            $payload['patient_id'] = $nextPatientId;
+            $payload['guest_patient_name'] = $nextGuestName;
         }
 
         if ($appointment->close_job_id !== null) {
             $this->repository->updateCloseJobId($appointment->id, null);
         }
 
-        $updated = $this->repository->update($data->appointmentId, [
-            'injury_id'      => $data->injuryId,
-            'date'           => $data->date,
-            'time'           => $data->time,
-            'duration'       => $data->duration,
-            'type'           => $data->type->value,
-            'location_type'  => $data->locationType->value,
-            'therapist_location_id' => $data->therapistLocationId,
-            'notes'          => $data->notes,
-        ]);
+        $updated = $this->repository->update($data->appointmentId, $payload);
 
         if ($originalLocationType !== $updated->location_type) {
             $this->auditLogService->log(
@@ -161,6 +174,24 @@ final class AppointmentService implements IAppointmentService
                 $therapistId,
                 ['location_type' => $originalLocationType->value],
                 ['location_type' => $updated->location_type->value],
+            );
+        }
+
+        if ($patientChanged) {
+            $this->auditLogService->log(
+                'appointment.patient.changed',
+                $updated,
+                $therapistId,
+                [
+                    'patient_id' => $originalPatientId,
+                    'guest_patient_name' => $originalGuestName,
+                ],
+                [
+                    'patient_id' => $updated->patient_id !== null ? (int) $updated->patient_id : null,
+                    'guest_patient_name' => filled($updated->guest_patient_name)
+                        ? trim((string) $updated->guest_patient_name)
+                        : null,
+                ],
             );
         }
 
@@ -182,7 +213,7 @@ final class AppointmentService implements IAppointmentService
             $this->scheduleAutoClose($updated);
         }
 
-        if ($originalStart !== $this->scheduleStartKey($updated)) {
+        if ($patientChanged || $originalStart !== $this->scheduleStartKey($updated)) {
             $this->reminderService->resetAndReconcileAfterStartChange(
                 $updated->id,
                 $therapistId,
@@ -190,6 +221,62 @@ final class AppointmentService implements IAppointmentService
         }
 
         return $updated->refresh();
+    }
+
+    private function assertPatientBelongsToTherapist(?int $patientId, int $therapistId): void
+    {
+        if ($patientId === null) {
+            return;
+        }
+
+        $owned = Patient::query()
+            ->where('id', $patientId)
+            ->where('therapist_id', $therapistId)
+            ->exists();
+
+        abort_if(! $owned, 403);
+    }
+
+    /**
+     * Keep a linked case only when it still belongs to the appointment's
+     * patient. Guest bookings and patient switches drop the case rather
+     * than aborting the whole edit.
+     */
+    private function resolveInjuryIdForUpdate(
+        UpdateAppointmentData $data,
+        AppointmentSchedule $appointment,
+        int $therapistId,
+    ): ?int {
+        $injuryId = $data->injuryId;
+        $patientId = $data->updatePatient
+            ? $data->patientId
+            : ($appointment->patient_id !== null ? (int) $appointment->patient_id : null);
+
+        if ($injuryId === null || $patientId === null) {
+            return null;
+        }
+
+        $patientUserId = Patient::query()
+            ->where('id', $patientId)
+            ->where('therapist_id', $therapistId)
+            ->value('user_id');
+
+        if ($patientUserId === null) {
+            return null;
+        }
+
+        $injuryBelongsToPatient = Injury::query()
+            ->where('id', $injuryId)
+            ->where('user_id', $patientUserId)
+            ->exists();
+
+        if (! $injuryBelongsToPatient) {
+            abort_if(! $data->updatePatient, 403);
+
+            return null;
+        }
+
+        return $injuryId;
     }
 
     // ─── Status transitions ───────────────────────────────────────────────────
@@ -385,9 +472,9 @@ final class AppointmentService implements IAppointmentService
      */
     private function scheduleAutoClose(AppointmentSchedule $appointment): void
     {
-        $jobId   = (string) Str::uuid();
+        $jobId = (string) Str::uuid();
         $endTime = $appointment->endTime();
-        $delay   = $endTime->isPast() ? now() : $endTime;
+        $delay = $endTime->isPast() ? now() : $endTime;
 
         CloseAppointmentAtEndTimeJob::dispatch($appointment->id, $jobId)
             ->delay($delay);

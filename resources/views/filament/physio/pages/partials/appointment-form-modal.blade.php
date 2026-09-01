@@ -1,30 +1,17 @@
 <x-form-modal
     :title="$isEditing ? 'Edit appointment' : 'New appointment'"
     :subtitle="$isEditing ? 'Update schedule and session details.' : 'Book a session for one of your patients.'"
+    alpine-title="isEditingLocal ? 'Edit appointment' : 'New appointment'"
+    alpine-subtitle="isEditingLocal ? 'Update schedule and session details.' : 'Book a session for one of your patients.'"
     alpine-show="appointmentModalOpen"
     alpine-close-method="appointmentDraftAccidentalClose($wire)"
     lock-when="saveAppointmentSubmitting"
     dialog-id="appointment-form"
 >
-    <form wire:ignore
+    <form
+        wire:ignore.self
         data-appt-form
-        x-on:submit.prevent="
-            if (saveAppointmentSubmitting) return;
-            if (typeof window.theralinkSyncFormFieldsToWire === 'function') {
-                window.theralinkSyncFormFieldsToWire($wire, $el, {
-                    '#appt-date': 'newDate',
-                    '#appt-time-hour': 'newTimeHour',
-                    '#appt-time-minute': 'newTimeMinute',
-                    '#appt-dur': 'newDuration',
-                    '#appt-notes': 'newNotes',
-                    '#appt-patient': 'newPatient',
-                    '#appt-location-id': 'newTherapistLocationId',
-                });
-            }
-            if (! $el.reportValidity()) return;
-            saveAppointmentSubmitting = true;
-            $wire.saveAppointment().finally(() => { saveAppointmentSubmitting = false; });
-        "
+        x-on:submit.prevent="submitAppointmentForm($el)"
     >
         <x-modal-draft-restored prefix="appointment" />
         <fieldset
@@ -35,164 +22,100 @@
         >
             <div class="tm-section">
                 <p class="tm-section__title">Patient</p>
-                @if ($isEditing)
-                    <div class="tm-field tm-field--full">
-                        <div class="tm-prefill-card">
-                            <div class="tm-prefill-card__body">
-                                <div
-                                    class="tm-prefill-card__name"
-                                >{{ trim((string) $editingPatientName) !== '' ? $editingPatientName : '—' }}</div>
-                            </div>
-                        </div>
-                        <p class="tm-hint tm-hint--compact">
-                            Patient cannot be changed on an existing appointment.
-                        </p>
-                    </div>
-                @else
-                    <div
-                        class="tm-field tm-field--full"
-                        wire:key="appt-patient-picker"
-                        x-data="{
-                            open: false,
-                            draft: @js($newPatient),
-                            init() {
-                                this.draft = this.$wire.newPatient || '';
-                                this.$wire.$watch('newPatient', (value) => {
-                                    this.draft = value ?? '';
-                                });
-                            },
-                            options() {
-                                return this.$wire.patientPickerOptions || [];
-                            },
-                            filtered() {
-                                const q = String(this.draft || '').trim().toLowerCase();
-                                const opts = this.options();
-                                if (! q) {
-                                    return opts;
-                                }
-                                const qDigits = q.replace(/\D/g, '');
-                                return opts.filter((p) => {
-                                    const name = String(p.name || '').toLowerCase();
-                                    const phoneDigits = String(p.phone || '').replace(/\D/g, '');
-                                    return name.includes(q)
-                                        || (qDigits.length >= 2 && phoneDigits.includes(qDigits));
-                                });
-                            },
-                            showWalkIn() {
-                                return String(this.draft || '').trim().length >= 2
-                                    && Number(this.$wire.selectedPatientId || 0) === 0;
-                            },
-                            showDropdown() {
-                                return this.open && (
-                                    this.filtered().length > 0
-                                    || this.showWalkIn()
-                                    || this.options().length === 0
-                                );
-                            },
-                            async onFocus() {
-                                this.open = true;
-                                await this.$wire.openPatientPicker();
-                            },
-                            onInput(event) {
-                                this.draft = event.target.value;
-                                this.open = true;
-                            },
-                        }"
-                        x-on:keydown.escape.window="open = false"
-                    >
-                        <label for="appt-patient" class="tm-label">
-                            Patient <span class="tm-required">*</span>
-                        </label>
-                        <div class="appt-patient-picker">
-                            <input
-                                id="appt-patient"
-                                type="text"
-                                placeholder="Search patients or type a walk-in name…"
-                                wire:model.live.debounce.300ms="newPatient"
-                                x-on:focus="onFocus()"
-                                x-on:input="onInput($event)"
-                                x-on:keydown.tab="open = false"
-                                x-on:blur="setTimeout(() => open = false, 150)"
-                                autocomplete="off"
-                                required
-                                minlength="2"
-                                maxlength="150"
-                                class="tm-input @error('newPatient') is-invalid @enderror"
-                                x-name-capitalize
-                                @if(strlen($newPatient) >= 2 && $selectedPatientId > 0)
-                                    data-linked="1"
-                                @endif
+                <div
+                    class="tm-field tm-field--full"
+                    x-on:keydown.escape.window="patientPickerOpen = false"
+                >
+                    <label for="appt-patient" class="tm-label">
+                        Patient <span class="tm-required">*</span>
+                    </label>
+                    <div class="appt-patient-picker">
+                        <input
+                            id="appt-patient"
+                            type="text"
+                            placeholder="Search patients or type a walk-in name…"
+                            x-model="formDraft.newPatient"
+                            value="{{ $newPatient }}"
+                            x-on:focus="openPatientPickerMenu()"
+                            x-on:input="onAppointmentPatientInput($event)"
+                            x-on:keydown.tab="patientPickerOpen = false"
+                            x-on:blur="setTimeout(() => patientPickerOpen = false, 150)"
+                            autocomplete="off"
+                            required
+                            minlength="2"
+                            maxlength="150"
+                            class="tm-input @error('newPatient') is-invalid @enderror"
+                            x-name-capitalize
+                            x-bind:data-linked="Number(formDraft.selectedPatientId || 0) > 0 ? '1' : null"
+                        >
+
+                        <div
+                            class="appt-patient-picker__menu"
+                            x-show="showPatientPickerDropdown()"
+                            x-cloak
+                            x-transition.opacity.duration.100ms
+                        >
+                            <div
+                                class="appt-patient-picker__walkin"
+                                x-show="showPatientPickerWalkIn()"
+                                x-cloak
+                                x-on:mousedown.prevent="useWalkInAppointmentPatient()"
                             >
+                                Use “<span x-text="String(formDraft.newPatient || '').trim()"></span>” as walk-in (no profile)
+                            </div>
 
                             <div
-                                class="appt-patient-picker__menu"
-                                x-show="showDropdown()"
+                                class="appt-patient-picker__heading"
+                                x-show="filteredPatientPickerOptions().length > 0"
                                 x-cloak
-                                x-transition.opacity.duration.100ms
-                            >
+                                x-text="Number(formDraft.selectedPatientId || 0) > 0 && String(formDraft.newPatient || '').trim() === String(formDraft.selectedPatientLabel || '').trim()
+                                    ? 'Your patients'
+                                    : (String(formDraft.newPatient || '').trim().length === 0 ? 'Your patients' : 'Matching patients')"
+                            ></div>
+
+                            <template x-for="result in filteredPatientPickerOptions()" :key="result.id">
                                 <div
-                                    class="appt-patient-picker__walkin"
-                                    x-show="showWalkIn()"
-                                    x-cloak
-                                    wire:click="useWalkInPatientName"
-                                    x-on:click="open = false"
+                                    class="appt-patient-picker__row"
+                                    x-on:mousedown.prevent="selectAppointmentPatient(result)"
                                 >
-                                    Use “<span x-text="String(draft || '').trim()"></span>” as walk-in (no profile)
-                                </div>
-
-                                <div
-                                    class="appt-patient-picker__heading"
-                                    x-show="filtered().length > 0"
-                                    x-cloak
-                                    x-text="String(draft || '').trim().length === 0 ? 'Your patients' : 'Matching patients'"
-                                ></div>
-
-                                <template x-for="result in filtered()" :key="result.id">
+                                    <div class="appt-patient-picker__name" x-text="result.name"></div>
                                     <div
-                                        class="appt-patient-picker__row"
-                                        x-on:mousedown.prevent="
-                                            $wire.selectPatient(result.id, result.name);
-                                            open = false;
-                                        "
-                                    >
-                                        <div class="appt-patient-picker__name" x-text="result.name"></div>
-                                        <div
-                                            class="appt-patient-picker__phone"
-                                            x-show="result.phone"
-                                            x-text="result.phone"
-                                        ></div>
-                                    </div>
-                                </template>
-
-                                <div
-                                    class="appt-patient-picker__empty"
-                                    x-show="options().length === 0 && String(draft || '').trim().length === 0"
-                                    x-cloak
-                                >
-                                    No patients linked yet — type a walk-in name.
+                                        class="appt-patient-picker__phone"
+                                        x-show="result.phone"
+                                        x-text="result.phone"
+                                    ></div>
                                 </div>
+                            </template>
 
-                                <div
-                                    class="appt-patient-picker__empty"
-                                    x-show="options().length > 0 && filtered().length === 0 && ! showWalkIn()"
-                                    x-cloak
-                                >
-                                    No matching patients.
-                                </div>
+                            <div
+                                class="appt-patient-picker__empty"
+                                x-show="patientPickerOptions().length === 0 && String(formDraft.newPatient || '').trim().length === 0"
+                                x-cloak
+                            >
+                                No patients linked yet — type a walk-in name.
+                            </div>
+
+                            <div
+                                class="appt-patient-picker__empty"
+                                x-show="patientPickerOptions().length > 0 && filteredPatientPickerOptions().length === 0 && ! showPatientPickerWalkIn()"
+                                x-cloak
+                            >
+                                No matching patients.
                             </div>
                         </div>
-                        <p class="tm-hint appt-patient-picker__hint">
-                            @if ($selectedPatientId > 0)
-                                Linked to an existing profile — keep typing to switch to a walk-in name.
-                            @else
-                                Focus to browse your patients, or type to filter / use a walk-in name.
-                            @endif
-                        </p>
-                        @error('newPatient')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
                     </div>
-                @endif
+                    <p class="tm-hint appt-patient-picker__hint">
+                        <span x-show="Number(formDraft.selectedPatientId || 0) > 0" x-cloak>
+                            Linked to an existing profile — keep typing to switch to a walk-in name.
+                        </span>
+                        <span x-show="Number(formDraft.selectedPatientId || 0) === 0">
+                            Focus to browse your patients, or type to filter / use a walk-in name.
+                        </span>
+                    </p>
+                    @error('newPatient')
+                        <span class="tm-error">{{ $message }}</span>
+                    @enderror
+                </div>
             </div>
 
             <div class="tm-divider"></div>
@@ -207,7 +130,7 @@
                         <input
                             id="appt-date"
                             type="date"
-                            wire:model.blur="newDate"
+                            x-model="formDraft.newDate"
                             required
                             class="tm-input @error('newDate') is-invalid @enderror"
                         >
@@ -227,7 +150,7 @@
                                 inputmode="numeric"
                                 maxlength="2"
                                 placeholder="9"
-                                wire:model.blur="newTimeHour"
+                                x-model="formDraft.newTimeHour"
                                 required
                                 pattern="[0-9]{1,2}"
                                 aria-label="Hour"
@@ -240,7 +163,7 @@
                                 inputmode="numeric"
                                 maxlength="2"
                                 placeholder="00"
-                                wire:model.blur="newTimeMinute"
+                                x-model="formDraft.newTimeMinute"
                                 required
                                 pattern="[0-9]{1,2}"
                                 aria-label="Minute"
@@ -250,19 +173,18 @@
                                 class="appt-time-picker__period tm-type-grid"
                                 role="group"
                                 aria-label="AM or PM"
-                                x-data="{ period: @entangle('newTimePeriod').live }"
                             >
                                 <button
                                     type="button"
                                     class="tm-choice-btn appt-time-picker__period-btn"
-                                    x-bind:class="{ 'is-selected': period === 'AM' }"
-                                    x-on:click="period = 'AM'; typeof $root.appointmentDraftQueueSave === 'function' && $root.appointmentDraftQueueSave($wire)"
+                                    x-bind:class="{ 'is-selected': formDraft.newTimePeriod === 'AM' }"
+                                    x-on:click="formDraft.newTimePeriod = 'AM'; typeof appointmentDraftQueueSave === 'function' && appointmentDraftQueueSave($wire)"
                                 >AM</button>
                                 <button
                                     type="button"
                                     class="tm-choice-btn appt-time-picker__period-btn"
-                                    x-bind:class="{ 'is-selected': period === 'PM' }"
-                                    x-on:click="period = 'PM'; typeof $root.appointmentDraftQueueSave === 'function' && $root.appointmentDraftQueueSave($wire)"
+                                    x-bind:class="{ 'is-selected': formDraft.newTimePeriod === 'PM' }"
+                                    x-on:click="formDraft.newTimePeriod = 'PM'; typeof appointmentDraftQueueSave === 'function' && appointmentDraftQueueSave($wire)"
                                 >PM</button>
                             </div>
                         </div>
@@ -287,7 +209,7 @@
                         <input
                             id="appt-dur"
                             type="number"
-                            wire:model.blur="newDuration"
+                            x-model="formDraft.newDuration"
                             min="{{ $this->getDurationMin() }}"
                             max="{{ $this->getDurationMax() }}"
                             step="1"
@@ -305,6 +227,8 @@
                         'locationTypeProperty' => 'newLocationType',
                         'locationIdProperty' => 'newTherapistLocationId',
                         'locationIdValue' => $newTherapistLocationId,
+                        'alpineLocationType' => 'formDraft.newLocationType',
+                        'alpineLocationId' => 'formDraft.newTherapistLocationId',
                         'draftSaveMethod' => 'appointmentDraftQueueSave',
                         'selectId' => 'appt-location-id',
                         'locations' => $this->therapistLocations,
@@ -323,16 +247,15 @@
                         class="tm-type-grid tm-type-grid--quad @error('newType') is-invalid @enderror"
                         role="radiogroup"
                         aria-label="Appointment type"
-                        x-data="{ apptType: @entangle('newType').live }"
                     >
                         @foreach (\App\Domains\Appointments\Enums\AppointmentType::cases() as $typeCase)
                             <button
                                 type="button"
                                 class="tm-choice-btn"
-                                x-bind:class="{ 'is-selected': apptType === @js($typeCase->value) }"
-                                x-on:click="apptType = @js($typeCase->value); typeof $root.appointmentDraftQueueSave === 'function' && $root.appointmentDraftQueueSave($wire)"
+                                x-bind:class="{ 'is-selected': formDraft.newType === @js($typeCase->value) }"
+                                x-on:click="formDraft.newType = @js($typeCase->value); typeof appointmentDraftQueueSave === 'function' && appointmentDraftQueueSave($wire)"
                                 role="radio"
-                                x-bind:aria-checked="apptType === @js($typeCase->value) ? 'true' : 'false'"
+                                x-bind:aria-checked="formDraft.newType === @js($typeCase->value) ? 'true' : 'false'"
                             >{{ $typeCase->label() }}</button>
                         @endforeach
                     </div>
@@ -350,7 +273,7 @@
                     <label for="appt-notes" class="tm-label">Pre-session notes</label>
                     <textarea
                         id="appt-notes"
-                        wire:model.blur="newNotes"
+                        x-model="formDraft.newNotes"
                         rows="2"
                         maxlength="5000"
                         placeholder="Pre-session notes or reminders…"
@@ -373,11 +296,12 @@
                 Cancel
             </button>
             <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="saveAppointmentSubmitting">
-                @if ($isEditing)
+                <span x-show="isEditingLocal">
                     <x-loading.busy-button alpine-busy="saveAppointmentSubmitting" idle-label="Save changes" busy-label="Saving…" />
-                @else
+                </span>
+                <span x-show="!isEditingLocal">
                     <x-loading.busy-button alpine-busy="saveAppointmentSubmitting" idle-label="Save appointment" busy-label="Saving…" />
-                @endif
+                </span>
             </button>
         </div>
     </form>

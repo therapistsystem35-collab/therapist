@@ -31,6 +31,11 @@ final class AppointmentFieldGuard
     {
         self::assertDuration($data->duration);
         self::assertLocationTypeConsistency($data->locationType, $data->therapistLocationId);
+
+        if ($data->updatePatient) {
+            self::assertGuestNameLength($data->guestPatientName);
+            self::assertPatientOrGuestExclusive($data->patientId, $data->guestPatientName);
+        }
     }
 
     /**

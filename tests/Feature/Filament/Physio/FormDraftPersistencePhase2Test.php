@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
@@ -21,7 +22,7 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 function draftPhase2Therapist(string $email = 'draft-phase2@example.com'): User
 {
     $user = User::factory()->therapist()->create(['email' => $email]);
-    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+    TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create(['user_id' => $user->id]);
 
     return $user;
 }
@@ -211,6 +212,7 @@ it('cleans up correctly after successful submit across all five create forms', f
         ->set('newTimePeriod', 'PM')
         ->set('newDuration', '45')
         ->set('newType', AppointmentType::Initial->value)
+        ->set('newLocationType', AppointmentLocationType::Clinic->value)
         ->set('newNotes', 'Draft appointment')
         ->call('saveAppointment')
         ->assertDispatched('close-appointment-modal')

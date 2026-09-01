@@ -30,27 +30,18 @@
 @script
 <script>
 (() => {
-    const appointmentFields = @js([
-        'newDate',
-        'newTimeHour',
-        'newTimeMinute',
-        'newTimePeriod',
-        'newDuration',
-        'newType',
-        'newLocationType',
-        'newTherapistLocationId',
-        'newNotes',
-        'newPatient',
-        'selectedPatientId',
-        'selectedPatientLabel',
-    ]);
-
     window.physioAppointmentsPage = () => ({
         calView: @entangle('calendarView'),
         currentYear: @entangle('currentYear'),
         currentMonth: @entangle('currentMonth'),
         currentDay: @entangle('currentDay'),
         appointmentModalOpen: false,
+        isEditingLocal: false,
+        editingEditId: '',
+        formDraft: {},
+        patientPickerOpen: false,
+        patientPickerOptionsLocal: [],
+        defaultTherapistLocationId: @js($this->defaultTherapistLocationId()),
         showDetail: false,
         detail: null,
         detailLastSession: null,
@@ -63,20 +54,183 @@
         appointmentDeleteSubmitting: false,
         legendsModalOpen: false,
         init() {
+            this.formDraft = this.defaultAppointmentDraft();
             Object.assign(this, window.theralinkModalDraftMixin({
                 prefix: 'appointment',
-                key: (wire) => wire.isEditing ? `modal-appointment:${wire.editingApptId}` : 'modal-appointment:new',
-                fields: appointmentFields,
+                key: (wire, component) => component.isEditingLocal
+                    ? `modal-appointment:${component.editingEditId}`
+                    : 'modal-appointment:new',
+                fields: [],
                 alpineShow: 'appointmentModalOpen',
                 wireResetMethod: 'resetAppointmentForm',
                 isSubmitting: (c) => c.saveAppointmentSubmitting,
-                snapshotExtra: (wire) => ({ isEditing: wire.isEditing }),
-                applyExtra: (wire, draft) => {
-                    if (Object.prototype.hasOwnProperty.call(draft, 'isEditing')) {
-                        wireSet(wire, 'isEditing', draft.isEditing);
+                snapshotExtra: (wire, component) => ({
+                    isEditingLocal: component.isEditingLocal,
+                    editingEditId: component.editingEditId,
+                    formDraft: Object.assign({}, component.formDraft),
+                }),
+                applyExtra: (wire, draft, component) => {
+                    if (Object.prototype.hasOwnProperty.call(draft, 'isEditingLocal')) {
+                        component.isEditingLocal = Boolean(draft.isEditingLocal);
+                    }
+                    if (Object.prototype.hasOwnProperty.call(draft, 'editingEditId')) {
+                        component.editingEditId = draft.editingEditId || '';
+                    }
+                    if (draft.formDraft && typeof draft.formDraft === 'object') {
+                        component.formDraft = Object.assign(
+                            {},
+                            component.defaultAppointmentDraft(),
+                            draft.formDraft,
+                        );
                     }
                 },
             }));
+        },
+        currentDateStr() {
+            const year = Number(this.currentYear);
+            const month = String(Number(this.currentMonth)).padStart(2, '0');
+            const day = String(this.safeDay()).padStart(2, '0');
+
+            return `${year}-${month}-${day}`;
+        },
+        defaultAppointmentDraft(dateStr = null) {
+            return {
+                newDate: dateStr || this.currentDateStr(),
+                newTimeHour: '9',
+                newTimeMinute: '00',
+                newTimePeriod: 'AM',
+                newDuration: '45',
+                newType: 'followup',
+                newLocationType: 'clinic',
+                newTherapistLocationId: this.defaultTherapistLocationId || '',
+                newNotes: '',
+                newPatient: '',
+                selectedPatientId: 0,
+                selectedPatientLabel: '',
+                injuryId: 0,
+                originalPatientId: 0,
+            };
+        },
+        mapDetailToAppointmentDraft(detail) {
+            const patientId = Number(detail?.patientId || 0);
+            const patientName = String(detail?.patientName || '').trim();
+
+            return {
+                newDate: detail?.date || this.currentDateStr(),
+                newTimeHour: String(detail?.timeHour || '9'),
+                newTimeMinute: String(detail?.timeMinute || '00').padStart(2, '0'),
+                newTimePeriod: detail?.timePeriod === 'PM' ? 'PM' : 'AM',
+                newDuration: String(detail?.durationMinutes || 45),
+                newType: detail?.type || 'followup',
+                newLocationType: detail?.locationType || 'clinic',
+                newTherapistLocationId: detail?.therapistLocationId
+                    ? String(detail.therapistLocationId)
+                    : (this.defaultTherapistLocationId || ''),
+                newNotes: detail?.notes || '',
+                newPatient: patientName,
+                selectedPatientId: patientId,
+                selectedPatientLabel: patientId > 0 ? patientName : '',
+                injuryId: Number(detail?.injuryId || 0),
+                originalPatientId: patientId,
+            };
+        },
+        patientPickerOptions() {
+            if (Array.isArray(this.patientPickerOptionsLocal) && this.patientPickerOptionsLocal.length > 0) {
+                return this.patientPickerOptionsLocal;
+            }
+
+            const livewireOptions = this.$wire?.patientPickerOptions;
+
+            return Array.isArray(livewireOptions) ? livewireOptions : [];
+        },
+        filteredPatientPickerOptions() {
+            const query = String(this.formDraft?.newPatient || '').trim().toLowerCase();
+            const options = this.patientPickerOptions();
+            const selectedId = Number(this.formDraft?.selectedPatientId || 0);
+            const selectedLabel = String(this.formDraft?.selectedPatientLabel || '').trim().toLowerCase();
+
+            // Linked profile: the input already shows that name. Treat it as
+            // the current value, not a search, so Edit can browse everyone.
+            if (selectedId > 0 && query === selectedLabel) {
+                return options;
+            }
+
+            if (! query) {
+                return options;
+            }
+
+            const queryDigits = query.replace(/\D/g, '');
+
+            return options.filter((patient) => {
+                const name = String(patient.name || '').toLowerCase();
+                const phoneDigits = String(patient.phone || '').replace(/\D/g, '');
+
+                return name.includes(query)
+                    || (queryDigits.length >= 2 && phoneDigits.includes(queryDigits));
+            });
+        },
+        showPatientPickerWalkIn() {
+            return String(this.formDraft?.newPatient || '').trim().length >= 2
+                && Number(this.formDraft?.selectedPatientId || 0) === 0;
+        },
+        showPatientPickerDropdown() {
+            return this.patientPickerOpen && (
+                this.filteredPatientPickerOptions().length > 0
+                || this.showPatientPickerWalkIn()
+                || this.patientPickerOptions().length === 0
+            );
+        },
+        async openPatientPickerMenu() {
+            this.patientPickerOpen = true;
+
+            if (Array.isArray(this.patientPickerOptionsLocal) && this.patientPickerOptionsLocal.length > 0) {
+                return;
+            }
+
+            const options = await $wire.openPatientPicker();
+            this.patientPickerOptionsLocal = Array.isArray(options) ? options : [];
+        },
+        onAppointmentPatientInput(event) {
+            this.formDraft.newPatient = event.target.value;
+            this.patientPickerOpen = true;
+
+            if (
+                Number(this.formDraft.selectedPatientId || 0) > 0
+                && String(this.formDraft.newPatient || '').trim() !== String(this.formDraft.selectedPatientLabel || '').trim()
+            ) {
+                this.formDraft.selectedPatientId = 0;
+                this.formDraft.selectedPatientLabel = '';
+            }
+        },
+        selectAppointmentPatient(result) {
+            this.formDraft.newPatient = result.name;
+            this.formDraft.selectedPatientId = Number(result.id || 0);
+            this.formDraft.selectedPatientLabel = result.name;
+            this.patientPickerOpen = false;
+        },
+        useWalkInAppointmentPatient() {
+            this.formDraft.selectedPatientId = 0;
+            this.formDraft.selectedPatientLabel = '';
+            this.patientPickerOpen = false;
+        },
+        submitAppointmentForm(formEl) {
+            if (this.saveAppointmentSubmitting) {
+                return;
+            }
+
+            if (! formEl?.reportValidity()) {
+                return;
+            }
+
+            this.saveAppointmentSubmitting = true;
+            const draft = Object.assign({}, this.formDraft);
+            const request = this.isEditingLocal && this.editingEditId
+                ? $wire.submitEditAppointmentFromClient(this.editingEditId, draft)
+                : $wire.saveAppointmentFromClient(draft);
+
+            request.finally(() => {
+                this.saveAppointmentSubmitting = false;
+            });
         },
         closeLegendsModal() {
             this.legendsModalOpen = false;
@@ -170,32 +324,28 @@
             const level = Number(value);
             return level >= 7 ? '#dc2626' : (level >= 4 ? '#d97706' : '#16a34a');
         },
-        openAppointmentCreateModal(fromCalendar = false) {
+        openAppointmentCreateModal(fromCalendar = false, dateStr = null) {
             this.saveAppointmentSubmitting = false;
+            this.patientPickerOpen = false;
+            this.isEditingLocal = false;
+            this.editingEditId = '';
+            this.formDraft = this.defaultAppointmentDraft(dateStr || null);
             this.appointmentModalOpen = true;
-            this.appointmentDraftPrepareOpen($wire, async (hasDraft) => {
-                if (! hasDraft && ! fromCalendar) {
-                    await $wire.openSlideover();
-                }
-            });
+            this.appointmentDraftPrepareOpen($wire, async () => {});
         },
-        openEditAppointment(encryptedId) {
-            if (this.appointmentActionSubmitting) return;
-            this.appointmentActionSubmitting = true;
-            $wire.openEdit(encryptedId)
-                .then(() => {
-                    this.closeAppointmentDetail();
-                    this.appointmentModalOpen = true;
-                    this.$nextTick(() => {
-                        const form = document.querySelector('#appointment-form form[data-appt-form]');
-                        if (this.appointmentDraftHasStored($wire)) {
-                            this.appointmentDraftRestore($wire);
-                        } else if (form && typeof window.theralinkSyncWireToFormFields === 'function') {
-                            window.theralinkSyncWireToFormFields($wire, form);
-                        }
-                    });
-                })
-                .finally(() => { this.appointmentActionSubmitting = false; });
+        openEditAppointment(detail) {
+            if (! detail || ! detail.editId) {
+                return;
+            }
+
+            this.closeAppointmentDetail();
+            this.saveAppointmentSubmitting = false;
+            this.patientPickerOpen = false;
+            this.isEditingLocal = true;
+            this.editingEditId = detail.editId;
+            this.formDraft = this.mapDetailToAppointmentDraft(detail);
+            this.appointmentModalOpen = true;
+            this.appointmentDraftPrepareOpen($wire, async () => {});
         },
         openDeleteAppointmentModal(id, name) {
             this.pendingDeleteAppointmentId = id;
@@ -231,14 +381,6 @@
             }
         },
     });
-
-    const wireSet = (wire, field, value) => {
-        if (typeof wire.set === 'function') {
-            wire.set(field, value, false);
-            return;
-        }
-        wire[field] = value;
-    };
 })();
 </script>
 @endscript
@@ -251,6 +393,11 @@
         currentMonth: @entangle('currentMonth'),
         currentDay: @entangle('currentDay'),
         appointmentModalOpen: false,
+        isEditingLocal: false,
+        editingEditId: '',
+        formDraft: {},
+        patientPickerOpen: false,
+        patientPickerOptionsLocal: [],
         showDetail: false,
         detail: null,
         detailLastSession: null,
@@ -263,9 +410,9 @@
         appointmentDeleteSubmitting: false,
         legendsModalOpen: false,
     }"
-    x-on:open-appointment-modal.window="openAppointmentCreateModal(true)"
+    x-on:open-appointment-modal.window="openAppointmentCreateModal(true, $event.detail?.date)"
     x-on:open-appointment-detail.window="openAppointmentDetail($event.detail)"
-    x-on:close-appointment-modal.window="appointmentModalOpen = false; saveAppointmentSubmitting = false; typeof appointmentDraftHandleSaved === 'function' && appointmentDraftHandleSaved($wire)"
+    x-on:close-appointment-modal.window="appointmentModalOpen = false; saveAppointmentSubmitting = false; isEditingLocal = false; editingEditId = ''; patientPickerOpen = false; typeof appointmentDraftHandleSaved === 'function' && appointmentDraftHandleSaved($wire)"
     x-effect="document.body.style.overflow = (appointmentModalOpen || showDetail || deleteAppointmentModalOpen || legendsModalOpen) ? 'hidden' : ''"
 >
     {{-- ── ROW 1: title + stat strip, one line ────────────────────── --}}
@@ -611,7 +758,9 @@
 
     </div>{{-- /cal-card --}}
 
-    @include('filament.physio.pages.partials.appointment-form-modal')
+    <div wire:ignore>
+        @include('filament.physio.pages.partials.appointment-form-modal')
+    </div>
 
     <x-form-modal
         title="Appointment legends"

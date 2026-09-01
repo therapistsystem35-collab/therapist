@@ -30,19 +30,33 @@ final class AppointmentDetailPayload
         ?string $patientPhone = null,
     ): array {
         $timeHHMM = substr((string) $appointment->time, 0, 5);
+        $clock = self::splitTime12($timeHHMM);
         $phone = $patientPhone ?? $appointment->patient?->user?->phone;
         $patientId = $appointment->patient_id !== null ? (int) $appointment->patient_id : null;
         $isGuest = filled($appointment->guest_patient_name);
+        $displayName = self::displayName($appointment, $patientName);
 
         return [
             'id' => (int) $appointment->id,
             'editId' => EncryptedId::encode((int) $appointment->id),
-            'patientName' => self::displayName($appointment, $patientName),
+            'patientName' => $displayName,
+            'patientId' => $patientId ?? 0,
+            'isGuest' => $isGuest,
+            'injuryId' => $appointment->injury_id !== null ? (int) $appointment->injury_id : 0,
+            'date' => $appointment->date->format('Y-m-d'),
             'dateLabel' => $appointment->date->format('D, M d'),
+            'timeHour' => $clock['hour'],
+            'timeMinute' => $clock['minute'],
+            'timePeriod' => $clock['period'],
             'timeLabel' => Carbon::parse($timeHHMM)->format('g:i A'),
             'durationMinutes' => (int) $appointment->duration,
+            'type' => $appointment->type->value,
             'typeLabel' => $appointment->type->label(),
             'typeClass' => self::typeClass($appointment->type),
+            'locationType' => $appointment->location_type->value,
+            'therapistLocationId' => $appointment->therapist_location_id !== null
+                ? (string) $appointment->therapist_location_id
+                : '',
             'locationLabel' => self::locationLabel($appointment),
             'isPrivateLocation' => $appointment->location_type === AppointmentLocationType::Private,
             'statusValue' => $appointment->status->value,
@@ -52,10 +66,32 @@ final class AppointmentDetailPayload
             'phoneDisplay' => filled($phone)
                 ? app(PhoneDisplayFormatter::class)->format($phone)
                 : null,
-            'notes' => $appointment->notes,
+            'notes' => $appointment->notes ?? '',
             'patientUrl' => ($patientId !== null && ! $isGuest)
                 ? PatientProfile::getUrl(['patient_id' => EncryptedId::encode($patientId)], panel: 'physio')
                 : null,
+        ];
+    }
+
+    /**
+     * @return array{hour: string, minute: string, period: string}
+     */
+    private static function splitTime12(string $timeHHMM): array
+    {
+        $parts = explode(':', substr($timeHHMM, 0, 5));
+        $hour = isset($parts[0]) ? (int) $parts[0] : 9;
+        $minute = isset($parts[1]) ? (int) $parts[1] : 0;
+        $period = $hour >= 12 ? 'PM' : 'AM';
+        $hour12 = $hour % 12;
+
+        if ($hour12 === 0) {
+            $hour12 = 12;
+        }
+
+        return [
+            'hour' => (string) $hour12,
+            'minute' => str_pad((string) $minute, 2, '0', STR_PAD_LEFT),
+            'period' => $period,
         ];
     }
 

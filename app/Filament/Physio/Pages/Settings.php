@@ -378,41 +378,24 @@ class Settings extends Page
         $this->dispatch('close-physio-devices-revoke-confirm-modal');
     }
 
-    public function openCreateLocationModal(): bool
+    /**
+     * @param  array<string, mixed>  $clientLocation
+     */
+    public function saveLocationFromClient(?int $locationId, array $clientLocation): void
     {
-        $this->resetValidation();
-        $this->editingLocationId = null;
+        $this->editingLocationId = ($locationId !== null && $locationId > 0) ? $locationId : null;
         $this->formLocation = [
-            'name' => '',
-            'address' => '',
-            'phone' => '',
-            'is_default' => $this->currentLocations()->isEmpty(),
+            'name' => trim((string) ($clientLocation['name'] ?? '')),
+            'address' => (string) ($clientLocation['address'] ?? ''),
+            'phone' => (string) ($clientLocation['phone'] ?? ''),
+            'is_default' => (bool) ($clientLocation['is_default'] ?? false),
         ];
-
-        return true;
-    }
-
-    public function openEditLocationModal(int $locationId): bool
-    {
         $this->resetValidation();
 
-        $location = $this->locationForCurrentTherapist($locationId);
-
-        if ($location === null) {
-            $this->notifyLocationNotFound();
-
-            return false;
-        }
-
-        $this->editingLocationId = (int) $location->id;
-        $this->formLocation = [
-            'name' => (string) $location->name,
-            'address' => (string) ($location->address ?? ''),
-            'phone' => (string) ($location->phone ?? ''),
-            'is_default' => (bool) $location->is_default,
-        ];
-
-        return true;
+        $this->saveLocation(
+            app(CreateTherapistLocationAction::class),
+            app(UpdateTherapistLocationAction::class),
+        );
     }
 
     public function saveLocation(
@@ -927,10 +910,21 @@ class Settings extends Page
         $defaultLocation = $locations->firstWhere('is_default', true);
         $previewLocation = $this->selectedPreviewLocation();
 
+        $locationRowsById = $locations->mapWithKeys(static fn (TherapistLocation $location): array => [
+            (string) $location->id => [
+                'id' => (int) $location->id,
+                'name' => (string) $location->name,
+                'address' => (string) ($location->address ?? ''),
+                'phone' => (string) ($location->phone ?? ''),
+                'is_default' => (bool) $location->is_default,
+            ],
+        ])->all();
+
         return array_merge(parent::getViewData(), [
             'storageStats' => $storageStats,
             'devices' => $devices,
             'locations' => $locations,
+            'locationRowsById' => $locationRowsById,
             'defaultLocation' => $defaultLocation,
             'previewLocation' => $previewLocation,
             'reminderTherapistName' => $this->reminderTherapistName(),

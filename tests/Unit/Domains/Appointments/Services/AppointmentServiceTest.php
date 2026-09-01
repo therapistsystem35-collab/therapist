@@ -349,7 +349,7 @@ describe('update', function () {
         ))->toThrow(HttpException::class);
     });
 
-    it('does not change patient_id on update', function () {
+    it('does not change patient_id on update unless updatePatient is set', function () {
         [$therapist] = svcMakeTherapist();
         $patient     = svcMakePatient($therapist);
         $appt        = svcMakeAppt($therapist, $patient);
@@ -357,6 +357,111 @@ describe('update', function () {
         $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
 
         expect($updated->patient_id)->toBe($patient->id);
+    });
+
+    it('reassigns the patient when updatePatient is set', function () {
+        [$therapist] = svcMakeTherapist();
+        $patientA    = svcMakePatient($therapist);
+        $patientB    = svcMakePatient($therapist);
+        $appt        = svcMakeAppt($therapist, $patientA);
+
+        $updated = $this->service->update(
+            new UpdateAppointmentData(
+                appointmentId: $appt->id,
+                date:          '2026-07-01',
+                time:          '09:00:00',
+                duration:      90,
+                type:          AppointmentType::ReAssessment,
+                injuryId:      null,
+                notes:         'Updated notes',
+                locationType: AppointmentLocationType::Clinic,
+                updatePatient: true,
+                patientId:     $patientB->id,
+            ),
+            $therapist->user_id,
+        );
+
+        expect($updated->patient_id)->toBe($patientB->id)
+            ->and($updated->guest_patient_name)->toBeNull();
+    });
+
+    it('converts a registered booking to a walk-in when updatePatient is set', function () {
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+        $appt        = svcMakeAppt($therapist, $patient);
+
+        $updated = $this->service->update(
+            new UpdateAppointmentData(
+                appointmentId: $appt->id,
+                date:          '2026-07-01',
+                time:          '09:00:00',
+                duration:      90,
+                type:          AppointmentType::ReAssessment,
+                injuryId:      null,
+                notes:         'Updated notes',
+                locationType: AppointmentLocationType::Clinic,
+                updatePatient: true,
+                patientId:     null,
+                guestPatientName: 'Walk-In Guest',
+            ),
+            $therapist->user_id,
+        );
+
+        expect($updated->patient_id)->toBeNull()
+            ->and($updated->guest_patient_name)->toBe('Walk-In Guest');
+    });
+
+    it('aborts 403 when reassigning to another therapist patient', function () {
+        [$therapistA] = svcMakeTherapist();
+        [$therapistB] = svcMakeTherapist();
+        $patientA     = svcMakePatient($therapistA);
+        $foreign      = svcMakePatient($therapistB);
+        $appt         = svcMakeAppt($therapistA, $patientA);
+
+        expect(fn () => $this->service->update(
+            new UpdateAppointmentData(
+                appointmentId: $appt->id,
+                date:          '2026-07-01',
+                time:          '09:00:00',
+                duration:      90,
+                type:          AppointmentType::ReAssessment,
+                injuryId:      null,
+                notes:         'Updated notes',
+                locationType: AppointmentLocationType::Clinic,
+                updatePatient: true,
+                patientId:     $foreign->id,
+            ),
+            $therapistA->user_id,
+        ))->toThrow(HttpException::class);
+    });
+
+    it('unlinks injury when the patient is reassigned', function () {
+        [$therapist, $therapistUser] = svcMakeTherapist();
+        $patientA                    = svcMakePatient($therapist);
+        $patientB                    = svcMakePatient($therapist);
+        $injury                      = svcMakeInjury($patientA, $therapistUser);
+        $appt                        = svcMakeAppt($therapist, $patientA, [
+            'injury_id' => $injury->id,
+        ]);
+
+        $updated = $this->service->update(
+            new UpdateAppointmentData(
+                appointmentId: $appt->id,
+                date:          '2026-07-01',
+                time:          '09:00:00',
+                duration:      90,
+                type:          AppointmentType::ReAssessment,
+                injuryId:      $injury->id,
+                notes:         'Updated notes',
+                locationType: AppointmentLocationType::Clinic,
+                updatePatient: true,
+                patientId:     $patientB->id,
+            ),
+            $therapist->user_id,
+        );
+
+        expect($updated->patient_id)->toBe($patientB->id)
+            ->and($updated->injury_id)->toBeNull();
     });
 
     it('does not change status on update', function () {

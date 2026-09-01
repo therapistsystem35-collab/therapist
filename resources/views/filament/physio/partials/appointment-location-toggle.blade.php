@@ -7,14 +7,23 @@
     'locations',
     'locationTypeErrorKey',
     'locationIdErrorKey',
+    'alpineLocationType' => null,
+    'alpineLocationId' => null,
 ])
 
 @php
     $sortedLocations = $locations->sortByDesc('is_default')->values();
     $hasMultipleClinics = $sortedLocations->count() > 1;
+    $useAlpine = filled($alpineLocationType);
+    $typeExpr = $useAlpine ? $alpineLocationType : 'locationType';
 @endphp
 
-<div class="tm-field" x-data="{ locationType: @entangle($locationTypeProperty).live }">
+<div
+    class="tm-field"
+    @unless ($useAlpine)
+        x-data="{ locationType: @entangle($locationTypeProperty).live }"
+    @endunless
+>
     <span class="tm-label">
         Location <span class="tm-required">*</span>
     </span>
@@ -27,24 +36,28 @@
             @if ($locationCase === \App\Domains\Appointments\Enums\AppointmentLocationType::Clinic && $hasMultipleClinics)
                 <div
                     class="tm-choice-btn appt-loc-toggle__btn appt-loc-toggle__btn--clinic appt-loc-toggle__btn--select"
-                    x-bind:class="{ 'is-selected': locationType === @js($locationCase->value) }"
+                    x-bind:class="{ 'is-selected': {{ $typeExpr }} === @js($locationCase->value) }"
                     role="radio"
-                    x-bind:aria-checked="locationType === @js($locationCase->value) ? 'true' : 'false'"
+                    x-bind:aria-checked="{{ $typeExpr }} === @js($locationCase->value) ? 'true' : 'false'"
                 >
                     <select
                         id="{{ $selectId }}"
-                        wire:model.live="{{ $locationIdProperty }}"
+                        @if ($useAlpine)
+                            x-model="{{ $alpineLocationId }}"
+                        @else
+                            wire:model.live="{{ $locationIdProperty }}"
+                        @endif
                         required
                         class="appt-loc-toggle__select @error($locationIdErrorKey) is-invalid @enderror"
                         aria-label="Select clinic location"
-                        x-on:focus="locationType = @js($locationCase->value); typeof $root.{{ $draftSaveMethod }} === 'function' && $root.{{ $draftSaveMethod }}($wire)"
-                        x-on:change="locationType = @js($locationCase->value); typeof $root.{{ $draftSaveMethod }} === 'function' && $root.{{ $draftSaveMethod }}($wire)"
-                        x-on:click="locationType = @js($locationCase->value)"
+                        x-on:focus="{{ $typeExpr }} = @js($locationCase->value); typeof $root.{{ $draftSaveMethod }} === 'function' && $root.{{ $draftSaveMethod }}($wire)"
+                        x-on:change="{{ $typeExpr }} = @js($locationCase->value); typeof $root.{{ $draftSaveMethod }} === 'function' && $root.{{ $draftSaveMethod }}($wire)"
+                        x-on:click="{{ $typeExpr }} = @js($locationCase->value)"
                     >
                         @foreach ($sortedLocations as $location)
                             <option
                                 value="{{ $location->id }}"
-                                @selected((string) $location->id === $locationIdValue)
+                                @selected(! $useAlpine && (string) $location->id === $locationIdValue)
                             >{{ $location->name }}</option>
                         @endforeach
                     </select>
@@ -53,10 +66,10 @@
                 <button
                     type="button"
                     class="tm-choice-btn appt-loc-toggle__btn appt-loc-toggle__btn--{{ $locationCase->value }}"
-                    x-bind:class="{ 'is-selected': locationType === @js($locationCase->value) }"
-                    x-on:click="locationType = @js($locationCase->value); typeof $root.{{ $draftSaveMethod }} === 'function' && $root.{{ $draftSaveMethod }}($wire)"
+                    x-bind:class="{ 'is-selected': {{ $typeExpr }} === @js($locationCase->value) }"
+                    x-on:click="{{ $typeExpr }} = @js($locationCase->value); typeof $root.{{ $draftSaveMethod }} === 'function' && $root.{{ $draftSaveMethod }}($wire)"
                     role="radio"
-                    x-bind:aria-checked="locationType === @js($locationCase->value) ? 'true' : 'false'"
+                    x-bind:aria-checked="{{ $typeExpr }} === @js($locationCase->value) ? 'true' : 'false'"
                 >{{ $locationCase->label() }}</button>
             @endif
         @endforeach
@@ -65,7 +78,7 @@
         <span class="tm-error">{{ $message }}</span>
     @enderror
 
-    <div x-show="locationType === 'clinic' && @js($sortedLocations->isEmpty())" x-cloak>
+    <div x-show="{{ $typeExpr }} === 'clinic' && @js($sortedLocations->isEmpty())" x-cloak>
         <p class="tm-hint tm-hint--compact appt-loc-toggle__empty-hint">
             No clinic locations yet. Add one in Settings &rarr; Appointment before booking a clinic appointment.
         </p>

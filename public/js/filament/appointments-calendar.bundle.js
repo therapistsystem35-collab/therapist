@@ -13236,9 +13236,9 @@
       events: (info) => $wire.getCalendarEvents(info.startStr, info.endStr),
       dateClick: (info) => {
         const dateStr = info.dateStr.slice(0, 10);
-        $wire.openSlideoverForDate(dateStr).then(() => {
-          window.dispatchEvent(new CustomEvent("open-appointment-modal"));
-        });
+        window.dispatchEvent(new CustomEvent("open-appointment-modal", {
+          detail: { date: dateStr }
+        }));
       },
       eventClick: (info) => {
         info.jsEvent.preventDefault();

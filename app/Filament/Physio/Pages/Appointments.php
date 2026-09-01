@@ -22,10 +22,10 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Exceptions\AppointmentNotEditableException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
-use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -97,9 +97,11 @@ class Appointments extends Page
     // ─── Navigation state ────────────────────────────────────────────────────
     // These literals exist purely as PHP-level fallbacks; mount() always
     // rewrites them to today before the first render.
-    public int $currentYear  = 2026;
+    public int $currentYear = 2026;
+
     public int $currentMonth = 5;
-    public int $currentDay   = 26;
+
+    public int $currentDay = 26;
 
     /**
      * Pin the calendar to today on first render; restore the last chosen view.
@@ -110,10 +112,10 @@ class Appointments extends Page
      */
     public function mount(): void
     {
-        $today              = Carbon::now();
-        $this->currentYear  = (int) $today->year;
+        $today = Carbon::now();
+        $this->currentYear = (int) $today->year;
         $this->currentMonth = (int) $today->month;
-        $this->currentDay   = (int) $today->day;
+        $this->currentDay = (int) $today->day;
         $this->calendarView = PhysioUiPrefs::calendarView('day');
     }
 
@@ -135,27 +137,43 @@ class Appointments extends Page
     // Toolbar patient filter — separate from the slide-over patient search.
     // A selection is either a registered patient ($toolbarSelectedPatientId)
     // or a walk-in name ($toolbarSelectedGuestName); never both.
-    public string $toolbarPatientSearch        = '';
-    public int    $toolbarSelectedPatientId    = 0;
-    public string $toolbarSelectedGuestName    = '';
-    public array  $toolbarPatientResults       = [];
+    public string $toolbarPatientSearch = '';
+
+    public int $toolbarSelectedPatientId = 0;
+
+    public string $toolbarSelectedGuestName = '';
+
+    public array $toolbarPatientResults = [];
 
     // ─── Slide-over state ─────────────────────────────────────────────────────
-    public bool   $showSlideover    = false;
-    public string $newPatient       = '';
-    public int    $selectedPatientId = 0;
+    public bool $showSlideover = false;
+
+    public string $newPatient = '';
+
+    public int $selectedPatientId = 0;
+
     /** @var string Display name locked in when a dropdown result is chosen. */
     public string $selectedPatientLabel = '';
-    public string $newDate          = '2026-05-26';
-    public string $newTime          = '09:00';
-    public string $newTimeHour      = '9';
-    public string $newTimeMinute    = '00';
-    public string $newTimePeriod    = 'AM';
-    public string $newDuration      = '45';
-    public string $newType          = 'followup';
-    public string $newLocationType  = 'clinic';
+
+    public string $newDate = '2026-05-26';
+
+    public string $newTime = '09:00';
+
+    public string $newTimeHour = '9';
+
+    public string $newTimeMinute = '00';
+
+    public string $newTimePeriod = 'AM';
+
+    public string $newDuration = '45';
+
+    public string $newType = 'followup';
+
+    public string $newLocationType = 'clinic';
+
     public string $newTherapistLocationId = '';
-    public string $newNotes         = '';
+
+    public string $newNotes = '';
 
     /**
      * Live-search results for the patient typeahead in the slide-over.
@@ -183,9 +201,14 @@ class Appointments extends Page
     // — never a raw int. The encrypted token round-trips through the JS
     // snapshot, but the raw id is only ever derived server-side via
     // EncryptedId::decode() inside openEdit() / saveAppointment().
-    #[Locked] public bool   $isEditing       = false;
-    #[Locked] public string $editingApptId   = '';
-    #[Locked] public int    $editingInjuryId = 0;
+    #[Locked]
+    public bool $isEditing = false;
+
+    #[Locked]
+    public string $editingApptId = '';
+
+    #[Locked]
+    public int $editingInjuryId = 0;
 
     // Display-only patient name in edit mode — read-only label, no security
     // surface, so #[Locked] is not required.
@@ -224,10 +247,10 @@ class Appointments extends Page
             ->values();
     }
 
-    private function defaultTherapistLocationId(): string
+    public function defaultTherapistLocationId(): string
     {
         $locations = $this->therapistLocations;
-        $default   = $locations->firstWhere('is_default', true) ?? $locations->first();
+        $default = $locations->firstWhere('is_default', true) ?? $locations->first();
 
         return $default !== null ? (string) $default->id : '';
     }
@@ -288,7 +311,7 @@ class Appointments extends Page
     /**
      * Full patient display name including optional middle name.
      *
-     * @param object{first_name?:string|null,middle_name?:string|null,last_name?:string|null}|null $user
+     * @param  object{first_name?:string|null,middle_name?:string|null,last_name?:string|null}|null  $user
      */
     private function patientUserDisplayName(?object $user): string
     {
@@ -314,13 +337,13 @@ class Appointments extends Page
 
     private function normalizeNewTimeFields(): void
     {
-        $hourRaw   = preg_replace('/\D/', '', $this->newTimeHour) ?? '';
+        $hourRaw = preg_replace('/\D/', '', $this->newTimeHour) ?? '';
         $minuteRaw = preg_replace('/\D/', '', $this->newTimeMinute) ?? '';
 
-        $hour   = $hourRaw === '' ? 9 : (int) $hourRaw;
+        $hour = $hourRaw === '' ? 9 : (int) $hourRaw;
         $minute = $minuteRaw === '' ? 0 : (int) $minuteRaw;
 
-        $this->newTimeHour   = (string) max(1, min(12, $hour));
+        $this->newTimeHour = (string) max(1, min(12, $hour));
         $this->newTimeMinute = str_pad((string) max(0, min(59, $minute)), 2, '0', STR_PAD_LEFT);
     }
 
@@ -339,7 +362,7 @@ class Appointments extends Page
     private function populateNewTimeFields(string $time24): void
     {
         $parts = explode(':', substr($time24, 0, 5));
-        $hour  = isset($parts[0]) ? (int) $parts[0] : 9;
+        $hour = isset($parts[0]) ? (int) $parts[0] : 9;
         $minute = isset($parts[1]) ? (int) $parts[1] : 0;
 
         $period = $hour >= 12 ? 'PM' : 'AM';
@@ -349,15 +372,15 @@ class Appointments extends Page
             $hour12 = 12;
         }
 
-        $this->newTimeHour   = (string) $hour12;
+        $this->newTimeHour = (string) $hour12;
         $this->newTimeMinute = str_pad((string) $minute, 2, '0', STR_PAD_LEFT);
         $this->newTimePeriod = $period;
-        $this->newTime       = $this->composeNewTime24();
+        $this->newTime = $this->composeNewTime24();
     }
 
     private function composeNewTime24(): string
     {
-        $hour   = max(1, min(12, (int) $this->newTimeHour));
+        $hour = max(1, min(12, (int) $this->newTimeHour));
         $minute = max(0, min(59, (int) $this->newTimeMinute));
         $period = strtoupper(trim($this->newTimePeriod));
 
@@ -408,7 +431,7 @@ class Appointments extends Page
     {
         // All statuses on today's date — aligns with the day-view header
         // total when statusFilter is "all" and the calendar shows today.
-        $tid   = $this->therapistId();
+        $tid = $this->therapistId();
         $today = Carbon::now()->format('Y-m-d');
 
         return (int) cache()->remember(
@@ -420,8 +443,8 @@ class Appointments extends Page
 
     public function getRemainingWeekCount(): int
     {
-        $tid     = $this->therapistId();
-        $today   = Carbon::now()->format('Y-m-d');
+        $tid = $this->therapistId();
+        $today = Carbon::now()->format('Y-m-d');
         $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
 
         return (int) cache()->remember(
@@ -429,27 +452,27 @@ class Appointments extends Page
             Carbon::now()->addSeconds(30),
             fn (): int => $this->repository->countForRange(
                 therapistId: $tid,
-                start:       $today,
-                end:         $weekEnd,
-                status:      AppointmentStatus::Scheduled->value,
+                start: $today,
+                end: $weekEnd,
+                status: AppointmentStatus::Scheduled->value,
             ),
         );
     }
 
     public function getMissedWeekCount(): int
     {
-        $tid       = $this->therapistId();
+        $tid = $this->therapistId();
         $weekStart = Carbon::now()->startOfWeek(Carbon::SUNDAY)->format('Y-m-d');
-        $weekEnd   = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
+        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
 
         return (int) cache()->remember(
             "therapist:{$tid}:appt_missed_week",
             Carbon::now()->addSeconds(30),
             fn (): int => $this->repository->countByStatusForWeek(
                 therapistId: $tid,
-                status:      AppointmentStatus::Missed,
-                start:       $weekStart,
-                end:         $weekEnd,
+                status: AppointmentStatus::Missed,
+                start: $weekStart,
+                end: $weekEnd,
             ),
         );
     }
@@ -461,13 +484,15 @@ class Appointments extends Page
     // diverges — it no longer hits the DB on every keystroke.
 
     /**
-     * Load (once) the therapist's patients for the create-appointment picker.
+     * Load (once) this therapist's patients for the appointment picker.
      * Called on input focus so the dropdown opens with the full list.
+     *
+     * @return list<array{id: int, name: string, phone: ?string}>
      */
-    public function openPatientPicker(): void
+    public function openPatientPicker(): array
     {
         if ($this->patientPickerOptions !== []) {
-            return;
+            return $this->patientPickerOptions;
         }
 
         $results = app(IPatientRepository::class)
@@ -489,6 +514,8 @@ class Appointments extends Page
 
         // Keep legacy property in sync for any callers still reading it.
         $this->patientSearchResults = $this->patientPickerOptions;
+
+        return $this->patientPickerOptions;
     }
 
     public function updatedNewPatient(): void
@@ -558,16 +585,16 @@ class Appointments extends Page
         $results = app(IPatientRepository::class)
             ->searchForTherapist(
                 therapistUserId: $this->therapistId(),
-                term:        $term,
-                limit:       8,
+                term: $term,
+                limit: 8,
             );
 
         $patientHits = $results
             ->map(fn ($p): array => [
-                'key'   => 'patient-'.(int) $p->id,
-                'kind'  => 'patient',
-                'id'    => (int) $p->id,
-                'name'  => $this->patientUserDisplayName($p->user),
+                'key' => 'patient-'.(int) $p->id,
+                'kind' => 'patient',
+                'id' => (int) $p->id,
+                'name' => $this->patientUserDisplayName($p->user),
                 'phone' => $p->user?->phone !== null && $p->user->phone !== ''
                     ? (string) $p->user->phone
                     : null,
@@ -579,10 +606,10 @@ class Appointments extends Page
         // the free-text name stored on their own appointments.
         $guestHits = array_map(
             fn (string $name): array => [
-                'key'   => 'guest-'.$name,
-                'kind'  => 'guest',
-                'id'    => 0,
-                'name'  => $name,
+                'key' => 'guest-'.$name,
+                'kind' => 'guest',
+                'id' => 0,
+                'name' => $name,
                 'phone' => null,
             ],
             $this->repository->searchGuestNames($this->therapistId(), $term, 5),
@@ -595,8 +622,8 @@ class Appointments extends Page
     {
         $this->toolbarSelectedPatientId = $patientId;
         $this->toolbarSelectedGuestName = '';
-        $this->toolbarPatientSearch     = $patientName;
-        $this->toolbarPatientResults    = [];
+        $this->toolbarPatientSearch = $patientName;
+        $this->toolbarPatientResults = [];
 
         $this->dispatch('appointments-updated');
     }
@@ -605,8 +632,8 @@ class Appointments extends Page
     {
         $this->toolbarSelectedPatientId = 0;
         $this->toolbarSelectedGuestName = $guestName;
-        $this->toolbarPatientSearch     = $guestName;
-        $this->toolbarPatientResults    = [];
+        $this->toolbarPatientSearch = $guestName;
+        $this->toolbarPatientResults = [];
 
         $this->dispatch('appointments-updated');
     }
@@ -615,8 +642,8 @@ class Appointments extends Page
     {
         $this->toolbarSelectedPatientId = 0;
         $this->toolbarSelectedGuestName = '';
-        $this->toolbarPatientSearch     = '';
-        $this->toolbarPatientResults    = [];
+        $this->toolbarPatientSearch = '';
+        $this->toolbarPatientResults = [];
 
         $this->dispatch('appointments-updated');
     }
@@ -653,14 +680,14 @@ class Appointments extends Page
 
         return $this->repository
             ->getForRange(
-                therapistId:  $this->therapistId(),
-                start:        $start,
-                end:          $endInclusive,
-                status:       $this->statusFilter !== 'all' ? $this->statusFilter : null,
-                patientId:    $this->toolbarSelectedPatientId > 0
+                therapistId: $this->therapistId(),
+                start: $start,
+                end: $endInclusive,
+                status: $this->statusFilter !== 'all' ? $this->statusFilter : null,
+                patientId: $this->toolbarSelectedPatientId > 0
                                   ? $this->toolbarSelectedPatientId : null,
                 locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
-                guestName:    $this->toolbarGuestNameFilter(),
+                guestName: $this->toolbarGuestNameFilter(),
             )
             ->map(fn (AppointmentSchedule $appt): array => $this->mapAppointmentToCalendarEvent($appt))
             ->values()
@@ -672,11 +699,11 @@ class Appointments extends Page
      */
     private function mapAppointmentToCalendarEvent(AppointmentSchedule $appt): array
     {
-        $timeHHMM   = substr((string) $appt->time, 0, 5);
-        $startAt    = Carbon::parse($appt->date->format('Y-m-d') . ' ' . $timeHHMM);
+        $timeHHMM = substr((string) $appt->time, 0, 5);
+        $startAt = Carbon::parse($appt->date->format('Y-m-d').' '.$timeHHMM);
         $durationMinutes = max(1, (int) $appt->duration);
-        $endAt      = $startAt->copy()->addMinutes($durationMinutes);
-        $dayEnd     = $startAt->copy()->endOfDay();
+        $endAt = $startAt->copy()->addMinutes($durationMinutes);
+        $dayEnd = $startAt->copy()->endOfDay();
         $displayEnd = $endAt->gt($dayEnd) ? $dayEnd : $endAt;
         $displayName = $this->appointmentPatientDisplayName($appt);
 
@@ -691,20 +718,20 @@ class Appointments extends Page
         ]));
 
         return [
-            'title'       => $displayName !== '' ? $displayName : '—',
-            'start'       => $startAt->toIso8601String(),
-            'end'         => $displayEnd->toIso8601String(),
-            'editable'    => true,
+            'title' => $displayName !== '' ? $displayName : '—',
+            'start' => $startAt->toIso8601String(),
+            'end' => $displayEnd->toIso8601String(),
+            'editable' => true,
             'startEditable' => true,
             'durationEditable' => true,
-            'classNames'  => $classNames,
+            'classNames' => $classNames,
             'extendedProps' => [
-                'status'         => $appt->status->value,
-                'type'           => $appt->type->value,
-                'location_type'  => $appt->location_type->value,
+                'status' => $appt->status->value,
+                'type' => $appt->type->value,
+                'location_type' => $appt->location_type->value,
                 'appointment_id' => (int) $appt->id,
-                'is_guest'       => $appt->patient_id === null,
-                'injury_id'      => $appt->injury_id !== null ? (int) $appt->injury_id : null,
+                'is_guest' => $appt->patient_id === null,
+                'injury_id' => $appt->injury_id !== null ? (int) $appt->injury_id : null,
                 'duration_minutes' => $durationMinutes,
                 'continues_next_day' => $endAt->gt($dayEnd),
                 'detail' => AppointmentDetailPayload::fromModel($appt, $displayName),
@@ -718,7 +745,7 @@ class Appointments extends Page
     private function formatCalendarDuration(int $minutes): string
     {
         $hours = intdiv($minutes, 60);
-        $mins  = $minutes % 60;
+        $mins = $minutes % 60;
 
         return sprintf('%02d:%02d', $hours, $mins);
     }
@@ -730,7 +757,7 @@ class Appointments extends Page
     {
         return match ($this->calendarView) {
             'month' => 'dayGridMonth',
-            'week'  => 'timeGridWeek',
+            'week' => 'timeGridWeek',
             default => 'timeGridDay',
         };
     }
@@ -847,7 +874,7 @@ class Appointments extends Page
             throw new \RuntimeException('Invalid appointment date.');
         }
 
-        $timeNormalized = strlen($newTime) === 5 ? $newTime . ':00' : $newTime;
+        $timeNormalized = strlen($newTime) === 5 ? $newTime.':00' : $newTime;
 
         if (! preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $timeNormalized)) {
             throw new \RuntimeException('Invalid appointment time.');
@@ -857,13 +884,13 @@ class Appointments extends Page
 
         $data = new UpdateAppointmentData(
             appointmentId: $id,
-            date:          $newDate,
-            time:          $timeNormalized,
-            duration:      $duration,
-            type:          $appt->type,
-            injuryId:      $appt->injury_id !== null ? (int) $appt->injury_id : null,
-            notes:         $appt->notes,
-            locationType:  $appt->location_type,
+            date: $newDate,
+            time: $timeNormalized,
+            duration: $duration,
+            type: $appt->type,
+            injuryId: $appt->injury_id !== null ? (int) $appt->injury_id : null,
+            notes: $appt->notes,
+            locationType: $appt->location_type,
         );
 
         app(RescheduleAppointmentAction::class)->execute($data, $this->therapistId());
@@ -883,39 +910,39 @@ class Appointments extends Page
      */
     public function getMonthGrid(): array
     {
-        $firstDay    = Carbon::create($this->currentYear, $this->currentMonth, 1);
+        $firstDay = Carbon::create($this->currentYear, $this->currentMonth, 1);
         $startOfGrid = $firstDay->copy()->startOfWeek(Carbon::SUNDAY);
         $daysInMonth = $firstDay->daysInMonth;
-        $today       = Carbon::now()->toDateString();
+        $today = Carbon::now()->toDateString();
 
         $dotData = $this->repository->getForMonth(
-            therapistId:  $this->therapistId(),
-            year:         $this->currentYear,
-            month:        $this->currentMonth,
-            status:       $this->statusFilter !== 'all' ? $this->statusFilter : null,
-            patientId:    $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
+            therapistId: $this->therapistId(),
+            year: $this->currentYear,
+            month: $this->currentMonth,
+            status: $this->statusFilter !== 'all' ? $this->statusFilter : null,
+            patientId: $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
             locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
-            guestName:    $this->toolbarGuestNameFilter(),
+            guestName: $this->toolbarGuestNameFilter(),
         );
 
         $byDate = $dotData->groupBy(
             fn ($row) => $row->date->format('Y-m-d'),
         );
 
-        $grid       = [];
-        $cursor     = $startOfGrid->copy();
+        $grid = [];
+        $cursor = $startOfGrid->copy();
         $rowsNeeded = (int) ceil(($firstDay->dayOfWeek + $daysInMonth) / 7);
         $totalCells = $rowsNeeded * 7;
 
         for ($i = 0; $i < $totalCells; $i++) {
-            $ds        = $cursor->format('Y-m-d');
-            $dayDots   = $byDate->get($ds, collect());
+            $ds = $cursor->format('Y-m-d');
+            $dayDots = $byDate->get($ds, collect());
 
             $grid[] = [
-                'date'         => $ds,
-                'day'          => (int) $cursor->day,
+                'date' => $ds,
+                'day' => (int) $cursor->day,
                 'currentMonth' => (int) $cursor->month === $this->currentMonth,
-                'isToday'      => $ds === $today,
+                'isToday' => $ds === $today,
                 'appointments' => $dayDots,
             ];
             $cursor->addDay();
@@ -935,58 +962,59 @@ class Appointments extends Page
      *     date: string, label: string, dayNum: int, isToday: bool,
      *     positioned: array<int, array{appointment: mixed, column: int, totalColumns: int}>
      * }>
+     *
      * @legacy-inactive FullCalendar replacement — do not call from new code.
      */
     public function getWeekColumnsWithPositions(): array
     {
-        $date      = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay);
+        $date = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay);
         $weekStart = $date->copy()->startOfWeek(Carbon::SUNDAY);
 
         $appointments = $this->repository->getForRange(
-            therapistId:  $this->therapistId(),
-            start:        $weekStart->format('Y-m-d'),
-            end:          $weekStart->copy()->addDays(6)->format('Y-m-d'),
-            status:       $this->statusFilter !== 'all' ? $this->statusFilter : null,
-            patientId:    $this->toolbarSelectedPatientId > 0
+            therapistId: $this->therapistId(),
+            start: $weekStart->format('Y-m-d'),
+            end: $weekStart->copy()->addDays(6)->format('Y-m-d'),
+            status: $this->statusFilter !== 'all' ? $this->statusFilter : null,
+            patientId: $this->toolbarSelectedPatientId > 0
                               ? $this->toolbarSelectedPatientId : null,
             locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
-            guestName:    $this->toolbarGuestNameFilter(),
+            guestName: $this->toolbarGuestNameFilter(),
         );
 
         $byDate = $appointments->groupBy(fn ($a) => $a->date->format('Y-m-d'));
-        $today  = Carbon::now()->toDateString();
+        $today = Carbon::now()->toDateString();
 
         $cols = [];
         for ($i = 0; $i < 7; $i++) {
-            $d  = $weekStart->copy()->addDays($i);
+            $d = $weekStart->copy()->addDays($i);
             $ds = $d->format('Y-m-d');
 
             $dayAppts = $byDate->get($ds, collect())->sortBy('time')->values()->all();
 
-            $columns    = [];
+            $columns = [];
             $positioned = [];
 
             foreach ($dayAppts as $appt) {
                 [$hh, $mm] = array_map('intval', explode(':', substr((string) $appt->time, 0, 5)));
-                $startMin  = $hh * 60 + $mm;
-                $endMin    = $startMin + (int) $appt->duration;
+                $startMin = $hh * 60 + $mm;
+                $endMin = $startMin + (int) $appt->duration;
 
                 $assigned = -1;
                 foreach ($columns as $colIdx => $colEndMin) {
                     if ($startMin >= $colEndMin) {
-                        $assigned         = $colIdx;
+                        $assigned = $colIdx;
                         $columns[$colIdx] = $endMin;
                         break;
                     }
                 }
                 if ($assigned === -1) {
-                    $assigned          = count($columns);
+                    $assigned = count($columns);
                     $columns[$assigned] = $endMin;
                 }
 
                 $positioned[] = [
                     'appointment' => $appt,
-                    'column'      => $assigned,
+                    'column' => $assigned,
                 ];
             }
 
@@ -998,10 +1026,10 @@ class Appointments extends Page
             );
 
             $cols[] = [
-                'date'       => $ds,
-                'label'      => $d->format('D'),
-                'dayNum'     => (int) $d->day,
-                'isToday'    => $ds === $today,
+                'date' => $ds,
+                'label' => $d->format('D'),
+                'dayNum' => (int) $d->day,
+                'isToday' => $ds === $today,
                 'positioned' => $positioned,
             ];
         }
@@ -1025,12 +1053,12 @@ class Appointments extends Page
 
         return $this->repository
             ->getForDate(
-                therapistId:  $this->therapistId(),
-                date:         $date,
-                status:       $this->statusFilter !== 'all' ? $this->statusFilter : null,
-                patientId:    $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
+                therapistId: $this->therapistId(),
+                date: $date,
+                status: $this->statusFilter !== 'all' ? $this->statusFilter : null,
+                patientId: $this->toolbarSelectedPatientId > 0 ? $this->toolbarSelectedPatientId : null,
                 locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
-                guestName:    $this->toolbarGuestNameFilter(),
+                guestName: $this->toolbarGuestNameFilter(),
             )
             ->all();
     }
@@ -1059,30 +1087,30 @@ class Appointments extends Page
         }
 
         $columnEnds = []; // index → end-minute of the appointment currently occupying that column
-        $rows       = [];
+        $rows = [];
 
         foreach ($appts as $appt) {
-            [$hh, $mm]  = array_map('intval', explode(':', substr((string) $appt->time, 0, 5)));
-            $startMin   = $hh * 60 + $mm;
-            $endMin     = $startMin + (int) $appt->duration;
+            [$hh, $mm] = array_map('intval', explode(':', substr((string) $appt->time, 0, 5)));
+            $startMin = $hh * 60 + $mm;
+            $endMin = $startMin + (int) $appt->duration;
 
             $assigned = -1;
             foreach ($columnEnds as $colIdx => $colEnd) {
                 if ($startMin >= $colEnd) {
-                    $assigned             = $colIdx;
-                    $columnEnds[$colIdx]  = $endMin;
+                    $assigned = $colIdx;
+                    $columnEnds[$colIdx] = $endMin;
                     break;
                 }
             }
 
             if ($assigned === -1) {
-                $assigned                       = count($columnEnds);
-                $columnEnds[$assigned]          = $endMin;
+                $assigned = count($columnEnds);
+                $columnEnds[$assigned] = $endMin;
             }
 
             $rows[] = [
                 'appointment' => $appt,
-                'column'      => $assigned,
+                'column' => $assigned,
             ];
         }
 
@@ -1108,19 +1136,19 @@ class Appointments extends Page
             'patientPickerOptions',
         );
 
-        $this->isEditing       = false;
-        $this->editingApptId   = '';
+        $this->isEditing = false;
+        $this->editingApptId = '';
         $this->editingInjuryId = 0;
 
-        $this->newDate       = sprintf(
+        $this->newDate = sprintf(
             '%04d-%02d-%02d',
             $this->currentYear,
             $this->currentMonth,
             $this->currentDay,
         );
         $this->populateNewTimeFields('09:00');
-        $this->newDuration   = '45';
-        $this->newType       = AppointmentType::FollowUp->value;
+        $this->newDuration = '45';
+        $this->newType = AppointmentType::FollowUp->value;
         $this->newLocationType = AppointmentLocationType::Clinic->value;
         $this->newTherapistLocationId = $this->defaultTherapistLocationId();
         $this->showSlideover = true;
@@ -1162,14 +1190,14 @@ class Appointments extends Page
             'patientPickerOptions',
         );
 
-        $this->isEditing       = false;
-        $this->editingApptId   = '';
+        $this->isEditing = false;
+        $this->editingApptId = '';
         $this->editingInjuryId = 0;
 
-        $this->newDate       = $parsed->format('Y-m-d');
+        $this->newDate = $parsed->format('Y-m-d');
         $this->populateNewTimeFields('09:00');
-        $this->newDuration   = '45';
-        $this->newType       = AppointmentType::FollowUp->value;
+        $this->newDuration = '45';
+        $this->newType = AppointmentType::FollowUp->value;
         $this->newLocationType = AppointmentLocationType::Clinic->value;
         $this->newTherapistLocationId = $this->defaultTherapistLocationId();
         $this->showSlideover = true;
@@ -1212,42 +1240,47 @@ class Appointments extends Page
 
         $appt->loadMissing('patient.user:id,first_name,middle_name,last_name');
 
-        // Pre-fill the form with the existing values. Patient is intentionally
-        // NOT bound to selectedPatientId — the edit form keeps patient
-        // read-only because patient_id is immutable on an appointment.
-        $this->newDate       = $appt->date->format('Y-m-d');
+        // Pre-fill the form with the existing values, including the current
+        // patient so the therapist can reassign the booking from the picker.
+        $this->newDate = $appt->date->format('Y-m-d');
         $this->populateNewTimeFields(substr((string) $appt->time, 0, 5));
-        $this->newDuration   = (string) $appt->duration;
-        $this->newType       = $appt->type->value;
+        $this->newDuration = (string) $appt->duration;
+        $this->newType = $appt->type->value;
         $this->newLocationType = $appt->location_type->value;
         $this->newTherapistLocationId = $appt->therapist_location_id !== null
             ? (string) $appt->therapist_location_id
             : ($appt->location_type === AppointmentLocationType::Clinic ? $this->defaultTherapistLocationId() : '');
-        $this->newNotes      = (string) ($appt->notes ?? '');
+        $this->newNotes = (string) ($appt->notes ?? '');
 
         $this->editingPatientName = $this->appointmentPatientDisplayName($appt);
-        $this->editingInjuryId    = (int) ($appt->injury_id ?? 0);
-        $this->newPatient         = $this->editingPatientName;
-        $this->selectedPatientId  = 0;
-        $this->selectedPatientLabel = '';
+        $this->editingInjuryId = (int) ($appt->injury_id ?? 0);
+        $this->newPatient = $this->editingPatientName;
 
-        $this->isEditing     = true;
+        if ($appt->patient_id !== null) {
+            $this->selectedPatientId = (int) $appt->patient_id;
+            $this->selectedPatientLabel = $this->editingPatientName;
+        } else {
+            $this->selectedPatientId = 0;
+            $this->selectedPatientLabel = '';
+        }
+
+        $this->isEditing = true;
         $this->editingApptId = $encryptedId;
         // Close detail in the same request so Edit is one morph, not openEdit + closeDetail.
-        $this->showDetail    = false;
-        $this->detailApptId  = 0;
+        $this->showDetail = false;
+        $this->detailApptId = 0;
         $this->showSlideover = true;
     }
 
     public function closeSlideover(): void
     {
-        $this->showSlideover        = false;
-        $this->isEditing            = false;
-        $this->editingApptId        = '';
-        $this->editingInjuryId      = 0;
-        $this->editingPatientName   = '';
-        $this->newPatient           = '';
-        $this->selectedPatientId    = 0;
+        $this->showSlideover = false;
+        $this->isEditing = false;
+        $this->editingApptId = '';
+        $this->editingInjuryId = 0;
+        $this->editingPatientName = '';
+        $this->newPatient = '';
+        $this->selectedPatientId = 0;
         $this->selectedPatientLabel = '';
         $this->patientSearchResults = [];
         $this->patientPickerOptions = [];
@@ -1257,6 +1290,86 @@ class Appointments extends Page
     {
         $this->resetValidation();
         $this->closeSlideover();
+    }
+
+    /**
+     * @param  array<string, mixed>  $clientData
+     */
+    public function saveAppointmentFromClient(array $clientData): void
+    {
+        $this->isEditing = false;
+        $this->editingApptId = '';
+        $this->editingInjuryId = 0;
+        $this->applyClientAppointmentDraft($clientData);
+        $this->saveAppointment();
+    }
+
+    /**
+     * @param  array<string, mixed>  $clientData
+     */
+    public function submitEditAppointmentFromClient(string $encryptedId, array $clientData): void
+    {
+        if ($encryptedId === '') {
+            return;
+        }
+
+        $this->isEditing = true;
+        $this->editingApptId = $encryptedId;
+        $this->applyClientAppointmentDraft($clientData);
+        $this->saveAppointment();
+    }
+
+    /**
+     * @param  array<string, mixed>  $clientData
+     */
+    private function applyClientAppointmentDraft(array $clientData): void
+    {
+        $this->newDate = trim((string) ($clientData['newDate'] ?? ''));
+        $this->newTimeHour = (string) ($clientData['newTimeHour'] ?? '');
+        $this->newTimeMinute = (string) ($clientData['newTimeMinute'] ?? '');
+        $this->newTimePeriod = strtoupper(trim((string) ($clientData['newTimePeriod'] ?? 'AM')));
+        $this->newDuration = (string) ($clientData['newDuration'] ?? '');
+        $this->newType = (string) ($clientData['newType'] ?? '');
+        $this->newLocationType = (string) ($clientData['newLocationType'] ?? '');
+        $this->newTherapistLocationId = (string) ($clientData['newTherapistLocationId'] ?? '');
+        $this->newNotes = (string) ($clientData['newNotes'] ?? '');
+        $this->newPatient = trim((string) ($clientData['newPatient'] ?? ''));
+        $this->selectedPatientId = (int) ($clientData['selectedPatientId'] ?? 0);
+        $this->selectedPatientLabel = (string) ($clientData['selectedPatientLabel'] ?? '');
+
+        $originalPatientId = (int) ($clientData['originalPatientId'] ?? 0);
+        $injuryId = (int) ($clientData['injuryId'] ?? $this->editingInjuryId);
+
+        if ($this->isEditing && $this->selectedPatientId !== $originalPatientId) {
+            $this->editingInjuryId = 0;
+        } else {
+            $this->editingInjuryId = $injuryId;
+        }
+    }
+
+    /**
+     * @return array{patientId: ?int, guestPatientName: ?string}|null
+     */
+    private function resolvePatientSelection(): ?array
+    {
+        if ($this->selectedPatientId > 0) {
+            if (app(IPatientRepository::class)
+                ->findByOwningTherapist($this->selectedPatientId, (int) auth()->id()) === null) {
+                $this->notifyError('Patient not found.');
+
+                return null;
+            }
+
+            return [
+                'patientId' => $this->selectedPatientId,
+                'guestPatientName' => null,
+            ];
+        }
+
+        return [
+            'patientId' => null,
+            'guestPatientName' => trim($this->newPatient),
+        ];
     }
 
     public function saveAppointment(): void
@@ -1279,41 +1392,37 @@ class Appointments extends Page
         $durationMin = $this->getDurationMin();
         $durationMax = $this->getDurationMax();
 
-        // Validation rules are mode-dependent: in edit mode the patient
-        // dropdown is hidden and selectedPatientId stays 0, so requiring it
-        // would always fail. patient_id is intentionally immutable on update.
+        // Validation rules: patient is required on both create and edit.
         $rules = [
-            'newDate'         => ['required', 'date_format:Y-m-d'],
-            'newTimeHour'     => ['required', 'numeric', 'min:1', 'max:12'],
-            'newTimeMinute'   => ['required', 'numeric', 'min:0', 'max:59'],
-            'newTimePeriod'   => ['required', 'in:AM,PM'],
-            'newTime'         => ['required', 'date_format:H:i'],
-            'newDuration'     => ['required', 'numeric', "min:{$durationMin}", "max:{$durationMax}"],
-            'newType'         => ['required', 'in:' . implode(',', AppointmentType::values())],
-            'newLocationType' => ['required', 'in:' . implode(',', AppointmentLocationType::values())],
+            'newDate' => ['required', 'date_format:Y-m-d'],
+            'newTimeHour' => ['required', 'numeric', 'min:1', 'max:12'],
+            'newTimeMinute' => ['required', 'numeric', 'min:0', 'max:59'],
+            'newTimePeriod' => ['required', 'in:AM,PM'],
+            'newTime' => ['required', 'date_format:H:i'],
+            'newDuration' => ['required', 'numeric', "min:{$durationMin}", "max:{$durationMax}"],
+            'newType' => ['required', 'in:'.implode(',', AppointmentType::values())],
+            'newLocationType' => ['required', 'in:'.implode(',', AppointmentLocationType::values())],
             'newTherapistLocationId' => [
                 'required_if:newLocationType,clinic',
                 'nullable',
                 Rule::exists('therapist_locations', 'id')->whereNull('deleted_at'),
             ],
-            'newNotes'        => ['nullable', 'string', 'max:'.AppointmentFieldGuard::NOTES_MAX],
+            'newNotes' => ['nullable', 'string', 'max:'.AppointmentFieldGuard::NOTES_MAX],
         ];
 
         $messages = [
             'newTherapistLocationId.required_if' => 'Add a clinic location in Settings > Appointment before booking a clinic appointment.',
         ];
 
-        if (! $this->isEditing) {
-            if ($this->selectedPatientId > 0) {
-                $rules['selectedPatientId'] = ['required', 'integer', 'min:1'];
-            } else {
-                $rules['newPatient'] = [
-                    'required',
-                    'string',
-                    'min:2',
-                    'max:'.AppointmentFieldGuard::GUEST_NAME_MAX,
-                ];
-            }
+        if ($this->selectedPatientId > 0) {
+            $rules['selectedPatientId'] = ['required', 'integer', 'min:1'];
+        } else {
+            $rules['newPatient'] = [
+                'required',
+                'string',
+                'min:2',
+                'max:'.AppointmentFieldGuard::GUEST_NAME_MAX,
+            ];
         }
 
         try {
@@ -1324,19 +1433,28 @@ class Appointments extends Page
         }
 
         try {
+            $patientSelection = $this->resolvePatientSelection();
+
+            if ($patientSelection === null) {
+                return;
+            }
+
             if ($this->isEditing) {
                 $apptId = EncryptedId::decode($this->editingApptId);
 
                 $data = new UpdateAppointmentData(
                     appointmentId: $apptId,
-                    date:          $this->newDate,
-                    time:          $this->newTime . ':00',
-                    duration:      (int) $this->newDuration,
-                    type:          AppointmentType::from($this->newType),
-                    injuryId:      $this->editingInjuryId > 0 ? $this->editingInjuryId : null,
-                    notes:         blank($this->newNotes) ? null : trim($this->newNotes),
-                    locationType:  AppointmentLocationType::from($this->newLocationType),
+                    date: $this->newDate,
+                    time: $this->newTime.':00',
+                    duration: (int) $this->newDuration,
+                    type: AppointmentType::from($this->newType),
+                    injuryId: $this->editingInjuryId > 0 ? $this->editingInjuryId : null,
+                    notes: blank($this->newNotes) ? null : trim($this->newNotes),
+                    locationType: AppointmentLocationType::from($this->newLocationType),
                     therapistLocationId: $this->newTherapistLocationId !== '' ? (int) $this->newTherapistLocationId : null,
+                    updatePatient: true,
+                    patientId: $patientSelection['patientId'],
+                    guestPatientName: $patientSelection['guestPatientName'],
                 );
 
                 app(RescheduleAppointmentAction::class)->execute($data, $this->therapistId());
@@ -1350,38 +1468,17 @@ class Appointments extends Page
                 return;
             }
 
-            $patientId        = null;
-            $guestPatientName = null;
-
-            if ($this->selectedPatientId > 0) {
-                // Create mode — therapist can only book their own patients.
-                // Defense-in-depth: the service layer also re-checks ownership
-                // before persistence, but stopping it here keeps the abort
-                // cheap and the audit trail clean. The lookup itself lives in
-                // PatientRepository — the component never touches Eloquent.
-                if (app(IPatientRepository::class)
-                    ->findByOwningTherapist($this->selectedPatientId, (int) auth()->id()) === null) {
-                    $this->notifyError('Patient not found.');
-
-                    return;
-                }
-
-                $patientId = $this->selectedPatientId;
-            } else {
-                $guestPatientName = trim($this->newPatient);
-            }
-
             $data = new CreateAppointmentData(
-                therapistId:      $this->therapistId(),
-                patientId:        $patientId,
-                guestPatientName: $guestPatientName,
-                date:             $this->newDate,
-                time:             $this->newTime . ':00',
-                duration:         (int) $this->newDuration,
-                type:             AppointmentType::from($this->newType),
-                injuryId:         null,
-                notes:            blank($this->newNotes) ? null : trim($this->newNotes),
-                locationType:     AppointmentLocationType::from($this->newLocationType),
+                therapistId: $this->therapistId(),
+                patientId: $patientSelection['patientId'],
+                guestPatientName: $patientSelection['guestPatientName'],
+                date: $this->newDate,
+                time: $this->newTime.':00',
+                duration: (int) $this->newDuration,
+                type: AppointmentType::from($this->newType),
+                injuryId: null,
+                notes: blank($this->newNotes) ? null : trim($this->newNotes),
+                locationType: AppointmentLocationType::from($this->newLocationType),
                 therapistLocationId: $this->newTherapistLocationId !== '' ? (int) $this->newTherapistLocationId : null,
             );
 
@@ -1448,7 +1545,7 @@ class Appointments extends Page
             return '0m';
         }
 
-        $hours   = intdiv($totalMinutes, 60);
+        $hours = intdiv($totalMinutes, 60);
         $minutes = $totalMinutes % 60;
 
         if ($hours === 0) {
@@ -1500,14 +1597,14 @@ class Appointments extends Page
             $this->clampCurrentDay();
         } elseif ($this->calendarView === 'week') {
             $date = $this->calendarAnchorCarbon()->subWeek();
-            $this->currentYear  = (int) $date->year;
+            $this->currentYear = (int) $date->year;
             $this->currentMonth = (int) $date->month;
-            $this->currentDay   = (int) $date->day;
+            $this->currentDay = (int) $date->day;
         } else {
             $date = $this->calendarAnchorCarbon()->subDay();
-            $this->currentYear  = (int) $date->year;
+            $this->currentYear = (int) $date->year;
             $this->currentMonth = (int) $date->month;
-            $this->currentDay   = (int) $date->day;
+            $this->currentDay = (int) $date->day;
         }
 
         $this->dispatchCalendarSync();
@@ -1524,14 +1621,14 @@ class Appointments extends Page
             $this->clampCurrentDay();
         } elseif ($this->calendarView === 'week') {
             $date = $this->calendarAnchorCarbon()->addWeek();
-            $this->currentYear  = (int) $date->year;
+            $this->currentYear = (int) $date->year;
             $this->currentMonth = (int) $date->month;
-            $this->currentDay   = (int) $date->day;
+            $this->currentDay = (int) $date->day;
         } else {
             $date = $this->calendarAnchorCarbon()->addDay();
-            $this->currentYear  = (int) $date->year;
+            $this->currentYear = (int) $date->year;
             $this->currentMonth = (int) $date->month;
-            $this->currentDay   = (int) $date->day;
+            $this->currentDay = (int) $date->day;
         }
 
         $this->dispatchCalendarSync();
@@ -1547,10 +1644,10 @@ class Appointments extends Page
      */
     public function goToday(): void
     {
-        $today              = Carbon::now();
-        $this->currentYear  = (int) $today->year;
+        $today = Carbon::now();
+        $this->currentYear = (int) $today->year;
         $this->currentMonth = (int) $today->month;
-        $this->currentDay   = (int) $today->day;
+        $this->currentDay = (int) $today->day;
         $this->calendarView = 'day';
         PhysioUiPrefs::rememberCalendarView('day');
 
@@ -1559,9 +1656,9 @@ class Appointments extends Page
 
     public function switchToDay(int $year, int $month, int $day): void
     {
-        $this->currentYear  = $year;
+        $this->currentYear = $year;
         $this->currentMonth = $month;
-        $this->currentDay   = $day;
+        $this->currentDay = $day;
         $this->calendarView = 'day';
         PhysioUiPrefs::rememberCalendarView('day');
 
@@ -1593,15 +1690,15 @@ class Appointments extends Page
     public function getCalendarTitle(): string
     {
         if ($this->calendarView === 'month') {
-            return $this->getMonthName() . ' ' . $this->currentYear;
+            return $this->getMonthName().' '.$this->currentYear;
         }
 
         if ($this->calendarView === 'week') {
-            $date     = $this->calendarAnchorCarbon();
-            $sunday   = $date->copy()->startOfWeek(Carbon::SUNDAY);
+            $date = $this->calendarAnchorCarbon();
+            $sunday = $date->copy()->startOfWeek(Carbon::SUNDAY);
             $saturday = $sunday->copy()->addDays(6);
 
-            return $sunday->format('M d') . ' – ' . $saturday->format('M d, Y');
+            return $sunday->format('M d').' – '.$saturday->format('M d, Y');
         }
 
         return $this->calendarAnchorCarbon()->format('D, M d Y');
@@ -1631,7 +1728,7 @@ class Appointments extends Page
      * across the whole Sun–Sat window so the grid doesn't shrink and clip
      * appointments just because a status / patient filter is active.
      *
-     * @return array<int, string>  e.g. ['07:00', '08:00', ..., '20:00']
+     * @return array<int, string> e.g. ['07:00', '08:00', ..., '20:00']
      */
     public function getHourSlots(): array
     {
@@ -1642,14 +1739,14 @@ class Appointments extends Page
         if ($this->calendarView === 'day') {
             $appts = $this->getDayAppointments();
         } else {
-            $date      = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay);
+            $date = Carbon::create($this->currentYear, $this->currentMonth, $this->currentDay);
             $weekStart = $date->copy()->startOfWeek(Carbon::SUNDAY);
-            $weekEnd   = $weekStart->copy()->addDays(6);
+            $weekEnd = $weekStart->copy()->addDays(6);
 
             $appts = $this->repository->getForRange(
                 therapistId: $this->therapistId(),
-                start:       $weekStart->format('Y-m-d'),
-                end:         $weekEnd->format('Y-m-d'),
+                start: $weekStart->format('Y-m-d'),
+                end: $weekEnd->format('Y-m-d'),
             )->all();
         }
 
@@ -1664,17 +1761,17 @@ class Appointments extends Page
         });
 
         $latestHour = collect($appts)->max(static function ($a): int {
-            $time     = is_object($a) ? (string) $a->time : ($a['time'] ?? '08:00');
+            $time = is_object($a) ? (string) $a->time : ($a['time'] ?? '08:00');
             $duration = is_object($a) ? (int) $a->duration : (int) ($a['duration'] ?? 45);
-            $hh       = (int) substr($time, 0, 2);
-            $mm       = (int) substr($time, 3, 2);
-            $endMin   = $hh * 60 + $mm + $duration;
+            $hh = (int) substr($time, 0, 2);
+            $mm = (int) substr($time, 3, 2);
+            $endMin = $hh * 60 + $mm + $duration;
 
             return (int) ceil($endMin / 60);
         });
 
         $startHour = max(0, (int) $earliestHour - 1);
-        $endHour   = min(23, max((int) $latestHour + 1, $startHour + 8));
+        $endHour = min(23, max((int) $latestHour + 1, $startHour + 8));
 
         return $this->cachedHourSlots = $this->buildHourSlots($startHour, $endHour);
     }
@@ -1697,6 +1794,7 @@ class Appointments extends Page
     /**
      * First hour rendered in the day/week time grid. The blade uses this
      * to position the auto-scroll target; getApptPosition() uses it to
+     *
      * @legacy-inactive FullCalendar replacement — do not call from new code.
      */
     public function getGridStartHour(): int
@@ -1724,10 +1822,10 @@ class Appointments extends Page
      */
     public function getApptPosition(string $time, int $duration): array
     {
-        [$hh, $mm]  = array_map('intval', explode(':', $time));
-        $gridStart  = $this->getGridStartHour();
-        $top        = ($hh - $gridStart) * 56 + (int) ($mm / 60 * 56);
-        $height     = max((int) ($duration / 60 * 56), 36);
+        [$hh, $mm] = array_map('intval', explode(':', $time));
+        $gridStart = $this->getGridStartHour();
+        $top = ($hh - $gridStart) * 56 + (int) ($mm / 60 * 56);
+        $height = max((int) ($duration / 60 * 56), 36);
 
         return ['top' => max(0, $top), 'height' => $height];
     }

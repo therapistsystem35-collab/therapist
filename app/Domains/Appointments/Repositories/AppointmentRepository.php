@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 class AppointmentRepository implements IAppointmentRepository
 {
     public const THIS_WEEK_COUNT_TTL_SECONDS = 30;
+
     /**
      * Lightweight payload for the month-view calendar dots.
      * Returns one row per (date, status) pair with an aggregate count —
@@ -23,16 +24,16 @@ class AppointmentRepository implements IAppointmentRepository
      * @return Collection<int, AppointmentSchedule>
      */
     public function getForMonth(
-        int     $therapistId,
-        int     $year,
-        int     $month,
-        ?string $status       = null,
-        ?int    $patientId    = null,
+        int $therapistId,
+        int $year,
+        int $month,
+        ?string $status = null,
+        ?int $patientId = null,
         ?string $locationType = null,
-        ?string $guestName    = null,
+        ?string $guestName = null,
     ): Collection {
         $start = sprintf('%04d-%02d-01', $year, $month);
-        $end   = Carbon::parse($start)->endOfMonth()->toDateString();
+        $end = Carbon::parse($start)->endOfMonth()->toDateString();
 
         return AppointmentSchedule::query()
             ->select('date', 'status', DB::raw('count(*) as total'))
@@ -53,13 +54,13 @@ class AppointmentRepository implements IAppointmentRepository
      * @return Collection<int, AppointmentSchedule>
      */
     public function getForRange(
-        int     $therapistId,
-        string  $start,
-        string  $end,
-        ?string $status       = null,
-        ?int    $patientId    = null,
+        int $therapistId,
+        string $start,
+        string $end,
+        ?string $status = null,
+        ?int $patientId = null,
         ?string $locationType = null,
-        ?string $guestName    = null,
+        ?string $guestName = null,
     ): Collection {
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
@@ -86,12 +87,12 @@ class AppointmentRepository implements IAppointmentRepository
      * @return Collection<int, AppointmentSchedule>
      */
     public function getForDate(
-        int     $therapistId,
-        string  $date,
-        ?string $status       = null,
-        ?int    $patientId    = null,
+        int $therapistId,
+        string $date,
+        ?string $status = null,
+        ?int $patientId = null,
         ?string $locationType = null,
-        ?string $guestName    = null,
+        ?string $guestName = null,
     ): Collection {
         return AppointmentSchedule::query()
             ->select('appointment_schedules.*')
@@ -172,11 +173,11 @@ class AppointmentRepository implements IAppointmentRepository
      * AppointmentStatus::Scheduled and workout_session_id to null —
      * the repository is the last defense against dirty inputs here.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function create(array $data): AppointmentSchedule
     {
-        $data['status']             = AppointmentStatus::Scheduled->value;
+        $data['status'] = AppointmentStatus::Scheduled->value;
         $data['workout_session_id'] = null;
 
         return AppointmentSchedule::query()->create($data);
@@ -184,17 +185,17 @@ class AppointmentRepository implements IAppointmentRepository
 
     /**
      * Update mutable fields on an existing appointment.
-     * Status, therapist_id, patient_id, and workout_session_id are
-     * stripped — each has its own dedicated mutation path.
+     * Status, therapist_id, and workout_session_id are stripped —
+     * each has its own dedicated mutation path. patient_id may be
+     * rewritten when the service explicitly reassigns the booking.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public function update(int $id, array $data): AppointmentSchedule
     {
         unset(
             $data['status'],
             $data['therapist_id'],
-            $data['patient_id'],
             $data['workout_session_id'],
         );
 
@@ -215,7 +216,6 @@ class AppointmentRepository implements IAppointmentRepository
             ->whereKey($id)
             ->update(['status' => $status->value]);
     }
-
 
     public function updateCloseJobId(int $id, ?string $jobId): void
     {
@@ -306,9 +306,9 @@ class AppointmentRepository implements IAppointmentRepository
      * — passing null for $status drops the status filter entirely.
      */
     public function countForRange(
-        int     $therapistId,
-        string  $start,
-        string  $end,
+        int $therapistId,
+        string $start,
+        string $end,
         ?string $status = null,
     ): int {
         return AppointmentSchedule::query()

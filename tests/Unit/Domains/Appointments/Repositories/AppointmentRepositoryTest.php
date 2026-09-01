@@ -362,19 +362,20 @@ describe('update', function () {
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Scheduled);
     });
 
-    it('does not change patient_id', function () {
+    it('persists patient_id when provided', function () {
         [$t] = repoMakeTherapist();
         $p1   = repoMakePatient($t);
         $p2   = repoMakePatient($t);
         $appt = repoMakeAppt($t, $p1);
 
         $this->repo->update($appt->id, [
-            'patient_id' => $p2->id, // must be ignored
+            'patient_id' => $p2->id,
+            'guest_patient_name' => null,
             'duration'   => 60,
         ]);
 
         $fresh = $appt->fresh();
-        expect($fresh->patient_id)->toBe($p1->id);
+        expect($fresh->patient_id)->toBe($p2->id);
         expect($fresh->duration)->toBe(60);
     });
 

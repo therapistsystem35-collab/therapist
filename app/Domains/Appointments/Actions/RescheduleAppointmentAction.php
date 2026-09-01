@@ -14,9 +14,9 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
  * injury-belongs-to-patient re-validation, and re-dispatching the
  * auto-close job for the new end time.
  *
- * patient_id, therapist_id, status, and workout_session_id are intentionally
- * absent from UpdateAppointmentData — they each have a dedicated mutation
- * path and must never be touched by an edit form.
+ * therapist_id, status, and workout_session_id are intentionally absent from
+ * UpdateAppointmentData — they each have a dedicated mutation path.
+ * Patient reassignment is opt-in via updatePatient on the DTO.
  */
 class RescheduleAppointmentAction
 {
@@ -25,7 +25,7 @@ class RescheduleAppointmentAction
     ) {}
 
     /**
-     * @param int $therapistId Therapist user id (`users.id`).
+     * @param  int  $therapistId  Therapist user id (`users.id`).
      */
     public function execute(UpdateAppointmentData $data, int $therapistId): AppointmentSchedule
     {

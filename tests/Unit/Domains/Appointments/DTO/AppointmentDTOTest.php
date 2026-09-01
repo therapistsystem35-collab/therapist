@@ -355,7 +355,7 @@ describe('UpdateAppointmentData', function () {
 
     // ── What is NOT in this DTO ───────────────────────────────────────────────
 
-    it('has no patientId property', function () {
+    it('defaults patient reassignment off', function () {
         $dto = new UpdateAppointmentData(
             appointmentId: 10,
             date:          '2026-05-28',
@@ -367,7 +367,9 @@ describe('UpdateAppointmentData', function () {
             locationType: AppointmentLocationType::Clinic,
         );
 
-        expect(property_exists($dto, 'patientId'))->toBeFalse();
+        expect($dto->updatePatient)->toBeFalse()
+            ->and($dto->patientId)->toBeNull()
+            ->and($dto->guestPatientName)->toBeNull();
     });
 
     it('has no therapistId property', function () {

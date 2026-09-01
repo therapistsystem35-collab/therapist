@@ -9,7 +9,14 @@
             'appointment' => 'Appointment',
             'security' => 'Security',
         ];
+        $locationRowsById = $locationRowsById ?? [];
     @endphp
+
+    <script
+        type="application/json"
+        id="physio-location-rows-payload"
+        wire:key="physio-location-rows-{{ collect($locationRowsById)->keys()->join('-') }}-{{ count($locationRowsById) }}"
+    >@json($locationRowsById)</script>
 
     <div
         class="tm-settings-page"
@@ -27,11 +34,43 @@
             pendingRevokeLabel: '',
             locationFormModalOpen: false,
             locationFormSubmitting: false,
+            editingLocationIdLocal: null,
+            locationDraft: { name: '', address: '', phone: '', is_default: false },
+            locationRowsById: @js($locationRowsById),
+            locationsCount: @js($locations->count()),
+            syncLocationRowsById() {
+                const el = document.getElementById('physio-location-rows-payload');
+                if (! el || ! el.textContent) {
+                    return;
+                }
+                try {
+                    this.locationRowsById = JSON.parse(el.textContent);
+                    this.locationsCount = Object.keys(this.locationRowsById).length;
+                } catch (error) {
+                    // keep existing map
+                }
+            },
             locationDeleteConfirmOpen: false,
             locationDeleteSubmitting: false,
             pendingDeleteLocationId: null,
             pendingDeleteLocationName: '',
 
+            defaultLocationDraft() {
+                return {
+                    name: '',
+                    address: '',
+                    phone: '',
+                    is_default: this.locationsCount === 0,
+                };
+            },
+            mapRowToLocationDraft(row) {
+                return {
+                    name: row.name || '',
+                    address: row.address || '',
+                    phone: row.phone || '',
+                    is_default: !! row.is_default,
+                };
+            },
             stripLbpRateInput(val) {
                 return String(val || '').replace(/[^\d]/g, '');
             },
@@ -55,28 +94,39 @@
                 this.activeTab = tab;
             },
             openCreateLocation() {
-                $wire.openCreateLocationModal().then((ready) => {
-                    this.locationFormModalOpen = ready === true;
-                });
+                this.editingLocationIdLocal = null;
+                this.locationDraft = this.defaultLocationDraft();
+                this.locationFormModalOpen = true;
             },
-            openEditLocation(locationId) {
-                $wire.openEditLocationModal(locationId).then((ready) => {
-                    this.locationFormModalOpen = ready === true;
-                });
+            openEditLocationById(locationId) {
+                const row = this.locationRowsById[String(locationId)] || this.locationRowsById[locationId];
+                if (! row) {
+                    return;
+                }
+                this.editingLocationIdLocal = Number(row.id);
+                this.locationDraft = this.mapRowToLocationDraft(row);
+                this.locationFormModalOpen = true;
             },
-            cancelLocationForm() {
+            closeLocationForm() {
                 if (this.locationFormSubmitting) {
                     return;
                 }
                 this.locationFormModalOpen = false;
+                this.editingLocationIdLocal = null;
+                this.locationDraft = this.defaultLocationDraft();
                 $wire.resetLocationForm();
+            },
+            closeLocationFormFromServer() {
+                this.locationFormModalOpen = false;
+                this.editingLocationIdLocal = null;
+                this.locationDraft = this.defaultLocationDraft();
             },
             submitLocationForm(formEl) {
                 if (this.locationFormSubmitting || (formEl && ! formEl.reportValidity())) {
                     return;
                 }
                 this.locationFormSubmitting = true;
-                $wire.saveLocation()
+                $wire.saveLocationFromClient(this.editingLocationIdLocal, this.locationDraft)
                     .catch(() => {})
                     .finally(() => {
                         this.locationFormSubmitting = false;
@@ -196,9 +246,15 @@
                     });
             },
         }"
+        x-init="
+            syncLocationRowsById();
+            const onLocationRowsUpdated = () => syncLocationRowsById();
+            document.addEventListener('livewire:morph.updated', onLocationRowsUpdated);
+            document.addEventListener('livewire:navigated', onLocationRowsUpdated);
+        "
         x-on:close-physio-password-confirm-modal.window="passwordConfirmModalOpen = false"
         x-on:close-physio-devices-revoke-confirm-modal.window="revokeConfirmModalOpen = false"
-        x-on:close-physio-location-form-modal.window="locationFormModalOpen = false"
+        x-on:close-physio-location-form-modal.window="closeLocationFormFromServer()"
         x-on:close-physio-location-delete-confirm-modal.window="locationDeleteConfirmOpen = false; pendingDeleteLocationId = null; pendingDeleteLocationName = ''"
         x-effect="document.body.style.overflow = ( confirmModalOpen || passwordConfirmModalOpen || revokeConfirmModalOpen || locationFormModalOpen || locationDeleteConfirmOpen) ? 'hidden' : ''"
     >
@@ -579,7 +635,7 @@
                                         <button
                                             type="button"
                                             class="pcd-btn pcd-btn--secondary pcd-btn--section-edit"
-                                            x-on:click="openEditLocation({{ $location->id }})"
+                                            x-on:click="openEditLocationById({{ (int) $location->id }})"
                                         >
                                             <span class="pcd-btn__label">Edit</span>
                                         </button>
@@ -836,117 +892,8 @@
             </div>
         </div>
 
-        <div
-            class="tm-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="physio-location-form-title"
-            x-bind:class="{ 'is-open': locationFormModalOpen, 'tm-overlay--locked': locationFormSubmitting }"
-            x-cloak
-            x-on:click.self="cancelLocationForm()"
-            x-on:keydown.escape.window="locationFormModalOpen && cancelLocationForm()"
-        >
-            <div class="tm-modal tm-modal--case appt-location-modal" wire:click.stop x-on:click.stop>
-                <div class="tm-modal__header">
-                    <div>
-                        <h2 id="physio-location-form-title" class="tm-modal__title">
-                            {{ $editingLocationId ? 'Edit location' : 'Add location' }}
-                        </h2>
-                        <p class="tm-modal__subtitle">
-                            These details power the clinic reminder's location and phone variables.
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        class="tm-modal__close"
-                        x-on:click="cancelLocationForm()"
-                        x-bind:disabled="locationFormSubmitting"
-                        aria-label="Close"
-                    >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M18 6 6 18M6 6l12 12"/>
-                        </svg>
-                    </button>
-                </div>
-
-                <form class="tm-modal__body" x-on:submit.prevent="submitLocationForm($el)">
-                    <div class="tm-section">
-                        <div class="tm-field">
-                            <label for="appointment-location-name" class="tm-label">
-                                Location name <span class="tm-required">*</span>
-                            </label>
-                            <input
-                                id="appointment-location-name"
-                                type="text"
-                                class="tm-input @error('formLocation.name') is-invalid @enderror"
-                                required
-                                minlength="2"
-                                maxlength="120"
-                                wire:model.blur="formLocation.name"
-                            />
-                            @error('formLocation.name')
-                                <span class="tm-error">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <div class="tm-field">
-                            <label for="appointment-location-address" class="tm-label">Address</label>
-                            <textarea
-                                id="appointment-location-address"
-                                class="tm-input appt-location-textarea @error('formLocation.address') is-invalid @enderror"
-                                maxlength="500"
-                                rows="3"
-                                wire:model.blur="formLocation.address"
-                            ></textarea>
-                            @error('formLocation.address')
-                                <span class="tm-error">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <div class="tm-field">
-                            <label for="appointment-location-phone" class="tm-label">Clinic phone</label>
-                            <input
-                                id="appointment-location-phone"
-                                type="text"
-                                class="tm-input @error('formLocation.phone') is-invalid @enderror"
-                                maxlength="40"
-                                placeholder="+961 70 123 456"
-                                wire:model.blur="formLocation.phone"
-                            />
-                            @error('formLocation.phone')
-                                <span class="tm-error">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <label class="appt-location-default-toggle">
-                            <input type="checkbox" wire:model="formLocation.is_default">
-                            <span>
-                                <strong>Make this the default clinic location</strong>
-                                <em>Used first for new clinic appointments and previews.</em>
-                            </span>
-                        </label>
-                    </div>
-
-                    <div class="tm-form-footer">
-                        <button
-                            type="button"
-                            class="tm-btn tm-btn--ghost"
-                            x-on:click="cancelLocationForm()"
-                            x-bind:disabled="locationFormSubmitting"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            class="tm-btn tm-btn--primary"
-                            x-bind:disabled="locationFormSubmitting"
-                        >
-                            <span x-show="! locationFormSubmitting">{{ $editingLocationId ? 'Save location' : 'Add location' }}</span>
-                            <span x-show="locationFormSubmitting" x-cloak>Saving...</span>
-                        </button>
-                    </div>
-                </form>
-            </div>
+        <div wire:ignore>
+            @include('filament.physio.pages.partials.location-form-modal')
         </div>
 
         <div
