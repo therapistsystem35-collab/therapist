@@ -19,10 +19,36 @@ it('uses capture-phase delegation so clicks survive wire:click.stop on the modal
         ->not->toContain('e.target !==');
 });
 
+it('ships compressed avif and webp artwork with a png fallback', function (): void {
+    $png = public_path('Images/pain_image.png');
+    $webp = public_path('Images/pain_image.webp');
+    $avif = public_path('Images/pain_image.avif');
+
+    expect($png)->toBeFile()
+        ->and($webp)->toBeFile()
+        ->and($avif)->toBeFile()
+        ->and(public_path('Images/pain_image-thumb.webp'))->toBeFile()
+        ->and(public_path('Images/pain_image-thumb.avif'))->toBeFile()
+        ->and(filesize($webp))->toBeLessThan(filesize($png))
+        ->and(filesize($avif))->toBeLessThan(filesize($webp));
+});
+
+it('serves the body chart through a picture element with modern sources', function (): void {
+    $blade = File::get(resource_path('views/filament/physio/patients/partials/pain-map-artwork.blade.php'));
+
+    expect($blade)
+        ->toContain('<picture')
+        ->toContain('type="image/avif"')
+        ->toContain('type="image/webp"')
+        ->toContain("asset('Images/pain_image.png')")
+        ->toContain('decoding="async"');
+});
+
 it('excludes the image and marker layer from hit-testing so clicks land on the overlay container', function (): void {
     $css = File::get(public_path('css/filament/Physio/Patient/painMap.css'));
 
     expect($css)
+        ->toContain('.pcd-pain-map-picture')
         ->toContain('.pcd-pain-map-editor__image')
         ->toContain('pointer-events: none')
         ->toContain('.pcd-pain-map-editor__markers');

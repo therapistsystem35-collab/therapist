@@ -41,6 +41,12 @@
     max-width: 100%;
 }
 
+.pcd-pain-map-picture {
+    display: block;
+    width: 100%;
+    pointer-events: none;
+}
+
 .pcd-pain-map-thumb__image {
     display: block;
     width: 100%;

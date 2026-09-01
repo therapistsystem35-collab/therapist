@@ -47,12 +47,13 @@
                          class="pcd-pain-map-editor__canvas{{ $painMapIsCaseClosed ? ' is-readonly' : '' }}"
                          wire:ignore
                          data-readonly="{{ $painMapIsCaseClosed ? '1' : '' }}">
-                        <img
-                            id="pain-map-image"
-                            src="{{ asset('Images/pain_image.png') }}"
-                            alt="Pain map body chart"
-                            class="pcd-pain-map-editor__image"
-                        >
+                        @include('filament.physio.patients.partials.pain-map-artwork', [
+                            'id' => 'pain-map-image',
+                            'class' => 'pcd-pain-map-editor__image',
+                            'alt' => 'Pain map body chart',
+                            'loading' => 'eager',
+                            'variant' => 'full',
+                        ])
                         <div class="pcd-pain-map-editor__markers" aria-hidden="true">
                             @foreach ($painMapPoints as $point)
                                 <span

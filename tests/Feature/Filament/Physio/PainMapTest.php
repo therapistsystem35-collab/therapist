@@ -45,6 +45,11 @@ describe('Pain map thumbnail', function (): void {
             ->assertSuccessful()
             ->assertSee('Not yet assessed')
             ->assertSeeHtml('Images/pain_image.png')
+            ->assertSeeHtml('Images/pain_image-thumb.avif')
+            ->assertSeeHtml('Images/pain_image-thumb.webp')
+            ->assertSeeHtml('type="image/avif"')
+            ->assertSeeHtml('type="image/webp"')
+            ->assertSeeHtml('loading="lazy"')
             ->assertSeeHtml('pcd-pain-map-thumb__image');
     });
 
@@ -89,6 +94,9 @@ describe('Pain map artwork consistency', function (): void {
             ->toContain('pcd-pain-map-thumb__image')
             ->toContain('pcd-pain-map-editor__image')
             ->toContain('Images/pain_image.png')
+            ->toContain('Images/pain_image.avif')
+            ->toContain('Images/pain_image.webp')
+            ->toContain('id="pain-map-image"')
             ->toContain('--pm-left: 25%')
             ->toContain('--pm-top: 35%');
     });
@@ -105,7 +113,10 @@ describe('Pain map click handler wiring', function (): void {
             ->assertSeeHtml('wire:click.stop')
             ->assertSeeHtml('id="pain-map-overlay"')
             ->assertSeeHtml('id="pain-map-image"')
-            ->assertSeeHtml('class="pcd-pain-map-editor__markers"');
+            ->assertSeeHtml('class="pcd-pain-map-editor__markers"')
+            ->assertSeeHtml('Images/pain_image.avif')
+            ->assertSeeHtml('Images/pain_image.webp')
+            ->assertSeeHtml('Images/pain_image.png');
     });
 
     it('increments the marked-point count when addPoint is invoked after opening the modal', function (): void {

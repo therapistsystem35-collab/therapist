@@ -8,11 +8,12 @@
     aria-label="{{ $hasPoints ? 'View pain map' : 'Not yet assessed — open pain map' }}"
 >
     <div class="pcd-pain-map-thumb__canvas" aria-hidden="true">
-        <img
-            src="{{ asset('Images/pain_image.png') }}"
-            alt=""
-            class="pcd-pain-map-thumb__image"
-        >
+        @include('filament.physio.patients.partials.pain-map-artwork', [
+            'class' => 'pcd-pain-map-thumb__image',
+            'alt' => '',
+            'loading' => 'lazy',
+            'variant' => 'thumb',
+        ])
         <div class="pcd-pain-map-thumb__markers">
             @foreach ($case->painPoints as $point)
                 <span
