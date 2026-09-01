@@ -999,9 +999,9 @@ class PatientsList extends Page
      * this phone, and the (user_id, therapist_id) unique constraint
      * in the service layer is the authoritative duplicate-link guard.
      *
-     * Required fields: first/last name, date of birth, gender.
-     * Phone is optional when a complete guardian set is provided.
-     * Email, middle name remain optional.
+     * Required fields: first/last name, phone (unless a complete guardian set).
+     * Date of birth, gender, email, middle name, and practice setting are optional;
+     * practice setting defaults to clinic when neither checkbox is selected.
      */
     public function createNewPatient(?array $formPayload = null): void
     {
@@ -1254,25 +1254,23 @@ class PatientsList extends Page
     private function addPatientCreationValidationRules(): array
     {
         $rules = [
-            'addForm_phone' => PhoneNumberRules::optional(),
+            'addForm_phone' => $this->addForm_hasGuardian
+                ? PhoneNumberRules::optional()
+                : PhoneNumberRules::required(),
             'addForm_firstName' => PersonNameRules::required(),
             'addForm_lastName' => PersonNameRules::required(),
             'addForm_middleName' => PersonNameRules::optional(),
-            'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
-            'addForm_gender' => ['required', 'string', 'in:male,female'],
+            'addForm_dob' => [
+                'nullable',
+                Rule::when(filled($this->addForm_dob), ['date', 'before:today', 'after:1900-01-01']),
+            ],
+            'addForm_gender' => [
+                'nullable',
+                Rule::when(filled($this->addForm_gender), ['string', 'in:male,female']),
+            ],
             'addForm_email' => ['nullable', 'email', 'max:255', UserCredentialGuard::uniqueEmailRule()],
             'addForm_isClinicPatient' => ['boolean'],
-            'addForm_isPrivatePatient' => [
-                'boolean',
-                function (string $attribute, mixed $value, \Closure $fail): void {
-                    if (! PatientPracticeSettingGuard::hasAny(
-                        $this->addForm_isClinicPatient,
-                        $this->addForm_isPrivatePatient,
-                    )) {
-                        $fail(PatientPracticeSettingGuard::requiredMessage());
-                    }
-                },
-            ],
+            'addForm_isPrivatePatient' => ['boolean'],
         ];
 
         if ($this->addForm_hasGuardian) {
@@ -1291,15 +1289,15 @@ class PatientsList extends Page
     private function addPatientCreationValidationMessages(): array
     {
         return [
+            'addForm_phone.required' => 'Phone number is required.',
             'addForm_phone.regex' => PhoneNumberRules::invalidMessage(),
             'addForm_firstName.required' => 'First name is required.',
             'addForm_firstName.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'addForm_lastName.required' => 'Last name is required.',
             'addForm_lastName.regex' => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
             'addForm_middleName.regex' => 'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_dob.required' => 'Date of birth is required.',
             'addForm_dob.before' => 'Date of birth must be in the past.',
-            'addForm_gender.required' => 'Gender is required.',
+            'addForm_dob.after' => 'Date of birth must be after 1900-01-01.',
             'addForm_gender.in' => 'Gender must be either male or female.',
             'addForm_email.email' => 'Please enter a valid email address.',
             'addForm_email.unique' => 'This email address is already registered.',
@@ -1311,7 +1309,6 @@ class PatientsList extends Page
             'addForm_guardianPhone.regex' => PhoneNumberRules::invalidMessage(),
             'addForm_guardianRelationship.required' => 'Guardian relationship is required.',
             'addForm_guardianRelationship.in' => 'Please select a valid guardian relationship.',
-            'addForm_isPrivatePatient' => PatientPracticeSettingGuard::requiredMessage(),
         ];
     }
 
@@ -1322,6 +1319,13 @@ class PatientsList extends Page
         $phone = trim($this->addForm_phone);
         $dob = trim($this->addForm_dob);
         $gender = trim($this->addForm_gender);
+
+        $isClinicPatient = $this->addForm_isClinicPatient;
+        $isPrivatePatient = $this->addForm_isPrivatePatient;
+
+        if (! $isClinicPatient && ! $isPrivatePatient) {
+            $isClinicPatient = true;
+        }
 
         $guardianFirstName = null;
         $guardianLastName = null;
@@ -1342,14 +1346,14 @@ class PatientsList extends Page
             lastName: trim($this->addForm_lastName),
             dateOfBirth: $dob,
             gender: $gender,
-            phone: $phone,
+            phone: $phone !== '' ? $phone : null,
             email: $email !== '' ? $email : null,
             guardianFirstName: $guardianFirstName,
             guardianLastName: $guardianLastName,
             guardianPhone: $guardianPhone,
             guardianRelationship: $guardianRelationship,
-            isClinicPatient: $this->addForm_isClinicPatient,
-            isPrivatePatient: $this->addForm_isPrivatePatient,
+            isClinicPatient: $isClinicPatient,
+            isPrivatePatient: $isPrivatePatient,
         );
     }
 

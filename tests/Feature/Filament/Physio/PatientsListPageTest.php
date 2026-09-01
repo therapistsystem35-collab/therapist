@@ -900,7 +900,7 @@ it('redirects to patient profile after creating a brand-new patient', function (
         ->and($redirectUrl)->toContain('patient_id=');
 });
 
-it('requires date of birth and gender on physio direct create', function (): void {
+it('creates a patient directly without date of birth or gender', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -913,7 +913,62 @@ it('requires date of birth and gender on physio direct create', function (): voi
         ->set('addForm_lastName', 'Create')
         ->set('addForm_isClinicPatient', true)
         ->call('createPatientDirectly')
-        ->assertHasErrors(['addForm_dob', 'addForm_gender']);
+        ->assertHasNoErrors()
+        ->assertRedirect()
+        ->assertDispatched('close-add-patient-modal');
+
+    $patientUser = User::query()
+        ->where('first_name', 'Direct')
+        ->where('last_name', 'Create')
+        ->where('phone', '+96170999111')
+        ->first();
+
+    expect($patientUser)->not->toBeNull()
+        ->and($patientUser->date_of_birth)->toBeNull()
+        ->and($patientUser->gender)->toBeNull();
+});
+
+it('creates a patient directly with only first name, last name, and phone', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(PatientsList::class)
+        ->call('openAddModal')
+        ->set('addForm_phone', '+96170999112')
+        ->set('addForm_firstName', 'Minimal')
+        ->set('addForm_lastName', 'Patient')
+        ->call('createPatientDirectly')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    $patient = Patient::query()
+        ->whereHas('user', fn ($query) => $query
+            ->where('first_name', 'Minimal')
+            ->where('last_name', 'Patient')
+            ->where('phone', '+96170999112'))
+        ->first();
+
+    expect($patient)->not->toBeNull()
+        ->and($patient->is_clinic_patient)->toBeTrue()
+        ->and($patient->user?->date_of_birth)->toBeNull()
+        ->and($patient->user?->gender)->toBeNull();
+});
+
+it('requires phone on direct create when guardian is not enabled', function (): void {
+    $user = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(PatientsList::class)
+        ->call('openAddModal')
+        ->set('addForm_firstName', 'No')
+        ->set('addForm_lastName', 'Phone')
+        ->set('addForm_isClinicPatient', true)
+        ->call('createPatientDirectly')
+        ->assertHasErrors(['addForm_phone']);
 });
 
 it('creates a patient directly when dob and gender are provided', function (): void {

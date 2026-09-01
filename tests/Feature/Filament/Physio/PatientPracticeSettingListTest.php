@@ -8,7 +8,7 @@ use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\PatientsList;
 use Livewire\Livewire;
 
-it('rejects createPatientDirectly when neither practice setting is checked', function (): void {
+it('defaults to clinic patient when neither practice setting is checked on direct create', function (): void {
     $user = User::factory()->therapist()->create();
     TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -19,20 +19,21 @@ it('rejects createPatientDirectly when neither practice setting is checked', fun
         ->set('addForm_phone', '+96170999001')
         ->set('addForm_firstName', 'Practice')
         ->set('addForm_lastName', 'Unset')
-        ->set('addForm_dob', '1992-02-02')
-        ->set('addForm_gender', 'male')
         ->set('addForm_isClinicPatient', false)
         ->set('addForm_isPrivatePatient', false)
         ->call('createPatientDirectly')
-        ->assertHasErrors(['addForm_isPrivatePatient']);
+        ->assertHasNoErrors()
+        ->assertRedirect();
 
-    expect(
-        Patient::query()
-            ->whereHas('user', fn ($query) => $query
-                ->where('first_name', 'Practice')
-                ->where('last_name', 'Unset'))
-            ->exists()
-    )->toBeFalse();
+    $patient = Patient::query()
+        ->whereHas('user', fn ($query) => $query
+            ->where('first_name', 'Practice')
+            ->where('last_name', 'Unset'))
+        ->first();
+
+    expect($patient)->not->toBeNull()
+        ->and($patient->is_clinic_patient)->toBeTrue()
+        ->and($patient->is_private_patient)->toBeFalse();
 });
 
 it('applies practice type filter values on the patients list', function (): void {

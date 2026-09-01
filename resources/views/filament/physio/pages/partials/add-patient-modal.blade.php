@@ -16,7 +16,7 @@
 --}}
 <x-form-modal
     title="Add patient"
-    title-help="Search needs a phone or any 2 fields. Create patient needs the fields marked with * (plus phone or a complete guardian set)."
+    title-help="Search needs a phone or any 2 fields. To create, enter first name, last name, and phone — or a complete guardian set when guardian is enabled."
     alpine-show="createModalOpen"
     alpine-close-method="addPatientDraftAccidentalClose($wire)"
     lock-when="(patientSearchSubmitting || patientCreateSubmitting || createPatientDirectlySubmitting || addExistingPatientSubmitting || forceCreateStateSubmitting || patientStateSubmitting)"
@@ -33,15 +33,37 @@
         x-on:input.debounce.400ms="addPatientDraftQueueSave($wire)"
         x-on:change="addPatientDraftQueueSave($wire)"
     >
+    <div x-data="{ hasGuardian: @entangle('addForm_hasGuardian').live }">
     <div class="tm-section">
         <p class="tm-section__title">Patient information</p>
         <div class="tm-grid">
-            <div class="tm-field tm-field--full">
+            <div class="tm-field">
                 <label for="ap-phone" class="tm-label">
-                    Phone number <span class="tm-hint">(optional if a complete guardian set is provided below)</span>
+                    Phone number
+                    <span class="tm-required" x-show="!hasGuardian" x-cloak>*</span>
+                    <span class="tm-hint" x-show="hasGuardian" x-cloak>(optional when guardian details below are complete)</span>
                 </label>
-                <x-phone-country-input id="ap-phone" model="addForm_phone" :value="$addForm_phone ?? ''" class="tm-input @error('addForm_phone') is-invalid @enderror" placeholder="81 234 567 or leave blank to search by name" />
+                <x-phone-country-input id="ap-phone" model="addForm_phone" :value="$addForm_phone ?? ''" class="tm-input @error('addForm_phone') is-invalid @enderror" placeholder="81 234 567" />
                 @error('addForm_phone')
+                    <span class="tm-error">{{ $message }}</span>
+                @enderror
+            </div>
+
+            <div class="tm-field">
+                <label for="ap-email" class="tm-label">
+                    Email <span class="tm-hint">(optional)</span>
+                </label>
+                <input
+                    id="ap-email"
+                    name="email"
+                    type="email"
+                    wire:model.blur="addForm_email"
+                    placeholder="email@example.com"
+                    autocomplete="off"
+                    maxlength="255"
+                    class="tm-input @error('addForm_email') is-invalid @enderror"
+                />
+                @error('addForm_email')
                     <span class="tm-error">{{ $message }}</span>
                 @enderror
             </div>
@@ -110,7 +132,7 @@
 
             <div class="tm-field">
                 <label for="ap-dob" class="tm-label">
-                    Date of birth <span class="tm-required">*</span>
+                    Date of birth <span class="tm-hint">(optional)</span>
                 </label>
                 <input
                     id="ap-dob"
@@ -128,7 +150,7 @@
 
             <div class="tm-field">
                 <label for="ap-gender" class="tm-label">
-                    Gender <span class="tm-required">*</span>
+                    Gender <span class="tm-hint">(optional)</span>
                 </label>
                 <select
                     id="ap-gender"
@@ -146,29 +168,10 @@
             </div>
 
             <div class="tm-field tm-field--full">
-                <label for="ap-email" class="tm-label">
-                    Email <span class="tm-hint">(optional)</span>
-                </label>
-                <input
-                    id="ap-email"
-                    name="email"
-                    type="email"
-                    wire:model.blur="addForm_email"
-                    placeholder="email@example.com"
-                    autocomplete="off"
-                    maxlength="255"
-                    class="tm-input @error('addForm_email') is-invalid @enderror"
-                />
-                @error('addForm_email')
-                    <span class="tm-error">{{ $message }}</span>
-                @enderror
-            </div>
-
-            <div class="tm-field tm-field--full">
                 <p class="tm-label">
-                    Practice setting <span class="tm-required">*</span>
+                    Practice setting <span class="tm-hint">(optional)</span>
                 </p>
-                <p class="tm-hint tm-hint--section">Select at least one. Patients can be both clinic and private.</p>
+                <p class="tm-hint tm-hint--section">Leave unchecked to default to clinic. Patients can be both clinic and private.</p>
                 <div
                     class="tm-practice-check-group @if ($errors->has('addForm_isClinicPatient') || $errors->has('addForm_isPrivatePatient')) is-invalid @endif"
                     role="group"
@@ -200,7 +203,7 @@
         </div>
     </div>
 
-    <div class="tm-section" x-data="{ hasGuardian: @entangle('addForm_hasGuardian').defer }">
+    <div class="tm-section">
         <div class="tm-guardian-toggle">
             <label class="tm-toggle" for="ap-has-guardian">
                 <span class="tm-guardian-toggle__title">Has a guardian</span>
@@ -294,6 +297,7 @@
                     @enderror
                 </div>
             </div>
+    </div>
     </div>
 
     {{--
