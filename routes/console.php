@@ -79,12 +79,6 @@ Schedule::job(new \App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReports
     ->name('auto-decline-stale-pending-reports')
     ->withoutOverlapping();
 
-// Resend patient activation links that are due for a follow-up.
-Schedule::job(new \App\Domains\PatientPortal\Jobs\ResendDuePatientActivationLinksJob)
-    ->hourly()
-    ->name('resend-due-patient-activation-links')
-    ->withoutOverlapping();
-
 // Delete Livewire temporary upload files older than 24 hours.
 Schedule::call(function (): void {
     $disk = (string) config('livewire.temporary_file_upload.disk', 'local');

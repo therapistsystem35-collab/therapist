@@ -150,7 +150,7 @@ describe('Physio 3-dot menu — portal activation link', function (): void {
 
         Cache::flush();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->times(3)->andReturnTrue();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
 
         $action = app(SendPatientActivationAction::class);
         $data = new SendPatientActivationData(
@@ -159,8 +159,6 @@ describe('Physio 3-dot menu — portal activation link', function (): void {
             actorUserId: (int) $therapistUser->id,
         );
 
-        $action->execute($data);
-        $action->execute($data);
         $action->execute($data);
 
         Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
@@ -171,7 +169,7 @@ describe('Physio 3-dot menu — portal activation link', function (): void {
         expect(AuditLog::query()
             ->where('action', 'patient.portal_activation_sent')
             ->where('entity_id', $patient->id)
-            ->count())->toBe(3);
+            ->count())->toBe(1);
     });
 
     it('renders activation confirm modal markup when send is available', function (): void {

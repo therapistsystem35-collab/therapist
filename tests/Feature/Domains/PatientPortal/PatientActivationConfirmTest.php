@@ -21,6 +21,7 @@ use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 
@@ -138,30 +139,34 @@ describe('B2 — SendPatientActivationAction', function (): void {
     });
 
     it('writes resend audit when a prior token existed', function (): void {
+        Carbon::setTestNow('2026-09-02 10:00:00');
+
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
         $admin = User::factory()->admin()->create();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->twice()->andReturnTrue();
 
         $action = app(SendPatientActivationAction::class);
         $data = new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $therapistUser->id);
         $action->execute($data);
+
+        Carbon::setTestNow('2026-09-02 11:00:00');
 
         $action->execute(new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $admin->id));
 
         expect(AuditLog::query()->where('action', 'patient.portal_activation_resent')->where('entity_id', $patient->id)->count())->toBe(1);
+
+        Carbon::setTestNow();
     });
 
-    it('throws ActivationRateLimitException after 3 sends per 15 minutes for the same patient', function (): void {
+    it('throws ActivationRateLimitException after 1 send per hour for the same patient', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient, 'therapistUser' => $therapistUser] = makeB2Patient();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->times(3)->andReturnTrue();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
 
         $action = app(SendPatientActivationAction::class);
         $data = new SendPatientActivationData((int) $patient->id, (string) $patientUser->phone, (int) $therapistUser->id);
 
-        $action->execute($data);
-        $action->execute($data);
         $action->execute($data);
 
         expect(fn () => $action->execute($data))->toThrow(ActivationRateLimitException::class);

@@ -239,7 +239,7 @@ describe('§2 admin portal activation send rejects non-admin callers', function 
         $admin = User::factory()->admin()->create();
         $encryptedId = EncryptedId::encode((int) $patient->id);
 
-        Cache::forget('portal-activation:'.$guardianUser->id);
+        Cache::flush();
 
         $this->actingAs($admin);
         $this->mock(\App\Domains\Automation\Interface\Services\INotificationDispatcher::class)
@@ -488,7 +488,7 @@ describe('§5 send activation rate limit cannot be bypassed by varying patient i
         $phone = (string) $patientUser->phone;
 
         $action->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient1->id, $phone, (int) $admin->id));
-        Cache::put('portal-activation:'.$patientUser->id.':'.(intdiv(now()->timestamp, 900) * 900), 1, 900);
+        Cache::put('portal-activation:'.$patientUser->id.':'.(intdiv(now()->timestamp, 3600) * 3600), 1, 3600);
 
         expect(fn () => $action->execute(new \App\Domains\PatientPortal\DTO\SendPatientActivationData((int) $patient2->id, $phone, (int) $admin->id)))
             ->toThrow(\App\Domains\Automation\Exceptions\ActivationRateLimitException::class);
