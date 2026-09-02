@@ -52,7 +52,13 @@
         <input type="checkbox" x-model="locationDraft.is_default">
         <span>
             <strong>Make this the default clinic location</strong>
-            <em>Used first for new clinic appointments and previews.</em>
+            <em>
+                @if($appointmentRemindersEnabled)
+                    Used first for new clinic appointments and previews.
+                @else
+                    Used first for new clinic appointments.
+                @endif
+            </em>
         </span>
     </label>
 </div>

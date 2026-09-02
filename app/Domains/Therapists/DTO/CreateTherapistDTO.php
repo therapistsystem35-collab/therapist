@@ -13,13 +13,13 @@ class CreateTherapistDTO
         public readonly string $firstName,
         public readonly ?string $middleName,
         public readonly string $lastName,
-        public readonly string $email,
+        public readonly ?string $email,
 
         // Therapist profile
         public readonly TherapistType $type,
         public readonly ?string $licenseNb,
         public readonly string $phone,
-        public readonly string $dateOfBirth,
+        public readonly ?string $dateOfBirth,
         public readonly ?string $clinicAddress,
 
         // Subscription
@@ -36,15 +36,19 @@ class CreateTherapistDTO
     {
         [$durationMonths, $durationDays, $customDurationMonths] = self::resolveDuration($data);
 
+        $rawType = trim((string) ($data['type'] ?? ''));
+
         return new self(
             firstName: trim((string) $data['first_name']),
             middleName: self::optionalString($data, 'middle_name'),
             lastName: trim((string) $data['last_name']),
-            email: $data['email'],
-            type: TherapistType::from($data['type']),
+            email: self::optionalString($data, 'email'),
+            type: $rawType !== ''
+                ? (TherapistType::tryFrom($rawType) ?? TherapistType::PhysicalTherapist)
+                : TherapistType::PhysicalTherapist,
             licenseNb: self::optionalString($data, 'license_nb'),
             phone: $data['phone'],
-            dateOfBirth: $data['date_of_birth'],
+            dateOfBirth: self::optionalString($data, 'date_of_birth'),
             clinicAddress: self::optionalString($data, 'clinic_address'),
             planId: (int) $data['plan_id'],
             durationMonths: $durationMonths,

@@ -33,7 +33,7 @@
     window.therapistCreateFormValidator = function (plansPayload) {
         const validator = window.TheraLinkFormValidator({
             rules: {
-                email: { required: true, email: true, maxLength: 255 },
+                email: { required: false, email: true, maxLength: 255 },
                 first_name: {
                     required: true,
                     minLength: 1,
@@ -53,12 +53,12 @@
                 },
                 phone: { required: true, pattern: PHONE_PATTERN, maxLength: 16 },
                 date_of_birth: {
-                    required: true,
+                    required: false,
                     date: true,
                     beforeToday: true,
                     minDate: '1900-01-01',
                 },
-                type: { required: true },
+                type: { required: false },
                 license_nb: {
                     required: false,
                     maxLength: 50,
@@ -72,7 +72,6 @@
             },
             messages: {
                 email: {
-                    required: 'Email address is required.',
                     email: 'Please enter a valid email address.',
                     maxLength: 'Email must not exceed 255 characters.',
                 },
@@ -102,12 +101,11 @@
                     maxLength: 'Phone number is too long.',
                 },
                 date_of_birth: {
-                    required: 'Date of birth is required.',
                     date: 'Please enter a valid date.',
                     beforeToday: 'Date of birth cannot be in the future.',
                     minDate: 'Please enter a valid date of birth.',
                 },
-                type: { required: 'Please select a therapist type.' },
+                type: { in: 'Invalid therapist type selected.' },
                 license_nb: {
                     maxLength: 'License number must not exceed 50 characters.',
                     pattern:

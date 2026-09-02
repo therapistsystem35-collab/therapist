@@ -1,6 +1,6 @@
 <x-form-modal
     title="Add new therapist"
-    subtitle="Fill in the details below to create a new therapist account."
+    subtitle="Required: first name, last name, phone, plan, and duration. Everything else is optional."
     alpine-show="createModalOpen"
     wire-reset-method="resetCreateForm"
     alpine-close-method="closeCreateTherapistModal"
@@ -93,13 +93,12 @@
 
                 <div class="tm-field">
                     <label for="at-date-of-birth" class="tm-label">
-                        Date of birth <span class="tm-required">*</span>
+                        Date of birth <span class="tm-hint">(optional)</span>
                     </label>
                     <input
                         id="at-date-of-birth"
                         name="date_of_birth"
                         type="date"
-                        required
                         min="1900-01-01"
                         max="{{ now()->format('Y-m-d') }}"
                         wire:model="createData.date_of_birth"
@@ -120,19 +119,18 @@
             <div class="tm-grid">
                 <div class="tm-field">
                     <label for="at-type" class="tm-label">
-                        Therapist type <span class="tm-required">*</span>
+                        Therapist type <span class="tm-hint">(optional)</span>
                     </label>
                     <select
                         id="at-type"
                         name="type"
-                        required
                         wire:model="createData.type"
                         x-on:blur="onFieldBlur('type', $event)"
                         x-on:change="onFieldInput('type', $event); onFieldBlur('type', $event)"
                         class="tm-input @error('createData.type') is-invalid @enderror"
                         x-bind:class="{ 'is-invalid': fieldInvalid('type') }"
                     >
-                        <option value="" disabled @selected($createData['type'] === '')>Select type…</option>
+                        <option value="" @selected($createData['type'] === '')>Select type…</option>
                         @foreach (\App\Domains\Therapists\Enums\TherapistType::cases() as $therapistType)
                             <option value="{{ $therapistType->value }}">{{ $therapistType->value }}</option>
                         @endforeach
@@ -161,7 +159,7 @@
 
                 <div class="tm-field">
                     <label for="at-email" class="tm-label">
-                        Email address <span class="tm-required">*</span>
+                        Email address <span class="tm-hint">(optional)</span>
                     </label>
                     <input
                         id="at-email"
@@ -169,7 +167,6 @@
                         type="email"
                         wire:model="createData.email"
                         placeholder="doctor@clinic.com"
-                        required
                         maxlength="255"
                         autocomplete="off"
                         x-on:blur="onFieldBlur('email', $event)"

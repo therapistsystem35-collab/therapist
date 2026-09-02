@@ -82,7 +82,7 @@
 
                     <div class="tm-field tm-field--full">
                         <label for="et-email" class="tm-label">
-                            Email address <span class="tm-required">*</span>
+                            Email address <span class="tm-hint">(optional)</span>
                         </label>
                         <input
                             id="et-email"
@@ -92,7 +92,6 @@
                             value="{{ $editData['email'] ?? '' }}"
                             wire:model.blur="editData.email"
                             placeholder="doctor@clinic.com"
-                            required
                         />
                         @error('editData.email')
                             <span class="tm-error">{{ $message }}</span>
@@ -121,7 +120,7 @@
 
                     <div class="tm-field">
                         <label for="et-date-of-birth" class="tm-label">
-                            Date of birth <span class="tm-required">*</span>
+                            Date of birth <span class="tm-hint">(optional)</span>
                         </label>
                         <input
                             id="et-date-of-birth"
@@ -132,7 +131,6 @@
                             max="{{ now()->subDay()->format('Y-m-d') }}"
                             value="{{ $editData['date_of_birth'] ?? '' }}"
                             wire:model.blur="editData.date_of_birth"
-                            required
                         />
                         @error('editData.date_of_birth')
                             <span class="tm-error">{{ $message }}</span>

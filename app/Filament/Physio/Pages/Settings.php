@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Therapists\Actions\CreateTherapistLocationAction;
 use App\Domains\Therapists\Actions\DeleteTherapistLocationAction;
 use App\Domains\Therapists\Actions\SetDefaultTherapistLocationAction;
@@ -101,10 +102,16 @@ class Settings extends Page
 
     protected IDeviceSessionService $deviceSessionService;
 
-    public function boot(IStorageService $storageService, IDeviceSessionService $deviceSessionService): void
-    {
+    protected IFeatureAccessService $featureAccessService;
+
+    public function boot(
+        IStorageService $storageService,
+        IDeviceSessionService $deviceSessionService,
+        IFeatureAccessService $featureAccessService,
+    ): void {
         $this->storageService = $storageService;
         $this->deviceSessionService = $deviceSessionService;
+        $this->featureAccessService = $featureAccessService;
     }
 
     public function mount(): void
@@ -117,7 +124,21 @@ class Settings extends Page
         $this->formLbpRate = $this->formatLbpRateForDisplay(
             Auth::user()?->therapistProfile?->lbp_rate ?? 90000.0
         );
-        $this->syncPreviewLocationFormFromSelected();
+
+        if ($this->appointmentRemindersEnabled()) {
+            $this->syncPreviewLocationFormFromSelected();
+        }
+    }
+
+    public function appointmentRemindersEnabled(): bool
+    {
+        $userId = Auth::id();
+
+        if ($userId === null) {
+            return false;
+        }
+
+        return $this->featureAccessService->hasAutomation((int) $userId);
     }
 
     public function getTitle(): string
@@ -448,7 +469,9 @@ class Settings extends Page
 
             Notification::make()
                 ->title($title)
-                ->body('Appointment location details are ready for reminder previews.')
+                ->body($this->appointmentRemindersEnabled()
+                    ? 'Appointment location details are ready for reminder previews.'
+                    : 'This location is ready for clinic appointments.')
                 ->success()
                 ->send();
 
@@ -516,7 +539,9 @@ class Settings extends Page
 
             Notification::make()
                 ->title('Default location updated')
-                ->body('New clinic appointments and previews now use this location first.')
+                ->body($this->appointmentRemindersEnabled()
+                    ? 'New clinic appointments and previews now use this location first.'
+                    : 'New clinic appointments now use this location first.')
                 ->success()
                 ->send();
         } catch (Throwable $e) {
@@ -532,6 +557,8 @@ class Settings extends Page
 
     public function savePreviewLocationDetails(UpdateTherapistLocationAction $action): void
     {
+        abort_unless($this->appointmentRemindersEnabled(), 403);
+
         $location = $this->selectedPreviewLocation();
 
         if ($location === null) {
@@ -790,7 +817,9 @@ class Settings extends Page
     private function notifyLocationDeleteBlocked(Throwable $e): void
     {
         $body = match (true) {
-            $e instanceof CannotDeleteLastLocationException => 'Keep at least one clinic location on file for appointment reminders.',
+            $e instanceof CannotDeleteLastLocationException => $this->appointmentRemindersEnabled()
+                ? 'Keep at least one clinic location on file for appointment reminders.'
+                : 'Keep at least one clinic location on file.',
             $e instanceof CannotDeleteDefaultLocationException => 'Make another location the default before deleting this one.',
             $e instanceof LocationHasFutureAppointmentsException => 'This location has future appointments. Move or cancel those appointments first.',
             default => $e->getMessage(),
@@ -928,6 +957,7 @@ class Settings extends Page
             'defaultLocation' => $defaultLocation,
             'previewLocation' => $previewLocation,
             'reminderTherapistName' => $this->reminderTherapistName(),
+            'appointmentRemindersEnabled' => $this->appointmentRemindersEnabled(),
         ]);
     }
 

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Auth\Models\DeviceFingerprint;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Settings;
@@ -285,4 +286,65 @@ it('clears an expired session fingerprint on read and omits it from the Devices 
         ->and($html)->not->toContain('Last seen')
         ->and($html)->not->toContain('dev-badge--active')
         ->and(substr_count($html, 'x-on:click="requestDeviceRevoke('))->toBe(0);
+});
+
+function physioSettingsTherapistWithPlanAndLocation(array $features): User
+{
+    $user = physioSettingsTherapist();
+    assignTherapistPlanFeatures($user, $features);
+
+    $user->therapistProfile?->locations()->create([
+        'name' => 'Main Clinic',
+        'address' => 'Hamra Street',
+        'phone' => '+96170111111',
+        'is_default' => true,
+    ]);
+
+    return $user;
+}
+
+it('hides the appointment reminder preview for starter-plan therapists', function (): void {
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::starterFeatures());
+    $this->actingAs($user);
+
+    $html = Livewire::test(Settings::class)
+        ->assertSuccessful()
+        ->html();
+
+    expect($html)->toContain('Appointment locations')
+        ->and($html)->toContain('Manage clinic locations used for clinic appointments.')
+        ->and($html)->not->toContain('Reminder preview')
+        ->and($html)->not->toContain('WhatsApp appointment reminders')
+        ->and($html)->not->toContain('Appointment Reminder')
+        ->and($html)->not->toContain('Save preview location');
+});
+
+it('shows the appointment reminder preview for basic-plan therapists', function (): void {
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
+    $this->actingAs($user);
+
+    $html = Livewire::test(Settings::class)
+        ->assertSuccessful()
+        ->html();
+
+    expect($html)->toContain('Appointment locations')
+        ->and($html)->toContain('Reminder preview')
+        ->and($html)->toContain('WhatsApp appointment reminders')
+        ->and($html)->toContain('Save preview location');
+});
+
+it('forbids starter-plan therapists from saving reminder preview location details', function (): void {
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::starterFeatures());
+    $this->actingAs($user);
+
+    Livewire::test(Settings::class)
+        ->set('formPreviewLocation.address', 'Forged address')
+        ->set('formPreviewLocation.phone', '+96170999999')
+        ->call('savePreviewLocationDetails')
+        ->assertForbidden();
+
+    $location = $user->therapistProfile?->locations()->first();
+
+    expect($location?->address)->toBe('Hamra Street')
+        ->and($location?->phone)->toBe('+96170111111');
 });
