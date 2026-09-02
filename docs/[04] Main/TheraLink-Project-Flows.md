@@ -316,8 +316,8 @@ Key pattern	TTL	What it caches	Invalidated when
 `upload:therapist:{id}`	20/min	Upload rate limit	decay
 Queue jobs (`ShouldQueue`): `CloseAppointmentAtEndTimeJob`, `SendAppointmentReminderJob`
 (per-appointment dispatch, §6); `GenerateTherapistExportJob` (dedicated `exports` queue, §12b);
-`BroadcastNotificationsJob` (admin broadcast, §14); `AutoDeclineStalePendingReportsAccessJob`,
-`ResendDuePatientActivationLinksJob` (scheduled, §13/§15).
+`BroadcastNotificationsJob` (admin broadcast, §14); `AutoDeclineStalePendingReportsAccessJob`
+(scheduled, §13/§15). Activation WhatsApp is **manual/create-only** (1/hour per target; no hourly resend job).
 Scheduled console commands (§13): `theralink:backup-database` (01:00), `theralink:reconcile-storage`
 (02:00), `theralink:clean-therapist-exports` (04:00),
 `theralink:reconcile-stuck-therapist-exports` (every 15 min),
@@ -1463,7 +1463,6 @@ Roles: N/A (system-level)
 Domain path(s): `app/Domains/Appointments/Jobs/CloseAppointmentAtEndTimeJob.php`,
 `app/Domains/Appointments/Jobs/SendAppointmentReminderJob.php`,
 `app/Domains/Appointments/Services/AppointmentReminderService.php`,
-`app/Domains/PatientPortal/Jobs/ResendDuePatientActivationLinksJob.php`,
 `app/Console/Commands/GrantSubscriptionExpiryGraceCommand.php`,
 `app/Domains/Storage/Commands/ReconcileStorageUsage.php`,
 `app/Console/Commands/CheckSubscriptionExpiryCommand.php`,
@@ -1483,7 +1482,7 @@ Session Report Generation (weekly)	❌	—	No evidence found
 `SendAppointmentReminderJob`	✅	Per-appointment delayed dispatch	`$tries=3`, backoff 60s/300s; final failure → audit + `failed_jobs` (§6)
 `ReconcileStorageUsage`	✅	`theralink:reconcile-storage` daily 02:00	Recalculates storage usage, clears cache; triggers threshold notifications
 `AutoDeclineStalePendingReportsAccessJob`	✅	Every 30 min (`routes/console.php`)	Flips `pending` reports-access rows older than 24 h to `declined` (§15)
-`ResendDuePatientActivationLinksJob`	✅	Hourly (`routes/console.php`)	Re-sends due unclaimed portal activation links (`ResendDuePatientActivationLinksAction`; rate-limit aware)
+Activation link resend	✅	Manual only	1/hour per target patient (`resolveActivationTargetUser()`; guardian for phone-less children); 48h TTL; no scheduled resend
 `theralink:grant-subscription-expiry-grace`	✅	Daily 06:00	Pre-expiry extension (+3 days when expiry today/tomorrow) + in-app renewal notice (`SubscriptionExpiryGraceService`) — distinct from post-expiry 3-day lockout grace (§12)
 `theralink:backup-database`	✅	Daily 01:00	GPG-encrypted pg_dump → R2 `backup/scheduled/`; failure → admin notification + audit (§12b)
 `theralink:clean-therapist-exports`	✅	Daily 04:00	Expires Ready export rows past 48h, deletes R2 object, audit `therapist.export_expired` (§12b)
@@ -1503,7 +1502,7 @@ Implemented Features Checklist
 [x] `ReconcileStorageUsage` (scheduled, recalculates usage + threshold notifications)
 [x] `CheckSubscriptionExpiryCommand` (daily, in-app expiry alerts)
 [x] `AutoDeclineStalePendingReportsAccessJob` (every 30 min, patient portal reports-access)
-[x] `ResendDuePatientActivationLinksJob` (hourly portal activation resend)
+[x] Activation WhatsApp — once per trigger (create or manual resend); 1/hour per target; 48h TTL; no hourly job
 [x] `theralink:grant-subscription-expiry-grace` (daily subscription grace)
 [x] `clean-livewire-tmp` (daily Livewire temp cleanup)
 [x] In-app notification inbox — Admin, Physio, Patient panels (`BaseNotificationsPage`)
@@ -1637,7 +1636,6 @@ user resolution, `activateAccountWithPassword()` (business logic home as of Jun 
 - `ActivateAccountAction` — thin orchestrator (password validation → service)
 - `PatientPortalAccountCreated` event → `SendActivationMessageListener`
 - `AutoDeclineStalePendingReportsAccessJob` — scheduled every 30 min in `routes/console.php`
-- `ResendDuePatientActivationLinksJob` — scheduled hourly; re-sends due unclaimed activation links
 WhatsApp / activation (`app/Domains/Automation/` + portal):
 - `AccountActivationService::issueActivationUrl()` — 48 h token on activation **target user**
 - `NotificationDispatcher::sendActivationMessage()` (patient phone → guardian fallback),
@@ -1706,8 +1704,7 @@ Activation WhatsApp — link-based, not plaintext password. Token stored hashed 
 `account_activation_tokens`; WhatsApp template variable `1` + message body include `/activate/{token}` URL (48 h).
 Guardian routing — `AccountActivationService::resolveActivationTargetUser()` issues token on
 guardian-only user when child has no phone; WhatsApp goes to guardian phone via `NotificationDispatcher::resolvePhone()`.
-Rate limit — **1 send per activation target user per hour** (`AccountActivationService::MAX_SENDS_PER_HOUR`);
-key `portal-activation:{targetUser.id}`. Exceeded → inline error + warning toast on all resend surfaces.
+Rate limit — **1 send per activation target user per hour** (3600s fixed window, cap 1). Cache key `portal-activation:{targetUser.id}:{windowStart}` (`Cache::add` then `Cache::increment`; not the RateLimiter facade). Target user is `resolveActivationTargetUser()` (guardian for phone-less children). Sender cap is separate: `portal-activation-sender:{actorUserId}:{windowStart}`, default 30/hour (`activation_sends_per_therapist_per_hour`). Exceeded → `ActivationRateLimitException` → inline error + warning toast on all resend surfaces. No automatic hourly resend.
 Resend UI — shown only when `User::canReceiveActivationResend()` (unconsumed token, not claimed).
 Admin-password users (`wasProvisionedWithAdminPassword()`) never see resend controls; detail pages show **Awaiting first login** instead.
 Claimed-account guard — resend blocked when target user has `account_claimed_at` set (toast:
@@ -1746,7 +1743,7 @@ Implemented Features Checklist
 [x] Turnstile bot protection on login, forgot-password, and activate forms (Jul 11)
 [x] Guardian portal access transfer when patient adds own phone (`TransferGuardianPortalAccessAction`)
 [x] Case detail exercise attachments + video URL when reports-access approved (Jul 2026)
-[x] Hourly activation link resend job for unclaimed accounts (`ResendDuePatientActivationLinksJob`)
+[x] Activation WhatsApp once per trigger (create or manual resend); 1/hour per target; 48h token TTL; no scheduled resend
 [ ] Guardian-only password recovery if WhatsApp lost
 Known Issues / Tech Debt
 `Profile` password-change logic in Filament page (not a dedicated Action) — minor DDD drift.

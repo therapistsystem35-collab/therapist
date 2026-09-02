@@ -758,7 +758,7 @@ Token flow: hashed in `account_activation_tokens`, plain token only in WhatsApp 
 | Patient Inactivity Alert | Configurable threshold (e.g. 30 days no session) | ⏳ Not wired |
 | Session Report Generation | End of week (configurable) | ⏳ Not wired *(distinct from patient portal on-demand PDFs)* |
 | Reports-access auto-decline | Every 30 min | ✅ `AutoDeclineStalePendingReportsAccessJob` |
-| Activation link resend | Hourly | ✅ `ResendDuePatientActivationLinksJob` |
+| Activation link resend | Manual only (create or therapist/admin resend); 1/hour per target patient; 48h TTL | ✅ `SendPatientActivationAction` — no scheduled resend |
 | Storage reconcile | Daily 02:00 | ✅ `theralink:reconcile-storage` |
 | Livewire temp cleanup | Daily 03:00 | ✅ Deletes `livewire-tmp` files older than 24 h |
 
