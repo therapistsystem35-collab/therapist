@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\PatientPortal\Services;
 
+use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\PatientPortal\DTO\ActivationLinkData;
 use App\Domains\PatientPortal\Enums\ActivationTokenStatus;
@@ -12,12 +13,11 @@ use App\Domains\PatientPortal\Exceptions\ActivationTokenExpiredException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenInvalidException;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
-use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Users\Models\User;
-use App\Core\Logging\LogRedactor;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +39,10 @@ final class AccountActivationService implements IAccountActivationService
 
     private const int LEGACY_TARGET_WINDOW_SECONDS = 3600;
 
-    private const int TARGET_WINDOW_SECONDS = 900;
+    /** Fixed window for per-target activation sends (1 send per hour). */
+    private const int TARGET_WINDOW_SECONDS = 3600;
+
+    private const int TARGET_MAX_SENDS_PER_WINDOW = 1;
 
     private const int TOKEN_BYTES = 32;
 
@@ -214,7 +217,7 @@ final class AccountActivationService implements IAccountActivationService
             self::TARGET_WINDOW_SECONDS,
         );
 
-        if ($targetCount > max(1, (int) $settings->activation_sends_per_patient_per_15min)) {
+        if ($targetCount > self::TARGET_MAX_SENDS_PER_WINDOW) {
             throw ActivationRateLimitException::patient(self::PATIENT_RATE_LIMIT_MESSAGE);
         }
     }

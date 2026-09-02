@@ -419,13 +419,13 @@ describe('SendPatientActivationAction — manual send', function (): void {
         )->toBeTrue();
     });
 
-    it('throws ActivationRateLimitException after 3 sends per 15 minutes', function (): void {
+    it('throws ActivationRateLimitException after 1 send per hour', function (): void {
         ['patientUser' => $patientUser, 'patient' => $patient] = makePatientForPortal();
         $admin = makeAdminPortalUser();
 
         Cache::flush();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->times(3)->andReturnTrue();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
 
         $action = app(\App\Domains\PatientPortal\Actions\SendPatientActivationAction::class);
         $data = new \App\Domains\PatientPortal\DTO\SendPatientActivationData(
@@ -434,8 +434,6 @@ describe('SendPatientActivationAction — manual send', function (): void {
             actorUserId: (int) $admin->id,
         );
 
-        $action->execute($data);
-        $action->execute($data);
         $action->execute($data);
 
         expect(fn () => $action->execute($data))
@@ -478,7 +476,7 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
 
         Cache::flush();
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->times(3)->andReturnTrue();
+        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
 
         $encryptedId = EncryptedId::encode((int) $patient->id);
 
@@ -486,8 +484,6 @@ describe('Admin PatientDetail — portal activation section (B2)', function (): 
             ->test(PatientDetail::class)
             ->set('activationSendPhone', (string) $patientUser->phone);
 
-        $component->call('sendActivationLink');
-        $component->call('sendActivationLink');
         $component->call('sendActivationLink');
         $component->call('sendActivationLink');
 
