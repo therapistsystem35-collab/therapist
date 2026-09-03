@@ -30,6 +30,7 @@ class TherapistProfile extends Model
         'currency',
         'lbp_rate',
         'panel_theme',
+        'reminder_display_name',
         'subscription_ends_at',
         'plan_expiry_popup_acknowledged_at',
         'referral_gift_granted_at',
@@ -74,5 +75,18 @@ class TherapistProfile extends Model
     public function getPhoneAttribute(): ?string
     {
         return $this->user?->phone;
+    }
+
+    public function reminderDisplayName(): string
+    {
+        $override = trim((string) ($this->reminder_display_name ?? ''));
+
+        if ($override !== '') {
+            return $override;
+        }
+
+        $accountName = trim((string) $this->user?->fullName());
+
+        return $accountName !== '' ? $accountName : 'Therapist';
     }
 }

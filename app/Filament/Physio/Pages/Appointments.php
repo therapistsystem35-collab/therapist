@@ -27,6 +27,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\ManagesAppointmentDetail;
@@ -82,9 +83,23 @@ class Appointments extends Page
 
     private IAppointmentRepository $repository;
 
-    public function boot(IAppointmentRepository $repository): void
+    protected IFeatureAccessService $featureAccessService;
+
+    public function boot(IAppointmentRepository $repository, IFeatureAccessService $featureAccessService): void
     {
         $this->repository = $repository;
+        $this->featureAccessService = $featureAccessService;
+    }
+
+    public function requiresClinicLocationSelection(): bool
+    {
+        $userId = auth()->id();
+
+        if ($userId === null) {
+            return false;
+        }
+
+        return $this->featureAccessService->hasAutomation((int) $userId);
     }
 
     // ─── View state (Alpine controls these — Livewire holds for SSR) ───────────
@@ -1402,17 +1417,19 @@ class Appointments extends Page
             'newDuration' => ['required', 'numeric', "min:{$durationMin}", "max:{$durationMax}"],
             'newType' => ['required', 'in:'.implode(',', AppointmentType::values())],
             'newLocationType' => ['required', 'in:'.implode(',', AppointmentLocationType::values())],
-            'newTherapistLocationId' => [
-                'required_if:newLocationType,clinic',
+            'newTherapistLocationId' => array_values(array_filter([
+                $this->requiresClinicLocationSelection() ? 'required_if:newLocationType,clinic' : null,
                 'nullable',
                 Rule::exists('therapist_locations', 'id')->whereNull('deleted_at'),
-            ],
+            ])),
             'newNotes' => ['nullable', 'string', 'max:'.AppointmentFieldGuard::NOTES_MAX],
         ];
 
-        $messages = [
-            'newTherapistLocationId.required_if' => 'Add a clinic location in Settings > Appointment before booking a clinic appointment.',
-        ];
+        $messages = [];
+
+        if ($this->requiresClinicLocationSelection()) {
+            $messages['newTherapistLocationId.required_if'] = 'Add a clinic location in Settings > Appointment before booking a clinic appointment.';
+        }
 
         if ($this->selectedPatientId > 0) {
             $rules['selectedPatientId'] = ['required', 'integer', 'min:1'];

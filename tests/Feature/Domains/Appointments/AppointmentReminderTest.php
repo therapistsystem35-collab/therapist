@@ -399,6 +399,60 @@ it('sends approved variables and marks success so replay cannot duplicate delive
         ->and($sent->new_values['location_type'] ?? null)->toBe('clinic');
 });
 
+it('uses account full name for reminder variable three when no reminder display name override is saved', function (): void {
+    [$therapist] = reminderTherapist('Maya', 'Haddad');
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Private->value,
+    ]);
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    expect($this->channel->messages[0]->variables['3'])->toBe('Maya Haddad');
+});
+
+it('uses reminder_display_name override for reminder variable three when set', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $profile->forceFill(['reminder_display_name' => 'Dr. Maya'])->save();
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Private->value,
+    ]);
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    expect($this->channel->messages[0]->variables['3'])->toBe('Dr. Maya');
+});
+
+it('reverts reminder display name override to null on empty save and falls back to account name on send', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $profile->forceFill(['reminder_display_name' => 'Dr. Maya'])->save();
+
+    app(\App\Domains\Therapists\Actions\UpdateTherapistReminderDisplayNameAction::class)->execute(
+        new \App\Domains\Therapists\DTO\UpdateTherapistReminderDisplayNameData(
+            therapistUserId: (int) $therapist->id,
+            reminderDisplayName: '   ',
+        ),
+    );
+
+    expect($profile->fresh()->reminder_display_name)->toBeNull();
+
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Private->value,
+    ]);
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    expect($this->channel->messages[0]->variables['3'])->toBe('Maya Haddad');
+});
+
 it('uses default therapist location fallbacks for clinic reminders when appointment has no linked location', function (): void {
     [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
     $profile->locations()->create([
@@ -450,6 +504,56 @@ it('uses linked therapist location address and phone for clinic reminder variabl
 
     expect($variables['4'])->toBe('456 Verdun Ave')
         ->and($variables['5'])->toBe('+96170888888');
+});
+
+it('appends maps_url onto clinic reminder variable four when the location has a maps link', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $location = $profile->locations()->create([
+        'name' => 'Branch B',
+        'address' => '456 Verdun Ave',
+        'phone' => '+96170888888',
+        'maps_url' => 'https://maps.google.com/?q=456+Verdun+Ave',
+        'is_default' => false,
+    ]);
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'time' => '14:30:00',
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => $location->id,
+    ]);
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    $variables = $this->channel->messages[0]->variables;
+
+    expect($variables['4'])->toBe("456 Verdun Ave\nhttps://maps.google.com/?q=456+Verdun+Ave")
+        ->and($variables['5'])->toBe('+96170888888')
+        ->and($variables)->toHaveKeys(['1', '2', '3', '4', '5']);
+});
+
+it('leaves clinic reminder variable four unchanged when maps_url is null', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $profile->locations()->create([
+        'name' => 'Downtown Clinic',
+        'address' => '123 Hamra Street, Beirut',
+        'phone' => '+96170123456',
+        'maps_url' => null,
+        'is_default' => true,
+    ]);
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'time' => '14:30:00',
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => null,
+    ]);
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    expect($this->channel->messages[0]->variables['4'])->toBe('123 Hamra Street, Beirut');
 });
 
 it('never sends a three-variable payload for clinic appointment reminders', function (): void {

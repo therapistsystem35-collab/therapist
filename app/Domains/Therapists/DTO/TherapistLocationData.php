@@ -11,5 +11,6 @@ readonly class TherapistLocationData
         public ?string $address,
         public ?string $phone,
         public bool $isDefault,
+        public ?string $mapsUrl = null,
     ) {}
 }

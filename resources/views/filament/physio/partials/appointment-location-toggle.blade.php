@@ -9,6 +9,7 @@
     'locationIdErrorKey',
     'alpineLocationType' => null,
     'alpineLocationId' => null,
+    'requiresClinicLocation' => true,
 ])
 
 @php
@@ -78,7 +79,7 @@
         <span class="tm-error">{{ $message }}</span>
     @enderror
 
-    <div x-show="{{ $typeExpr }} === 'clinic' && @js($sortedLocations->isEmpty())" x-cloak>
+    <div x-show="{{ $typeExpr }} === 'clinic' && @js($requiresClinicLocation) && @js($sortedLocations->isEmpty())" x-cloak>
         <p class="tm-hint tm-hint--compact appt-loc-toggle__empty-hint">
             No clinic locations yet. Add one in Settings &rarr; Appointment before booking a clinic appointment.
         </p>

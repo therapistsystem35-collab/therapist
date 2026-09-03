@@ -38,7 +38,7 @@
             locationFormModalOpen: false,
             locationFormSubmitting: false,
             editingLocationIdLocal: null,
-            locationDraft: { name: '', address: '', phone: '', is_default: false },
+            locationDraft: { name: '', address: '', phone: '', maps_url: '', is_default: false },
             locationRowsById: @js($locationRowsById),
             locationsCount: @js($locations->count()),
             syncLocationRowsById() {
@@ -63,6 +63,7 @@
                     name: '',
                     address: '',
                     phone: '',
+                    maps_url: '',
                     is_default: this.locationsCount === 0,
                 };
             },
@@ -71,6 +72,7 @@
                     name: row.name || '',
                     address: row.address || '',
                     phone: row.phone || '',
+                    maps_url: row.maps_url || '',
                     is_default: !! row.is_default,
                 };
             },
@@ -631,6 +633,18 @@
                                                 <dt>Phone</dt>
                                                 <dd>{{ $location->phone ?: 'No phone set' }}</dd>
                                             </div>
+                                            @if(filled($location->maps_url))
+                                                <div>
+                                                    <dt>Maps</dt>
+                                                    <dd>
+                                                        <a
+                                                            href="{{ $location->maps_url }}"
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                        >Google Maps</a>
+                                                    </dd>
+                                                </div>
+                                            @endif
                                         </dl>
                                     </div>
                                     <div class="appt-location-row__actions">
@@ -674,11 +688,26 @@
                         template: 'clinic',
                         location: $wire.entangle('formPreviewLocation.address').live,
                         phone: $wire.entangle('formPreviewLocation.phone').live,
-                        therapistName: @js($reminderTherapistName),
+                        mapsUrl: $wire.entangle('formPreviewLocation.maps_url').live,
+                        therapistName: $wire.entangle('formReminderDisplayName').live,
                         value(value) {
                             const normalized = String(value || '').trim();
 
                             return normalized === '' ? 'x' : normalized;
+                        },
+                        formattedLocation() {
+                            const address = String(this.location || '').trim();
+                            const mapsUrl = String(this.mapsUrl || '').trim();
+
+                            if (address !== '' && mapsUrl !== '') {
+                                return address + '\n' + mapsUrl;
+                            }
+
+                            if (mapsUrl !== '') {
+                                return mapsUrl;
+                            }
+
+                            return address;
                         },
                     }"
                 >
@@ -690,6 +719,32 @@
                             </p>
                         </div>
                     </header>
+
+                    <div class="appt-preview-controls appt-preview-controls--name">
+                        <label class="appt-preview-select appt-preview-select--full">
+                            <span>Your name on reminders</span>
+                            <input
+                                id="reminder-display-name"
+                                type="text"
+                                class="tm-input appt-preview-select__input"
+                                wire:model.live="formReminderDisplayName"
+                                maxlength="255"
+                                autocomplete="name"
+                            />
+                        </label>
+                        <div class="appt-preview-toolbar appt-preview-toolbar--inline">
+                            <button
+                                id="save-reminder-display-name"
+                                type="button"
+                                class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                                wire:click="saveReminderDisplayName"
+                                wire:loading.attr="disabled"
+                                wire:target="saveReminderDisplayName"
+                            >
+                                <span class="pcd-btn__label">Save reminder name</span>
+                            </button>
+                        </div>
+                    </div>
 
                     @if($locations->isNotEmpty())
                         <div class="appt-preview-controls">
@@ -735,7 +790,7 @@
                             </div>
                         @else
                             <form class="appt-preview-editor" wire:submit.prevent="savePreviewLocationDetails">
-                                <x-appointment-reminder-preview :therapist-name="$reminderTherapistName" />
+                                <x-appointment-reminder-preview />
 
                                 <div class="appt-preview-toolbar">
                                     <button

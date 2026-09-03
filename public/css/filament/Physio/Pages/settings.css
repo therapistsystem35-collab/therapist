@@ -853,6 +853,20 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     width: 100%;
 }
 
+.appt-preview-controls--name {
+    align-items: stretch;
+    margin-top: 0.35rem;
+}
+
+.appt-preview-select--full {
+    flex: 1 1 16rem;
+}
+
+.appt-preview-toolbar--inline {
+    margin-top: 0;
+    justify-content: flex-start;
+}
+
 .appt-preview-controls .appt-template-toggle {
     flex-shrink: 0;
 }
