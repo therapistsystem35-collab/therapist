@@ -15,6 +15,7 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
@@ -109,7 +110,7 @@ class CheckSubscriptionExpiryCommand extends Command
             }
 
             $expiryDate = $profile->subscription_ends_at->format('Y-m-d');
-            $messages = $this->buildMessages($type, $therapistName, $expiryDate);
+            $messages = $this->buildMessages($type, $therapistName, $expiryDate, $profile->subscription_ends_at);
 
             if ($this->createIfNotDuplicate(
                 toUserId: (int) $user->id,
@@ -144,19 +145,24 @@ class CheckSubscriptionExpiryCommand extends Command
      *     admin: array{title: string, message: string}
      * }
      */
-    private function buildMessages(string $type, string $therapistName, string $expiryDate): array
+    private function buildMessages(string $type, string $therapistName, string $expiryDate, Carbon $endsAt): array
     {
-        return match ($type) {
-            'subscription_expiry_7d' => [
+        if ($type === 'subscription_expiry_7d') {
+            $daysUntilExpiry = SubscriptionExpiryNotificationWindow::daysUntilExpiry($endsAt);
+
+            return [
                 'therapist' => [
-                    'title' => 'Subscription Expiring in 7 Days',
-                    'message' => "Your subscription expires in 7 days on {$expiryDate}.",
+                    'title' => "Subscription Expiring in {$daysUntilExpiry} Days",
+                    'message' => "Your subscription expires in {$daysUntilExpiry} days on {$expiryDate}.",
                 ],
                 'admin' => [
                     'title' => 'Therapist Should Renew Plan',
-                    'message' => "{$therapistName} should renew their subscription plan — it expires in 7 days on {$expiryDate}.",
+                    'message' => "{$therapistName} should renew their subscription plan — it expires in {$daysUntilExpiry} days on {$expiryDate}.",
                 ],
-            ],
+            ];
+        }
+
+        return match ($type) {
             'subscription_expiry_1d' => [
                 'therapist' => [
                     'title' => 'Subscription Expiring Tomorrow',
