@@ -399,6 +399,13 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(LoginAccountLocked::class, [RecordLoginAuditLogs::class, 'handleAccountLocked']);
         Event::listen(LoginAccountBlocked::class, [RecordLoginAuditLogs::class, 'handleAccountBlocked']);
 
+        \Illuminate\Support\Facades\RateLimiter::for(
+            'appointment-reminders',
+            function (): \Illuminate\Cache\RateLimiting\Limit {
+                return \Illuminate\Cache\RateLimiting\Limit::perSecond(25)->by('twilio-whatsapp');
+            },
+        );
+
         Event::listen(
             \Illuminate\Auth\Events\Logout::class,
             function (\Illuminate\Auth\Events\Logout $event): void {

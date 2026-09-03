@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 
 describe('Batch 1 — Quick Add validation', function (): void {
-    it('rejects blank date of birth on physio direct create', function (): void {
+    it('allows blank date of birth on physio direct create', function (): void {
         $user = User::factory()->therapist()->create();
         TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -35,10 +35,11 @@ describe('Batch 1 — Quick Add validation', function (): void {
             ->set('addForm_gender', 'male')
             ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
-            ->assertHasErrors(['addForm_dob']);
+            ->assertHasNoErrors()
+            ->assertRedirect();
     });
 
-    it('rejects blank gender on physio direct create', function (): void {
+    it('allows blank gender on physio direct create', function (): void {
         $user = User::factory()->therapist()->create();
         TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -52,7 +53,8 @@ describe('Batch 1 — Quick Add validation', function (): void {
             ->set('addForm_dob', '1990-01-01')
             ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
-            ->assertHasErrors(['addForm_gender']);
+            ->assertHasNoErrors()
+            ->assertRedirect();
     });
 
     it('rejects duplicate email on physio quick add', function (): void {

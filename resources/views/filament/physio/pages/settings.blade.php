@@ -570,18 +570,86 @@
         </div>
 
         <div class="tm-settings-panel tm-settings-appointment" x-show="activeTab === 'appointment'" x-cloak>
-            <div class="tm-settings-workspace tm-settings-workspace--appointment appt-settings-grid @unless($appointmentRemindersEnabled) appt-settings-grid--locations-only @endunless">
+            <div class="tm-settings-workspace tm-settings-workspace--appointment appt-settings-layout @unless($appointmentRemindersEnabled) appt-settings-layout--locations-only @endunless">
+            <div class="appt-settings-stack">
+            @if($appointmentRemindersEnabled)
+                <section class="tm-settings-card appt-reminder-card tm-settings-card--compact" aria-labelledby="reminder-settings-heading">
+                    <header class="tm-settings-card__head">
+                        <h2 id="reminder-settings-heading" class="tm-settings-card__title">WhatsApp reminders</h2>
+                    </header>
+
+                    <div class="tm-settings-card__body appt-reminder-fields">
+                        <div class="appt-reminder-field">
+                            <span id="reminder-timing-heading">When to send</span>
+                            <div class="appt-template-toggle appt-timing-block__toggle" role="radiogroup" aria-labelledby="reminder-timing-heading">
+                                <button
+                                    type="button"
+                                    class="appt-template-toggle__btn"
+                                    wire:click="$set('formReminderMode', 'relative')"
+                                    aria-pressed="{{ $formReminderMode === 'relative' ? 'true' : 'false' }}"
+                                    @class(['is-selected' => $formReminderMode === 'relative'])
+                                >
+                                    24 hours before
+                                </button>
+                                <button
+                                    type="button"
+                                    class="appt-template-toggle__btn"
+                                    wire:click="$set('formReminderMode', 'fixed_time')"
+                                    aria-pressed="{{ $formReminderMode === 'fixed_time' ? 'true' : 'false' }}"
+                                    @class(['is-selected' => $formReminderMode === 'fixed_time'])
+                                >
+                                    Fixed daily time
+                                </button>
+                            </div>
+                            @if($formReminderMode === 'fixed_time')
+                                <label class="appt-timing-block__time" for="reminder-time">
+                                    <span>Time on the day before</span>
+                                    <input
+                                        id="reminder-time"
+                                        type="time"
+                                        class="tm-input"
+                                        wire:model="formReminderTime"
+                                        required
+                                    />
+                                </label>
+                            @endif
+                            @error('formReminderMode')<span class="tm-error" role="alert">{{ $message }}</span>@enderror
+                            @error('formReminderTime')<span class="tm-error" role="alert">{{ $message }}</span>@enderror
+                        </div>
+
+                        <div class="appt-reminder-field">
+                            <label for="reminder-display-name">Name on the message</label>
+                            <input
+                                id="reminder-display-name"
+                                type="text"
+                                class="tm-input"
+                                wire:model.live="formReminderDisplayName"
+                                maxlength="255"
+                                autocomplete="name"
+                            />
+                            @error('formReminderDisplayName')<span class="tm-error" role="alert">{{ $message }}</span>@enderror
+                        </div>
+
+                        <div class="appt-reminder-actions">
+                            <button
+                                id="save-reminder-settings"
+                                type="button"
+                                class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
+                                wire:click="saveReminderSettings"
+                                wire:loading.attr="disabled"
+                                wire:target="saveReminderSettings"
+                            >
+                                <span class="pcd-btn__label">Save</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            @endif
+
             <div class="tm-settings-card appt-settings-card tm-settings-card--compact">
                 <header class="tm-settings-card__head appt-settings-head">
                     <div>
-                        <h2 class="tm-settings-card__title">Appointment locations</h2>
-                        <p class="tm-settings-card__subtitle">
-                            @if($appointmentRemindersEnabled)
-                                Manage clinic locations used in appointment reminders.
-                            @else
-                                Manage clinic locations used for clinic appointments.
-                            @endif
-                        </p>
+                        <h2 class="tm-settings-card__title">Clinic locations</h2>
                     </div>
                     <button
                         type="button"
@@ -597,20 +665,13 @@
                         <div class="appt-location-empty">
                             <div>
                                 <h3>No clinic locations yet</h3>
-                                <p>
-                                    @if($appointmentRemindersEnabled)
-                                        Add your first location so clinic reminders can show patients where to arrive.
-                                    @else
-                                        Add your first location so clinic appointments know where patients should arrive.
-                                    @endif
-                                </p>
                             </div>
                             <button
                                 type="button"
                                 class="pcd-btn pcd-btn--secondary-blue pcd-btn--section-edit"
                                 x-on:click="openCreateLocation()"
                             >
-                                <span class="pcd-btn__label">Add first location</span>
+                                <span class="pcd-btn__label">Add location</span>
                             </button>
                         </div>
                     @else
@@ -680,9 +741,10 @@
                     @endif
                 </div>
             </div>
+            </div>
 
             @if($appointmentRemindersEnabled)
-                <div
+                <aside
                     class="tm-settings-card appt-preview-card tm-settings-card--compact"
                     x-data="{
                         template: 'clinic',
@@ -711,40 +773,9 @@
                         },
                     }"
                 >
-                    <header class="tm-settings-card__head appt-settings-head appt-preview-head">
-                        <div>
-                            <h2 class="tm-settings-card__title">Reminder preview</h2>
-                            <p class="tm-settings-card__subtitle">
-                                Switch locations to see how WhatsApp appointment reminders will look.
-                            </p>
-                        </div>
+                    <header class="tm-settings-card__head appt-preview-head">
+                        <h2 class="tm-settings-card__title">Preview</h2>
                     </header>
-
-                    <div class="appt-preview-controls appt-preview-controls--name">
-                        <label class="appt-preview-select appt-preview-select--full">
-                            <span>Your name on reminders</span>
-                            <input
-                                id="reminder-display-name"
-                                type="text"
-                                class="tm-input appt-preview-select__input"
-                                wire:model.live="formReminderDisplayName"
-                                maxlength="255"
-                                autocomplete="name"
-                            />
-                        </label>
-                        <div class="appt-preview-toolbar appt-preview-toolbar--inline">
-                            <button
-                                id="save-reminder-display-name"
-                                type="button"
-                                class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-                                wire:click="saveReminderDisplayName"
-                                wire:loading.attr="disabled"
-                                wire:target="saveReminderDisplayName"
-                            >
-                                <span class="pcd-btn__label">Save reminder name</span>
-                            </button>
-                        </div>
-                    </div>
 
                     @if($locations->isNotEmpty())
                         <div class="appt-preview-controls">
@@ -763,6 +794,7 @@
                                         type="button"
                                         class="appt-template-toggle__btn"
                                         x-bind:class="{ 'is-selected': template === 'clinic' }"
+                                        x-bind:aria-pressed="template === 'clinic'"
                                         x-on:click="template = 'clinic'"
                                     >
                                         Clinic
@@ -771,6 +803,7 @@
                                         type="button"
                                         class="appt-template-toggle__btn"
                                         x-bind:class="{ 'is-selected': template === 'private' }"
+                                        x-bind:aria-pressed="template === 'private'"
                                         x-on:click="template = 'private'"
                                     >
                                         Private
@@ -783,30 +816,15 @@
                     <div class="tm-settings-card__body">
                         @if($previewLocation === null)
                             <div class="appt-location-empty">
-                                <div>
-                                    <h3>No preview location yet</h3>
-                                    <p>Add a clinic location in the panel on the left to preview reminders here.</p>
-                                </div>
+                                <h3>Add a clinic location to preview</h3>
                             </div>
                         @else
-                            <form class="appt-preview-editor" wire:submit.prevent="savePreviewLocationDetails">
+                            <div class="appt-preview-editor">
                                 <x-appointment-reminder-preview />
-
-                                <div class="appt-preview-toolbar">
-                                    <button
-                                        id="save-preview-location"
-                                        type="submit"
-                                        class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-                                        wire:loading.attr="disabled"
-                                        wire:target="savePreviewLocationDetails"
-                                    >
-                                        <span class="pcd-btn__label">Save preview location</span>
-                                    </button>
-                                </div>
-                            </form>
+                            </div>
                         @endif
                     </div>
-                </div>
+                </aside>
             @endif
             </div>
         </div>

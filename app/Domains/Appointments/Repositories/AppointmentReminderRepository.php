@@ -52,6 +52,27 @@ final class AppointmentReminderRepository implements IAppointmentReminderReposit
             ]);
     }
 
+    public function findUpcomingUnsentScheduledForTherapist(int $therapistUserId): Collection
+    {
+        $now = now(config('app.timezone'));
+        $today = $now->toDateString();
+        $clock = $now->format('H:i:s');
+
+        return AppointmentSchedule::query()
+            ->where('therapist_id', $therapistUserId)
+            ->where('status', AppointmentStatus::Scheduled)
+            ->whereNull('reminder_sent_at')
+            ->whereNotNull('patient_id')
+            ->where(function ($query) use ($today, $clock): void {
+                $query->where('date', '>', $today)
+                    ->orWhere(function ($sameDay) use ($today, $clock): void {
+                        $sameDay->where('date', '=', $today)
+                            ->where('time', '>', $clock);
+                    });
+            })
+            ->get();
+    }
+
     public function markSentIfCurrent(int $appointmentId, string $jobId): bool
     {
         return AppointmentSchedule::query()

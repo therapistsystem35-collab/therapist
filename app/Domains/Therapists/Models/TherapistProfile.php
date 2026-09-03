@@ -31,6 +31,8 @@ class TherapistProfile extends Model
         'lbp_rate',
         'panel_theme',
         'reminder_display_name',
+        'reminder_mode',
+        'reminder_time',
         'subscription_ends_at',
         'plan_expiry_popup_acknowledged_at',
         'referral_gift_granted_at',
@@ -43,6 +45,7 @@ class TherapistProfile extends Model
     {
         return [
             'type' => \App\Domains\Therapists\Enums\TherapistType::class,
+            'reminder_mode' => \App\Domains\Therapists\Enums\ReminderMode::class,
             'subscription_ends_at' => 'datetime',
             'plan_expiry_popup_acknowledged_at' => 'datetime',
             'referral_gift_granted_at' => 'datetime',
