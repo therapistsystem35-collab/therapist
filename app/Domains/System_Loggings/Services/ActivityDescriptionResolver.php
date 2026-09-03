@@ -88,6 +88,7 @@ final class ActivityDescriptionResolver
             'therapist.export_requested' => "{$actor} requested a therapist export for {$target}.",
             'therapist.login_ready_message_sent' => "{$actor} sent a login-ready message to {$target}.",
             'therapist.panel_theme_updated' => $this->panelThemeDescription($actor, $target, $old, $new),
+            'therapist.reminder_display_name_updated' => $this->reminderDisplayNameDescription($actor, $target, $old, $new),
             'therapist.password_reset_by_admin' => "{$actor} reset the password for {$target}.",
             'therapist.profile_updated' => "{$actor} updated {$target}'s profile".$this->changedFieldsSuffix($old, $new).'.',
             'therapist.quota_limit_added' => "{$actor} added quota for {$target}.",
@@ -249,6 +250,30 @@ final class ActivityDescriptionResolver
         }
 
         return "{$actor} updated {$target}'s panel theme".($to !== null ? " to {$to}" : '').'.';
+    }
+
+    /**
+     * @param array<string, mixed> $old
+     * @param array<string, mixed> $new
+     */
+    private function reminderDisplayNameDescription(string $actor, string $target, array $old, array $new): string
+    {
+        $from = $this->value($old, 'reminder_display_name');
+        $to = $this->value($new, 'reminder_display_name');
+
+        if ($from !== null && $to !== null) {
+            return "{$actor} changed {$target}'s reminder display name from {$from} to {$to}.";
+        }
+
+        if ($from !== null && $to === null) {
+            return "{$actor} cleared {$target}'s reminder display name override.";
+        }
+
+        if ($from === null && $to !== null) {
+            return "{$actor} set {$target}'s reminder display name to {$to}.";
+        }
+
+        return "{$actor} updated {$target}'s reminder display name.";
     }
 
     /**

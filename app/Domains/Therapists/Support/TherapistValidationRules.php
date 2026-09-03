@@ -76,7 +76,7 @@ final class TherapistValidationRules
                 'regex:'.self::NAME_PATTERN,
             ],
             "{$prefix}.email" => [
-                'required',
+                'nullable',
                 'email:rfc',
                 UserCredentialGuard::uniqueEmailRule($ignoreUserId),
             ],
@@ -87,13 +87,13 @@ final class TherapistValidationRules
                 UserCredentialGuard::uniquePhoneRule($ignoreUserId),
             ],
             "{$prefix}.date_of_birth" => [
-                'required',
+                'nullable',
                 'date',
                 'before:today',
                 'after:1900-01-01',
             ],
             "{$prefix}.type" => [
-                'required',
+                $includeCreateOnly ? 'nullable' : 'required',
                 'string',
                 Rule::in(array_map(
                     static fn (TherapistType $case): string => $case->value,
@@ -181,7 +181,6 @@ final class TherapistValidationRules
     private static function messagesForPrefix(string $prefix): array
     {
         return [
-            "{$prefix}.email.required" => 'Email address is required.',
             "{$prefix}.email.email" => 'Please enter a valid email address.',
             "{$prefix}.email.unique" => 'This email is already registered.',
             "{$prefix}.first_name.required" => 'First name is required.',
@@ -197,7 +196,6 @@ final class TherapistValidationRules
             "{$prefix}.phone.required" => 'Phone number is required.',
             "{$prefix}.phone.regex" => PhoneNumberRules::invalidMessage(),
             "{$prefix}.phone.unique" => 'This phone number is already registered.',
-            "{$prefix}.date_of_birth.required" => 'Date of birth is required.',
             "{$prefix}.date_of_birth.date" => 'Please enter a valid date.',
             "{$prefix}.date_of_birth.before" => 'Date of birth cannot be in the future.',
             "{$prefix}.date_of_birth.after" => 'Please enter a valid date of birth.',

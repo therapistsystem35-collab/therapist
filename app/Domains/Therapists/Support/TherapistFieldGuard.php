@@ -23,11 +23,18 @@ final class TherapistFieldGuard
             $this->assertNamePattern($dto->middleName, 'Middle name');
         }
 
-        $this->assertEmail($dto->email);
+        if ($dto->email !== null && $dto->email !== '') {
+            $this->assertEmail($dto->email);
+            $this->assertEmailAvailable($dto->email);
+        }
+
         $this->assertPhone($normalizedPhone);
         $this->assertPhoneAvailable($normalizedPhone);
-        $this->assertEmailAvailable($dto->email);
-        $this->assertDateOfBirth($dto->dateOfBirth);
+
+        if ($dto->dateOfBirth !== null && $dto->dateOfBirth !== '') {
+            $this->assertDateOfBirth($dto->dateOfBirth);
+        }
+
         $this->assertTherapistType($dto->type);
 
         if ($dto->licenseNb !== null && $dto->licenseNb !== '') {

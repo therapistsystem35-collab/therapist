@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Therapists\Actions\CreateTherapistLocationAction;
 use App\Domains\Therapists\Actions\DeleteTherapistLocationAction;
 use App\Domains\Therapists\Actions\SetDefaultTherapistLocationAction;
@@ -19,7 +20,9 @@ use App\Domains\Therapists\Exceptions\LocationHasFutureAppointmentsException;
 use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
+use App\Domains\Therapists\Actions\UpdateTherapistReminderDisplayNameAction;
 use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
+use App\Domains\Therapists\DTO\UpdateTherapistReminderDisplayNameData;
 use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
 use App\Domains\Users\Actions\UpdateAuthenticatedUserProfileAction;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
@@ -79,11 +82,12 @@ class Settings extends Page
         'confirm_password' => '',
     ];
 
-    /** @var array{name: string, address: string, phone: string, is_default: bool} */
+    /** @var array{name: string, address: string, phone: string, maps_url: string, is_default: bool} */
     public array $formLocation = [
         'name' => '',
         'address' => '',
         'phone' => '',
+        'maps_url' => '',
         'is_default' => false,
     ];
 
@@ -91,20 +95,29 @@ class Settings extends Page
 
     public ?int $previewLocationId = null;
 
-    /** @var array{address: string, phone: string} */
+    /** @var array{address: string, phone: string, maps_url: string} */
     public array $formPreviewLocation = [
         'address' => '',
         'phone' => '',
+        'maps_url' => '',
     ];
+
+    public string $formReminderDisplayName = '';
 
     protected IStorageService $storageService;
 
     protected IDeviceSessionService $deviceSessionService;
 
-    public function boot(IStorageService $storageService, IDeviceSessionService $deviceSessionService): void
-    {
+    protected IFeatureAccessService $featureAccessService;
+
+    public function boot(
+        IStorageService $storageService,
+        IDeviceSessionService $deviceSessionService,
+        IFeatureAccessService $featureAccessService,
+    ): void {
         $this->storageService = $storageService;
         $this->deviceSessionService = $deviceSessionService;
+        $this->featureAccessService = $featureAccessService;
     }
 
     public function mount(): void
@@ -117,7 +130,22 @@ class Settings extends Page
         $this->formLbpRate = $this->formatLbpRateForDisplay(
             Auth::user()?->therapistProfile?->lbp_rate ?? 90000.0
         );
-        $this->syncPreviewLocationFormFromSelected();
+
+        if ($this->appointmentRemindersEnabled()) {
+            $this->syncPreviewLocationFormFromSelected();
+            $this->syncReminderDisplayNameForm();
+        }
+    }
+
+    public function appointmentRemindersEnabled(): bool
+    {
+        $userId = Auth::id();
+
+        if ($userId === null) {
+            return false;
+        }
+
+        return $this->featureAccessService->hasAutomation((int) $userId);
     }
 
     public function getTitle(): string
@@ -230,6 +258,19 @@ class Settings extends Page
 
             return;
         }
+
+        if ($propertyName === 'formReminderDisplayName') {
+            try {
+                $this->validateOnly(
+                    $propertyName,
+                    $this->reminderDisplayNameRules(),
+                    $this->messages(),
+                    $this->validationAttributes(),
+                );
+            } catch (ValidationException) {
+                // Field-level errors only.
+            }
+        }
     }
 
     /**
@@ -273,9 +314,12 @@ class Settings extends Page
             'formLocation.name' => 'location name',
             'formLocation.address' => 'location address',
             'formLocation.phone' => 'location phone',
+            'formLocation.maps_url' => 'Google Maps link',
             'formLocation.is_default' => 'default location',
             'formPreviewLocation.address' => 'preview location',
             'formPreviewLocation.phone' => 'preview phone',
+            'formPreviewLocation.maps_url' => 'preview Google Maps link',
+            'formReminderDisplayName' => 'reminder display name',
         ];
     }
 
@@ -388,6 +432,7 @@ class Settings extends Page
             'name' => trim((string) ($clientLocation['name'] ?? '')),
             'address' => (string) ($clientLocation['address'] ?? ''),
             'phone' => (string) ($clientLocation['phone'] ?? ''),
+            'maps_url' => (string) ($clientLocation['maps_url'] ?? ''),
             'is_default' => (bool) ($clientLocation['is_default'] ?? false),
         ];
         $this->resetValidation();
@@ -424,6 +469,7 @@ class Settings extends Page
             address: $this->formLocation['address'] !== '' ? (string) $this->formLocation['address'] : null,
             phone: $this->formLocation['phone'] !== '' ? (string) $this->formLocation['phone'] : null,
             isDefault: (bool) $this->formLocation['is_default'],
+            mapsUrl: $this->formLocation['maps_url'] !== '' ? (string) $this->formLocation['maps_url'] : null,
         );
 
         try {
@@ -445,10 +491,13 @@ class Settings extends Page
 
             $this->resetLocationForm();
             $this->refreshTherapistProfileRelations();
+            $this->syncPreviewLocationFormFromSelected();
 
             Notification::make()
                 ->title($title)
-                ->body('Appointment location details are ready for reminder previews.')
+                ->body($this->appointmentRemindersEnabled()
+                    ? 'Appointment location details are ready for reminder previews.'
+                    : 'This location is ready for clinic appointments.')
                 ->success()
                 ->send();
 
@@ -516,7 +565,9 @@ class Settings extends Page
 
             Notification::make()
                 ->title('Default location updated')
-                ->body('New clinic appointments and previews now use this location first.')
+                ->body($this->appointmentRemindersEnabled()
+                    ? 'New clinic appointments and previews now use this location first.'
+                    : 'New clinic appointments now use this location first.')
                 ->success()
                 ->send();
         } catch (Throwable $e) {
@@ -532,6 +583,8 @@ class Settings extends Page
 
     public function savePreviewLocationDetails(UpdateTherapistLocationAction $action): void
     {
+        abort_unless($this->appointmentRemindersEnabled(), 403);
+
         $location = $this->selectedPreviewLocation();
 
         if ($location === null) {
@@ -553,6 +606,7 @@ class Settings extends Page
                 address: $this->formPreviewLocation['address'] !== '' ? (string) $this->formPreviewLocation['address'] : null,
                 phone: $this->formPreviewLocation['phone'] !== '' ? (string) $this->formPreviewLocation['phone'] : null,
                 isDefault: (bool) $location->is_default,
+                mapsUrl: $this->formPreviewLocation['maps_url'] !== '' ? (string) $this->formPreviewLocation['maps_url'] : null,
             ));
 
             $this->refreshTherapistProfileRelations();
@@ -569,6 +623,49 @@ class Settings extends Page
         }
     }
 
+    public function saveReminderDisplayName(UpdateTherapistReminderDisplayNameAction $action): void
+    {
+        abort_unless($this->appointmentRemindersEnabled(), 403);
+
+        /** @var User $user */
+        $user = Auth::user();
+
+        if ($user->therapistProfile === null) {
+            return;
+        }
+
+        try {
+            $this->validate($this->reminderDisplayNameRules(), $this->messages(), $this->validationAttributes());
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailure($e);
+            throw $e;
+        }
+
+        try {
+            $profile = $action->execute(new UpdateTherapistReminderDisplayNameData(
+                therapistUserId: (int) $user->id,
+                reminderDisplayName: $this->formReminderDisplayName,
+            ));
+
+            $this->refreshTherapistProfileRelations();
+            $this->formReminderDisplayName = $profile->reminderDisplayName();
+
+            Notification::make()
+                ->title('Reminder name saved')
+                ->body('WhatsApp reminders will use this name unless you clear the override.')
+                ->success()
+                ->send();
+        } catch (Throwable $e) {
+            Log::error('Physio settings reminder display name save failed', ['exception' => $e]);
+
+            Notification::make()
+                ->title('Reminder name save failed')
+                ->body('Something went wrong. Please try again.')
+                ->danger()
+                ->send();
+        }
+    }
+
     public function resetLocationForm(): void
     {
         $this->resetValidation();
@@ -577,6 +674,7 @@ class Settings extends Page
             'name' => '',
             'address' => '',
             'phone' => '',
+            'maps_url' => '',
             'is_default' => false,
         ];
     }
@@ -641,6 +739,7 @@ class Settings extends Page
             'formLocation.name' => ['required', 'string', 'min:2', 'max:120'],
             'formLocation.address' => ['nullable', 'string', 'max:500'],
             'formLocation.phone' => ['nullable', 'string', 'max:40'],
+            'formLocation.maps_url' => ['nullable', 'url', 'max:2048'],
             'formLocation.is_default' => ['boolean'],
         ];
     }
@@ -653,6 +752,17 @@ class Settings extends Page
         return [
             'formPreviewLocation.address' => ['nullable', 'string', 'max:500'],
             'formPreviewLocation.phone' => ['nullable', 'string', 'max:40'],
+            'formPreviewLocation.maps_url' => ['nullable', 'url', 'max:2048'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function reminderDisplayNameRules(): array
+    {
+        return [
+            'formReminderDisplayName' => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -790,7 +900,9 @@ class Settings extends Page
     private function notifyLocationDeleteBlocked(Throwable $e): void
     {
         $body = match (true) {
-            $e instanceof CannotDeleteLastLocationException => 'Keep at least one clinic location on file for appointment reminders.',
+            $e instanceof CannotDeleteLastLocationException => $this->appointmentRemindersEnabled()
+                ? 'Keep at least one clinic location on file for appointment reminders.'
+                : 'Keep at least one clinic location on file.',
             $e instanceof CannotDeleteDefaultLocationException => 'Make another location the default before deleting this one.',
             $e instanceof LocationHasFutureAppointmentsException => 'This location has future appointments. Move or cancel those appointments first.',
             default => $e->getMessage(),
@@ -854,6 +966,7 @@ class Settings extends Page
             $this->formPreviewLocation = [
                 'address' => '',
                 'phone' => '',
+                'maps_url' => '',
             ];
 
             return;
@@ -863,11 +976,42 @@ class Settings extends Page
         $this->formPreviewLocation = [
             'address' => (string) ($location->address ?? ''),
             'phone' => (string) ($location->phone ?? ''),
+            'maps_url' => (string) ($location->maps_url ?? ''),
         ];
+    }
+
+    private function syncReminderDisplayNameForm(): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        $profile = $user?->therapistProfile;
+
+        if ($profile === null) {
+            $this->formReminderDisplayName = '';
+
+            return;
+        }
+
+        $profile->loadMissing('user');
+        $this->formReminderDisplayName = $profile->reminderDisplayName();
     }
 
     private function reminderTherapistName(): string
     {
+        $trimmed = trim($this->formReminderDisplayName);
+
+        if ($trimmed !== '') {
+            return $trimmed;
+        }
+
+        $profile = Auth::user()?->therapistProfile;
+
+        if ($profile !== null) {
+            $profile->loadMissing('user');
+
+            return $profile->reminderDisplayName();
+        }
+
         $name = trim((string) Auth::user()?->fullName());
 
         return $name !== '' ? $name : 'Therapist';
@@ -916,6 +1060,7 @@ class Settings extends Page
                 'name' => (string) $location->name,
                 'address' => (string) ($location->address ?? ''),
                 'phone' => (string) ($location->phone ?? ''),
+                'maps_url' => (string) ($location->maps_url ?? ''),
                 'is_default' => (bool) $location->is_default,
             ],
         ])->all();
@@ -928,6 +1073,7 @@ class Settings extends Page
             'defaultLocation' => $defaultLocation,
             'previewLocation' => $previewLocation,
             'reminderTherapistName' => $this->reminderTherapistName(),
+            'appointmentRemindersEnabled' => $this->appointmentRemindersEnabled(),
         ]);
     }
 

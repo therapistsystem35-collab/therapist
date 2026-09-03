@@ -314,12 +314,13 @@ final class AppointmentReminderService implements IAppointmentReminderService
      */
     private function buildReminderVariables(AppointmentSchedule $appointment, string $recipientName): array
     {
-        $therapistName = trim((string) $appointment->therapist?->fullName());
+        $therapistName = $appointment->therapist?->therapistProfile?->reminderDisplayName()
+            ?? (trim((string) $appointment->therapist?->fullName()) ?: 'Therapist');
 
         $variables = [
             '1' => $recipientName,
             '2' => Carbon::parse((string) $appointment->time)->format('g:i A'),
-            '3' => $therapistName !== '' ? $therapistName : 'Therapist',
+            '3' => $therapistName,
         ];
 
         if ($appointment->location_type !== AppointmentLocationType::Clinic) {
@@ -355,15 +356,7 @@ final class AppointmentReminderService implements IAppointmentReminderService
             return 'Clinic location';
         }
 
-        $address = trim((string) ($location->address ?? ''));
-
-        if ($address !== '') {
-            return $address;
-        }
-
-        $name = trim((string) $location->name);
-
-        return $name !== '' ? $name : 'Clinic location';
+        return $location->formattedReminderLocationLine();
     }
 
     private function formatClinicContactPhoneVariable(

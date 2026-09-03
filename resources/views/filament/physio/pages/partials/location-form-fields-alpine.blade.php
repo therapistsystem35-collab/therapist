@@ -46,13 +46,34 @@
                 x-model="locationDraft.address"
             ></textarea>
         </div>
+
+        <div class="tm-field tm-field--full">
+            <label for="appointment-location-maps-url" class="tm-label">
+                Google Maps link
+                <span class="tm-hint">Optional — paste a maps.google.com URL</span>
+            </label>
+            <input
+                id="appointment-location-maps-url"
+                type="url"
+                class="tm-input"
+                maxlength="2048"
+                placeholder="https://maps.google.com/..."
+                x-model="locationDraft.maps_url"
+            />
+        </div>
     </div>
 
     <label class="appt-location-default-toggle">
         <input type="checkbox" x-model="locationDraft.is_default">
         <span>
             <strong>Make this the default clinic location</strong>
-            <em>Used first for new clinic appointments and previews.</em>
+            <em>
+                @if($appointmentRemindersEnabled)
+                    Used first for new clinic appointments and previews.
+                @else
+                    Used first for new clinic appointments.
+                @endif
+            </em>
         </span>
     </label>
 </div>

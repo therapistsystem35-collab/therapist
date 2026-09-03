@@ -1,6 +1,8 @@
 <x-form-modal
     title="Clinic location"
-    subtitle="These details power the clinic reminder's location and phone variables."
+    subtitle="{{ $appointmentRemindersEnabled
+        ? 'These details power the clinic reminder\'s location and phone variables.'
+        : 'These details are used for clinic appointments.' }}"
     alpine-show="locationFormModalOpen"
     alpine-close-method="closeLocationForm"
     lock-when="locationFormSubmitting"

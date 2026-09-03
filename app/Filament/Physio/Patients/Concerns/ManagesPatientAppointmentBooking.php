@@ -9,6 +9,7 @@ use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
+use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
@@ -46,6 +47,17 @@ trait ManagesPatientAppointmentBooking
     public string $bookingNotes = '';
 
     public bool $bookingConflictWarn = false;
+
+    public function requiresClinicLocationSelection(): bool
+    {
+        $userId = auth()->id();
+
+        if ($userId === null) {
+            return false;
+        }
+
+        return app(IFeatureAccessService::class)->hasAutomation((int) $userId);
+    }
 
     public function openBookingPanel(): void
     {
@@ -221,15 +233,15 @@ trait ManagesPatientAppointmentBooking
                 ],
                 'bookingType' => ['required', 'in:'.implode(',', AppointmentType::values())],
                 'bookingLocationType' => ['required', 'in:'.implode(',', AppointmentLocationType::values())],
-                'bookingTherapistLocationId' => [
-                    'required_if:bookingLocationType,clinic',
+                'bookingTherapistLocationId' => array_values(array_filter([
+                    $this->requiresClinicLocationSelection() ? 'required_if:bookingLocationType,clinic' : null,
                     'nullable',
                     Rule::exists('therapist_locations', 'id')->whereNull('deleted_at'),
-                ],
+                ])),
                 'bookingNotes' => ['nullable', 'string', 'max:'.AppointmentFieldGuard::NOTES_MAX],
-            ], [
+            ], $this->requiresClinicLocationSelection() ? [
                 'bookingTherapistLocationId.required_if' => 'Add a clinic location in Settings > Appointment before booking a clinic appointment.',
-            ]);
+            ] : []);
         } catch (ValidationException $e) {
             $this->notifyError($e->validator->errors()->first() ?? 'Please check the form and try again.');
             throw $e;

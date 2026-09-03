@@ -303,6 +303,8 @@ class Therapists extends Page
     {
         $this->createData = $data;
         $this->createData['email'] = trim((string) ($this->createData['email'] ?? ''));
+        $this->createData['date_of_birth'] = trim((string) ($this->createData['date_of_birth'] ?? ''));
+        $this->createData['type'] = trim((string) ($this->createData['type'] ?? ''));
         $this->createData['phone'] = app(PhoneE164Normalizer::class)->format(
             (string) ($this->createData['phone'] ?? ''),
         ) ?? '';
@@ -517,6 +519,8 @@ class Therapists extends Page
             ])),
         );
 
+        $payload['email'] = trim((string) ($payload['email'] ?? ''));
+        $payload['date_of_birth'] = trim((string) ($payload['date_of_birth'] ?? ''));
         $payload['phone'] = app(PhoneE164Normalizer::class)->format($payload['phone']) ?? '';
 
         $validator = Validator::make(

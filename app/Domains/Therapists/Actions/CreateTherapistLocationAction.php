@@ -23,6 +23,7 @@ class CreateTherapistLocationAction
                 address: $data->address,
                 phone: $data->phone,
                 isDefault: $data->isDefault,
+                mapsUrl: $data->mapsUrl,
             ),
         );
     }
