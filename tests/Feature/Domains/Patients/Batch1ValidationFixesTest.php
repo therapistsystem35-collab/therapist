@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 
 describe('Batch 1 — Quick Add validation', function (): void {
-    it('rejects blank date of birth on physio direct create', function (): void {
+    it('allows blank date of birth and gender on physio direct create', function (): void {
         $user = User::factory()->therapist()->create();
         TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -32,13 +32,23 @@ describe('Batch 1 — Quick Add validation', function (): void {
             ->set('addForm_phone', '+96170999111')
             ->set('addForm_firstName', 'Direct')
             ->set('addForm_lastName', 'Create')
-            ->set('addForm_gender', 'male')
             ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
-            ->assertHasErrors(['addForm_dob']);
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        $patientUser = User::query()
+            ->where('first_name', 'Direct')
+            ->where('last_name', 'Create')
+            ->where('phone', '+96170999111')
+            ->first();
+
+        expect($patientUser)->not->toBeNull()
+            ->and($patientUser->date_of_birth)->toBeNull()
+            ->and($patientUser->gender)->toBeNull();
     });
 
-    it('rejects blank gender on physio direct create', function (): void {
+    it('rejects invalid date of birth format on physio direct create', function (): void {
         $user = User::factory()->therapist()->create();
         TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
@@ -49,10 +59,11 @@ describe('Batch 1 — Quick Add validation', function (): void {
             ->set('addForm_phone', '+96170999112')
             ->set('addForm_firstName', 'Direct')
             ->set('addForm_lastName', 'Create')
-            ->set('addForm_dob', '1990-01-01')
+            ->set('addForm_dob', 'not-a-date')
+            ->set('addForm_gender', 'male')
             ->set('addForm_isClinicPatient', true)
             ->call('createPatientDirectly')
-            ->assertHasErrors(['addForm_gender']);
+            ->assertHasErrors(['addForm_dob']);
     });
 
     it('rejects duplicate email on physio quick add', function (): void {

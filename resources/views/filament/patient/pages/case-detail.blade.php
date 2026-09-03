@@ -15,6 +15,7 @@
         $isActive = $injury->status === 'active';
         $sessions = $injury->workoutSessions;
         $showCaseReport = ! $isActive && $injury->hasReport();
+        $sessionPaymentPaidByDate = $this->sessionPaymentPaidByDate;
     @endphp
 
     <div
@@ -111,6 +112,7 @@
                                 <th>Date</th>
                                 <th>Duration</th>
                                 <th>Exercises</th>
+                                <th>Payment</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -121,11 +123,24 @@
                                         ->map(fn ($se) => $se->exercise?->name)
                                         ->filter()
                                         ->implode(', ');
+                                    $sessionDateKey = $session->session_date?->format('Y-m-d');
+                                    $isSessionPaid = $sessionDateKey !== null
+                                        && (bool) ($sessionPaymentPaidByDate[$sessionDateKey] ?? false);
                                 @endphp
                                 <tr wire:key="session-row-{{ $session->id }}">
                                     <td>{{ $session->session_date?->format('M d, Y') ?? '—' }}</td>
                                     <td>{{ $session->duration_minutes !== null ? $session->duration_minutes . ' min' : '—' }}</td>
                                     <td class="cd-cell-exercises">{{ $exerciseNames !== '' ? $exerciseNames : '—' }}</td>
+                                    <td class="cd-cell-payment">
+                                        <span @class([
+                                            'cd-payment-badge',
+                                            'cd-payment-badge--paid' => $isSessionPaid,
+                                            'cd-payment-badge--unpaid' => ! $isSessionPaid,
+                                        ])>
+                                            <span class="cd-payment-badge__dot" aria-hidden="true"></span>
+                                            {{ $isSessionPaid ? 'Paid' : 'Not paid' }}
+                                        </span>
+                                    </td>
                                     <td class="cd-cell-action">
                                         <div class="cd-action-group">
                                             <a
@@ -173,6 +188,9 @@
                                 ->map(fn ($se) => $se->exercise?->name)
                                 ->filter()
                                 ->implode(', ');
+                            $sessionDateKey = $session->session_date?->format('Y-m-d');
+                            $isSessionPaid = $sessionDateKey !== null
+                                && (bool) ($sessionPaymentPaidByDate[$sessionDateKey] ?? false);
                         @endphp
                         <article class="cd-session-card" wire:key="session-card-{{ $session->id }}">
                             <div class="cd-session-card__head">
@@ -180,6 +198,14 @@
                                     <span class="cd-session-card__label">Date</span>
                                     <p class="cd-session-card__title">{{ $session->session_date?->format('M d, Y') ?? '—' }}</p>
                                 </div>
+                                <span @class([
+                                    'cd-payment-badge',
+                                    'cd-payment-badge--paid' => $isSessionPaid,
+                                    'cd-payment-badge--unpaid' => ! $isSessionPaid,
+                                ])>
+                                    <span class="cd-payment-badge__dot" aria-hidden="true"></span>
+                                    {{ $isSessionPaid ? 'Paid' : 'Not paid' }}
+                                </span>
                             </div>
 
                             <dl class="cd-session-card__details">

@@ -227,6 +227,28 @@ html[data-theme='dark'] .fi-panel-patient :is(
     color: #ffffff !important;
 }
 
+html[data-theme='dark'] .fi-panel-patient .cd-payment-badge--paid {
+    background: rgba(16, 185, 129, 0.16) !important;
+    color: #6EE7B7 !important;
+    border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient .cd-payment-badge--paid .cd-payment-badge__dot {
+    background: #34D399 !important;
+    color: inherit !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient .cd-payment-badge--unpaid {
+    background: rgba(239, 68, 68, 0.18) !important;
+    color: #FCA5A5 !important;
+    border-color: rgba(248, 113, 113, 0.4) !important;
+}
+
+html[data-theme='dark'] .fi-panel-patient .cd-payment-badge--unpaid .cd-payment-badge__dot {
+    background: #F87171 !important;
+    color: inherit !important;
+}
+
 html[data-theme='dark'] .fi-panel-patient :is(
     hr,
     .pt-therapist-card-divider,

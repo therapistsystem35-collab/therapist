@@ -164,6 +164,32 @@ it('assigns plan when patient and storage usage are within plan limits', functio
         ->and(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(1);
 });
 
+it('assigns plan using plan max plus existing patient quota extras', function (): void {
+    $profile = TherapistProfile::factory()->create([
+        'max_patients' => 10,
+        'max_storage' => 512,
+    ]);
+    $plan = planForAssignment([
+        'max_patients' => 5,
+        'max_storage_mb' => 1024,
+    ]);
+
+    \App\Domains\Therapists\Models\QuotaLimit::factory()->create([
+        'therapist_id' => $profile->user_id,
+        'type' => \App\Domains\Therapists\Enums\QuotaLimitType::Patients->value,
+        'number' => 3,
+    ]);
+
+    Patient::factory()->count(7)->create([
+        'therapist_id' => $profile->user_id,
+    ]);
+
+    app(TherapistSubscriptionAssignmentService::class)->assignPlan(assignPlanData($profile, $plan));
+
+    expect($profile->fresh()->max_patients)->toBe(8)
+        ->and(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(1);
+});
+
 it('assigns a plan using duration_days and prices the plan once', function (): void {
     $this->freezeTime();
 
