@@ -11,7 +11,109 @@
     };
 @endphp
 
-<div class="billing-page__table-block">
+<div
+    class="billing-page__table-block"
+    x-data="{
+        editAmountModalOpen: false,
+        amountEditSubmitting: false,
+        editingPaymentIdLocal: null,
+        editAmountDraft: {
+            id: '',
+            amount: '',
+            currency: 'USD',
+            therapist_name: '',
+            plan_name: '',
+            invoice_number: '',
+        },
+        rowsById: {},
+        syncRowsById() {
+            var el = document.getElementById('admin-payment-rows-payload');
+            if (!el || !el.textContent) {
+                return;
+            }
+            try {
+                this.rowsById = JSON.parse(el.textContent);
+            } catch (error) {
+                // keep existing map
+            }
+        },
+        mapRowToEditDraft(row) {
+            return {
+                id: Number(row.id),
+                amount: String(row.amount ?? ''),
+                currency: String(row.currency || 'USD'),
+                therapist_name: String(row.therapist_name ?? ''),
+                plan_name: String(row.plan_name ?? ''),
+                invoice_number: String(row.invoice_number ?? '—'),
+            };
+        },
+        resetEditAmountDraft() {
+            this.editingPaymentIdLocal = null;
+            this.editAmountDraft = {
+                id: '',
+                amount: '',
+                currency: 'USD',
+                therapist_name: '',
+                plan_name: '',
+                invoice_number: '',
+            };
+        },
+        openEditAmountById(id) {
+            this.syncRowsById();
+            var row = this.rowsById[String(id)] || this.rowsById[id];
+            if (!row) {
+                return;
+            }
+            this.editingPaymentIdLocal = Number(row.id);
+            this.editAmountDraft = this.mapRowToEditDraft(row);
+            this.editAmountModalOpen = true;
+            this.$nextTick(() => {
+                const input = document.getElementById('admin-payment-edit-amount');
+                if (!input) {
+                    return;
+                }
+                input.focus();
+                input.select();
+            });
+        },
+        closeEditAmountModal() {
+            if (this.amountEditSubmitting) return;
+            this.editAmountModalOpen = false;
+            this.resetEditAmountDraft();
+            $wire.resetEditForm();
+        },
+        closeEditAmountModalFromServer() {
+            this.editAmountModalOpen = false;
+            this.resetEditAmountDraft();
+        },
+        submitEditAmount(formEl) {
+            if (this.amountEditSubmitting) return;
+            if (!formEl || !formEl.reportValidity()) return;
+            if (!this.editingPaymentIdLocal) return;
+            this.amountEditSubmitting = true;
+            $wire
+                .submitEditAmountFromClient(Number(this.editingPaymentIdLocal), {
+                    amount: this.editAmountDraft.amount,
+                })
+                .finally(() => { this.amountEditSubmitting = false; });
+        },
+    }"
+    x-init="
+        syncRowsById();
+        const onPayloadUpdated = () => syncRowsById();
+        document.addEventListener('livewire:morph.updated', onPayloadUpdated);
+        document.addEventListener('livewire:navigated', onPayloadUpdated);
+    "
+    x-on:close-edit-payment-amount-modal.window="closeEditAmountModalFromServer()"
+    x-on:billing-edit-amount="openEditAmountById($event.detail)"
+    x-effect="document.body.style.overflow = editAmountModalOpen ? 'hidden' : ''"
+>
+    <script
+        type="application/json"
+        id="admin-payment-rows-payload"
+        wire:key="admin-payment-rows-{{ collect($paginator->items())->pluck('id')->join('-') }}-{{ $paginator->count() }}"
+    >@json($paymentRowsById)</script>
+
     <div class="billing-page__filters" role="search">
         <div class="billing-page__filter billing-page__filter--search">
             <label class="billing-page__label" for="admin-billing-search">Search</label>
@@ -128,7 +230,17 @@
                                     {{ $row['plan_name'] }}
                                 </span>
                             </td>
-                            <td><span class="billing-page__amount">{{ $row['amount'] }}</span></td>
+                            <td>
+                                <button
+                                    type="button"
+                                    class="billing-page__amount-btn"
+                                    x-on:click="openEditAmountById({{ (int) $row['id'] }})"
+                                    aria-label="Edit amount for {{ $row['therapist_name_full'] ?? $row['therapist_name'] }}"
+                                >
+                                    <span class="billing-page__amount">{{ $row['amount'] }}</span>
+                                    <x-heroicon-o-pencil class="billing-page__amount-edit-icon" aria-hidden="true" />
+                                </button>
+                            </td>
                             <td>
                                 <span class="admin-dashboard__badge admin-dashboard__badge--{{ $statusToBadge($row['status_variant']) }}">
                                     {{ $row['status_label'] }}
@@ -203,6 +315,17 @@
                                         >
                                             Invoice: {{ $row['invoice_number'] }}
                                         </span>
+                                        <button
+                                            type="button"
+                                            class="billing-page__action-item"
+                                            role="menuitem"
+                                            x-on:click.stop="
+                                                $el.closest('details')?.removeAttribute('open');
+                                                $dispatch('billing-edit-amount', {{ (int) $row['id'] }});
+                                            "
+                                        >
+                                            Edit amount
+                                        </button>
                                         @if ($row['therapist_profile_id'] !== null)
                                             <a
                                                 class="billing-page__action-item"
@@ -235,4 +358,8 @@
             label="payments"
         />
     @endif
+
+    <div wire:ignore>
+        @include('filament.admin.livewire.partials.edit-payment-amount-modal')
+    </div>
 </div>

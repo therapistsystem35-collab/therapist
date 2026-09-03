@@ -71,4 +71,18 @@ interface IAuditLogRepository
      * @return int Number of rows actually deleted.
      */
     public function deleteManyByIds(array $ids): int;
+
+    /**
+     * Patient-facing WhatsApp send counts for a therapist (users.id), inclusive date range.
+     *
+     * @return array{activation: int, reminders: int}
+     */
+    public function whatsAppUsageCounts(int $therapistUserId, Carbon $from, Carbon $to): array;
+
+    /**
+     * Platform-wide automated WhatsApp sends since a rolling cutoff (no therapist join).
+     *
+     * @return array{activation: int, reminders: int, total: int}
+     */
+    public function countAutomatedWhatsAppMessagesSince(Carbon $since): array;
 }

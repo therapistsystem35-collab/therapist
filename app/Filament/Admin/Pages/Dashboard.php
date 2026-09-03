@@ -80,6 +80,7 @@ class Dashboard extends Page
      *     },
      *     onlineStats: array{total: int, therapists: int, patients: int, admins: int},
      *     onlineTherapistNames: list<string>,
+     *     whatsappStats: array{activation: int, reminders: int, total: int},
      *     recentActivity: list<array{
      *         text: string,
      *         meta: string,
@@ -108,6 +109,7 @@ class Dashboard extends Page
             'attentionStats' => app(IAdminDashboardService::class)->attentionStats(),
             'onlineStats' => app(IAdminDashboardService::class)->onlineStats(),
             'onlineTherapistNames' => app(IAdminDashboardService::class)->onlineTherapistNames(),
+            'whatsappStats' => app(IAdminDashboardService::class)->whatsappMessagesLast24h(),
             'recentActivity' => app(IAdminDashboardService::class)->recentActivity(),
             'storageLabels' => [
                 'total_gb' => AdminDashboardMetricFormatter::formatStorageGb($totalUsedBytes),

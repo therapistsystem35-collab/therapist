@@ -19,6 +19,10 @@ final class AdminDashboardService implements IAdminDashboardService
 
     private const ATTENTION_STATS_CACHE_TTL = 60;
 
+    private const WHATSAPP_24H_CACHE_KEY = 'admin:dashboard:whatsapp_messages_24h';
+
+    private const WHATSAPP_24H_CACHE_TTL = 60;
+
     private const int ONLINE_WINDOW_MINUTES = 5;
 
     public function __construct(
@@ -82,6 +86,17 @@ final class AdminDashboardService implements IAdminDashboardService
                     ->values()
                     ->all();
             },
+        );
+    }
+
+    public function whatsappMessagesLast24h(): array
+    {
+        return cache()->remember(
+            self::WHATSAPP_24H_CACHE_KEY,
+            self::WHATSAPP_24H_CACHE_TTL,
+            fn (): array => $this->auditLogRepository->countAutomatedWhatsAppMessagesSince(
+                now()->subDay(),
+            ),
         );
     }
 }

@@ -23,6 +23,10 @@ final class AdminAnalyticsDateRangeResolver
         $now = Carbon::now();
 
         return match ($period) {
+            'daily' => [
+                $now->copy()->startOfDay(),
+                $now->copy()->endOfDay(),
+            ],
             'weekly' => [
                 $now->copy()->startOfWeek(Carbon::MONDAY),
                 $now->copy()->endOfWeek(Carbon::SUNDAY),

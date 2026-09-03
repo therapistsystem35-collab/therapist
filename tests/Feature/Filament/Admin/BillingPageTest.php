@@ -261,3 +261,88 @@ it('shows matching payment count that follows filters and labels the unfiltered 
         ->assertSee('3 payments')
         ->assertDontSee('total (unfiltered)');
 });
+
+it('lets an admin update a payment amount from the billing table', function (): void {
+    actingAsAdminUser();
+
+    $therapist = adminBillingTherapist([
+        'first_name' => 'Amount',
+        'last_name' => 'Editor',
+        'email' => 'amount.editor@example.com',
+    ]);
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Amount Edit Plan']);
+    $subscription = Subscription::factory()->create([
+        'therapist_id' => $therapist->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    $payment = Payment::factory()->paid()->create([
+        'subscription_id' => $subscription->id,
+        'amount' => 99.00,
+        'invoice_number' => 'INV-AMOUNT-EDIT',
+    ]);
+
+    Livewire::test(AdminPaymentsTable::class)
+        ->assertSee('Edit amount')
+        ->assertSee('$99 USD')
+        ->call('submitEditAmountFromClient', (int) $payment->id, [
+            'amount' => '150.50',
+        ])
+        ->assertHasNoErrors()
+        ->assertDispatched('close-edit-payment-amount-modal')
+        ->assertDispatched('admin-payment-amount-updated')
+        ->assertSee('$150.50 USD')
+        ->assertDontSee('$99 USD');
+
+    $payment->refresh();
+
+    expect((float) $payment->amount)->toBe(150.5);
+
+    expect(\App\Domains\System_Loggings\Models\AuditLog::query()
+        ->where('action', 'payment.amount_updated')
+        ->where('entity_id', $payment->id)
+        ->exists())->toBeTrue();
+});
+
+it('rejects a negative payment amount from the billing table', function (): void {
+    actingAsAdminUser();
+
+    $therapist = adminBillingTherapist();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Amount Validation Plan']);
+    $subscription = Subscription::factory()->create([
+        'therapist_id' => $therapist->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    $payment = Payment::factory()->paid()->create([
+        'subscription_id' => $subscription->id,
+        'amount' => 40.00,
+        'invoice_number' => 'INV-AMOUNT-INVALID',
+    ]);
+
+    Livewire::test(AdminPaymentsTable::class)
+        ->call('submitEditAmountFromClient', (int) $payment->id, [
+            'amount' => '-1',
+        ])
+        ->assertHasErrors(['editData.amount'])
+        ->assertNotDispatched('close-edit-payment-amount-modal');
+
+    expect((float) $payment->fresh()->amount)->toBe(40.0);
+});
+
+it('forbids a therapist from updating a payment amount', function (): void {
+    $therapist = User::factory()->therapist()->create();
+    test()->actingAs($therapist);
+
+    $payment = Payment::factory()->paid()->create([
+        'amount' => 25.00,
+    ]);
+
+    Livewire::test(AdminPaymentsTable::class)
+        ->call('submitEditAmountFromClient', (int) $payment->id, [
+            'amount' => '80.00',
+        ])
+        ->assertForbidden();
+
+    expect((float) $payment->fresh()->amount)->toBe(25.0);
+});

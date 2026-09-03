@@ -98,6 +98,40 @@ it('notifies admin to renew plan when subscription expires in 7 days', function 
     Carbon::setTestNow();
 });
 
+it('uses the actual remaining day count in 7-day window notifications', function (): void {
+    Carbon::setTestNow('2026-07-04 12:00:00');
+
+    $admin = User::factory()->admin()->create();
+    $user = User::factory()->therapist()->create([
+        'first_name' => 'Sam',
+        'last_name' => 'Therapist',
+    ]);
+    TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'subscription_ends_at' => now()->addDays(5),
+    ]);
+
+    $this->artisan(CheckSubscriptionExpiryCommand::class)->assertSuccessful();
+
+    $therapistNotification = Notification::query()
+        ->where('to_user_id', $user->id)
+        ->where('type', 'subscription_expiry_7d')
+        ->first();
+
+    $adminNotification = Notification::query()
+        ->where('to_user_id', $admin->id)
+        ->where('type', 'subscription_expiry_7d')
+        ->first();
+
+    expect($therapistNotification)->not->toBeNull()
+        ->and($therapistNotification->title)->toBe('Subscription Expiring in 5 Days')
+        ->and($therapistNotification->message)->toBe('Your subscription expires in 5 days on 2026-07-09.')
+        ->and($adminNotification)->not->toBeNull()
+        ->and($adminNotification->message)->toContain('expires in 5 days on 2026-07-09')
+        ->and($adminNotification->message)->not->toContain('7 days');
+
+    Carbon::setTestNow();
+});
+
 it('sends separate admin renewal reminders for each expiring therapist', function (): void {
     Carbon::setTestNow('2026-07-04 12:00:00');
 

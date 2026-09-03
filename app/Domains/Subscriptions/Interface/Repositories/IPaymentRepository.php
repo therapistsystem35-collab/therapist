@@ -15,6 +15,13 @@ interface IPaymentRepository
      */
     public function create(array $data): Payment;
 
+    public function findById(int $paymentId): Payment;
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function update(Payment $payment, array $data): Payment;
+
     /**
      * @param  array{
      *     status?: string|null,

@@ -493,3 +493,60 @@ it('computes storage stats via SQL aggregation not per-therapist PHP loading', f
     expect($stats['total_used_bytes'])->toBe(2048)
         ->and($stats['total_therapists'])->toBeGreaterThanOrEqual(1);
 });
+
+it('shows whatsapp messages last 24h metric with activation and reminder breakdown', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-06-15 12:00:00'));
+
+    $admin = User::factory()->admin()->create();
+
+    $insideActivation = \App\Domains\System_Loggings\Models\AuditLog::query()->create([
+        'action' => 'patient.portal_activation_sent',
+        'entity_type' => \App\Domains\Patients\Models\Patient::class,
+        'entity_id' => 1,
+    ]);
+    $insideActivation->forceFill([
+        'created_at' => now()->subHours(3),
+        'updated_at' => now()->subHours(3),
+    ])->save();
+
+    $insideReminder = \App\Domains\System_Loggings\Models\AuditLog::query()->create([
+        'action' => 'reminder.sent',
+        'entity_type' => \App\Domains\Appointments\Models\AppointmentSchedule::class,
+        'entity_id' => 1,
+    ]);
+    $insideReminder->forceFill([
+        'created_at' => now()->subHours(5),
+        'updated_at' => now()->subHours(5),
+    ])->save();
+
+    $excludedResend = \App\Domains\System_Loggings\Models\AuditLog::query()->create([
+        'action' => 'patient.portal_activation_resent',
+        'entity_type' => \App\Domains\Patients\Models\Patient::class,
+        'entity_id' => 2,
+    ]);
+    $excludedResend->forceFill([
+        'created_at' => now()->subHour(),
+        'updated_at' => now()->subHour(),
+    ])->save();
+
+    Cache::flush();
+
+    $whatsappStats = app(\App\Domains\AdminAnalytics\Interface\Services\IAdminDashboardService::class)
+        ->whatsappMessagesLast24h();
+
+    expect($whatsappStats)->toBe([
+        'activation' => 1,
+        'reminders' => 1,
+        'total' => 2,
+    ])
+        ->and(Cache::has('admin:dashboard:whatsapp_messages_24h'))->toBeTrue();
+
+    $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('WhatsApp messages (24h)')
+        ->toContain(number_format(2))
+        ->toContain('1 activation · 1 reminders');
+
+    Carbon::setTestNow();
+});

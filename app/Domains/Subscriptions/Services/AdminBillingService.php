@@ -14,6 +14,10 @@ use Illuminate\Support\Collection;
 
 final class AdminBillingService implements IAdminBillingService
 {
+    public const string STATS_GLOBAL_CACHE_KEY = 'admin:billing:stats_global';
+
+    public const string MONTHLY_REVENUE_CACHE_PREFIX = 'admin:dashboard:monthly_revenue:';
+
     public function __construct(
         private readonly IPaymentRepository $paymentRepository,
     ) {}
@@ -41,7 +45,7 @@ final class AdminBillingService implements IAdminBillingService
     public function statsGlobal(): array
     {
         return cache()->remember(
-            'admin:billing:stats_global',
+            self::STATS_GLOBAL_CACHE_KEY,
             60,
             fn (): array => $this->paymentRepository->statsGlobal(),
         );
@@ -52,7 +56,7 @@ final class AdminBillingService implements IAdminBillingService
         $now = now();
 
         return cache()->remember(
-            'admin:dashboard:monthly_revenue:'.$now->format('Y-m'),
+            self::MONTHLY_REVENUE_CACHE_PREFIX.$now->format('Y-m'),
             60,
             function () use ($now): array {
                 $prior = $now->copy()->subMonth();
