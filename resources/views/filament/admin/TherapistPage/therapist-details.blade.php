@@ -99,11 +99,14 @@
             manualDaysModalOpen: false,
             referralGiftModalOpen: false,
             quotaLimitModalOpen: false,
+            removeQuotaLimitModalOpen: false,
             exportModalOpen: false,
             planSubscriptionSubmitting: false,
             manualDaysSubmitting: false,
             referralGiftSubmitting: false,
             quotaLimitSubmitting: false,
+            removeQuotaLimitSubmitting: false,
+            pendingRemoveQuotaLimitLabel: '',
             exportSubmitting: false,
             init() {
                 if (!Alpine.store('therapistQuotaModal')) {
@@ -167,6 +170,54 @@
                 this.quotaLimitModalOpen = false;
                 this.quotaLimitSubmitting = false;
                 this.livewire().resetQuotaLimitForm();
+            },
+            openRemoveQuotaLimitModal(detail) {
+                if (this.removeQuotaLimitSubmitting) {
+                    return;
+                }
+
+                const wire = this.livewire();
+
+                if (!wire) {
+                    return;
+                }
+
+                wire.set('pendingRemoveQuotaLimitId', detail?.id ?? null);
+                this.pendingRemoveQuotaLimitLabel = detail?.label ?? '';
+                this.removeQuotaLimitModalOpen = true;
+            },
+            closeRemoveQuotaLimitModal() {
+                if (this.removeQuotaLimitSubmitting) {
+                    return;
+                }
+
+                this.removeQuotaLimitModalOpen = false;
+                this.pendingRemoveQuotaLimitLabel = '';
+                const wire = this.livewire();
+
+                if (wire) {
+                    wire.set('pendingRemoveQuotaLimitId', null);
+                    wire.set('pendingRemoveQuotaLimitLabel', '');
+                }
+            },
+            async confirmRemoveQuotaLimit() {
+                if (this.removeQuotaLimitSubmitting) {
+                    return;
+                }
+
+                const wire = this.livewire();
+
+                if (!wire) {
+                    return;
+                }
+
+                this.removeQuotaLimitSubmitting = true;
+
+                try {
+                    await wire.removeQuotaLimit();
+                } finally {
+                    this.removeQuotaLimitSubmitting = false;
+                }
             },
             submitQuotaLimitForm(formEl) {
                 if (this.quotaLimitSubmitting) {
@@ -319,7 +370,9 @@
         x-on:close-referral-gift-modal.window="closeReferralGiftModal(); syncSubscriptionSummaryFromWire()"
         x-on:therapist-subscriptions-changed.window="syncSubscriptionSummaryFromWire()"
         x-on:close-quota-limit-modal.window="closeQuotaLimitModal()"
-        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen || referralGiftModalOpen || quotaLimitModalOpen || exportModalOpen) ? 'hidden' : ''"
+        x-on:close-remove-quota-limit-modal.window="removeQuotaLimitModalOpen = false; removeQuotaLimitSubmitting = false; pendingRemoveQuotaLimitLabel = ''"
+        x-on:open-remove-quota-limit-modal.window="openRemoveQuotaLimitModal($event.detail)"
+        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen || referralGiftModalOpen || quotaLimitModalOpen || removeQuotaLimitModalOpen || exportModalOpen) ? 'hidden' : ''"
     >
             <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -670,6 +723,7 @@
     @include('filament.admin.TherapistPage.partials.add-manual-days-subscription-modal')
     @include('filament.admin.TherapistPage.partials.send-referral-gift-modal')
     @include('filament.admin.TherapistPage.partials.add-quota-limit-modal')
+    @include('filament.admin.TherapistPage.partials.remove-quota-limit-confirm')
     @include('filament.admin.TherapistPage.partials.export-therapist-confirm')
 
     @php

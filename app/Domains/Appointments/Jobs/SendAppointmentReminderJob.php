@@ -11,6 +11,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -25,6 +26,14 @@ final class SendAppointmentReminderJob implements ShouldQueue
     public int $tries = 3;
 
     public int $timeout = 30;
+
+    /**
+     * @return list<object>
+     */
+    public function middleware(): array
+    {
+        return [new RateLimited('appointment-reminders')];
+    }
 
     /**
      * @return list<int>

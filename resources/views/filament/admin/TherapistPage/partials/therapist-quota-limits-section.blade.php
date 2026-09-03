@@ -29,7 +29,15 @@
     >
         <div>
             <p class="tsd-stat-label">Patient limit</p>
-            <p class="tsd-stat-value">{{ $maxPatients !== null ? number_format($maxPatients) : '—' }}</p>
+            <p class="tsd-stat-value">{{ $patientLimitBreakdown }}</p>
+            @if ($extraPatients > 0 && ! $planMaxPatientsUnlimited && $planMaxPatients !== null)
+                <p class="therapist-details__subscription-actions-hint" style="margin-top:4px;">
+                    Plan {{ number_format($planMaxPatients) }} + extra {{ number_format($extraPatients) }}
+                    @if ($maxPatients !== null)
+                        = {{ number_format($maxPatients) }} total
+                    @endif
+                </p>
+            @endif
         </div>
         <div>
             <p class="tsd-stat-label">Patients in use</p>
@@ -38,7 +46,9 @@
         <div>
             <p class="tsd-stat-label">Remaining slots</p>
             <p class="tsd-stat-value">
-                @if ($maxPatients !== null)
+                @if ($planMaxPatientsUnlimited || ($maxPatients !== null && $maxPatients === -1))
+                    Unlimited
+                @elseif ($maxPatients !== null)
                     {{ number_format(max(0, $maxPatients - $totalPatients)) }}
                 @else
                     —

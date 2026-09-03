@@ -60,3 +60,67 @@ it('returns online stats for users seen in the last five minutes', function (): 
 
     Carbon::setTestNow();
 });
+
+it('lists therapists seen since the cutoff newest first and excludes other roles', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-08-25 12:00:00'));
+
+    $newer = User::factory()->therapist()->create([
+        'first_name' => 'Nora',
+        'middle_name' => null,
+        'last_name' => 'Haddad',
+        'last_seen_at' => now()->subMinutes(1),
+    ]);
+    $older = User::factory()->therapist()->create([
+        'first_name' => 'Omar',
+        'middle_name' => null,
+        'last_name' => 'Khoury',
+        'last_seen_at' => now()->subMinutes(4),
+    ]);
+    User::factory()->patient()->create([
+        'first_name' => 'Patient',
+        'last_name' => 'Online',
+        'last_seen_at' => now()->subMinutes(2),
+    ]);
+    User::factory()->admin()->create([
+        'first_name' => 'Admin',
+        'last_name' => 'Online',
+        'last_seen_at' => now()->subMinutes(3),
+    ]);
+    User::factory()->therapist()->create([
+        'first_name' => 'Stale',
+        'last_name' => 'Therapist',
+        'last_seen_at' => now()->subMinutes(10),
+    ]);
+
+    $therapists = app(IUserPresenceRepository::class)->listTherapistsSeenSince(now()->subMinutes(5));
+
+    expect($therapists->pluck('id')->all())->toBe([(int) $newer->id, (int) $older->id])
+        ->and($therapists->map->fullName()->all())->toBe(['Nora Haddad', 'Omar Khoury']);
+
+    Carbon::setTestNow();
+});
+
+it('returns online therapist names for the last five minutes', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-08-25 12:00:00'));
+
+    User::factory()->therapist()->create([
+        'first_name' => 'Lina',
+        'middle_name' => null,
+        'last_name' => 'Nassar',
+        'last_seen_at' => now()->subMinutes(1),
+    ]);
+    User::factory()->patient()->create([
+        'first_name' => 'Patient',
+        'last_name' => 'Online',
+        'last_seen_at' => now()->subMinutes(2),
+    ]);
+    User::factory()->therapist()->create([
+        'first_name' => 'Stale',
+        'last_name' => 'Therapist',
+        'last_seen_at' => now()->subMinutes(6),
+    ]);
+
+    expect(app(IAdminDashboardService::class)->onlineTherapistNames())->toBe(['Lina Nassar']);
+
+    Carbon::setTestNow();
+});

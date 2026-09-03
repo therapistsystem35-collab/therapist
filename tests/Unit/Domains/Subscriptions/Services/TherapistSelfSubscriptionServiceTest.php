@@ -142,6 +142,36 @@ it('rejects self-subscribe when patient count exceeds plan max_patients', functi
         ->and(Payment::query()->count())->toBe(0);
 });
 
+it('allows self-subscribe when plan alone is below usage but extras cover it and persists plan plus extras', function (): void {
+    $user = User::factory()->therapist()->create();
+    $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create([
+        'max_patients' => 10,
+        'max_storage' => 512,
+    ]);
+    $plan = SubscriptionPlan::factory()->create([
+        'price' => 25.0,
+        'max_patients' => 5,
+        'max_storage_mb' => 2048,
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    \App\Domains\Therapists\Models\QuotaLimit::factory()->create([
+        'therapist_id' => $user->id,
+        'type' => \App\Domains\Therapists\Enums\QuotaLimitType::Patients->value,
+        'number' => 3,
+    ]);
+
+    Patient::factory()->count(7)->create([
+        'therapist_id' => $user->id,
+    ]);
+
+    $result = app(TherapistSelfSubscriptionService::class)->subscribe(selfSubscribeData($profile, $plan));
+
+    expect($result->subscription)->not->toBeNull()
+        ->and($profile->fresh()->max_patients)->toBe(8);
+});
+
 it('rejects self-subscribe when storage usage exceeds plan max_storage_mb', function (): void {
     $user = User::factory()->therapist()->create();
     $profile = TherapistProfile::factory()->physicalTherapist()->for($user)->create();

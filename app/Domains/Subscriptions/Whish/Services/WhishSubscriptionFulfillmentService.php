@@ -87,7 +87,7 @@ final class WhishSubscriptionFulfillmentService
         $daysToAdd = SubscriptionDurationCalculator::daysFromMonths($durationMonths);
         $newEndsAt = SubscriptionDurationCalculator::fromNow($daysToAdd);
         $totalPrice = round((float) $intent->amount, 2);
-        $profileLimits = SubscriptionPlanUsageGuard::profileLimitsFromPlan($plan);
+        $profileLimits = $this->planUsageGuard->profileLimitsFromPlan($plan, $therapistUserId);
 
         $subscription = DB::transaction(function () use (
             $intent,

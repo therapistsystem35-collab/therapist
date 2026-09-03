@@ -79,6 +79,7 @@ class Dashboard extends Page
      *         pending_activations: int,
      *     },
      *     onlineStats: array{total: int, therapists: int, patients: int, admins: int},
+     *     onlineTherapistNames: list<string>,
      *     recentActivity: list<array{
      *         text: string,
      *         meta: string,
@@ -106,6 +107,7 @@ class Dashboard extends Page
             'monthlyRevenue' => app(IAdminBillingService::class)->monthlyRevenueDashboardStats(),
             'attentionStats' => app(IAdminDashboardService::class)->attentionStats(),
             'onlineStats' => app(IAdminDashboardService::class)->onlineStats(),
+            'onlineTherapistNames' => app(IAdminDashboardService::class)->onlineTherapistNames(),
             'recentActivity' => app(IAdminDashboardService::class)->recentActivity(),
             'storageLabels' => [
                 'total_gb' => AdminDashboardMetricFormatter::formatStorageGb($totalUsedBytes),

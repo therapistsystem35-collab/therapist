@@ -6,6 +6,7 @@ namespace App\Filament\Patient\Pages;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
+use App\Domains\Finance\Interface\Services\ITransactionService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
@@ -110,8 +111,50 @@ class CaseDetail extends Page
     public function patient(): Patient
     {
         return Patient::query()
-            ->with(['therapist.therapistProfile'])
+            ->with(['user', 'therapist.therapistProfile'])
             ->findOrFail($this->patientId);
+    }
+
+    /**
+     * Session Fees payment flags keyed by session date (Y-m-d).
+     * Matches physio description-linked payments (patient name + calendar day).
+     *
+     * @return array<string, bool>
+     */
+    #[Computed]
+    public function sessionPaymentPaidByDate(): array
+    {
+        $patient = $this->patient;
+        $therapistId = (int) $patient->therapist_id;
+        $patientName = $patient->fullName();
+
+        if ($therapistId <= 0 || $patientName === '') {
+            return [];
+        }
+
+        $dates = $this->injury->workoutSessions
+            ->map(static fn ($session): ?string => $session->session_date?->format('Y-m-d'))
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($dates->isEmpty()) {
+            return [];
+        }
+
+        $transactionService = app(ITransactionService::class);
+        $paidByDate = [];
+
+        foreach ($dates as $date) {
+            $summary = $transactionService->sumSessionPayments(
+                $therapistId,
+                $patientName,
+                $date,
+            );
+            $paidByDate[$date] = (int) ($summary['count'] ?? 0) > 0;
+        }
+
+        return $paidByDate;
     }
 
     public function exerciseDocumentUrl(int $documentId, bool $download = true): string

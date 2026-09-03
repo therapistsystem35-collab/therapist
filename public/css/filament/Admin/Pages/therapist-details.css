@@ -1273,8 +1273,14 @@
 }
 
 .therapist-details__quota-table .therapist-details__col-vcreated {
-    width: 24%;
+    width: 18%;
     min-width: 8.75rem;
+}
+
+.therapist-details__quota-table .therapist-details__col-vactions {
+    width: 6.5rem;
+    white-space: nowrap;
+    text-align: right;
 }
 
 .therapist-details__validity-table .plan-details-page__cell-text,

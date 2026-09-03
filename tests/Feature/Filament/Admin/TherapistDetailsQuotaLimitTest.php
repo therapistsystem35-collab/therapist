@@ -106,3 +106,96 @@ it('adds storage quota and updates therapist profile max_storage', function (): 
         ->and($record->number)->toBe(2048)
         ->and($record->type)->toBe('storage');
 });
+
+it('shows plan plus extra patient limit breakdown on therapist details', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $profile = TherapistProfile::factory()->create([
+        'max_patients' => 550,
+    ]);
+
+    $plan = \App\Domains\Subscriptions\Models\SubscriptionPlan::factory()->create([
+        'max_patients' => 500,
+        'is_active' => true,
+    ]);
+
+    \App\Domains\Subscriptions\Models\Subscription::factory()->create([
+        'therapist_id' => $profile->user_id,
+        'plan_id' => $plan->id,
+        'status' => \App\Domains\Subscriptions\Enums\SubscriptionStatus::Active,
+        'plan_json' => [
+            'name' => $plan->name,
+            'max_patients' => 500,
+        ],
+    ]);
+
+    QuotaLimit::factory()->create([
+        'therapist_id' => $profile->user_id,
+        'type' => 'patients',
+        'number' => 50,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->assertSet('patientLimitBreakdown', '500 + 50')
+        ->assertSet('extraPatients', 50)
+        ->assertSet('planMaxPatients', 500)
+        ->assertSee('500 + 50');
+});
+
+it('removes patient quota via therapist details when usage still fits', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $profile = TherapistProfile::factory()->create([
+        'max_patients' => 125,
+    ]);
+
+    $record = QuotaLimit::factory()->create([
+        'therapist_id' => $profile->user_id,
+        'type' => 'patients',
+        'number' => 25,
+        'note' => 'Temporary bump',
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->set('pendingRemoveQuotaLimitId', $record->id)
+        ->call('removeQuotaLimit')
+        ->assertHasNoErrors()
+        ->assertDispatched('therapist-quota-limits-changed');
+
+    expect($profile->fresh()->max_patients)->toBe(100)
+        ->and(QuotaLimit::query()->whereKey($record->id)->exists())->toBeFalse();
+});
+
+it('rejects removing patient quota via therapist details when patients exceed reduced limit', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $profile = TherapistProfile::factory()->create([
+        'max_patients' => 125,
+    ]);
+
+    $record = QuotaLimit::factory()->create([
+        'therapist_id' => $profile->user_id,
+        'type' => 'patients',
+        'number' => 25,
+    ]);
+
+    \App\Domains\Patients\Models\Patient::factory()->count(110)->create([
+        'therapist_id' => $profile->user_id,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+        ->test(TherapistDetails::class)
+        ->set('pendingRemoveQuotaLimitId', $record->id)
+        ->call('removeQuotaLimit');
+
+    expect($profile->fresh()->max_patients)->toBe(125)
+        ->and(QuotaLimit::query()->whereKey($record->id)->exists())->toBeTrue();
+});

@@ -127,7 +127,7 @@ final class TherapistSelfSubscriptionService implements ITherapistSelfSubscripti
         $profile = $this->therapistRepository->findById($data->therapistProfileId);
         $daysToAdd = SubscriptionDurationCalculator::daysFromMonths($data->durationMonths);
         $newEndsAt = SubscriptionDurationCalculator::fromNow($daysToAdd);
-        $profileLimits = SubscriptionPlanUsageGuard::profileLimitsFromPlan($plan);
+        $profileLimits = $this->planUsageGuard->profileLimitsFromPlan($plan, $data->therapistUserId);
 
         $subscription = DB::transaction(function () use ($profile, $plan, $discount, $data, $newEndsAt, $totalPrice, $profileLimits): Subscription {
             $this->subscriptionRepository->cancelActiveRowsForTherapist($data->therapistUserId);

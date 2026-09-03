@@ -29,15 +29,19 @@ use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRe
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Therapists\Actions\AddQuotaLimitAction;
+use App\Domains\Therapists\Actions\RemoveQuotaLimitAction;
 use App\Domains\Therapists\Actions\ResendTherapistActivationAction;
 use App\Domains\Therapists\Actions\ToggleTherapistStatusAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\AddQuotaLimitData;
+use App\Domains\Therapists\DTO\RemoveQuotaLimitData;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Enums\QuotaLimitType;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
+use App\Domains\Therapists\Interface\Repositories\IQuotaLimitRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
@@ -90,6 +94,21 @@ class TherapistDetails extends Page
     public int $totalPatients = 0;
 
     public ?int $maxPatients = null;
+
+    /** Plan bundle patient cap from the latest plan subscription; null when unknown. */
+    public ?int $planMaxPatients = null;
+
+    public bool $planMaxPatientsUnlimited = false;
+
+    /** Sum of patient-type quota_limits extras. */
+    public int $extraPatients = 0;
+
+    /** Display label for the patient limit breakdown (e.g. "500 + 50", "Unlimited", "500"). */
+    public string $patientLimitBreakdown = '—';
+
+    public ?int $pendingRemoveQuotaLimitId = null;
+
+    public string $pendingRemoveQuotaLimitLabel = '';
 
     public string $storageUsed = '';
 
@@ -236,6 +255,10 @@ class TherapistDetails extends Page
 
     protected AddQuotaLimitAction $addQuotaLimitAction;
 
+    protected RemoveQuotaLimitAction $removeQuotaLimitAction;
+
+    protected IQuotaLimitRepository $quotaLimitRepository;
+
     protected ResendTherapistActivationAction $resendActivationAction;
 
     protected RequestTherapistExportAction $requestExportAction;
@@ -249,6 +272,8 @@ class TherapistDetails extends Page
         AssignManualDaysToTherapistAction $assignManualDaysAction,
         GrantReferralGiftToTherapistAction $grantReferralGiftAction,
         AddQuotaLimitAction $addQuotaLimitAction,
+        RemoveQuotaLimitAction $removeQuotaLimitAction,
+        IQuotaLimitRepository $quotaLimitRepository,
         ResendTherapistActivationAction $resendActivationAction,
         RequestTherapistExportAction $requestExportAction,
     ): void {
@@ -260,6 +285,8 @@ class TherapistDetails extends Page
         $this->assignManualDaysAction = $assignManualDaysAction;
         $this->grantReferralGiftAction = $grantReferralGiftAction;
         $this->addQuotaLimitAction = $addQuotaLimitAction;
+        $this->removeQuotaLimitAction = $removeQuotaLimitAction;
+        $this->quotaLimitRepository = $quotaLimitRepository;
         $this->resendActivationAction = $resendActivationAction;
         $this->requestExportAction = $requestExportAction;
     }
@@ -764,6 +791,62 @@ class TherapistDetails extends Page
             ->send();
 
         $this->dispatch('close-quota-limit-modal');
+    }
+
+    public function removeQuotaLimit(): void
+    {
+        if ($this->therapistId === null || $this->therapistUserId === null) {
+            Notification::make()
+                ->title('Therapist context is missing. Please reload the page and try again.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        if ($this->pendingRemoveQuotaLimitId === null || $this->pendingRemoveQuotaLimitId <= 0) {
+            Notification::make()
+                ->title('No quota increase selected to remove.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        try {
+            $this->removeQuotaLimitAction->execute(new RemoveQuotaLimitData(
+                therapistProfileId: (int) $this->therapistId,
+                therapistUserId: (int) $this->therapistUserId,
+                quotaLimitId: (int) $this->pendingRemoveQuotaLimitId,
+            ));
+        } catch (Throwable $throwable) {
+            report($throwable);
+            Notification::make()
+                ->title(
+                    $throwable instanceof \DomainException
+                        ? $throwable->getMessage()
+                        : 'Could not remove the quota increase. Please try again.',
+                )
+                ->danger()
+                ->send();
+
+            $this->dispatch('close-remove-quota-limit-modal');
+
+            return;
+        }
+
+        $this->pendingRemoveQuotaLimitId = null;
+        $this->pendingRemoveQuotaLimitLabel = '';
+        $this->quotaLimitsTableVersion++;
+        $this->loadTherapist((int) $this->therapistId);
+        $this->dispatch('therapist-quota-limits-changed');
+
+        Notification::make()
+            ->title('Quota increase removed')
+            ->success()
+            ->send();
+
+        $this->dispatch('close-remove-quota-limit-modal');
     }
 
     /**
@@ -1555,6 +1638,28 @@ class TherapistDetails extends Page
             $this->maxPatients = $profile->max_patients !== null
                 ? (int) $profile->max_patients
                 : null;
+
+            $planJson = is_array($latestPlanSubscription?->plan_json) ? $latestPlanSubscription->plan_json : [];
+            $resolvedPlanMax = $latestPlanSubscription?->plan?->max_patients
+                ?? (isset($planJson['max_patients']) ? (int) $planJson['max_patients'] : null);
+
+            $this->planMaxPatientsUnlimited = TherapistUsageFormatter::isUnlimited(
+                $resolvedPlanMax !== null ? (int) $resolvedPlanMax : null,
+            );
+            $this->planMaxPatients = $this->planMaxPatientsUnlimited
+                ? null
+                : ($resolvedPlanMax !== null ? (int) $resolvedPlanMax : null);
+            $this->extraPatients = $this->quotaLimitRepository->sumNumberForTherapist(
+                (int) $profile->user_id,
+                QuotaLimitType::Patients,
+            );
+            $this->patientLimitBreakdown = $this->formatPatientLimitBreakdown(
+                $this->planMaxPatients,
+                $this->planMaxPatientsUnlimited,
+                $this->extraPatients,
+                $this->maxPatients,
+            );
+
             $this->storageUsed = '0 GB';
             $this->storageLimit = '10 GB';
             $this->storagePercent = 0;
@@ -1618,5 +1723,30 @@ class TherapistDetails extends Page
         } finally {
             $this->suppressEditRealtimeValidation = false;
         }
+    }
+
+    protected function formatPatientLimitBreakdown(
+        ?int $planMaxPatients,
+        bool $planUnlimited,
+        int $extraPatients,
+        ?int $profileMaxPatients,
+    ): string {
+        if ($planUnlimited || TherapistUsageFormatter::isUnlimited($profileMaxPatients)) {
+            return 'Unlimited';
+        }
+
+        if ($planMaxPatients !== null && $extraPatients > 0) {
+            return number_format($planMaxPatients).' + '.number_format($extraPatients);
+        }
+
+        if ($planMaxPatients !== null) {
+            return number_format($planMaxPatients);
+        }
+
+        if ($profileMaxPatients !== null) {
+            return number_format($profileMaxPatients);
+        }
+
+        return '—';
     }
 }

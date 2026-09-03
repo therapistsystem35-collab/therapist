@@ -22,6 +22,11 @@ interface IAdminDashboardService
     public function onlineStats(): array;
 
     /**
+     * @return list<string>
+     */
+    public function onlineTherapistNames(): array;
+
+    /**
      * @return list<array{
      *     text: string,
      *     meta: string,

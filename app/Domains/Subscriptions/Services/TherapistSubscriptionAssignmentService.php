@@ -130,7 +130,7 @@ class TherapistSubscriptionAssignmentService implements ITherapistSubscriptionAs
         // plus the selected duration, ignoring any remaining time on the old subscription.
         $newEndsAt = SubscriptionDurationCalculator::fromNow($daysToAdd);
 
-        $profileLimits = SubscriptionPlanUsageGuard::profileLimitsFromPlan($plan);
+        $profileLimits = $this->planUsageGuard->profileLimitsFromPlan($plan, $data->therapistUserId);
 
         $planSnapshot = $this->buildPlanSnapshot($plan);
 

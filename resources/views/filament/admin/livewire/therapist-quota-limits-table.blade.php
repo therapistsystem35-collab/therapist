@@ -12,6 +12,7 @@
                         <th class="therapist-details__col-vdays">Amount</th>
                         <th class="therapist-details__col-vnotes">Note</th>
                         <th class="therapist-details__col-vcreated">Created</th>
+                        <th class="therapist-details__col-vactions">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -35,6 +36,18 @@
                             </td>
                             <td class="therapist-details__col-vcreated">
                                 <span class="plan-details-page__cell-datetime">{{ $row['created_at'] }}</span>
+                            </td>
+                            <td class="therapist-details__col-vactions">
+                                <button
+                                    type="button"
+                                    class="pcd-btn pcd-btn--secondary pcd-btn--danger-outline"
+                                    x-on:click="$dispatch('open-remove-quota-limit-modal', {
+                                        id: {{ (int) $row['id'] }},
+                                        label: @js($row['type_label'].' '.$row['amount'])
+                                    })"
+                                >
+                                    <span class="pcd-btn__label">Remove</span>
+                                </button>
                             </td>
                         </tr>
                     @endforeach
