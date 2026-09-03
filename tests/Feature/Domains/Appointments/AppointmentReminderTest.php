@@ -514,6 +514,40 @@ it('uses linked therapist location address and phone for clinic reminder variabl
         ->and($variables['5'])->toBe('+96170888888');
 });
 
+it('uses the assigned clinic location in reminder variables after that location is soft-deleted', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $profile->locations()->create([
+        'name' => 'Downtown Clinic',
+        'address' => '123 Hamra Street, Beirut',
+        'phone' => '+96170123456',
+        'is_default' => true,
+    ]);
+    $assigned = $profile->locations()->create([
+        'name' => 'Branch B',
+        'address' => '456 Verdun Ave',
+        'phone' => '+96170888888',
+        'is_default' => false,
+    ]);
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'time' => '14:30:00',
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => $assigned->id,
+    ]);
+    $assigned->delete();
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    $variables = $this->channel->messages[0]->variables;
+
+    expect($variables['4'])->toBe('456 Verdun Ave')
+        ->and($variables['5'])->toBe('+96170888888')
+        ->and($variables['4'])->not->toBe('123 Hamra Street, Beirut')
+        ->and($variables['5'])->not->toBe('+96170123456');
+});
+
 it('appends maps_url onto clinic reminder variable four when the location has a maps link', function (): void {
     [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
     $location = $profile->locations()->create([
@@ -542,6 +576,69 @@ it('appends maps_url onto clinic reminder variable four when the location has a 
         ->and($variables['4'])->not->toContain("\t")
         ->and($variables['5'])->toBe('+96170888888')
         ->and($variables)->toHaveKeys(['1', '2', '3', '4', '5']);
+});
+
+it('sanitizes a multiline clinic address into a single-line content variable four', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $location = $profile->locations()->create([
+        'name' => 'Ashrafieh',
+        'address' => "Alfred Naache Street\nHashem Building\n6th floor",
+        'phone' => '+96170123456',
+        'maps_url' => null,
+        'is_default' => true,
+    ]);
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'time' => '14:30:00',
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => $location->id,
+    ]);
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    $variables = $this->channel->messages[0]->variables;
+
+    expect($variables['4'])->toBe('Alfred Naache Street Hashem Building 6th floor')
+        ->and($variables['4'])->not->toContain("\n")
+        ->and($variables['4'])->not->toContain("\r")
+        ->and($variables['4'])->not->toContain("\t")
+        ->and($variables)->toHaveKeys(['1', '2', '3', '4', '5']);
+
+    foreach ($variables as $value) {
+        expect($value)
+            ->not->toContain("\n")
+            ->not->toContain("\r")
+            ->not->toContain("\t")
+            ->and($value)->not->toMatch('/ {5,}/');
+    }
+});
+
+it('strips carriage returns and tabs from clinic location address in content variables', function (): void {
+    [$therapist, $profile] = reminderTherapist('Maya', 'Haddad');
+    $location = $profile->locations()->create([
+        'name' => 'Ashrafieh',
+        'address' => "Alfred Naache Street\rHashem Building\t6th floor",
+        'phone' => '+96170123456',
+        'maps_url' => null,
+        'is_default' => true,
+    ]);
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'time' => '14:30:00',
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => $location->id,
+    ]);
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    expect($this->channel->messages[0]->variables['4'])
+        ->toBe('Alfred Naache Street Hashem Building 6th floor')
+        ->not->toContain("\r")
+        ->not->toContain("\t");
 });
 
 it('leaves clinic reminder variable four unchanged when maps_url is null', function (): void {

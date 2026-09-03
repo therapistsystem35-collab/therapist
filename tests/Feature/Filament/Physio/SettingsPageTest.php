@@ -333,6 +333,71 @@ it('shows the appointment reminder preview for basic-plan therapists', function 
         ->and($html)->not->toContain('Save preview location');
 });
 
+function settingsReminderModeButtonHtml(string $html, string $mode): string
+{
+    preg_match_all('/<button\b[^>]*>/i', $html, $matches);
+
+    foreach ($matches[0] as $button) {
+        if (str_contains($button, 'data-reminder-mode="'.$mode.'"')) {
+            return $button;
+        }
+    }
+
+    return '';
+}
+
+function settingsReminderModeButtonIsSelected(string $html, string $mode): bool
+{
+    $button = settingsReminderModeButtonHtml($html, $mode);
+
+    if ($button === '') {
+        return false;
+    }
+
+    return (bool) preg_match('/(?:^|[\s])class="[^"]*\bis-selected\b[^"]*"/', $button);
+}
+
+it('marks the current when-to-send reminder option as selected', function (): void {
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
+    $this->actingAs($user);
+
+    $html = Livewire::test(Settings::class)
+        ->assertSuccessful()
+        ->assertSet('formReminderMode', 'relative')
+        ->html();
+
+    expect($html)
+        ->toContain('Change reminder timing?')
+        ->and($html)->toContain('This applies to all patients with upcoming appointments.')
+        ->and($html)->toContain('each patient gets a reminder 24 hours before their appointment')
+        ->and($html)->toContain('all reminders go out at one time, the day before the appointment')
+        ->and($html)->toContain('This only updates the form. Click Save to apply it to unsent reminders.')
+        ->and(settingsReminderModeButtonIsSelected($html, 'relative'))->toBeTrue()
+        ->and(settingsReminderModeButtonIsSelected($html, 'fixed_time'))->toBeFalse();
+});
+
+it('selects fixed daily time after confirming a reminder mode change', function (): void {
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
+    $this->actingAs($user);
+
+    $html = Livewire::test(Settings::class)
+        ->call('selectReminderMode', 'fixed_time')
+        ->assertSet('formReminderMode', 'fixed_time')
+        ->html();
+
+    expect(settingsReminderModeButtonIsSelected($html, 'fixed_time'))->toBeTrue()
+        ->and(settingsReminderModeButtonIsSelected($html, 'relative'))->toBeFalse();
+});
+
+it('forbids starter-plan therapists from selecting a reminder mode', function (): void {
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::starterFeatures());
+    $this->actingAs($user);
+
+    Livewire::test(Settings::class)
+        ->call('selectReminderMode', 'fixed_time')
+        ->assertForbidden();
+});
+
 it('forbids starter-plan therapists from saving reminder preview location details', function (): void {
     $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::starterFeatures());
     $this->actingAs($user);

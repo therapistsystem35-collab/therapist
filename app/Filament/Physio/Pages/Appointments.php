@@ -906,6 +906,9 @@ class Appointments extends Page
             injuryId: $appt->injury_id !== null ? (int) $appt->injury_id : null,
             notes: $appt->notes,
             locationType: $appt->location_type,
+            therapistLocationId: $appt->therapist_location_id !== null
+                ? (int) $appt->therapist_location_id
+                : null,
         );
 
         app(RescheduleAppointmentAction::class)->execute($data, $this->therapistId());

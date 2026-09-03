@@ -297,6 +297,28 @@ class Settings extends Page
         }
     }
 
+    public function selectReminderMode(string $mode): void
+    {
+        abort_unless($this->appointmentRemindersEnabled(), 403);
+
+        if (ReminderMode::tryFrom($mode) === null || $mode === $this->formReminderMode) {
+            return;
+        }
+
+        $this->formReminderMode = $mode;
+
+        try {
+            $this->validateOnly(
+                'formReminderMode',
+                $this->reminderTimingRules(),
+                $this->messages(),
+                $this->validationAttributes(),
+            );
+        } catch (ValidationException) {
+            // Field-level errors only.
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */

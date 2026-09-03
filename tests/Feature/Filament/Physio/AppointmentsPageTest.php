@@ -782,6 +782,33 @@ describe('location_type', function (): void {
 
         expect($appt->fresh()->location_type)->toBe(AppointmentLocationType::Private);
     });
+
+    it('preserves therapist_location_id when dragging a clinic appointment via rescheduleFromCalendar', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $patient = apptPageMakePatient($therapist);
+        $location = $therapist->locations()->create([
+            'name' => 'Verdun Clinic',
+            'is_default' => true,
+        ]);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '10:00:00',
+            'duration' => 45,
+            'status' => AppointmentStatus::Scheduled->value,
+            'location_type' => AppointmentLocationType::Clinic->value,
+            'therapist_location_id' => $location->id,
+        ]);
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('rescheduleFromCalendar', $appt->id, '2026-07-05', '12:00')
+            ->assertReturned(true);
+
+        $fresh = $appt->fresh();
+        expect($fresh->location_type)->toBe(AppointmentLocationType::Clinic)
+            ->and($fresh->therapist_location_id)->toBe($location->id)
+            ->and($fresh->time)->toStartWith('12:00');
+    });
 });
 
 describe('clinic location selection by plan', function (): void {

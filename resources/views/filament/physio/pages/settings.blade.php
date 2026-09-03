@@ -29,6 +29,9 @@
             settingsSaveSubmitting: false,
             pendingSaveAction: null,
             pendingSectionLabel: '',
+            reminderModeConfirmOpen: false,
+            reminderModeConfirmSubmitting: false,
+            pendingReminderMode: null,
             passwordConfirmModalOpen: false,
             passwordSaveSubmitting: false,
             revokeConfirmModalOpen: false,
@@ -199,6 +202,33 @@
                         this.pendingSectionLabel = '';
                     });
             },
+            requestReminderModeChange(mode) {
+                if ($wire.formReminderMode === mode) {
+                    return;
+                }
+                this.pendingReminderMode = mode;
+                this.reminderModeConfirmOpen = true;
+            },
+            cancelReminderModeChange() {
+                if (this.reminderModeConfirmSubmitting) {
+                    return;
+                }
+                this.reminderModeConfirmOpen = false;
+                this.pendingReminderMode = null;
+            },
+            confirmReminderModeChange() {
+                if (this.reminderModeConfirmSubmitting || ! this.pendingReminderMode) {
+                    return;
+                }
+                this.reminderModeConfirmSubmitting = true;
+                $wire.selectReminderMode(this.pendingReminderMode)
+                    .catch(() => {})
+                    .finally(() => {
+                        this.reminderModeConfirmSubmitting = false;
+                        this.reminderModeConfirmOpen = false;
+                        this.pendingReminderMode = null;
+                    });
+            },
             requestPasswordChange(formEl) {
                 if (formEl && ! formEl.reportValidity()) {
                     return;
@@ -261,7 +291,7 @@
         x-on:close-physio-devices-revoke-confirm-modal.window="revokeConfirmModalOpen = false"
         x-on:close-physio-location-form-modal.window="closeLocationFormFromServer()"
         x-on:close-physio-location-delete-confirm-modal.window="locationDeleteConfirmOpen = false; pendingDeleteLocationId = null; pendingDeleteLocationName = ''"
-        x-effect="window.theralinkBodyScrollLock?.syncOwner('settings', (confirmModalOpen || passwordConfirmModalOpen || revokeConfirmModalOpen || locationFormModalOpen || locationDeleteConfirmOpen))"
+        x-effect="window.theralinkBodyScrollLock?.syncOwner('settings', (confirmModalOpen || reminderModeConfirmOpen || passwordConfirmModalOpen || revokeConfirmModalOpen || locationFormModalOpen || locationDeleteConfirmOpen))"
     >
         <header class="tm-settings-page__header">
             <div>
@@ -584,18 +614,26 @@
                             <div class="appt-template-toggle appt-timing-block__toggle" role="radiogroup" aria-labelledby="reminder-timing-heading">
                                 <button
                                     type="button"
+                                    role="radio"
                                     class="appt-template-toggle__btn"
-                                    wire:click="$set('formReminderMode', 'relative')"
-                                    aria-pressed="{{ $formReminderMode === 'relative' ? 'true' : 'false' }}"
+                                    data-reminder-mode="relative"
+                                    x-on:click="requestReminderModeChange('relative')"
+                                    x-bind:aria-checked="$wire.formReminderMode === 'relative' ? 'true' : 'false'"
+                                    x-bind:class="{ 'is-selected': $wire.formReminderMode === 'relative' }"
+                                    aria-checked="{{ $formReminderMode === 'relative' ? 'true' : 'false' }}"
                                     @class(['is-selected' => $formReminderMode === 'relative'])
                                 >
                                     24 hours before
                                 </button>
                                 <button
                                     type="button"
+                                    role="radio"
                                     class="appt-template-toggle__btn"
-                                    wire:click="$set('formReminderMode', 'fixed_time')"
-                                    aria-pressed="{{ $formReminderMode === 'fixed_time' ? 'true' : 'false' }}"
+                                    data-reminder-mode="fixed_time"
+                                    x-on:click="requestReminderModeChange('fixed_time')"
+                                    x-bind:aria-checked="$wire.formReminderMode === 'fixed_time' ? 'true' : 'false'"
+                                    x-bind:class="{ 'is-selected': $wire.formReminderMode === 'fixed_time' }"
+                                    aria-checked="{{ $formReminderMode === 'fixed_time' ? 'true' : 'false' }}"
                                     @class(['is-selected' => $formReminderMode === 'fixed_time'])
                                 >
                                     Fixed daily time
@@ -635,9 +673,7 @@
                                 id="save-reminder-settings"
                                 type="button"
                                 class="pcd-btn pcd-btn--primary pcd-btn--section-edit"
-                                wire:click="saveReminderSettings"
-                                wire:loading.attr="disabled"
-                                wire:target="saveReminderSettings"
+                                x-on:click="requestSettingsSave('saveReminderSettings', 'WhatsApp reminders')"
                             >
                                 <span class="pcd-btn__label">Save</span>
                             </button>
@@ -1043,6 +1079,48 @@
         </div>
 
         <x-settings-save-confirm-modal dialog-id="physio-settings-save-confirm" />
+
+        <x-confirm-modal
+            title="Change reminder timing?"
+            subtitle="This applies to all patients with upcoming appointments."
+            alpine-show="reminderModeConfirmOpen"
+            lock-when="reminderModeConfirmSubmitting"
+            dialog-id="physio-reminder-mode-confirm"
+        >
+            <p class="tm-confirm-text">
+                <strong class="tm-confirm-name">24 hours before</strong>
+                — each patient gets a reminder 24 hours before their appointment.
+            </p>
+            <p class="tm-confirm-text">
+                <strong class="tm-confirm-name">Fixed daily time</strong>
+                — all reminders go out at one time, the day before the appointment.
+            </p>
+            <p class="tm-confirm-hint">
+                This only updates the form. Click Save to apply it to unsent reminders.
+            </p>
+            <x-slot name="footer">
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-bind:disabled="reminderModeConfirmSubmitting"
+                    x-on:click="cancelReminderModeChange()"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--primary"
+                    x-bind:disabled="reminderModeConfirmSubmitting"
+                    x-on:click="confirmReminderModeChange()"
+                >
+                    <x-loading.busy-button
+                        alpine-busy="reminderModeConfirmSubmitting"
+                        idle-label="Change timing"
+                        busy-label="Updating…"
+                    />
+                </button>
+            </x-slot>
+        </x-confirm-modal>
 
         <x-settings-password-confirm-modal
             dialog-id="physio-settings-password-confirm"

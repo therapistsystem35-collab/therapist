@@ -16,7 +16,11 @@ final class AppointmentReminderRepository implements IAppointmentReminderReposit
     public function findForExecution(int $appointmentId): ?AppointmentSchedule
     {
         return AppointmentSchedule::query()
-            ->with(['therapist.therapistProfile', 'patient.user', 'therapistLocation'])
+            ->with([
+                'therapist.therapistProfile',
+                'patient.user',
+                'therapistLocation' => static fn ($query) => $query->withTrashed(),
+            ])
             ->find($appointmentId);
     }
 

@@ -728,14 +728,28 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
 
 .appt-timing-block__toggle .appt-template-toggle__btn {
     width: 100%;
+    min-height: 2.75rem;
     text-align: center;
     white-space: nowrap;
     padding-inline: 0.5rem;
 }
 
 .appt-timing-block__toggle .appt-template-toggle__btn:focus-visible {
-    outline: 2px solid #1a6b9e;
+    outline: 2px solid var(--physio-primary, #4caf93);
     outline-offset: 2px;
+}
+
+.fi-panel-physio .appt-timing-block__toggle .appt-template-toggle__btn:hover:not(.is-selected) {
+    background: color-mix(in srgb, var(--physio-primary, #4caf93) 12%, #ffffff);
+    color: var(--physio-primary, #0f766e);
+    box-shadow: none;
+}
+
+.fi-panel-physio .appt-timing-block__toggle .appt-template-toggle__btn.is-selected,
+.fi-panel-physio .appt-timing-block__toggle .appt-template-toggle__btn[aria-checked="true"] {
+    background: var(--physio-primary, #4caf93);
+    color: #ffffff;
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--physio-primary, #4caf93) 32%, transparent);
 }
 
 .appt-timing-block__time {
@@ -1580,6 +1594,17 @@ html[data-theme='dark'] .fi-panel-physio .appt-reminder-preview__notice {
 html[data-theme='dark'] .fi-panel-physio :is(.appt-template-toggle, .appt-phone-shell) {
     background: var(--physio-table-head);
     border-color: var(--physio-border);
+}
+
+html[data-theme='dark'] .fi-panel-physio .appt-timing-block__toggle .appt-template-toggle__btn:hover:not(.is-selected) {
+    background: color-mix(in srgb, var(--physio-primary, #4caf93) 18%, var(--physio-surface));
+    color: var(--physio-primary, #6ee7b7);
+}
+
+html[data-theme='dark'] .fi-panel-physio .appt-timing-block__toggle .appt-template-toggle__btn.is-selected,
+html[data-theme='dark'] .fi-panel-physio .appt-timing-block__toggle .appt-template-toggle__btn[aria-checked="true"] {
+    background: var(--physio-primary, #4caf93);
+    color: #ffffff;
 }
 
 html[data-theme='dark'] .fi-panel-physio .appt-preview-controls {
