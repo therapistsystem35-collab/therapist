@@ -9,6 +9,7 @@ use App\Domains\Subscriptions\Support\PaymentTableRowFormatter;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Livewire\Attributes\On;
 use UnitEnum;
 
 class Billing extends Page
@@ -38,6 +39,12 @@ class Billing extends Page
     public function getSubheading(): string|Htmlable|null
     {
         return null;
+    }
+
+    #[On('admin-payment-amount-updated')]
+    public function refreshBillingStats(): void
+    {
+        // Re-render stats after a payment amount change.
     }
 
     /**

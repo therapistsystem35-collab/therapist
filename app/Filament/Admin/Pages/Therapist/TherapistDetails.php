@@ -17,6 +17,7 @@ use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Storage\Services\StorageService;
+use App\Domains\System_Loggings\Interface\Services\ITherapistWhatsAppUsageService;
 use App\Domains\Subscriptions\Actions\AssignManualDaysToTherapistAction;
 use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
 use App\Domains\Subscriptions\Actions\GrantReferralGiftToTherapistAction;
@@ -47,6 +48,7 @@ use App\Domains\Users\Models\User;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use App\Filament\Concerns\MapsTherapistDuplicateUserFields;
 use App\Filament\Concerns\NotifiesWithFilament;
+use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -64,6 +66,7 @@ class TherapistDetails extends Page
     use ConvertsFilamentBreadcrumbsToPageItems;
     use MapsTherapistDuplicateUserFields;
     use NotifiesWithFilament;
+    use ValidatesCustomDateRangeApply;
 
     public const ADJUST_STORAGE_QUOTA_ENABLED = false;
 
@@ -187,6 +190,25 @@ class TherapistDetails extends Page
 
     public int $quotaLimitsTableVersion = 0;
 
+    public string $whatsappPeriod = 'monthly';
+
+    public string $whatsappDateFrom = '';
+
+    public string $whatsappDateTo = '';
+
+    /** Backing fields for ValidatesCustomDateRangeApply during WhatsApp custom range Apply. */
+    public string $dateFrom = '';
+
+    public string $dateTo = '';
+
+    /** @var array{activation: int, reminders: int, total: int, periodLabel: string} */
+    public array $whatsappUsage = [
+        'activation' => 0,
+        'reminders' => 0,
+        'total' => 0,
+        'periodLabel' => 'This month',
+    ];
+
     public array $planSubscriptionData = [
         'plan_id' => '',
         'duration_months' => '',
@@ -263,6 +285,8 @@ class TherapistDetails extends Page
 
     protected RequestTherapistExportAction $requestExportAction;
 
+    protected ITherapistWhatsAppUsageService $whatsappUsageService;
+
     public function boot(
         UpdateTherapistAction $updateAction,
         ToggleTherapistStatusAction $toggleAction,
@@ -276,6 +300,7 @@ class TherapistDetails extends Page
         IQuotaLimitRepository $quotaLimitRepository,
         ResendTherapistActivationAction $resendActivationAction,
         RequestTherapistExportAction $requestExportAction,
+        ITherapistWhatsAppUsageService $whatsappUsageService,
     ): void {
         $this->updateAction = $updateAction;
         $this->toggleAction = $toggleAction;
@@ -289,6 +314,7 @@ class TherapistDetails extends Page
         $this->quotaLimitRepository = $quotaLimitRepository;
         $this->resendActivationAction = $resendActivationAction;
         $this->requestExportAction = $requestExportAction;
+        $this->whatsappUsageService = $whatsappUsageService;
     }
 
     public function mount(): void
@@ -308,6 +334,47 @@ class TherapistDetails extends Page
         $this->therapistId = (int) $realId;
 
         $this->loadTherapist($this->therapistId);
+    }
+
+    public function setWhatsAppPeriod(string $period): void
+    {
+        if (! in_array($period, ['daily', 'weekly', 'monthly', 'yearly'], true)) {
+            return;
+        }
+
+        $this->whatsappPeriod = $period;
+        $this->whatsappDateFrom = '';
+        $this->whatsappDateTo = '';
+        $this->dateFrom = '';
+        $this->dateTo = '';
+        $this->loadWhatsAppUsage();
+    }
+
+    public function applyWhatsAppDateRange(): void
+    {
+        $this->dateFrom = $this->whatsappDateFrom;
+        $this->dateTo = $this->whatsappDateTo;
+
+        $this->applyCustomDateRangeOrNotify(function (): void {
+            $this->loadWhatsAppUsage();
+        });
+
+        $this->whatsappDateFrom = $this->dateFrom;
+        $this->whatsappDateTo = $this->dateTo;
+    }
+
+    public function clearWhatsAppDateRange(): void
+    {
+        $this->whatsappDateFrom = '';
+        $this->whatsappDateTo = '';
+        $this->dateFrom = '';
+        $this->dateTo = '';
+        $this->loadWhatsAppUsage();
+    }
+
+    public function canApplyWhatsAppCustomDateRange(): bool
+    {
+        return ! blank($this->whatsappDateFrom) && ! blank($this->whatsappDateTo);
     }
 
     protected function rules(): array
@@ -1668,7 +1735,7 @@ class TherapistDetails extends Page
                 ? $profile->type->value
                 : ($profile->type ?? 'N/A');
             $this->registrationDate = $profile->created_at?->format('Y-m-d') ?? 'N/A';
-            $this->lastLoginAt = $user->last_login_at?->format('M j, Y · H:i') ?? '—';
+            $this->lastLoginAt = $user->last_login_at?->format('M j, Y · g:i A') ?? '—';
             $this->phone = $user->phone ?? '';
             $this->licenseNb = $profile->license_nb ?? '';
             $this->clinicAddress = $profile->clinic_address ?? '';
@@ -1720,9 +1787,31 @@ class TherapistDetails extends Page
 
             $this->refreshStorageStats();
             $this->refreshExportStatus();
+            $this->loadWhatsAppUsage();
         } finally {
             $this->suppressEditRealtimeValidation = false;
         }
+    }
+
+    private function loadWhatsAppUsage(): void
+    {
+        if ($this->therapistUserId === null || $this->therapistUserId <= 0) {
+            $this->whatsappUsage = [
+                'activation' => 0,
+                'reminders' => 0,
+                'total' => 0,
+                'periodLabel' => 'This month',
+            ];
+
+            return;
+        }
+
+        $this->whatsappUsage = $this->whatsappUsageService->getUsage(
+            (int) $this->therapistUserId,
+            $this->whatsappPeriod,
+            $this->whatsappDateFrom !== '' ? $this->whatsappDateFrom : null,
+            $this->whatsappDateTo !== '' ? $this->whatsappDateTo : null,
+        )->toArray();
     }
 
     protected function formatPatientLimitBreakdown(

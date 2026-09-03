@@ -36,4 +36,9 @@ interface IAdminDashboardService
      * }>
      */
     public function recentActivity(int $limit = 5): array;
+
+    /**
+     * @return array{activation: int, reminders: int, total: int}
+     */
+    public function whatsappMessagesLast24h(): array;
 }

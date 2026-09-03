@@ -9,14 +9,17 @@ use App\Core\Health\Listeners\CheckDependencyHealth;
 use App\Core\Logging\LogRedactor;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Listeners\SendActivationMessageListener;
+use App\Domains\Subscriptions\Events\PaymentAmountUpdated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
 use App\Domains\Subscriptions\Events\SubscriptionPlanUpdated;
+use App\Domains\Subscriptions\Listeners\BustAdminBillingCacheListener;
 use App\Domains\Subscriptions\Listeners\BustPlanFeaturesCacheListener;
 use App\Domains\System_Loggings\Events\LoginAccountBlocked;
 use App\Domains\System_Loggings\Events\LoginAccountLocked;
 use App\Domains\System_Loggings\Listeners\RecordAdminUserAuditLogs;
 use App\Domains\System_Loggings\Listeners\RecordLoginAuditLogs;
+use App\Domains\System_Loggings\Listeners\RecordPaymentAmountAuditLogs;
 use App\Domains\System_Loggings\Listeners\RecordSubscriptionPlanAuditLogs;
 use App\Domains\System_Loggings\Listeners\UpdateLastLoginAt;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
@@ -230,6 +233,10 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\System_Loggings\Interface\Services\ISystemActivityAdminService::class,
             \App\Domains\System_Loggings\Services\SystemActivityAdminService::class,
         );
+        $this->app->bind(
+            \App\Domains\System_Loggings\Interface\Services\ITherapistWhatsAppUsageService::class,
+            \App\Domains\System_Loggings\Services\TherapistWhatsAppUsageService::class,
+        );
 
         $this->app->bind(
             \App\Domains\Settings\Interface\Repositories\IAdminSettingRepository::class,
@@ -329,6 +336,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Subscriptions\Models\Payment::class,
+            \App\Domains\Subscriptions\Policies\PaymentPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Settings\Models\AdminSetting::class,
             \App\Domains\Settings\Policies\AdminSettingPolicy::class,
         );
@@ -386,6 +398,9 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(SubscriptionPlanUpdated::class, [RecordSubscriptionPlanAuditLogs::class, 'handleUpdated']);
         Event::listen(SubscriptionPlanUpdated::class, BustPlanFeaturesCacheListener::class);
         Event::listen(SubscriptionPlanDeleted::class, [RecordSubscriptionPlanAuditLogs::class, 'handleDeleted']);
+
+        Event::listen(PaymentAmountUpdated::class, RecordPaymentAmountAuditLogs::class);
+        Event::listen(PaymentAmountUpdated::class, BustAdminBillingCacheListener::class);
 
         Event::listen(PatientPortalAccountCreated::class, SendActivationMessageListener::class);
 

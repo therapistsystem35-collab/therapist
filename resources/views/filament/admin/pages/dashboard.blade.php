@@ -132,6 +132,17 @@
                     <p class="admin-dashboard__stat-value">{{ number_format((int) ($subscriptionStats['expiring_seven_days'] ?? 0)) }}</p>
                     <p class="admin-dashboard__stat-meta">Expires in 2–7 days <span class="admin-dashboard__badge admin-dashboard__badge--warning">Action</span></p>
                 </article>
+
+                <article class="admin-dashboard__stat">
+                    <div class="admin-dashboard__stat-head">
+                        <p class="admin-dashboard__stat-label">WhatsApp messages (24h)</p>
+                        <span class="admin-dashboard__stat-icon" aria-hidden="true">
+                            <x-heroicon-o-chat-bubble-left-right />
+                        </span>
+                    </div>
+                    <p class="admin-dashboard__stat-value">{{ number_format((int) ($whatsappStats['total'] ?? 0)) }}</p>
+                    <p class="admin-dashboard__stat-meta">{{ number_format((int) ($whatsappStats['activation'] ?? 0)) }} activation · {{ number_format((int) ($whatsappStats['reminders'] ?? 0)) }} reminders</p>
+                </article>
             </div>
         </section>
 

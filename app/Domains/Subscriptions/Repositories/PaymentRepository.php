@@ -19,6 +19,21 @@ class PaymentRepository implements IPaymentRepository
         return Payment::query()->create($data);
     }
 
+    public function findById(int $paymentId): Payment
+    {
+        return Payment::query()->findOrFail($paymentId);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function update(Payment $payment, array $data): Payment
+    {
+        $payment->update($data);
+
+        return $payment->refresh();
+    }
+
     public function listAll(array $filters): Collection
     {
         return $this->queryAll($filters)->get();

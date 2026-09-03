@@ -5,6 +5,18 @@ declare(strict_types=1);
 use App\Domains\AdminAnalytics\Support\AdminAnalyticsDateRangeResolver;
 use Carbon\Carbon;
 
+it('resolves daily period to today start through end of day', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-06-04 15:30:00'));
+
+    $resolver = new AdminAnalyticsDateRangeResolver();
+    [$from, $to] = $resolver->resolve('daily', '', '');
+
+    expect($from->toDateTimeString())->toBe('2026-06-04 00:00:00')
+        ->and($to->toDateTimeString())->toBe('2026-06-04 23:59:59');
+
+    Carbon::setTestNow();
+});
+
 it('resolves weekly period to current week Monday through Sunday', function (): void {
     Carbon::setTestNow(Carbon::parse('2026-06-04 12:00:00'));
 

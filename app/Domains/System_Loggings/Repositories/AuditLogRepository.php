@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\System_Loggings\Repositories;
 
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Enums\UserRole;
@@ -163,6 +165,55 @@ final class AuditLogRepository implements IAuditLogRepository
     public function deleteById(int $id): bool
     {
         return AuditLog::query()->whereKey($id)->delete() > 0;
+    }
+
+    public function whatsAppUsageCounts(int $therapistUserId, Carbon $from, Carbon $to): array
+    {
+        $activation = (int) AuditLog::query()
+            ->join('patients', 'patients.id', '=', 'audit_logs.entity_id')
+            ->where('audit_logs.action', 'patient.portal_activation_sent')
+            ->where('audit_logs.entity_type', Patient::class)
+            ->where('patients.therapist_id', $therapistUserId)
+            ->where('audit_logs.created_at', '>=', $from)
+            ->where('audit_logs.created_at', '<=', $to)
+            ->count();
+
+        $reminders = (int) AuditLog::query()
+            ->join('appointment_schedules', 'appointment_schedules.id', '=', 'audit_logs.entity_id')
+            ->where('audit_logs.action', 'reminder.sent')
+            ->where('audit_logs.entity_type', AppointmentSchedule::class)
+            ->where('appointment_schedules.therapist_id', $therapistUserId)
+            ->where('audit_logs.created_at', '>=', $from)
+            ->where('audit_logs.created_at', '<=', $to)
+            ->count();
+
+        return [
+            'activation' => $activation,
+            'reminders' => $reminders,
+        ];
+    }
+
+    public function countAutomatedWhatsAppMessagesSince(Carbon $since): array
+    {
+        /** @var array<string, int> $counts */
+        $counts = AuditLog::query()
+            ->whereIn('action', ['patient.portal_activation_sent', 'reminder.sent'])
+            ->where('created_at', '>=', $since)
+            ->select('action')
+            ->selectRaw('COUNT(*) as aggregate')
+            ->groupBy('action')
+            ->pluck('aggregate', 'action')
+            ->map(fn (mixed $count): int => (int) $count)
+            ->all();
+
+        $activation = $counts['patient.portal_activation_sent'] ?? 0;
+        $reminders = $counts['reminder.sent'] ?? 0;
+
+        return [
+            'activation' => $activation,
+            'reminders' => $reminders,
+            'total' => $activation + $reminders,
+        ];
     }
 
     public function deleteManyByIds(array $ids): int
