@@ -19,6 +19,7 @@ class TherapistLocation extends Model
         'name',
         'address',
         'phone',
+        'maps_url',
         'is_default',
     ];
 
@@ -37,5 +38,20 @@ class TherapistLocation extends Model
     public function appointments(): HasMany
     {
         return $this->hasMany(AppointmentSchedule::class, 'therapist_location_id');
+    }
+
+    public function formattedReminderLocationLine(): string
+    {
+        $address = trim((string) ($this->address ?? ''));
+        $name = trim((string) $this->name);
+        $mapsUrl = trim((string) ($this->maps_url ?? ''));
+
+        $primary = $address !== '' ? $address : $name;
+
+        if ($mapsUrl !== '') {
+            return $primary !== '' ? $primary.' — '.$mapsUrl : $mapsUrl;
+        }
+
+        return $primary !== '' ? $primary : 'Clinic location';
     }
 }

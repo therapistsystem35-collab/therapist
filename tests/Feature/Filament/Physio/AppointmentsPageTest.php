@@ -19,6 +19,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Appointments;
 use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
@@ -780,6 +781,65 @@ describe('location_type', function (): void {
             ->assertReturned(true);
 
         expect($appt->fresh()->location_type)->toBe(AppointmentLocationType::Private);
+    });
+});
+
+describe('clinic location selection by plan', function (): void {
+    it('allows starter-plan therapists to book clinic appointments without a saved location', function (): void {
+        $user = User::factory()->therapist()->create([
+            'email' => 'physio-starter-'.uniqid().'@theralink.test',
+        ]);
+        $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+        assignTherapistPlanFeatures($user, SubscriptionPlanFeatureCatalog::starterFeatures());
+        $patient = apptPageMakePatient($therapist);
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('openSlideover')
+            ->set('selectedPatientId', $patient->id)
+            ->set('newDate', '2026-06-10')
+            ->set('newTimeHour', '2')
+            ->set('newTimeMinute', '00')
+            ->set('newTimePeriod', 'PM')
+            ->set('newDuration', '45')
+            ->set('newType', AppointmentType::Initial->value)
+            ->set('newLocationType', AppointmentLocationType::Clinic->value)
+            ->set('newTherapistLocationId', '')
+            ->call('saveAppointment')
+            ->assertNotified()
+            ->assertHasNoErrors();
+
+        $appt = AppointmentSchedule::query()->where('patient_id', $patient->id)->first();
+
+        expect($appt)->not->toBeNull()
+            ->and($appt->location_type)->toBe(AppointmentLocationType::Clinic)
+            ->and($appt->therapist_location_id)->toBeNull();
+    });
+
+    it('requires basic-plan therapists to pick a clinic location before booking clinic appointments', function (): void {
+        $user = User::factory()->therapist()->create([
+            'email' => 'physio-basic-'.uniqid().'@theralink.test',
+        ]);
+        $therapist = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+        assignTherapistPlanFeatures($user, SubscriptionPlanFeatureCatalog::basicFeatures());
+        $patient = apptPageMakePatient($therapist);
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('openSlideover')
+            ->set('selectedPatientId', $patient->id)
+            ->set('newDate', '2026-06-10')
+            ->set('newTimeHour', '2')
+            ->set('newTimeMinute', '00')
+            ->set('newTimePeriod', 'PM')
+            ->set('newDuration', '45')
+            ->set('newType', AppointmentType::Initial->value)
+            ->set('newLocationType', AppointmentLocationType::Clinic->value)
+            ->set('newTherapistLocationId', '')
+            ->call('saveAppointment')
+            ->assertHasErrors(['newTherapistLocationId']);
+
+        expect(AppointmentSchedule::query()->where('patient_id', $patient->id)->exists())->toBeFalse();
     });
 });
 

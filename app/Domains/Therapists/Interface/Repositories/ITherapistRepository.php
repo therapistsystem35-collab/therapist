@@ -30,6 +30,10 @@ interface ITherapistRepository
 
     public function updatePanelTheme(TherapistProfile $profile, string $theme): TherapistProfile;
 
+    public function updateReminderDisplayName(int $therapistProfileId, ?string $name): void;
+
+    public function updateReminderTiming(int $therapistProfileId, string $reminderMode, ?string $reminderTime): void;
+
     public function delete(TherapistProfile $profile): bool;
 
     /**

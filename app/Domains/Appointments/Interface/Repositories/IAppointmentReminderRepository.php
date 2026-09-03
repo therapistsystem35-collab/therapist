@@ -22,6 +22,11 @@ interface IAppointmentReminderRepository
 
     public function markSentIfCurrent(int $appointmentId, string $jobId): bool;
 
+    /**
+     * @return Collection<int, AppointmentSchedule>
+     */
+    public function findUpcomingUnsentScheduledForTherapist(int $therapistUserId): Collection;
+
     public function findPatientRelationship(int $patientId): ?Patient;
 
     /**

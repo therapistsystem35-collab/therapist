@@ -311,12 +311,11 @@ it('hides the appointment reminder preview for starter-plan therapists', functio
         ->assertSuccessful()
         ->html();
 
-    expect($html)->toContain('Appointment locations')
-        ->and($html)->toContain('Manage clinic locations used for clinic appointments.')
-        ->and($html)->not->toContain('Reminder preview')
-        ->and($html)->not->toContain('WhatsApp appointment reminders')
+    expect($html)->toContain('Clinic locations')
+        ->and($html)->not->toContain('WhatsApp reminders')
+        ->and($html)->not->toContain('appt-preview-card')
         ->and($html)->not->toContain('Appointment Reminder')
-        ->and($html)->not->toContain('Save preview location');
+        ->and($html)->not->toContain('id="save-reminder-settings"');
 });
 
 it('shows the appointment reminder preview for basic-plan therapists', function (): void {
@@ -327,10 +326,11 @@ it('shows the appointment reminder preview for basic-plan therapists', function 
         ->assertSuccessful()
         ->html();
 
-    expect($html)->toContain('Appointment locations')
-        ->and($html)->toContain('Reminder preview')
-        ->and($html)->toContain('WhatsApp appointment reminders')
-        ->and($html)->toContain('Save preview location');
+    expect($html)->toContain('Clinic locations')
+        ->and($html)->toContain('Preview')
+        ->and($html)->toContain('WhatsApp reminders')
+        ->and($html)->toContain('id="save-reminder-settings"')
+        ->and($html)->not->toContain('Save preview location');
 });
 
 it('forbids starter-plan therapists from saving reminder preview location details', function (): void {

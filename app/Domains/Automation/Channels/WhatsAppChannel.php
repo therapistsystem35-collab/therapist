@@ -30,6 +30,14 @@ final class WhatsAppChannel implements IMessageChannel
             $fromWhatsapp = 'whatsapp:'.$fromWhatsapp;
         }
 
+        $fromDigits = preg_replace('/\D+/', '', $fromWhatsapp) ?? '';
+
+        if ($fromDigits === '' || $fromDigits === '14155238886') {
+            throw new MessageDeliveryException(
+                'WhatsApp delivery failed: set TWILIO_WHATSAPP_FROM to the approved WhatsApp Business number. The Twilio sandbox sender cannot send Content Templates (error 21655).',
+            );
+        }
+
         $variables = $data->variables !== [] ? $data->variables : $this->resolveVariablesFromBody($data->body);
 
         try {

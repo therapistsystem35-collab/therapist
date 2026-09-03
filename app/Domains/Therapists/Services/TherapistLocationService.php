@@ -104,7 +104,7 @@ class TherapistLocationService implements ITherapistLocationService
     }
 
     /**
-     * @return array{name: string, address: ?string, phone: ?string}
+     * @return array{name: string, address: ?string, phone: ?string, maps_url: ?string}
      */
     private function locationPayload(TherapistLocationData $data): array
     {
@@ -112,6 +112,7 @@ class TherapistLocationService implements ITherapistLocationService
             'name' => trim($data->name),
             'address' => $this->trimToNull($data->address),
             'phone' => $this->trimToNull($data->phone),
+            'maps_url' => $this->trimToNull($data->mapsUrl),
         ];
     }
 

@@ -20,6 +20,7 @@ use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
+use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
@@ -62,7 +63,9 @@ final class AppointmentReminderService implements IAppointmentReminderService
             return;
         }
 
-        $therapist = User::query()->find((int) $appointment->therapist_id);
+        $therapist = User::query()
+            ->with('therapistProfile')
+            ->find((int) $appointment->therapist_id);
 
         if ($therapist instanceof User && TherapistSubscriptionGuard::isLockedOut($therapist)) {
             $this->auditLogService->log(
@@ -98,6 +101,12 @@ final class AppointmentReminderService implements IAppointmentReminderService
 
         $now = now(config('app.timezone'));
         $startAt = $this->startAt($appointment);
+
+        if ($this->reminderMode($therapist) === ReminderMode::FixedTime) {
+            $this->armFixedTime($appointment, $trigger, $actorId, $now, $startAt, $therapist);
+
+            return;
+        }
 
         if ($startAt->lt($now->copy()->addHours(24))) {
             $this->repository->clearJobId((int) $appointment->id);
@@ -301,6 +310,96 @@ final class AppointmentReminderService implements IAppointmentReminderService
         return 'delivery_failed';
     }
 
+    private function reminderMode(?User $therapist): ReminderMode
+    {
+        $mode = $therapist?->therapistProfile?->reminder_mode;
+
+        return $mode instanceof ReminderMode ? $mode : ReminderMode::Relative;
+    }
+
+    private function armFixedTime(
+        AppointmentSchedule $appointment,
+        string $trigger,
+        ?int $actorId,
+        Carbon $now,
+        Carbon $startAt,
+        ?User $therapist,
+    ): void {
+        $rawTime = $therapist?->therapistProfile?->reminder_time;
+        $time = match (true) {
+            is_string($rawTime) => trim($rawTime),
+            $rawTime instanceof Carbon => $rawTime->format('H:i:s'),
+            default => '',
+        };
+
+        if ($time === '') {
+            $this->repository->clearJobId((int) $appointment->id);
+            $this->auditLogService->log(
+                'reminder.skipped_fixed_time_missing',
+                $appointment,
+                $actorId,
+                [],
+                [
+                    'appointment_id' => (int) $appointment->id,
+                    'trigger' => $trigger,
+                    'appointment_start' => $startAt->toIso8601String(),
+                ],
+            );
+
+            return;
+        }
+
+        $remindAt = Carbon::parse(
+            $appointment->date->copy()->subDay()->format('Y-m-d').' '.$time,
+            (string) config('app.timezone'),
+        );
+
+        if ($remindAt->lt($now)) {
+            $this->repository->clearJobId((int) $appointment->id);
+            $this->auditLogService->log(
+                'reminder.skipped_fixed_time_passed',
+                $appointment,
+                $actorId,
+                [],
+                [
+                    'appointment_id' => (int) $appointment->id,
+                    'trigger' => $trigger,
+                    'remind_at' => $remindAt->toIso8601String(),
+                    'appointment_start' => $startAt->toIso8601String(),
+                ],
+            );
+
+            return;
+        }
+
+        $jobId = (string) Str::uuid();
+
+        $this->repository->setJobId((int) $appointment->id, $jobId);
+
+        try {
+            SendAppointmentReminderJob::dispatch((int) $appointment->id, $jobId)
+                ->delay($remindAt);
+        } catch (Throwable $failure) {
+            $this->repository->clearJobIdIfMatches((int) $appointment->id, $jobId);
+
+            throw $failure;
+        }
+
+        $appointment->forceFill(['reminder_job_id' => $jobId]);
+
+        $this->auditLogService->log(
+            'reminder.armed',
+            $appointment,
+            $actorId,
+            [],
+            [
+                'appointment_id' => (int) $appointment->id,
+                'remind_at' => $remindAt->toIso8601String(),
+                'trigger' => $trigger,
+            ],
+        );
+    }
+
     private function startAt(AppointmentSchedule $appointment): Carbon
     {
         return Carbon::parse(
@@ -314,24 +413,57 @@ final class AppointmentReminderService implements IAppointmentReminderService
      */
     private function buildReminderVariables(AppointmentSchedule $appointment, string $recipientName): array
     {
-        $therapistName = trim((string) $appointment->therapist?->fullName());
+        $therapistName = $appointment->therapist?->therapistProfile?->reminderDisplayName()
+            ?? (trim((string) $appointment->therapist?->fullName()) ?: 'Therapist');
 
         $variables = [
             '1' => $recipientName,
             '2' => Carbon::parse((string) $appointment->time)->format('g:i A'),
-            '3' => $therapistName !== '' ? $therapistName : 'Therapist',
+            '3' => (string) ($therapistName !== '' ? $therapistName : 'Therapist'),
         ];
 
         if ($appointment->location_type !== AppointmentLocationType::Clinic) {
-            return $variables;
+            $variables['4'] = $this->formatClinicContactPhoneVariable(null, $appointment);
+
+            return $this->sanitizeReminderVariables($variables, clinic: false);
         }
 
         $location = $this->resolveClinicLocation($appointment);
+        $locationLine = $this->formatClinicLocationVariable($location);
 
-        $variables['4'] = $this->formatClinicLocationVariable($location);
+        $variables['4'] = (string) ($locationLine !== '' ? $locationLine : 'Clinic location');
         $variables['5'] = $this->formatClinicContactPhoneVariable($location, $appointment);
 
-        return $variables;
+        return $this->sanitizeReminderVariables($variables, clinic: true);
+    }
+
+    /**
+     * WhatsApp Content Variables must be single-line strings without tabs.
+     *
+     * @param  array<string, string>  $variables
+     * @return array<string, string>
+     */
+    private function sanitizeReminderVariables(array $variables, bool $clinic): array
+    {
+        $fallbacks = [
+            '1' => 'Patient',
+            '2' => 'soon',
+            '3' => 'Therapist',
+            '4' => $clinic ? 'Clinic location' : 'Contact your clinic',
+            '5' => 'Contact your clinic',
+        ];
+
+        $clean = [];
+
+        foreach ($variables as $key => $value) {
+            $key = (string) $key;
+            $text = trim(str_replace(["\r", "\n", "\t"], ' ', (string) $value));
+            $collapsed = preg_replace('/ {5,}/', '    ', $text);
+            $text = is_string($collapsed) ? $collapsed : $text;
+            $clean[$key] = $text !== '' ? $text : ($fallbacks[$key] ?? 'n/a');
+        }
+
+        return $clean;
     }
 
     private function resolveClinicLocation(AppointmentSchedule $appointment): ?TherapistLocation
@@ -355,15 +487,7 @@ final class AppointmentReminderService implements IAppointmentReminderService
             return 'Clinic location';
         }
 
-        $address = trim((string) ($location->address ?? ''));
-
-        if ($address !== '') {
-            return $address;
-        }
-
-        $name = trim((string) $location->name);
-
-        return $name !== '' ? $name : 'Clinic location';
+        return $location->formattedReminderLocationLine();
     }
 
     private function formatClinicContactPhoneVariable(

@@ -44,12 +44,14 @@ it('creates a therapist location', function (): void {
             address: ' Beirut ',
             phone: ' +96170001111 ',
             isDefault: false,
+            mapsUrl: ' https://maps.google.com/?q=Beirut ',
         ),
     );
 
     expect($location->name)->toBe('Main Clinic')
         ->and($location->address)->toBe('Beirut')
         ->and($location->phone)->toBe('+96170001111')
+        ->and($location->maps_url)->toBe('https://maps.google.com/?q=Beirut')
         ->and($location->is_default)->toBeTrue();
 });
 
@@ -64,12 +66,14 @@ it('updates a therapist location', function (): void {
             address: ' New address ',
             phone: ' ',
             isDefault: false,
+            mapsUrl: '   ',
         ),
     );
 
     expect($updated->name)->toBe('New Clinic')
         ->and($updated->address)->toBe('New address')
         ->and($updated->phone)->toBeNull()
+        ->and($updated->maps_url)->toBeNull()
         ->and($updated->is_default)->toBeTrue();
 });
 

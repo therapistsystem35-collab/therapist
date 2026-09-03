@@ -639,30 +639,36 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     color: #1a6b9e;
 }
 
-.appt-settings-card,
-.appt-preview-card {
-    overflow: hidden;
-    container-type: inline-size;
-    container-name: appt-settings-panel;
-}
-
-/* Appointment tab keeps its own two-column workspace */
-.tm-settings-workspace--appointment {
+.appt-settings-layout {
+    display: grid;
+    gap: 1.5rem;
     margin-top: 0;
 }
 
-@media (min-width: 1201px) {
-    .tm-settings-workspace--appointment.appt-settings-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+.appt-settings-stack {
+    display: grid;
+    gap: 1.5rem;
+    min-width: 0;
+}
+
+@media (min-width: 1100px) {
+    .tm-settings-workspace--appointment.appt-settings-layout {
+        grid-template-columns: minmax(0, 1.05fr) minmax(18rem, 0.9fr);
+        align-items: start;
     }
 
-    .tm-settings-workspace--appointment.appt-settings-grid.appt-settings-grid--locations-only {
+    .appt-preview-card {
+        position: sticky;
+        top: 1rem;
+    }
+
+    .tm-settings-workspace--appointment.appt-settings-layout.appt-settings-layout--locations-only {
         grid-template-columns: minmax(0, 1fr);
     }
 }
 
-@media (max-width: 1200px) {
-    .tm-settings-workspace--appointment.appt-settings-grid {
+@media (max-width: 1099px) {
+    .tm-settings-workspace--appointment.appt-settings-layout {
         grid-template-columns: 1fr;
     }
 
@@ -671,6 +677,88 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
         margin-inline: auto;
         width: 100%;
     }
+}
+
+.appt-settings-kicker {
+    margin: 0 0 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--physio-muted, #64748b);
+}
+
+.appt-reminder-fields {
+    gap: 1.5rem;
+}
+
+.appt-reminder-field {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.appt-reminder-field > span,
+.appt-reminder-field > label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--physio-text, #111827);
+}
+
+.appt-reminder-field__hint {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    font-weight: 500;
+    color: var(--physio-muted, #64748b);
+}
+
+.appt-reminder-actions {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.appt-timing-block__toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    border-radius: 14px;
+}
+
+.appt-timing-block__toggle .appt-template-toggle__btn {
+    width: 100%;
+    text-align: center;
+    white-space: nowrap;
+    padding-inline: 0.5rem;
+}
+
+.appt-timing-block__toggle .appt-template-toggle__btn:focus-visible {
+    outline: 2px solid #1a6b9e;
+    outline-offset: 2px;
+}
+
+.appt-timing-block__time {
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--physio-text, #111827);
+}
+
+.appt-settings-card,
+.appt-preview-card,
+.appt-reminder-card {
+    overflow: hidden;
+    container-type: inline-size;
+    container-name: appt-settings-panel;
+}
+
+/* Appointment tab keeps its own two-column workspace */
+.tm-settings-workspace--appointment {
+    margin-top: 0;
 }
 
 .appt-settings-grid > .tm-settings-card {
@@ -842,15 +930,29 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
     gap: 0.35rem;
     flex: 1 1 12rem;
     min-width: 0;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--physio-muted, #64748b);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--physio-text, #111827);
 }
 
 .appt-preview-select__input {
     width: 100%;
+}
+
+.appt-preview-controls--name {
+    align-items: stretch;
+    margin-top: 0.35rem;
+}
+
+.appt-preview-select--full {
+    flex: 1 1 16rem;
+}
+
+.appt-preview-toolbar--inline {
+    margin-top: 0;
+    justify-content: flex-start;
 }
 
 .appt-preview-controls .appt-template-toggle {

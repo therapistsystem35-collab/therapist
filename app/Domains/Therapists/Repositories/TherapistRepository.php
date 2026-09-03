@@ -163,6 +163,23 @@ class TherapistRepository implements ITherapistRepository
         return $profile->fresh();
     }
 
+    public function updateReminderDisplayName(int $therapistProfileId, ?string $name): void
+    {
+        TherapistProfile::query()
+            ->whereKey($therapistProfileId)
+            ->update(['reminder_display_name' => $name]);
+    }
+
+    public function updateReminderTiming(int $therapistProfileId, string $reminderMode, ?string $reminderTime): void
+    {
+        TherapistProfile::query()
+            ->whereKey($therapistProfileId)
+            ->update([
+                'reminder_mode' => $reminderMode,
+                'reminder_time' => $reminderTime,
+            ]);
+    }
+
     public function delete(TherapistProfile $profile): bool
     {
         return $profile->delete();

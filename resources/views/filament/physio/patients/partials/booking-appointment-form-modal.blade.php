@@ -169,6 +169,7 @@
                         'locations' => $this->therapistLocations,
                         'locationTypeErrorKey' => 'bookingLocationType',
                         'locationIdErrorKey' => 'bookingTherapistLocationId',
+                        'requiresClinicLocation' => $this->requiresClinicLocationSelection(),
                     ])
                 </div>
             </div>

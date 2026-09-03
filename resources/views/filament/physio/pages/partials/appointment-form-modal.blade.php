@@ -234,6 +234,7 @@
                         'locations' => $this->therapistLocations,
                         'locationTypeErrorKey' => 'newLocationType',
                         'locationIdErrorKey' => 'newTherapistLocationId',
+                        'requiresClinicLocation' => $this->requiresClinicLocationSelection(),
                     ])
                 </div>
             </div>
