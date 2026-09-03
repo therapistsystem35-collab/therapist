@@ -7,7 +7,11 @@
 @endphp
 
 <x-filament::page>
-    <div class="admin-dashboard">
+    <div
+        class="admin-dashboard"
+        x-data="{ onlineTherapistsOpen: false }"
+        x-on:keydown.escape.window="onlineTherapistsOpen = false"
+    >
         <x-ui.admin-page-header
             title="Admin Dashboard"
             subtitle="Central control center for therapists, patients, billing, storage, and platform health."
@@ -51,12 +55,29 @@
                 <article class="admin-dashboard__stat">
                     <div class="admin-dashboard__stat-head">
                         <p class="admin-dashboard__stat-label">Users online</p>
-                        <span class="admin-dashboard__stat-icon" aria-hidden="true">
-                            <x-heroicon-o-signal />
-                        </span>
+                        <div class="admin-dashboard__stat-head-actions">
+                            <button
+                                type="button"
+                                class="admin-dashboard__view-btn"
+                                x-on:click="onlineTherapistsOpen = true"
+                                aria-label="View online therapists"
+                            >
+                                View
+                            </button>
+                            <span class="admin-dashboard__stat-icon" aria-hidden="true">
+                                <x-heroicon-o-signal />
+                            </span>
+                        </div>
                     </div>
                     <p class="admin-dashboard__stat-value">{{ number_format((int) ($onlineStats['total'] ?? 0)) }}</p>
                     <p class="admin-dashboard__stat-meta">Last 5 minutes · {{ number_format((int) ($onlineStats['therapists'] ?? 0)) }} therapists · {{ number_format((int) ($onlineStats['patients'] ?? 0)) }} patients</p>
+                    @if (count($onlineTherapistNames ?? []) > 0)
+                        <ul class="admin-dashboard__online-names">
+                            @foreach ($onlineTherapistNames as $name)
+                                <li class="admin-dashboard__online-name">{{ $name }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
                     @if ((int) ($onlineStats['total'] ?? 0) === 0)
                         <p class="admin-dashboard__stat-empty">No one active in the last 5 minutes.</p>
                     @endif
@@ -248,5 +269,62 @@
                 </div>
             </section>
         </div>
+
+        <template x-teleport="body">
+            <div
+                class="admin-dashboard__online-sheet-root"
+                x-show="onlineTherapistsOpen"
+                x-cloak
+            >
+                <div
+                    class="admin-dashboard__online-sheet-backdrop"
+                    x-on:click="onlineTherapistsOpen = false"
+                ></div>
+                <aside
+                    class="admin-dashboard__online-sheet"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="admin-dash-online-therapists-title"
+                    x-on:click.stop
+                >
+                    <div class="admin-dashboard__online-sheet-header">
+                        <div>
+                            <h2 id="admin-dash-online-therapists-title" class="admin-dashboard__online-sheet-title">Online therapists</h2>
+                            <p class="admin-dashboard__online-sheet-subtitle">Active in the last 5 minutes</p>
+                        </div>
+                        <button
+                            type="button"
+                            class="admin-dashboard__online-sheet-close"
+                            x-on:click="onlineTherapistsOpen = false"
+                            aria-label="Close"
+                        >
+                            <x-heroicon-o-x-mark />
+                        </button>
+                    </div>
+                    <div class="admin-dashboard__online-sheet-body">
+                        @if (count($onlineTherapistNames ?? []) === 0)
+                            <p class="admin-dashboard__online-sheet-empty">No therapists online in the last 5 minutes.</p>
+                        @else
+                            <table class="admin-dashboard__online-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Nb</th>
+                                        <th scope="col">Name</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($onlineTherapistNames as $index => $name)
+                                        <tr>
+                                            <td>{{ $index + 1 }}</td>
+                                            <td>{{ $name }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        @endif
+                    </div>
+                </aside>
+            </div>
+        </template>
     </div>
 </x-filament::page>

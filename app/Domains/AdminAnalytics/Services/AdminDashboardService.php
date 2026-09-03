@@ -11,6 +11,7 @@ use App\Domains\Subscriptions\Interface\Repositories\IPaymentRepository;
 use App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Users\Interface\Repositories\IUserPresenceRepository;
+use App\Domains\Users\Models\User;
 
 final class AdminDashboardService implements IAdminDashboardService
 {
@@ -55,6 +56,18 @@ final class AdminDashboardService implements IAdminDashboardService
         return $this->userPresenceRepository->countSeenSince(
             now()->subMinutes(self::ONLINE_WINDOW_MINUTES),
         );
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function onlineTherapistNames(): array
+    {
+        return $this->userPresenceRepository
+            ->listTherapistsSeenSince(now()->subMinutes(self::ONLINE_WINDOW_MINUTES))
+            ->map(static fn (User $user): string => $user->fullName())
+            ->values()
+            ->all();
     }
 
     public function recentActivity(int $limit = 5): array

@@ -49,16 +49,38 @@ it('renders admin dashboard for admins with live stat cards', function (): void 
 it('shows users online for people seen in the last five minutes', function (): void {
     Carbon::setTestNow(Carbon::parse('2026-08-25 12:00:00'));
 
-    User::factory()->therapist()->create(['last_seen_at' => now()->subMinutes(1)]);
-    User::factory()->patient()->create(['last_seen_at' => now()->subMinutes(2)]);
-    User::factory()->therapist()->create(['last_seen_at' => now()->subMinutes(10)]);
+    $onlineTherapist = User::factory()->therapist()->create([
+        'first_name' => 'Maya',
+        'middle_name' => null,
+        'last_name' => 'Fares',
+        'last_seen_at' => now()->subMinutes(1),
+    ]);
+    $onlinePatient = User::factory()->patient()->create([
+        'first_name' => 'Patient',
+        'last_name' => 'Online',
+        'last_seen_at' => now()->subMinutes(2),
+    ]);
+    $staleTherapist = User::factory()->therapist()->create([
+        'first_name' => 'Stale',
+        'last_name' => 'Therapist',
+        'last_seen_at' => now()->subMinutes(10),
+    ]);
     $admin = User::factory()->admin()->create(['last_seen_at' => null]);
 
     $html = $this->actingAs($admin)->get('/admin-dashboard')->assertOk()->getContent();
 
     expect($html)
         ->toContain('Users online')
-        ->toContain('Last 5 minutes · 1 therapists · 1 patients');
+        ->toContain('Last 5 minutes · 1 therapists · 1 patients')
+        ->toContain('View online therapists')
+        ->toContain('admin-dashboard__view-btn')
+        ->toContain('Online therapists')
+        ->toContain('scope="col">Nb')
+        ->toContain('scope="col">Name')
+        ->toMatch('/<td>\s*1\s*<\/td>/')
+        ->toContain($onlineTherapist->fullName())
+        ->not->toContain($onlinePatient->fullName())
+        ->not->toContain($staleTherapist->fullName());
 
     Carbon::setTestNow();
 });

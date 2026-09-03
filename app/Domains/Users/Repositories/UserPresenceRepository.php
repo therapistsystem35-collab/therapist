@@ -8,6 +8,7 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Interface\Repositories\IUserPresenceRepository;
 use App\Domains\Users\Models\User;
 use DateTimeInterface;
+use Illuminate\Support\Collection;
 
 final class UserPresenceRepository implements IUserPresenceRepository
 {
@@ -32,5 +33,18 @@ final class UserPresenceRepository implements IUserPresenceRepository
             'patients' => $patients,
             'admins' => $admins,
         ];
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    public function listTherapistsSeenSince(DateTimeInterface $since): Collection
+    {
+        return User::query()
+            ->where('role', UserRole::Therapist)
+            ->where('last_seen_at', '>=', $since)
+            ->select(['id', 'first_name', 'middle_name', 'last_name', 'last_seen_at'])
+            ->orderByDesc('last_seen_at')
+            ->get();
     }
 }
