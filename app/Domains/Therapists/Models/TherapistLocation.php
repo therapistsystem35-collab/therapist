@@ -49,7 +49,7 @@ class TherapistLocation extends Model
         $primary = $address !== '' ? $address : $name;
 
         if ($mapsUrl !== '') {
-            return $primary !== '' ? $primary."\n".$mapsUrl : $mapsUrl;
+            return $primary !== '' ? $primary.' — '.$mapsUrl : $mapsUrl;
         }
 
         return $primary !== '' ? $primary : 'Clinic location';

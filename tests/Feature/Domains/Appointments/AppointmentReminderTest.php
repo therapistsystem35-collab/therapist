@@ -528,7 +528,10 @@ it('appends maps_url onto clinic reminder variable four when the location has a 
 
     $variables = $this->channel->messages[0]->variables;
 
-    expect($variables['4'])->toBe("456 Verdun Ave\nhttps://maps.google.com/?q=456+Verdun+Ave")
+    expect($variables['4'])->toBe('456 Verdun Ave — https://maps.google.com/?q=456+Verdun+Ave')
+        ->and($variables['4'])->not->toContain("\n")
+        ->and($variables['4'])->not->toContain("\r")
+        ->and($variables['4'])->not->toContain("\t")
         ->and($variables['5'])->toBe('+96170888888')
         ->and($variables)->toHaveKeys(['1', '2', '3', '4', '5']);
 });

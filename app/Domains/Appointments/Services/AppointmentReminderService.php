@@ -320,7 +320,7 @@ final class AppointmentReminderService implements IAppointmentReminderService
         $variables = [
             '1' => $recipientName,
             '2' => Carbon::parse((string) $appointment->time)->format('g:i A'),
-            '3' => $therapistName,
+            '3' => (string) ($therapistName !== '' ? $therapistName : 'Therapist'),
         ];
 
         if ($appointment->location_type !== AppointmentLocationType::Clinic) {
@@ -328,8 +328,9 @@ final class AppointmentReminderService implements IAppointmentReminderService
         }
 
         $location = $this->resolveClinicLocation($appointment);
+        $locationLine = $this->formatClinicLocationVariable($location);
 
-        $variables['4'] = $this->formatClinicLocationVariable($location);
+        $variables['4'] = (string) ($locationLine !== '' ? $locationLine : 'Clinic location');
         $variables['5'] = $this->formatClinicContactPhoneVariable($location, $appointment);
 
         return $variables;

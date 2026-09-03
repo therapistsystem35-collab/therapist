@@ -700,7 +700,7 @@
                             const mapsUrl = String(this.mapsUrl || '').trim();
 
                             if (address !== '' && mapsUrl !== '') {
-                                return address + '\n' + mapsUrl;
+                                return address + ' — ' + mapsUrl;
                             }
 
                             if (mapsUrl !== '') {
