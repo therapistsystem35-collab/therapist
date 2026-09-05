@@ -31,30 +31,29 @@
     --appt-status-cancelled-accent: #9ca3af;
 }
 
-/* ── Page layout: fixed-height flex column ──────────────────────
-   There is no Filament topbar on this panel (topbar/navigation both
-   disabled — see laralcn shell). The real chrome above this page is the
-   custom LaralCN shell frame, and — on this page only — the shell header
-   is suppressed entirely (shell-open.blade.php, $isImmersivePage), so
-   .physio-laralcn-shell__body fills ~all of .inset's real height. This
-   formula reuses the shell's own inherited tokens (--physio-shell-frame-gap
-   from laralcn-sidebar.css, --physio-content-inset-y/-bottom from
-   physio-panel.css) rather than a disconnected viewport-fraction guess —
-   the 0.4rem literal is Filament's own .fi-page-header-main-ctn padding,
-   which isn't exposed as a token; verified empirically (no whole-page
-   scroll at 1366x768 / 1920x1080 — see appointments-immersive-layout-recon.md).
-   Header rows (title+stats, toolbar+cal-nav) stay shrink-to-content;
-   .cal-card flex-grows into the rest (see .cal-card--timegrid below). */
+/* ── Page layout: flex participant inside .physio-laralcn-shell__body ──
+   Immersive page (shell header hidden). The shell body is already
+   display:flex; flex-direction:column; min-height:0; overflow-y:auto.
+   This page fills available height on desktop (.cal-card flex-grows) and
+   can grow with content so the shell body scrolls on short phones when
+   header + grid exceed the viewport — see appointments-mobile-header-scroll-recon.md. */
+.fi-body:has([data-physio-laralcn-shell]) .fi-main-ctn:has(.appointments-page),
+.fi-body:has([data-physio-laralcn-shell]) .fi-main:has(.appointments-page),
+.fi-body:has([data-physio-laralcn-shell]) .fi-page:has(.appointments-page),
+.fi-body:has([data-physio-laralcn-shell]) .fi-page-header-main-ctn:has(.appointments-page),
+.fi-body:has([data-physio-laralcn-shell]) .fi-page-main:has(.appointments-page),
+.fi-body:has([data-physio-laralcn-shell]) .fi-page-content:has(.appointments-page) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
 .appointments-page {
     display: flex;
     flex-direction: column;
-    height: calc(
-        100svh
-        - (2 * var(--physio-shell-frame-gap, 0.5rem))
-        - var(--physio-content-inset-y, 0.35rem)
-        - var(--physio-content-inset-bottom, 0.75rem)
-        - 0.4rem
-    );
+    flex: 1 1 auto;
+    min-height: 0;
 }
 
 html[data-theme='dark'] .fi-panel-physio .appointments-page {
@@ -435,9 +434,9 @@ html[data-theme='dark'] .fi-panel-physio .appt-icon-btn--active {
     overflow: hidden;
 }
 
-/* Pin toolbar + legends, let the calendar body fill remaining space and
-   scroll internally. Applied to all views (Month/Week/Day) so the
-   calendar fills the fixed-height .appointments-page from section above. */
+/* Pin toolbar + legends, let the calendar body fill remaining space.
+   Applied to all views (Month/Week/Day) so the calendar flex-grows inside
+   .appointments-page (see page layout above). */
 .cal-card--timegrid {
     display: flex;
     flex-direction: column;
@@ -454,12 +453,23 @@ html[data-theme='dark'] .fi-panel-physio .appt-icon-btn--active {
 
 .cal-card--timegrid .appt-fc-root {
     flex: 1 1 auto;
-    min-height: 520px;
+    min-height: 0;
     overflow: hidden;
 }
 
 .cal-card--timegrid .appt-calendar-skeleton {
-    min-height: 520px;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+@media (min-width: 768px) {
+    .cal-card--timegrid .appt-fc-root {
+        min-height: 520px;
+    }
+
+    .cal-card--timegrid .appt-calendar-skeleton {
+        min-height: 520px;
+    }
 }
 
 /* ── Calendar nav (prev/next/Today/date/tabs/export) — now part of
@@ -1166,13 +1176,9 @@ html[data-theme='dark'] .fi-panel-physio .appt-detail-close:hover {
     }
 }
 
-/* Phone / small tablet: reorganize into clear stacked bands instead
-   of shrinking the desktop row. Hierarchy:
-   1) Title + stats
-   2) Add (full-width CTA)
-   3) Search + filters + legends (one tools row)
-   4) Date navigation
-   5) View tabs + export */
+/* Phone: same two-row immersive header as desktop — larger touch targets
+   within rows, not full-width stacked bands. Calendar min-height floors
+   stay mobile-sized (520px is desktop-only; see fullcalendar.css). */
 @media (max-width: 767px) {
     /* Detail overlay: two columns do not fit, stack them back up. */
     .dc-body {
@@ -1200,87 +1206,13 @@ html[data-theme='dark'] .fi-panel-physio .appt-detail-close:hover {
         border-top-color: var(--physio-border, #2a3548);
     }
 
-    .appointments-page {
-        /* Allow the page to settle into the shell without forcing a
-           tall calendar min-height to fight stacked chrome. */
-        min-height: 0;
-        overflow-x: clip;
-    }
-
-    .appt-row1 {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
-        margin-bottom: 8px;
-    }
-
-    .appt-row1 .appointments-page__title {
-        font-size: 1.35rem;
-        letter-spacing: -0.02em;
-    }
-
-    .appt-stat-strip {
-        width: 100%;
-        justify-content: space-between;
-        gap: 4px 8px;
-        padding: 8px 12px;
-        flex-wrap: nowrap;
-    }
-
-    .appt-stat-strip__item {
-        flex: 1 1 0;
-        justify-content: center;
-        min-width: 0;
-    }
-
-    .appt-stat-strip__sep {
-        display: none;
-    }
-
-    .appt-stat-strip__label {
-        font-size: 0.6875rem;
-    }
-
-    .appt-stat-strip__value {
-        font-size: 15px;
-    }
-
-    .appt-row2 {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
-        margin-bottom: 10px;
-    }
-
-    .appt-row2__left {
-        flex-direction: column;
-        align-items: stretch;
-        flex-wrap: nowrap;
-        gap: 8px;
-        width: 100%;
-    }
-
-    .btn-add {
-        width: 100%;
-        justify-content: center;
-        min-height: 44px;
-        padding: 10px 16px;
-        font-weight: 600;
-    }
-
-    .appt-row2__tools {
-        width: 100%;
-        flex-wrap: nowrap;
-        gap: 8px;
-    }
-
-    .search-wrap {
-        flex: 0 0 auto;
+    .appt-row2__right {
+        margin-left: 0;
+        flex: 1 1 auto;
+        justify-content: flex-start;
     }
 
     .search-wrap.appt-search--expanded {
-        flex: 1 1 auto;
-        min-width: 0;
         max-width: none;
     }
 
@@ -1296,125 +1228,40 @@ html[data-theme='dark'] .fi-panel-physio .appt-detail-close:hover {
         height: 40px;
     }
 
-    .appt-row2__right {
-        flex-direction: column;
-        align-items: stretch;
-        flex-wrap: nowrap;
-        gap: 8px;
-        margin-left: 0;
-        width: 100%;
-    }
-
-    .appt-row2__nav {
-        width: 100%;
-        flex-wrap: nowrap;
-        gap: 6px;
-    }
-
     .nav-btn {
         width: 40px;
         height: 40px;
-        flex-shrink: 0;
     }
 
     .today-btn {
         min-height: 40px;
         padding: 8px 12px;
-        flex-shrink: 0;
-    }
-
-    .cal-title {
-        flex: 1 1 auto;
-        min-width: 0;
-        text-align: center;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        font-size: var(--physio-font-base, 0.9375rem);
-    }
-
-    .appt-row2__views {
-        width: 100%;
-        flex-wrap: nowrap;
-        gap: 8px;
-    }
-
-    .view-tabs {
-        flex: 1 1 auto;
-        min-width: 0;
-        padding: 3px;
     }
 
     .view-tab {
-        flex: 1 1 0;
         min-height: 40px;
-        padding: 8px 6px;
-        text-align: center;
-        font-weight: 500;
-    }
-
-    .appt-export-btn {
-        flex-shrink: 0;
     }
 
     .cal-card--timegrid .appt-fc-root {
         min-height: 280px;
     }
+
+    .cal-card--timegrid .appt-calendar-skeleton {
+        min-height: 280px;
+    }
 }
 
-/* Narrow phones: tighten chrome further, keep touch targets usable. */
+/* Narrow phones: detail modal stacking + lower calendar floor. */
 @media (max-width: 480px) {
-    .appt-row1 {
-        gap: 6px;
-        margin-bottom: 6px;
-    }
-
-    .appt-row1 .appointments-page__title {
-        font-size: 1.25rem;
-    }
-
-    .appt-stat-strip {
-        padding: 7px 10px;
-        gap: 2px 4px;
-        border-radius: var(--physio-radius-sm);
-    }
-
-    .appt-stat-strip__item {
-        flex-direction: column;
-        align-items: center;
-        gap: 2px;
-    }
-
-    .appt-stat-strip__label {
-        font-size: 0.625rem;
-        letter-spacing: 0.02em;
-        text-transform: uppercase;
-    }
-
-    .appt-stat-strip__value {
-        font-size: 14px;
-    }
-
-    .appt-row2 {
-        gap: 6px;
-        margin-bottom: 8px;
-    }
-
-    .btn-add {
-        min-height: 42px;
-        padding: 9px 14px;
-    }
-
-    .appt-row2__tools,
-    .appt-row2__nav,
-    .appt-row2__views {
-        gap: 6px;
-    }
-
     .appt-filters-popover {
         min-width: 12rem;
     }
 
     .cal-card--timegrid .appt-fc-root {
+        min-height: 240px;
+    }
+
+    .cal-card--timegrid .appt-calendar-skeleton {
         min-height: 240px;
     }
 
