@@ -722,6 +722,7 @@ html[data-theme='white'] .patient-laralcn-shell button[title="Toggle Sidebar"][t
     flex: 1 1 auto;
     overflow-x: hidden;
     overflow-y: auto;
+    touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     padding-top: 0.625rem;
@@ -760,4 +761,14 @@ html.laralcn-sidebar-mobile-open body.laralcn-sidebar-mobile-open {
     left: 0;
     right: 0;
     width: 100%;
+}
+
+/* Touchscreen laptops: background-attachment:fixed breaks nested touch scroll on Windows */
+@media (pointer: coarse), (any-pointer: coarse) {
+    .patient-laralcn-shell,
+    .patient-laralcn-shell__provider,
+    .patient-laralcn-shell .laralcn-sidebar-panel__inner,
+    .patient-laralcn-shell .laralcn-sidebar-mobile__panel {
+        background-attachment: scroll;
+    }
 }

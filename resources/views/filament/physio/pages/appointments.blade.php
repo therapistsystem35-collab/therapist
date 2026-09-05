@@ -423,7 +423,15 @@
 >
     {{-- ── ROW 1: title + stat strip, one line ────────────────────── --}}
     <div class="appt-row1">
-        <h1 class="appointments-page__title">Appointments</h1>
+        <div class="appt-row1__lead">
+            {{-- Immersive layout hides the shell header (see shell-open.blade.php),
+                 so mobile needs its own sidebar trigger to reopen off-canvas nav. --}}
+            <x-laralcn.sidebar.trigger
+                class="appt-sidebar-trigger laralcn-shell-header-trigger"
+                aria-label="Open navigation menu"
+            />
+            <h1 class="appointments-page__title">Appointments</h1>
+        </div>
 
         <div class="appt-stat-strip" role="group" aria-label="Appointment summary">
             <span class="appt-stat-strip__item">
