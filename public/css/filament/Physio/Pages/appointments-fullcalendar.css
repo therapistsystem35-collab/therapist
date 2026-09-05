@@ -86,6 +86,10 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
     color: var(--appt-fc-text);
 }
 
+.appointments-page .appt-fc-root .fc-scroller {
+    touch-action: pan-y;
+}
+
 /* ── Column headers (month / week / day) ───────────────────────── */
 .appointments-page .appt-fc-root .fc-col-header-cell {
     background: var(--appt-fc-header-bg);

@@ -132,6 +132,43 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
     gap: 10px 16px;
     margin-bottom: 10px;
 }
+.appt-row1__lead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex-shrink: 0;
+}
+/* Immersive appointments page hides the shell header; this trigger reopens
+   off-canvas nav on mobile only (desktop uses the sidebar header trigger). */
+.appointments-page .appt-sidebar-trigger {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--appt-heading, #101828);
+    border: 1px solid var(--appt-border-soft, #e5e7eb);
+    border-radius: var(--physio-radius-sm);
+    background: var(--appt-surface-muted, #f9fafb);
+}
+.appointments-page .appt-sidebar-trigger:hover {
+    border-color: rgba(26, 107, 158, 0.35);
+    background: var(--appt-border-soft, #f3f4f6);
+    color: var(--appt-primary, #1a6b9e);
+}
+@media (min-width: 768px) {
+    .appointments-page .appt-sidebar-trigger {
+        display: none !important;
+    }
+}
+html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-sidebar-trigger {
+    background: rgba(15, 23, 42, 0.65);
+    border-color: rgba(148, 163, 184, 0.2);
+    color: var(--tl-panel-text);
+}
+html[data-theme='dark'] .fi-panel-physio .appointments-page .appt-sidebar-trigger:hover {
+    background: rgba(30, 41, 59, 0.9);
+    border-color: rgba(26, 107, 158, 0.4);
+    color: var(--appt-primary, #1a6b9e);
+}
 .appt-row1 .appointments-page__title {
     margin: 0;
     flex-shrink: 0;

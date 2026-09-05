@@ -876,6 +876,7 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
 .is-chart-series-wrap {
     position: relative;
     height: var(--is-chart-series-h);
+    touch-action: pan-y;
 }
 /* Canvas fills the series wrapper immediately — prevents CLS before Chart.js paints */
 .is-chart-series-wrap canvas {
@@ -886,6 +887,7 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
 .is-chart-donut-wrap {
     position: relative;
     height: var(--is-chart-donut-h);
+    touch-action: pan-y;
 }
 .is-chart-donut-canvas {
     position: absolute;
@@ -998,6 +1000,7 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
     gap: 6px;
     max-height: 180px;
     overflow-y: auto;
+    touch-action: pan-y;
 }
 .is-donut-legend-item {
     display: flex;

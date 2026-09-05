@@ -691,6 +691,7 @@ html[data-theme='dark'] .fi-panel-physio .physio-theme-selector__menu {
     flex: 1 1 auto;
     overflow-x: hidden;
     overflow-y: auto;
+    touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     padding-top: 0.625rem;
@@ -750,7 +751,7 @@ html.laralcn-sidebar-mobile-open body.laralcn-sidebar-mobile-open {
 }
 
 /* Touchscreen laptops: background-attachment:fixed breaks nested touch scroll on Windows */
-@media (pointer: coarse) {
+@media (pointer: coarse), (any-pointer: coarse) {
     .physio-laralcn-shell,
     .physio-laralcn-shell__provider,
     .fi-body:has([data-physio-laralcn-shell]) .fi-layout,
