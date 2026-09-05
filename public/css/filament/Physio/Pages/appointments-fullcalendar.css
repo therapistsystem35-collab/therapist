@@ -64,7 +64,6 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
 }
 
 .appointments-page .appt-fc-root {
-    min-height: 520px;
     --fc-border-color: var(--appt-fc-border);
     --fc-today-bg-color: var(--appt-fc-today);
     --fc-page-bg-color: var(--appt-fc-surface);
@@ -72,8 +71,26 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page {
     --fc-now-indicator-color: var(--appt-fc-brand-teal);
 }
 
-.appointments-page .cal-card--timegrid .appt-fc-root {
-    min-height: 520px;
+@media (min-width: 768px) {
+    .appointments-page .appt-fc-root {
+        min-height: 520px;
+    }
+
+    .appointments-page .cal-card--timegrid .appt-fc-root {
+        min-height: 520px;
+    }
+}
+
+@media (max-width: 767px) {
+    .appointments-page .cal-card--timegrid .appt-fc-root {
+        min-height: 280px !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .appointments-page .cal-card--timegrid .appt-fc-root {
+        min-height: 240px !important;
+    }
 }
 
 .appointments-page .cal-card--timegrid .appt-fc-root .fc {
