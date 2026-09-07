@@ -10,5 +10,6 @@
 {{-- LaralCN-UI (sidebar-01): Vite Tailwind + theme tokens --}}
 @vite(['resources/css/app.css'])
 <link rel="stylesheet" href="{{ asset('css/filament/Patient/laralcn-sidebar.css') }}?v={{ file_exists(public_path('css/filament/Patient/laralcn-sidebar.css')) ? filemtime(public_path('css/filament/Patient/laralcn-sidebar.css')) : 1 }}">
+<link rel="stylesheet" href="{{ asset('css/filament/Patient/treatment-experience.css') }}?v={{ filemtime(public_path('css/filament/Patient/treatment-experience.css')) }}">
 @include('filament.shared.scrollbar-styles')
 @include('filament.shared.loading-styles')

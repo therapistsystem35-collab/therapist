@@ -5,7 +5,6 @@
 --}}
 @php
     use Filament\Facades\Filament;
-    use App\Core\Filament\PanelNavigationSearchIndexBuilder;
     use App\Filament\Patient\Pages\Profile;
 
     $user = filament()->auth()->user();
@@ -16,8 +15,17 @@
     $dashboardUrl = filament()->getUrl();
     $navGroups = Filament::getNavigation();
     $panelId = filament()->getId() ?? 'patient';
-    $searchPages = app(PanelNavigationSearchIndexBuilder::class)->build();
     $settingsUrl = Profile::getUrl(panel: 'patient');
+    // Keep the care navigation selected while viewing its nested pages.
+    if (request()->is('patient-dashboard/therapist/*', 'patient-dashboard/case/*')) {
+        foreach ($navGroups as $group) {
+            foreach ($group->getItems() as $item) {
+                if (rtrim((string) $item->getUrl(), '/') === rtrim($dashboardUrl, '/')) {
+                    $item->isActiveWhen(fn (): bool => true);
+                }
+            }
+        }
+    }
 
     $livewire = \Livewire\Livewire::current();
     $filamentCrumbs = [];
@@ -64,7 +72,7 @@
 <div class="patient-laralcn-shell" data-patient-laralcn-shell data-theme="{{ $panelTheme }}">
     <div
         class="patient-laralcn-shell__provider group/sidebar-wrapper flex min-h-svh w-full"
-        style="--sidebar-width: 16rem; --sidebar-width-icon: 3rem; --sidebar-width-mobile: 18rem;"
+        style="--sidebar-width: 15rem; --sidebar-width-icon: 3rem; --sidebar-width-mobile: 18rem;"
         x-cloak
         x-data="{
             @include('filament.shared.laralcn.sidebar-provider-data', [
@@ -107,7 +115,8 @@
                     <x-laralcn.sidebar.trigger class="laralcn-shell-header-trigger -ml-1" />
                     <x-laralcn.separator orientation="vertical" class="laralcn-shell-header-separator mr-1 h-4" />
 
-                    <x-laralcn.breadcrumb class="min-w-0">
+                    <a href="{{ $dashboardUrl }}" class="pt-mobile-brand">TheraLink <span>Your treatment portal</span></a>
+                    <x-laralcn.breadcrumb class="pt-header-breadcrumb min-w-0">
                         <x-laralcn.breadcrumb.list>
                             @foreach ($breadcrumbItems as $index => $crumb)
                                 @if ($index > 0)
@@ -116,10 +125,10 @@
                                 <x-laralcn.breadcrumb.item @class(['patient-laralcn-shell__breadcrumb-collapsible' => $index < count($breadcrumbItems) - 1])>
                                     @if (! empty($crumb['url']))
                                         <x-laralcn.breadcrumb.link href="{{ $crumb['url'] }}">
-                                            {{ $crumb['label'] }}
+                                            {{ $crumb['label'] === 'Patient' ? 'Your treatment' : $crumb['label'] }}
                                         </x-laralcn.breadcrumb.link>
                                     @else
-                                        <x-laralcn.breadcrumb.page>{{ $crumb['label'] }}</x-laralcn.breadcrumb.page>
+                                        <x-laralcn.breadcrumb.page>{{ $crumb['label'] === 'Patient' ? 'Your treatment' : $crumb['label'] }}</x-laralcn.breadcrumb.page>
                                     @endif
                                 </x-laralcn.breadcrumb.item>
                             @endforeach
@@ -127,13 +136,7 @@
                     </x-laralcn.breadcrumb>
                 </div>
 
-                @include('filament.shared.panel-page-search', [
-                    'pages' => $searchPages,
-                    'panelId' => $panelId,
-                ])
-
                 <div class="patient-laralcn-shell__header-end">
-                    @livewire(\App\Livewire\PatientThemeSelector::class, key('patient-theme-selector'))
 
                     <div class="patient-laralcn-shell__header-account">
                         <x-laralcn.dropdown-menu align="end">
@@ -151,6 +154,7 @@
                                     />
                                 </button>
                             </x-slot:trigger>
+                            <a href="{{ $settingsUrl }}" class="pt-account-link" role="menuitem">Profile &amp; appearance</a>
                             <form method="POST" action="{{ $logoutUrl }}" class="w-full">
                                 @csrf
                                 <button
@@ -164,5 +168,7 @@
                     </div>
                 </div>
             </header>
+
+            @include('filament.patient.laralcn.mobile-nav')
 
             <div class="patient-laralcn-shell__body flex flex-1 flex-col min-h-0">

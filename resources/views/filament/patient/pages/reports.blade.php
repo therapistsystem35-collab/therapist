@@ -59,22 +59,22 @@
     <div class="pt-page">
 
         <x-ui.admin-page-header
-            title="Your Care Team"
-            subtitle="Therapists connected to your account and the reports they've shared with you."
+            title="Your treatment"
+            subtitle="Follow your care, review your sessions, and find your exercises."
         />
 
         <div class="pt-home-stats" role="group" aria-label="Care team summary">
             <div class="pt-home-stat" role="img" aria-label="{{ $this->connectedTherapistCount }} connected therapists">
                 <p class="pt-home-stat-value" aria-hidden="true">{{ $this->connectedTherapistCount }}</p>
-                <p class="pt-home-stat-label" aria-hidden="true">Connected therapist{{ $this->connectedTherapistCount === 1 ? '' : 's' }}</p>
+                <p class="pt-home-stat-label" aria-hidden="true">Therapist{{ $this->connectedTherapistCount === 1 ? '' : 's' }}</p>
             </div>
             <div class="pt-home-stat" role="img" aria-label="{{ $this->activeTherapistCount }} active {{ $this->activeTherapistCount === 1 ? 'therapist' : 'therapists' }}">
                 <p class="pt-home-stat-value" aria-hidden="true">{{ $this->activeTherapistCount }}</p>
-                <p class="pt-home-stat-label" aria-hidden="true">{{ $this->activeTherapistCount === 1 ? 'Active therapist' : 'Active therapists' }}</p>
+                <p class="pt-home-stat-label" aria-hidden="true">With active care</p>
             </div>
             <div class="pt-home-stat" role="img" aria-label="{{ $this->totalFilesCount }} total files">
                 <p class="pt-home-stat-value" aria-hidden="true">{{ $this->totalFilesCount }}</p>
-                <p class="pt-home-stat-label" aria-hidden="true">Total files</p>
+                <p class="pt-home-stat-label" aria-hidden="true">Files</p>
             </div>
         </div>
 
@@ -84,11 +84,11 @@
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/>
                     </svg>
-                    Your therapists
+                    Your care team
                 </p>
 
                 <div class="pt-therapist-grid">
-                    @foreach ($displayablePatients as $relationship)
+                    @foreach ($displayablePatients->sortByDesc(fn ($patient) => $this->isRelationshipActive($patient)) as $relationship)
                         @php
                             $status = $relationship->reports_access_status;
                             $therapistUser = $relationship->therapist;
@@ -124,6 +124,8 @@
                                     </div>
                                     <p class="pt-therapist-card-type">{{ $therapistType ?? 'Therapist' }}</p>
 
+                                    <details class="pt-contact-details">
+                                        <summary>Contact therapist</summary>
                                     <ul class="pt-therapist-card-contact">
                                         @if ($therapistUser?->phone)
                                             <li>
@@ -160,6 +162,7 @@
                                             </li>
                                         @endif
                                     </ul>
+                                    </details>
 
                                     <div class="pt-therapist-card-tags">
                                         @if ($status === \App\Domains\Patients\Enums\PatientReportsAccessStatus::Approved)
@@ -206,9 +209,9 @@
                                             <a
                                                 href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['encryptedPatientId' => \App\Core\Support\EncryptedId::encode($relationship->id)], panel: 'patient') }}"
                                                 class="tm-btn tm-btn--primary"
-                                                aria-label="View files and details for {{ $therapistName }}"
+                                                aria-label="View treatment cases with {{ $therapistName }}"
                                             >
-                                                View files and details
+                                                View treatment
                                             </a>
                                         @else
                                             <a

@@ -258,3 +258,25 @@ html[data-theme='dark'] .fi-panel-patient :is(
 ) {
     border-color: rgba(255, 255, 255, 0.24);
 }
+
+/* Treatment views: keep status labels readable and retain secondary text hierarchy. */
+html[data-theme='dark'] .fi-panel-patient :is(.badge-active, .td-status-badge--active, .admin-page-header__badge--success) {
+    background: #12392f !important;
+    color: #6ee7b7 !important;
+    border-color: #28745e !important;
+}
+html[data-theme='dark'] .fi-panel-patient :is(.badge-inactive, .td-status-badge--closed) {
+    background: #1f2937 !important;
+    color: #cbd5e1 !important;
+    border-color: #475569 !important;
+}
+html[data-theme='dark'] .fi-panel-patient :is(.td-case-card, .cd-download-icon-btn) {
+    background: var(--pt-surface);
+    border-color: var(--pt-border);
+}
+html[data-theme='dark'] .fi-panel-patient :is(.admin-page-header__subtitle, .pt-home-stat-label, .pt-section-hint, .td-case-meta, .pt-treatment-summary__label, .cd-session-card__detail dt, .pt-therapist-card-type) {
+    color: #a8b7cc !important;
+}
+html[data-theme='dark'] .fi-panel-patient .pt-mobile-nav__link[aria-current='page'] span {
+    color: #8bc5f2 !important;
+}

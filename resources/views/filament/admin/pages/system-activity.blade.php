@@ -23,12 +23,15 @@
             <div class="system-activity-page__toolbar" role="search" aria-label="System activity filters">
                 <div class="system-activity-page__search">
                     <label for="system-activity-search">Search activity</label>
-                    <input
-                        id="system-activity-search"
-                        type="search"
-                        placeholder="Search action, actor, entity, or email..."
-                        wire:model.live.debounce.300ms="search"
-                    >
+                    <div class="system-activity-page__search-field">
+                        <x-filament::icon icon="heroicon-o-magnifying-glass" aria-hidden="true" />
+                        <input
+                            id="system-activity-search"
+                            type="search"
+                            placeholder="Search action, actor, entity, or email..."
+                            wire:model.live.debounce.300ms="search"
+                        >
+                    </div>
                 </div>
 
                 <div class="system-activity-page__filter-card">
@@ -42,53 +45,19 @@
                                     'system-activity-page__pill--active' => $panelCategory === $value,
                                 ])
                                 wire:click="selectPanelCategory(@js($value))"
+                                aria-pressed="{{ $panelCategory === $value ? 'true' : 'false' }}"
                             >{{ $label }}</button>
                         @endforeach
-                    </div>
-                </div>
-
-                <div class="system-activity-page__filter-card">
-                    <span class="system-activity-page__filter-label">Actor</span>
-                    <div class="system-activity-page__pill-row" role="group" aria-label="Actor">
-                        <button
-                            type="button"
-                            @class([
-                                'system-activity-page__pill',
-                                'system-activity-page__pill--active' => $actorId === 'all',
-                            ])
-                            wire:click="selectActorId('all')"
-                        >All actors</button>
-                        <button
-                            type="button"
-                            @class([
-                                'system-activity-page__pill',
-                                'system-activity-page__pill--active' => $actorId === 'system',
-                            ])
-                            wire:click="selectActorId('system')"
-                        >System</button>
-                        @foreach ($this->visibleActorOptions as $value => $label)
-                            <button
-                                type="button"
-                                @class([
-                                    'system-activity-page__pill',
-                                    'system-activity-page__pill--active' => $actorId === $value,
-                                ])
-                                wire:click="selectActorId(@js($value))"
-                            >{{ $label }}</button>
-                        @endforeach
-                        @if ($this->hiddenActorCount > 0)
-                            <span class="system-activity-page__pill system-activity-page__pill--quiet">
-                                +{{ $this->hiddenActorCount }} more via search
-                            </span>
-                        @endif
                     </div>
                 </div>
 
                 <div class="system-activity-page__filter-grid">
-                    <details class="system-activity-page__combobox">
+                    <x-ui.system-activity-actor-filter :options="$this->actorOptions" />
+                    <details class="system-activity-page__combobox" x-on:keydown.escape.stop="$el.open = false; $el.querySelector('summary').focus()" x-on:click.outside="$el.open = false">
                         <summary>
                             <span>Action type</span>
                             <strong>{{ $this->selectedActionLabel }}</strong>
+                            <x-filament::icon icon="heroicon-o-chevron-down" aria-hidden="true" />
                         </summary>
                         <div class="system-activity-page__combobox-menu">
                             <input
@@ -104,6 +73,7 @@
                                     'system-activity-page__option--active' => $action === 'all',
                                 ])
                                 wire:click="selectAction('all')"
+                                x-on:click="$el.closest('details').open = false; $el.closest('details').querySelector('summary').focus()"
                             >All action types</button>
                             @forelse ($this->filteredActionOptions as $value => $label)
                                 <button
@@ -113,6 +83,7 @@
                                         'system-activity-page__option--active' => $action === $value,
                                     ])
                                     wire:click="selectAction(@js($value))"
+                                    x-on:click="$el.closest('details').open = false; $el.closest('details').querySelector('summary').focus()"
                                 >{{ $label }}</button>
                             @empty
                                 <span class="system-activity-page__empty-option">No action types match.</span>
@@ -120,10 +91,11 @@
                         </div>
                     </details>
 
-                    <details class="system-activity-page__combobox">
+                    <details class="system-activity-page__combobox" x-on:keydown.escape.stop="$el.open = false; $el.querySelector('summary').focus()" x-on:click.outside="$el.open = false">
                         <summary>
                             <span>Entity</span>
                             <strong>{{ $this->selectedEntityTypeLabel }}</strong>
+                            <x-filament::icon icon="heroicon-o-chevron-down" aria-hidden="true" />
                         </summary>
                         <div class="system-activity-page__combobox-menu">
                             <input
@@ -139,6 +111,7 @@
                                     'system-activity-page__option--active' => $entityType === 'all',
                                 ])
                                 wire:click="selectEntityType('all')"
+                                x-on:click="$el.closest('details').open = false; $el.closest('details').querySelector('summary').focus()"
                             >All entities</button>
                             @forelse ($this->filteredEntityTypeOptions as $value => $label)
                                 <button
@@ -148,6 +121,7 @@
                                         'system-activity-page__option--active' => $entityType === $value,
                                     ])
                                     wire:click="selectEntityType(@js($value))"
+                                    x-on:click="$el.closest('details').open = false; $el.closest('details').querySelector('summary').focus()"
                                 >{{ $label }}</button>
                             @empty
                                 <span class="system-activity-page__empty-option">No entities match.</span>
@@ -167,6 +141,7 @@
                                     'system-activity-page__pill--active' => $datePreset === $value,
                                 ])
                                 wire:click="setDatePreset(@js($value))"
+                                aria-pressed="{{ $datePreset === $value ? 'true' : 'false' }}"
                             >{{ $label }}</button>
                         @endforeach
                         <button
@@ -176,6 +151,7 @@
                                 'system-activity-page__pill--active' => $datePreset === 'custom',
                             ])
                             wire:click="$set('datePreset', 'custom')"
+                            aria-pressed="{{ $datePreset === 'custom' ? 'true' : 'false' }}"
                         >Custom</button>
                     </div>
 
@@ -210,13 +186,20 @@
                 @endif
             </div>
 
-            <p class="system-activity-page__summary" aria-live="polite">
-                Showing {{ number_format($activity->total()) }}
-                {{ \Illuminate\Support\Str::plural('event', $activity->total()) }}
-                @if ($this->hasActiveFilters())
-                    matching the current filters
-                @endif
-            </p>
+            <div class="system-activity-page__feed-heading">
+                <div>
+                    <h2>Activity feed</h2>
+                    <p class="system-activity-page__summary" aria-live="polite">
+                        @if ($activity->total() > 0)
+                            {{ number_format($activity->firstItem()) }}–{{ number_format($activity->lastItem()) }} of
+                        @endif
+                        {{ number_format($activity->total()) }} {{ \Illuminate\Support\Str::plural('event', $activity->total()) }}
+                        {{ $this->hasActiveFilters() ? 'matching your filters' : '' }}
+                    </p>
+                </div>
+                <span class="system-activity-page__feed-order"><x-filament::icon icon="heroicon-o-bars-arrow-down" aria-hidden="true" />Newest first</span>
+            </div>
+            <div class="system-activity-page__loading" wire:loading.delay role="status">Updating activity…</div>
 
             @if ($activity->isEmpty())
                 <div class="system-activity-page__empty">
@@ -224,19 +207,23 @@
                     <p class="system-activity-page__empty-title">
                         {{ $this->hasActiveFilters() ? 'No activity matches your filters.' : 'No activity recorded yet.' }}
                     </p>
-                    <p>Audit events will appear here as users and scheduled work change business records.</p>
+                    <p>{{ $this->hasActiveFilters() ? 'Try another search or clear your filters to see more events.' : 'Events will appear here as people use the app and scheduled tasks run.' }}</p>
+                    @if ($this->hasActiveFilters())
+                        <button type="button" class="system-activity-page__details-button" wire:click="clearFilters">Clear filters</button>
+                    @endif
                 </div>
             @else
-                <div class="system-activity-page__table-wrap">
-                    <table class="system-activity-page__table">
+                <div class="system-activity-page__table-wrap" role="region" aria-label="Activity feed" tabindex="0">
+                    <table class="system-activity-page__table" role="table">
+                        <caption class="system-activity-page__sr-only">System activity, newest first. Open View details to compare recorded values.</caption>
                         <thead>
                             <tr>
-                                <th>#</th>
-                                <th>Time</th>
-                                <th>Actor</th>
-                                <th>Activity</th>
-                                <th>Entity</th>
-                                <th>Details</th>
+                                <th scope="col">#</th>
+                                <th scope="col">Time</th>
+                                <th scope="col">Actor</th>
+                                <th scope="col">Activity</th>
+                                <th scope="col">Entity</th>
+                                <th scope="col">Details</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -245,27 +232,34 @@
                                     <td data-label="#">
                                         <span class="system-activity-page__row-number">#{{ $row['row_number'] }}</span>
                                     </td>
-                                    <td data-label="Time">{{ $row['timestamp'] }}</td>
+                                    <td data-label="Time">
+                                        <div class="system-activity-page__time">
+                                            @if ($row['timestamp'] !== '-')
+                                                @php($eventTime = \Carbon\Carbon::createFromFormat('!Y-m-d H:i', $row['timestamp'], config('app.timezone')))
+                                                <time datetime="{{ $eventTime->toIso8601String() }}" title="{{ $row['timestamp'] }} {{ config('app.timezone') }}">{{ $eventTime->diffForHumans() }}</time>
+                                                <span class="system-activity-page__metadata">{{ $eventTime->format('M j, g:i A') }}</span>
+                                            @else
+                                                <span class="system-activity-page__metadata">Time not recorded</span>
+                                            @endif
+                                        </div>
+                                    </td>
                                     <td data-label="Actor">
-                                        <span class="system-activity-page__actor">{{ $row['actor'] }}</span>
+                                        <div class="system-activity-page__actor-wrap">
+                                            <span class="system-activity-page__avatar" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($row['actor'], 0, 1)) }}</span>
+                                            <span class="system-activity-page__actor">{{ $row['actor'] }}</span>
+                                        </div>
                                     </td>
                                     <td data-label="Activity">
-                                        <span class="system-activity-page__activity">{{ $row['description'] }}</span>
-                                        <span class="system-activity-page__badge">{{ $row['action_label'] }}</span>
+                                        <x-ui.system-activity-event :row="$row" />
                                     </td>
                                     <td data-label="Entity">
-                                        @if ($row['entity_url'] !== null)
-                                            <a class="system-activity-page__entity-link" href="{{ $row['entity_url'] }}">
-                                                {{ $row['entity_label'] }}
-                                            </a>
-                                        @else
-                                            <span class="system-activity-page__entity-type">{{ $row['entity_label'] }}</span>
-                                        @endif
+                                        <x-ui.system-activity-event :row="$row" mode="entity" />
                                     </td>
                                     <td data-label="Details">
                                         <button
                                             type="button"
-                                            class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit pcd-btn--compact"
+                                            class="system-activity-page__details-button"
+                                            wire:loading.attr="disabled" wire:target="viewDetails"
                                             wire:click="viewDetails({{ $row['id'] }}, {{ $row['row_number'] }})"
                                             aria-label="View details for event #{{ $row['row_number'] }}"
                                         >
@@ -286,6 +280,8 @@
             @endif
         </section>
 
-        @include('filament.admin.pages.partials.system-activity-details-modal')
+        <div x-trap.inert.noscroll="detailsModalOpen">
+            @include('filament.admin.pages.partials.system-activity-details-modal')
+        </div>
     </div>
 </x-filament::page>
