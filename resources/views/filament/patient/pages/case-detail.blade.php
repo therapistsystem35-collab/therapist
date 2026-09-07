@@ -13,7 +13,8 @@
     @php
         $injury = $this->injury;
         $isActive = $injury->status === 'active';
-        $sessions = $injury->workoutSessions;
+        $sessions = $injury->workoutSessions->sortBy([['session_date', 'desc'], ['id', 'desc']])->values();
+        $latestSession = $sessions->first();
         $showCaseReport = ! $isActive && $injury->hasReport();
         $sessionPaymentPaidByDate = $this->sessionPaymentPaidByDate;
     @endphp
@@ -42,7 +43,8 @@
         x-effect="document.body.style.overflow = exercisesModalOpen ? 'hidden' : ''"
     >
 
-        <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+        <a class="pt-back-link" href="{{ \App\Filament\Patient\Pages\TherapistDetail::getUrl(['encryptedPatientId' => \App\Core\Support\EncryptedId::encode($this->patientId)], panel: 'patient') }}">← Back to treatment cases</a>
+        <x-ui.breadcrumb class="pt-desktop-breadcrumb" :items="$this->getPageBreadcrumbItems()" truncate />
 
         @php
             $caseSubtitle = $isActive
@@ -65,6 +67,17 @@
             </x-slot:meta>
         </x-ui.admin-page-header>
 
+        <section class="pt-treatment-summary" aria-label="Treatment activity">
+            <div>
+                <span class="pt-treatment-summary__value">{{ $sessions->count() }}</span>
+                <span class="pt-treatment-summary__label">{{ \Illuminate\Support\Str::plural('Session', $sessions->count()) }} recorded</span>
+            </div>
+            <div>
+                <span class="pt-treatment-summary__value pt-treatment-summary__value--date">{{ $latestSession?->session_date?->format('M j, Y') ?? 'No sessions yet' }}</span>
+                <span class="pt-treatment-summary__label">Latest session</span>
+            </div>
+        </section>
+
         @if ($showCaseReport)
             <div class="cd-report-banner">
                 <div class="cd-report-banner-text">
@@ -74,14 +87,14 @@
                 <div class="cd-report-banner-actions">
                     <a
                         href="{{ route('filament.patient.report.case.view', \App\Core\Support\EncryptedId::encode((int) $injury->id)) }}"
-                        target="_blank"
+                        target="_blank" rel="noopener noreferrer"
                         class="tm-btn tm-btn--ghost"
                     >
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
                         </svg>
-                        View
+                        View report
                     </a>
                     <a
                         href="{{ route('filament.patient.exports.case', \App\Core\Support\EncryptedId::encode((int) $injury->id)) }}"
@@ -90,19 +103,22 @@
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/>
                         </svg>
-                        Download
+                        Download PDF
                     </a>
                 </div>
             </div>
         @endif
 
         <section class="cd-sessions-section">
-            <p class="cd-section-label">
+            <div class="pt-section-heading">
+                <h2 class="cd-section-label">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/>
                 </svg>
                 Session history
-            </p>
+                </h2>
+                <span class="pt-section-hint">Newest first</span>
+            </div>
 
             @if ($sessions->isNotEmpty())
                 <div class="cd-table-wrap">
@@ -113,7 +129,7 @@
                                 <th>Duration</th>
                                 <th>Exercises</th>
                                 <th>Payment</th>
-                                <th></th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -128,7 +144,7 @@
                                         && (bool) ($sessionPaymentPaidByDate[$sessionDateKey] ?? false);
                                 @endphp
                                 <tr wire:key="session-row-{{ $session->id }}">
-                                    <td>{{ $session->session_date?->format('M d, Y') ?? '—' }}</td>
+                                    <td><span class="cd-session-number">Session {{ $sessions->count() - $loop->index }}</span>{{ $session->session_date?->format('M d, Y') ?? '—' }}</td>
                                     <td>{{ $session->duration_minutes !== null ? $session->duration_minutes . ' min' : '—' }}</td>
                                     <td class="cd-cell-exercises">{{ $exerciseNames !== '' ? $exerciseNames : '—' }}</td>
                                     <td class="cd-cell-payment">
@@ -145,7 +161,7 @@
                                         <div class="cd-action-group">
                                             <a
                                                 href="{{ route('filament.patient.report.session.view', \App\Core\Support\EncryptedId::encode((int) $session->id)) }}"
-                                                target="_blank"
+                                                target="_blank" rel="noopener noreferrer"
                                                 class="cd-download-icon-btn"
                                                 title="View session report"
                                             >
@@ -153,6 +169,7 @@
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/>
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
                                                 </svg>
+                                                <span>View report</span>
                                             </a>
                                             <a
                                                 href="{{ route('filament.patient.exports.session', \App\Core\Support\EncryptedId::encode((int) $session->id)) }}"
@@ -162,6 +179,7 @@
                                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/>
                                                 </svg>
+                                                <span>Download PDF</span>
                                             </a>
                                             <button
                                                 type="button"
@@ -173,6 +191,7 @@
                                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
                                                 </svg>
+                                                <span>Exercises</span>
                                             </button>
                                         </div>
                                     </td>
@@ -195,7 +214,7 @@
                         <article class="cd-session-card" wire:key="session-card-{{ $session->id }}">
                             <div class="cd-session-card__head">
                                 <div>
-                                    <span class="cd-session-card__label">Date</span>
+                                    <span class="cd-session-card__label">Session {{ $sessions->count() - $loop->index }}{{ $loop->first ? ' · Latest' : '' }}</span>
                                     <p class="cd-session-card__title">{{ $session->session_date?->format('M d, Y') ?? '—' }}</p>
                                 </div>
                                 <span @class([
@@ -222,7 +241,7 @@
                             <div class="cd-session-card__actions" aria-label="Session actions">
                                 <a
                                     href="{{ route('filament.patient.report.session.view', \App\Core\Support\EncryptedId::encode((int) $session->id)) }}"
-                                    target="_blank"
+                                    target="_blank" rel="noopener noreferrer"
                                     class="cd-download-icon-btn"
                                     title="View session report"
                                     aria-label="View session report"
@@ -231,6 +250,7 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/>
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
                                     </svg>
+                                    <span>View report</span>
                                 </a>
                                 <a
                                     href="{{ route('filament.patient.exports.session', \App\Core\Support\EncryptedId::encode((int) $session->id)) }}"
@@ -241,6 +261,7 @@
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/>
                                     </svg>
+                                    <span>Download PDF</span>
                                 </a>
                                 <button
                                     type="button"
@@ -252,6 +273,7 @@
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
                                     </svg>
+                                    <span>Exercises</span>
                                 </button>
                             </div>
                         </article>
@@ -262,6 +284,7 @@
             @endif
         </section>
 
+        <div x-trap.inert.noscroll="exercisesModalOpen">
         <x-form-modal
             title="Session exercises"
             subtitle="Sets, reps, and attachments for this session."
@@ -379,8 +402,7 @@
                                                 <li>
                                                     <a
                                                         href="{{ $videoUrl }}"
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
+                                                        target="_blank" rel="noopener noreferrer"
                                                         class="cd-attachment-link cd-attachment-link--video"
                                                     >
                                                         <svg class="cd-attachment-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -444,6 +466,7 @@
                 </button>
             </div>
         </x-form-modal>
+        </div>
 
     </div>
 </x-filament::page>

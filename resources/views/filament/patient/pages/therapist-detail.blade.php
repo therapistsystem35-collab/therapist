@@ -21,16 +21,13 @@
         $phoneFormatted = filled($therapistUser?->phone)
             ? app(\App\Domains\Patients\Support\PhoneDisplayFormatter::class)->format($therapistUser->phone)
             : null;
-        $headerSubtitle = collect([
-            $therapistType,
-            $phoneFormatted,
-            $therapistUser?->email,
-        ])->filter()->implode(' · ');
+        $headerSubtitle = $therapistType;
     @endphp
 
     <div class="td-page">
 
-        <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+        <a class="pt-back-link" href="{{ \App\Filament\Patient\Pages\Reports::getUrl(panel: 'patient') }}">← Back to your treatment</a>
+        <x-ui.breadcrumb class="pt-desktop-breadcrumb" :items="$this->getPageBreadcrumbItems()" truncate />
 
         <x-ui.admin-page-header
             :title="$therapistName"
@@ -48,20 +45,39 @@
             </x-slot:meta>
         </x-ui.admin-page-header>
 
+        <details class="pt-contact-details td-contact-details">
+            <summary>Contact therapist</summary>
+            <div class="pt-contact-links">
+                @if ($therapistUser?->phone)
+                    <a class="contact-link" href="tel:{{ $therapistUser->phone }}">Call {{ $phoneFormatted }}</a>
+                @endif
+                @if ($therapistUser?->email)
+                    <a class="contact-link" href="mailto:{{ $therapistUser->email }}">Email {{ $therapistUser->email }}</a>
+                @endif
+            </div>
+        </details>
+
         <section class="td-cases-section">
             <p class="td-section-label">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/>
                 </svg>
-                Cases
+                Treatment cases
             </p>
 
             @if ($injuries->isNotEmpty())
+                @foreach (['active' => 'Active treatment', 'closed' => 'Past treatment'] as $group => $groupLabel)
+                    @php
+                        $groupCases = $injuries->filter(fn ($case) => ($case->status === 'active') === ($group === 'active'));
+                    @endphp
+                    @continue($groupCases->isEmpty())
+                    <h2 class="pt-group-heading">{{ $groupLabel }} <span>{{ $groupCases->count() }}</span></h2>
                 <div class="td-cases-list">
-                    @foreach ($injuries as $injury)
+                    @foreach ($groupCases as $injury)
                         @php
                             $isActive = $injury->status === 'active';
                             $sessionCount = $injury->workoutSessions->count();
+                            $latestSession = $injury->workoutSessions->sortByDesc('session_date')->first();
                         @endphp
 
                         <article class="td-case-card" wire:key="case-{{ $injury->id }}">
@@ -89,16 +105,20 @@
                                         {{ $sessionCount }} {{ \Illuminate\Support\Str::plural('session', $sessionCount) }}
                                     @endif
                                 </p>
+                                @if ($latestSession?->session_date)
+                                    <p class="td-case-meta">Latest session: {{ $latestSession->session_date->format('M j, Y') }}</p>
+                                @endif
                             </div>
                             <a
                                 href="{{ \App\Filament\Patient\Pages\CaseDetail::getUrl(['encryptedInjuryId' => \App\Core\Support\EncryptedId::encode($injury->id)], panel: 'patient') }}"
                                 class="tm-btn tm-btn--ghost td-case-btn"
                             >
-                                View
+                                View sessions &amp; progress
                             </a>
                         </article>
                     @endforeach
                 </div>
+                @endforeach
             @else
                 <p class="td-cases-empty">No cases on record yet.</p>
             @endif

@@ -56,9 +56,9 @@ describe('My Files landing — stats strip', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Connected therapist')
-            ->assertSee('Active therapist')
-            ->assertSee('Total files')
+            ->assertSee('Therapist')
+            ->assertSee('With active care')
+            ->assertSee('Files')
             ->assertSet('connectedTherapistCount', 1)
             ->assertSet('activeTherapistCount', 1)
             ->assertSet('totalFilesCount', 1);
@@ -346,7 +346,7 @@ describe('My Files page — list and navigation', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Your Care Team')
+            ->assertSee('Your treatment')
             ->assertSee('Home')
             ->assertDontSee('My Reports')
             ->assertDontSee('Dashboard');
@@ -369,7 +369,7 @@ describe('My Files page — list and navigation', function (): void {
 });
 
 describe('My Files page — approved relationship', function (): void {
-    it('shows View files and details and case count on the approved card', function (): void {
+    it('shows View treatment and case count on the approved card', function (): void {
         $patientUser = User::factory()->patient()->create(['is_active' => true]);
         ['profile' => $profile] = dashboardTherapist();
         $patient = Patient::factory()->create([
@@ -383,7 +383,7 @@ describe('My Files page — approved relationship', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('View files and details')
+            ->assertSee('View treatment')
             ->assertSee('1 case on record')
             ->assertSee('Access approved')
             ->assertDontSee('Waiting for therapist');

@@ -23,7 +23,7 @@
             phoneTransferModalOpen: @entangle('showPhoneTransferConfirmModal'),
             phoneTransferSubmitting: false,
             identityOpen: true,
-            passwordOpen: true,
+            passwordOpen: false,
             closePhoneTransferModal() {
                 if (this.phoneTransferSubmitting) return;
                 this.phoneTransferModalOpen = false;
@@ -419,6 +419,14 @@
                 </div>
             </div>
         @endif
+
+        <section class="pt-appearance-card" aria-labelledby="pt-appearance-title">
+            <div>
+                <h2 id="pt-appearance-title" class="pt-section-title">Appearance</h2>
+                <p class="pt-section-hint">Choose a comfortable theme for your account.</p>
+            </div>
+            @livewire(\App\Livewire\PatientThemeSelector::class, key('patient-theme-selector'))
+        </section>
 
         @if ($isGuardian && $this->currentGuardianLink)
             <div class="pt-prof-card pt-prof-card--danger-zone">
