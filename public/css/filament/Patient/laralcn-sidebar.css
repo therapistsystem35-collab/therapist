@@ -462,13 +462,14 @@ html[data-theme='white'] .patient-laralcn-shell [data-collapsible='icon'] .laral
     position: absolute;
     top: calc(100% + 0.45rem);
     right: 0;
-    z-index: 80;
+    z-index: 50;
     width: 11rem;
     padding: 0.35rem;
     border: 1px solid var(--pt-panel-border);
     border-radius: 0.75rem;
     background: var(--pt-panel-card-bg-elevated);
     box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.08);
+    isolation: isolate;
 }
 
 .patient-theme-selector__menu-item {

@@ -55,6 +55,7 @@
 /* ── Search + filter controls ── */
 .notif-controls {
     padding: 0.85rem 1rem;
+    overflow: visible;
 }
 
 .notif-controls__row {
@@ -234,9 +235,10 @@
 
 .notif-controls__dropdown {
     position: absolute;
-    left: 0;
+    right: 0;
+    left: auto;
     top: calc(100% + 0.5rem);
-    z-index: 40;
+    z-index: 50;
     width: min(22rem, calc(100vw - 2rem));
     padding: 1rem;
     border: 1px solid var(--notif-border);
@@ -263,7 +265,12 @@
     }
 
     .notif-controls__left {
+        position: relative;
         width: 100%;
+    }
+
+    .notif-controls__filter {
+        position: static;
     }
 
     .notif-controls__search {
@@ -284,7 +291,10 @@
     }
 
     .notif-controls__dropdown {
-        width: min(20rem, calc(100vw - 2rem));
+        left: 0;
+        right: 0;
+        width: auto;
+        max-width: none;
     }
 }
 

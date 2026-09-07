@@ -54,7 +54,7 @@
         <div
             class="patient-theme-selector__menu"
             x-show="open"
-            x-transition.origin.top.right
+            x-transition.origin.bottom.right
             x-cloak
             role="menu"
         >
