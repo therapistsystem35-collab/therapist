@@ -253,6 +253,8 @@ it('allows a patient to update nationality blood type and address on users', fun
     expect($updated->nationality)->toBe('L')
         ->and($updated->blood_type)->toBe('A+')
         ->and($updated->address)->toBe('Tripoli');
+
+    assertRawColumnEncrypted('users', (int) $user->id, 'address', 'Tripoli');
 });
 
 it('allows an admin to edit identity at any time', function (): void {
@@ -423,6 +425,28 @@ it('treats encrypted address as blank when null and allows therapist fill', func
     );
 
     expect($updated->address)->toBe('Tripoli');
+
+    assertRawColumnEncrypted('users', (int) $user->id, 'address', 'Tripoli');
+});
+
+it('stores therapist-filled address encrypted at rest', function (): void {
+    ['therapist' => $therapist, 'user' => $user] = linkedTherapistPatient([
+        'address' => null,
+        'account_claimed_at' => null,
+    ]);
+
+    $plaintext = 'tarik matar';
+
+    $updated = runSharedIdentityUpdate(
+        (int) $user->id,
+        sharedIdentityData(['address' => $plaintext]),
+        (int) $therapist->id,
+        UserRole::Therapist->value,
+    );
+
+    expect($updated->address)->toBe($plaintext);
+
+    assertRawColumnEncrypted('users', (int) $user->id, 'address', $plaintext);
 });
 
 it('allows a patient to edit identity after claiming their account', function (): void {
