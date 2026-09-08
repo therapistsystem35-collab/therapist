@@ -300,6 +300,38 @@ describe('Physio PatientSubjectiveInfo - portal identity field locks', function 
             ->assertSeeHtml('pp-inp--readonly');
     });
 
+    it('stores therapist overview address encrypted at rest', function (): void {
+        $user = physioTherapistWithProfile();
+        $patient = makePatient((int) $user->id);
+        $patient->user->forceFill([
+            'first_name' => 'LockedName',
+            'last_name' => 'LockedLast',
+            'middle_name' => null,
+            'date_of_birth' => '1990-01-01',
+            'gender' => 'female',
+            'phone' => '+96171110088',
+            'email' => 'locked-overview@example.com',
+            'nationality' => null,
+            'blood_type' => null,
+            'address' => null,
+            'account_claimed_at' => null,
+        ])->save();
+
+        $plaintext = 'tarik matar';
+
+        $this->actingAs($user);
+
+        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
+            ->test(PatientSubjectiveInfo::class)
+            ->set('profileForm_address', $plaintext)
+            ->call('saveOverviewDetails')
+            ->assertHasNoErrors();
+
+        expect($patient->user->fresh()->address)->toBe($plaintext);
+
+        assertRawColumnEncrypted('users', (int) $patient->user->id, 'address', $plaintext);
+    });
+
     it('saves a single overview identity field without requiring every blank editable field', function (): void {
         $user = physioTherapistWithProfile();
         $patient = makePatient((int) $user->id);

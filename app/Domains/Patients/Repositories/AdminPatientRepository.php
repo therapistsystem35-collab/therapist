@@ -87,8 +87,9 @@ class AdminPatientRepository implements IAdminPatientRepository
             // RefreshDatabase / service transaction before we translate the error.
             DB::transaction(function () use ($userId, $data): void {
                 User::query()
-                    ->where('id', $userId)
-                    ->update($data);
+                    ->findOrFail($userId)
+                    ->forceFill($data)
+                    ->save();
             });
         } catch (UniqueConstraintViolationException $exception) {
             if (PatientUniqueConstraint::is($exception, PatientUniqueConstraint::USERS_PHONE)) {

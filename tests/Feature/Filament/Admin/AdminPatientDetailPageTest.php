@@ -8,6 +8,7 @@ use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\PatientDetail;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 it('loads the correct patient identity and assigned therapist on patient detail', function (): void {
@@ -83,6 +84,44 @@ it('saves identity edits with lowercase gender values', function (): void {
 
     expect($patientUser->middle_name)->toBe('Ali')
         ->and($patientUser->gender)->toBe('female');
+});
+
+it('stores admin identity address encrypted at rest', function (): void {
+    $admin = User::factory()->admin()->create();
+    $therapistUser = User::factory()->therapist()->create();
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
+
+    $patientUser = User::factory()->patient()->create([
+        'first_name' => 'Sarah',
+        'last_name' => 'Demo',
+        'gender' => 'female',
+        'date_of_birth' => '1992-06-15',
+        'address' => null,
+    ]);
+
+    $patient = Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $therapistUser->id,
+    ]);
+
+    $plaintext = 'Hamra Street, Beirut';
+
+    $this->actingAs($admin);
+
+    Livewire::withQueryParams(['patient' => EncryptedId::encode((int) $patient->id)])
+        ->test(PatientDetail::class)
+        ->call('startEditIdentity')
+        ->set('editAddress', $plaintext)
+        ->call('saveIdentity')
+        ->assertHasNoErrors()
+        ->assertSet('editingIdentity', false);
+
+    expect($patientUser->fresh()->address)->toBe($plaintext);
+
+    $raw = DB::table('users')->where('id', $patientUser->id)->value('address');
+
+    expect($raw)->not->toBe($plaintext)
+        ->and((string) $raw)->toStartWith('eyJ');
 });
 
 it('shows the padded local phone in the form after saving identity edits', function (): void {
