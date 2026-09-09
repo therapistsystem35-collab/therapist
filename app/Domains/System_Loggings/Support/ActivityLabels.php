@@ -14,6 +14,7 @@ final class ActivityLabels
         'admin.broadcast_notification_sent' => 'Broadcast Notification Sent',
         'admin.user_created' => 'Admin User Created',
         'admin.user_updated' => 'Admin User Updated',
+        'appointment.datetime.changed' => 'Appointment Date/Time Changed',
         'appointment.location_type.changed' => 'Appointment Location Changed',
         'appointment.location_type.set' => 'Appointment Location Set',
         'auth.login.blocked' => 'Login Blocked',

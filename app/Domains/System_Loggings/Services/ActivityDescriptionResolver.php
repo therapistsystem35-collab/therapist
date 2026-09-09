@@ -26,6 +26,7 @@ final class ActivityDescriptionResolver
             'admin.broadcast_notification_sent' => $this->broadcastDescription($actor, $new),
             'admin.user_created' => "{$actor} created admin {$target}.",
             'admin.user_updated' => "{$actor} updated admin {$target}".$this->changedFieldsSuffix($old, $new).'.',
+            'appointment.datetime.changed' => $this->appointmentDatetimeDescription($actor, $target, $old, $new),
             'appointment.location_type.changed', 'appointment.location_type.set' => $this->locationDescription($actor, $target, $old, $new),
             'auth.login.blocked' => 'A login attempt was blocked for '.$this->loginTarget($new, $target).'.',
             'auth.login.failed' => 'A login attempt failed for '.$this->loginTarget($new, $target).'.',
@@ -175,6 +176,20 @@ final class ActivityDescriptionResolver
      * @param array<string, mixed> $old
      * @param array<string, mixed> $new
      */
+    private function appointmentDatetimeDescription(string $actor, string $target, array $old, array $new): string
+    {
+        $fromDate = $this->value($old, 'date');
+        $fromTime = $this->value($old, 'time');
+        $toDate = $this->value($new, 'date');
+        $toTime = $this->value($new, 'time');
+
+        if ($fromDate !== null && $fromTime !== null && $toDate !== null && $toTime !== null) {
+            return "{$actor} rescheduled {$target} from {$fromDate} {$fromTime} to {$toDate} {$toTime}.";
+        }
+
+        return "{$actor} rescheduled {$target}.";
+    }
+
     private function locationDescription(string $actor, string $target, array $old, array $new): string
     {
         $from = $this->value($old, 'location_type');

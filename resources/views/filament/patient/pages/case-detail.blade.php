@@ -78,6 +78,43 @@
             </div>
         </section>
 
+        @php
+            $progressPayload = $this->painProgressionPayload;
+        @endphp
+        @if ($progressPayload['sessionsWithPainData'] > 0)
+            <section class="cd-progress-section" aria-label="Pain progression">
+                <div class="cd-progress-stats">
+                    <div class="cd-progress-stat">
+                        <span class="cd-progress-stat__value">{{ $progressPayload['sessionsWithPainData'] }}</span>
+                        <span class="cd-progress-stat__label">{{ \Illuminate\Support\Str::plural('Session', $progressPayload['sessionsWithPainData']) }} with pain data</span>
+                    </div>
+                </div>
+
+                @if ($progressPayload['hasChart'])
+                    <div class="cd-pain-chart-card">
+                        <div class="cd-pain-chart-card__head">
+                            <p class="cd-pain-chart-card__label">Pain progression</p>
+                            <p class="cd-pain-chart-card__sub">Before and after pain levels across sessions</p>
+                        </div>
+                        <div class="cd-pain-chart-card__canvas-wrap">
+                            <canvas
+                                id="cd-pain-chart-canvas"
+                                wire:ignore
+                                role="img"
+                                aria-label="Pain levels before and after across your treatment sessions"
+                            ></canvas>
+                        </div>
+                        <script
+                            type="application/json"
+                            id="cd-pain-chart-payload"
+                            wire:ignore
+                            wire:key="cd-pain-chart-{{ md5(json_encode($progressPayload)) }}"
+                        >@json($progressPayload)</script>
+                    </div>
+                @endif
+            </section>
+        @endif
+
         @if ($showCaseReport)
             <div class="cd-report-banner">
                 <div class="cd-report-banner-text">
@@ -142,9 +179,15 @@
                                     $sessionDateKey = $session->session_date?->format('Y-m-d');
                                     $isSessionPaid = $sessionDateKey !== null
                                         && (bool) ($sessionPaymentPaidByDate[$sessionDateKey] ?? false);
+                                    $dotClass = match(true) {
+                                        $session->pain_level_after === null => 'cd-session-dot--neutral',
+                                        $session->pain_level_after >= 7     => 'cd-session-dot--red',
+                                        $session->pain_level_after >= 4     => 'cd-session-dot--amber',
+                                        default                             => 'cd-session-dot--green',
+                                    };
                                 @endphp
                                 <tr wire:key="session-row-{{ $session->id }}">
-                                    <td><span class="cd-session-number">Session {{ $sessions->count() - $loop->index }}</span>{{ $session->session_date?->format('M d, Y') ?? '—' }}</td>
+                                    <td><span aria-hidden="true" class="cd-session-dot {{ $dotClass }}"></span><span class="cd-session-number">Session {{ $sessions->count() - $loop->index }}</span>{{ $session->session_date?->format('M d, Y') ?? '—' }}</td>
                                     <td>{{ $session->duration_minutes !== null ? $session->duration_minutes . ' min' : '—' }}</td>
                                     <td class="cd-cell-exercises">{{ $exerciseNames !== '' ? $exerciseNames : '—' }}</td>
                                     <td class="cd-cell-payment">
@@ -210,11 +253,17 @@
                             $sessionDateKey = $session->session_date?->format('Y-m-d');
                             $isSessionPaid = $sessionDateKey !== null
                                 && (bool) ($sessionPaymentPaidByDate[$sessionDateKey] ?? false);
+                            $dotClass = match(true) {
+                                $session->pain_level_after === null => 'cd-session-dot--neutral',
+                                $session->pain_level_after >= 7     => 'cd-session-dot--red',
+                                $session->pain_level_after >= 4     => 'cd-session-dot--amber',
+                                default                             => 'cd-session-dot--green',
+                            };
                         @endphp
                         <article class="cd-session-card" wire:key="session-card-{{ $session->id }}">
                             <div class="cd-session-card__head">
                                 <div>
-                                    <span class="cd-session-card__label">Session {{ $sessions->count() - $loop->index }}{{ $loop->first ? ' · Latest' : '' }}</span>
+                                    <span class="cd-session-card__label"><span aria-hidden="true" class="cd-session-dot {{ $dotClass }}"></span>Session {{ $sessions->count() - $loop->index }}{{ $loop->first ? ' · Latest' : '' }}</span>
                                     <p class="cd-session-card__title">{{ $session->session_date?->format('M d, Y') ?? '—' }}</p>
                                 </div>
                                 <span @class([
@@ -304,6 +353,29 @@
                         <p class="cd-session-exercises-date">
                             {{ $session->session_date?->format('M d, Y') ?? 'Session' }}
                         </p>
+
+                        @if (filled($session->notes) || filled($session->feedback) || filled($session->treatment))
+                            <div class="cd-session-info-block">
+                                @if (filled($session->notes))
+                                    <div class="cd-session-info-field">
+                                        <p class="cd-session-info-label">Session notes</p>
+                                        <p class="cd-session-info-text">{{ $session->notes }}</p>
+                                    </div>
+                                @endif
+                                @if (filled($session->feedback))
+                                    <div class="cd-session-info-field">
+                                        <p class="cd-session-info-label">Feedback</p>
+                                        <p class="cd-session-info-text">{{ $session->feedback }}</p>
+                                    </div>
+                                @endif
+                                @if (filled($session->treatment))
+                                    <div class="cd-session-info-field">
+                                        <p class="cd-session-info-label">Treatment</p>
+                                        <p class="cd-session-info-text">{{ $session->treatment }}</p>
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
 
                         @forelse ($session->sessionExercises as $sessionExercise)
                             @php
@@ -467,6 +539,196 @@
             </div>
         </x-form-modal>
         </div>
+
+        <x-chart-js-script />
+        @script
+        <script>
+        (function () {
+            var cdChartInstance = null;
+
+            function destroyCdPainChart() {
+                if (cdChartInstance) {
+                    cdChartInstance.destroy();
+                    cdChartInstance = null;
+                }
+            }
+
+            function parseCdPayload() {
+                var el = document.getElementById('cd-pain-chart-payload');
+                if (!el) { return null; }
+                try {
+                    return JSON.parse(el.textContent || el.innerText || '{}');
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function readCdChartTheme() {
+                var root = document.querySelector('.cd-pain-chart-card');
+                var styles = root ? getComputedStyle(root) : getComputedStyle(document.documentElement);
+                function v(prop, fallback) {
+                    var val = styles.getPropertyValue(prop).trim();
+                    return val !== '' ? val : fallback;
+                }
+                return {
+                    before:       v('--cd-chart-before-color',   '#d4846a'),
+                    after:        v('--cd-chart-after-color',    '#4cae93'),
+                    beforeSoft:   v('--cd-chart-before-soft',    'rgba(212,132,106,0.10)'),
+                    afterSoft:    v('--cd-chart-after-soft',     'rgba(76,174,147,0.10)'),
+                    grid:         v('--cd-chart-grid',           'rgba(0,0,0,0.05)'),
+                    tick:         v('--cd-chart-tick',           '#64748b'),
+                    tickSoft:     v('--cd-chart-tick-soft',      '#94a3b8'),
+                    textMuted:    v('--cd-chart-text-muted',     '#6b7280'),
+                    tooltipBg:    v('--cd-chart-tooltip-bg',     '#ffffff'),
+                    tooltipText:  v('--cd-chart-tooltip-text',   '#0f172a'),
+                    tooltipBorder:v('--cd-chart-tooltip-border', '#e5e7eb'),
+                };
+            }
+
+            function buildCdPainChart() {
+                if (typeof Chart === 'undefined') { return; }
+                destroyCdPainChart();
+
+                var payload = parseCdPayload();
+                var canvas  = document.getElementById('cd-pain-chart-canvas');
+
+                if (!payload || !payload.hasChart || !canvas) { return; }
+
+                var theme  = readCdChartTheme();
+                var points = payload.points || [];
+
+                var labels     = points.map(function (p) { return p.ordinal ? ('#' + p.ordinal) : p.label; });
+                var beforeData = points.map(function (p) { return p.before === null ? null : Number(p.before); });
+                var afterData  = points.map(function (p) { return p.after  === null ? null : Number(p.after);  });
+
+                cdChartInstance = new Chart(canvas, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Pain before',
+                                data: beforeData,
+                                borderColor: theme.before,
+                                backgroundColor: theme.beforeSoft,
+                                pointBackgroundColor: theme.before,
+                                pointBorderColor: theme.before,
+                                pointHoverBackgroundColor: theme.before,
+                                pointHoverBorderColor: theme.before,
+                                pointRadius: 2.5,
+                                pointHoverRadius: 5,
+                                pointHitRadius: 12,
+                                tension: 0.3,
+                                spanGaps: false,
+                                borderWidth: 2,
+                            },
+                            {
+                                label: 'Pain after',
+                                data: afterData,
+                                borderColor: theme.after,
+                                backgroundColor: theme.afterSoft,
+                                pointBackgroundColor: theme.after,
+                                pointBorderColor: theme.after,
+                                pointHoverBackgroundColor: theme.after,
+                                pointHoverBorderColor: theme.after,
+                                pointRadius: 2.5,
+                                pointHoverRadius: 5,
+                                pointHitRadius: 12,
+                                tension: 0.3,
+                                spanGaps: false,
+                                borderWidth: 2,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 10,
+                                ticks: {
+                                    stepSize: 1,
+                                    padding: 8,
+                                    color: theme.tickSoft,
+                                    font: { size: 11, weight: '500' },
+                                },
+                                grid: { color: theme.grid, lineWidth: 1, drawTicks: false },
+                                border: { display: false },
+                            },
+                            x: {
+                                grid: { display: false },
+                                border: { display: false },
+                                ticks: {
+                                    maxRotation: 0,
+                                    autoSkip: true,
+                                    maxTicksLimit: 8,
+                                    color: theme.tick,
+                                    font: { size: 11, weight: '600' },
+                                    padding: 6,
+                                },
+                            },
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'bottom',
+                                align: 'start',
+                                labels: {
+                                    boxWidth: 8,
+                                    boxHeight: 8,
+                                    padding: 18,
+                                    usePointStyle: true,
+                                    pointStyle: 'circle',
+                                    color: theme.textMuted,
+                                    font: { size: 12, weight: '500' },
+                                },
+                            },
+                            tooltip: {
+                                enabled: true,
+                                position: 'nearest',
+                                caretPadding: 8,
+                                padding: { top: 10, right: 12, bottom: 10, left: 12 },
+                                cornerRadius: 8,
+                                displayColors: true,
+                                usePointStyle: true,
+                                boxWidth: 8,
+                                boxHeight: 8,
+                                boxPadding: 4,
+                                backgroundColor: theme.tooltipBg,
+                                titleColor: theme.tooltipText,
+                                bodyColor: theme.textMuted,
+                                borderColor: theme.tooltipBorder,
+                                borderWidth: 1,
+                                titleFont: { size: 12, weight: '600' },
+                                bodyFont: { size: 12, weight: '500' },
+                                callbacks: {
+                                    title: function (items) {
+                                        if (!items || !items.length) { return ''; }
+                                        var pt = points[items[0].dataIndex];
+                                        return pt ? (pt.label || items[0].label) : (items[0].label || '');
+                                    },
+                                    afterBody: function (items) {
+                                        if (!items || !items.length) { return; }
+                                        var pt = points[items[0].dataIndex];
+                                        if (pt && pt.progression) { return 'Progression: ' + pt.progression; }
+                                    },
+                                },
+                            },
+                        },
+                    },
+                });
+            }
+
+            if (typeof Chart !== 'undefined') {
+                buildCdPainChart();
+            } else {
+                window.addEventListener('load', buildCdPainChart, { once: true });
+            }
+        })();
+        </script>
+        @endscript
 
     </div>
 </x-filament::page>

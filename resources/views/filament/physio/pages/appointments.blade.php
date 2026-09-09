@@ -460,8 +460,9 @@
          its short form (previously a <480px-only fallback).
 
          Nested groups (__tools / __nav / __views) keep desktop as one
-         horizontal row, while mobile stacks into clear bands:
-         Add → tools → date nav → view tabs. --}}
+         horizontal row, while mobile uses three bands:
+         Add + tools → date nav → view tabs + output.
+         Expanded patient search occupies its own line below Add + tools. --}}
     <div class="appt-row2">
         <div class="appt-row2__left">
             <button type="button" class="btn-add" x-on:click="openAppointmentCreateModal()">
@@ -599,7 +600,7 @@
 
                 {{-- Status + location filters, merged into one popover (was two
                      separate <select> elements in the toolbar). --}}
-                <x-laralcn.dropdown-menu align="start">
+                <x-laralcn.dropdown-menu align="start" class="appt-row2__filter-menu">
                     <x-slot:trigger>
                         <button
                             type="button"
@@ -783,6 +784,16 @@
         @endscript
 
     </div>{{-- /cal-card --}}
+
+    {{-- Presentation only: JS reads the existing FullCalendar cache. Hidden
+         outside phone Month view; never starts its own Livewire event request. --}}
+    <section
+        id="appt-month-agenda"
+        class="appt-month-agenda"
+        aria-labelledby="appt-month-agenda-title"
+        wire:ignore
+        hidden
+    ></section>
 
     <div wire:ignore>
         @include('filament.physio.pages.partials.appointment-form-modal')

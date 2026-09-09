@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Logging\LogRedactor;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
@@ -404,7 +405,59 @@ it('sends approved variables and marks success so replay cannot duplicate delive
         ->and(AuditLog::query()->where('action', 'reminder.sent')->count())->toBe(1)
         ->and($sent->new_values['template'] ?? null)->toBe('theralink_appointment_reminder')
         ->and($sent->new_values['content_sid'] ?? null)->toBe('HXfea8bae2f376b88e6c789c5d7b207e7a')
-        ->and($sent->new_values['location_type'] ?? null)->toBe('clinic');
+        ->and($sent->new_values['location_type'] ?? null)->toBe('clinic')
+        ->and($sent->new_values['content_variable_2'] ?? null)->toBe('2:30 PM')
+        ->and($sent->new_values['appointment_start'] ?? null)->toBe('2026-08-01T14:30:00+03:00')
+        ->and($sent->new_values['content_variables']['2'] ?? null)->toBe('2:30 PM')
+        ->and($sent->new_values['content_variables']['1'] ?? null)->toBe(LogRedactor::maskContact('Rana Saleh'))
+        ->and($sent->new_values['content_variables']['5'] ?? null)->toBe(LogRedactor::maskPhone('+96170999999'));
+});
+
+it('records redacted reminder content variables on send', function (): void {
+    [$therapist] = reminderTherapist('Maya', 'Haddad');
+    $therapist->forceFill(['phone' => '+96170999999'])->save();
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'time' => '16:00:00',
+        'reminder_job_id' => $jobId,
+        'location_type' => AppointmentLocationType::Private->value,
+    ]);
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    $sent = AuditLog::query()->where('action', 'reminder.sent')->sole();
+
+    expect($sent->new_values['content_variable_2'] ?? null)->toBe('4:00 PM')
+        ->and($sent->new_values['appointment_start'] ?? null)->toBe('2026-08-01T16:00:00+03:00')
+        ->and($sent->new_values['content_variables']['2'] ?? null)->toBe('4:00 PM')
+        ->and($sent->new_values['content_variables']['4'] ?? null)->toBe(LogRedactor::maskPhone('+96170999999'));
+});
+
+it('writes appointment.datetime.changed when an appointment is rescheduled', function (): void {
+    [$therapist] = reminderTherapist();
+    $patient = reminderPatient($therapist);
+    $appointment = reminderAppointment($therapist, $patient, [
+        'date' => '2026-07-25',
+        'time' => '14:30:00',
+    ]);
+
+    app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        appointmentId: $appointment->id,
+        date: '2026-07-26',
+        time: '16:00:00',
+        duration: 45,
+        type: AppointmentType::FollowUp,
+        injuryId: null,
+        notes: 'Moved',
+        locationType: AppointmentLocationType::Clinic,
+    ), $therapist->id);
+
+    $audit = AuditLog::query()->where('action', 'appointment.datetime.changed')->sole();
+
+    expect($audit->entity_id)->toBe($appointment->id)
+        ->and($audit->old_values)->toBe(['date' => '2026-07-25', 'time' => '14:30:00'])
+        ->and($audit->new_values)->toBe(['date' => '2026-07-26', 'time' => '16:00:00']);
 });
 
 it('uses account full name for reminder variable three when no reminder display name override is saved', function (): void {

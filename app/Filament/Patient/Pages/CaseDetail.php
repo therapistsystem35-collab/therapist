@@ -9,6 +9,7 @@ use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
 use App\Domains\Finance\Interface\Services\ITransactionService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
+use App\Domains\Sessions\Interface\Services\IPainProgressionService;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
@@ -168,5 +169,26 @@ class CaseDetail extends Page
             injuryId: $this->injuryId,
             download: $download,
         );
+    }
+
+    /**
+     * Pain-progression chart payload for the patient progress summary block.
+     * Delegates to PainProgressionService so the gate logic (≥2 sessions with
+     * any pain value) is kept in one place — see IPainProgressionService.
+     *
+     * Zero new queries: injury.workoutSessions is already eager-loaded.
+     *
+     * @return array{
+     *     hasChart: bool,
+     *     points: list<array{label: string, ordinal: int, before: int|null, after: int|null, progression: string|null}>,
+     *     totalSessions: int,
+     *     sessionsWithPainData: int,
+     * }
+     */
+    #[Computed]
+    public function painProgressionPayload(): array
+    {
+        return app(IPainProgressionService::class)
+            ->buildChartPayload($this->injury->workoutSessions);
     }
 }
