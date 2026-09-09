@@ -16,6 +16,9 @@ let installInFlight = false;
 /** @type {number} */
 let installGeneration = 0;
 
+/** Cleanup for the phone-only Month presentation (never owns an event source). */
+let disposeMonthAgenda = null;
+
 function getLib() {
     return window.FullCalendarLib || null;
 }
@@ -62,6 +65,9 @@ function readConfig() {
 }
 
 function destroyCalendar() {
+    disposeMonthAgenda?.();
+    disposeMonthAgenda = null;
+
     if (calendar) {
         calendar.destroy();
         calendar = null;
@@ -115,6 +121,216 @@ function renderApptDayHeader(arg) {
 }
 
 /**
+ * Add a phone Month presentation to the existing calendar. Read getEvents()
+ * only: selecting a date, rendering counts and resizing must never refetch.
+ * The server clips overnight events to their starting day; retain that grouping.
+ */
+function installMonthAgenda(instance, mountEl, feedState) {
+    const agenda = document.getElementById('appt-month-agenda');
+
+    if (!agenda) {
+        return { refresh() {}, destroy() {} };
+    }
+
+    const phone = window.matchMedia('(max-width: 767px)');
+    const card = mountEl.closest('.cal-card');
+    const originalHeight = instance.getOption('height');
+    let active = false;
+    let selectedDate = '';
+    let monthStart = '';
+    let anchorDate = '';
+    let frame = null;
+    let disposed = false;
+    let focusHeading = false;
+
+    const dateKey = (date) => formatDropDateTime(date).newDate;
+    // Construct local dates, not UTC-parsed YYYY-MM-DD strings (DST/time zones).
+    const dateFromKey = (key) => {
+        const [year, month, day] = key.split('-').map(Number);
+        return new Date(year, month - 1, day, 12);
+    };
+    const dateLabel = (key) => instance.formatDate(dateFromKey(key), {
+        weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+    });
+    const element = (tag, className, text) => {
+        const el = document.createElement(tag);
+        el.className = className;
+        if (text !== undefined) el.textContent = text;
+        return el;
+    };
+
+    function render() {
+        frame = null;
+        if (disposed) return;
+
+        const enabled = phone.matches && instance.view.type === 'dayGridMonth';
+        if (enabled !== active) {
+            active = enabled;
+            mountEl.classList.toggle('appt-fc-root--month-agenda', active);
+            card?.classList.toggle('appt-month-card', active);
+            if (!active) {
+                mountEl.querySelectorAll('.appt-month-count').forEach((el) => el.remove());
+            }
+            // Let the Month grid and agenda participate in the shell's vertical
+            // scroll. Restore the exact original height option for every other view.
+            instance.setOption('height', active ? 'auto' : originalHeight);
+        }
+        agenda.hidden = !active;
+
+        if (!active) {
+            mountEl.querySelectorAll('.appt-month-count').forEach((el) => el.remove());
+            agenda.replaceChildren();
+            return;
+        }
+
+        const view = instance.view;
+        const rangeStart = dateKey(view.activeStart);
+        const rangeEnd = dateKey(view.activeEnd);
+        const currentStart = dateKey(view.currentStart);
+        const anchor = dateKey(instance.getDate());
+        if (monthStart !== currentStart || anchorDate !== anchor || selectedDate < rangeStart || selectedDate >= rangeEnd) {
+            monthStart = currentStart;
+            anchorDate = anchor;
+            selectedDate = anchor >= rangeStart && anchor < rangeEnd ? anchor : currentStart;
+        }
+
+        const grouped = new Map();
+        if (!feedState.loading && !feedState.failed) {
+            instance.getEvents().filter((event) => event.start).sort((a, b) => (
+                a.start - b.start || a.title.localeCompare(b.title)
+            )).forEach((event) => {
+                const key = dateKey(event.start);
+                // Lazy fetching can retain other dates; never expose those here.
+                if (key < rangeStart || key >= rangeEnd) return;
+                if (!grouped.has(key)) grouped.set(key, []);
+                grouped.get(key).push(event);
+            });
+        }
+
+        let gridChanged = false;
+        mountEl.querySelectorAll('.fc-daygrid-day[data-date]').forEach((cell) => {
+            const key = cell.dataset.date;
+            const host = cell.querySelector('.fc-daygrid-day-frame');
+            if (!host || key < rangeStart || key >= rangeEnd) return;
+
+            let button = host.querySelector('.appt-month-count');
+            if (!button) {
+                // FullCalendar excludes .fc-more-link from dateClick hit handling.
+                // Use that affordance for the count so it cannot also book a visit.
+                button = element('button', 'appt-month-count fc-more-link');
+                button.type = 'button';
+                button.setAttribute('aria-controls', agenda.id);
+                button.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    selectedDate = event.currentTarget.dataset.apptDate;
+                    focusHeading = true;
+                    refresh();
+                });
+                host.appendChild(button);
+                gridChanged = true;
+            }
+            button.dataset.apptDate = key;
+            const count = (grouped.get(key) || []).length;
+            const unavailable = feedState.loading || feedState.failed;
+            button.replaceChildren(
+                element('span', 'appt-month-count__value', unavailable ? '—' : String(count)),
+                element('span', 'appt-month-count__label', 'appts'),
+            );
+            button.setAttribute('aria-label', unavailable
+                ? `Show agenda for ${dateLabel(key)}; appointments ${feedState.loading ? 'loading' : 'unavailable'}`
+                : `${count} ${count === 1 ? 'appointment' : 'appointments'} on ${dateLabel(key)}. Show agenda`);
+            button.setAttribute('aria-pressed', String(key === selectedDate));
+        });
+        // The extra count row changes day-cell height outside FullCalendar's
+        // virtual DOM. Recompute hit positions before native dateClick runs.
+        if (gridChanged) instance.updateSize();
+
+        const activeKey = agenda.contains(document.activeElement)
+            ? document.activeElement.dataset.apptAgendaKey : null;
+        const heading = element('h2', 'appt-month-agenda__title', dateLabel(selectedDate));
+        heading.id = 'appt-month-agenda-title';
+        heading.tabIndex = -1;
+        const book = element('button', 'appt-month-agenda__book', 'Book appointment');
+        book.type = 'button';
+        book.dataset.apptAgendaKey = 'book';
+        book.setAttribute('aria-label', `Book appointment on ${dateLabel(selectedDate)}`);
+        book.addEventListener('click', () => {
+            window.dispatchEvent(new CustomEvent('open-appointment-modal', {
+                detail: { date: selectedDate },
+            }));
+        });
+        const header = element('div', 'appt-month-agenda__header');
+        header.append(heading, book);
+
+        const events = grouped.get(selectedDate) || [];
+        const message = element('p', 'appt-month-agenda__message', feedState.loading
+            ? 'Loading appointments…'
+            : feedState.failed ? 'Appointments could not be loaded. Change a filter or reload to try again.'
+                : events.length ? `${events.length} ${events.length === 1 ? 'appointment' : 'appointments'}`
+                    : 'No appointments for this day with the current filters.');
+        message.setAttribute('role', 'status');
+        agenda.setAttribute('aria-busy', String(feedState.loading));
+        const list = element('ul', 'appt-month-agenda__list');
+        events.forEach((event) => {
+            const detail = event.extendedProps.detail;
+            const item = element('li', 'appt-month-agenda__item');
+            const row = element(detail ? 'button' : 'div', 'appt-month-agenda__event');
+            if (detail) {
+                row.type = 'button';
+                row.dataset.apptAgendaKey = String(event.extendedProps.appointment_id);
+                row.addEventListener('click', () => {
+                    window.dispatchEvent(new CustomEvent('open-appointment-detail', { detail }));
+                });
+            }
+            row.append(
+                element('span', 'appt-month-agenda__time', instance.formatDate(event.start, {
+                    hour: 'numeric', minute: '2-digit', meridiem: 'short',
+                })),
+                element('span', 'appt-month-agenda__patient', detail?.patientName || event.title || 'Appointment'),
+                element('span', 'appt-month-agenda__status', detail?.statusLabel || event.extendedProps.status || 'Status unavailable'),
+            );
+            if (event.extendedProps.continues_next_day) {
+                row.append(element('span', 'appt-month-agenda__continuation', 'Continues into the next day'));
+            }
+            item.appendChild(row);
+            list.appendChild(item);
+        });
+        agenda.replaceChildren(header, message, list);
+        if (focusHeading) {
+            focusHeading = false;
+            heading.focus({ preventScroll: true });
+            heading.scrollIntoView({ block: 'nearest' });
+        } else if (activeKey) {
+            const replacement = [...agenda.querySelectorAll('[data-appt-agenda-key]')]
+                .find((el) => el.dataset.apptAgendaKey === activeKey);
+            (replacement || heading).focus({ preventScroll: true });
+        }
+    }
+
+    function refresh() {
+        if (!disposed && frame === null) frame = requestAnimationFrame(render);
+    }
+
+    phone.addEventListener('change', refresh);
+    refresh();
+
+    return {
+        refresh,
+        destroy() {
+            disposed = true;
+            if (frame !== null) cancelAnimationFrame(frame);
+            phone.removeEventListener('change', refresh);
+            mountEl.querySelectorAll('.appt-month-count').forEach((el) => el.remove());
+            mountEl.classList.remove('appt-fc-root--month-agenda');
+            card?.classList.remove('appt-month-card');
+            agenda.hidden = true;
+            agenda.replaceChildren();
+        },
+    };
+}
+
+/**
  * @param {object} $wire Livewire component proxy from @script or Livewire.find()
  */
 async function buildCalendar($wire, generation) {
@@ -134,6 +350,9 @@ async function buildCalendar($wire, generation) {
     }
 
     destroyCalendar();
+
+    const feedState = { loading: false, failed: false };
+    let monthAgenda = null;
 
     calendar = new lib.Calendar(mountEl, {
         plugins: [lib.dayGridPlugin, lib.timeGridPlugin, lib.interactionPlugin],
@@ -171,6 +390,17 @@ async function buildCalendar($wire, generation) {
         eventDurationEditable: true,
         eventAllow: () => true,
         events: (info) => $wire.getCalendarEvents(info.startStr, info.endStr),
+        eventsSet: () => monthAgenda?.refresh(),
+        datesSet: () => monthAgenda?.refresh(),
+        loading: (loading) => {
+            feedState.loading = loading;
+            if (loading) feedState.failed = false;
+            monthAgenda?.refresh();
+        },
+        eventSourceFailure: () => {
+            feedState.failed = true;
+            monthAgenda?.refresh();
+        },
         dateClick: (info) => {
             const dateStr = info.dateStr.slice(0, 10);
 
@@ -255,6 +485,8 @@ async function buildCalendar($wire, generation) {
         },
     });
 
+    monthAgenda = installMonthAgenda(calendar, mountEl, feedState);
+    disposeMonthAgenda = () => monthAgenda.destroy();
     calendar.render();
 
     if (generation !== installGeneration) {

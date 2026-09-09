@@ -1176,9 +1176,8 @@ html[data-theme='dark'] .fi-panel-physio .appt-detail-close:hover {
     }
 }
 
-/* Phone: same two-row immersive header as desktop — larger touch targets
-   within rows, not full-width stacked bands. Calendar min-height floors
-   stay mobile-sized (520px is desktop-only; see fullcalendar.css). */
+/* Existing phone dialog/calendar rules. The scoped T1 toolbar overrides at
+   the end of this file arrange its controls into three explicit bands. */
 @media (max-width: 767px) {
     /* Detail overlay: two columns do not fit, stack them back up. */
     .dc-body {
@@ -1415,5 +1414,160 @@ html[data-theme='dark'] .fi-panel-physio .appt-detail-close:hover {
         grid-column: 1 / -1;
         min-width: 0;
         max-width: 12rem;
+    }
+}
+
+/* T1: mobile toolbar. Keep the existing DOM, Livewire bindings and desktop
+   layout. Search uses display:contents so its field can span the first band;
+   its results remain positioned against the full-width band underneath it. */
+@media (max-width: 767px) {
+    .appointments-page .appt-row2,
+    .appointments-page .appt-row2__right {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+        margin-left: 0;
+    }
+
+    .appointments-page .appt-row2__left {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .appointments-page .appt-row2__tools,
+    .appointments-page .appt-row2 .appt-search {
+        display: contents;
+    }
+
+    .appointments-page .appt-row2 .btn-add {
+        grid-column: 1;
+        grid-row: 1;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 8px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .appointments-page .appt-row2 .btn-add__label {
+        min-width: 0;
+        line-height: 1.25;
+    }
+
+    .appointments-page .appt-row2 .appt-search-trigger {
+        /* Alpine hides this when expanded on desktop. On phones keep the
+           same Search control in band 1; tapping it still focuses the field. */
+        display: inline-flex !important;
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .appointments-page .appt-row2__tools > :has(> .appt-row2__filter-menu) {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    .appointments-page .appt-row2__tools > .appt-icon-btn {
+        grid-column: 4;
+        grid-row: 1;
+    }
+
+    .appointments-page .appt-row2 .appt-search__field {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        min-width: 0;
+    }
+
+    .appointments-page .appt-row2 .appt-icon-btn,
+    .appointments-page .appt-row2 .nav-btn,
+    .appointments-page .appt-row2 .appt-search-clear {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+
+    .appointments-page .appt-row2 .search-input,
+    .appointments-page .appt-row2 .status-select {
+        min-width: 44px;
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    .appointments-page .appt-row2 .search-input--has-clear {
+        padding-right: 52px;
+    }
+
+    .appointments-page .appt-row2 .appt-search-clear {
+        right: 0;
+    }
+
+    .appointments-page .appt-row2 .appt-toolbar-patient-dropdown__row {
+        min-width: 44px;
+        min-height: 44px;
+        box-sizing: border-box;
+        overflow-wrap: anywhere;
+    }
+
+    .appointments-page .appt-row2__filter-menu {
+        left: auto;
+        right: 0;
+        max-width: calc(100vw - 24px);
+    }
+
+    .appointments-page .appt-row2 .appt-filters-popover {
+        min-width: 0;
+        width: min(15rem, calc(100vw - 48px));
+        box-sizing: border-box;
+    }
+
+    .appointments-page .appt-row2__nav {
+        width: 100%;
+        align-items: center;
+    }
+
+    .appointments-page .appt-row2__nav .today-btn {
+        order: 1;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .appointments-page .appt-row2__nav .nav-btn + .nav-btn {
+        order: 2;
+    }
+
+    .appointments-page .appt-row2__nav .cal-title {
+        order: 3;
+        flex: 1 1 10rem;
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .appointments-page .appt-row2__views {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 44px;
+        width: 100%;
+    }
+
+    .appointments-page .appt-row2 .view-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(44px, 1fr));
+        min-width: 0;
+    }
+
+    .appointments-page .appt-row2 .view-tab {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 8px 6px;
     }
 }

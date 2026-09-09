@@ -126,6 +126,8 @@ final class AppointmentService implements IAppointmentService
         abort_if($appointment === null, 403);
 
         $originalStart = $this->scheduleStartKey($appointment);
+        $originalDate = $appointment->date->format('Y-m-d');
+        $originalTime = $this->auditTimeValue($appointment);
         $originalLocationType = $appointment->location_type;
         $originalPatientId = $appointment->patient_id !== null ? (int) $appointment->patient_id : null;
         $originalGuestName = filled($appointment->guest_patient_name)
@@ -191,6 +193,23 @@ final class AppointmentService implements IAppointmentService
                     'guest_patient_name' => filled($updated->guest_patient_name)
                         ? trim((string) $updated->guest_patient_name)
                         : null,
+                ],
+            );
+        }
+
+        if ($originalDate !== $updated->date->format('Y-m-d')
+            || $originalTime !== $this->auditTimeValue($updated)) {
+            $this->auditLogService->log(
+                'appointment.datetime.changed',
+                $updated,
+                $therapistId,
+                [
+                    'date' => $originalDate,
+                    'time' => $originalTime,
+                ],
+                [
+                    'date' => $updated->date->format('Y-m-d'),
+                    'time' => $this->auditTimeValue($updated),
                 ],
             );
         }
@@ -460,7 +479,12 @@ final class AppointmentService implements IAppointmentService
 
     private function scheduleStartKey(AppointmentSchedule $appointment): string
     {
-        return $appointment->date->format('Y-m-d').' '.substr((string) $appointment->time, 0, 8);
+        return $appointment->date->format('Y-m-d').' '.$this->auditTimeValue($appointment);
+    }
+
+    private function auditTimeValue(AppointmentSchedule $appointment): string
+    {
+        return substr((string) $appointment->time, 0, 8);
     }
 
     /**

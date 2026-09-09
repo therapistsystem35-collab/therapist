@@ -115,13 +115,14 @@ describe('My Files landing — therapist cards', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Your therapists')
+            ->assertSee('Your care team')
+            ->assertSee('Contact therapist')
             ->assertSee($t1User->first_name)
             ->assertSee($t2User->first_name)
             ->assertSee('Physical Therapist')
-            ->assertSee('+96171111111')
+            ->assertSee('+961 71 111 111')
             ->assertSee('alice@example.com')
-            ->assertSee('+96172222222')
+            ->assertSee('+961 72 222 222')
             ->assertSee('bob@example.com')
             ->assertSeeHtml('class="pt-therapist-card-type"')
             ->assertSeeHtml('class="pt-therapist-card-contact"');
@@ -236,7 +237,7 @@ describe('guardian who is also a patient', function (): void {
         $this->actingAs($guardianUser);
 
         Livewire::test(Reports::class)
-            ->assertSee('Your therapists')
+            ->assertSee('Your care team')
             ->assertSee($ownProfile->user->first_name)
             ->assertSee($childProfile->user->first_name);
     });
@@ -422,9 +423,9 @@ describe('My Files page — approved relationship', function (): void {
         $this->actingAs($patientUser);
 
         Livewire::test(TherapistDetail::class, ['encryptedPatientId' => EncryptedId::encode($patient->id)])
-            ->assertSee('Cases')
+            ->assertSee('Treatment cases')
             ->assertSee('Knee rehab')
-            ->assertSee('View')
+            ->assertSee('View sessions & progress')
             ->assertSee('Home')
             ->assertSee($therapistUser->first_name)
             ->assertDontSee('Waiting for therapist');

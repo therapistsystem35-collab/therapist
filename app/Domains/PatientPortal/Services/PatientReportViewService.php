@@ -41,7 +41,7 @@ final class PatientReportViewService implements IPatientReportViewService
             Response::HTTP_FORBIDDEN,
         );
         abort_unless(
-            $injury->status === 'closed' && $injury->hasReport(),
+            $injury->status === 'closed',
             Response::HTTP_FORBIDDEN,
         );
 

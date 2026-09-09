@@ -1265,7 +1265,16 @@ describe('location_type audit logging', function () {
         ]);
 
         $service->update(
-            svcUpdateData($appt->id, locationType: AppointmentLocationType::Private),
+            new UpdateAppointmentData(
+                appointmentId: $appt->id,
+                date: '2026-06-01',
+                time: '10:00:00',
+                duration: 45,
+                type: AppointmentType::FollowUp,
+                injuryId: null,
+                notes: null,
+                locationType: AppointmentLocationType::Private,
+            ),
             $therapist->user_id,
         );
     });
@@ -1286,7 +1295,84 @@ describe('location_type audit logging', function () {
         ]);
 
         $service->update(
-            svcUpdateData($appt->id, locationType: AppointmentLocationType::Private),
+            new UpdateAppointmentData(
+                appointmentId: $appt->id,
+                date: '2026-06-01',
+                time: '10:00:00',
+                duration: 45,
+                type: AppointmentType::FollowUp,
+                injuryId: null,
+                notes: null,
+                locationType: AppointmentLocationType::Private,
+            ),
+            $therapist->user_id,
+        );
+    });
+});
+
+describe('datetime audit logging', function () {
+
+    beforeEach(function (): void {
+        Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0));
+    });
+
+    afterEach(function (): void {
+        Carbon::setTestNow();
+    });
+
+    it('logs appointment.datetime.changed when date or time changes', function () {
+        $reminderService = Mockery::mock(IAppointmentReminderService::class);
+        $reminderService->shouldIgnoreMissing();
+
+        $auditLogService = Mockery::mock(IAuditLogService::class);
+        $auditLogService->shouldReceive('log')
+            ->once()
+            ->withArgs(function (
+                string $action,
+                $target,
+                $actorId,
+                array $oldValues,
+                array $newValues,
+            ): bool {
+                return $action === 'appointment.datetime.changed'
+                    && $oldValues === ['date' => '2026-06-01', 'time' => '10:00:00']
+                    && $newValues === ['date' => '2026-07-01', 'time' => '09:00:00'];
+            })
+            ->andReturn(new AuditLog());
+
+        $service = new AppointmentService(new AppointmentRepository(), $reminderService, $auditLogService);
+
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+        $appt        = svcMakeAppt($therapist, $patient);
+
+        $service->update(svcUpdateData($appt->id), $therapist->user_id);
+    });
+
+    it('does not log appointment.datetime.changed when date and time are unchanged', function () {
+        $reminderService = Mockery::mock(IAppointmentReminderService::class);
+        $reminderService->shouldIgnoreMissing();
+
+        $auditLogService = Mockery::mock(IAuditLogService::class);
+        $auditLogService->shouldNotReceive('log');
+
+        $service = new AppointmentService(new AppointmentRepository(), $reminderService, $auditLogService);
+
+        [$therapist] = svcMakeTherapist();
+        $patient     = svcMakePatient($therapist);
+        $appt        = svcMakeAppt($therapist, $patient);
+
+        $service->update(
+            new UpdateAppointmentData(
+                appointmentId: $appt->id,
+                date: '2026-06-01',
+                time: '10:00:00',
+                duration: 90,
+                type: AppointmentType::ReAssessment,
+                injuryId: null,
+                notes: 'Notes only',
+                locationType: AppointmentLocationType::Clinic,
+            ),
             $therapist->user_id,
         );
     });

@@ -226,11 +226,12 @@ final class AppointmentReminderService implements IAppointmentReminderService
         }
 
         $template = $this->templateResolver->resolve($appointment->location_type);
+        $variables = $this->buildReminderVariables($appointment, $recipient->recipientName);
 
         $this->messageChannel->send(new MessageData(
             to: $recipient->phone,
             body: '',
-            variables: $this->buildReminderVariables($appointment, $recipient->recipientName),
+            variables: $variables,
             contentSid: $template->contentSid,
         ));
 
@@ -256,6 +257,9 @@ final class AppointmentReminderService implements IAppointmentReminderService
                 'template' => $template->templateName,
                 'content_sid' => $template->contentSid,
                 'location_type' => $appointment->location_type->value,
+                'appointment_start' => $this->startAt($appointment)->toIso8601String(),
+                'content_variable_2' => $variables['2'],
+                'content_variables' => $this->auditReminderContentVariables($variables),
             ],
         );
     }
@@ -406,6 +410,45 @@ final class AppointmentReminderService implements IAppointmentReminderService
             $appointment->date->format('Y-m-d').' '.(string) $appointment->time,
             (string) config('app.timezone'),
         );
+    }
+
+    /**
+     * Redacted copy of Twilio content variables for durable audit storage.
+     *
+     * @param  array<string, string>  $variables
+     * @return array<string, string>
+     */
+    private function auditReminderContentVariables(array $variables): array
+    {
+        $redacted = [];
+
+        foreach ($variables as $key => $value) {
+            $key = (string) $key;
+
+            $redacted[$key] = match ($key) {
+                '2' => $value,
+                '1' => LogRedactor::maskContact($value) ?? '***',
+                '4', '5' => $this->auditReminderContactOrLocationVariable($value),
+                default => LogRedactor::maskSensitiveSubstrings($value),
+            };
+        }
+
+        return $redacted;
+    }
+
+    private function auditReminderContactOrLocationVariable(string $value): string
+    {
+        $trimmed = trim($value);
+
+        if ($trimmed === '') {
+            return $value;
+        }
+
+        if (preg_match('/^\+?[\d\s\-]{7,20}$/', $trimmed) === 1) {
+            return LogRedactor::maskPhone($trimmed);
+        }
+
+        return LogRedactor::maskSensitiveSubstrings($trimmed);
     }
 
     /**

@@ -3,13 +3,16 @@
 declare(strict_types=1);
 
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
+use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Models\TherapistProfile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 it('creates a therapist profile with linked user and subscription', function () {
+    Carbon::setTestNow('2026-06-01 12:00:00');
     $plan = SubscriptionPlan::factory()->create([
         'max_patients' => 250,
         'max_storage_mb' => 4096,
@@ -39,9 +42,14 @@ it('creates a therapist profile with linked user and subscription', function () 
         ->and($profile->max_storage)->toBe(4096)
         ->and($profile->subscription_ends_at)->not->toBeNull()
         ->and($profile->subscription_ends_at->toDateTimeString())
-        ->toBe(now()->addDays(90)->toDateTimeString());
+        ->toBe(SubscriptionDurationCalculator::extendFromCurrent(
+            null,
+            SubscriptionDurationCalculator::daysFromMonths(3),
+        )->toDateTimeString());
 
     expect(DB::table('subscriptions')->where('therapist_id', $profile->user_id)->exists())->toBeTrue();
+
+    Carbon::setTestNow();
 });
 
 it('persists therapist user and profile in the database', function () {
