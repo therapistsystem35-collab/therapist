@@ -15,7 +15,6 @@
         $isActive = $injury->status === 'active';
         $sessions = $injury->workoutSessions->sortBy([['session_date', 'desc'], ['id', 'desc']])->values();
         $latestSession = $sessions->first();
-        $showCaseReport = ! $isActive && $injury->hasReport();
         $sessionPaymentPaidByDate = $this->sessionPaymentPaidByDate;
     @endphp
 
@@ -88,6 +87,18 @@
                         <span class="cd-progress-stat__value">{{ $progressPayload['sessionsWithPainData'] }}</span>
                         <span class="cd-progress-stat__label">{{ \Illuminate\Support\Str::plural('Session', $progressPayload['sessionsWithPainData']) }} with pain data</span>
                     </div>
+                    @if (! $isActive)
+                        <a
+                            href="{{ route('filament.patient.exports.case', \App\Core\Support\EncryptedId::encode((int) $injury->id)) }}"
+                            class="cd-case-download-btn"
+                            title="Download full case report PDF"
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+                            </svg>
+                            Download case report
+                        </a>
+                    @endif
                 </div>
 
                 @if ($progressPayload['hasChart'])
@@ -115,34 +126,18 @@
             </section>
         @endif
 
-        @if ($showCaseReport)
-            <div class="cd-report-banner">
-                <div class="cd-report-banner-text">
-                    <p class="cd-report-banner-title">Case report available</p>
-                    <p class="cd-report-banner-sub">Full summary of this episode for doctor referral</p>
-                </div>
-                <div class="cd-report-banner-actions">
-                    <a
-                        href="{{ route('filament.patient.report.case.view', \App\Core\Support\EncryptedId::encode((int) $injury->id)) }}"
-                        target="_blank" rel="noopener noreferrer"
-                        class="tm-btn tm-btn--ghost"
-                    >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
-                        </svg>
-                        View report
-                    </a>
-                    <a
-                        href="{{ route('filament.patient.exports.case', \App\Core\Support\EncryptedId::encode((int) $injury->id)) }}"
-                        class="tm-btn tm-btn--primary"
-                    >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/>
-                        </svg>
-                        Download PDF
-                    </a>
-                </div>
+        @if (! $isActive && $progressPayload['sessionsWithPainData'] === 0)
+            <div class="cd-case-download-row">
+                <a
+                    href="{{ route('filament.patient.exports.case', \App\Core\Support\EncryptedId::encode((int) $injury->id)) }}"
+                    class="cd-case-download-btn"
+                    title="Download full case report PDF"
+                >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+                    </svg>
+                    Download case report
+                </a>
             </div>
         @endif
 
