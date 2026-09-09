@@ -31,6 +31,10 @@ use Twilio\Exceptions\TwilioException;
 
 final class AppointmentReminderService implements IAppointmentReminderService
 {
+    private const int MIN_LEAD_MINUTES_FOR_FALLBACK = 60;
+
+    private const int ARM_GRACE_MINUTES = 10;
+
     public function __construct(
         private readonly IAppointmentReminderRepository $repository,
         private readonly IAppointmentReminderRecipientResolver $recipientResolver,
@@ -127,12 +131,14 @@ final class AppointmentReminderService implements IAppointmentReminderService
 
         $jobId = (string) Str::uuid();
         $remindAt = $startAt->copy()->subHours(24);
+        $sendAt = $this->graceFlooredSendAt($now, $remindAt);
 
         $this->repository->setJobId((int) $appointment->id, $jobId);
 
         try {
             SendAppointmentReminderJob::dispatch((int) $appointment->id, $jobId)
-                ->delay($remindAt);
+                ->afterCommit()
+                ->delay($sendAt);
         } catch (Throwable $failure) {
             $this->repository->clearJobIdIfMatches((int) $appointment->id, $jobId);
 
@@ -148,7 +154,7 @@ final class AppointmentReminderService implements IAppointmentReminderService
             [],
             [
                 'appointment_id' => (int) $appointment->id,
-                'remind_at' => $remindAt->toIso8601String(),
+                'remind_at' => $sendAt->toIso8601String(),
                 'trigger' => $trigger,
             ],
         );
@@ -359,16 +365,71 @@ final class AppointmentReminderService implements IAppointmentReminderService
         );
 
         if ($remindAt->lt($now)) {
-            $this->repository->clearJobId((int) $appointment->id);
+            if ($startAt->lte($now)) {
+                $this->repository->clearJobId((int) $appointment->id);
+                $this->auditLogService->log(
+                    'reminder.skipped_fixed_time_passed',
+                    $appointment,
+                    $actorId,
+                    [],
+                    [
+                        'appointment_id' => (int) $appointment->id,
+                        'trigger' => $trigger,
+                        'remind_at' => $remindAt->toIso8601String(),
+                        'appointment_start' => $startAt->toIso8601String(),
+                    ],
+                );
+
+                return;
+            }
+
+            $minutesRemaining = (int) $now->diffInMinutes($startAt, false);
+
+            if ($minutesRemaining < self::MIN_LEAD_MINUTES_FOR_FALLBACK) {
+                $this->repository->clearJobId((int) $appointment->id);
+                $this->auditLogService->log(
+                    'reminder.skipped_fixed_time_too_soon',
+                    $appointment,
+                    $actorId,
+                    [],
+                    [
+                        'appointment_id' => (int) $appointment->id,
+                        'trigger' => $trigger,
+                        'remind_at' => $remindAt->toIso8601String(),
+                        'appointment_start' => $startAt->toIso8601String(),
+                        'minutes_remaining' => $minutesRemaining,
+                    ],
+                );
+
+                return;
+            }
+
+            $jobId = (string) Str::uuid();
+            $sendAt = $this->fallbackSendAt($now, $startAt);
+
+            $this->repository->setJobId((int) $appointment->id, $jobId);
+
+            try {
+                SendAppointmentReminderJob::dispatch((int) $appointment->id, $jobId)
+                    ->afterCommit()
+                    ->delay($sendAt);
+            } catch (Throwable $failure) {
+                $this->repository->clearJobIdIfMatches((int) $appointment->id, $jobId);
+
+                throw $failure;
+            }
+
+            $appointment->forceFill(['reminder_job_id' => $jobId]);
+
             $this->auditLogService->log(
-                'reminder.skipped_fixed_time_passed',
+                'reminder.armed_immediate_fixed_time_fallback',
                 $appointment,
                 $actorId,
                 [],
                 [
                     'appointment_id' => (int) $appointment->id,
+                    'remind_at' => $sendAt->toIso8601String(),
                     'trigger' => $trigger,
-                    'remind_at' => $remindAt->toIso8601String(),
                     'appointment_start' => $startAt->toIso8601String(),
                 ],
             );
@@ -402,6 +463,21 @@ final class AppointmentReminderService implements IAppointmentReminderService
                 'trigger' => $trigger,
             ],
         );
+    }
+
+    private function graceFlooredSendAt(Carbon $now, Carbon $desiredSendAt): Carbon
+    {
+        $graceEnd = $now->copy()->addMinutes(self::ARM_GRACE_MINUTES);
+
+        return $desiredSendAt->lt($graceEnd) ? $graceEnd : $desiredSendAt;
+    }
+
+    private function fallbackSendAt(Carbon $now, Carbon $startAt): Carbon
+    {
+        $graceEnd = $this->graceFlooredSendAt($now, $now);
+        $latestUseful = $startAt->copy()->subMinutes(self::MIN_LEAD_MINUTES_FOR_FALLBACK);
+
+        return $graceEnd->lt($latestUseful) ? $graceEnd : $latestUseful;
     }
 
     private function startAt(AppointmentSchedule $appointment): Carbon
