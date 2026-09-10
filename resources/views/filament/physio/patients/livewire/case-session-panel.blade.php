@@ -684,7 +684,7 @@
     </div>
     @endif
 
-    <table class="pcd-table psd-exercises-table hidden md:table">
+    <table class="patient-mobile-table pcd-table psd-exercises-table">
       <thead>
         <tr>
           <th class="pcd-table__th pcd-table__th--num">#</th>
@@ -704,10 +704,10 @@
           @if($editingExerciseId === $ex->id)
           {{-- EDIT ROW --}}
           <tr wire:key="session-exercise-row-{{ $ex->id }}-edit" class="psd-exercises-table__row psd-exercises-table__row--edit">
-            <td class="psd-exercises-table__cell psd-exercises-table__cell--num">
+            <td class="psd-exercises-table__cell psd-exercises-table__cell--num" data-label="#">
               {{ $rowOffset + $index + 1 }}
             </td>
-            <td class="psd-exercises-table__cell">
+            <td class="psd-exercises-table__cell" data-label="Exercise">
               <select wire:model="exerciseEditForm_exercise_id"
                 class="psd-exercises-table__field psd-exercises-table__field--full">
                 <option value="">Select exercise</option>
@@ -721,33 +721,33 @@
                 <p class="psd-exercises-table__field-error">{{ $message }}</p>
               @enderror
             </td>
-            <td class="psd-exercises-table__cell">
+            <td class="psd-exercises-table__cell" data-label="Sets">
               <input type="number" wire:model="exerciseEditForm_sets"
                 min="1" max="20" placeholder="Sets"
                 class="psd-exercises-table__field psd-exercises-table__field--narrow">
             </td>
-            <td class="psd-exercises-table__cell">
+            <td class="psd-exercises-table__cell" data-label="Reps">
               <input type="number" wire:model="exerciseEditForm_reps"
                 min="1" max="500" placeholder="Reps"
                 class="psd-exercises-table__field psd-exercises-table__field--narrow">
             </td>
-            <td class="hidden xl:table-cell psd-exercises-table__cell">
+            <td class="hidden xl:table-cell psd-exercises-table__cell" data-label="Weight">
               <input type="number" wire:model="exerciseEditForm_weight"
                 min="0" max="1000" step="0.5" placeholder="kg"
                 class="psd-exercises-table__field psd-exercises-table__field--medium">
             </td>
-            <td class="psd-exercises-table__cell">
+            <td class="psd-exercises-table__cell" data-label="Duration">
               <input type="number" wire:model="exerciseEditForm_duration_seconds"
                 min="1" max="86400" placeholder="sec"
                 class="psd-exercises-table__field psd-exercises-table__field--medium">
             </td>
-            <td class="hidden xl:table-cell psd-exercises-table__cell">
+            <td class="hidden xl:table-cell psd-exercises-table__cell" data-label="Notes">
               <input type="text" wire:model="exerciseEditForm_notes"
                 maxlength="1000"
                 placeholder="Notes..."
                 class="psd-exercises-table__field psd-exercises-table__field--full">
             </td>
-            <td class="psd-exercises-table__cell">
+            <td class="psd-exercises-table__cell" data-label="Actions">
               <div class="pcd-row-actions">
                 <button type="button"
                         x-bind:disabled="updateExerciseSubmitting"
@@ -767,13 +767,13 @@
           @elseif($deletingExerciseId === $ex->id)
           {{-- DELETE CONFIRMATION ROW --}}
           <tr wire:key="session-exercise-row-{{ $ex->id }}-delete" class="psd-exercises-table__row psd-exercises-table__row--delete">
-            <td colspan="7" class="psd-exercises-table__cell psd-exercises-table__cell--delete-message">
+            <td colspan="7" class="psd-exercises-table__cell psd-exercises-table__cell--delete-message" data-label="">
               <p class="psd-exercises-table__delete-message">
                 Remove <strong>{{ $ex->exercise?->name }}</strong>
                 from this session?
               </p>
             </td>
-            <td class="psd-exercises-table__cell psd-exercises-table__cell--delete-actions">
+            <td class="psd-exercises-table__cell psd-exercises-table__cell--delete-actions" data-label="Actions">
               <div class="pcd-row-actions">
                 <button type="button"
                         x-bind:disabled="removeExerciseSubmitting"
@@ -793,11 +793,11 @@
           @else
           {{-- READ ROW --}}
           <tr wire:key="session-exercise-row-{{ $ex->id }}" class="psd-exercises-table__row" style="border-bottom:1px solid #f9fafb;">
-            <td style="padding:12px 24px; font-size:12px; color:var(--physio-muted);">
+            <td style="padding:12px 24px; font-size:12px; color:var(--physio-muted);" data-label="#">
               {{ $rowOffset + $index + 1 }}
             </td>
             <td style="padding:12px; font-size:13px;
-                       font-weight:500; color:var(--physio-text);">
+                       font-weight:500; color:var(--physio-text);" data-label="Exercise">
               {{ $ex->exercise?->name ?? '—' }}
               @if($ex->exercise?->body_area)
                 <span style="font-size:11px; color:var(--physio-muted); margin-left:6px;">
@@ -805,24 +805,24 @@
                 </span>
               @endif
             </td>
-            <td style="padding:12px; font-size:13px; color:var(--physio-text);">
+            <td style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Sets">
               {{ $ex->sets ?? '—' }}
             </td>
-            <td style="padding:12px; font-size:13px; color:var(--physio-text);">
+            <td style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Reps">
               {{ $ex->reps ?? '—' }}
             </td>
-            <td class="hidden xl:table-cell" style="padding:12px; font-size:13px; color:var(--physio-text);">
+            <td class="hidden xl:table-cell" style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Weight">
               {{ $ex->weight ? $ex->weight . ' kg' : '—' }}
             </td>
-            <td style="padding:12px; font-size:13px; color:var(--physio-text);">
+            <td style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Duration">
               {{ $ex->duration_seconds ? $ex->duration_seconds . ' sec' : '—' }}
             </td>
-            <td class="hidden xl:table-cell" style="padding:12px; font-size:13px; color:var(--physio-text);">
+            <td class="hidden xl:table-cell" style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Notes">
               {{ $ex->notes
                  ? \Illuminate\Support\Str::limit($ex->notes, 30)
                  : '—' }}
             </td>
-            <td class="pcd-table__td pcd-table__td--right">
+            <td class="pcd-table__td pcd-table__td--right" data-label="Actions">
               @unless ($isCaseClosed)
               <div class="pcd-row-actions">
                 <button type="button"
@@ -849,7 +849,7 @@
           <tr>
             <td colspan="8"
               style="padding:32px 24px; text-align:center;
-                     font-size:12px; color:var(--physio-muted);">
+                     font-size:12px; color:var(--physio-muted);" data-label="">
               No exercises added yet.
             </td>
           </tr>
@@ -857,62 +857,6 @@
 
       </tbody>
     </table>
-
-    {{-- Mobile exercise card list — replaces table below md. --}}
-    <div class="block md:hidden divide-y divide-gray-100">
-      @forelse($paginatedExercises as $index => $ex)
-        @if($editingExerciseId === $ex->id || $deletingExerciseId === $ex->id)
-          {{-- Skip on mobile when editing/deleting; user must use desktop for inline editing.
-               Avoids broken table-row layout on mobile. --}}
-        @else
-          <div wire:key="exercise-card-{{ $ex->id }}" class="p-4 flex flex-col gap-2">
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex-1 min-w-0">
-                <p class="text-sm font-medium text-gray-900">
-                  {{ $ex->exercise?->name ?? '—' }}
-                </p>
-                @if($ex->exercise?->body_area)
-                  <p class="text-xs text-gray-500 mt-0.5">{{ $ex->exercise->body_area }}</p>
-                @endif
-              </div>
-              <span class="text-xs font-medium text-gray-700 whitespace-nowrap">
-                {{ $ex->sets ?? '—' }} × {{ $ex->reps ?? '—' }}
-              </span>
-            </div>
-            <div class="flex items-center gap-3 text-xs text-gray-600">
-              @if($ex->weight)
-                <span>{{ $ex->weight }} kg</span>
-              @endif
-              @if($ex->duration_seconds)
-                <span>{{ $ex->duration_seconds }} sec</span>
-              @endif
-            </div>
-            <div class="pcd-row-actions">
-              @unless ($isCaseClosed)
-              <button type="button"
-                      wire:click="editExercise({{ $ex->id }})"
-                      class="pcd-icon-btn pcd-icon-btn--edit min-h-[44px]! min-w-[44px]!"
-                      aria-label="Edit {{ $ex->exercise?->name ?? 'exercise' }}"
-                      title="Edit">
-                <x-physio.icon name="pencil" class="pcd-icon" aria-hidden="true" />
-              </button>
-              <button type="button"
-                      wire:click="confirmRemoveExercise({{ $ex->id }})"
-                      class="pcd-icon-btn pcd-icon-btn--danger min-h-[44px]! min-w-[44px]!"
-                      aria-label="Remove {{ $ex->exercise?->name ?? 'exercise' }}"
-                      title="Remove">
-                <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />
-              </button>
-              @endunless
-            </div>
-          </div>
-        @endif
-      @empty
-          <div class="p-6 text-center">
-            <p class="text-sm text-gray-400">No exercises added yet.</p>
-          </div>
-      @endforelse
-    </div>
 
     @if($exercisesTotal > 0)
     <div class="psd-exercises-pagination">

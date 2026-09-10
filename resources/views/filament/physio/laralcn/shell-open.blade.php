@@ -81,7 +81,7 @@
     $panelTheme = in_array($panelTheme, $allowedThemes, true) ? $panelTheme : 'colored';
 @endphp
 
-<div class="physio-laralcn-shell" data-physio-laralcn-shell data-theme="{{ $panelTheme }}">
+<div class="physio-laralcn-shell" data-physio-laralcn-shell @if(request()->is('physio-dashboard/patients', 'physio-dashboard/patients/*', 'physio-dashboard/patient-folder', 'physio-dashboard/patient-folder/*')) data-physio-patient-flow @endif data-theme="{{ $panelTheme }}">
     <div
         class="physio-laralcn-shell__provider group/sidebar-wrapper flex min-h-svh w-full"
         style="--sidebar-width: 16rem; --sidebar-width-icon: 3rem; --sidebar-width-mobile: 18rem;"
@@ -89,6 +89,7 @@
             @include('filament.shared.laralcn.sidebar-provider-data', [
                 'cookieName' => 'sidebar_state',
                 'sidebarOpen' => $sidebarOpen,
+                'tabletCollapseDefault' => true,
             ])
         }"
     >
@@ -119,6 +120,8 @@
 
             <x-laralcn.sidebar.rail />
         </x-laralcn.sidebar>
+
+        @include('filament.physio.laralcn.mobile-nav')
 
         <div class="physio-laralcn-shell__inset relative flex flex-1 flex-col min-w-0">
             @unless ($isImmersivePage)

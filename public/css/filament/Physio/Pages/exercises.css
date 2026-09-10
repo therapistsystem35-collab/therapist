@@ -1101,6 +1101,35 @@ a.exercise-card-btn {
     }
 }
 
+@media (max-width: 767px) {
+    .exercise-card {
+        padding: 16px;
+        border-radius: var(--physio-radius-card, 0.875rem);
+    }
+
+    .exercise-name {
+        font-size: 1rem;
+        line-height: 1.35;
+    }
+
+    .exercise-card-actions {
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 12px;
+    }
+
+    .exercise-card-actions .pcd-btn {
+        flex: 1 1 auto;
+        width: 100%;
+        min-height: 48px;
+        font-size: 0.9375rem;
+    }
+
+    .exercises-page__header-row .pcd-btn {
+        min-height: 48px;
+    }
+}
+
 .exercise-card-actions .pcd-btn {
     flex: 1 1 calc(50% - 0.25rem);
     justify-content: center;

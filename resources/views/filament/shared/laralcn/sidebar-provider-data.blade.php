@@ -2,6 +2,7 @@
 @props([
     'cookieName' => 'sidebar_state',
     'sidebarOpen' => true,
+    'tabletCollapseDefault' => false,
 ])
 open: @js((bool) $sidebarOpen),
 openMobile: false,
@@ -27,10 +28,14 @@ unlockBodyScroll() {
 },
 init() {
     const mq = window.matchMedia('(max-width: 767px)');
+    const tabletMq = window.matchMedia('(min-width: 768px) and (max-width: 1023px)');
+    const tabletCollapseDefault = @js((bool) $tabletCollapseDefault);
     try {
         const stored = window.localStorage.getItem(this.storageKey);
         if (stored === 'true' || stored === 'false') {
             this.open = stored === 'true';
+        } else if (tabletCollapseDefault && tabletMq.matches) {
+            this.open = false;
         }
     } catch (e) {}
     this.isMobile = mq.matches;

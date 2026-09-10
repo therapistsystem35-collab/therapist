@@ -1,6 +1,7 @@
 /* ── Reset ──────────────────────────────────────────────────── */
 .cal-wrap * { box-sizing: border-box; }
 
+
 .appointments-page {
     --appt-primary: #1a6b9e;
     --appt-primary-soft: #e8f2f8;
@@ -1250,6 +1251,23 @@ html[data-theme='dark'] .fi-panel-physio .appt-detail-close:hover {
     }
 }
 
+/* Tablet compact: 44px toolbar controls without the full phone toolbar stack. */
+@media (max-width: 1023px) {
+    .appointments-page .appt-icon-btn,
+    .appointments-page .appt-row2 .nav-btn,
+    .appointments-page .appt-row2 .appt-search-clear {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+
+    .appointments-page .view-tab {
+        min-height: 44px;
+    }
+}
+
 /* Narrow phones: detail modal stacking + lower calendar floor. */
 @media (max-width: 480px) {
     .appt-filters-popover {
@@ -1570,4 +1588,109 @@ html[data-theme='dark'] .fi-panel-physio .appt-detail-close:hover {
         min-height: 44px;
         padding: 8px 6px;
     }
+}
+
+.appt-phone-only { display: none; }
+
+/* Appointment-page phone improvements. Dialog classes are explicitly passed
+   by this page so the shared patient-chain dialogs keep their existing layout. */
+@media (max-width: 767px) {
+    .appointments-page .appt-phone-only { display: inline; }
+    /* Let the shell scroll the complete page, including the toolbar. Do not
+       squeeze a full day's time slots into the space below the controls. */
+    .fi-body:has([data-physio-laralcn-shell]) :is(.fi-main-ctn, .fi-main, .fi-page, .fi-page-header-main-ctn, .fi-page-main, .fi-page-content):has(.appointments-page),
+    .appointments-page,
+    .appointments-page .cal-card--timegrid,
+    .appointments-page .cal-card--timegrid .appt-fc-root {
+        flex: 0 0 auto;
+        height: auto;
+    }
+    .appointments-page .appt-stat-strip {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        padding: 10px;
+    }
+    .appointments-page .appt-stat-strip__item {
+        flex-direction: column;
+        white-space: normal;
+        gap: 6px;
+    }
+    .appointments-page .appt-stat-strip__sep { display: none; }
+    .appointments-page .appt-sidebar-trigger { min-width: 44px; min-height: 44px; }
+    .appointments-page .appt-active-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-size: 14px;
+    }
+    .appointments-page .appt-active-filters span {
+        padding: 6px 10px;
+        border-radius: 6px;
+        background: var(--appt-primary-soft);
+        color: var(--appt-heading);
+        text-transform: capitalize;
+    }
+    .appointments-page .appt-active-filters button {
+        min-height: 44px;
+        padding: 8px;
+        color: var(--appt-heading);
+        text-decoration: underline;
+    }
+    .appointments-page .appt-week-hint {
+        margin: 0 0 8px;
+        font-size: 14px;
+        color: var(--appt-muted);
+    }
+    .appt-phone-detail {
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+    }
+    .appt-phone-detail .dc-header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        flex-shrink: 0;
+        background: inherit;
+    }
+    .appt-phone-detail .dc-body,
+    .appt-phone-detail .dc-actions { flex-shrink: 0; }
+    .appt-phone-detail .dc-body__col { flex: none; width: 100%; }
+    .appt-phone-detail .dc-row__value,
+    .appt-phone-detail .dc-name { overflow-wrap: anywhere; }
+    .appt-phone-detail .dc-row__link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+    .appt-phone-form .tm-input { font-size: 16px; min-height: 44px; }
+    .appt-phone-form .tm-modal__close { min-width: 44px; min-height: 44px; }
+    .appt-phone-form .appt-time-picker__period.tm-type-grid .tm-choice-btn {
+        min-height: 44px;
+        height: 44px;
+        font-size: 16px;
+    }
+    .appt-phone-form .tm-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 3;
+        flex-direction: row;
+        padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    }
+    .appt-phone-form .tm-footer .tm-btn {
+        flex: 1;
+        white-space: normal;
+        height: auto;
+        min-height: 44px;
+        padding: 8px;
+    }
+    .appt-phone-form .appt-patient-picker__row,
+    .appt-phone-form .appt-patient-picker__walkin { min-height: 44px; }
 }

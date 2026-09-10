@@ -453,6 +453,7 @@
 >
 
     <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+    @include('filament.physio.patients.partials.mobile-record-nav')
 
     @if ($isCaseClosed)
         @include('filament.physio.patients.partials.case-closed-notice')
@@ -462,6 +463,12 @@
         <h1 class="pcd-page-title text-xl! md:text-2xl!">{{ $case->title ?? 'Case Detail' }}</h1>
 
         <div class="pcd-header-actions">
+            @unless ($isCaseClosed)
+                <button type="button" class="patient-mobile-action pcd-btn pcd-btn--primary" x-on:click="openNewSessionModal()">
+                    <x-physio.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" /> Add session
+                </button>
+            @endunless
+
             @unless ($isCaseClosed)
                 <button
                     type="button"
@@ -587,6 +594,13 @@
             </div>
         </div>
     </header>
+
+    <nav class="patient-mobile-case-nav" aria-label="Case sections">
+        <a href="#case-info-section">Overview</a>
+        <a href="#patient-case-sessions" x-on:click="sessionsOpen = true">Sessions</a>
+        <button type="button" x-on:click="scrollToCaseTemplates()">Templates</button>
+        <a href="{{ \App\Filament\Physio\Patients\Pages\PatientCaseDocuments::getUrl(['patient_id' => $encryptedPatientId, 'case_id' => $encryptedCaseId], panel: 'physio') }}">Files</a>
+    </nav>
 
     <div class="cd-page-stack">
 
@@ -875,7 +889,7 @@
 
     @include('filament.physio.patients.partials.discharge-summary-card', ['case' => $case])
 
-    <div class="pcd-card pcd-card--table pcd-section-card pcd-sessions-shell" aria-labelledby="pcd-sessions-heading">
+    <div id="patient-case-sessions" class="pcd-card pcd-card--table pcd-section-card pcd-sessions-shell" aria-labelledby="pcd-sessions-heading">
         <div class="pcd-section__head pcd-section__toolbar-row">
             <button
                 type="button"

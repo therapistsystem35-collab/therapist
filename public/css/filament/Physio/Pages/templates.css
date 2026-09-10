@@ -810,13 +810,16 @@ html[data-theme='dark'] .fi-panel-physio :is(.templates-header p, .template-desc
 
 .menu-item {
     width: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
     text-align: left;
     padding: 9px 10px;
     border-radius: var(--physio-radius-sm);
     border: none;
     background: transparent;
     cursor: pointer;
-    font-size: var(--physio-font-xs);
+    font-size: 0.875rem;
     font-weight: 600;
     color: #334155;
 }
@@ -827,6 +830,24 @@ html[data-theme='dark'] .fi-panel-physio :is(.templates-header p, .template-desc
 
 .danger-link {
     color: #e05a47;
+}
+
+.template-card-menu {
+    display: none;
+    width: 100%;
+    margin-top: 0.5rem;
+}
+
+.template-card-menu__trigger {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+}
+
+.template-card-menu__dropdown {
+    left: 0;
+    right: 0;
+    min-width: 0;
 }
 
 .templates-empty,
@@ -2046,7 +2067,7 @@ html[data-theme='dark'] .fi-panel-physio :is(.templates-header p, .template-desc
     .builder-footer-actions > * {
         width: 100%;
         justify-content: center;
-        min-height: 2.5rem;
+        min-height: 48px;
     }
 
     .templates-toolbar,
@@ -2099,6 +2120,33 @@ html[data-theme='dark'] .fi-panel-physio :is(.templates-header p, .template-desc
 
     .template-library-body {
         flex-direction: column;
+    }
+
+    .template-library-card .template-card-icon-btn--corner {
+        display: none;
+    }
+
+    .template-card-menu {
+        display: block;
+        width: 100%;
+    }
+
+    .template-library-card .template-card-main {
+        padding-right: 0;
+    }
+
+    .template-library-card .template-title {
+        font-size: 1.0625rem;
+    }
+
+    .template-library-actions .pcd-btn {
+        min-height: 48px;
+        font-size: 0.9375rem;
+    }
+
+    .template-library-card {
+        padding: 16px;
+        gap: 12px;
     }
 
     .builder-form-grid {

@@ -479,12 +479,12 @@
             </span>
             <span class="appt-stat-strip__sep" aria-hidden="true">&middot;</span>
             <span class="appt-stat-strip__item">
-                <span class="appt-stat-strip__label">Remaining</span>
+                <span class="appt-stat-strip__label">Remaining<span class="appt-phone-only"> this week</span></span>
                 <span class="appt-stat-strip__value">{{ $this->getRemainingWeekCount() }}</span>
             </span>
             <span class="appt-stat-strip__sep" aria-hidden="true">&middot;</span>
             <span class="appt-stat-strip__item">
-                <span class="appt-stat-strip__label">Missed</span>
+                <span class="appt-stat-strip__label">Missed<span class="appt-phone-only"> this week</span></span>
                 <span class="appt-stat-strip__value">{{ $this->getMissedWeekCount() }}</span>
             </span>
         </div>
@@ -788,6 +788,21 @@
         </div>
     </div>
 
+    <div class="appt-phone-only appt-active-filters"
+        x-show="$wire.statusFilter !== 'all' || $wire.locationFilter !== 'all'"
+        x-cloak role="group" aria-label="Active calendar filters">
+        <span x-show="$wire.statusFilter !== 'all'" x-text="'Status: ' + $wire.statusFilter"></span>
+        <span x-show="$wire.locationFilter !== 'all'" x-text="'Location: ' + $wire.locationFilter"></span>
+        <button type="button" x-on:click="$wire.$set('statusFilter', 'all', false); $wire.$set('locationFilter', 'all')">Clear filters</button>
+    </div>
+    <div id="appt-week-presentation" class="appt-week-presentation" wire:ignore hidden>
+        <div class="appt-week-presentation__switch" role="group" aria-label="Week layout">
+            <button type="button" data-week-layout="agenda" aria-pressed="true" aria-controls="appt-week-agenda">Agenda</button>
+            <button type="button" data-week-layout="grid" aria-pressed="false" aria-controls="appt-fullcalendar">Week grid</button>
+        </div>
+        <p class="appt-week-hint" data-week-hint>Appointments grouped by day. Tap an appointment for details.</p>
+    </div>
+
     {{-- ── CALENDAR CARD ───────────────────────────────────────────── --}}
     <div class="cal-card cal-card--timegrid relative">
 
@@ -834,8 +849,10 @@
         hidden
     ></section>
 
+    <section id="appt-week-agenda" class="appt-week-agenda" aria-label="Weekly appointment agenda" wire:ignore hidden></section>
+
     <div wire:ignore>
-        @include('filament.physio.pages.partials.appointment-form-modal')
+        @include('filament.physio.pages.partials.appointment-form-modal', ['mobileAppointmentPage' => true])
     </div>
 
     <x-form-modal
@@ -928,6 +945,7 @@
     @include('filament.physio.pages.partials.appointment-detail-modal', [
         'showEdit' => true,
         'showViewPatient' => true,
+        'mobileAppointmentPage' => true,
     ])
 
 </div>{{-- /cal-wrap --}}

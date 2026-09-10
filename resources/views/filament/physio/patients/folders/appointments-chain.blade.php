@@ -281,6 +281,7 @@
     x-effect="window.theralinkBodyScrollLock?.syncOwner('appointments-chain', (bookingModalOpen || showDetail || deleteAppointmentModalOpen))"
 >
     <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+    @include('filament.physio.patients.partials.mobile-record-nav')
 
     <div class="pac-header">
         <div class="pac-header__titles">

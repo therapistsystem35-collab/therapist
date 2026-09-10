@@ -726,3 +726,141 @@ html[data-theme='dark'] .fi-panel-physio .physio-dashboard__quick-icon {
     background: var(--physio-surface);
     border-color: var(--physio-border);
 }
+
+/* Keep one reading order: schedule, follow-ups, metrics, then supporting tasks.
+   Grid areas retain the desktop metrics strip and side rail. */
+.physio-dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'hero' 'metrics' 'schedule' 'followups' 'rail';
+    align-items: start;
+}
+
+.physio-dashboard__hero { grid-area: hero; }
+.physio-dashboard__metrics { grid-area: metrics; }
+.physio-dashboard__schedule { grid-area: schedule; }
+.physio-dashboard__follow-ups { grid-area: followups; }
+.physio-dashboard__rail { grid-area: rail; }
+.physio-dashboard__workspace,
+.physio-dashboard__main { display: contents; }
+
+@container main (min-width: 52rem) {
+    .physio-dashboard {
+        grid-template-columns: minmax(0, 1fr) minmax(17.5rem, 21rem);
+        grid-template-areas: 'hero hero' 'metrics metrics' 'schedule rail' 'followups rail';
+    }
+}
+
+.physio-dashboard__next,
+.physio-dashboard__next-note { display: none; }
+
+@media (max-width: 1023px) {
+    .physio-dashboard__panel-link,
+    .physio-dashboard__patient-link,
+    .physio-dashboard__follow-up-item .physio-dashboard__patient-link {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 767px) {
+    .physio-dashboard {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            'hero'
+            'schedule'
+            'quick'
+            'followups'
+            'metrics'
+            'recent';
+        gap: 12px;
+    }
+
+    .physio-dashboard__rail {
+        display: contents;
+        gap: 12px;
+    }
+
+    .physio-dashboard__quick-panel { grid-area: quick; }
+    .physio-dashboard__recent-panel { grid-area: recent; }
+
+    .physio-dashboard__stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0;
+        border: 1px solid var(--physio-border, #e5e7eb);
+        border-radius: var(--physio-radius-card, 14px);
+        overflow: hidden;
+        background: var(--physio-surface, #fff);
+    }
+
+    .physio-dashboard__stat {
+        min-width: 0;
+        padding: 12px 8px;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        gap: 6px;
+    }
+
+    .physio-dashboard__stat + .physio-dashboard__stat {
+        border-inline-start: 1px solid var(--physio-border, #e5e7eb);
+    }
+
+    .physio-dashboard__stat-head { min-height: 34px; }
+    .physio-dashboard__stat-icon { display: none; }
+    .physio-dashboard__stat-label {
+        font-size: 12px;
+        letter-spacing: 0;
+        text-transform: none;
+        overflow-wrap: anywhere;
+    }
+    .physio-dashboard__stat-value { font-size: 22px; overflow-wrap: anywhere; }
+    .physio-dashboard__stat-meta { font-size: 12px; }
+
+    .fi-panel-physio .physio-dashboard__panel-head,
+    .fi-panel-physio .physio-dashboard__panel > .physio-section-card__head {
+        padding: 12px 12px 0;
+    }
+    .fi-panel-physio .physio-dashboard__panel-head .physio-section-card__head { padding: 0; }
+    .physio-dashboard__panel-body { padding: 12px; }
+    .physio-dashboard__quick-grid { padding: 12px; }
+
+    .physio-dashboard__next {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 12px;
+        border-inline-start: 3px solid var(--physio-primary, #1a6b9e);
+        border-radius: var(--physio-radius-sm, 6px);
+        background: var(--physio-primary-soft, rgba(26, 107, 158, 0.1));
+        color: var(--physio-text, #0f172a);
+        font-size: 15px;
+        overflow-wrap: anywhere;
+    }
+    .physio-dashboard__next-label { font-size: 12px; font-weight: 600; }
+    .physio-dashboard__next-note {
+        display: block;
+        margin: 0 0 4px;
+        font-size: 14px;
+        color: var(--physio-muted, #6b7280);
+    }
+
+    .physio-dashboard__schedule-patient { white-space: normal; overflow-wrap: anywhere; }
+    .physio-dashboard__badge { white-space: normal; font-size: 12px; }
+    .physio-dashboard__empty {
+        display: grid;
+        grid-template-columns: 32px minmax(0, 1fr);
+        gap: 4px 10px;
+        padding: 12px;
+        text-align: start;
+        align-items: start;
+    }
+    .physio-dashboard__empty-icon {
+        grid-row: 1 / span 2;
+        margin: 0;
+        padding: 6px;
+        border-radius: 8px;
+    }
+    .physio-dashboard__empty-icon svg { width: 20px; height: 20px; }
+    .physio-dashboard__empty-title { font-size: 14px; }
+    .physio-dashboard__empty-copy { margin: 0; max-width: none; font-size: 13px; }
+}

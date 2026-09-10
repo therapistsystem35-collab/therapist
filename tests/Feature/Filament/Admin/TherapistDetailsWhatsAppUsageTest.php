@@ -92,9 +92,9 @@ describe('TherapistDetails — WhatsApp usage card', function (): void {
             ->assertSee('Reminder timing')
             ->assertSee('Fixed daily time')
             ->assertSee('Daily send time')
-            ->assertSee('09:30')
+            ->assertSee('9:30 AM')
             ->assertSet('reminderMode', ReminderMode::FixedTime->value)
-            ->assertSet('reminderTimeLabel', '09:30');
+            ->assertSet('reminderTimeLabel', '9:30 AM');
     });
 
     it('updates counts when the period preset changes', function (): void {

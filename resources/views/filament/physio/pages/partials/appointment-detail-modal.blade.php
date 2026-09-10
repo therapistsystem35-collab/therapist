@@ -29,7 +29,7 @@
         <div class="detail-overlay appt-detail-backdrop">
             <div class="appt-detail-backdrop__dismiss" x-on:click="closeAppointmentDetail()"></div>
             <div
-                class="detail-card appt-detail-modal"
+                class="detail-card appt-detail-modal {{ ($mobileAppointmentPage ?? false) ? 'appt-phone-detail' : '' }}"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="appt-detail-title"

@@ -147,6 +147,35 @@
                             <span class="pcd-btn__label">View</span>
                         </a>
                     </div>
+                    <div
+                        class="template-card-menu action-menu"
+                        x-data="{ menuOpen: false }"
+                        x-bind:class="{ 'open': menuOpen }"
+                        x-on:click.outside="menuOpen = false"
+                    >
+                        <button
+                            type="button"
+                            class="pcd-btn pcd-btn--secondary pcd-btn--section-edit template-card-menu__trigger"
+                            x-on:click="menuOpen = !menuOpen"
+                            x-bind:aria-expanded="menuOpen"
+                            aria-haspopup="menu"
+                        >
+                            <x-heroicon-o-ellipsis-horizontal class="pcd-icon pcd-icon--sm" aria-hidden="true" />
+                            <span class="pcd-btn__label">More actions</span>
+                        </button>
+                        <div class="menu-dropdown template-card-menu__dropdown" role="menu" x-cloak x-show="menuOpen">
+                            <button
+                                type="button"
+                                class="menu-item template-card-menu__item"
+                                role="menuitem"
+                                @class(['danger-link' => $cardActionLabel === 'Delete'])
+                                wire:click="confirmTemplateAction({{ $template->id }})"
+                                x-on:click="menuOpen = false"
+                            >
+                                {{ $cardActionLabel }}
+                            </button>
+                        </div>
+                    </div>
                 </article>
             @empty
                 <div class="templates-empty">

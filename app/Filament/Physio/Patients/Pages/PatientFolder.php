@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Interface\Services\IPatientService;
+use App\Domains\Patients\Models\Patient;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
@@ -33,6 +34,8 @@ class PatientFolder extends Page
 
     public string $patientName = 'John Anderson';
 
+    public ?Patient $patient = null;
+
     protected static ?string $navigationLabel = null;
 
     protected static ?string $slug = 'patient-folder';
@@ -53,6 +56,7 @@ class PatientFolder extends Page
             ->findForTherapist($this->patientId, $this->therapistUserId());
 
         if ($patient !== null) {
+            $this->patient = $patient;
             $this->patientName = $patient->fullName();
         }
 

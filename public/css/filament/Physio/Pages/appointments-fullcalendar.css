@@ -463,7 +463,11 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page :is(.appt-fc-root, .
     }
 
     .appointments-page .appt-fc-root.appt-fc-root--month-agenda .fc-daygrid-day-top {
-        justify-content: center;
+        display: none;
+    }
+
+    .appointments-page .appt-fc-root.appt-fc-root--month-agenda .fc-daygrid-day-frame {
+        min-height: 60px;
     }
 
     .appointments-page .appt-fc-root.appt-fc-root--month-agenda .fc-daygrid-day-number {
@@ -484,12 +488,13 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page :is(.appt-fc-root, .
 
     .appointments-page .appt-fc-root.appt-fc-root--month-agenda .appt-month-count {
         display: flex;
-        flex-direction: column;
+        flex-direction: row;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: center;
         width: 100%;
-        min-width: 44px;
-        min-height: 44px;
+        min-width: 0;
+        min-height: 60px;
         margin: 0;
         padding: 4px 0;
         border: 1px solid transparent;
@@ -504,9 +509,22 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page :is(.appt-fc-root, .
     }
 
     .appointments-page .appt-fc-root.appt-fc-root--month-agenda .appt-month-count__label {
-        font-size: 12px;
+        font-size: 10px;
         font-weight: 400;
         line-height: 1.2;
+        margin-left: 2px;
+    }
+
+    .appointments-page .appt-month-count__date {
+        flex: 0 0 100%;
+        font-size: 16px;
+        line-height: 1.4;
+    }
+
+    .appointments-page .fc-day-today .appt-month-count__date {
+        color: var(--appt-primary);
+        text-decoration: underline;
+        text-underline-offset: 3px;
     }
 
     .appointments-page .appt-fc-root.appt-fc-root--month-agenda .appt-month-count[aria-pressed='true'] {
@@ -606,4 +624,97 @@ html[data-theme='dark'] .fi-panel-physio .appointments-page :is(.appt-fc-root, .
         outline: 2px solid var(--appt-primary);
         outline-offset: -2px;
     }
+}
+
+/* Readable time grids on phones. Week scrolls horizontally as one grid;
+   vertical scrolling belongs to the page, with event actions unchanged. */
+@media (max-width: 767px) {
+    .appointments-page .appt-fc-root:has(.fc-timeGridWeek-view) {
+        overflow-x: auto;
+        touch-action: pan-x pan-y;
+    }
+    .appointments-page .appt-fc-root:has(.fc-timeGridWeek-view) > .fc-view-harness {
+        min-width: 1050px;
+    }
+    .appointments-page .appt-fc-root:has(.fc-timeGridWeek-view) .fc-scroller {
+        touch-action: pan-x pan-y;
+    }
+    .appointments-page .appt-fc-root .fc-timegrid-event.appt-fc-event {
+        font-size: 14px;
+        padding: 3px 5px;
+        white-space: normal;
+    }
+    .appointments-page .appt-fc-root .fc-timegrid-event .fc-event-main,
+    .appointments-page .appt-fc-root .fc-timegrid-event .fc-event-title,
+    .appointments-page .appt-fc-root .fc-timegrid-event .fc-event-time {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .appointments-page .appt-fc-root .fc-timegrid-event .fc-event-main {
+        display: block;
+    }
+    .appointments-page .appt-fc-root .fc-timegrid-slot-label-cushion,
+    .appointments-page .appt-fc-root .appt-fc-day-header__date { font-size: 12px; }
+    .appointments-page .appt-month-agenda__location { font-size: 14px; }
+    .appointments-page .appt-month-agenda__location:empty { display: none; }
+}
+
+.appt-week-presentation,
+.appt-week-agenda { display: none; }
+
+@media (max-width: 1023px) {
+    .appointments-page .appt-week-presentation:not([hidden]),
+    .appointments-page .appt-week-agenda:not([hidden]) { display: grid; gap: 12px; }
+
+    .appointments-page .cal-card:has(.appt-fc-root--week-agenda) { display: none; }
+
+    .appointments-page .appt-week-presentation__switch {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
+        padding: 4px;
+        border-radius: 10px;
+        background: var(--appt-surface-muted);
+    }
+    .appointments-page .appt-week-presentation__switch button {
+        min-height: 44px;
+        padding: 8px 12px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--appt-heading);
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+    }
+    .appointments-page .appt-week-presentation__switch button[aria-pressed='true'] {
+        border-color: var(--appt-border);
+        background: var(--appt-surface);
+        font-weight: 600;
+    }
+    .appointments-page .appt-week-presentation__switch button:focus-visible {
+        outline: 2px solid var(--appt-primary);
+        outline-offset: 1px;
+    }
+    .appointments-page .appt-week-hint { margin: 0; }
+    .appointments-page .appt-week-agenda__day {
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid var(--appt-border);
+        border-radius: 12px;
+        background: var(--appt-surface);
+    }
+    .appointments-page .appt-week-agenda__header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 12px;
+        margin-bottom: 8px;
+    }
+    .appointments-page .appt-week-agenda__count,
+    .appointments-page .appt-week-agenda__empty {
+        font-size: 13px;
+        color: var(--appt-muted);
+    }
+    .appointments-page .appt-week-agenda__empty { margin: 0; }
 }

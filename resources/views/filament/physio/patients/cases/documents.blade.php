@@ -21,6 +21,7 @@
     }"
 >
     <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+    @include('filament.physio.patients.partials.mobile-record-nav')
 
     @if ($isCaseClosed)
         @include('filament.physio.patients.partials.case-closed-notice')

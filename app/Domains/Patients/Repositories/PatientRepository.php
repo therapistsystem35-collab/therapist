@@ -139,6 +139,19 @@ class PatientRepository implements IPatientRepository
     ): CursorPaginator {
         return $this->buildFilteredPatientQuery($therapistUserId, $filters)
             ->select('patients.*')
+            ->addSelect(['next_appointment_at' => DB::table('appointment_schedules')
+                ->selectRaw("CONCAT(date, ' ', time)")
+                ->whereColumn('patient_id', 'patients.id')
+                ->where('therapist_id', $therapistUserId)
+                ->where('status', 'scheduled')
+                ->where(function ($query): void {
+                    $now = now();
+                    $query->where('date', '>', $now->toDateString())
+                        ->orWhere(fn ($today) => $today->where('date', $now->toDateString())
+                            ->where('time', '>=', $now->format('H:i:s')));
+                })
+                ->orderBy('date')->orderBy('time')->limit(1),
+            ])
             ->with('user')
             ->withExists([
                 'injuries as has_open_case' => static fn (Builder $injuryQuery) => $injuryQuery

@@ -320,6 +320,23 @@ html[data-theme='white'] .physio-laralcn-shell [data-collapsible='icon'] .laralc
     height: 1.5rem;
 }
 
+/* Tablet compact: meet 44px touch targets without changing desktop ≥1024. */
+@media (max-width: 1023px) {
+    .physio-laralcn-shell__header-avatar-btn {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    .physio-laralcn-shell__header .panel-page-search__clear {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    .physio-theme-selector__trigger {
+        min-height: 2.75rem;
+    }
+}
+
 .physio-laralcn-shell__header .panel-page-search__shortcut {
     display: none !important;
 }
@@ -759,4 +776,187 @@ html.laralcn-sidebar-mobile-open body.laralcn-sidebar-mobile-open {
     .physio-laralcn-shell .laralcn-sidebar-mobile__panel {
         background-attachment: scroll;
     }
+}
+
+/* Phone navigation shares the panel theme and Filament's visible destinations. */
+.physio-mobile-navigation {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .physio-laralcn-shell {
+        --physio-mobile-nav-height: calc(64px + env(safe-area-inset-bottom, 0px));
+        --physio-shell-frame-gap: 0px;
+        --physio-shell-content-radius: 0px;
+        background: var(--tl-panel-surface);
+    }
+
+    .physio-laralcn-shell__provider {
+        background: var(--tl-panel-surface);
+    }
+
+    .physio-mobile-navigation {
+        display: block;
+    }
+
+    .physio-laralcn-shell__inset {
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        height: calc(100dvh - var(--physio-mobile-nav-height));
+        max-height: calc(100dvh - var(--physio-mobile-nav-height));
+    }
+
+    .physio-laralcn-shell__body {
+        border-radius: 0;
+        padding-bottom: 0;
+    }
+
+    .physio-laralcn-shell .laralcn-shell-header-trigger,
+    .physio-laralcn-shell .laralcn-shell-header-separator {
+        display: none;
+    }
+
+    .physio-mobile-nav {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 45;
+        display: flex;
+        min-height: var(--physio-mobile-nav-height);
+        box-sizing: border-box;
+        padding: 4px max(8px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+        border-top: 1px solid var(--tl-panel-border);
+        background: var(--tl-panel-surface);
+        color: var(--tl-panel-text-muted);
+    }
+
+    .physio-mobile-nav__item {
+        display: flex;
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 55px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 4px 2px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+        text-decoration: none;
+        font: inherit;
+        font-size: 12px;
+        line-height: 1.3;
+        cursor: pointer;
+    }
+
+    .physio-mobile-nav__icon {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+    }
+
+    .physio-mobile-nav__item[aria-current],
+    .physio-mobile-nav__item.is-active,
+    .physio-mobile-nav__item[aria-expanded='true'],
+    .physio-mobile-more__link[aria-current] {
+        background: var(--tl-panel-surface-alt);
+        color: var(--tl-panel-accent);
+        font-weight: 700;
+    }
+
+    .physio-mobile-nav__item:focus-visible,
+    .physio-mobile-more a:focus-visible,
+    .physio-mobile-more button:focus-visible {
+        outline: 2px solid var(--tl-panel-accent);
+        outline-offset: -2px;
+    }
+
+    .physio-mobile-more {
+        position: fixed;
+        inset: auto 0 0;
+        width: 100%;
+        max-width: 100%;
+        max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px));
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+        border: 1px solid var(--tl-panel-border);
+        border-radius: 20px 20px 0 0;
+        background: var(--tl-panel-surface);
+        color: var(--tl-panel-text);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .physio-mobile-more::backdrop {
+        background: rgb(0 0 0 / 45%);
+    }
+
+    .physio-mobile-more__header {
+        position: sticky;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-block: 12px;
+        background: var(--tl-panel-surface);
+    }
+
+    .physio-mobile-more__header h2 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+    }
+
+    .physio-mobile-more__close {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--tl-panel-surface-alt);
+        color: inherit;
+        cursor: pointer;
+    }
+
+    .physio-mobile-more__links {
+        display: grid;
+        gap: 4px;
+    }
+
+    .physio-mobile-more__link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 48px;
+        box-sizing: border-box;
+        padding: 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+        text-align: start;
+        text-decoration: none;
+        font: inherit;
+        font-size: 16px;
+        cursor: pointer;
+    }
+
+    .physio-mobile-more__footer {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--tl-panel-border);
+    }
+
+    .physio-laralcn-shell:has(.physio-mobile-more[open]) .physio-laralcn-shell__body {
+        overflow: hidden;
+    }
+}
+
+@media print {
+    .physio-mobile-navigation { display: none; }
 }

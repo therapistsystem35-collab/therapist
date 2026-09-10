@@ -1118,8 +1118,8 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
     }
 }
 
-/* Tablet portrait */
-@media (max-width: 767px) {
+/* Tablet compact (portrait iPad through small laptop) */
+@media (max-width: 1023px) {
     .is-page {
         --is-space: 12px;
         --is-chart-series-h: 190px;
@@ -1158,7 +1158,11 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
     }
 
     .is-filter-btn {
-        min-height: 40px;
+        min-height: 44px;
+    }
+
+    .is-stat-value {
+        font-size: 1.375rem;
     }
 
     /* An `align="end"` menu is positioned against its trigger, which sits far
@@ -1388,31 +1392,156 @@ html[data-theme='dark'] .fi-panel-physio .is-page .is-stat-grid--loading .is-sta
     }
 }
 
-/* Keep tables as tables on mobile — horizontal scroll instead of card rows */
-@media (max-width: 767px) {
-    .is-table-scroll {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        overscroll-behavior-x: contain;
+/* Transactions + categories: labeled card rows on phones and tablet compact. */
+@media (max-width: 1023px) {
+    .is-table-card .is-table-scroll-hint {
+        display: none;
+    }
+
+    .is-table-card .is-table-scroll {
+        overflow: visible;
         margin: 0;
         padding: 0;
     }
 
-    .is-table-scroll-hint {
+    .is-table-card .is-table {
         display: block;
+        width: 100%;
+        min-width: 0;
+        border-collapse: separate;
     }
 
-    .is-table {
-        min-width: 640px;
+    .is-table-card .is-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
     }
 
-    .is-categories-table {
-        min-width: 560px;
+    .is-table-card .is-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .is-table-card .is-table tbody tr {
+        display: grid;
+        gap: 8px;
+        padding: 16px;
+        border: 1px solid var(--physio-border, #e5e7eb);
+        border-radius: var(--physio-radius-md, 0.75rem);
+        background: var(--physio-surface-muted, #f9fafb);
+    }
+
+    .is-table-card .is-table tbody td {
+        display: block;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: start;
+    }
+
+    .is-table-card .is-table tbody td[data-label]:not([data-label=''])::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--physio-muted, #6b7280);
+    }
+
+    .is-table-card .is-table tbody td[data-label='Actions']::before {
+        margin-bottom: 8px;
+    }
+
+    .is-table-card .is-table-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .is-table-card .is-table-actions .pcd-icon-btn {
+        min-width: 48px;
+        min-height: 48px;
+        width: auto;
+        height: auto;
+        flex: 1 1 calc(50% - 4px);
+        border-radius: var(--physio-radius-sm, 0.5rem);
+    }
+
+    .is-categories-card .is-table-scroll-hint {
+        display: none;
+    }
+
+    .is-categories-card .is-table-scroll {
+        overflow: visible;
+    }
+
+    .is-categories-card .is-categories-table {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .is-categories-card .is-categories-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .is-categories-card .is-categories-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .is-categories-card .is-categories-table tbody tr {
+        display: grid;
+        gap: 8px;
+        padding: 16px;
+        border: 1px solid var(--physio-border, #e5e7eb);
+        border-radius: var(--physio-radius-md, 0.75rem);
+        background: var(--physio-surface-muted, #f9fafb);
+    }
+
+    .is-categories-card .is-categories-table tbody td {
+        display: block;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .is-categories-card .is-categories-table tbody td[data-label]:not([data-label=''])::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--physio-muted, #6b7280);
     }
 
     .is-btn-icon {
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
     }
 }
 

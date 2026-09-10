@@ -211,6 +211,7 @@
         </header>
 
         @php
+            $activeFilterCount = collect([$caseStatusFilter, $accountStatusFilter, $practiceTypeFilter])->filter(fn ($value) => $value !== 'all' && $value !== '')->count();
             $filtersActive = strlen(trim($search)) >= 2
                 || ($caseStatusFilter !== 'all' && $caseStatusFilter !== '')
                 || ($accountStatusFilter !== 'all' && $accountStatusFilter !== '')
@@ -220,7 +221,7 @@
             Filter toolbar: search + case/account status selects + Apply/Clear.
             Deferred apply — drafts live-sync; Apply commits to URL-tracked state.
         --}}
-        <section class="physio-patients-toolbar" aria-label="Patient search and filters">
+        <section class="physio-patients-toolbar" aria-label="Patient search and filters" x-data="{ filtersOpen: false }" :class="{ 'patient-filters-open': filtersOpen }">
             <div
                 class="physio-patients-filterbar"
                 wire:key="physio-patients-filter-bar-{{ $caseStatusFilter }}-{{ $accountStatusFilter }}-{{ $practiceTypeFilter }}-{{ $search }}"
@@ -245,7 +246,8 @@
                         type="search"
                         id="patient-filter"
                         wire:model.live.debounce.300ms="draftSearch"
-                        placeholder="Filter by name, phone, or email…"
+                        placeholder="Name, phone, or email…"
+                        aria-label="Search patients"
                         autocomplete="off"
                         class="physio-patients-filterbar__input"
                         x-on:keydown.enter.prevent="submitApplyFilters()"
@@ -258,7 +260,12 @@
                     @endif
                 </div>
 
-                <div class="physio-patients-filterbar__select-wrap">
+                <button type="button" class="patient-mobile-filter-toggle" :aria-expanded="filtersOpen" aria-controls="patient-case-filter-group patient-portal-filter-group patient-practice-filter-group" x-on:click="filtersOpen = !filtersOpen">
+                    <x-filament::icon icon="heroicon-o-adjustments-horizontal" class="size-4" aria-hidden="true" />
+                    Filters @if ($activeFilterCount > 0)<span>({{ $activeFilterCount }})</span>@endif
+                </button>
+
+                <div id="patient-case-filter-group" class="physio-patients-filterbar__select-wrap">
                     <label class="physio-patients-filterbar__label" for="physio-patient-case-status-filter">Case status</label>
                     <select
                         id="physio-patient-case-status-filter"
@@ -271,7 +278,7 @@
                     </select>
                 </div>
 
-                <div class="physio-patients-filterbar__select-wrap">
+                <div id="patient-portal-filter-group" class="physio-patients-filterbar__select-wrap">
                     <label class="physio-patients-filterbar__label" for="physio-patient-account-status-filter">Portal status</label>
                     <select
                         id="physio-patient-account-status-filter"
@@ -284,7 +291,7 @@
                     </select>
                 </div>
 
-                <div class="physio-patients-filterbar__select-wrap">
+                <div id="patient-practice-filter-group" class="physio-patients-filterbar__select-wrap">
                     <label class="physio-patients-filterbar__label" for="physio-patient-practice-type-filter">Practice type</label>
                     <select
                         id="physio-patient-practice-type-filter"
@@ -360,7 +367,7 @@
                  the natural <table> display and broke the visibility swap before.
                  The wrapper now only owns horizontal-scroll behaviour. --}}
             <div class="physio-patients-table-scroll">
-                <table class="physio-patients-table hidden md:table w-full">
+                <table class="physio-patients-table hidden lg:table w-full">
                     <thead>
                         <tr>
                             <th class="physio-patients-col physio-patients-col--nb" scope="col">NB</th>
@@ -469,7 +476,7 @@
 
             {{-- Mobile patient card list — replaces the table below md breakpoint.
                  Same data, swipe-friendly stacked cards with 44px+ touch targets. --}}
-            <div class="block md:hidden divide-y divide-gray-100">
+            <div class="physio-patients-mobile-list block lg:hidden">
                 @forelse ($this->patients as $patient)
                     @php
                         $patientUserM = $patient->user;
@@ -489,12 +496,12 @@
                         $portalStatusM = $this->portalStatusBadges[(int) $patient->id]
                             ?? \App\Domains\PatientPortal\Enums\TherapistPortalStatus::NotActivated;
                     @endphp
-                    <div wire:key="patient-card-{{ $patient->id }}" class="p-4 flex flex-col gap-3">
+                    <div wire:key="patient-card-{{ $patient->id }}" class="patient-mobile-card flex flex-col">
                         <div class="flex items-start gap-3">
-                            <span class="flex-shrink-0 w-10 h-10 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-sm font-semibold" aria-hidden="true">{{ $initialsM }}</span>
+                            <span class="flex-shrink-0 w-10 h-10 rounded-full bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-400 flex items-center justify-center text-sm font-semibold" aria-hidden="true">{{ $initialsM }}</span>
                             <div class="flex-1 min-w-0">
-                                <p class="text-sm font-medium text-gray-900 truncate">{{ $listNameM }}</p>
-                                <p class="text-xs text-gray-500 mt-0.5 truncate">@phoneDisplay($patient->phone)</p>
+                                <a href="{{ $profileUrlM }}" class="patient-mobile-card__name">{{ $listNameM }}</a>
+                                <p class="patient-mobile-card__phone">@phoneDisplay($patient->phone)</p>
                             </div>
                             <div class="physio-patients-status-badges flex-shrink-0">
                                 <div class="physio-patients-status-item">
@@ -511,8 +518,15 @@
                                 </div>
                             </div>
                         </div>
-                        <a href="{{ $profileUrlM }}" class="w-full text-center inline-flex items-center justify-center min-h-[44px] text-sm font-medium text-blue-700 border border-blue-200 rounded-lg bg-white hover:bg-blue-50 transition-colors">
-                            View details
+                        <p class="patient-mobile-next-visit">
+                            @if ($patient->next_appointment_at)
+                                Next visit: {{ \Illuminate\Support\Carbon::parse($patient->next_appointment_at)->format('M j, g:i A') }}
+                            @else
+                                No upcoming appointment
+                            @endif
+                        </p>
+                        <a href="{{ $profileUrlM }}" class="patient-mobile-card__cta">
+                            Open patient record
                         </a>
                     </div>
                 @empty

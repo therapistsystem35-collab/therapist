@@ -100,7 +100,7 @@
                 <p class="at-empty">No templates assigned yet.</p>
             @else
                 <div class="at-table-shell">
-                    <table class="pcd-table at-table">
+                    <table class="patient-mobile-table pcd-table at-table">
                         <thead>
                             <tr>
                                 <th class="pcd-table__th at-table__th--name">Template</th>
@@ -117,25 +117,25 @@
                                     $isFilled = $entry->filled_at !== null;
                                 @endphp
                                 <tr class="pcd-table__row" wire:key="assigned-template-row-{{ $entry->id }}">
-                                    <td class="pcd-table__td pcd-table__td--truncate">
+                                    <td class="pcd-table__td pcd-table__td--truncate" data-label="Template">
                                         <span class="pcd-table__truncate at-table__name" title="{{ $entryName }}">
                                             {{ $entryName }}
                                         </span>
                                     </td>
-                                    <td class="pcd-table__td">
+                                    <td class="pcd-table__td" data-label="Status">
                                         @if ($isFilled)
                                             <span class="at-badge at-badge--filled">Filled</span>
                                         @else
                                             <span class="at-badge at-badge--pending">Not yet filled</span>
                                         @endif
                                     </td>
-                                    <td class="pcd-table__td pcd-table__td--nowrap">
+                                    <td class="pcd-table__td pcd-table__td--nowrap" data-label="Assigned">
                                         {{ $entry->assigned_at?->format('M d, Y') ?? '—' }}
                                     </td>
-                                    <td class="pcd-table__td pcd-table__td--nowrap">
+                                    <td class="pcd-table__td pcd-table__td--nowrap" data-label="Last filled">
                                         {{ $isFilled ? $entry->filled_at->format('M d, Y') : '—' }}
                                     </td>
-                                    <td class="pcd-table__td pcd-table__td--right">
+                                    <td class="pcd-table__td pcd-table__td--right" data-label="Actions">
                                         @include('filament.physio.patients.partials.assigned-template-row-actions', [
                                             'entry' => $entry,
                                             'isCaseClosed' => $isCaseClosed,

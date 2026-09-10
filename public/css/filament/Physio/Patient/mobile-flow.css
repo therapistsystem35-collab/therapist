@@ -1,0 +1,400 @@
+/* Shared phone treatment for the Physio patient journey only. The route marker
+   also scopes teleported dialogs without changing other panels' shared modals. */
+.patient-mobile-context,
+.patient-mobile-case-nav,
+.patient-mobile-filter-toggle,
+.patient-mobile-action { display: none; }
+
+@media (max-width: 1023px) {
+    .fi-panel-physio:has([data-physio-patient-flow]) {
+        --patient-mobile-gap: 12px;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.pp-page, .mh-page, .case-detail-page, .pac-page, .patients-page) {
+        min-width: 0;
+        max-width: 100%;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.patient-mobile-context, .patient-mobile-case-nav) {
+        display: block;
+        margin-block: 12px;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-context__name {
+        margin: 0 0 8px;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--physio-text);
+        overflow-wrap: anywhere;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.patient-mobile-record-nav, .patient-mobile-case-nav) {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid var(--physio-border);
+        border-radius: 10px;
+        background: var(--physio-surface);
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.patient-mobile-record-nav, .patient-mobile-case-nav) :is(a, button) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 6px 2px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--physio-text);
+        font: inherit;
+        font-size: 13px;
+        text-decoration: none;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-record-nav [aria-current] {
+        background: var(--physio-primary-soft);
+        color: var(--physio-primary);
+        font-weight: 700;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-action { display: inline-flex; }
+
+    /* Search remains available while optional filters are collapsed. */
+    .fi-panel-physio:has([data-physio-patient-flow]) .physio-patients-filterbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .physio-patients-filterbar__search { min-width: 0; grid-column: 1 / -1; grid-row: 1; }
+    .fi-panel-physio:has([data-physio-patient-flow]) .physio-patients-filterbar__input {
+        min-height: 44px;
+        font-size: 16px;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-filter-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 8px 12px;
+        border: 1px solid var(--physio-border);
+        border-radius: 8px;
+        background: var(--physio-surface);
+        color: var(--physio-text);
+        font: inherit;
+        font-size: 14px;
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: stretch;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .physio-patients-filterbar__select-wrap { display: none; grid-column: 1 / -1; }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-filters-open .physio-patients-filterbar__select-wrap { display: block; }
+    .fi-panel-physio:has([data-physio-patient-flow]) .physio-patients-filterbar__actions {
+        grid-column: 2;
+        grid-row: 2;
+        align-self: end;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .physio-patients-filterbar__action-buttons .physio-patients-filterbar__btn {
+        min-height: 44px;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .physio-patients-filterbar__label--spacer { display: none; }
+    .fi-panel-physio:has([data-physio-patient-flow]) .physio-patients-mobile-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 0 0 4px;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-card {
+        padding: 16px;
+        border: 1px solid var(--physio-border);
+        border-radius: var(--physio-radius-md, 0.75rem);
+        background: var(--physio-surface-muted, #f9fafb);
+        gap: 12px;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-card > .flex { flex-wrap: wrap; }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-card__name {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        color: var(--physio-text);
+        font-size: 16px;
+        font-weight: 600;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-card .physio-patients-status-badges {
+        width: 100%;
+        display: flex;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 16px;
+    }
+
+    /* Identity, case metadata and clinical forms reflow within the viewport. */
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.pp-header, .pcd-page-header, .pac-header) {
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.pp-header-name, .pcd-page-title) {
+        font-size: 20px !important;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.pp-header-actions, .pcd-header-actions, .pac-header__actions) {
+        display: flex;
+        flex-direction: row !important;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.pp-tabs, .mh-tabs) {
+        display: flex;
+        flex-wrap: wrap;
+        overflow: visible;
+        gap: 6px;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.pp-tab, .mh-tab) {
+        flex: 1 1 130px;
+        min-height: 44px;
+        white-space: normal;
+        font-size: 14px;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.pp-grid-2, .pp-grid-3, .pcd-case-facts, .pcd-case-notes-grid, .pcd-modal-row2) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.pcd-section__toolbar-row, .pcd-case-block__head) { flex-wrap: wrap; gap: 8px; }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.pp-btn-secondary, .pp-btn-primary, .pp-overflow-btn, .pp-dropdown-item, .pcd-btn, .pcd-overflow-btn, .pcd-dropdown-item, .pcd-section__chevron, .mh-btn, .mh-action-btn, .pcd-row-actions button, .pcd-row-actions a, .cl-btn) {
+        min-height: 44px;
+        min-width: 44px;
+        white-space: normal;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='range']), select, textarea) {
+        max-width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        box-sizing: border-box;
+        font-size: 16px;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.pp-dropdown, .pcd-dropdown) { max-width: calc(100vw - 32px); }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(#section-cases, #case-info-section, #patient-case-sessions) { scroll-margin-top: 12px; }
+
+    /* Inline editable medical, medication, template and exercise tables become
+       labeled records. Keep the same controls and Livewire state in the DOM. */
+    .fi-panel-physio:has([data-physio-patient-flow]) table.patient-mobile-table {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        table-layout: auto;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-table tbody { display: grid; gap: 12px; }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        border: 1px solid var(--physio-border);
+        border-radius: 10px;
+        padding: 8px;
+        background: var(--physio-surface);
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-table tbody td {
+        display: block !important;
+        width: auto !important;
+        max-width: 100%;
+        min-width: 0;
+        padding: 8px !important;
+        border: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-table td[data-label]:not([data-label=''])::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 4px;
+        color: var(--physio-muted);
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-table :is(.pcd-row-actions, .mh-row-actions) { flex-wrap: wrap; justify-content: flex-start; }
+
+    /* Long task dialogs use the phone viewport, with a scrollable body and
+       sticky form actions; confirmation dialogs remain compact. */
+    .fi-panel-physio:has([data-physio-patient-flow]) .tm-overlay:has(form) { padding: 0; }
+    .fi-panel-physio:has([data-physio-patient-flow]) .tm-modal:has(form) {
+        width: 100%;
+        max-width: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .tm-modal:has(form) .tm-modal__header {
+        flex-shrink: 0;
+        padding-top: max(16px, env(safe-area-inset-top, 0px));
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .tm-modal:has(form) .tm-modal__body { flex: 1; min-height: 0; overflow-y: auto; }
+    .fi-panel-physio:has([data-physio-patient-flow]) .tm-modal:has(form) :is(.tm-footer, .tm-form-footer) {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        margin-top: 12px;
+        padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+        background: var(--physio-surface);
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.tm-modal__close, .tm-btn, .pcd-modal-close, .pcd-modal-footer button) { min-width: 44px; min-height: 44px; }
+    .fi-panel-physio:has([data-physio-patient-flow]) .pcd-modal-dialog {
+        width: 100%;
+        max-width: 100%;
+        max-height: 100dvh;
+        margin: 0 !important;
+        overflow-y: auto;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .pcd-modal-footer {
+        position: sticky;
+        bottom: 0;
+        background: var(--physio-surface);
+        padding-block: 12px max(12px, env(safe-area-inset-bottom, 0px));
+        z-index: 2;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.patient-mobile-record-nav a, .patient-mobile-case-nav a, .patient-mobile-case-nav button, .patient-mobile-filter-toggle, .patient-mobile-card__name):focus-visible {
+        outline: 2px solid var(--physio-primary);
+        outline-offset: 2px;
+    }
+}
+
+@media (max-width: 1023px) {
+    .fi-panel-physio:has([data-physio-patient-flow]) .psd-exercises-table tbody tr {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) .psd-exercises-table td:is([data-label='Exercise'], [data-label='Notes'], [data-label='Actions'], [colspan]) { grid-column: 1 / -1; }
+    .fi-panel-physio:has([data-physio-patient-flow]) .psd-exercises-table td[data-label='#'] { display: none !important; }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.psd-exercises-table__field, .mh-field-stack, .mh-inp) { width: 100%; max-width: 100%; }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.pcd-session-carousel__nav, .tpl-fillout-close, .tpl-fillout-footer button, .tpl-fillout-footer a) { min-height: 44px; min-width: 44px; }
+    .fi-panel-physio:has([data-physio-patient-flow]) .tpl-fillout-shell { border-radius: 0; max-width: 100%; max-height: 100dvh; }
+}
+
+@media (min-width: 1024px), print {
+    .fi-panel-physio .patient-mobile-action { display: none !important; }
+}
+
+@media (max-width: 1023px) {
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-next-visit {
+        margin: 0;
+        color: var(--physio-muted);
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-card__phone {
+        margin: 0;
+        font-size: 0.8125rem;
+        color: var(--physio-muted);
+        overflow-wrap: anywhere;
+    }
+
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-card__cta {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 48px;
+        padding: 10px 16px;
+        border-radius: var(--physio-radius-md, 0.75rem);
+        border: 1px solid color-mix(in srgb, var(--physio-primary) 35%, var(--physio-border));
+        background: var(--physio-surface);
+        color: var(--physio-primary);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-mobile-card__cta:hover {
+        background: var(--physio-primary-soft);
+        border-color: var(--physio-primary);
+    }
+
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-folder-page .data-table {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-folder-page .data-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-folder-page .data-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-folder-page .data-table tbody tr {
+        display: grid;
+        gap: 8px;
+        padding: 16px;
+        border: 1px solid var(--physio-border);
+        border-radius: var(--physio-radius-md, 0.75rem);
+        background: var(--physio-surface-muted);
+    }
+
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-folder-page .data-table tbody td {
+        display: block;
+        padding: 0;
+        border: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-folder-page .data-table tbody td[data-label]:not([data-label=''])::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--physio-muted);
+    }
+
+    .fi-panel-physio:has([data-physio-patient-flow]) .patient-folder-page .content-card {
+        overflow: visible;
+    }
+}
+
+@media (max-width: 1023px) {
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.pp-header, .case-detail-page > .pcd-page-header) {
+        position: sticky;
+        top: 0;
+        z-index: 21;
+        padding-block: 8px;
+        background: var(--physio-surface);
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(#section-cases, #case-info-section, #patient-case-sessions) { scroll-margin-top: 130px; }
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.pcd-icon-btn, .pp-info-toggle, .pp-info-chevron, .pcd-section__toggle, .tpl-fillout-close) { min-width: 44px; min-height: 44px; }
+}
+
+@media (max-width: 1023px) {
+    .fi-panel-physio:has([data-physio-patient-flow]) :is(.mh-btn-primary, .mh-quick-add-inline, .flag-select__trigger, .pac-legend__btn, .pcd-case-block__view, .pcd-assess-col__assign, .psd-session-fact__view, .tl-pagination__btn) {
+        min-width: 44px;
+        min-height: 44px;
+    }
+    .fi-panel-physio:has([data-physio-patient-flow]) #pcd-referral-assessment .pcd-section__toggle--inline { min-height: 44px; }
+}

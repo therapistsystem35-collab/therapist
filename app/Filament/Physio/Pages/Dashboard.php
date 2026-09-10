@@ -202,6 +202,16 @@ class Dashboard extends Page
         return $this->todaySchedule->count() > 5;
     }
 
+    public function getNextTodayAppointmentProperty(): ?AppointmentSchedule
+    {
+        $time = Carbon::now()->format('H:i:s');
+
+        return $this->todaySchedule->first(
+            fn (AppointmentSchedule $appointment): bool => $appointment->status === AppointmentStatus::Scheduled
+                && (string) $appointment->time >= $time,
+        );
+    }
+
     public function getRecentPatientsHasMoreProperty(): bool
     {
         return $this->recentPatients->isNotEmpty();

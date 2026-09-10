@@ -262,6 +262,7 @@
      x-effect="window.theralinkBodyScrollLock?.syncOwner('subjective-info', (guardianHandoffModalOpen || bookingModalOpen))">
 
   <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+    @include('filament.physio.patients.partials.mobile-record-nav')
   <p class="si-title">Subjective Info</p>
 
   @include('filament.physio.patients.partials.patient-info-summary', [

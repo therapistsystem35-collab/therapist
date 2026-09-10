@@ -56,6 +56,7 @@ use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -1851,8 +1852,11 @@ class TherapistDetails extends Page
             return '—';
         }
 
-        if (preg_match('/^(\d{2}:\d{2})/', $trimmed, $matches) === 1) {
-            return $matches[1];
+        $parsed = Carbon::createFromFormat('H:i:s', $trimmed)
+            ?: Carbon::createFromFormat('H:i', preg_match('/^(\d{2}:\d{2})/', $trimmed, $matches) === 1 ? $matches[1] : $trimmed);
+
+        if ($parsed instanceof Carbon) {
+            return $parsed->format('g:i A');
         }
 
         return $trimmed;

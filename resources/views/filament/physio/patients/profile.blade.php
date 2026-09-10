@@ -92,7 +92,7 @@
                 activationConfirmModalOpen: false,
                 activationConfirmSubmitting: false,
                 activationConfirmIsResend: false,
-                infoOpen: true,
+                infoOpen: !window.matchMedia('(max-width: 767px)').matches,
                 casesOpen: true,
                 init() {
                     Object.assign(this, window.theralinkModalDraftMixin({
@@ -127,7 +127,7 @@
                         return;
                     }
 
-                    this.infoOpen = prefs.getBool(prefs.KEYS.infoOpen, true);
+                    this.infoOpen = prefs.getBool(prefs.KEYS.infoOpen, !window.matchMedia('(max-width: 767px)').matches);
                     this.casesOpen = prefs.getBool(prefs.KEYS.casesOpen, true);
 
                     this.$watch('infoOpen', (value) => prefs.setBool(prefs.KEYS.infoOpen, value));
@@ -261,7 +261,7 @@
             activationConfirmModalOpen: false,
             activationConfirmSubmitting: false,
             activationConfirmIsResend: false,
-            infoOpen: true,
+            infoOpen: !window.matchMedia('(max-width: 767px)').matches,
             casesOpen: true,
         }"
         x-on:close-create-case-modal.window="createCaseModalOpen = false; createCaseSubmitting = false; typeof newCaseDraftHandleSaved === 'function' && newCaseDraftHandleSaved($wire)"
@@ -304,6 +304,7 @@
             @endphp
 
             <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+    @include('filament.physio.patients.partials.mobile-record-nav')
 
             {{-- header row --}}
             <div class="pp-header">
@@ -312,6 +313,7 @@
                     <h1 class="pp-header-name">{{ $patient->fullName() }}</h1>
                 </div>
                 <div class="pp-header-actions">
+                    <a href="#section-cases" x-on:click.prevent="scrollToCases()" class="patient-mobile-action pp-btn-secondary">Cases</a>
                     <button type="button" class="pp-btn-secondary" x-on:click="openBookingModal()">
                         <x-physio.icon name="calendar-event" class="pp-icon pp-icon--sm" aria-hidden="true" /> Schedule
                     </button>

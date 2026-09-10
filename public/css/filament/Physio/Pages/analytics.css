@@ -756,6 +756,37 @@
     }
 }
 
+@media (max-width: 1023px) {
+    .analytics-period-pills button {
+        min-height: 44px;
+        padding: 10px 14px;
+        flex: 1 1 0;
+    }
+
+    .analytics-filter-group--date input[type='date'] {
+        min-height: 44px;
+        font-size: 16px;
+        flex: 1 1 8rem;
+    }
+
+    .analytics-filter-group .pcd-btn,
+    .analytics-date-range__apply {
+        min-height: 44px;
+    }
+
+    .analytics-stat-card {
+        padding: 16px;
+    }
+
+    .analytics-stat-value {
+        font-size: 1.75rem;
+    }
+
+    .analytics-stat-label {
+        font-size: 0.8125rem;
+    }
+}
+
 @media (max-width: 639px) {
     .analytics-three-col {
         grid-template-columns: 1fr;
@@ -784,6 +815,12 @@
 
     .analytics-page__header-actions {
         width: 100%;
+    }
+
+    .analytics-page__header-actions .pcd-btn {
+        width: 100%;
+        justify-content: center;
+        min-height: 44px;
     }
 }
 

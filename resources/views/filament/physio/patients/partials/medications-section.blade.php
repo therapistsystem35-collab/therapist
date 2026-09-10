@@ -10,7 +10,7 @@
   </div>
 
   <div class="mh-table-wrap">
-    <table class="mh-table">
+    <table class="patient-mobile-table mh-table">
       <thead>
         <tr>
           <th style="width:40px;">#</th>
@@ -26,28 +26,28 @@
         @forelse ($medicationRecords as $index => $medication)
           @if ($this->editingMedicationId === $medication->id)
             <tr style="background:#f9fafb;">
-              <td style="color:var(--physio-muted);">{{ $this->medicationRowOffset + $index + 1 }}</td>
-              <td>
+              <td style="color:var(--physio-muted);" data-label="#">{{ $this->medicationRowOffset + $index + 1 }}</td>
+              <td data-label="Chronic medication">
                 <input type="text" class="mh-inp" wire:model="medEditForm_name" placeholder="Chronic medication name">
                 @error('medEditForm_name')<p class="mh-field-error">{{ $message }}</p>@enderror
               </td>
-              <td>
+              <td data-label="Start date">
                 <input type="date" class="mh-inp" wire:model="medEditForm_start_date">
                 @error('medEditForm_start_date')<p class="mh-field-error">{{ $message }}</p>@enderror
               </td>
-              <td>
+              <td data-label="End date">
                 <input type="date" class="mh-inp" wire:model="medEditForm_end_date">
                 @error('medEditForm_end_date')<p class="mh-field-error">{{ $message }}</p>@enderror
               </td>
-              <td>
+              <td data-label="Dose / freq.">
                 <input type="text" class="mh-inp" wire:model="medEditForm_dosage" placeholder="e.g. 500mg twice daily">
                 @error('medEditForm_dosage')<p class="mh-field-error">{{ $message }}</p>@enderror
               </td>
-              <td class="hidden md:table-cell">
+              <td class="hidden md:table-cell" data-label="Comments">
                 <input type="text" class="mh-inp" wire:model="medEditForm_frequency" placeholder="Notes / allergies…">
                 @error('medEditForm_frequency')<p class="mh-field-error">{{ $message }}</p>@enderror
               </td>
-              <td>
+              <td data-label="Actions">
                 <div class="pcd-row-actions">
                   <button type="button"
                           class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
@@ -62,12 +62,12 @@
             </tr>
           @elseif ($this->deletingMedicationId === $medication->id)
             <tr style="background:#fef2f2;">
-              <td colspan="6">
+              <td colspan="6" data-label="">
                 <p class="mh-field-error" style="margin:0;">
                   Delete <strong>{{ $medication->medicationm_name }}</strong>? This cannot be undone.
                 </p>
               </td>
-              <td>
+              <td data-label="Actions">
                 <div class="pcd-row-actions">
                   <button type="button"
                           class="pcd-btn pcd-btn--danger-solid pcd-btn--compact"
@@ -82,20 +82,20 @@
             </tr>
           @else
             <tr>
-              <td style="color:var(--physio-muted);">{{ $this->medicationRowOffset + $index + 1 }}</td>
-              <td>{{ $medication->medicationm_name }}</td>
-              <td>{{ $medication->start_date?->format('M d, Y') ?? '—' }}</td>
-              <td style="color:{{ $medication->end_date ? '#374151' : 'var(--physio-muted)' }};">
+              <td style="color:var(--physio-muted);" data-label="#">{{ $this->medicationRowOffset + $index + 1 }}</td>
+              <td data-label="Chronic medication">{{ $medication->medicationm_name }}</td>
+              <td data-label="Start date">{{ $medication->start_date?->format('M d, Y') ?? '—' }}</td>
+              <td style="color:{{ $medication->end_date ? '#374151' : 'var(--physio-muted)' }};" data-label="End date">
                 {{ $medication->end_date?->format('M d, Y') ?? '—' }}
               </td>
-              <td>
+              <td data-label="Dose / freq.">
                 {{ $medication->dosage ?? '—' }}
                 @if ($medication->frequency)
                   · {{ $medication->frequency }}
                 @endif
               </td>
-              <td class="hidden md:table-cell" style="color:var(--physio-muted);">—</td>
-              <td>
+              <td class="hidden md:table-cell" style="color:var(--physio-muted);" data-label="Comments">—</td>
+              <td data-label="Actions">
                 <div class="pcd-row-actions">
                   <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="editMedication({{ (int) $medication->id }})">Edit</button>
                   <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" style="color:#dc2626;" wire:click="confirmDeleteMedication({{ (int) $medication->id }})">Delete</button>
@@ -106,7 +106,7 @@
         @empty
           @if (! $this->showAddMedication)
             <tr>
-              <td colspan="7" class="mh-empty-row">
+              <td colspan="7" class="mh-empty-row" data-label="">
                 <p class="mh-empty-inline">No chronic medication records yet.</p>
               </td>
             </tr>
@@ -115,28 +115,28 @@
 
         @if ($this->showAddMedication)
           <tr style="background:#eef5fa;">
-            <td style="color:var(--physio-muted);">{{ $this->medicationRowOffset + $medicationRecords->count() + 1 }}</td>
-            <td>
+            <td style="color:var(--physio-muted);" data-label="#">{{ $this->medicationRowOffset + $medicationRecords->count() + 1 }}</td>
+            <td data-label="Chronic medication">
               <input type="text" class="mh-inp" wire:model="medForm_name" placeholder="Chronic medication name *">
               @error('medForm_name')<p class="mh-field-error">{{ $message }}</p>@enderror
             </td>
-            <td>
+            <td data-label="Start date">
               <input type="date" class="mh-inp" wire:model="medForm_start_date">
               @error('medForm_start_date')<p class="mh-field-error">{{ $message }}</p>@enderror
             </td>
-            <td>
+            <td data-label="End date">
               <input type="date" class="mh-inp" wire:model="medForm_end_date">
               @error('medForm_end_date')<p class="mh-field-error">{{ $message }}</p>@enderror
             </td>
-            <td>
+            <td data-label="Dose / freq.">
               <input type="text" class="mh-inp" wire:model="medForm_dosage" placeholder="e.g. 500mg twice daily">
               @error('medForm_dosage')<p class="mh-field-error">{{ $message }}</p>@enderror
             </td>
-            <td class="hidden md:table-cell">
+            <td class="hidden md:table-cell" data-label="Comments">
               <input type="text" class="mh-inp" wire:model="medForm_frequency" placeholder="Notes / allergies…">
               @error('medForm_frequency')<p class="mh-field-error">{{ $message }}</p>@enderror
             </td>
-            <td>
+            <td data-label="Actions">
               <div class="pcd-row-actions">
                 <button type="button"
                         class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"

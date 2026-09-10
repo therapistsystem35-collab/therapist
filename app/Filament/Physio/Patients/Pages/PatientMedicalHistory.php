@@ -787,8 +787,7 @@ class PatientMedicalHistory extends Page
             return;
         }
 
-        $this->showAddForm = false;
-        $this->resetAddForm();
+        $this->completeInlineAddForm();
         $this->reloadRehabSection();
         $this->notifySuccess('Rehabilitation record added.');
     }
@@ -941,8 +940,7 @@ class PatientMedicalHistory extends Page
             return;
         }
 
-        $this->showAddForm = false;
-        $this->resetAddForm();
+        $this->completeInlineAddForm();
         $this->reloadSurgicalSection();
         $this->notifySuccess('Surgical history record added.');
     }
@@ -1160,6 +1158,7 @@ class PatientMedicalHistory extends Page
             $this->showUploadForm = false;
             $this->documentsPage = 1;
             $this->loadDocuments();
+            $this->dispatch('mh-upload-saved');
             $this->notifySuccess('Document uploaded successfully.');
         } catch (StorageQuotaExceededException $exception) {
             $this->notifyError($exception->getMessage());
@@ -1487,10 +1486,16 @@ class PatientMedicalHistory extends Page
         $this->loadAllergyPage();
     }
 
-    private function finishSave(string $message, string $section): void
+    private function completeInlineAddForm(): void
     {
         $this->showAddForm = false;
         $this->resetAddForm();
+        $this->dispatch('mh-add-saved');
+    }
+
+    private function finishSave(string $message, string $section): void
+    {
+        $this->completeInlineAddForm();
 
         if ($section === 'chronic') {
             $this->reloadChronicSection();

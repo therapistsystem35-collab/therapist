@@ -131,7 +131,19 @@ class Appointments extends Page
         $this->currentYear = (int) $today->year;
         $this->currentMonth = (int) $today->month;
         $this->currentDay = (int) $today->day;
-        $this->calendarView = PhysioUiPrefs::calendarView('day');
+        $storedCalendarView = (string) request()->cookie(PhysioUiPrefs::COOKIE_CALENDAR_VIEW, '');
+        if ($storedCalendarView === '' && self::requestPrefersMobileWeekCalendar()) {
+            $this->calendarView = 'week';
+        } else {
+            $this->calendarView = PhysioUiPrefs::calendarView('day');
+        }
+    }
+
+    private static function requestPrefersMobileWeekCalendar(): bool
+    {
+        $userAgent = (string) request()->userAgent();
+
+        return preg_match('/Android|webOS|iPhone|iPad|iPod|IEMobile|Opera Mini/i', $userAgent) === 1;
     }
 
     // ─── Search / filter ──────────────────────────────────────────────────────

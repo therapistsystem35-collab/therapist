@@ -7,6 +7,7 @@
     alpine-close-method="appointmentDraftAccidentalClose($wire)"
     lock-when="saveAppointmentSubmitting"
     dialog-id="appointment-form"
+    :modal-class="($mobileAppointmentPage ?? false) ? 'appt-phone-form' : ''"
 >
     <form
         wire:ignore.self

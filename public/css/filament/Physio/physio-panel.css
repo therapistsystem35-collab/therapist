@@ -529,3 +529,90 @@ html[data-theme='dark'] .fi-panel-physio :is(input, select, textarea):focus {
     border-color: color-mix(in srgb, var(--physio-primary, #1a6b9e) 45%, white);
     background: color-mix(in srgb, var(--physio-primary, #1a6b9e) 10%, white);
 }
+
+/* Long-task form modals — full viewport on phones (all Physio pages). */
+@media (max-width: 767px) {
+    .fi-panel-physio .tm-overlay:has(form) {
+        padding: 0;
+        align-items: stretch;
+    }
+
+    .fi-panel-physio .tm-modal:has(form):not(.tm-modal--confirm):not(.tm-modal--alert):not(.tm-modal--celebration) {
+        width: 100%;
+        max-width: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
+        min-height: 0;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .fi-panel-physio .tm-modal:has(form):not(.tm-modal--confirm):not(.tm-modal--alert) .tm-modal__header {
+        flex-shrink: 0;
+        padding-top: max(16px, env(safe-area-inset-top, 0px));
+    }
+
+    .fi-panel-physio .tm-modal:has(form):not(.tm-modal--confirm):not(.tm-modal--alert) .tm-modal__body,
+    .fi-panel-physio .tm-modal:has(form):not(.tm-modal--confirm):not(.tm-modal--alert) form:not(:has(.tm-modal__body)) {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .fi-panel-physio .tm-modal:has(form):not(.tm-modal--confirm):not(.tm-modal--alert) :is(.tm-footer, .tm-form-footer) {
+        position: sticky;
+        bottom: 0;
+        z-index: 3;
+        flex-shrink: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        margin-top: 0;
+        padding-top: 12px;
+        padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+        background: var(--physio-surface, #ffffff);
+        border-top: 1px solid var(--physio-border, #e5e7eb);
+        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    .fi-panel-physio .tm-modal:has(form):not(.tm-modal--confirm):not(.tm-modal--alert) .tm-btn {
+        width: 100%;
+        min-height: 48px;
+        font-size: 1rem;
+    }
+
+    .fi-panel-physio .tm-modal:has(form):not(.tm-modal--confirm):not(.tm-modal--alert) .tm-btn--primary {
+        order: 2;
+    }
+
+    .fi-panel-physio .tm-modal:has(form):not(.tm-modal--confirm):not(.tm-modal--alert) .tm-btn--cancel,
+    .fi-panel-physio .tm-modal:has(form):not(.tm-modal--confirm):not(.tm-modal--alert) .tm-btn--secondary:not(.tm-btn--primary) {
+        order: 1;
+    }
+
+    .fi-panel-physio .tm-modal:has(form) :is(.tm-input, select.tm-input, textarea.tm-input) {
+        font-size: 16px;
+        min-height: 44px;
+    }
+
+    .fi-panel-physio :is(.tm-modal__close, .pcd-modal-close) {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .fi-panel-physio .exercise-create-overlay {
+        padding: 0;
+        align-items: stretch;
+    }
+
+    .fi-panel-physio .exercise-create-modal {
+        width: 100%;
+        max-width: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+    }
+}

@@ -7,51 +7,13 @@
             </div>
         </header>
 
-        <section class="physio-dashboard__metrics" aria-labelledby="physio-dashboard-stats-heading">
-            <h2 id="physio-dashboard-stats-heading" class="physio-dashboard__section-label">Key metrics</h2>
-            <div class="physio-dashboard__stats">
-                <article class="physio-dashboard__stat">
-                    <div class="physio-dashboard__stat-head">
-                        <p class="physio-dashboard__stat-label">Today's appointments</p>
-                        <span class="physio-dashboard__stat-icon" aria-hidden="true">
-                            <x-ui.icon name="calendar-days" class="size-4" />
-                        </span>
-                    </div>
-                    <p class="physio-dashboard__stat-value">{{ number_format($this->todayAppointmentCount) }}</p>
-                    <p class="physio-dashboard__stat-meta">All statuses</p>
-                </article>
-
-                <article class="physio-dashboard__stat">
-                    <div class="physio-dashboard__stat-head">
-                        <p class="physio-dashboard__stat-label">Upcoming sessions</p>
-                        <span class="physio-dashboard__stat-icon physio-dashboard__stat-icon--success" aria-hidden="true">
-                            <x-ui.icon name="clock" class="size-4" />
-                        </span>
-                    </div>
-                    <p class="physio-dashboard__stat-value">{{ number_format($this->remainingWeekCount) }}</p>
-                    <p class="physio-dashboard__stat-meta">This week</p>
-                </article>
-
-                <article class="physio-dashboard__stat">
-                    <div class="physio-dashboard__stat-head">
-                        <p class="physio-dashboard__stat-label">Open cases</p>
-                        <span class="physio-dashboard__stat-icon" aria-hidden="true">
-                            <x-ui.icon name="users" class="size-4" />
-                        </span>
-                    </div>
-                    <p class="physio-dashboard__stat-value">{{ number_format($this->openCaseCount) }}</p>
-                    <p class="physio-dashboard__stat-meta">Under your care</p>
-                </article>
-            </div>
-        </section>
-
         <div class="physio-dashboard__workspace physio-dashboard__mid">
             <div class="physio-dashboard__main">
-                <section class="physio-section-card physio-dashboard__panel" aria-labelledby="physio-dashboard-schedule-heading">
+                <section class="physio-section-card physio-dashboard__panel physio-dashboard__schedule" aria-labelledby="physio-dashboard-schedule-heading">
                     <div class="physio-dashboard__panel-head">
                         <div class="physio-section-card__head">
                             <h2 id="physio-dashboard-schedule-heading" class="physio-section-card__title">Today's schedule</h2>
-                            <p class="physio-section-card__subtitle">Upcoming appointments for today.</p>
+                            <p class="physio-section-card__subtitle">Appointments for today.</p>
                         </div>
                         @if ($this->todayScheduleHasMore)
                             <a
@@ -65,6 +27,15 @@
                     </div>
 
                     <div class="physio-dashboard__panel-body">
+                        @if ($nextAppointment = $this->nextTodayAppointment)
+                            <div class="physio-dashboard__next">
+                                <span class="physio-dashboard__next-label">Next appointment today</span>
+                                <strong>{{ substr((string) $nextAppointment->time, 0, 5) }} · {{ $nextAppointment->patient?->fullName() ?? $nextAppointment->guest_patient_name ?? 'Guest patient' }}</strong>
+                            </div>
+                        @elseif ($this->todaySchedule->isNotEmpty())
+                            <p class="physio-dashboard__next-note">No upcoming appointments left today.</p>
+                        @endif
+
                         @forelse ($this->todaySchedulePreview as $appointment)
                             <div class="physio-dashboard__schedule-item" wire:key="dashboard-schedule-{{ $appointment->id }}">
                                 <span class="physio-dashboard__schedule-time">{{ substr((string) $appointment->time, 0, 5) }}</span>
@@ -144,8 +115,47 @@
                 </section>
             </div>
 
+            <section class="physio-dashboard__metrics" aria-labelledby="physio-dashboard-stats-heading">
+                <h2 id="physio-dashboard-stats-heading" class="physio-dashboard__section-label">Key metrics</h2>
+                <div class="physio-dashboard__stats">
+                    <article class="physio-dashboard__stat">
+                        <div class="physio-dashboard__stat-head">
+                            <p class="physio-dashboard__stat-label">Today's appointments</p>
+                            <span class="physio-dashboard__stat-icon" aria-hidden="true">
+                                <x-ui.icon name="calendar-days" class="size-4" />
+                            </span>
+                        </div>
+                        <p class="physio-dashboard__stat-value">{{ number_format($this->todayAppointmentCount) }}</p>
+                        <p class="physio-dashboard__stat-meta">All statuses</p>
+                    </article>
+
+                    <article class="physio-dashboard__stat">
+                        <div class="physio-dashboard__stat-head">
+                            <p class="physio-dashboard__stat-label">Upcoming sessions</p>
+                            <span class="physio-dashboard__stat-icon physio-dashboard__stat-icon--success" aria-hidden="true">
+                                <x-ui.icon name="clock" class="size-4" />
+                            </span>
+                        </div>
+                        <p class="physio-dashboard__stat-value">{{ number_format($this->remainingWeekCount) }}</p>
+                        <p class="physio-dashboard__stat-meta">This week</p>
+                    </article>
+
+                    <article class="physio-dashboard__stat">
+                        <div class="physio-dashboard__stat-head">
+                            <p class="physio-dashboard__stat-label">Open cases</p>
+                            <span class="physio-dashboard__stat-icon" aria-hidden="true">
+                                <x-ui.icon name="users" class="size-4" />
+                            </span>
+                        </div>
+                        <p class="physio-dashboard__stat-value">{{ number_format($this->openCaseCount) }}</p>
+                        <p class="physio-dashboard__stat-meta">Under your care</p>
+                    </article>
+                </div>
+            </section>
+
+
             <aside class="physio-dashboard__rail physio-dashboard__actions">
-                <section class="physio-section-card physio-dashboard__panel" aria-labelledby="physio-dashboard-quick-heading">
+                <section class="physio-section-card physio-dashboard__panel physio-dashboard__quick-panel" aria-labelledby="physio-dashboard-quick-heading">
                     <div class="physio-section-card__head">
                         <h2 id="physio-dashboard-quick-heading" class="physio-section-card__title">Quick actions</h2>
                         <p class="physio-section-card__subtitle">Jump to common tasks.</p>
@@ -191,7 +201,7 @@
                     </nav>
                 </section>
 
-                <section class="physio-section-card physio-dashboard__panel" aria-labelledby="physio-dashboard-patients-heading">
+                <section class="physio-section-card physio-dashboard__panel physio-dashboard__recent-panel" aria-labelledby="physio-dashboard-patients-heading">
                     <div class="physio-dashboard__panel-head">
                         <div class="physio-section-card__head">
                             <h2 id="physio-dashboard-patients-heading" class="physio-section-card__title">Recent patients</h2>

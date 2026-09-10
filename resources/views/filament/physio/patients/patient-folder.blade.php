@@ -4,8 +4,12 @@
         <link href="{{ asset('css/filament/Physio/Pages/patients.css') }}" rel="stylesheet">
     @endpush
 
-    <div class="page-container">
+    <div class="page-container patient-folder-page">
         <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
+
+        @if ($this->patient)
+            @include('filament.physio.patients.partials.mobile-record-nav')
+        @endif
 
         <div class="page-header flex! flex-col md:flex-row md:items-start! md:justify-between! gap-3">
             <div>
@@ -27,7 +31,7 @@
         </div>
 
         <div class="content-card overflow-x-auto">
-            <table class="data-table">
+            <table class="data-table patient-mobile-table">
                 <thead>
                     @if ($folderType === 'notes')
                         <tr>
@@ -50,23 +54,23 @@
                     @forelse ($items as $item)
                         @if ($folderType === 'notes')
                             <tr>
-                                <td>{{ $item['date'] }}</td>
-                                <td>{{ $item['title'] }}</td>
-                                <td>{{ $item['preview'] }}</td>
-                                <td class="table-actions">
-                                    <button class="primary-btn small" type="button">View</button>
-                                    <button class="secondary-btn small" type="button">Edit</button>
+                                <td data-label="Date">{{ $item['date'] }}</td>
+                                <td data-label="Title">{{ $item['title'] }}</td>
+                                <td data-label="Preview">{{ $item['preview'] }}</td>
+                                <td class="table-actions" data-label="Actions">
+                                    <button class="primary-btn small min-h-[44px] md:min-h-0" type="button">View</button>
+                                    <button class="secondary-btn small min-h-[44px] md:min-h-0" type="button">Edit</button>
                                 </td>
                             </tr>
                         @else
                             <tr>
-                                <td>{{ $item['name'] }}</td>
-                                <td>{{ $item['type'] }}</td>
-                                <td>{{ $item['date'] }}</td>
-                                <td>{{ $item['size'] }}</td>
-                                <td class="table-actions">
-                                    <button class="primary-btn small" type="button">View</button>
-                                    <button class="secondary-btn small" type="button">Download</button>
+                                <td data-label="Name">{{ $item['name'] }}</td>
+                                <td data-label="Type">{{ $item['type'] }}</td>
+                                <td data-label="Date">{{ $item['date'] }}</td>
+                                <td data-label="Size">{{ $item['size'] }}</td>
+                                <td class="table-actions" data-label="Actions">
+                                    <button class="primary-btn small min-h-[44px] md:min-h-0" type="button">View</button>
+                                    <button class="secondary-btn small min-h-[44px] md:min-h-0" type="button">Download</button>
                                 </td>
                             </tr>
                         @endif

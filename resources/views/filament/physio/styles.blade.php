@@ -15,3 +15,5 @@
 @foreach ($stylesheets ?? [] as $stylesheet)
     @include('filament.physio.partials.stylesheet-link', ['href' => $stylesheet])
 @endforeach
+
+<link rel="stylesheet" href="{{ asset('css/filament/Physio/Patient/mobile-flow.css') }}?v={{ filemtime(public_path('css/filament/Physio/Patient/mobile-flow.css')) }}">
