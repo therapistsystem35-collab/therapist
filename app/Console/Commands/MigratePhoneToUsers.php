@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Users\Support\UserPhoneNormalized;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -58,10 +59,16 @@ class MigratePhoneToUsers extends Command
                 continue;
             }
 
+            $payload = ['phone' => $plainPhone];
+
+            if (Schema::hasColumn('users', 'phone_normalized')) {
+                $payload['phone_normalized'] = UserPhoneNormalized::fromRawPhone((string) $plainPhone);
+            }
+
             $updated = DB::table('users')
                 ->where('id', $patient->user_id)
                 ->whereNull('phone')
-                ->update(['phone' => $plainPhone]);
+                ->update($payload);
 
             if ($updated > 0) {
                 $migrated++;

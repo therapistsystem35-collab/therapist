@@ -10,8 +10,11 @@ use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Support\UserPhoneComparableQuery;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Owns the "Add Patient" search workflow for the physio panel.
@@ -66,6 +69,10 @@ class PatientSearchService implements IPatientSearchService
         // falls through to a separate first-OR-last partial branch.
         $hasPhone = strlen($searchPhone) >= self::MIN_PHONE_DIGITS;
         $hasName = $searchFirst !== '' && $searchLast !== '';
+
+        if ($this->isPhoneOnlySearch($hasPhone, $hasName, $searchFirst, $searchLast, $searchDob, $searchEmail)) {
+            return $this->searchPhoneOnly($searchPhone, $therapistUserId);
+        }
 
         // Delegated to the repository so this entire candidate set
         // can be Redis-cached (2 min TTL, busted on patient creation).
@@ -206,20 +213,16 @@ class PatientSearchService implements IPatientSearchService
             return null;
         }
 
-        // User::all() decrypts every row in PHP. Phone is currently
-        // plain text on `users`, so a `where('phone', $normalised)`
-        // would be faster — BUT it would silently miss rows whose
-        // stored value carries any formatting (spaces, dashes, leading
-        // 00). The Add Patient duplicate guard would then leak past a
-        // legitimate match for an irrelevant reason. Normalise both
-        // sides in PHP instead; acceptable at the current users table
-        // size (low thousands). See the interface docblock for the
-        // revisit threshold.
-        return User::all()->first(function (User $candidate) use ($normalised): bool {
-            $stored = $this->phoneNormalizer->comparable((string) ($candidate->phone ?? ''));
+        $user = User::query()
+            ->where('phone_normalized', $normalised)
+            ->first();
 
-            return $stored !== '' && $stored === $normalised;
-        });
+        if ($user !== null) {
+            return $user;
+        }
+
+        // Temporary migration-to-backfill fallback; remove after production is fully backfilled.
+        return UserPhoneComparableQuery::firstNullComparableMatch(User::query(), $normalised);
     }
 
     /**
@@ -238,7 +241,7 @@ class PatientSearchService implements IPatientSearchService
         $matchCount = 0;
 
         if ($hasPhone) {
-            $stored = $this->normalizePhone((string) ($user->phone ?? ''));
+            $stored = $this->storedPhoneComparable($user);
 
             if ($stored !== ''
                 && (str_contains($stored, $searchPhone) || str_contains($searchPhone, $stored))
@@ -292,7 +295,7 @@ class PatientSearchService implements IPatientSearchService
         $score = 0;
 
         if ($hasPhone) {
-            $stored = $this->normalizePhone((string) ($user->phone ?? ''));
+            $stored = $this->storedPhoneComparable($user);
 
             if ($stored !== '' && $stored === $searchPhone) {
                 $score += 3;
@@ -341,6 +344,124 @@ class PatientSearchService implements IPatientSearchService
     public function normalizePhone(string $phone): string
     {
         return $this->phoneNormalizer->comparable($phone);
+    }
+
+    private function storedPhoneComparable(User $user): string
+    {
+        $normalized = $user->phone_normalized;
+
+        if ($normalized !== null && $normalized !== '') {
+            return (string) $normalized;
+        }
+
+        return $this->normalizePhone((string) ($user->phone ?? ''));
+    }
+
+    private function isPhoneOnlySearch(
+        bool $hasPhone,
+        bool $hasName,
+        string $searchFirst,
+        string $searchLast,
+        string $searchDob,
+        string $searchEmail,
+    ): bool {
+        return $hasPhone
+            && ! $hasName
+            && $searchFirst === ''
+            && $searchLast === ''
+            && $searchDob === ''
+            && $searchEmail === '';
+    }
+
+    /**
+     * @return array{state: string, results: array<int, array<string, mixed>>, too_many: bool}
+     */
+    private function searchPhoneOnly(string $searchPhone, int $therapistUserId): array
+    {
+        $baseQuery = User::query()->where(function ($builder): void {
+            $builder->where('role', UserRole::Patient)
+                ->orWhereIn('id', DB::table('patients')
+                    ->whereNull('deleted_at')
+                    ->select('user_id'));
+        });
+
+        $query = clone $baseQuery;
+        UserPhoneComparableQuery::applyPartialComparableMatch($query, $searchPhone);
+
+        $matches = $query->get();
+
+        if ($matches->isEmpty()) {
+            // Temporary migration-to-backfill fallback; remove after production is fully backfilled.
+            $matches = UserPhoneComparableQuery::nullPartialComparableMatches($baseQuery, $searchPhone);
+        }
+
+        $matches = $matches->sortByDesc(
+            fn (User $user): int => $this->score(
+                $user,
+                $searchPhone,
+                '',
+                '',
+                '',
+                '',
+                true,
+                false,
+            ),
+        )->values();
+
+        $totalFound = $matches->count();
+
+        if ($totalFound > self::MAX_RESULTS) {
+            return [
+                'state' => 'toomany',
+                'results' => [],
+                'too_many' => true,
+            ];
+        }
+
+        if ($totalFound === 0) {
+            $phoneMatch = $this->userByNormalizedPhone($searchPhone);
+
+            if ($phoneMatch !== null) {
+                Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+
+                $patientRow = $therapistUserId > 0
+                    ? Patient::query()
+                        ->where('user_id', $phoneMatch->id)
+                        ->where('therapist_id', $therapistUserId)
+                        ->first()
+                    : null;
+
+                return [
+                    'state' => 'results',
+                    'results' => [$this->buildResultPayload($phoneMatch, $patientRow)],
+                    'too_many' => false,
+                ];
+            }
+
+            return [
+                'state' => 'notfound',
+                'results' => [],
+                'too_many' => false,
+            ];
+        }
+
+        return [
+            'state' => 'results',
+            'results' => $matches
+                ->take(self::MAX_RESULTS)
+                ->map(function (User $user) use ($therapistUserId): array {
+                    $patientRow = $therapistUserId > 0
+                        ? Patient::query()
+                            ->where('user_id', $user->id)
+                            ->where('therapist_id', $therapistUserId)
+                            ->first()
+                        : null;
+
+                    return $this->buildResultPayload($user, $patientRow);
+                })
+                ->all(),
+            'too_many' => false,
+        ];
     }
 
     /**

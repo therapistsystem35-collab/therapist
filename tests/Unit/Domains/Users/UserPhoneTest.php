@@ -21,6 +21,16 @@ it('stores phone as plain text on users table', function () {
     expect($raw)->toBe('+96181995013');
 });
 
+it('syncs phone_normalized from phone on create and update', function (): void {
+    $user = User::factory()->create(['phone' => '+96171110088']);
+
+    expect($user->fresh()->phone_normalized)->toBe('71110088');
+
+    $user->forceFill(['phone' => '+961 71 110 089'])->save();
+
+    expect($user->fresh()->phone_normalized)->toBe('71110089');
+});
+
 it('saves phone to users table when creating a patient', function () {
     $therapist = makeTherapistProfile();
 

@@ -489,3 +489,88 @@ it('paginates documents after the section is loaded', function (): void {
         ->call('gotoDocumentsPage', 2)
         ->assertCount('documents', 2);
 });
+
+it('keeps the correct chronic row after deleting the first of two conditions', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    $first = MedicalHistory::factory()->chronic()->create([
+        'user_id' => $patient->user_id,
+        'chronic_disease' => 'First condition to remove',
+    ]);
+    $second = MedicalHistory::factory()->chronic()->create([
+        'user_id' => $patient->user_id,
+        'chronic_disease' => 'Second condition stays',
+    ]);
+
+    $component = clinicalSectionsLivewire($therapist, $patient)
+        ->assertSee('First condition to remove')
+        ->assertSee('Second condition stays')
+        ->call('confirmDelete', $first->id)
+        ->call('delete')
+        ->assertNotified()
+        ->assertSet('chronicTotal', 1)
+        ->assertDontSee('First condition to remove')
+        ->assertSee('Second condition stays');
+
+    $component->call('edit', $second->id)
+        ->assertSet('editForm_chronic_disease', 'Second condition stays')
+        ->assertSet('editingId', $second->id);
+});
+
+it('keeps the correct allergy row after deleting the first of two allergies', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    $first = MedicalHistory::factory()->allergy()->create([
+        'user_id' => $patient->user_id,
+        'allergies' => 'First allergy to remove',
+    ]);
+    $second = MedicalHistory::factory()->allergy()->create([
+        'user_id' => $patient->user_id,
+        'allergies' => 'Second allergy stays',
+    ]);
+
+    $component = clinicalSectionsLivewire($therapist, $patient)
+        ->assertSee('First allergy to remove')
+        ->assertSee('Second allergy stays')
+        ->call('confirmDelete', $first->id)
+        ->call('delete')
+        ->assertNotified()
+        ->assertSet('allergyTotal', 1)
+        ->assertDontSee('First allergy to remove')
+        ->assertSee('Second allergy stays');
+
+    $component->call('edit', $second->id)
+        ->assertSet('editForm_allergies', 'Second allergy stays')
+        ->assertSet('editingId', $second->id);
+});
+
+it('keeps the correct medication row after deleting the first of two medications', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    $first = MedicationHistory::factory()->create([
+        'user_id' => $patient->user_id,
+        'medicationm_name' => 'First med to remove',
+    ]);
+    $second = MedicationHistory::factory()->create([
+        'user_id' => $patient->user_id,
+        'medicationm_name' => 'Second med stays',
+    ]);
+
+    $component = clinicalSectionsLivewire($therapist, $patient)
+        ->call('loadSection', 'medications')
+        ->assertSee('First med to remove')
+        ->assertSee('Second med stays')
+        ->call('confirmDeleteMedication', $first->id)
+        ->call('deleteMedication')
+        ->assertNotified()
+        ->assertSet('medicationTotal', 1)
+        ->assertDontSee('First med to remove')
+        ->assertSee('Second med stays');
+
+    $component->call('editMedication', $second->id)
+        ->assertSet('medEditForm_name', 'Second med stays')
+        ->assertSet('editingMedicationId', $second->id);
+});

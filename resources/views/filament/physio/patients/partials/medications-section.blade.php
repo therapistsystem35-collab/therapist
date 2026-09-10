@@ -25,7 +25,7 @@
       <tbody>
         @forelse ($medicationRecords as $index => $medication)
           @if ($this->editingMedicationId === $medication->id)
-            <tr style="background:#f9fafb;">
+            <tr wire:key="medication-row-{{ $medication->id }}-edit" style="background:#f9fafb;">
               <td style="color:var(--physio-muted);" data-label="#">{{ $this->medicationRowOffset + $index + 1 }}</td>
               <td data-label="Chronic medication">
                 <input type="text" class="mh-inp" wire:model="medEditForm_name" placeholder="Chronic medication name">
@@ -61,7 +61,7 @@
               </td>
             </tr>
           @elseif ($this->deletingMedicationId === $medication->id)
-            <tr style="background:#fef2f2;">
+            <tr wire:key="medication-row-{{ $medication->id }}-delete" style="background:#fef2f2;">
               <td colspan="6" data-label="">
                 <p class="mh-field-error" style="margin:0;">
                   Delete <strong>{{ $medication->medicationm_name }}</strong>? This cannot be undone.
@@ -81,7 +81,7 @@
               </td>
             </tr>
           @else
-            <tr>
+            <tr wire:key="medication-row-{{ $medication->id }}">
               <td style="color:var(--physio-muted);" data-label="#">{{ $this->medicationRowOffset + $index + 1 }}</td>
               <td data-label="Chronic medication">{{ $medication->medicationm_name }}</td>
               <td data-label="Start date">{{ $medication->start_date?->format('M d, Y') ?? '—' }}</td>
@@ -114,7 +114,7 @@
         @endforelse
 
         @if ($this->showAddMedication)
-          <tr style="background:#eef5fa;">
+          <tr wire:key="add-medication-row" style="background:#eef5fa;">
             <td style="color:var(--physio-muted);" data-label="#">{{ $this->medicationRowOffset + $medicationRecords->count() + 1 }}</td>
             <td data-label="Chronic medication">
               <input type="text" class="mh-inp" wire:model="medForm_name" placeholder="Chronic medication name *">

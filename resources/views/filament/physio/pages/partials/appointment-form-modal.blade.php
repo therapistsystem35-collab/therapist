@@ -8,6 +8,7 @@
     lock-when="saveAppointmentSubmitting"
     dialog-id="appointment-form"
     :modal-class="($mobileAppointmentPage ?? false) ? 'appt-phone-form' : ''"
+    teleport
 >
     <form
         wire:ignore.self
@@ -299,11 +300,15 @@
                 Cancel
             </button>
             <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="saveAppointmentSubmitting">
-                <span x-show="isEditingLocal">
-                    <x-loading.busy-button alpine-busy="saveAppointmentSubmitting" idle-label="Save changes" busy-label="Saving…" />
-                </span>
-                <span x-show="!isEditingLocal">
-                    <x-loading.busy-button alpine-busy="saveAppointmentSubmitting" idle-label="Save appointment" busy-label="Saving…" />
+                <span class="tl-loading-busy" x-bind:aria-busy="saveAppointmentSubmitting ? 'true' : 'false'">
+                    <span
+                        class="tl-loading-spinner tl-loading-spinner--btn"
+                        x-show="saveAppointmentSubmitting"
+                        x-cloak
+                        aria-hidden="true"
+                    ></span>
+                    <span class="tl-loading-busy-label" x-show="!saveAppointmentSubmitting" x-text="isEditingLocal ? 'Save changes' : 'Save appointment'"></span>
+                    <span class="tl-loading-busy-label" x-show="saveAppointmentSubmitting" x-cloak>Saving…</span>
                 </span>
             </button>
         </div>

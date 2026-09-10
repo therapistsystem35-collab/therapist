@@ -21,6 +21,8 @@ use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Models\User;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Users\Support\UserCredentialGuard;
+use App\Domains\Users\Support\UserPhoneComparableQuery;
+use App\Domains\Users\Support\UserPhoneNormalized;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -651,9 +653,27 @@ class PatientRepository implements IPatientRepository
         $email = $email !== '' ? $email : null;
         $attributes['email'] = $email;
 
-        $existing = $phone !== null
-            ? User::query()->where('phone', $phone)->first()
-            : null;
+        $existing = null;
+
+        if ($phone !== null) {
+            $comparable = UserPhoneNormalized::fromRawPhone($phone);
+
+            if ($comparable !== null) {
+                $existing = User::query()->where('phone_normalized', $comparable)->first();
+
+                if ($existing === null) {
+                    // Temporary migration-to-backfill fallback; remove after production is fully backfilled.
+                    $existing = UserPhoneComparableQuery::firstNullComparableMatch(
+                        User::query(),
+                        $comparable,
+                    );
+                }
+            }
+
+            if ($existing === null) {
+                $existing = User::query()->where('phone', $phone)->first();
+            }
+        }
 
         if ($existing !== null) {
             return $existing;

@@ -204,7 +204,7 @@
         <tbody>
           @forelse ($chronicRecords as $index => $record)
             @if ($editingId === $record->id)
-              <tr style="background:#f9fafb;">
+              <tr wire:key="chronic-row-{{ $record->id }}-edit" style="background:#f9fafb;">
                 <td style="color:var(--physio-muted);" data-label="#">{{ $this->chronicRowOffset + $index + 1 }}</td>
                 <td data-label="Condition name">
                   <div class="mh-field-stack">
@@ -237,7 +237,7 @@
                 </td>
               </tr>
             @elseif ($deletingId === $record->id)
-              <tr style="background:#fef2f2;">
+              <tr wire:key="chronic-row-{{ $record->id }}-delete" style="background:#fef2f2;">
                 <td colspan="4" style="color:#dc2626;font-size:13px;" data-label="">Delete this condition? This cannot be undone.</td>
                 <td data-label="Actions">
                   <div class="pcd-row-actions">
@@ -252,7 +252,7 @@
                 </td>
               </tr>
             @else
-              <tr>
+              <tr wire:key="chronic-row-{{ $record->id }}">
                 <td style="color:var(--physio-muted);" data-label="#">{{ $this->chronicRowOffset + $index + 1 }}</td>
                 <td data-label="Condition name">{{ $record->chronic_disease }}</td>
                 <td data-label="Since">{{ $this->formatSince($record) }}</td>
@@ -389,7 +389,7 @@
         <tbody>
           @forelse ($allergyRecords as $index => $record)
             @if ($editingId === $record->id)
-              <tr style="background:#f9fafb;">
+              <tr wire:key="allergy-row-{{ $record->id }}-edit" style="background:#f9fafb;">
                 <td style="color:var(--physio-muted);" data-label="#">{{ $this->allergyRowOffset + $index + 1 }}</td>
                 <td data-label="Allergy name">
                   <div class="mh-field-stack">
@@ -422,7 +422,7 @@
                 </td>
               </tr>
             @elseif ($deletingId === $record->id)
-              <tr style="background:#fef2f2;">
+              <tr wire:key="allergy-row-{{ $record->id }}-delete" style="background:#fef2f2;">
                 <td colspan="4" style="color:#dc2626;font-size:13px;" data-label="">Delete this allergy? This cannot be undone.</td>
                 <td data-label="Actions">
                   <div class="pcd-row-actions">
@@ -437,7 +437,7 @@
                 </td>
               </tr>
             @else
-              <tr>
+              <tr wire:key="allergy-row-{{ $record->id }}">
                 <td style="color:var(--physio-muted);" data-label="#">{{ $this->allergyRowOffset + $index + 1 }}</td>
                 <td data-label="Allergy name">{{ $record->allergies }}</td>
                 <td data-label="Since">{{ $this->formatSince($record) }}</td>
@@ -580,7 +580,7 @@
         <tbody>
           @forelse ($rehabRecords as $index => $record)
             @if ($rehabEditingId === $record->id)
-              <tr style="background:#f9fafb;">
+              <tr wire:key="rehab-row-{{ $record->id }}-edit" style="background:#f9fafb;">
                 <td style="color:var(--physio-muted);" data-label="#">{{ $this->rehabRowOffset + $index + 1 }}</td>
                 <td data-label="Condition">
                   <div class="mh-field-stack">
@@ -627,7 +627,7 @@
                 </td>
               </tr>
             @elseif ($rehabDeletingId === $record->id)
-              <tr style="background:#fef2f2;">
+              <tr wire:key="rehab-row-{{ $record->id }}-delete" style="background:#fef2f2;">
                 <td colspan="6" style="color:#dc2626;font-size:13px;" data-label="">Delete this rehabilitation record? This cannot be undone.</td>
                 <td data-label="Actions">
                   <div class="pcd-row-actions">
@@ -642,7 +642,7 @@
                 </td>
               </tr>
             @else
-              <tr>
+              <tr wire:key="rehab-row-{{ $record->id }}">
                 <td style="color:var(--physio-muted);" data-label="#">{{ $this->rehabRowOffset + $index + 1 }}</td>
                 <td data-label="Condition">{{ $record->condition }}</td>
                 <td data-label="Treatment type">{{ $record->treatment_type ?? '—' }}</td>
@@ -801,7 +801,7 @@
         <tbody>
           @forelse ($surgicalRecords as $index => $record)
             @if ($surgicalEditingId === $record->id)
-              <tr style="background:#f9fafb;">
+              <tr wire:key="surgical-row-{{ $record->id }}-edit" style="background:#f9fafb;">
                 <td style="color:var(--physio-muted);" data-label="#">{{ $this->surgicalRowOffset + $index + 1 }}</td>
                 <td data-label="Surgery name">
                   <div class="mh-field-stack">
@@ -846,7 +846,7 @@
                 </td>
               </tr>
             @elseif ($surgicalDeletingId === $record->id)
-              <tr style="background:#fef2f2;">
+              <tr wire:key="surgical-row-{{ $record->id }}-delete" style="background:#fef2f2;">
                 <td colspan="6" style="color:#dc2626;font-size:13px;" data-label="">Delete this surgical record? This cannot be undone.</td>
                 <td data-label="Actions">
                   <div class="pcd-row-actions">
@@ -861,7 +861,7 @@
                 </td>
               </tr>
             @else
-              <tr>
+              <tr wire:key="surgical-row-{{ $record->id }}">
                 <td style="color:var(--physio-muted);" data-label="#">{{ $this->surgicalRowOffset + $index + 1 }}</td>
                 <td data-label="Surgery name">{{ $record->surgery_name }}</td>
                 <td data-label="Date">{{ $record->surgery_date?->format('d M Y') ?? '—' }}</td>
@@ -1092,7 +1092,7 @@
               <tbody>
                 @foreach ($documents as $document)
                   @if ($deletingDocumentId === $document->id)
-                    <tr class="doc-row--delete">
+                    <tr wire:key="document-row-{{ $document->id }}-delete" class="doc-row--delete">
                       <td colspan="5" class="doc-delete-msg" data-label="">
                         Delete <strong>{{ $document->file_name }}</strong>? This cannot be undone.
                       </td>
@@ -1108,7 +1108,7 @@
                       </td>
                     </tr>
                   @elseif ($editingDocumentId === $document->id)
-                    <tr class="doc-row--edit">
+                    <tr wire:key="document-row-{{ $document->id }}-edit" class="doc-row--edit">
                       <td class="doc-table__file" data-label="File name">
                         <div class="doc-edit-name">
                           <input type="text"
@@ -1146,7 +1146,7 @@
                       </td>
                     </tr>
                   @else
-                    <tr>
+                    <tr wire:key="document-row-{{ $document->id }}">
                       <td class="doc-table__file" data-label="File name">
                         @php [$docIcon, $docIconColor] = $docFileIcon($document->file_type, $document->file_name); @endphp
                         <div class="doc-file-cell">
@@ -1206,7 +1206,7 @@
           <div class="hidden divide-y divide-gray-100">
             @foreach ($documents as $document)
               @if ($deletingDocumentId === $document->id)
-                <div class="doc-mobile-card doc-mobile-card--delete">
+                <div wire:key="document-mobile-row-{{ $document->id }}-delete" class="doc-mobile-card doc-mobile-card--delete">
                   <p class="text-sm text-red-600">Delete <strong>{{ $document->file_name }}</strong>? This cannot be undone.</p>
                   <div class="flex gap-2">
                     <button type="button" wire:click="deleteDocument({{ $document->id }})" class="pcd-btn pcd-btn--danger-solid pcd-btn--compact flex-1 min-h-[44px]">Delete</button>
@@ -1214,7 +1214,7 @@
                   </div>
                 </div>
               @elseif ($editingDocumentId === $document->id)
-                <div class="doc-mobile-card doc-mobile-card--edit">
+                <div wire:key="document-mobile-row-{{ $document->id }}-edit" class="doc-mobile-card doc-mobile-card--edit">
                   <div class="flex items-center gap-1">
                     <input type="text" wire:model="editFileName" maxlength="{{ $this->documentFileNameMaxLength() }}" autofocus class="doc-inp flex-1 min-w-0">
                     <span class="doc-edit-ext">{{ $editFileExtension }}</span>
@@ -1238,7 +1238,7 @@
                   </div>
                 </div>
               @else
-                <div class="doc-mobile-card">
+                <div wire:key="document-mobile-row-{{ $document->id }}" class="doc-mobile-card">
                   <div class="flex items-center gap-2">
                     @php [$docIcon, $docIconColor] = $docFileIcon($document->file_type, $document->file_name); @endphp
                     <x-physio.icon :name="$docIcon" style="width:20px;height:20px;color:{{ $docIconColor }};" aria-hidden="true" />

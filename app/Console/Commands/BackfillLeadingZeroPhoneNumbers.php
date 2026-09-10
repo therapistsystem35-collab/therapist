@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\UserPhoneNormalized;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Console\Command;
@@ -85,7 +86,10 @@ class BackfillLeadingZeroPhoneNumbers extends Command
                     }
 
                     User::withoutEvents(function () use ($user, $next, $current): void {
-                        $user->forceFill(['phone' => $next])->save();
+                        $user->forceFill([
+                            'phone' => $next,
+                            'phone_normalized' => UserPhoneNormalized::fromRawPhone($next),
+                        ])->save();
 
                         $this->auditLogService->log(
                             'user.phone_leading_zero_backfilled',

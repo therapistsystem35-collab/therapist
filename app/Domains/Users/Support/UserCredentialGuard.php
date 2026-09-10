@@ -55,13 +55,15 @@ final class UserCredentialGuard
             return false;
         }
 
-        return User::withTrashed()
-            ->when($ignoreUserId !== null, static fn ($query) => $query->where('id', '!=', $ignoreUserId))
-            ->whereNotNull('phone')
-            ->get()
-            ->contains(
-                static fn (User $user): bool => self::normalizePhone((string) $user->phone) === $normalized,
-            );
+        $query = User::withTrashed()
+            ->when($ignoreUserId !== null, static fn ($query) => $query->where('id', '!=', $ignoreUserId));
+
+        if ((clone $query)->where('phone_normalized', $normalized)->exists()) {
+            return true;
+        }
+
+        // Temporary migration-to-backfill fallback; remove after production is fully backfilled.
+        return UserPhoneComparableQuery::firstNullComparableMatch($query, $normalized) !== null;
     }
 
     public static function findAuthenticatableByEmail(string $email): ?User
@@ -95,12 +97,16 @@ final class UserCredentialGuard
             return $user;
         }
 
-        return User::query()
-            ->whereNotNull('phone')
-            ->get()
-            ->first(
-                static fn (User $candidate): bool => self::normalizePhone((string) $candidate->phone) === $normalized,
-            );
+        $user = User::query()
+            ->where('phone_normalized', $normalized)
+            ->first();
+
+        if ($user !== null) {
+            return $user;
+        }
+
+        // Temporary migration-to-backfill fallback; remove after production is fully backfilled.
+        return UserPhoneComparableQuery::firstNullComparableMatch(User::query(), $normalized);
     }
 
     public static function normalizePhone(string $phone): string

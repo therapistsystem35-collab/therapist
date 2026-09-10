@@ -19,6 +19,7 @@ use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\UserPhoneComparableQuery;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -237,6 +238,10 @@ class AdminPatientService implements IAdminPatientService
         $hasPhone = strlen($searchPhone) >= 4;
         $hasName = $searchFirst !== '' && $searchLast !== '';
 
+        if ($this->isPhoneOnlySearch($hasPhone, $hasName, $searchFirst, $searchLast, $searchDob, $searchEmail)) {
+            return $this->searchUsersByPhoneOnly($searchPhone, $criteria);
+        }
+
         $candidates = User::query()
             ->where('role', UserRole::Patient)
             ->get();
@@ -325,7 +330,7 @@ class AdminPatientService implements IAdminPatientService
         $matchCount = 0;
 
         if ($hasPhone) {
-            $stored = $this->normalizePhone((string) ($user->phone ?? ''));
+            $stored = $this->storedPhoneComparable($user);
 
             if ($stored !== ''
                 && (str_contains($stored, $searchPhone) || str_contains($searchPhone, $stored))
@@ -379,7 +384,7 @@ class AdminPatientService implements IAdminPatientService
         $score = 0;
 
         if ($hasPhone) {
-            $stored = $this->normalizePhone((string) ($user->phone ?? ''));
+            $stored = $this->storedPhoneComparable($user);
 
             if ($stored !== '' && $stored === $searchPhone) {
                 $score += 3;
@@ -418,6 +423,90 @@ class AdminPatientService implements IAdminPatientService
         }
 
         return $score;
+    }
+
+    /**
+     * @param  array<string, mixed>  $criteria
+     * @return array{state: string, results: array<int, array<string, mixed>>}
+     */
+    private function searchUsersByPhoneOnly(string $searchPhone, array $criteria): array
+    {
+        $baseQuery = User::query()->where('role', UserRole::Patient);
+        $query = clone $baseQuery;
+        UserPhoneComparableQuery::applyPartialComparableMatch($query, $searchPhone);
+
+        $matches = $query->get();
+
+        if ($matches->isEmpty()) {
+            // Temporary migration-to-backfill fallback; remove after production is fully backfilled.
+            $matches = UserPhoneComparableQuery::nullPartialComparableMatches($baseQuery, $searchPhone);
+        }
+
+        $matches = $matches->sortByDesc(
+            fn (User $user): int => $this->userScore(
+                $user,
+                $searchPhone,
+                '',
+                '',
+                '',
+                '',
+                true,
+                false,
+            ),
+        )->values();
+
+        $totalFound = $matches->count();
+
+        if ($totalFound === 0) {
+            $phoneMatch = $this->patientSearchService->userByNormalizedPhone((string) ($criteria['phone'] ?? ''));
+
+            if ($phoneMatch !== null) {
+                return [
+                    'state' => 'results',
+                    'results' => [$this->buildSearchResult($phoneMatch)],
+                ];
+            }
+
+            return [
+                'state' => 'notfound',
+                'results' => [],
+            ];
+        }
+
+        return [
+            'state' => 'results',
+            'results' => $matches
+                ->take(self::MAX_SEARCH_RESULTS)
+                ->map(fn (User $user): array => $this->buildSearchResult($user))
+                ->all(),
+        ];
+    }
+
+    private function isPhoneOnlySearch(
+        bool $hasPhone,
+        bool $hasName,
+        string $searchFirst,
+        string $searchLast,
+        string $searchDob,
+        string $searchEmail,
+    ): bool {
+        return $hasPhone
+            && ! $hasName
+            && $searchFirst === ''
+            && $searchLast === ''
+            && $searchDob === ''
+            && $searchEmail === '';
+    }
+
+    private function storedPhoneComparable(User $user): string
+    {
+        $normalized = $user->phone_normalized;
+
+        if ($normalized !== null && $normalized !== '') {
+            return (string) $normalized;
+        }
+
+        return $this->normalizePhone((string) ($user->phone ?? ''));
     }
 
     private function buildSearchResult(User $user): array

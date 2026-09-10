@@ -71,12 +71,7 @@ interface IPatientSearchService
      * "0096181995013", or "961-81-995-013" still resolve to the same
      * canonical "+96181995013" record.
      *
-     * Implementation note: the current implementation decrypts every
-     * users row in PHP (User::all()) because there is no SQL-side way
-     * to express the normalised-digit comparison once any encrypted
-     * casts are introduced in future. At the current scale (low
-     * thousands of users) this is acceptable; revisit when the table
-     * passes ~10k rows.
+     * Resolved via indexed `users.phone_normalized` (PhoneE164Normalizer::comparable()).
      *
      * @param  string  $phone  Raw user-typed phone, any formatting.
      */
