@@ -19,7 +19,7 @@ final class SendFixedTimeAppointmentRemindersCommand extends Command
 {
     protected $signature = 'theralink:send-fixed-time-appointment-reminders';
 
-    protected $description = 'Queues same-day WhatsApp appointment reminders for therapists on fixed daily time.';
+    protected $description = 'Queues WhatsApp appointment reminders for therapists on a fixed daily time for appointments starting within the next 24 hours.';
 
     public function __construct(
         private readonly IAppointmentReminderRepository $reminderRepository,
@@ -63,7 +63,7 @@ final class SendFixedTimeAppointmentRemindersCommand extends Command
             $therapistsMatched++;
 
             $appointments = $this->reminderRepository
-                ->findTodaysUnsentScheduledForFixedTimeBatch($therapistUserId, $now);
+                ->findUnsentScheduledForFixedTimeBatch($therapistUserId, $now);
 
             foreach ($appointments as $appointment) {
                 if (! $appointment instanceof AppointmentSchedule) {

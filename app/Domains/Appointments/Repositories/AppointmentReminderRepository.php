@@ -78,13 +78,20 @@ final class AppointmentReminderRepository implements IAppointmentReminderReposit
             ->get();
     }
 
-    public function findTodaysUnsentScheduledForFixedTimeBatch(
+    public function findUnsentScheduledForFixedTimeBatch(
         int $therapistUserId,
         Carbon $now,
     ): Collection {
+        $tz = (string) config('app.timezone');
+        $localNow = $now->copy()->timezone($tz);
+        $windowEnd = $localNow->copy()->addHours(24);
+
         return AppointmentSchedule::query()
             ->where('therapist_id', $therapistUserId)
-            ->whereDate('date', $now->toDateString())
+            ->whereRaw('(date + "time") > ? AND (date + "time") <= ?', [
+                $localNow->format('Y-m-d H:i:s'),
+                $windowEnd->format('Y-m-d H:i:s'),
+            ])
             ->where('status', AppointmentStatus::Scheduled)
             ->whereNull('reminder_sent_at')
             ->whereNotNull('patient_id')

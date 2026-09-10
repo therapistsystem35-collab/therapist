@@ -6,6 +6,7 @@ namespace App\Domains\Appointments\Interface\Repositories;
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\Patient;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 
 interface IAppointmentReminderRepository
@@ -28,13 +29,13 @@ interface IAppointmentReminderRepository
     public function findUpcomingUnsentScheduledForTherapist(int $therapistUserId): Collection;
 
     /**
-     * Today's linked, unsent, scheduled appointments for a fixed-time batch run.
+     * Linked, unsent, scheduled appointments whose start falls between now and now plus 24 hours.
      *
      * @return Collection<int, AppointmentSchedule>
      */
-    public function findTodaysUnsentScheduledForFixedTimeBatch(
+    public function findUnsentScheduledForFixedTimeBatch(
         int $therapistUserId,
-        \Carbon\Carbon $now,
+        Carbon $now,
     ): Collection;
 
     public function findPatientRelationship(int $patientId): ?Patient;

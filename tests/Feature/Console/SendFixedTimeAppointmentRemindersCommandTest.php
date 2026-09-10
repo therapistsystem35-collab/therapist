@@ -75,7 +75,7 @@ it('ignores fixed-time therapists whose reminder_time does not match the current
     Queue::assertNotPushed(SendAppointmentReminderJob::class);
 });
 
-it('excludes walk-ins already-sent and future-dated appointments from the batch query', function (): void {
+it('excludes walk-ins already-sent and appointments more than 24 hours out from the batch query', function (): void {
     [$therapist, $profile] = reminderTherapist();
     $profile->forceFill([
         'reminder_mode' => ReminderMode::FixedTime,
@@ -103,9 +103,9 @@ it('excludes walk-ins already-sent and future-dated appointments from the batch 
         'reminder_sent_at' => now()->subHour(),
     ]);
 
-    $tomorrow = reminderAppointment($therapist, $patient, [
+    $beyondWindow = reminderAppointment($therapist, $patient, [
         'date' => '2026-07-23',
-        'time' => '10:00:00',
+        'time' => '16:00:00',
     ]);
 
     $this->artisan(SendFixedTimeAppointmentRemindersCommand::class)
@@ -115,10 +115,42 @@ it('excludes walk-ins already-sent and future-dated appointments from the batch 
         ->and($walkIn->fresh()->reminder_job_id)->toBeNull()
         ->and($alreadySent->fresh()->reminder_job_id)->toBe($sentToken)
         ->and($alreadySent->fresh()->reminder_sent_at)->not->toBeNull()
-        ->and($tomorrow->fresh()->reminder_job_id)->toBeNull();
+        ->and($beyondWindow->fresh()->reminder_job_id)->toBeNull();
 
     Queue::assertPushed(SendAppointmentReminderJob::class, 1);
     Queue::assertPushed(SendAppointmentReminderJob::class, fn (SendAppointmentReminderJob $job): bool => $job->appointmentId === $linkedToday->id);
+});
+
+it('queues a tomorrow-dated appointment whose start is within 24 hours at the evening fixed-time batch', function (): void {
+    Carbon::setTestNow(Carbon::create(2026, 9, 10, 22, 0, 0, 'Asia/Beirut'));
+
+    [$therapist, $profile] = reminderTherapist();
+    $profile->forceFill([
+        'reminder_mode' => ReminderMode::FixedTime,
+        'reminder_time' => '22:00:00',
+    ])->save();
+    $patient = reminderPatient($therapist);
+
+    $appointment = reminderAppointment($therapist, $patient, [
+        'date' => '2026-09-11',
+        'time' => '12:00:00',
+        'reminder_job_id' => null,
+        'reminder_sent_at' => null,
+    ]);
+
+    $this->artisan(SendFixedTimeAppointmentRemindersCommand::class)
+        ->assertSuccessful();
+
+    $fresh = $appointment->fresh();
+    expect($fresh->reminder_job_id)->not->toBeNull()
+        ->and($fresh->reminder_sent_at)->toBeNull();
+
+    Queue::assertPushed(SendAppointmentReminderJob::class, 1);
+    Queue::assertPushed(SendAppointmentReminderJob::class, function (SendAppointmentReminderJob $job) use ($fresh): bool {
+        return $job->appointmentId === $fresh->id
+            && $job->jobId === $fresh->reminder_job_id
+            && $job->afterCommit === true;
+    });
 });
 
 it('does not queue appointments for relative-mode therapists even at a matching clock time', function (): void {
