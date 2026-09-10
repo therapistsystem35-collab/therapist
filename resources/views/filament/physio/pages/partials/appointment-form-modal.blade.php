@@ -38,6 +38,7 @@
                             value="{{ $newPatient }}"
                             x-on:focus="openPatientPickerMenu()"
                             x-on:input="onAppointmentPatientInput($event)"
+                            x-on:keydown="onAppointmentPatientKeydown($event)"
                             x-on:keydown.tab="patientPickerOpen = false"
                             x-on:blur="setTimeout(() => patientPickerOpen = false, 150)"
                             autocomplete="off"

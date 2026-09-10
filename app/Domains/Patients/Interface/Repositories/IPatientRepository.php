@@ -188,6 +188,14 @@ interface IPatientRepository
     public function listOwnedForPicker(int $therapistUserId, int $limit = 150): SupportCollection;
 
     /**
+     * Owned patient ids whose user full name (first + middle + last) equals
+     * `$fullName` after trim, compared case-insensitively.
+     *
+     * @return list<int>
+     */
+    public function listOwnedPatientIdsByExactFullName(int $therapistUserId, string $fullName): array;
+
+    /**
      * Search patients belonging to a specific therapist by full name.
      *
      * Used by the appointment slide-over live search. Scoped to

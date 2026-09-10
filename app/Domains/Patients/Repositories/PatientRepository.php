@@ -739,6 +739,26 @@ class PatientRepository implements IPatientRepository
             ->get();
     }
 
+    public function listOwnedPatientIdsByExactFullName(int $therapistUserId, string $fullName): array
+    {
+        $needle = mb_strtolower(trim($fullName));
+
+        if ($needle === '') {
+            return [];
+        }
+
+        return Patient::query()
+            ->where('therapist_id', $therapistUserId)
+            ->with('user:id,first_name,middle_name,last_name')
+            ->get()
+            ->filter(
+                fn (Patient $patient): bool => mb_strtolower(trim($patient->fullName())) === $needle,
+            )
+            ->map(fn (Patient $patient): int => (int) $patient->id)
+            ->values()
+            ->all();
+    }
+
     public function searchForTherapist(int $therapistUserId, string $term, int $limit = 10): SupportCollection
     {
         $term      = trim($term);

@@ -16,6 +16,8 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\AppointmentScheduleStatusResolver;
 use App\Domains\Injuries\Models\Injury;
+use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -29,6 +31,7 @@ final class AppointmentService implements IAppointmentService
         private readonly IAppointmentRepository $repository,
         private readonly IAppointmentReminderService $reminderService,
         private readonly IAuditLogService $auditLogService,
+        private readonly IPatientRepository $patientRepository,
     ) {}
 
     // ─── Create ───────────────────────────────────────────────────────────────
@@ -38,6 +41,8 @@ final class AppointmentService implements IAppointmentService
 
     public function create(CreateAppointmentData $data): AppointmentSchedule
     {
+        $data = $this->coerceGuestNameToOwnedPatient($data);
+
         AppointmentFieldGuard::assertValidForCreate($data);
 
         $this->assertLocationBelongsToTherapist($data->therapistLocationId, $data->therapistId);
@@ -475,6 +480,49 @@ final class AppointmentService implements IAppointmentService
                 $next->value,
             ));
         }
+    }
+
+    private function coerceGuestNameToOwnedPatient(CreateAppointmentData $data): CreateAppointmentData
+    {
+        if ($data->patientId !== null || $data->guestPatientName === null) {
+            return $data;
+        }
+
+        $guestTrimmed = trim($data->guestPatientName);
+
+        if ($guestTrimmed === '') {
+            return $data;
+        }
+
+        $resolution = AppointmentFieldGuard::resolveOwnedPatientForTypedGuestName(
+            $data->therapistId,
+            $guestTrimmed,
+            $this->patientRepository,
+        );
+
+        if ($resolution->isAmbiguous) {
+            throw new InvalidAppointmentDataException(
+                AppointmentFieldGuard::ambiguousOwnedPatientNameMessage($guestTrimmed),
+            );
+        }
+
+        if ($resolution->patientId === null) {
+            return $data;
+        }
+
+        return new CreateAppointmentData(
+            therapistId: $data->therapistId,
+            patientId: $resolution->patientId,
+            guestPatientName: null,
+            date: $data->date,
+            time: $data->time,
+            duration: $data->duration,
+            type: $data->type,
+            injuryId: $data->injuryId,
+            notes: $data->notes,
+            locationType: $data->locationType,
+            therapistLocationId: $data->therapistLocationId,
+        );
     }
 
     private function scheduleStartKey(AppointmentSchedule $appointment): string

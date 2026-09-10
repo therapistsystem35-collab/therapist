@@ -242,7 +242,12 @@ describe('service integration', function () {
         $auditLogService = Mockery::mock(IAuditLogService::class);
         $auditLogService->shouldReceive('log')->andReturn(new AuditLog())->byDefault();
 
-        $this->service = new AppointmentService(new AppointmentRepository(), $reminderService, $auditLogService);
+        $this->service = new AppointmentService(
+            new AppointmentRepository(),
+            $reminderService,
+            $auditLogService,
+            app(\App\Domains\Patients\Interface\Repositories\IPatientRepository::class),
+        );
     });
 
     afterEach(function (): void {

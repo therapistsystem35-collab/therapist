@@ -8,6 +8,7 @@ use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 
 final class AppointmentFieldGuard
 {
@@ -18,6 +19,42 @@ final class AppointmentFieldGuard
     public const int GUEST_NAME_MAX = 150;
 
     public const int NOTES_MAX = 5000;
+
+    public static function ambiguousOwnedPatientNameMessage(string $typedName): string
+    {
+        $label = trim($typedName);
+
+        return $label === ''
+            ? 'Multiple patients share this name. Select one from the list.'
+            : sprintf(
+                'Multiple patients named “%s”. Select one from the list instead of typing the name.',
+                $label,
+            );
+    }
+
+    /**
+     * When the therapist typed a guest name, map it to a single owned patient if
+     * the full name matches exactly (case-insensitive). Homonyms stay ambiguous.
+     */
+    public static function resolveOwnedPatientForTypedGuestName(
+        int $therapistUserId,
+        string $typedName,
+        IPatientRepository $patients,
+    ): AppointmentTypedPatientNameResolution {
+        $trimmed = trim($typedName);
+
+        if ($trimmed === '') {
+            return AppointmentTypedPatientNameResolution::guest();
+        }
+
+        $matches = $patients->listOwnedPatientIdsByExactFullName($therapistUserId, $trimmed);
+
+        return match (count($matches)) {
+            0 => AppointmentTypedPatientNameResolution::guest(),
+            1 => AppointmentTypedPatientNameResolution::linked($matches[0]),
+            default => AppointmentTypedPatientNameResolution::ambiguous(),
+        };
+    }
 
     public static function assertValidForCreate(CreateAppointmentData $data): void
     {

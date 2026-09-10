@@ -14,15 +14,16 @@ use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Appointments;
-use App\Domains\Exports\Jobs\GeneratePhysioExportJob;
 use Carbon\Carbon;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -625,6 +626,224 @@ it('saveAppointment accepts a typed walk-in name without selecting a profile', f
         ->call('saveAppointment')
         ->assertSet('showSlideover', false)
         ->assertNotified();
+});
+
+it('saveAppointment auto-links when typed name exactly matches one owned patient without picker click', function (): void {
+    Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0, 'Asia/Beirut'));
+    config(['app.timezone' => 'Asia/Beirut']);
+    Queue::fake();
+
+    [$user, $therapist] = apptPageMakeTherapist();
+    assignTherapistBasicAutomationPlan($user);
+    $patient = apptPageMakePatient($therapist);
+    $patient->user->update([
+        'first_name' => 'Hsen',
+        'middle_name' => null,
+        'last_name' => 'Najdi',
+    ]);
+    actingAs($user);
+
+    Livewire::test(Appointments::class)
+        ->call('openSlideover')
+        ->set('selectedPatientId', 0)
+        ->set('newPatient', 'hsen najdi')
+        ->set('newDate', '2026-06-10')
+        ->set('newTimeHour', '2')
+        ->set('newTimeMinute', '00')
+        ->set('newTimePeriod', 'PM')
+        ->set('newDuration', '45')
+        ->set('newType', AppointmentType::FollowUp->value)
+        ->call('saveAppointment')
+        ->assertSet('showSlideover', false)
+        ->assertNotified();
+
+    $appointment = AppointmentSchedule::query()->latest('id')->first();
+
+    expect($appointment)->not->toBeNull()
+        ->and($appointment->patient_id)->toBe($patient->id)
+        ->and($appointment->guest_patient_name)->toBeNull()
+        ->and($appointment->reminder_job_id)->not->toBeNull();
+
+    Queue::assertPushed(SendAppointmentReminderJob::class, function (SendAppointmentReminderJob $job) use ($appointment): bool {
+        return $job->appointmentId === $appointment->id
+            && $job->jobId === $appointment->reminder_job_id;
+    });
+
+    Carbon::setTestNow();
+});
+
+it('saveAppointmentFromClient auto-links an exact owned name without a picker click and arms the reminder', function (): void {
+    Carbon::setTestNow(Carbon::create(2026, 6, 1, 10, 0, 0, 'Asia/Beirut'));
+    config(['app.timezone' => 'Asia/Beirut']);
+    Queue::fake();
+
+    [$user, $therapist] = apptPageMakeTherapist();
+    assignTherapistBasicAutomationPlan($user);
+    $patient = apptPageMakePatient($therapist);
+    $patient->user->update([
+        'first_name' => 'Hsen',
+        'middle_name' => null,
+        'last_name' => 'Najdi',
+    ]);
+
+    actingAs($user);
+
+    Livewire::test(Appointments::class)
+        ->call('saveAppointmentFromClient', [
+            'newDate' => '2026-06-10',
+            'newTimeHour' => '2',
+            'newTimeMinute' => '00',
+            'newTimePeriod' => 'PM',
+            'newDuration' => '45',
+            'newType' => AppointmentType::FollowUp->value,
+            'newLocationType' => AppointmentLocationType::Clinic->value,
+            'newTherapistLocationId' => (string) $therapist->locations()->first()->id,
+            'newNotes' => '',
+            'newPatient' => 'hsen najdi',
+            'selectedPatientId' => 0,
+            'selectedPatientLabel' => '',
+            'injuryId' => 0,
+            'originalPatientId' => 0,
+        ])
+        ->assertNotified();
+
+    $appointment = AppointmentSchedule::query()->latest('id')->first();
+
+    expect($appointment)->not->toBeNull()
+        ->and($appointment->patient_id)->toBe($patient->id)
+        ->and($appointment->guest_patient_name)->toBeNull()
+        ->and($appointment->reminder_job_id)->not->toBeNull();
+
+    Queue::assertPushed(SendAppointmentReminderJob::class, function (SendAppointmentReminderJob $job) use ($appointment): bool {
+        return $job->appointmentId === $appointment->id
+            && $job->jobId === $appointment->reminder_job_id;
+    });
+
+    Carbon::setTestNow();
+});
+
+it('saveAppointment rejects ambiguous typed names shared by multiple owned patients', function (): void {
+    [$user, $therapist] = apptPageMakeTherapist();
+    actingAs($user);
+
+    $firstUser = User::factory()->patient()->create([
+        'first_name' => 'Sam',
+        'middle_name' => null,
+        'last_name' => 'Lee',
+    ]);
+    $secondUser = User::factory()->patient()->create([
+        'first_name' => 'Sam',
+        'middle_name' => null,
+        'last_name' => 'Lee',
+    ]);
+
+    Patient::factory()->create([
+        'user_id' => $firstUser->id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    Patient::factory()->create([
+        'user_id' => $secondUser->id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+
+    $this->mock(
+        CreateAppointmentAction::class,
+        fn (MockInterface $mock) => $mock->shouldNotReceive('execute'),
+    );
+
+    Livewire::test(Appointments::class)
+        ->call('openSlideover')
+        ->set('selectedPatientId', 0)
+        ->set('newPatient', 'Sam Lee')
+        ->set('newDate', '2026-06-10')
+        ->set('newTimeHour', '2')
+        ->set('newTimeMinute', '00')
+        ->set('newTimePeriod', 'PM')
+        ->set('newDuration', '45')
+        ->set('newType', AppointmentType::FollowUp->value)
+        ->call('saveAppointment')
+        ->assertHasErrors(['newPatient']);
+});
+
+it('saveAppointmentFromClient rejects an ambiguous typed name instead of saving a guest', function (): void {
+    [$user, $therapist] = apptPageMakeTherapist();
+    actingAs($user);
+
+    $firstUser = User::factory()->patient()->create([
+        'first_name' => 'Sam',
+        'middle_name' => null,
+        'last_name' => 'Lee',
+    ]);
+    $secondUser = User::factory()->patient()->create([
+        'first_name' => 'Sam',
+        'middle_name' => null,
+        'last_name' => 'Lee',
+    ]);
+
+    Patient::factory()->create([
+        'user_id' => $firstUser->id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+    Patient::factory()->create([
+        'user_id' => $secondUser->id,
+        'therapist_id' => $therapist->user_id,
+    ]);
+
+    $this->mock(
+        CreateAppointmentAction::class,
+        fn (MockInterface $mock) => $mock->shouldNotReceive('execute'),
+    );
+
+    Livewire::test(Appointments::class)
+        ->call('saveAppointmentFromClient', [
+            'newDate' => '2026-06-10',
+            'newTimeHour' => '2',
+            'newTimeMinute' => '00',
+            'newTimePeriod' => 'PM',
+            'newDuration' => '45',
+            'newType' => AppointmentType::FollowUp->value,
+            'newLocationType' => AppointmentLocationType::Clinic->value,
+            'newTherapistLocationId' => (string) $therapist->locations()->first()->id,
+            'newNotes' => '',
+            'newPatient' => 'Sam Lee',
+            'selectedPatientId' => 0,
+            'selectedPatientLabel' => '',
+            'injuryId' => 0,
+            'originalPatientId' => 0,
+        ])
+        ->assertHasErrors(['newPatient']);
+
+    expect(AppointmentSchedule::query()->count())->toBe(0);
+});
+
+it('saveAppointmentFromClient still saves a genuine walk-in when the typed name matches nobody', function (): void {
+    [$user, $therapist] = apptPageMakeTherapist();
+    actingAs($user);
+
+    Livewire::test(Appointments::class)
+        ->call('saveAppointmentFromClient', [
+            'newDate' => '2026-06-10',
+            'newTimeHour' => '2',
+            'newTimeMinute' => '00',
+            'newTimePeriod' => 'PM',
+            'newDuration' => '50',
+            'newType' => AppointmentType::Initial->value,
+            'newLocationType' => AppointmentLocationType::Clinic->value,
+            'newTherapistLocationId' => (string) $therapist->locations()->first()->id,
+            'newNotes' => '',
+            'newPatient' => 'Walk-In Sam',
+            'selectedPatientId' => 0,
+            'selectedPatientLabel' => '',
+            'injuryId' => 0,
+            'originalPatientId' => 0,
+        ])
+        ->assertNotified();
+
+    $appointment = AppointmentSchedule::query()->latest('id')->first();
+
+    expect($appointment)->not->toBeNull()
+        ->and($appointment->patient_id)->toBeNull()
+        ->and($appointment->guest_patient_name)->toBe('Walk-In Sam');
 });
 
 describe('location_type', function (): void {

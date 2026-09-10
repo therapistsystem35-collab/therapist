@@ -206,6 +206,43 @@
                 this.formDraft.selectedPatientId = 0;
                 this.formDraft.selectedPatientLabel = '';
             }
+
+            this.syncPatientSelectionFromTypedName();
+        },
+        syncPatientSelectionFromTypedName() {
+            const typed = String(this.formDraft?.newPatient || '').trim();
+
+            if (typed === '' || Number(this.formDraft?.selectedPatientId || 0) > 0) {
+                return;
+            }
+
+            const needle = typed.toLowerCase();
+            const exactMatches = this.patientPickerOptions().filter(
+                (patient) => String(patient.name || '').trim().toLowerCase() === needle,
+            );
+
+            if (exactMatches.length === 1) {
+                this.selectAppointmentPatient(exactMatches[0]);
+            }
+        },
+        onAppointmentPatientKeydown(event) {
+            if (event.key !== 'Enter') {
+                return;
+            }
+
+            if (! this.patientPickerOpen) {
+                return;
+            }
+
+            const typed = String(this.formDraft?.newPatient || '').trim().toLowerCase();
+            const exactMatches = this.filteredPatientPickerOptions().filter(
+                (patient) => String(patient.name || '').trim().toLowerCase() === typed,
+            );
+
+            if (exactMatches.length === 1) {
+                event.preventDefault();
+                this.selectAppointmentPatient(exactMatches[0]);
+            }
         },
         selectAppointmentPatient(result) {
             this.formDraft.newPatient = result.name;
@@ -226,6 +263,8 @@
             if (! formEl?.reportValidity()) {
                 return;
             }
+
+            this.syncPatientSelectionFromTypedName();
 
             this.saveAppointmentSubmitting = true;
             const draft = Object.assign({}, this.formDraft);

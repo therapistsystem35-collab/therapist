@@ -1366,7 +1366,7 @@ class Appointments extends Page
     }
 
     /**
-     * @return array{patientId: ?int, guestPatientName: ?string}|null
+     * @return array{patientId: ?int, guestPatientName: ?string, autoLinkedFromTypedName: bool}|null
      */
     private function resolvePatientSelection(): ?array
     {
@@ -1381,12 +1381,35 @@ class Appointments extends Page
             return [
                 'patientId' => $this->selectedPatientId,
                 'guestPatientName' => null,
+                'autoLinkedFromTypedName' => false,
+            ];
+        }
+
+        $typedName = trim($this->newPatient);
+        $resolution = AppointmentFieldGuard::resolveOwnedPatientForTypedGuestName(
+            $this->therapistId(),
+            $typedName,
+            app(IPatientRepository::class),
+        );
+
+        if ($resolution->isAmbiguous) {
+            throw ValidationException::withMessages([
+                'newPatient' => AppointmentFieldGuard::ambiguousOwnedPatientNameMessage($typedName),
+            ]);
+        }
+
+        if ($resolution->patientId !== null) {
+            return [
+                'patientId' => $resolution->patientId,
+                'guestPatientName' => null,
+                'autoLinkedFromTypedName' => true,
             ];
         }
 
         return [
             'patientId' => null,
-            'guestPatientName' => trim($this->newPatient),
+            'guestPatientName' => $typedName,
+            'autoLinkedFromTypedName' => false,
         ];
     }
 
@@ -1459,6 +1482,12 @@ class Appointments extends Page
                 return;
             }
 
+            if ($patientSelection['autoLinkedFromTypedName']) {
+                $this->notifySuccess(
+                    'Matched an existing patient profile for “'.trim($this->newPatient).'” and linked this appointment to it.',
+                );
+            }
+
             if ($this->isEditing) {
                 $apptId = EncryptedId::decode($this->editingApptId);
 
@@ -1509,6 +1538,9 @@ class Appointments extends Page
 
             $this->notifySuccess('Appointment saved.');
             $this->dispatch('close-appointment-modal');
+        } catch (ValidationException $e) {
+            $this->notifyError($e->validator->errors()->first() ?? 'Please check the form and try again.');
+            throw $e;
         } catch (AppointmentNotEditableException) {
             $this->notifyError('Cannot edit a closed appointment.');
         } catch (InvalidStatusTransitionException $e) {
