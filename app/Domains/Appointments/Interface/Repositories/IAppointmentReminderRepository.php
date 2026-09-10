@@ -27,6 +27,16 @@ interface IAppointmentReminderRepository
      */
     public function findUpcomingUnsentScheduledForTherapist(int $therapistUserId): Collection;
 
+    /**
+     * Today's linked, unsent, scheduled appointments for a fixed-time batch run.
+     *
+     * @return Collection<int, AppointmentSchedule>
+     */
+    public function findTodaysUnsentScheduledForFixedTimeBatch(
+        int $therapistUserId,
+        \Carbon\Carbon $now,
+    ): Collection;
+
     public function findPatientRelationship(int $patientId): ?Patient;
 
     /**

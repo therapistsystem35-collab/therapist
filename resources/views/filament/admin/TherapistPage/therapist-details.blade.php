@@ -638,6 +638,22 @@
                     <p class="therapist-details__whatsapp-period" aria-live="polite">{{ $whatsappUsage['periodLabel'] ?? 'This month' }}</p>
                 </div>
 
+                <div
+                    class="therapist-details__whatsapp-preference"
+                    aria-label="Appointment reminder preference"
+                >
+                    <p class="therapist-details__whatsapp-preference-label">Reminder timing</p>
+                    <div class="therapist-details__whatsapp-preference-body">
+                        <p class="therapist-details__whatsapp-preference-mode">{{ $this->reminderModeLabel }}</p>
+                        @if ($this->reminderMode === 'fixed_time')
+                            <p class="therapist-details__whatsapp-preference-time">
+                                <span class="therapist-details__whatsapp-preference-time-label">Daily send time</span>
+                                <span class="therapist-details__whatsapp-preference-time-value">{{ $this->reminderTimeLabel !== '' ? $this->reminderTimeLabel : '—' }}</span>
+                            </p>
+                        @endif
+                    </div>
+                </div>
+
                 <div class="therapist-details__whatsapp-toolbar" aria-label="WhatsApp usage period filters">
                     <div class="therapist-details__whatsapp-toolbar-main">
                         <div class="therapist-details__whatsapp-filter-group">

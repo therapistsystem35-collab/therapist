@@ -306,7 +306,8 @@ describe('OTP and activation paths remain ungated', function (): void {
         assignTherapistStarterPlan($therapistUser);
         $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
 
-        $this->mock(INotificationDispatcher::class)->shouldReceive('sendActivationMessage')->andReturnTrue();
+        $dispatcher = $this->mock(INotificationDispatcher::class);
+        $dispatcher->shouldReceive('sendActivationMessage')->once()->andReturnTrue();
 
         $patient = app(IPatientService::class)->createForTherapist(
             new CreatePatientData(
@@ -327,6 +328,8 @@ describe('OTP and activation paths remain ungated', function (): void {
             phone: '+96170444444',
             actorUserId: (int) $therapistUser->id,
         ));
+
+        $dispatcher->mockery_verify();
     });
 
     it('still sends therapist activation for a Starter-plan therapist account', function (): void {

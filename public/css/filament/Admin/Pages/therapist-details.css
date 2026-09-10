@@ -1469,6 +1469,89 @@
     color: #94a3b8;
 }
 
+.therapist-details__whatsapp-preference {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.875rem;
+    background: #ffffff;
+    padding: 0.85rem 1rem;
+}
+
+.dark .therapist-details__whatsapp-preference {
+    border-color: rgba(148, 163, 184, 0.22);
+    background: rgba(15, 23, 42, 0.55);
+}
+
+.therapist-details__whatsapp-preference-label {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9ca3af;
+}
+
+.dark .therapist-details__whatsapp-preference-label {
+    color: #64748b;
+}
+
+.therapist-details__whatsapp-preference-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.65rem 1.25rem;
+}
+
+.therapist-details__whatsapp-preference-mode {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #111827;
+}
+
+.dark .therapist-details__whatsapp-preference-mode {
+    color: #f8fafc;
+}
+
+.therapist-details__whatsapp-preference-time {
+    margin: 0;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    font-size: 0.875rem;
+    color: #4b5563;
+}
+
+.dark .therapist-details__whatsapp-preference-time {
+    color: #94a3b8;
+}
+
+.therapist-details__whatsapp-preference-time-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9ca3af;
+}
+
+.dark .therapist-details__whatsapp-preference-time-label {
+    color: #64748b;
+}
+
+.therapist-details__whatsapp-preference-time-value {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #1e40af;
+}
+
+.dark .therapist-details__whatsapp-preference-time-value {
+    color: #93c5fd;
+}
+
 .therapist-details__whatsapp-toolbar {
     margin-bottom: 1rem;
 }

@@ -189,6 +189,46 @@ final class AppointmentReminderService implements IAppointmentReminderService
         }
     }
 
+    public function queueForFixedTimeBatch(
+        AppointmentSchedule $appointment,
+        ?int $actorId = null,
+    ): void {
+        if ($appointment->patient_id === null
+            || $appointment->status !== AppointmentStatus::Scheduled
+            || $appointment->reminder_sent_at !== null) {
+            return;
+        }
+
+        $jobId = (string) Str::uuid();
+        $sendAt = now(config('app.timezone'))->copy()->addSeconds(5);
+
+        $this->repository->setJobId((int) $appointment->id, $jobId);
+
+        try {
+            SendAppointmentReminderJob::dispatch((int) $appointment->id, $jobId)
+                ->afterCommit()
+                ->delay($sendAt);
+        } catch (Throwable $failure) {
+            $this->repository->clearJobIdIfMatches((int) $appointment->id, $jobId);
+
+            throw $failure;
+        }
+
+        $appointment->forceFill(['reminder_job_id' => $jobId]);
+
+        $this->auditLogService->log(
+            'reminder.armed',
+            $appointment,
+            $actorId,
+            [],
+            [
+                'appointment_id' => (int) $appointment->id,
+                'remind_at' => $sendAt->toIso8601String(),
+                'trigger' => 'fixed_time_batch',
+            ],
+        );
+    }
+
     public function send(int $appointmentId, string $jobId, int $attempt): void
     {
         $appointment = $this->repository->findForExecution($appointmentId);
@@ -359,76 +399,26 @@ final class AppointmentReminderService implements IAppointmentReminderService
             return;
         }
 
-        $remindAt = Carbon::parse(
-            $appointment->date->copy()->subDay()->format('Y-m-d').' '.$time,
-            (string) config('app.timezone'),
-        );
+        $appointmentDate = $appointment->date->format('Y-m-d');
+        $today = $now->toDateString();
 
-        if ($remindAt->lt($now)) {
-            if ($startAt->lte($now)) {
-                $this->repository->clearJobId((int) $appointment->id);
-                $this->auditLogService->log(
-                    'reminder.skipped_fixed_time_passed',
-                    $appointment,
-                    $actorId,
-                    [],
-                    [
-                        'appointment_id' => (int) $appointment->id,
-                        'trigger' => $trigger,
-                        'remind_at' => $remindAt->toIso8601String(),
-                        'appointment_start' => $startAt->toIso8601String(),
-                    ],
-                );
+        // Future calendar days are owned by the daily batch command on that day.
+        if ($appointmentDate > $today) {
+            $this->repository->clearJobId((int) $appointment->id);
 
-                return;
-            }
+            return;
+        }
 
-            $minutesRemaining = (int) $now->diffInMinutes($startAt, false);
-
-            if ($minutesRemaining < self::MIN_LEAD_MINUTES_FOR_FALLBACK) {
-                $this->repository->clearJobId((int) $appointment->id);
-                $this->auditLogService->log(
-                    'reminder.skipped_fixed_time_too_soon',
-                    $appointment,
-                    $actorId,
-                    [],
-                    [
-                        'appointment_id' => (int) $appointment->id,
-                        'trigger' => $trigger,
-                        'remind_at' => $remindAt->toIso8601String(),
-                        'appointment_start' => $startAt->toIso8601String(),
-                        'minutes_remaining' => $minutesRemaining,
-                    ],
-                );
-
-                return;
-            }
-
-            $jobId = (string) Str::uuid();
-            $sendAt = $this->fallbackSendAt($now, $startAt);
-
-            $this->repository->setJobId((int) $appointment->id, $jobId);
-
-            try {
-                SendAppointmentReminderJob::dispatch((int) $appointment->id, $jobId)
-                    ->afterCommit()
-                    ->delay($sendAt);
-            } catch (Throwable $failure) {
-                $this->repository->clearJobIdIfMatches((int) $appointment->id, $jobId);
-
-                throw $failure;
-            }
-
-            $appointment->forceFill(['reminder_job_id' => $jobId]);
-
+        // Past calendar days (or same day with a start already gone) do not get reminders.
+        if ($appointmentDate < $today || $startAt->lte($now)) {
+            $this->repository->clearJobId((int) $appointment->id);
             $this->auditLogService->log(
-                'reminder.armed_immediate_fixed_time_fallback',
+                'reminder.skipped_fixed_time_passed',
                 $appointment,
                 $actorId,
                 [],
                 [
                     'appointment_id' => (int) $appointment->id,
-                    'remind_at' => $sendAt->toIso8601String(),
                     'trigger' => $trigger,
                     'appointment_start' => $startAt->toIso8601String(),
                 ],
@@ -437,13 +427,48 @@ final class AppointmentReminderService implements IAppointmentReminderService
             return;
         }
 
+        $todaysCutoff = Carbon::parse(
+            $today.' '.$time,
+            (string) config('app.timezone'),
+        );
+
+        // Same day, before the therapist's daily batch clock — leave for the scheduler.
+        if ($now->lt($todaysCutoff)) {
+            $this->repository->clearJobId((int) $appointment->id);
+
+            return;
+        }
+
+        $minutesRemaining = (int) $now->diffInMinutes($startAt, false);
+
+        if ($minutesRemaining < self::MIN_LEAD_MINUTES_FOR_FALLBACK) {
+            $this->repository->clearJobId((int) $appointment->id);
+            $this->auditLogService->log(
+                'reminder.skipped_fixed_time_too_soon',
+                $appointment,
+                $actorId,
+                [],
+                [
+                    'appointment_id' => (int) $appointment->id,
+                    'trigger' => $trigger,
+                    'remind_at' => $todaysCutoff->toIso8601String(),
+                    'appointment_start' => $startAt->toIso8601String(),
+                    'minutes_remaining' => $minutesRemaining,
+                ],
+            );
+
+            return;
+        }
+
         $jobId = (string) Str::uuid();
+        $sendAt = $this->fallbackSendAt($now, $startAt);
 
         $this->repository->setJobId((int) $appointment->id, $jobId);
 
         try {
             SendAppointmentReminderJob::dispatch((int) $appointment->id, $jobId)
-                ->delay($remindAt);
+                ->afterCommit()
+                ->delay($sendAt);
         } catch (Throwable $failure) {
             $this->repository->clearJobIdIfMatches((int) $appointment->id, $jobId);
 
@@ -453,14 +478,15 @@ final class AppointmentReminderService implements IAppointmentReminderService
         $appointment->forceFill(['reminder_job_id' => $jobId]);
 
         $this->auditLogService->log(
-            'reminder.armed',
+            'reminder.armed_immediate_fixed_time_fallback',
             $appointment,
             $actorId,
             [],
             [
                 'appointment_id' => (int) $appointment->id,
-                'remind_at' => $remindAt->toIso8601String(),
+                'remind_at' => $sendAt->toIso8601String(),
                 'trigger' => $trigger,
+                'appointment_start' => $startAt->toIso8601String(),
             ],
         );
     }

@@ -1004,7 +1004,7 @@ it('keeps relative-mode arming at start minus 24 hours even when reminder_time i
     });
 });
 
-it('arms a fixed-time reminder on the previous calendar day at reminder_time', function (): void {
+it('does not arm a delayed job for a future-dated fixed-time appointment', function (): void {
     [$therapist, $profile] = reminderTherapist();
     $profile->forceFill([
         'reminder_mode' => ReminderMode::FixedTime,
@@ -1016,17 +1016,13 @@ it('arms a fixed-time reminder on the previous calendar day at reminder_time', f
         reminderCreateData($therapist, $patient, '2026-07-24', '14:30:00'),
     );
 
-    expect($appointment->reminder_job_id)->not->toBeNull()
+    expect($appointment->reminder_job_id)->toBeNull()
         ->and($appointment->reminder_sent_at)->toBeNull();
 
-    Queue::assertPushed(SendAppointmentReminderJob::class, function (SendAppointmentReminderJob $job) use ($appointment): bool {
-        return $job->appointmentId === $appointment->id
-            && $job->jobId === $appointment->reminder_job_id
-            && $job->delay?->format('Y-m-d H:i:s') === '2026-07-23 20:00:00';
-    });
-
-    $armed = AuditLog::query()->where('action', 'reminder.armed')->sole();
-    expect($armed->new_values['trigger'] ?? null)->toBe('create');
+    Queue::assertNotPushed(SendAppointmentReminderJob::class);
+    expect(AuditLog::query()->where('action', 'reminder.armed')->count())->toBe(0)
+        ->and(AuditLog::query()->where('action', 'reminder.armed_immediate_fixed_time_fallback')->count())->toBe(0)
+        ->and(AuditLog::query()->where('action', 'reminder.skipped_less_than_24h')->count())->toBe(0);
 });
 
 it('skips fixed-time arming when reminder_time is missing', function (): void {
@@ -1104,14 +1100,13 @@ it('skips fixed-time arming when the appointment start itself has already passed
     $skipped = AuditLog::query()->where('action', 'reminder.skipped_fixed_time_passed')->sole();
     expect($skipped->new_values['appointment_id'] ?? null)->toBe($appointment->id)
         ->and($skipped->new_values['trigger'] ?? null)->toBe('create')
-        ->and($skipped->new_values['remind_at'] ?? null)->toBe('2026-07-21T09:00:00+03:00')
         ->and($skipped->new_values['appointment_start'] ?? null)->toBe('2026-07-22T09:00:00+03:00')
         ->and(AuditLog::query()->where('action', 'reminder.armed_immediate_fixed_time_fallback')->count())->toBe(0)
         ->and(AuditLog::query()->where('action', 'reminder.skipped_fixed_time_too_soon')->count())->toBe(0)
         ->and(AuditLog::query()->where('action', 'reminder.armed')->count())->toBe(0);
 });
 
-it('arms an immediate fixed-time fallback for a next-day booking made after the cutoff', function (): void {
+it('does not arm a next-day fixed-time booking after today cutoff because the batch owns that day', function (): void {
     Carbon::setTestNow(Carbon::create(2026, 7, 22, 16, 0, 0, 'Asia/Beirut'));
 
     [$therapist, $profile] = reminderTherapist();
@@ -1120,37 +1115,23 @@ it('arms an immediate fixed-time fallback for a next-day booking made after the 
         'reminder_time' => '10:45:00',
     ])->save();
     $patient = reminderPatient($therapist);
-    $expectedSendAt = now()->copy()->addMinutes(10);
 
     $appointment = app(IAppointmentService::class)->create(
         reminderCreateData($therapist, $patient, '2026-07-23', '18:30:00'),
     );
 
-    expect($appointment->reminder_job_id)->not->toBeNull()
-        ->and($appointment->reminder_sent_at)->toBeNull();
-
-    Queue::assertPushed(SendAppointmentReminderJob::class, function (SendAppointmentReminderJob $job) use ($appointment, $expectedSendAt): bool {
-        return $job->appointmentId === $appointment->id
-            && $job->jobId === $appointment->reminder_job_id
-            && $job->afterCommit === true
-            && $job->delay?->format('Y-m-d H:i:s') === $expectedSendAt->format('Y-m-d H:i:s');
-    });
-
-    $fallback = AuditLog::query()->where('action', 'reminder.armed_immediate_fixed_time_fallback')->sole();
-    expect($fallback->new_values['appointment_id'] ?? null)->toBe($appointment->id)
-        ->and($fallback->new_values['trigger'] ?? null)->toBe('create')
-        ->and($fallback->new_values['remind_at'] ?? null)->toBe($expectedSendAt->toIso8601String())
-        ->and($fallback->new_values['appointment_start'] ?? null)->toBe('2026-07-23T18:30:00+03:00')
-        ->and(AuditLog::query()->where('action', 'reminder.skipped_fixed_time_passed')->count())->toBe(0)
-        ->and(AuditLog::query()->where('action', 'reminder.skipped_fixed_time_too_soon')->count())->toBe(0)
-        ->and(AuditLog::query()->where('action', 'reminder.armed')->count())->toBe(0);
+    expect($appointment->reminder_job_id)->toBeNull();
+    Queue::assertNotPushed(SendAppointmentReminderJob::class);
+    expect(AuditLog::query()->where('action', 'reminder.armed_immediate_fixed_time_fallback')->count())->toBe(0)
+        ->and(AuditLog::query()->where('action', 'reminder.armed')->count())->toBe(0)
+        ->and(AuditLog::query()->where('action', 'reminder.skipped_fixed_time_passed')->count())->toBe(0);
 });
 
 it('re-arms with the immediate fixed-time fallback when a reschedule lands after the cutoff', function (): void {
     [$therapist, $profile] = reminderTherapist();
     $profile->forceFill([
         'reminder_mode' => ReminderMode::FixedTime,
-        'reminder_time' => '10:45:00',
+        'reminder_time' => '09:00:00',
     ])->save();
     $patient = reminderPatient($therapist);
     $expectedSendAt = now()->copy()->addMinutes(10);
@@ -1159,8 +1140,8 @@ it('re-arms with the immediate fixed-time fallback when a reschedule lands after
         reminderCreateData($therapist, $patient, '2026-07-24', '14:30:00'),
     );
 
-    expect($appointment->reminder_job_id)->not->toBeNull();
-    expect(AuditLog::query()->where('action', 'reminder.armed')->count())->toBe(1);
+    expect($appointment->reminder_job_id)->toBeNull();
+    expect(AuditLog::query()->where('action', 'reminder.armed')->count())->toBe(0);
 
     app(IAppointmentService::class)->update(new UpdateAppointmentData(
         appointmentId: $appointment->id,
@@ -1209,7 +1190,7 @@ it('skips fixed-time fallback when remaining time is below the minimum lead-time
     $skipped = AuditLog::query()->where('action', 'reminder.skipped_fixed_time_too_soon')->sole();
     expect($skipped->new_values['appointment_id'] ?? null)->toBe($appointment->id)
         ->and($skipped->new_values['trigger'] ?? null)->toBe('create')
-        ->and($skipped->new_values['remind_at'] ?? null)->toBe('2026-07-21T09:00:00+03:00')
+        ->and($skipped->new_values['remind_at'] ?? null)->toBe('2026-07-22T09:00:00+03:00')
         ->and($skipped->new_values['appointment_start'] ?? null)->toBe('2026-07-22T10:30:00+03:00')
         ->and($skipped->new_values['minutes_remaining'] ?? null)->toBe(30)
         ->and(AuditLog::query()->where('action', 'reminder.armed_immediate_fixed_time_fallback')->count())->toBe(0)
@@ -1250,7 +1231,7 @@ it('caps the fixed-time fallback grace delay so it never eats into the minimum l
         ->and(AuditLog::query()->where('action', 'reminder.skipped_fixed_time_passed')->count())->toBe(0);
 });
 
-it('does not apply the relative 24-hour skip to a still-future fixed-time target', function (): void {
+it('does not apply the relative 24-hour skip to fixed-time and leaves future days for the batch', function (): void {
     Carbon::setTestNow(Carbon::create(2026, 7, 23, 12, 0, 0, 'Asia/Beirut'));
 
     [$therapist, $profile] = reminderTherapist();
@@ -1264,12 +1245,9 @@ it('does not apply the relative 24-hour skip to a still-future fixed-time target
         reminderCreateData($therapist, $patient, '2026-07-24', '09:00:00'),
     );
 
-    expect($appointment->reminder_job_id)->not->toBeNull();
-    Queue::assertPushed(SendAppointmentReminderJob::class, function (SendAppointmentReminderJob $job) use ($appointment): bool {
-        return $job->appointmentId === $appointment->id
-            && $job->delay?->format('Y-m-d H:i:s') === '2026-07-23 20:00:00';
-    });
-    expect(AuditLog::query()->where('action', 'reminder.armed')->count())->toBe(1)
+    expect($appointment->reminder_job_id)->toBeNull();
+    Queue::assertNotPushed(SendAppointmentReminderJob::class);
+    expect(AuditLog::query()->where('action', 'reminder.armed')->count())->toBe(0)
         ->and(AuditLog::query()->where('action', 'reminder.armed_immediate_fixed_time_fallback')->count())->toBe(0)
         ->and(AuditLog::query()->where('action', 'reminder.skipped_less_than_24h')->count())->toBe(0);
 });
@@ -1302,6 +1280,14 @@ it('rearms only this therapists future unsent non-walk-in scheduled appointments
         'date' => '2026-07-26',
         'time' => '14:30:00',
         'reminder_job_id' => $matchingToken,
+        'reminder_sent_at' => null,
+    ]);
+
+    $todayToken = (string) Str::uuid();
+    $todayAfterCutoff = reminderAppointment($therapist, $patient, [
+        'date' => '2026-07-22',
+        'time' => '15:00:00',
+        'reminder_job_id' => $todayToken,
         'reminder_sent_at' => null,
     ]);
 
@@ -1343,19 +1329,32 @@ it('rearms only this therapists future unsent non-walk-in scheduled appointments
     app(UpdateTherapistReminderTimingAction::class)->execute(new UpdateTherapistReminderTimingData(
         therapistUserId: (int) $therapist->id,
         reminderMode: ReminderMode::FixedTime,
-        reminderTime: '20:00',
+        reminderTime: '09:00',
     ));
 
     $matchingFresh = $matching->fresh();
-    expect($matchingFresh->reminder_job_id)->not->toBeNull()
-        ->and($matchingFresh->reminder_job_id)->not->toBe($matchingToken)
+    expect($matchingFresh->reminder_job_id)->toBeNull()
         ->and($matchingFresh->reminder_sent_at)->toBeNull();
 
-    Queue::assertPushed(SendAppointmentReminderJob::class, function (SendAppointmentReminderJob $job) use ($matchingFresh): bool {
-        return $job->appointmentId === $matchingFresh->id
-            && $job->jobId === $matchingFresh->reminder_job_id
-            && $job->delay?->format('Y-m-d H:i:s') === '2026-07-25 20:00:00';
+    Queue::assertNotPushed(SendAppointmentReminderJob::class, function (SendAppointmentReminderJob $job) use ($matching): bool {
+        return $job->appointmentId === $matching->id;
     });
+
+    $todayFresh = $todayAfterCutoff->fresh();
+    expect($todayFresh->reminder_job_id)->not->toBeNull()
+        ->and($todayFresh->reminder_job_id)->not->toBe($todayToken)
+        ->and($todayFresh->reminder_sent_at)->toBeNull();
+
+    Queue::assertPushed(SendAppointmentReminderJob::class, function (SendAppointmentReminderJob $job) use ($todayFresh): bool {
+        return $job->appointmentId === $todayFresh->id
+            && $job->jobId === $todayFresh->reminder_job_id
+            && $job->afterCommit === true;
+    });
+
+    expect(AuditLog::query()
+        ->where('action', 'reminder.armed_immediate_fixed_time_fallback')
+        ->where('new_values->trigger', 'settings_rearm')
+        ->count())->toBe(1);
 
     $sentFresh = $alreadySent->fresh();
     expect($sentFresh->reminder_job_id)->toBe($sentToken)
@@ -1366,7 +1365,7 @@ it('rearms only this therapists future unsent non-walk-in scheduled appointments
         ->and($other->fresh()->reminder_job_id)->toBe($otherToken)
         ->and($profile->fresh()->reminder_mode)->toBe(ReminderMode::FixedTime);
 
-    expect(AuditLog::query()->where('action', 'reminder.armed')->where('new_values->trigger', 'settings_rearm')->count())->toBe(1);
+    expect(AuditLog::query()->where('action', 'reminder.armed')->where('new_values->trigger', 'settings_rearm')->count())->toBe(0);
 });
 
 it('does not touch already-sent reminder columns when the therapist flips modes', function (): void {

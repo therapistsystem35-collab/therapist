@@ -9,6 +9,7 @@ use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderReposito
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 
 final class AppointmentReminderRepository implements IAppointmentReminderRepository
@@ -74,6 +75,21 @@ final class AppointmentReminderRepository implements IAppointmentReminderReposit
                             ->where('time', '>', $clock);
                     });
             })
+            ->get();
+    }
+
+    public function findTodaysUnsentScheduledForFixedTimeBatch(
+        int $therapistUserId,
+        Carbon $now,
+    ): Collection {
+        return AppointmentSchedule::query()
+            ->where('therapist_id', $therapistUserId)
+            ->whereDate('date', $now->toDateString())
+            ->where('status', AppointmentStatus::Scheduled)
+            ->whereNull('reminder_sent_at')
+            ->whereNotNull('patient_id')
+            ->orderBy('time')
+            ->orderBy('id')
             ->get();
     }
 

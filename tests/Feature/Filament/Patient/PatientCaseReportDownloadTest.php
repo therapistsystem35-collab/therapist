@@ -46,9 +46,7 @@ it('downloads a case report for an approved closed case via the direct export ro
 
     $component
         ->assertSee('Verify Case Report Download')
-        ->assertSee('Case report available')
-        ->assertSee('View')
-        ->assertSee('Download');
+        ->assertSee('Download case report');
 
     $this->get(route('filament.patient.exports.case', EncryptedId::encode($case->id)))
         ->assertOk()
@@ -67,7 +65,7 @@ it('does not show the case report banner for an active case', function (): void 
     $this->actingAs($patientUser);
 
     Livewire::test(CaseDetail::class, ['encryptedInjuryId' => EncryptedId::encode($case->id)])
-        ->assertDontSee('Case report available');
+        ->assertDontSee('Download case report');
 });
 
 it('rejects download for an injury outside the viewer approved relationships', function (): void {
@@ -140,5 +138,5 @@ it('scopes case detail access to the therapist on the patient relationship', fun
 
     Livewire::test(CaseDetail::class, ['encryptedInjuryId' => EncryptedId::encode($caseA->id)])
         ->assertSee('Therapist A Case')
-        ->assertSee('Case report available');
+        ->assertSee('Download case report');
 });
