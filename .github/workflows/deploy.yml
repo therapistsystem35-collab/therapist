@@ -22,8 +22,8 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          timeout: 60s
-          command_timeout: 20m
+          timeout: 180s
+          command_timeout: 25m
           script: |
             set -e
             cd /root/therapist
@@ -68,47 +68,90 @@ jobs:
               || true
 
             $COMPOSE up -d --force-recreate --remove-orphans app queue scheduler nginx
+
+            # Re-sync Vite output from the running app image onto the nginx static tree.
+            running_app="$($COMPOSE ps -q app)"
+            if [ -z "$running_app" ]; then
+              echo "Failed to resolve running app container for build sync" >&2
+              exit 1
+            fi
+            rm -rf nginx-public/build.tmp
+            mkdir -p nginx-public/build.tmp
+            docker cp "$running_app:/var/www/html/public/build/." nginx-public/build.tmp/
+            rm -rf nginx-public/build
+            mv nginx-public/build.tmp nginx-public/build
+
             $COMPOSE exec -T app php artisan filament:assets
             $COMPOSE exec -T app php artisan config:clear
             $COMPOSE exec -T app php artisan view:clear
 
             manifest_files="$($COMPOSE exec -T app php -r '$manifest = json_decode(file_get_contents("public/build/manifest.json"), true, flags: JSON_THROW_ON_ERROR); foreach ($manifest as $entry) { if (isset($entry["file"])) { echo $entry["file"], PHP_EOL; } }')"
-            printf '%s\n' "$manifest_files" | while IFS= read -r file; do
-              [ -n "$file" ] || continue
-              url="https://theralink.cloud/build/$file"
-              response="$(curl -sS -o /tmp/therapist-asset-check-body -w '%{http_code}|%{content_type}' "$url")"
-              status="${response%%|*}"
-              content_type="${response#*|}"
+
+            verify_asset() {
+              local file="$1"
+              local url="https://theralink.cloud/build/$file"
+              local local_path="nginx-public/build/$file"
+              local attempt status content_type response
+
+              if [ ! -f "$local_path" ]; then
+                echo "Asset verification failed: missing on disk: $local_path (manifest entry $file)" >&2
+                return 1
+              fi
+
+              for attempt in 1 2 3 4 5; do
+                response="$(curl -sS -o /tmp/therapist-asset-check-body -w '%{http_code}|%{content_type}' "$url")"
+                status="${response%%|*}"
+                content_type="${response#*|}"
+
+                if [ "$status" = "200" ] && ! printf '%s' "$content_type" | grep -q '^text/html'; then
+                  break
+                fi
+
+                if [ "$attempt" -lt 5 ]; then
+                  echo "Asset check retry $attempt/5 for $url (HTTP $status, $content_type)"
+                  sleep 2
+                fi
+              done
 
               case "$file" in
                 *.css)
-                  expected_type='text/css'
+                  if ! printf '%s' "$content_type" | grep -Eq '^text/css(;|$)'; then
+                    echo "Asset verification failed: $url returned content-type $content_type, expected text/css" >&2
+                    return 1
+                  fi
                   ;;
                 *.js)
-                  expected_type='application/javascript'
-                  ;;
-                *)
-                  expected_type=''
+                  if ! printf '%s' "$content_type" | grep -Eq '^(application/javascript|text/javascript)(;|$)'; then
+                    echo "Asset verification failed: $url returned content-type $content_type, expected JavaScript" >&2
+                    return 1
+                  fi
                   ;;
               esac
 
               if [ "$status" != "200" ]; then
-                echo "Asset verification failed: $url returned HTTP $status ($content_type)"
-                exit 1
-              fi
-
-              if [ -n "$expected_type" ] && ! printf '%s' "$content_type" | grep -q "^$expected_type"; then
-                echo "Asset verification failed: $url returned content-type $content_type, expected $expected_type"
-                exit 1
+                echo "Asset verification failed: $url returned HTTP $status ($content_type)" >&2
+                return 1
               fi
 
               if printf '%s' "$content_type" | grep -q '^text/html'; then
-                echo "Asset verification failed: $url returned HTML, expected a static asset"
-                exit 1
+                echo "Asset verification failed: $url returned HTML, expected a static asset" >&2
+                return 1
               fi
 
               echo "Verified $url ($content_type)"
-            done
+            }
+
+            asset_verify_failed=0
+            while IFS= read -r file; do
+              [ -n "$file" ] || continue
+              verify_asset "$file" || asset_verify_failed=1
+            done <<EOF
+            $manifest_files
+            EOF
+
+            if [ "$asset_verify_failed" -ne 0 ]; then
+              exit 1
+            fi
 
       - name: Wait before SSH retry 2
         if: steps.deploy_attempt_1.outcome == 'failure'
