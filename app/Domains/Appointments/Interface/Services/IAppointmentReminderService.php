@@ -27,6 +27,14 @@ interface IAppointmentReminderService
         ?int $actorId = null,
     ): void;
 
+    /**
+     * Queue a reminder for the fixed-time daily batch (same calendar day).
+     */
+    public function queueForFixedTimeBatch(
+        AppointmentSchedule $appointment,
+        ?int $actorId = null,
+    ): void;
+
     public function send(int $appointmentId, string $jobId, int $attempt): void;
 
     public function recordFinalFailure(

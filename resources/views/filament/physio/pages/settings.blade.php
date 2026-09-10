@@ -641,7 +641,7 @@
                             </div>
                             @if($formReminderMode === 'fixed_time')
                                 <label class="appt-timing-block__time" for="reminder-time">
-                                    <span>Time on the day before</span>
+                                    <span>Daily send time</span>
                                     <input
                                         id="reminder-time"
                                         type="time"
@@ -1093,7 +1093,7 @@
             </p>
             <p class="tm-confirm-text">
                 <strong class="tm-confirm-name">Fixed daily time</strong>
-                — all reminders go out at one time, the day before the appointment.
+                — every day at this time, for that day's appointments.
             </p>
             <p class="tm-confirm-hint">
                 This only updates the form. Click Save to apply it to unsent reminders.

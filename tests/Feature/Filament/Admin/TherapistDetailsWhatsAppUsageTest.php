@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Therapist\TherapistDetails;
@@ -61,14 +62,39 @@ describe('TherapistDetails — WhatsApp usage card', function (): void {
         Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
             ->test(TherapistDetails::class)
             ->assertSee('WhatsApp usage')
+            ->assertSee('Reminder timing')
+            ->assertSee('24 hours before')
             ->assertSee('Total sends')
             ->assertSee('Activation links')
             ->assertSee('Appointment reminders')
             ->assertSet('whatsappUsage.total', 2)
             ->assertSet('whatsappUsage.activation', 1)
-            ->assertSet('whatsappUsage.reminders', 1);
+            ->assertSet('whatsappUsage.reminders', 1)
+            ->assertSet('reminderMode', ReminderMode::Relative->value)
+            ->assertSet('reminderTimeLabel', '');
 
         Carbon::setTestNow();
+    });
+
+    it('shows fixed daily reminder time when the therapist chose fixed_time', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapistUser = User::factory()->therapist()->create();
+        $profile = TherapistProfile::factory()->physicalTherapist()->create([
+            'user_id' => $therapistUser->id,
+            'reminder_mode' => ReminderMode::FixedTime,
+            'reminder_time' => '09:30:00',
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
+            ->test(TherapistDetails::class)
+            ->assertSee('Reminder timing')
+            ->assertSee('Fixed daily time')
+            ->assertSee('Daily send time')
+            ->assertSee('09:30')
+            ->assertSet('reminderMode', ReminderMode::FixedTime->value)
+            ->assertSet('reminderTimeLabel', '09:30');
     });
 
     it('updates counts when the period preset changes', function (): void {

@@ -66,6 +66,13 @@ Schedule::command('theralink:send-subscription-expiry-whatsapp')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Queue same-day appointment reminders for therapists on fixed daily time (match HH:MM).
+Schedule::command('theralink:send-fixed-time-appointment-reminders')
+    ->everyMinute()
+    ->name('send-fixed-time-appointment-reminders')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Email therapists their monthly workbook of overdue open cases.
 Schedule::command('theralink:send-monthly-neglected-cases-report')
     ->monthlyOn(1, '09:00')

@@ -39,6 +39,7 @@ use App\Domains\Therapists\DTO\RemoveQuotaLimitData;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Enums\QuotaLimitType;
+use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Interface\Repositories\IQuotaLimitRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -208,6 +209,14 @@ class TherapistDetails extends Page
         'total' => 0,
         'periodLabel' => 'This month',
     ];
+
+    /** ReminderMode value: relative | fixed_time */
+    public string $reminderMode = 'relative';
+
+    public string $reminderModeLabel = '24 hours before';
+
+    /** HH:MM when fixed_time; empty for relative. */
+    public string $reminderTimeLabel = '';
 
     public array $planSubscriptionData = [
         'plan_id' => '',
@@ -1571,6 +1580,9 @@ class TherapistDetails extends Page
         return array_merge(parent::getViewData(), [
             'plansPayload' => $this->plansPayload,
             'adjustStorageQuotaEnabled' => self::ADJUST_STORAGE_QUOTA_ENABLED,
+            'reminderMode' => $this->reminderMode,
+            'reminderModeLabel' => $this->reminderModeLabel,
+            'reminderTimeLabel' => $this->reminderTimeLabel,
         ]);
     }
 
@@ -1742,6 +1754,8 @@ class TherapistDetails extends Page
             $this->dateOfBirth = $user->date_of_birth?->format('Y-m-d') ?? '';
             $this->planId = $subscription?->plan_id ?? '';
 
+            $this->syncReminderPreferenceFromProfile($profile);
+
             $this->renewalDate = $profile->subscription_ends_at?->format('Y-m-d') ?? 'N/A';
 
             $endsAt = $profile->subscription_ends_at;
@@ -1812,6 +1826,36 @@ class TherapistDetails extends Page
             $this->whatsappDateFrom !== '' ? $this->whatsappDateFrom : null,
             $this->whatsappDateTo !== '' ? $this->whatsappDateTo : null,
         )->toArray();
+    }
+
+    private function syncReminderPreferenceFromProfile(TherapistProfile $profile): void
+    {
+        $mode = $profile->reminder_mode instanceof ReminderMode
+            ? $profile->reminder_mode
+            : ReminderMode::Relative;
+
+        $this->reminderMode = $mode->value;
+        $this->reminderModeLabel = $mode->label();
+        $this->reminderTimeLabel = $mode === ReminderMode::FixedTime
+            ? $this->formatReminderTimeLabel(
+                is_string($profile->reminder_time) ? $profile->reminder_time : null,
+            )
+            : '';
+    }
+
+    private function formatReminderTimeLabel(?string $time): string
+    {
+        $trimmed = trim((string) ($time ?? ''));
+
+        if ($trimmed === '') {
+            return '—';
+        }
+
+        if (preg_match('/^(\d{2}:\d{2})/', $trimmed, $matches) === 1) {
+            return $matches[1];
+        }
+
+        return $trimmed;
     }
 
     protected function formatPatientLimitBreakdown(

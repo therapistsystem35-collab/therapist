@@ -370,7 +370,7 @@ it('marks the current when-to-send reminder option as selected', function (): vo
         ->toContain('Change reminder timing?')
         ->and($html)->toContain('This applies to all patients with upcoming appointments.')
         ->and($html)->toContain('each patient gets a reminder 24 hours before their appointment')
-        ->and($html)->toContain('all reminders go out at one time, the day before the appointment')
+        ->and($html)->toContain("every day at this time, for that day's appointments")
         ->and($html)->toContain('This only updates the form. Click Save to apply it to unsent reminders.')
         ->and(settingsReminderModeButtonIsSelected($html, 'relative'))->toBeTrue()
         ->and(settingsReminderModeButtonIsSelected($html, 'fixed_time'))->toBeFalse();
