@@ -262,6 +262,112 @@ it('invalidates the old token and re-arms after a date or time reschedule', func
     );
 });
 
+it('suppresses a same-day time nudge after the reminder was sent', function (): void {
+    [$therapist] = reminderTherapist();
+    $patient = reminderPatient($therapist);
+    $token = (string) Str::uuid();
+    $sentAt = now()->subHours(2);
+    $appointment = reminderAppointment($therapist, $patient, [
+        'date' => '2026-07-25',
+        'time' => '14:30:00',
+        'reminder_job_id' => $token,
+        'reminder_sent_at' => $sentAt,
+    ]);
+
+    app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        appointmentId: $appointment->id,
+        date: '2026-07-25',
+        time: '16:00:00',
+        duration: 45,
+        type: AppointmentType::FollowUp,
+        injuryId: null,
+        notes: null,
+        locationType: AppointmentLocationType::Clinic,
+    ), $therapist->id);
+
+    $fresh = $appointment->fresh();
+    $audit = AuditLog::query()->where('action', 'reminder.resend_suppressed_same_day')->sole();
+
+    expect($fresh->reminder_job_id)->toBe($token)
+        ->and($fresh->reminder_sent_at?->equalTo($sentAt))->toBeTrue()
+        ->and($audit->new_values)->toBe([
+            'appointment_id' => $appointment->id,
+            'original_date' => '2026-07-25',
+            'original_time' => '14:30:00',
+            'updated_date' => '2026-07-25',
+            'updated_time' => '16:00:00',
+            'prior_reminder_sent_at' => $sentAt->toIso8601String(),
+        ]);
+
+    Queue::assertNotPushed(SendAppointmentReminderJob::class);
+});
+
+it('re-arms a same-day time nudge when no reminder was sent yet', function (): void {
+    [$therapist] = reminderTherapist();
+    $patient = reminderPatient($therapist);
+    $oldToken = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'date' => '2026-07-25',
+        'time' => '14:30:00',
+        'reminder_job_id' => $oldToken,
+        'reminder_sent_at' => null,
+    ]);
+
+    app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        appointmentId: $appointment->id,
+        date: '2026-07-25',
+        time: '16:00:00',
+        duration: 45,
+        type: AppointmentType::FollowUp,
+        injuryId: null,
+        notes: null,
+        locationType: AppointmentLocationType::Clinic,
+    ), $therapist->id);
+
+    $fresh = $appointment->fresh();
+    expect($fresh->reminder_job_id)->not->toBeNull()
+        ->and($fresh->reminder_job_id)->not->toBe($oldToken)
+        ->and($fresh->reminder_sent_at)->toBeNull();
+
+    Queue::assertPushed(SendAppointmentReminderJob::class);
+    expect(AuditLog::query()->where('action', 'reminder.resend_suppressed_same_day')->count())->toBe(0);
+});
+
+it('re-arms after a same-day time nudge when patient identity also changes', function (): void {
+    [$therapist] = reminderTherapist();
+    $patient = reminderPatient($therapist);
+    $newPatient = reminderPatient($therapist, '+96170222222');
+    $oldToken = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, [
+        'date' => '2026-07-25',
+        'time' => '14:30:00',
+        'reminder_job_id' => $oldToken,
+        'reminder_sent_at' => now()->subHours(2),
+    ]);
+
+    app(IAppointmentService::class)->update(new UpdateAppointmentData(
+        appointmentId: $appointment->id,
+        date: '2026-07-25',
+        time: '16:00:00',
+        duration: 45,
+        type: AppointmentType::FollowUp,
+        injuryId: null,
+        notes: null,
+        locationType: AppointmentLocationType::Clinic,
+        updatePatient: true,
+        patientId: $newPatient->id,
+    ), $therapist->id);
+
+    $fresh = $appointment->fresh();
+    expect($fresh->patient_id)->toBe($newPatient->id)
+        ->and($fresh->reminder_job_id)->not->toBeNull()
+        ->and($fresh->reminder_job_id)->not->toBe($oldToken)
+        ->and($fresh->reminder_sent_at)->toBeNull();
+
+    Queue::assertPushed(SendAppointmentReminderJob::class);
+    expect(AuditLog::query()->where('action', 'reminder.resend_suppressed_same_day')->count())->toBe(0);
+});
+
 it('invalidates and does not re-arm when rescheduled to less than 24 hours away', function (): void {
     [$therapist] = reminderTherapist();
     $patient = reminderPatient($therapist);
