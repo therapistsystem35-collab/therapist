@@ -93,6 +93,17 @@ describe('therapist path — PatientService::createForTherapist()', function ():
 });
 
 describe('admin path — AdminCreatePatientAction::execute()', function (): void {
+    it('rejects a non-lebanese phone before persistence', function (): void {
+        $therapist = makeTherapistProfile();
+        $before = patientCreationTableCounts();
+
+        expect(fn () => app(AdminCreatePatientAction::class)->execute(
+            adminCreatePatientData((int) $therapist->id, ['phone' => '+22507000808']),
+        ))->toThrow(\Illuminate\Validation\ValidationException::class);
+
+        expect(patientCreationTableCounts())->toBe($before);
+    });
+
     it('allows phone-only creation without guardian fields', function (): void {
         $therapist = makeTherapistProfile();
 
