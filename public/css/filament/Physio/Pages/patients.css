@@ -2741,9 +2741,9 @@ a.physio-pp-btn-save {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    flex: 1 1 9.5rem;
+    flex: 1 1 0;
     min-width: 8.5rem;
-    max-width: 14rem;
+    max-width: none;
 }
 
 .physio-patients-filterbar__actions {
