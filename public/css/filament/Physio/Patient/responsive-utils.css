@@ -2,7 +2,7 @@
  * Tailwind utility-class polyfill for the patients section.
  * Filament panel CSS does not ship generic Tailwind utilities; this file
  * polyfills ONLY the classes used in patients-section blades.
- * Breakpoints: sm=640px, md=768px, xl=1280px.
+ * Breakpoints: sm=640px, md=768px, lg=1024px, xl=1280px.
  */
 
 .hidden { display: none; }
@@ -177,6 +177,15 @@
 
     .md\:w-auto { width: auto; }
     .md\:w-auto\! { width: auto !important; }
+}
+
+/* The patients list also uses lg:* utilities. Keep these explicit because
+ * this panel does not load Tailwind's generic responsive utility bundle. */
+@media (min-width: 1024px) {
+    .lg\:hidden { display: none; }
+    .lg\:block { display: block; }
+    .lg\:table { display: table; }
+    .lg\:table-cell { display: table-cell; }
 }
 
 @media (min-width: 1280px) {

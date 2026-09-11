@@ -3,7 +3,7 @@
     @include('filament.physio.patients._responsive-utils')
     @push('styles')
         <link
-            href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ filemtime(public_path('css/filament/Physio/Pages/patients.css')) }}"
+            href="{{ asset('css/filament/Physio/Pages/patients.css') }}?v={{ md5_file(public_path('css/filament/Physio/Pages/patients.css')) }}"
             rel="stylesheet"
         >
     @endpush
