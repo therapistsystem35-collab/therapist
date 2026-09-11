@@ -17,6 +17,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
+use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
@@ -32,6 +33,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class AdminCreatePatientAction
@@ -48,6 +51,7 @@ class AdminCreatePatientAction
 
     public function execute(AdminCreatePatientData $data): User
     {
+        $this->validatePhones($data);
         // Contact validation only applies when creating a brand-new user row.
         // When re-linking an existing user via existingUserId the contact info
         // is already stored on the users row — the DTO phone may legitimately
@@ -306,6 +310,21 @@ class AdminCreatePatientAction
         }
 
         return $patientUser;
+    }
+
+    private function validatePhones(AdminCreatePatientData $data): void
+    {
+        $validator = Validator::make([
+            'phone' => $data->phone,
+            'guardianPhone' => $data->guardianPhone,
+        ], [
+            'phone' => PhoneNumberRules::optional(),
+            'guardianPhone' => PhoneNumberRules::optional(),
+        ]);
+
+        if ($validator->fails()) {
+            throw new ValidationException($validator);
+        }
     }
 
     private function resolveInitialReportsAccessStatus(bool $isFirstRelationship, User $patientUser): PatientReportsAccessStatus

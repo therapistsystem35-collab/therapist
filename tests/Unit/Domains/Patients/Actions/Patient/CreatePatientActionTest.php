@@ -30,6 +30,23 @@ it('creates a patient with correct fields', function () {
         ->and($patient->phone)->toBe('+96170000000');
 });
 
+it('rejects a non-lebanese phone before persistence', function (): void {
+    $therapist = makeTherapistProfile();
+
+    $data = new CreatePatientData(
+        therapistUserId: (int) $therapist->user_id,
+        firstName: 'Invalid',
+        middleName: null,
+        lastName: 'Phone',
+        dateOfBirth: '1990-05-01',
+        gender: 'male',
+        phone: '+22507000808',
+    );
+
+    expect(fn () => app(CreatePatientAction::class)->execute($data))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+});
+
 it('persists the patient record in the database', function () {
     $therapist = makeTherapistProfile();
 

@@ -12,6 +12,9 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Support\NameCasing;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Patients\Support\PhoneNumberRules;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class CreatePatientAction
 {
@@ -25,6 +28,7 @@ class CreatePatientAction
         ?int $therapistId = null,
         ?int $existingUserId = null,
     ): Patient {
+        $this->validatePhones($data);
         $data = new CreatePatientData(
             therapistUserId: $data->therapistUserId,
             firstName: NameCasing::format($data->firstName) ?? $data->firstName,
@@ -49,6 +53,21 @@ class CreatePatientAction
         }
 
         return $patient;
+    }
+
+    private function validatePhones(CreatePatientData $data): void
+    {
+        $validator = Validator::make([
+            'phone' => $data->phone,
+            'guardianPhone' => $data->guardianPhone,
+        ], [
+            'phone' => PhoneNumberRules::optional(),
+            'guardianPhone' => PhoneNumberRules::optional(),
+        ]);
+
+        if ($validator->fails()) {
+            throw new ValidationException($validator);
+        }
     }
 
     private function wasPatientRecordJustCreated(Patient $patient): bool

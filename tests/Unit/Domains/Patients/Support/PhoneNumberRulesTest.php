@@ -40,7 +40,7 @@ it('accepts lebanon numbers with 7 or 8 local digits', function (): void {
         ->and(PhoneNumberRules::isValid('+9613720545'))->toBeTrue()
         ->and(PhoneNumberRules::isValid('+96103720545'))->toBeTrue()
         ->and(PhoneNumberRules::isValid('96170111222'))->toBeTrue()
-        ->and(PhoneNumberRules::isValid('3123456'))->toBeTrue()
+        ->and(PhoneNumberRules::isValid('3123456'))->toBeFalse()
         ->and(PhoneNumberRules::isValid('03123456'))->toBeTrue()
         ->and(PhoneNumberRules::isValid('13123456'))->toBeTrue();
 });
@@ -64,10 +64,11 @@ it('rejects lebanon numbers with 6 or 9 local digits', function (): void {
         ->and($nine->errors()->first('phone'))->toBe(PhoneNumberRules::lebanonMessage());
 });
 
-it('accepts non-lebanon numbers via generic e164 without the 8-digit rule', function (): void {
-    expect(PhoneNumberRules::isValid('+12025551234'))->toBeTrue() // US 10 local
-        ->and(PhoneNumberRules::isValid('+447911123456'))->toBeTrue() // UK
-        ->and(PhoneNumberRules::isValid('+33123456789'))->toBeTrue();
+it('accepts non-lebanon numbers via the permissive generic e164 path', function (): void {
+    expect(PhoneNumberRules::isValid('+22507000808'))->toBeTrue()
+        ->and(PhoneNumberRules::isValid('+2250700000808'))->toBeTrue()
+        ->and(PhoneNumberRules::isValid('+12025551234'))->toBeTrue()
+        ->and(PhoneNumberRules::isValid('+447911123456'))->toBeTrue();
 
     $us = Validator::make(
         ['phone' => '+12025551234'],

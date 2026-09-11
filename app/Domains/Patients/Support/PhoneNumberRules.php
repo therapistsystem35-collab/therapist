@@ -11,7 +11,7 @@ use Closure;
  *
  * Lebanon (+961): 7 or 8 subscriber digits after dropping a national trunk 0.
  * Landlines and the 03 mobile prefix are 7 digits (03 720 545 → +9613720545);
- * 70/71/76/78/79/81 mobiles are 8 digits. All other countries: generic E.164.
+ * 70/71/76/78/79/81 mobiles are 8 digits. Other countries use a loose E.164 shape check.
  */
 final class PhoneNumberRules
 {
@@ -35,6 +35,13 @@ final class PhoneNumberRules
             return false;
         }
 
+        // Keep the normalizer's display padding, but do not let a seven-digit
+        // bare local value become valid merely because it was padded to eight.
+        $rawDigits = $this->digitsForValidation($trimmed);
+        if (! str_starts_with($trimmed, '+') && strlen($rawDigits) === 7) {
+            return false;
+        }
+
         $formatted = app(PhoneE164Normalizer::class)->format($trimmed);
 
         if (! is_string($formatted) || trim($formatted) === '') {
@@ -50,7 +57,7 @@ final class PhoneNumberRules
         }
 
         if (! self::isLebanonE164($formatted)) {
-            return true;
+            return preg_match(self::E164_PATTERN, $formatted) === 1;
         }
 
         $local = self::localDigitsAfterDial($formatted, self::LEBANON_DIAL);
@@ -146,7 +153,7 @@ final class PhoneNumberRules
 
     public static function invalidMessage(): string
     {
-        return 'Phone must be a valid local Lebanese number (e.g. 03123456) or international format (e.g. +96171110001).';
+        return 'Phone must be a valid Lebanese number (8 digits, e.g. 03123456 or +96171110001), or a valid international format.';
     }
 
     public static function lebanonMessage(): string
@@ -169,5 +176,10 @@ final class PhoneNumberRules
         }
 
         return $local;
+    }
+
+    private static function digitsForValidation(string $phone): string
+    {
+        return (string) preg_replace('/\D+/', '', $phone);
     }
 }
