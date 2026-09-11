@@ -44,6 +44,8 @@
             locationDraft: { name: '', address: '', phone: '', maps_url: '', is_default: false },
             locationRowsById: @js($locationRowsById),
             locationsCount: @js($locations->count()),
+            locationFormExampleAddress: @js($locationFormExampleAddress),
+            locationFormExamplePhone: @js($locationFormExamplePhone),
             syncLocationRowsById() {
                 const el = document.getElementById('physio-location-rows-payload');
                 if (! el || ! el.textContent) {
@@ -103,7 +105,11 @@
             },
             openCreateLocation() {
                 this.editingLocationIdLocal = null;
-                this.locationDraft = this.defaultLocationDraft();
+                this.locationDraft = {
+                    ...this.defaultLocationDraft(),
+                    address: this.locationFormExampleAddress,
+                    phone: this.locationFormExamplePhone,
+                };
                 this.locationFormModalOpen = true;
             },
             openEditLocationById(locationId) {
@@ -113,6 +119,7 @@
                 }
                 this.editingLocationIdLocal = Number(row.id);
                 this.locationDraft = this.mapRowToLocationDraft(row);
+                $wire.set('previewLocationId', Number(row.id));
                 this.locationFormModalOpen = true;
             },
             closeLocationForm() {
@@ -656,7 +663,10 @@
                         </div>
 
                         <div class="appt-reminder-field">
-                            <label for="reminder-display-name">Name on the message</label>
+                            <label for="reminder-display-name" class="tm-label">
+                                Name on the message
+                                <span class="tm-hint">Saved to your profile; shown as therapist name in appointment reminders</span>
+                            </label>
                             <input
                                 id="reminder-display-name"
                                 type="text"
@@ -664,6 +674,7 @@
                                 wire:model.live="formReminderDisplayName"
                                 maxlength="255"
                                 autocomplete="name"
+                                placeholder="{{ $this->reminderTherapistNameForUi() }}"
                             />
                             @error('formReminderDisplayName')<span class="tm-error" role="alert">{{ $message }}</span>@enderror
                         </div>
@@ -722,14 +733,29 @@
                                             @endif
                                         </div>
                                         <dl class="appt-location-meta">
-                                            <div>
-                                                <dt>Address</dt>
-                                                <dd>{{ $location->address ?: 'No address set' }}</dd>
-                                            </div>
-                                            <div>
-                                                <dt>Phone</dt>
-                                                <dd>{{ $location->phone ?: 'No phone set' }}</dd>
-                                            </div>
+                                            @if($appointmentRemindersEnabled)
+                                                <div>
+                                                    <dt>Location name</dt>
+                                                    <dd>{{ $location->name }}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Address in reminder</dt>
+                                                    <dd>{{ $this->reminderLocationLineForUi($location) }}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Phone in reminder</dt>
+                                                    <dd>{{ $this->reminderPhoneLineForUi($location) }}</dd>
+                                                </div>
+                                            @else
+                                                <div>
+                                                    <dt>Address</dt>
+                                                    <dd>{{ $location->address ?: 'No address set' }}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Phone</dt>
+                                                    <dd>{{ $location->phone ?: 'No phone set' }}</dd>
+                                                </div>
+                                            @endif
                                             @if(filled($location->maps_url))
                                                 <div>
                                                     <dt>Maps</dt>
@@ -781,31 +807,33 @@
 
             @if($appointmentRemindersEnabled)
                 <aside
+                    wire:key="appt-preview-{{ $previewLocationId }}-{{ md5($previewReminderLocationLine.$previewReminderPhoneLine.$previewReminderTherapistName) }}"
                     class="tm-settings-card appt-preview-card tm-settings-card--compact"
                     x-data="{
                         template: 'clinic',
-                        location: $wire.entangle('formPreviewLocation.address').live,
-                        phone: $wire.entangle('formPreviewLocation.phone').live,
-                        mapsUrl: $wire.entangle('formPreviewLocation.maps_url').live,
-                        therapistName: $wire.entangle('formReminderDisplayName').live,
-                        value(value) {
-                            const normalized = String(value || '').trim();
-
-                            return normalized === '' ? 'x' : normalized;
+                        samplePatientName: 'Patient',
+                        sampleAppointmentDate: @js($previewSampleAppointmentDate),
+                        sampleAppointmentTime: @js($previewSampleAppointmentTime),
+                        reminderLocationLine: $wire.entangle('previewReminderLocationLine').live,
+                        reminderPhoneLine: $wire.entangle('previewReminderPhoneLine').live,
+                        savedTherapistName: $wire.entangle('previewReminderTherapistName').live,
+                        therapistNameDraft: $wire.entangle('formReminderDisplayName').live,
+                        previewLocationLine() {
+                            return String(this.reminderLocationLine || '').trim();
                         },
-                        formattedLocation() {
-                            const address = String(this.location || '').trim();
-                            const mapsUrl = String(this.mapsUrl || '').trim();
+                        previewTherapistName() {
+                            const draft = String(this.therapistNameDraft ?? '').trim();
 
-                            if (address !== '' && mapsUrl !== '') {
-                                return address + ' — ' + mapsUrl;
+                            if (draft !== '') {
+                                return draft;
                             }
 
-                            if (mapsUrl !== '') {
-                                return mapsUrl;
-                            }
+                            const saved = String(this.savedTherapistName ?? '').trim();
 
-                            return address;
+                            return saved !== '' ? saved : 'Therapist';
+                        },
+                        previewPhone() {
+                            return String(this.reminderPhoneLine || '').trim();
                         },
                     }"
                 >

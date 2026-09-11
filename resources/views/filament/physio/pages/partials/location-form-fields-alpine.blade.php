@@ -3,7 +3,6 @@
         <div class="tm-field">
             <label for="appointment-location-name" class="tm-label">
                 Location name <span class="tm-required">*</span>
-                <span class="tm-hint">2–120 characters</span>
             </label>
             <input
                 id="appointment-location-name"
@@ -20,7 +19,6 @@
         <div class="tm-field">
             <label for="appointment-location-phone" class="tm-label">
                 Clinic phone
-                <span class="tm-hint">Optional — up to 40 characters</span>
             </label>
             <input
                 id="appointment-location-phone"
@@ -35,7 +33,6 @@
         <div class="tm-field tm-field--full">
             <label for="appointment-location-address" class="tm-label">
                 Address
-                <span class="tm-hint">Optional — up to 500 characters</span>
             </label>
             <textarea
                 id="appointment-location-address"
@@ -50,7 +47,7 @@
         <div class="tm-field tm-field--full">
             <label for="appointment-location-maps-url" class="tm-label">
                 Google Maps link
-                <span class="tm-hint">Optional — paste a maps.google.com URL</span>
+                <span class="tm-hint">Paste a maps.google.com URL</span>
             </label>
             <input
                 id="appointment-location-maps-url"

@@ -1,0 +1,171 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domains\Appointments\DTO\CreateAppointmentData;
+use App\Domains\Appointments\Enums\AppointmentLocationType;
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Automation\DTO\MessageData;
+use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\Automation\Interface\Channels\IMessageChannel;
+use App\Domains\Patients\Models\Patient;
+use App\Domains\Therapists\Enums\ReminderMode;
+use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Users\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Queue;
+use Twilio\Exceptions\TwilioException;
+
+final class RecordingAppointmentReminderChannel implements IMessageChannel
+{
+    /** @var list<MessageData> */
+    public array $messages = [];
+
+    public int $attempts = 0;
+
+    public int $failuresRemaining = 0;
+
+    public function send(MessageData $data): void
+    {
+        $this->attempts++;
+
+        if ($this->failuresRemaining > 0) {
+            $this->failuresRemaining--;
+
+            $twilioFailure = new TwilioException('Simulated provider failure for +96170123456');
+
+            throw new MessageDeliveryException(
+                'WhatsApp delivery failed: '.$twilioFailure->getMessage(),
+                (int) $twilioFailure->getCode(),
+                $twilioFailure,
+            );
+        }
+
+        $this->messages[] = $data;
+    }
+}
+
+/**
+ * @return array{User, TherapistProfile}
+ */
+function reminderTherapist(string $firstName = 'Maya', string $lastName = 'Haddad'): array
+{
+    $user = User::factory()->therapist()->create([
+        'first_name' => $firstName,
+        'middle_name' => null,
+        'last_name' => $lastName,
+    ]);
+    assignTherapistBasicAutomationPlan($user);
+    $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
+
+    return [$user, $profile];
+}
+
+function reminderPatient(User $therapist, ?string $phone = '+96170111111'): Patient
+{
+    $user = User::factory()->patient()->create([
+        'first_name' => 'Rana',
+        'middle_name' => null,
+        'last_name' => 'Saleh',
+        'phone' => $phone,
+    ]);
+
+    return Patient::factory()->create([
+        'user_id' => $user->id,
+        'therapist_id' => $therapist->id,
+    ]);
+}
+
+function reminderCreateData(
+    User $therapist,
+    ?Patient $patient,
+    string $date,
+    string $time = '14:30:00',
+): CreateAppointmentData {
+    return new CreateAppointmentData(
+        therapistId: (int) $therapist->id,
+        patientId: $patient?->id,
+        guestPatientName: $patient === null ? 'Walk In' : null,
+        date: $date,
+        time: $time,
+        duration: 45,
+        type: AppointmentType::FollowUp,
+        injuryId: null,
+        notes: null,
+        locationType: AppointmentLocationType::Clinic,
+    );
+}
+
+function reminderAppointment(
+    User $therapist,
+    Patient $patient,
+    array $overrides = [],
+): AppointmentSchedule {
+    return AppointmentSchedule::factory()->create(array_merge([
+        'therapist_id' => $therapist->id,
+        'patient_id' => $patient->id,
+        'date' => '2026-08-01',
+        'time' => '14:30:00',
+        'status' => AppointmentStatus::Scheduled->value,
+    ], $overrides));
+}
+
+/**
+ * @return array{User, TherapistProfile}
+ */
+function reminderFixedTimeTherapist(string $reminderTime = '08:00:00'): array
+{
+    [$user, $profile] = reminderTherapist();
+    $profile->forceFill([
+        'reminder_mode' => ReminderMode::FixedTime,
+        'reminder_time' => $reminderTime,
+    ])->save();
+
+    return [$user, $profile->fresh() ?? $profile];
+}
+
+function reminderDefaultTestNow(): Carbon
+{
+    return Carbon::create(2026, 7, 22, 10, 0, 0, 'Asia/Beirut');
+}
+
+function reminderBindRecordingChannel(): RecordingAppointmentReminderChannel
+{
+    $channel = new RecordingAppointmentReminderChannel;
+    app()->instance(IMessageChannel::class, $channel);
+
+    return $channel;
+}
+
+function reminderBootstrapTestClock(?Carbon $now = null): void
+{
+    Carbon::setTestNow($now ?? reminderDefaultTestNow());
+    config([
+        'app.timezone' => 'Asia/Beirut',
+        'services.twilio.whatsapp_appointment_reminder_template' => 'HXfea8bae2f376b88e6c789c5d7b207e7a',
+        'services.twilio.whatsapp_appointment_reminder_private_template' => 'HX9d4f143b8247ede750a24492396b45ab',
+    ]);
+    Queue::fake();
+}
+
+function assertSingleReminderJobDelayedAt(string $expectedDateTime): void
+{
+    Queue::assertPushed(SendAppointmentReminderJob::class, 1);
+    Queue::assertPushed(SendAppointmentReminderJob::class, function (SendAppointmentReminderJob $job) use ($expectedDateTime): bool {
+        return $job->delay?->format('Y-m-d H:i:s') === $expectedDateTime;
+    });
+}
+
+function assertReminderJobDelayedImmediately(): void
+{
+    $now = now(config('app.timezone'))->format('Y-m-d H:i:s');
+
+    Queue::assertPushed(SendAppointmentReminderJob::class, function (SendAppointmentReminderJob $job) use ($now): bool {
+        $delay = $job->delay?->format('Y-m-d H:i:s');
+
+        return $delay === $now || $delay === Carbon::parse($now)->addSecond()->format('Y-m-d H:i:s');
+    });
+}

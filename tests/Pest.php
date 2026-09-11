@@ -68,6 +68,7 @@ pest()->extend(Tests\TestCase::class)
     ->in('Unit/Core');
 
 require_once __DIR__.'/Unit/Domains/Support/helpers.php';
+require_once __DIR__.'/Feature/Domains/Appointments/Support/AppointmentReminderTestHelpers.php';
 
 /*
 |--------------------------------------------------------------------------

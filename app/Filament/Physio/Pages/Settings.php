@@ -99,8 +99,9 @@ class Settings extends Page
 
     public ?int $previewLocationId = null;
 
-    /** @var array{address: string, phone: string, maps_url: string} */
+    /** @var array{name: string, address: string, phone: string, maps_url: string} */
     public array $formPreviewLocation = [
+        'name' => '',
         'address' => '',
         'phone' => '',
         'maps_url' => '',
@@ -108,7 +109,17 @@ class Settings extends Page
 
     public string $formReminderDisplayName = '';
 
+    public string $previewReminderLocationLine = '';
+
+    public string $previewReminderPhoneLine = '';
+
+    public string $previewReminderTherapistName = '';
+
     public string $formReminderMode = 'relative';
+
+    private const REMINDER_PREVIEW_SAMPLE_LOCATION = '123 Hamra Street, Beirut';
+
+    private const REMINDER_PREVIEW_SAMPLE_PHONE = '+961 70 111 111';
 
     public string $formReminderTime = '';
 
@@ -523,6 +534,8 @@ class Settings extends Page
         );
 
         try {
+            $savedPreviewLocationId = null;
+
             if ($this->editingLocationId !== null) {
                 $location = $this->locationForCurrentTherapist($this->editingLocationId);
 
@@ -533,14 +546,21 @@ class Settings extends Page
                 }
 
                 $updateAction->execute($location, $data);
+                $savedPreviewLocationId = $this->editingLocationId;
                 $title = 'Location updated';
             } else {
-                $createAction->execute((int) $profile->id, $data);
+                $created = $createAction->execute((int) $profile->id, $data);
+                $savedPreviewLocationId = (int) $created->id;
                 $title = 'Location added';
             }
 
             $this->resetLocationForm();
             $this->refreshTherapistProfileRelations();
+
+            if ($savedPreviewLocationId !== null) {
+                $this->previewLocationId = $savedPreviewLocationId;
+            }
+
             $this->syncPreviewLocationFormFromSelected();
 
             Notification::make()
@@ -576,6 +596,7 @@ class Settings extends Page
             }
 
             $this->refreshTherapistProfileRelations();
+            $this->syncPreviewLocationFormFromSelected();
 
             Notification::make()
                 ->title('Location deleted')
@@ -698,7 +719,7 @@ class Settings extends Page
             ));
 
             $this->refreshTherapistProfileRelations();
-            $this->formReminderDisplayName = $profile->reminderDisplayName();
+            $this->syncReminderDisplayNameForm();
 
             Notification::make()
                 ->title('Reminder name saved')
@@ -1156,20 +1177,45 @@ class Settings extends Page
         if ($location === null) {
             $this->previewLocationId = null;
             $this->formPreviewLocation = [
+                'name' => '',
                 'address' => '',
                 'phone' => '',
                 'maps_url' => '',
             ];
+            $this->previewReminderLocationLine = '';
+            $this->previewReminderPhoneLine = '';
 
             return;
         }
 
         $this->previewLocationId = (int) $location->id;
         $this->formPreviewLocation = [
+            'name' => (string) $location->name,
             'address' => (string) ($location->address ?? ''),
             'phone' => (string) ($location->phone ?? ''),
             'maps_url' => (string) ($location->maps_url ?? ''),
         ];
+        $this->previewReminderLocationLine = $this->reminderLocationLineForUi($location);
+        $this->previewReminderPhoneLine = $this->reminderPhoneLineForUi($location);
+    }
+
+    public function reminderLocationLineForUi(TherapistLocation $location): string
+    {
+        $line = $location->formattedReminderLocationLine();
+
+        return $line === 'Clinic location' ? 'Not set' : $line;
+    }
+
+    public function reminderPhoneLineForUi(TherapistLocation $location): string
+    {
+        $phone = trim((string) ($location->phone ?? ''));
+
+        return $phone === '' ? 'Not set' : $phone;
+    }
+
+    public function reminderTherapistNameForUi(): string
+    {
+        return $this->resolvedReminderTherapistNameForUi();
     }
 
     private function syncReminderDisplayNameForm(): void
@@ -1180,12 +1226,35 @@ class Settings extends Page
 
         if ($profile === null) {
             $this->formReminderDisplayName = '';
+            $this->previewReminderTherapistName = 'Therapist';
 
             return;
         }
 
         $profile->loadMissing('user');
         $this->formReminderDisplayName = $profile->reminderDisplayName();
+        $this->previewReminderTherapistName = $this->resolvedReminderTherapistNameForUi();
+    }
+
+    private function resolvedReminderTherapistNameForUi(): string
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        $profile = $user?->therapistProfile;
+
+        if ($profile === null) {
+            return 'Therapist';
+        }
+
+        $override = trim($profile->reminderDisplayName());
+
+        if ($override !== '') {
+            return $override;
+        }
+
+        $fullName = trim((string) $user?->fullName());
+
+        return $fullName !== '' ? $fullName : 'Therapist';
     }
 
     private function syncReminderTimingForm(): void
@@ -1289,6 +1358,10 @@ class Settings extends Page
         $defaultLocation = $locations->firstWhere('is_default', true);
         $previewLocation = $this->selectedPreviewLocation();
 
+        $previewSampleStart = now((string) config('app.timezone'))->addDay()->setTime(14, 30);
+        $previewSampleAppointmentDate = $previewSampleStart->format('m/d/Y');
+        $previewSampleAppointmentTime = $previewSampleStart->format('g:i A');
+
         $locationRowsById = $locations->mapWithKeys(static fn (TherapistLocation $location): array => [
             (string) $location->id => [
                 'id' => (int) $location->id,
@@ -1307,6 +1380,10 @@ class Settings extends Page
             'locationRowsById' => $locationRowsById,
             'defaultLocation' => $defaultLocation,
             'previewLocation' => $previewLocation,
+            'previewSampleAppointmentDate' => $previewSampleAppointmentDate,
+            'previewSampleAppointmentTime' => $previewSampleAppointmentTime,
+            'locationFormExampleAddress' => self::REMINDER_PREVIEW_SAMPLE_LOCATION,
+            'locationFormExamplePhone' => self::REMINDER_PREVIEW_SAMPLE_PHONE,
             'reminderTherapistName' => $this->reminderTherapistName(),
             'appointmentRemindersEnabled' => $this->appointmentRemindersEnabled(),
         ]);

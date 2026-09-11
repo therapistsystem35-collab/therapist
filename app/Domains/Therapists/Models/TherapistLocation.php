@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Models;
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -43,15 +44,33 @@ class TherapistLocation extends Model
     public function formattedReminderLocationLine(): string
     {
         $address = trim((string) ($this->address ?? ''));
-        $name = trim((string) $this->name);
         $mapsUrl = trim((string) ($this->maps_url ?? ''));
 
-        $primary = $address !== '' ? $address : $name;
-
-        if ($mapsUrl !== '') {
-            return $primary !== '' ? $primary.' — '.$mapsUrl : $mapsUrl;
+        if ($address !== '' && $mapsUrl !== '') {
+            return $address.' — '.$mapsUrl;
         }
 
-        return $primary !== '' ? $primary : 'Clinic location';
+        if ($mapsUrl !== '') {
+            return $mapsUrl;
+        }
+
+        return $address !== '' ? $address : 'Clinic location';
+    }
+
+    public function reminderContactPhoneLine(?User $therapistUser): string
+    {
+        $locationPhone = trim((string) ($this->phone ?? ''));
+
+        if ($locationPhone !== '') {
+            return $locationPhone;
+        }
+
+        $therapistPhone = trim((string) ($therapistUser?->phone ?? ''));
+
+        if ($therapistPhone !== '') {
+            return $therapistPhone;
+        }
+
+        return 'Contact your clinic';
     }
 }
