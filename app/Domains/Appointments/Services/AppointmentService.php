@@ -238,7 +238,7 @@ final class AppointmentService implements IAppointmentService
             $this->scheduleAutoClose($updated);
         }
 
-        if ($patientChanged || $originalStart !== $this->scheduleStartKey($updated)) {
+        if ($originalStart !== $this->scheduleStartKey($updated)) {
             $this->reminderService->resetAndReconcileAfterStartChange(
                 $updated->id,
                 $patientChanged,
@@ -249,6 +249,10 @@ final class AppointmentService implements IAppointmentService
                 $originalReminderSentAt,
                 $therapistId,
             );
+        } elseif ($patientChanged) {
+            if ($updated->patient_id === null && $updated->status === AppointmentStatus::Scheduled) {
+                $this->reminderService->invalidate($updated->id);
+            }
         }
 
         return $updated->refresh();

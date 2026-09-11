@@ -23,29 +23,47 @@
                     </div>
 
                     <div class="appt-phone__chat">
+                        {{-- Clinic template: {{1}} patient, {{2}} date, {{3}} time, {{4}} therapist, {{5}} location, {{6}} phone --}}
                         <div class="appt-phone__bubble" x-show="template === 'clinic'">
                             <p class="appt-phone__headline">Appointment Reminder</p>
-                            <p>Hello x, this is a reminder that you have an appointment tomorrow at x with <span x-text="value(therapistName)"></span>.</p>
-                            <p>Location: <span x-text="value(formattedLocation())"></span></p>
+                            <p>
+                                Hello <span x-text="samplePatientName"></span>, this is a reminder that you have an appointment on
+                                <span x-text="sampleAppointmentDate"></span> at <span x-text="sampleAppointmentTime"></span> with
+                                <span x-text="previewTherapistName()"></span>.
+                            </p>
+                            <p>Location: <span x-text="previewLocationLine()"></span></p>
                             <p>Please arrive 15 minutes early.</p>
-                            <p>For questions or rescheduling, call <span x-text="value(phone)"></span>.</p>
+                            <p>For questions or rescheduling, call <span x-text="previewPhone()"></span>.</p>
                             <p>Thank you,<br>TheraLink Team</p>
                             <hr>
                             <p class="appt-phone__rtl" dir="rtl">تذكير بالموعد</p>
-                            <p class="appt-phone__rtl" dir="rtl">مرحباً x، هذا تذكير بأن لديك موعدًا غدًا الساعة x مع <span x-text="value(therapistName)"></span>.</p>
-                            <p class="appt-phone__rtl" dir="rtl">الموقع: <span x-text="value(formattedLocation())"></span></p>
+                            <p class="appt-phone__rtl" dir="rtl">
+                                مرحباً <span x-text="samplePatientName"></span>، هذا تذكير بأن لديك موعدًا يوم
+                                <span x-text="sampleAppointmentDate"></span> الساعة <span x-text="sampleAppointmentTime"></span> مع
+                                <span x-text="previewTherapistName()"></span>.
+                            </p>
+                            <p class="appt-phone__rtl" dir="rtl">الموقع: <span x-text="previewLocationLine()"></span></p>
                             <p class="appt-phone__rtl" dir="rtl">يرجى الحضور قبل 15 دقيقة من الموعد.</p>
-                            <p class="appt-phone__rtl" dir="rtl">لأي استفسار أو لإعادة الجدولة، اتصل على <span x-text="value(phone)"></span>.</p>
+                            <p class="appt-phone__rtl" dir="rtl">لأي استفسار أو لإعادة الجدولة، اتصل على <span x-text="previewPhone()"></span>.</p>
                             <p class="appt-phone__rtl" dir="rtl">شكرًا لك،<br>فريق TheraLink</p>
                         </div>
 
+                        {{-- Private template: {{1}} patient, {{2}} date, {{3}} time, {{4}} therapist, {{5}} phone --}}
                         <div class="appt-phone__bubble" x-show="template === 'private'" x-cloak>
-                            <p>Hello x, this is a reminder that you have an appointment tomorrow at x with <span x-text="value(therapistName)"></span>.</p>
-                            <p>For questions or rescheduling, call <span x-text="value(phone)"></span>.</p>
+                            <p>
+                                Hello <span x-text="samplePatientName"></span>, this is a reminder that you have an appointment on
+                                <span x-text="sampleAppointmentDate"></span> at <span x-text="sampleAppointmentTime"></span> with
+                                <span x-text="previewTherapistName()"></span>.
+                            </p>
+                            <p>For questions or rescheduling, call <span x-text="previewPhone()"></span>.</p>
                             <p>Thank you,<br>TheraLink Team</p>
                             <hr>
-                            <p class="appt-phone__rtl" dir="rtl">مرحباً x، هذا تذكير بأن لديك موعدًا غدًا الساعة x مع <span x-text="value(therapistName)"></span>.</p>
-                            <p class="appt-phone__rtl" dir="rtl">لأي استفسار أو لإعادة الجدولة، اتصل على <span x-text="value(phone)"></span>.</p>
+                            <p class="appt-phone__rtl" dir="rtl">
+                                مرحباً <span x-text="samplePatientName"></span>، هذا تذكير بأن لديك موعدًا يوم
+                                <span x-text="sampleAppointmentDate"></span> الساعة <span x-text="sampleAppointmentTime"></span> مع
+                                <span x-text="previewTherapistName()"></span>.
+                            </p>
+                            <p class="appt-phone__rtl" dir="rtl">لأي استفسار أو لإعادة الجدولة، اتصل على <span x-text="previewPhone()"></span>.</p>
                             <p class="appt-phone__rtl" dir="rtl">شكرًا لك،<br>فريق TheraLink Team</p>
                         </div>
                     </div>
