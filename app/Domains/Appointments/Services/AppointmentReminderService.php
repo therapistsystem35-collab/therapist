@@ -19,8 +19,8 @@ use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
 use App\Domains\Therapists\Enums\ReminderMode;
+use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
@@ -167,8 +167,40 @@ final class AppointmentReminderService implements IAppointmentReminderService
 
     public function resetAndReconcileAfterStartChange(
         int $appointmentId,
+        bool $patientChanged,
+        string $originalDate,
+        string $originalTime,
+        string $updatedDate,
+        string $updatedTime,
+        ?Carbon $previousReminderSentAt,
         ?int $actorId = null,
     ): void {
+        if (! $patientChanged
+            && $previousReminderSentAt !== null
+            && ($originalDate !== $updatedDate || $originalTime !== $updatedTime)
+            && $this->calendarDate($originalDate) === $this->calendarDate($updatedDate)) {
+            $appointment = $this->repository->findForExecution($appointmentId);
+
+            if ($appointment !== null) {
+                $this->auditLogService->log(
+                    'reminder.resend_suppressed_same_day',
+                    $appointment,
+                    $actorId,
+                    [],
+                    [
+                        'appointment_id' => $appointmentId,
+                        'original_date' => $originalDate,
+                        'original_time' => $originalTime,
+                        'updated_date' => $updatedDate,
+                        'updated_time' => $updatedTime,
+                        'prior_reminder_sent_at' => $previousReminderSentAt->toIso8601String(),
+                    ],
+                );
+            }
+
+            return;
+        }
+
         $this->repository->resetState($appointmentId);
 
         $appointment = $this->repository->findForExecution($appointmentId);
@@ -512,6 +544,12 @@ final class AppointmentReminderService implements IAppointmentReminderService
             $appointment->date->format('Y-m-d').' '.(string) $appointment->time,
             (string) config('app.timezone'),
         );
+    }
+
+    private function calendarDate(string $date): string
+    {
+        return Carbon::createFromFormat('!Y-m-d', $date, (string) config('app.timezone'))
+            ->toDateString();
     }
 
     /**

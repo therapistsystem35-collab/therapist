@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Appointments\Interface\Services;
 
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use Carbon\Carbon;
 use Throwable;
 
 interface IAppointmentReminderService
@@ -19,6 +20,12 @@ interface IAppointmentReminderService
 
     public function resetAndReconcileAfterStartChange(
         int $appointmentId,
+        bool $patientChanged,
+        string $originalDate,
+        string $originalTime,
+        string $updatedDate,
+        string $updatedTime,
+        ?Carbon $previousReminderSentAt,
         ?int $actorId = null,
     ): void;
 

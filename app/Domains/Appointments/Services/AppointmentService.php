@@ -7,6 +7,7 @@ namespace App\Domains\Appointments\Services;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
@@ -16,7 +17,6 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\AppointmentScheduleStatusResolver;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Appointments\Exceptions\InvalidAppointmentDataException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
@@ -133,6 +133,7 @@ final class AppointmentService implements IAppointmentService
         $originalStart = $this->scheduleStartKey($appointment);
         $originalDate = $appointment->date->format('Y-m-d');
         $originalTime = $this->auditTimeValue($appointment);
+        $originalReminderSentAt = $appointment->reminder_sent_at;
         $originalLocationType = $appointment->location_type;
         $originalPatientId = $appointment->patient_id !== null ? (int) $appointment->patient_id : null;
         $originalGuestName = filled($appointment->guest_patient_name)
@@ -240,6 +241,12 @@ final class AppointmentService implements IAppointmentService
         if ($patientChanged || $originalStart !== $this->scheduleStartKey($updated)) {
             $this->reminderService->resetAndReconcileAfterStartChange(
                 $updated->id,
+                $patientChanged,
+                $originalDate,
+                $originalTime,
+                $updated->date->format('Y-m-d'),
+                $this->auditTimeValue($updated),
+                $originalReminderSentAt,
                 $therapistId,
             );
         }
