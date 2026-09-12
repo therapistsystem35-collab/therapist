@@ -17,5 +17,6 @@ final readonly class BroadcastNotificationData
         public string $message,
         public int $actorUserId,
         public array $specificUserIds = [],
+        public ?int $subscriptionPlanId = null,
     ) {}
 }

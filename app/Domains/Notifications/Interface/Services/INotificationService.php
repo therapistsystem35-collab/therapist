@@ -18,8 +18,10 @@ interface INotificationService
      * Resolve recipient user ids for an admin broadcast audience.
      *
      * Bulk audiences exclude soft-deleted (Eloquent SoftDeletes), inactive, and
-     * blocked users. "All Users" also excludes role=admin. Specific User returns
-     * surviving ids from $specificUserIds (soft-deleted excluded; no active/blocked filter).
+     * blocked users. "All Users" also excludes role=admin. TherapistsByPlan matches
+     * therapists whose latest plan subscription equals $subscriptionPlanId. Specific
+     * User returns surviving ids from $specificUserIds (soft-deleted excluded; no
+     * active/blocked filter).
      *
      * @param  list<int>  $specificUserIds
      * @return list<int>
@@ -27,6 +29,7 @@ interface INotificationService
     public function resolveBroadcastRecipientIds(
         BroadcastAudience $audience,
         array $specificUserIds = [],
+        ?int $subscriptionPlanId = null,
     ): array;
 
     /**

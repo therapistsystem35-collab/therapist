@@ -32,6 +32,13 @@ interface ISubscriptionRepository
 
     public function findLatestPlanSubscriptionForTherapist(int $therapistUserId): ?Subscription;
 
+    /**
+     * Therapist user ids whose current (latest plan) subscription matches $planId.
+     *
+     * @return list<int>
+     */
+    public function findTherapistUserIdsWithCurrentPlan(int $planId): array;
+
     public function findLatestCancellablePlanSubscriptionForTherapist(int $therapistUserId): ?Subscription;
 
     public function markCancelled(Subscription $subscription, \Illuminate\Support\Carbon $cancelledAt): Subscription;

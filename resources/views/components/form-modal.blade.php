@@ -17,7 +17,7 @@
 ])
 
 @php
-    $lockGuard = $lockWhen !== null ? "!{$lockWhen}" : 'true';
+    $lockGuard = $lockWhen !== null ? "!({$lockWhen})" : 'true';
 
     if ($alpineCloseMethod !== null) {
         $closeCore = str_contains($alpineCloseMethod, '(')
@@ -111,7 +111,7 @@
             <button
                 type="button"
                 class="tm-modal__close"
-                x-on:click="{{ $closeAction }}"
+                x-on:click.stop="{{ $closeAction }}"
                 @if ($lockWhen !== null)
                     x-bind:disabled="{{ $lockWhen }}"
                 @endif

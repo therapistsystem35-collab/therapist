@@ -9,6 +9,8 @@ use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Jobs\BroadcastNotificationsJob;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Subscriptions\Models\Subscription;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -53,6 +55,65 @@ it('resolves all therapists with active and unblocked filters', function (): voi
     expect($ids)->toBe([(int) $activeTherapist->id])
         ->and($ids)->not->toContain((int) $inactiveTherapist->id)
         ->and($ids)->not->toContain((int) $patient->id);
+});
+
+it('resolves therapists by current plan subscription', function (): void {
+    $starterPlan = SubscriptionPlan::factory()->create(['name' => 'Starter']);
+    $basicPlan = SubscriptionPlan::factory()->create(['name' => 'Basic']);
+
+    $starterTherapist = User::factory()->therapist()->create(['is_active' => true]);
+    $basicTherapist = User::factory()->therapist()->create(['is_active' => true]);
+    $upgradedTherapist = User::factory()->therapist()->create(['is_active' => true]);
+    $inactiveOnStarter = User::factory()->therapist()->create(['is_active' => false]);
+
+    Subscription::factory()->create([
+        'therapist_id' => $starterTherapist->id,
+        'plan_id' => $starterPlan->id,
+    ]);
+    Subscription::factory()->create([
+        'therapist_id' => $basicTherapist->id,
+        'plan_id' => $basicPlan->id,
+    ]);
+    Subscription::factory()->create([
+        'therapist_id' => $upgradedTherapist->id,
+        'plan_id' => $starterPlan->id,
+    ]);
+    Subscription::factory()->create([
+        'therapist_id' => $upgradedTherapist->id,
+        'plan_id' => $basicPlan->id,
+    ]);
+    Subscription::factory()->create([
+        'therapist_id' => $inactiveOnStarter->id,
+        'plan_id' => $starterPlan->id,
+    ]);
+
+    $starterIds = app(INotificationService::class)->resolveBroadcastRecipientIds(
+        BroadcastAudience::TherapistsByPlan,
+        [],
+        (int) $starterPlan->id,
+    );
+
+    expect($starterIds)->toBe([(int) $starterTherapist->id])
+        ->and($starterIds)->not->toContain((int) $basicTherapist->id)
+        ->and($starterIds)->not->toContain((int) $upgradedTherapist->id)
+        ->and($starterIds)->not->toContain((int) $inactiveOnStarter->id);
+
+    $basicIds = app(INotificationService::class)->resolveBroadcastRecipientIds(
+        BroadcastAudience::TherapistsByPlan,
+        [],
+        (int) $basicPlan->id,
+    );
+
+    expect($basicIds)->toEqualCanonicalizing([
+        (int) $basicTherapist->id,
+        (int) $upgradedTherapist->id,
+    ]);
+});
+
+it('requires a plan id for therapists by plan broadcasts', function (): void {
+    expect(fn () => app(INotificationService::class)->resolveBroadcastRecipientIds(
+        BroadcastAudience::TherapistsByPlan,
+    ))->toThrow(InvalidArgumentException::class);
 });
 
 it('resolves all patients with active and unblocked filters', function (): void {
@@ -186,6 +247,36 @@ it('creates one admin_broadcast row per recipient with correct from and to', fun
         ->and($rows->every(fn (Notification $n): bool => (int) $n->user_id === (int) $n->to_user_id))->toBeTrue()
         ->and($rows->every(fn (Notification $n): bool => $n->title === 'Maintenance'))->toBeTrue()
         ->and($rows->every(fn (Notification $n): bool => $n->severity === null))->toBeTrue();
+});
+
+it('audits therapists-by-plan broadcasts with plan metadata', function (): void {
+    $admin = User::factory()->admin()->create();
+    $plan = SubscriptionPlan::factory()->create(['name' => 'Starter']);
+    $therapist = User::factory()->therapist()->create(['is_active' => true]);
+    Subscription::factory()->create([
+        'therapist_id' => $therapist->id,
+        'plan_id' => $plan->id,
+    ]);
+
+    app(BroadcastNotificationAction::class)->execute(new BroadcastNotificationData(
+        audience: BroadcastAudience::TherapistsByPlan,
+        title: 'Starter perk',
+        message: 'New feature unlocked.',
+        actorUserId: (int) $admin->id,
+        subscriptionPlanId: (int) $plan->id,
+    ));
+
+    $audit = AuditLog::query()->where('action', 'admin.broadcast_notification_sent')->sole();
+
+    expect($audit->new_values['audience'])->toBe('therapists_by_plan')
+        ->and($audit->new_values['recipient_count'])->toBe(1)
+        ->and($audit->new_values['plan_id'])->toBe((int) $plan->id)
+        ->and($audit->new_values['plan_name'])->toBe('Starter');
+
+    Queue::assertPushed(BroadcastNotificationsJob::class, function (BroadcastNotificationsJob $job) use ($admin, $therapist): bool {
+        return $job->fromUserId === (int) $admin->id
+            && $job->recipientUserIds === [(int) $therapist->id];
+    });
 });
 
 it('audits specific-user broadcasts with specific_user_ids array', function (): void {

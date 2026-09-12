@@ -126,6 +126,31 @@ class SubscriptionRepository implements ISubscriptionRepository
             ->first();
     }
 
+    public function findTherapistUserIdsWithCurrentPlan(int $planId): array
+    {
+        if ($planId <= 0) {
+            return [];
+        }
+
+        /** @var list<int> */
+        return Subscription::query()
+            ->whereNotNull('plan_id')
+            ->where('plan_id', $planId)
+            ->whereRaw(
+                'id = (
+                    SELECT MAX(s2.id)
+                    FROM subscriptions s2
+                    WHERE s2.therapist_id = subscriptions.therapist_id
+                    AND s2.plan_id IS NOT NULL
+                )',
+            )
+            ->orderBy('therapist_id')
+            ->pluck('therapist_id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->values()
+            ->all();
+    }
+
     public function findLatestCancellablePlanSubscriptionForTherapist(int $therapistUserId): ?Subscription
     {
         return Subscription::query()

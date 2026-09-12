@@ -1656,6 +1656,25 @@
     margin-top: 0.65rem;
 }
 
+.notif-broadcast-plan-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-top: 0.75rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-border, #e5e7eb);
+    background: var(--color-surface, #fafafa);
+}
+
+.notif-broadcast-plan-picker__select {
+    width: 100%;
+}
+
+.notif-broadcast-plan-picker__hint {
+    margin: 0;
+}
+
 .notif-broadcast-chips {
     display: flex;
     flex-wrap: wrap;
@@ -1787,6 +1806,11 @@
 .dark .notif-broadcast-audience__option:has(input:checked) {
     border-color: #3e6ab3;
     background: rgba(62, 106, 179, 0.18);
+}
+
+.dark .notif-broadcast-plan-picker {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(148, 163, 184, 0.15);
 }
 
 .dark .notif-broadcast-audience__text,

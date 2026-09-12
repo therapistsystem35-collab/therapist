@@ -9,6 +9,7 @@ use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Jobs\BroadcastNotificationsJob;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -53,13 +54,29 @@ final class BroadcastNotificationAction
             throw new InvalidArgumentException('At least one specific user is required for Specific User broadcasts.');
         }
 
+        if ($data->audience === BroadcastAudience::TherapistsByPlan
+            && ($data->subscriptionPlanId === null || $data->subscriptionPlanId <= 0)) {
+            throw new InvalidArgumentException('A subscription plan is required for Therapists by plan broadcasts.');
+        }
+
         $recipientIds = $this->notificationService->resolveBroadcastRecipientIds(
             $data->audience,
             $specificUserIds,
+            $data->subscriptionPlanId,
         );
 
         if ($data->audience === BroadcastAudience::SpecificUser && $recipientIds === []) {
             throw new InvalidArgumentException('The selected users could not be found.');
+        }
+
+        $planId = $data->audience === BroadcastAudience::TherapistsByPlan
+            ? $data->subscriptionPlanId
+            : null;
+        $planName = null;
+
+        if ($planId !== null && $planId > 0) {
+            $planName = SubscriptionPlan::query()->whereKey($planId)->value('name');
+            $planName = is_string($planName) && $planName !== '' ? $planName : null;
         }
 
         $this->auditLogService->log(
@@ -74,6 +91,8 @@ final class BroadcastNotificationAction
                 'specific_user_ids' => $data->audience === BroadcastAudience::SpecificUser
                     ? $specificUserIds
                     : [],
+                'plan_id' => $planId,
+                'plan_name' => $planName,
                 'body' => mb_substr($message, 0, self::AUDIT_BODY_MAX_CHARS),
             ],
             'admin_broadcast',

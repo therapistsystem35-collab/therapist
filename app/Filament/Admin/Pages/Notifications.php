@@ -8,7 +8,9 @@ use App\Domains\Notifications\Actions\BroadcastNotificationAction;
 use App\Domains\Notifications\DTOs\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Filament\Shared\Pages\BaseNotificationsPage;
+use Illuminate\Database\Eloquent\Collection;
 use BackedEnum;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -29,7 +31,8 @@ class Notifications extends BaseNotificationsPage
      *     audience: string,
      *     title: string,
      *     message: string,
-     *     user_search: string
+     *     user_search: string,
+     *     plan_id: string
      * }
      */
     public array $broadcastData = [
@@ -37,6 +40,7 @@ class Notifications extends BaseNotificationsPage
         'title' => '',
         'message' => '',
         'user_search' => '',
+        'plan_id' => '',
     ];
 
     /** @var list<array{id: int, name: string, role: string, phone: ?string, email: ?string, label: string}> */
@@ -70,6 +74,7 @@ class Notifications extends BaseNotificationsPage
             'title' => '',
             'message' => '',
             'user_search' => '',
+            'plan_id' => '',
         ];
         $this->broadcastUserSuggestions = [];
         $this->broadcastSelectedUsers = [];
@@ -84,6 +89,15 @@ class Notifications extends BaseNotificationsPage
             $this->broadcastSelectedUsers = [];
         }
 
+        if ($this->broadcastData['audience'] !== BroadcastAudience::TherapistsByPlan->value) {
+            $this->broadcastData['plan_id'] = '';
+        }
+
+        $this->refreshBroadcastRecipientPreview();
+    }
+
+    public function updatedBroadcastDataPlanId(): void
+    {
         $this->refreshBroadcastRecipientPreview();
     }
 
@@ -173,8 +187,15 @@ class Notifications extends BaseNotificationsPage
         }
 
         $specificIds = $this->selectedBroadcastUserIds();
+        $planId = $this->selectedBroadcastPlanId();
 
         if ($audience === BroadcastAudience::SpecificUser && $specificIds === []) {
+            $this->broadcastRecipientPreviewCount = 0;
+
+            return;
+        }
+
+        if ($audience === BroadcastAudience::TherapistsByPlan && $planId === null) {
             $this->broadcastRecipientPreviewCount = 0;
 
             return;
@@ -184,6 +205,7 @@ class Notifications extends BaseNotificationsPage
             $ids = app(INotificationService::class)->resolveBroadcastRecipientIds(
                 $audience,
                 $specificIds,
+                $planId,
             );
             $this->broadcastRecipientPreviewCount = count($ids);
         } catch (InvalidArgumentException) {
@@ -216,6 +238,9 @@ class Notifications extends BaseNotificationsPage
         $specificIds = $audience === BroadcastAudience::SpecificUser
             ? $this->selectedBroadcastUserIds()
             : [];
+        $planId = $audience === BroadcastAudience::TherapistsByPlan
+            ? $this->selectedBroadcastPlanId()
+            : null;
 
         try {
             $result = app(BroadcastNotificationAction::class)->execute(new BroadcastNotificationData(
@@ -224,6 +249,7 @@ class Notifications extends BaseNotificationsPage
                 message: trim((string) $this->broadcastData['message']),
                 actorUserId: (int) auth()->id(),
                 specificUserIds: $specificIds,
+                subscriptionPlanId: $planId,
             ));
         } catch (AuthorizationException $exception) {
             FilamentNotification::make()
@@ -258,6 +284,20 @@ class Notifications extends BaseNotificationsPage
     }
 
     /**
+     * Active subscription plans for the broadcast plan picker.
+     *
+     * @return Collection<int, SubscriptionPlan>
+     */
+    public function getBroadcastSubscriptionPlansProperty(): Collection
+    {
+        return SubscriptionPlan::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get(['id', 'name']);
+    }
+
+    /**
      * @return list<int>
      */
     private function selectedBroadcastUserIds(): array
@@ -268,6 +308,19 @@ class Notifications extends BaseNotificationsPage
             ->unique()
             ->values()
             ->all();
+    }
+
+    private function selectedBroadcastPlanId(): ?int
+    {
+        $raw = trim((string) ($this->broadcastData['plan_id'] ?? ''));
+
+        if ($raw === '') {
+            return null;
+        }
+
+        $planId = (int) $raw;
+
+        return $planId > 0 ? $planId : null;
     }
 
     /**
@@ -294,6 +347,12 @@ class Notifications extends BaseNotificationsPage
                 ),
             ],
             'broadcastSelectedUsers.*.id' => ['integer', 'min:1'],
+            'broadcastData.plan_id' => [
+                Rule::requiredIf($audience === BroadcastAudience::TherapistsByPlan->value),
+                'nullable',
+                'integer',
+                'exists:subscription_plans,id',
+            ],
         ];
     }
 
@@ -308,6 +367,8 @@ class Notifications extends BaseNotificationsPage
             'broadcastData.message.required' => 'Enter a message.',
             'broadcastSelectedUsers.required' => 'Select at least one user.',
             'broadcastSelectedUsers.min' => 'Select at least one user.',
+            'broadcastData.plan_id.required' => 'Select a subscription plan.',
+            'broadcastData.plan_id.exists' => 'Selected plan is invalid.',
         ];
     }
 }
