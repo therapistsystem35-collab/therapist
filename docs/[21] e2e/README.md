@@ -9,6 +9,6 @@ This folder is the source of truth for **how we introduce E2E without breaking t
 | [`[02] conventions.md`](./[02]%20conventions.md) | Selectors, helpers, what E2E must / must not test |
 | [`[03] coverage-map.md`](./[03]%20coverage-map.md) | Journeys vs existing Feature tests vs phase |
 
-**Current status:** Phase 0 scaffold done (`tests/Browser`, `composer test:e2e`, manual `e2e.yml`). Next: Phase 1 auth redirects.
+**Current status:** Phases 0–5 landed (`e2e-phase-0` … `e2e-phase-5`: auth, public site, patient payment badges, physio clinical, appointments calendar smoke). Next: Phase 6 physio library / finance.
 
 **Existing automated tests (do not replace):** Pest Unit + Feature (`tests/Unit`, `tests/Feature`), CI job `./vendor/bin/pest --testsuite=Unit --testsuite=Feature` in `.github/workflows/tests.yml`.

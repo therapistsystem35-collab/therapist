@@ -733,3 +733,67 @@ describe('admin add patient modal — search field minimum', function (): void {
             ->assertSet('searchState', 'idle');
     });
 });
+
+describe('admin add patient modal — createNewPatient (notfound branch)', function (): void {
+    it('creates a brand-new patient after search returns notfound', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapistUser = User::factory()->therapist()->create([
+            'first_name' => 'Search',
+            'last_name' => 'Therapist',
+        ]);
+        $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Patients::class)
+            ->call('resetAddModal')
+            ->set('addForm_phone', '+96170111222')
+            ->set('addForm_firstName', 'Nour')
+            ->set('addForm_lastName', 'Saleh')
+            ->set('addForm_dob', '1992-08-20')
+            ->set('addForm_gender', 'female')
+            ->call('selectAddTherapist', (int) $therapistProfile->id, 'Search Therapist')
+            ->set('addForm_isClinicPatient', true)
+            ->call('searchPatient')
+            ->assertSet('searchState', 'notfound')
+            ->call('createNewPatient')
+            ->assertHasNoErrors()
+            ->assertDispatched('close-admin-add-patient-modal');
+
+        $patient = Patient::query()
+            ->where('therapist_id', $therapistProfile->user_id)
+            ->whereHas('user', fn ($query) => $query
+                ->where('first_name', 'Nour')
+                ->where('last_name', 'Saleh')
+                ->where('phone', '+96170111222'))
+            ->first();
+
+        expect($patient)->not->toBeNull();
+    });
+
+    it('refuses to createNewPatient while searchState is still idle', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapistUser = User::factory()->therapist()->create();
+        $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
+
+        $this->actingAs($admin);
+
+        $countBefore = Patient::query()->count();
+
+        Livewire::test(Patients::class)
+            ->call('resetAddModal')
+            ->set('addForm_phone', '+96170111333')
+            ->set('addForm_firstName', 'Skip')
+            ->set('addForm_lastName', 'Guard')
+            ->set('addForm_dob', '1990-01-01')
+            ->set('addForm_gender', 'male')
+            ->call('selectAddTherapist', (int) $therapistProfile->id, 'Idle Guard')
+            ->set('addForm_isClinicPatient', true)
+            ->assertSet('searchState', 'idle')
+            ->call('createNewPatient')
+            ->assertHasNoErrors()
+            ->assertNotDispatched('close-admin-add-patient-modal');
+
+        expect(Patient::query()->count())->toBe($countBefore);
+    });
+});
