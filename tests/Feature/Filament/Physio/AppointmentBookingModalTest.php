@@ -15,19 +15,23 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Livewire\AppointmentBookingModal;
 use Carbon\Carbon;
-use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Validation\ValidationException;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 
 if (! function_exists('bookingModalMakeTherapist')) {
-    function bookingModalMakeTherapist(): array
+    function bookingModalMakeTherapist(bool $withDefaultLocation = true): array
     {
         $user = User::factory()->therapist()->create([
             'email' => 'physio-modal-'.uniqid().'@theralink.test',
         ]);
-        $therapist = TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create(['user_id' => $user->id]);
+
+        $factory = TherapistProfile::factory()->physicalTherapist();
+        if ($withDefaultLocation) {
+            $factory = $factory->withDefaultLocation();
+        }
+        $therapist = $factory->create(['user_id' => $user->id]);
 
         return [$user, $therapist];
     }
@@ -58,11 +62,31 @@ if (! function_exists('bookingModalMakeAppt')) {
             'time' => '10:00:00',
             'duration' => 45,
             'status' => AppointmentStatus::Scheduled,
-            'type' => AppointmentType::Consultation,
+            'type' => AppointmentType::Initial,
             'location_type' => AppointmentLocationType::Clinic,
             'therapist_location_id' => $therapist->locations()->first()?->id,
             'notes' => 'Test notes',
         ], $overrides));
+    }
+}
+
+if (! function_exists('bookingModalSetNewTime')) {
+    function bookingModalSetNewTime(Testable $component, string $time24): Testable
+    {
+        [$hourPart, $minutePart] = array_pad(explode(':', $time24), 2, '00');
+        $hour24 = (int) $hourPart;
+        $period = $hour24 >= 12 ? 'PM' : 'AM';
+        $hour12 = $hour24 % 12;
+
+        if ($hour12 === 0) {
+            $hour12 = 12;
+        }
+
+        return $component
+            ->set('newTimeHour', (string) $hour12)
+            ->set('newTimeMinute', str_pad((string) (int) $minutePart, 2, '0', STR_PAD_LEFT))
+            ->set('newTimePeriod', $period)
+            ->set('newTime', $time24);
     }
 }
 
@@ -75,8 +99,8 @@ describe('AppointmentBookingModal standalone component', function () {
         Livewire::test(AppointmentBookingModal::class)
             ->assertOk()
             ->assertSet('isEditing', false)
-            ->assertSet('newDuration', 45)
-            ->assertSet('newType', AppointmentType::Consultation->value)
+            ->assertSet('newDuration', '45')
+            ->assertSet('newType', AppointmentType::FollowUp->value)
             ->assertSet('newLocationType', AppointmentLocationType::Clinic->value);
     });
 
@@ -103,14 +127,15 @@ describe('AppointmentBookingModal standalone component', function () {
 
         $clinicLoc = $therapist->locations()->first();
 
-        Livewire::test(AppointmentBookingModal::class)
+        $testable = Livewire::test(AppointmentBookingModal::class)
             ->set('newPatient', 'Registered Patient')
             ->set('selectedPatientId', $patient->id)
             ->set('selectedPatientLabel', 'Registered Patient')
-            ->set('newDate', '2026-06-20')
-            ->set('newTime', '09:30')
+            ->set('newDate', '2026-06-20');
+
+        bookingModalSetNewTime($testable, '09:30')
             ->set('newDuration', 45)
-            ->set('newType', AppointmentType::Consultation->value)
+            ->set('newType', AppointmentType::Initial->value)
             ->set('newLocationType', AppointmentLocationType::Clinic->value)
             ->set('newTherapistLocationId', (string) $clinicLoc->id)
             ->set('newNotes', 'Initial exam note')
@@ -134,12 +159,13 @@ describe('AppointmentBookingModal standalone component', function () {
 
         $clinicLoc = $therapist->locations()->first();
 
-        Livewire::test(AppointmentBookingModal::class)
-            ->set('newPatient', 'Walk-in Guest Patient')
+        $testable = Livewire::test(AppointmentBookingModal::class)
+            ->set('newPatient', 'Walk-In Guest Patient')
             ->set('selectedPatientId', 0)
             ->set('selectedPatientLabel', '')
-            ->set('newDate', '2026-06-21')
-            ->set('newTime', '11:00')
+            ->set('newDate', '2026-06-21');
+
+        bookingModalSetNewTime($testable, '11:00')
             ->set('newDuration', 30)
             ->set('newType', AppointmentType::FollowUp->value)
             ->set('newLocationType', AppointmentLocationType::Clinic->value)
@@ -149,7 +175,7 @@ describe('AppointmentBookingModal standalone component', function () {
             ->assertDispatched('close-appointment-modal');
 
         $appt = AppointmentSchedule::where('therapist_id', $therapist->user_id)
-            ->where('guest_patient_name', 'Walk-in Guest Patient')
+            ->where('guest_patient_name', 'Walk-In Guest Patient')
             ->first();
 
         expect($appt)->not->toBeNull()
@@ -194,7 +220,6 @@ describe('AppointmentBookingModal standalone component', function () {
             ->set('newPatient', '')
             ->set('selectedPatientId', 0)
             ->set('newDate', '2026-06-20')
-            ->set('newTime', '10:00')
             ->call('saveAppointment')
             ->assertHasErrors(['newPatient']);
     });
@@ -212,18 +237,21 @@ describe('AppointmentBookingModal standalone component', function () {
             ->assertHasErrors(['newDuration']);
     });
 
-    it('rejects save when clinic location is required but unselected on basic plan', function (): void {
-        [$user, $therapist] = bookingModalMakeTherapist();
+    it('rejects save when clinic location is required but unselected on automated plan', function (): void {
+        [$user, $therapist] = bookingModalMakeTherapist(withDefaultLocation: false);
+        assignTherapistPlanFeatures($user, SubscriptionPlanFeatureCatalog::basicFeatures());
         $patient = bookingModalMakePatient($therapist);
         actingAs($user);
 
-        config(['theralink.subscriptions.plans.'.SubscriptionPlanFeatureCatalog::BASIC_SLUG.'.requires_clinic_location_selection' => true]);
-
-        Livewire::test(AppointmentBookingModal::class)
+        $testable = Livewire::test(AppointmentBookingModal::class)
             ->set('selectedPatientId', $patient->id)
             ->set('newPatient', 'Patient')
+            ->set('newDate', '2026-06-20')
+            ->set('newDuration', 45)
             ->set('newLocationType', AppointmentLocationType::Clinic->value)
-            ->set('newTherapistLocationId', '')
+            ->set('newTherapistLocationId', '');
+
+        bookingModalSetNewTime($testable, '10:00')
             ->call('saveAppointment')
             ->assertHasErrors(['newTherapistLocationId']);
     });

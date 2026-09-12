@@ -55,7 +55,7 @@
                         x-init="start()"
                     >{{ $greeting }}</p>
 
-                    <section class="physio-daily-briefing__section" style="--briefing-stagger: 1">
+                    <section class="physio-daily-briefing__section">
                         <div class="physio-daily-briefing__section-head">
                             <h3 class="physio-daily-briefing__section-title">Today</h3>
                             <a href="{{ $appointmentsUrl }}" class="physio-daily-briefing__link" wire:navigate>
@@ -87,7 +87,7 @@
                         @endif
                     </section>
 
-                    <section class="physio-daily-briefing__section" style="--briefing-stagger: 2">
+                    <section class="physio-daily-briefing__section">
                         <div class="physio-daily-briefing__section-head">
                             <h3 class="physio-daily-briefing__section-title">Needs attention</h3>
                             <a href="{{ $patientsUrl }}" class="physio-daily-briefing__link" wire:navigate>
@@ -120,7 +120,7 @@
                         @endif
                     </section>
 
-                    <section class="physio-daily-briefing__section" style="--briefing-stagger: 3">
+                    <section class="physio-daily-briefing__section">
                         <h3 class="physio-daily-briefing__section-title">Snapshot</h3>
                         <div class="physio-daily-briefing__chips">
                             <a href="{{ $patientsUrl }}" class="physio-daily-briefing__chip" wire:navigate>
@@ -142,7 +142,7 @@
                         </div>
                     </section>
 
-                    <section class="physio-daily-briefing__section" style="--briefing-stagger: 4">
+                    <section class="physio-daily-briefing__section">
                         <div class="physio-daily-briefing__section-head">
                             <h3 class="physio-daily-briefing__section-title">Insight</h3>
                             <a href="{{ $analysisUrl }}" class="physio-daily-briefing__link" wire:navigate>
@@ -157,7 +157,7 @@
                         >{{ $insightMessage }}</p>
                     </section>
 
-                    <section class="physio-daily-briefing__section" style="--briefing-stagger: 5">
+                    <section class="physio-daily-briefing__section">
                         <div class="physio-daily-briefing__section-head">
                             <h3 class="physio-daily-briefing__section-title">This month</h3>
                             <a href="{{ $incomeStatementUrl }}" class="physio-daily-briefing__link" wire:navigate>

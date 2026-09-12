@@ -96,13 +96,13 @@
 <div class="tm-section">
     <p class="tm-section__title">Status</p>
     <div class="tm-field tm-field--full">
-        <label for="{{ $idPrefix }}-active" class="tm-label" style="display: flex; align-items: flex-start; gap: 0.55rem; font-weight: 500; cursor: pointer;">
+        <label for="{{ $idPrefix }}-active" class="tm-label flex items-start gap-2 font-medium cursor-pointer">
             <input
                 id="{{ $idPrefix }}-active"
                 name="is_active"
                 type="checkbox"
                 wire:model.blur="{{ $wirePrefix }}.is_active"
-                style="margin-top: 0.2rem; width: 1rem; height: 1rem; flex-shrink: 0;"
+                class="mt-[0.2rem] size-4 shrink-0"
             />
             <span>Discount is active and available</span>
         </label>

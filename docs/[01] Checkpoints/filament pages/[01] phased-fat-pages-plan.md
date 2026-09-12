@@ -527,8 +527,8 @@ Examples:
 
 **Exit criteria**
 
-- [ ] Parent Page &lt; ~600–800 LOC **or** team accepts remaining UI bulk.
-- [ ] No behavior change; Pest + smoke.
+- [x] Parent Page &lt; ~600–800 LOC **or** team accepts remaining UI bulk (`Appointments.php` reduced from 1,858 to 594 LOC).
+- [x] No behavior change; Pest + smoke (171 parent tests + 10 modal tests + 72 security tests green).
 
 ---
 

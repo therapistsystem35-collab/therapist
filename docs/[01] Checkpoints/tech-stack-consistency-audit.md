@@ -256,7 +256,7 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + SurveyJS + per-page CSS
 | Problem | Evidence |
 |---------|----------|
 | Multiple visual systems | Filament + laralcn + tm-modals + SurveyJS (✅ blatui eliminated: comparison table converted to native `<x-ui.comparison-table>`, package uninstalled) |
-| Inline `style=""` | **63** Blade files total (25 exempt: 12 DomPDF exports + 1 Email + runtime dynamic; 38 actionable debt files structured into Phases 1–6 in `docs/[01] Checkpoints/inline-styles/`; Phases 1–4 complete) |
+| Inline `style=""` | **63** Blade files total (25 exempt: 12 DomPDF exports + 1 Email + runtime dynamic; 38 actionable debt files structured into Phases 1–6 in `docs/[01] Checkpoints/inline-styles/`; Phases 1–5 complete) |
 | Loading residual | ✅ Hotspots done; quiet `wire:loading` until page touch (27 views) |
 | Icons | ✅ Heroicons only |
 | Charts vs rules | ✅ Chart.js |

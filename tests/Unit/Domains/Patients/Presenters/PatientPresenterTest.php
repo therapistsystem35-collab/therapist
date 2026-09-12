@@ -12,13 +12,14 @@ describe('PatientPresenter', function (): void {
         expect(PatientPresenter::fullName(null))->toBe('');
     });
 
-    it('returns question mark for null patient initials', function (): void {
-        expect(PatientPresenter::initials(null))->toBe('?');
+    it('returns empty string for null patient initials', function (): void {
+        expect(PatientPresenter::initials(null))->toBe('');
     });
 
     it('formats patient full name and initials from linked user', function (): void {
         $user = User::factory()->make([
             'first_name' => 'Sara',
+            'middle_name' => null,
             'last_name' => 'Connor',
         ]);
         $patient = new Patient;

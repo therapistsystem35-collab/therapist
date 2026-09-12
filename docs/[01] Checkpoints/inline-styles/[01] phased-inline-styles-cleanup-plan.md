@@ -86,7 +86,7 @@ Phase 3: Patient Medical History & Cases Surfaces (80 matches) ✅
 Phase 4: Clinical Modals & Panels (46 matches) ✅
     │
     ▼
-Phase 5: Admin Management & Subscription Plan Fields (38 matches)
+Phase 5: Admin Management & Subscription Plan Fields (38 matches) ✅
     │
     ▼
 Phase 6: Residual Shells, Auth, Briefing & Minor Modals (46 matches)
@@ -163,19 +163,28 @@ Phase 7: Architecture Guard Test & Audit Signoff
 
 ---
 
-### Phase 5: Admin Management & Subscription Plan Fields (38 matches)
+### Phase 5: Admin Management & Subscription Plan Fields (38 matches) ✅
+- **Status:** Complete.
 - **Files:**
-  - `resources/views/filament/admin/TherapistPage/therapist-details.blade.php` (14 matches)
-  - `resources/views/filament/admin/pages/patients.blade.php` (13 matches)
-  - `resources/views/filament/admin/pages/partials/subscription-plan-feature-gating-fields.blade.php` (5 matches)
-  - `resources/views/filament/admin/pages/partials/subscription-plan-edit-form-fields-alpine.blade.php` (4 matches)
-  - `resources/views/filament/admin/pages/partials/subscription-plan-form-fields.blade.php` (4 matches)
-  - `resources/views/filament/admin/pages/subscription-plans.blade.php` (3 matches)
-  - Sibling form field partials (discount, extra days, etc.)
-- **Scope:**
-  - Convert therapist details profile cards and admin patients table cells.
-  - Clean up subscription plan modal form field flex wraps and input alignments.
-- **Verification:** Test Admin → Therapists → Detail and Subscription Plans edit modal.
+  - `resources/views/filament/admin/TherapistPage/therapist-details.blade.php` (14 matches → 2 preserved dynamic progress bars)
+  - `resources/views/filament/admin/pages/patients.blade.php` (13 matches → 0)
+  - `resources/views/filament/admin/pages/partials/subscription-plan-feature-gating-fields.blade.php` (5 matches → 0)
+  - `resources/views/filament/admin/pages/partials/subscription-plan-edit-form-fields-alpine.blade.php` (4 matches → 0)
+  - `resources/views/filament/admin/pages/partials/subscription-plan-form-fields.blade.php` (4 matches → 0)
+  - `resources/views/filament/admin/pages/subscription-plans.blade.php` (3 matches → 0)
+  - `resources/views/filament/admin/TherapistPage/therapists.blade.php` (2 matches → 0)
+  - `resources/views/filament/admin/pages/partials/discount-form-fields.blade.php` (2 matches → 0)
+  - `resources/views/filament/admin/pages/partials/admin-exercise-form-fields.blade.php` (1 match → 0)
+  - `resources/views/filament/admin/pages/partials/subscription-plan-billing-period-toggles.blade.php` (1 match → 0)
+  - `resources/views/filament/admin/pages/partials/subscription-plan-extra-days-fields.blade.php` (1 match → 0)
+  - `resources/views/filament/admin/pages/partials/admin-exercise-edit-form-fields-alpine.blade.php` (1 match → 0)
+  - `resources/views/filament/admin/TherapistPage/EditTherapist.blade.php` (1 match → 0)
+- **Scope & Results:**
+  - Converted therapist details storage card, header, flex alignment, and typography to Tailwind tokens; preserved 2 dynamic width progress bars.
+  - Converted admin patients table text styling, delete/unlink modal notices, checkboxes, confirmation inputs (`font-mono tracking-wider`), and warnings.
+  - Converted subscription plan form field textareas (`h-auto min-h-[5.5rem] py-[0.65rem] resize-y`), feature toggles, checkboxes, and empty states.
+  - Converted therapist listing table actions column width (`min-w-[88px] w-[88px] whitespace-nowrap px-3 py-0`).
+- **Verification:** `php artisan view:clear && php artisan view:cache` passed with 0 errors; `./vendor/bin/pest tests/Unit/Architecture` passed (13 tests, 35 assertions). 36 actionable inline styles eliminated, 2 dynamic progress widths preserved.
 
 ---
 

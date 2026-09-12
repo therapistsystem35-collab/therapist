@@ -128,6 +128,12 @@
     animation-delay: calc(var(--briefing-stagger, 0) * 60ms);
 }
 
+.physio-daily-briefing__section:nth-of-type(1) { --briefing-stagger: 1; }
+.physio-daily-briefing__section:nth-of-type(2) { --briefing-stagger: 2; }
+.physio-daily-briefing__section:nth-of-type(3) { --briefing-stagger: 3; }
+.physio-daily-briefing__section:nth-of-type(4) { --briefing-stagger: 4; }
+.physio-daily-briefing__section:nth-of-type(5) { --briefing-stagger: 5; }
+
 @keyframes physio-briefing-section-in {
     from {
         opacity: 0;

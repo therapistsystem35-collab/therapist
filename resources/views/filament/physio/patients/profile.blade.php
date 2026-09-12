@@ -399,8 +399,8 @@
             ])
 
             {{-- Cases --}}
-            <div id="section-cases" class="pp-card pp-card--cases" style="margin-bottom:16px;">
-                <div class="cl-card" style="border:none;box-shadow:none;padding:0;">
+            <div id="section-cases" class="pp-card pp-card--cases mb-4">
+                <div class="cl-card border-0 shadow-none p-0">
                     @include('filament.physio.patients.partials.cases-list-section')
                 </div>
             </div>

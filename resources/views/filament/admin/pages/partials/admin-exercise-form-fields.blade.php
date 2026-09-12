@@ -247,7 +247,7 @@
                 @endforeach
             </select>
             @if ($createrTherapists === [])
-                <p class="tm-hint" style="margin-top: 0.35rem;">No therapist accounts found. Add a therapist user first.</p>
+                <p class="tm-hint mt-1.5">No therapist accounts found. Add a therapist user first.</p>
             @endif
             @error("{$wirePrefix}.creater_therapist_user_id")
                 <span class="tm-error">{{ $message }}</span>

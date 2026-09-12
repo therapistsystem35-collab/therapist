@@ -14,7 +14,7 @@
 
 <div class="tm-section">
     <p class="tm-section__title">Duration in days</p>
-    <p class="tm-hint" style="margin: 0 0 0.75rem;">
+    <p class="tm-hint mb-3">
         Optional alternative to month billing. If set (e.g. 3), this plan lasts that many days.
     </p>
     <div class="tm-grid">

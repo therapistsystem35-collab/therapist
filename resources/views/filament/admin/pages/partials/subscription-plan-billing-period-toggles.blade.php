@@ -12,7 +12,7 @@
 
 <div class="tm-section">
     <p class="tm-section__title">Billing periods</p>
-    <p class="tm-hint" style="margin: 0 0 0.75rem;">Select month billing periods, or set Duration in days below (or both).</p>
+    <p class="tm-hint mb-3">Select month billing periods, or set Duration in days below (or both).</p>
     <div class="tm-grid">
         @foreach ($billingPeriodFields as $field)
             <div class="tm-field">
