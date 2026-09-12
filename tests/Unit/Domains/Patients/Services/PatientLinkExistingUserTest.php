@@ -21,12 +21,15 @@ declare(strict_types=1);
  *     so Laravel does not reject the existing user's own email as a duplicate.
  */
 
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
+use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Requests\StorePhysioPatientRequest;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Validator;
 
 it('links an existing user to a different therapist without triggering uniqueness errors', function (): void {
@@ -65,6 +68,50 @@ it('links an existing user to a different therapist without triggering uniquenes
         ->and((int) $patient->therapist_id)->toBe((int) $therapistB->user_id);
 
     expect(User::query()->where('email', 'existing@example.com')->count())->toBe(1);
+
+    expect(Notification::query()
+        ->where('to_user_id', $existingUser->id)
+        ->where('type', 'therapist_linked')
+        ->count())->toBe(1);
+});
+
+it('dispatches PatientLinkedToExistingTherapist when linking a multi-therapist patient', function (): void {
+    Event::fake([PatientLinkedToExistingTherapist::class]);
+
+    $therapistA = TherapistProfile::factory()->create();
+    $therapistB = TherapistProfile::factory()->create();
+
+    $existingUser = User::factory()->patient()->create([
+        'email' => 'existing-event@example.com',
+        'phone' => '+96181000011',
+    ]);
+
+    Patient::factory()->create([
+        'user_id' => $existingUser->id,
+        'therapist_id' => $therapistA->user_id,
+    ]);
+
+    $data = new CreatePatientData(
+        therapistUserId: (int) $therapistB->user_id,
+        firstName: 'Ignored',
+        middleName: null,
+        lastName: 'Ignored',
+        dateOfBirth: '1990-01-01',
+        gender: 'male',
+        phone: $existingUser->phone,
+        email: $existingUser->email,
+    );
+
+    app(IPatientService::class)->createForTherapist(
+        $data,
+        (int) $therapistB->user_id,
+        (int) $existingUser->id,
+    );
+
+    Event::assertDispatched(PatientLinkedToExistingTherapist::class, function (PatientLinkedToExistingTherapist $event) use ($existingUser, $therapistB): bool {
+        return $event->patientUserId === (int) $existingUser->id
+            && $event->therapistUserId === (int) $therapistB->user_id;
+    });
 });
 
 it('returns the existing patient silently when the same user is already linked to the same therapist', function (): void {

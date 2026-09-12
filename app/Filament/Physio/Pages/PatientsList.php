@@ -5,20 +5,24 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Core\Support\EncryptedId;
+use App\Domains\Patients\Actions\Patient\CheckPatientPhoneDuplicateAction;
 use App\Domains\Patients\Actions\Patient\CreatePatientAction;
 use App\Domains\Patients\Actions\Patient\PinPatientAction;
 use App\Domains\Patients\Actions\Patient\ReorderPinnedPatientsAction;
 use App\Domains\Patients\Actions\Patient\UnpinPatientAction;
+use App\Domains\Patients\DTO\Patient\CheckPatientPhoneDuplicateData;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\DTO\Patient\PinPatientData;
 use App\Domains\Patients\DTO\Patient\ReorderPinnedPatientsData;
 use App\Domains\Patients\DTO\Patient\UnpinPatientData;
+use App\Domains\Patients\Enums\PatientPhoneDuplicateAudience;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Exceptions\InvalidPinnedPatientOrderException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Exceptions\PatientPinLimitExceededException;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
@@ -29,7 +33,6 @@ use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\PatientPortal\Enums\TherapistPortalStatus;
 use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
-use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
@@ -40,6 +43,7 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Facades\Cache;
@@ -720,10 +724,17 @@ class PatientsList extends Page
 
     public function togglePin(string $encryptedPatientId): void
     {
-        $patient = Patient::query()->findOrFail(EncryptedId::decode($encryptedPatientId));
-        $this->authorize('update', $patient);
-
         $therapistUserId = (int) auth()->id();
+        $patient = app(IPatientRepository::class)->findForTherapist(
+            EncryptedId::decode($encryptedPatientId),
+            $therapistUserId,
+        );
+
+        if ($patient === null) {
+            throw (new ModelNotFoundException)->setModel(Patient::class);
+        }
+
+        $this->authorize('update', $patient);
 
         try {
             if ((bool) $patient->is_pinned) {
@@ -751,12 +762,18 @@ class PatientsList extends Page
     public function reorderPinned(array $orderedEncryptedIds): void
     {
         $therapistUserId = (int) auth()->id();
+        $patientRepository = app(IPatientRepository::class);
 
         try {
             $orderedIds = [];
             foreach ($orderedEncryptedIds as $encryptedId) {
                 $patientId = EncryptedId::decode((string) $encryptedId);
-                $patient = Patient::query()->findOrFail($patientId);
+                $patient = $patientRepository->findForTherapist($patientId, $therapistUserId);
+
+                if ($patient === null) {
+                    throw (new ModelNotFoundException)->setModel(Patient::class, [$patientId]);
+                }
+
                 $this->authorize('update', $patient);
                 $orderedIds[] = $patientId;
             }
@@ -1014,7 +1031,7 @@ class PatientsList extends Page
      */
     public function addExistingPatient(string $encryptedUserId): void
     {
-        $this->authorize('create', Patient::class);
+        $this->authorize('link', Patient::class);
 
         $userId = EncryptedId::decode($encryptedUserId);
         $therapistUserId = (int) (auth()->id() ?? 0);
@@ -1023,7 +1040,11 @@ class PatientsList extends Page
         // path (PatientService::createForTherapist looks them up from
         // the existing users row) — they are filled here only to
         // satisfy the DTO's non-null string types.
-        $existingUser = User::query()->findOrFail($userId);
+        $existingUser = app(IPatientSearchService::class)->findUserById($userId);
+
+        if ($existingUser === null) {
+            throw (new ModelNotFoundException)->setModel(\App\Domains\Users\Models\User::class, [$userId]);
+        }
 
         if (! $this->assertAddFormPracticeSettingSelected()) {
             return;
@@ -1254,62 +1275,29 @@ class PatientsList extends Page
 
     private function checkPhoneDuplicate(bool $forDirectCreate): bool
     {
-        if (blank($this->addForm_phone)) {
+        $result = app(CheckPatientPhoneDuplicateAction::class)->execute(
+            new CheckPatientPhoneDuplicateData(
+                phone: (string) $this->addForm_phone,
+                forDirectCreate: $forDirectCreate,
+                audience: PatientPhoneDuplicateAudience::Physio,
+                therapistUserId: (int) (auth()->id() ?? 0),
+            ),
+        );
+
+        if (! $result->blocked) {
             return false;
         }
 
-        if (! UserCredentialGuard::phoneIsReserved($this->addForm_phone)) {
-            return false;
-        }
-
-        $existingUser = app(IPatientSearchService::class)
-            ->userByNormalizedPhone($this->addForm_phone);
-
-        if ($existingUser === null) {
+        if ($result->shouldForgetPatientUserListCache) {
             Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+        }
 
-            $this->addError(
-                'addForm_phone',
-                'This phone number is already registered.',
-            );
+        $this->addError($result->errorField, $result->message);
+
+        if ($result->shouldResetSearchState) {
             $this->searchState = 'idle';
             $this->searchResults = [];
-
-            return true;
         }
-
-        if ($forDirectCreate) {
-            $therapistUserId = (int) (auth()->id() ?? 0);
-
-            if ($therapistUserId <= 0) {
-                return false;
-            }
-
-            $alreadyMine = Patient::query()
-                ->where('user_id', (int) $existingUser->id)
-                ->where('therapist_id', $therapistUserId)
-                ->exists();
-
-            if (! $alreadyMine) {
-                return false;
-            }
-
-            $this->addError(
-                'addForm_phone',
-                'A patient with this phone number already exists in your list.',
-            );
-
-            return true;
-        }
-
-        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
-
-        $this->addError(
-            'addForm_phone',
-            'A patient with this phone number already exists in the system. Please search again and select them from the results.',
-        );
-        $this->searchState = 'idle';
-        $this->searchResults = [];
 
         return true;
     }

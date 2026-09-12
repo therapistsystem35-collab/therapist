@@ -40,6 +40,8 @@
             subscribeLocked: @js($subscribeLocked),
             subscribeModalOpen: false,
             cancelModalOpen: false,
+            subscribeSubmitting: false,
+            cancelSubmitting: false,
             pendingPlan: null,
             periodLabel(months) {
                 return months === 1 ? '1 month' : months + ' months';

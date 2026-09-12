@@ -42,6 +42,7 @@ Follow this strict hierarchy:
 - Must be readonly.
 - Constructor promotion only.
 - No methods.
+- Live under `app/Domains/{Domain}/DTO/` (singular folder) — never `DTOs/`.
 
 ### Value objects
 
@@ -66,6 +67,26 @@ Follow this strict hierarchy:
 
 - All authorization logic belongs in Policies.
 - Always authorize before actions/pages.
+- New sensitive Models ship with a Policy + `Gate::policy()` registration in the **same** change.
+
+### Domain folder grammar (canonical)
+
+Use these folder names under `app/Domains/{Domain}/` — do not invent alternate spellings:
+
+| Folder | Purpose | Class naming |
+|--------|---------|--------------|
+| `DTO/` | Readonly transfer objects | `CreatePatientData` (not `*DTO` required; existing `*DTO` names may remain until touched) |
+| `Requests/` | Livewire validation **rule bags** only (static `rules()` / `messages()`) — **not** Laravel `FormRequest` | Prefer `*Rules` (e.g. `StoreCaseRules`). Do not add new `*Request` rule bags |
+| `Policies/` | Authorization for domain Models | `{Model}Policy` + `Gate::policy()` in `AppServiceProvider` |
+
+**Freeze (no new debt):**
+
+- New DTO classes → **`DTO/` only** (never `DTOs/`, including nested packages like `Whish/`)
+- New validation bags → `*Rules` under `Requests/` (or `Validation/` if that migration has landed)
+- New sensitive Model → Policy + Gate registration in the same PR
+- Do **not** introduce Laravel `FormRequest` classes under Domains; panel validation stays Livewire `$this->validate(...)`
+
+Remediation track: `docs/[01] Checkpoints/domain-structure/`.
 
 ### RBAC (intentional — no package permissions)
 
@@ -143,7 +164,9 @@ Every uncaught exception MUST be recorded to the `system_errors` table (and mirr
 
 - Actions → `CreatePatientAction`
 - Services → `PatientService`
-- DTOs → `CreatePatientData`
+- DTOs → folder `DTO/`, class `CreatePatientData`
+- Validation rule bags → folder `Requests/`, class `StorePhysioPatientRules` (not HTTP FormRequests)
+- Policies → folder `Policies/`, class `PatientPolicy`
 - Events → `PatientCreated`
 - Listeners → `SendWelcomeEmailListener`
 

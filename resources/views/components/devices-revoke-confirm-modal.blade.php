@@ -32,8 +32,11 @@
             x-bind:disabled="revokeSubmitting"
             x-on:click="confirmDeviceRevoke()"
         >
-            <span x-show="! revokeSubmitting">Log out device</span>
-            <span x-show="revokeSubmitting" x-cloak>Logging out…</span>
+            <x-loading.busy-button
+                alpine-busy="revokeSubmitting"
+                idle-label="Log out device"
+                busy-label="Logging out…"
+            />
         </button>
     </x-slot>
 </x-confirm-modal>

@@ -183,8 +183,11 @@
                 class="tm-btn tm-btn--primary"
                 x-bind:disabled="templateEditSubmitting"
             >
-                <span x-show="! templateEditSubmitting">Save changes</span>
-                <span x-show="templateEditSubmitting" x-cloak>Saving…</span>
+                <x-loading.busy-button
+                    alpine-busy="templateEditSubmitting"
+                    idle-label="Save changes"
+                    busy-label="Saving…"
+                />
             </button>
         </div>
     </form>

@@ -78,6 +78,11 @@ interface IPatientSearchService
     public function userByNormalizedPhone(string $phone): ?User;
 
     /**
+     * Load a users row by primary key for Add Patient link-existing flows.
+     */
+    public function findUserById(int $userId): ?User;
+
+    /**
      * Strip a phone string to digits only — same logic used for duplicate
      * detection and search matching.
      */

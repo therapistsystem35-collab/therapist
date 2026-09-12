@@ -3,6 +3,8 @@
     'idleLabel' => '',
     'busyLabel' => 'Loading…',
     'wireTarget' => null,
+    /** Optional Alpine expression for dynamic idle label (x-text). */
+    'idleLabelAlpine' => null,
 ])
 
 @if ($alpineBusy !== null)
@@ -13,7 +15,13 @@
             x-cloak
             aria-hidden="true"
         ></span>
-        <span class="tl-loading-busy-label" x-show="!{{ $alpineBusy }}">{{ $idleLabel }}</span>
+        <span
+            class="tl-loading-busy-label"
+            x-show="!{{ $alpineBusy }}"
+            @if ($idleLabelAlpine)
+                x-text="{{ $idleLabelAlpine }}"
+            @endif
+        >{{ $idleLabel }}</span>
         <span class="tl-loading-busy-label" x-show="{{ $alpineBusy }}" x-cloak>{{ $busyLabel }}</span>
     </span>
 @elseif ($wireTarget !== null)

@@ -8,16 +8,19 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
  * Browser suite TestCase.
  *
- * Pest Browser serves HTTP in-process, often on a separate PDO from the test
- * process. Wrapping each test in a DB transaction (Feature RefreshDatabase
- * style) leaves idle-in-transaction sessions that deadlock the next
- * migrate:fresh. Browser tests therefore migrate:fresh per test with committed
- * factory data, terminating stray backends first and retrying on PG deadlocks.
+ * Pest Browser serves HTTP in-process (often a second PDO). Feature-style
+ * per-test transactions leave idle-in-transaction locks that deadlock the next
+ * migrate:fresh, so Browser tests migrate:fresh per test with committed data.
+ *
+ * Do not terminate other backends on the happy path — that races DROP CASCADE
+ * and can leave therapist_testing without tables. Terminate only when retrying
+ * a deadlock.
  */
 abstract class PestBrowserTestCase extends TestCase
 {
@@ -44,19 +47,33 @@ abstract class PestBrowserTestCase extends TestCase
 
         while (true) {
             try {
+                // Always clear leftover Feature/Browser sessions before DROP.
+                // Concurrent Feature on therapist_testing otherwise holds
+                // idle-in-transaction locks and migrate:fresh hangs forever.
                 $this->terminateOtherTestingDatabaseBackends();
-                usleep(150_000);
+                usleep(200_000 + (150_000 * $attempts));
+
                 $this->artisan('migrate:fresh', $this->migrateFreshUsing());
+
+                if (! Schema::hasTable('users')) {
+                    throw new QueryException(
+                        (string) config('database.default'),
+                        'migrate:fresh left users missing',
+                        [],
+                        new \RuntimeException('migrate:fresh left users missing'),
+                    );
+                }
 
                 return;
             } catch (QueryException $exception) {
                 $attempts++;
 
-                if ($attempts >= 5 || ! str_contains(strtolower($exception->getMessage()), 'deadlock')) {
+                $retryable = str_contains(strtolower($exception->getMessage()), 'deadlock')
+                    || str_contains(strtolower($exception->getMessage()), 'users missing');
+
+                if ($attempts >= 5 || ! $retryable) {
                     throw $exception;
                 }
-
-                usleep(400_000 * $attempts);
             }
         }
     }

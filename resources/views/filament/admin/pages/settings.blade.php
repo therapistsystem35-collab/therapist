@@ -480,8 +480,11 @@
                     x-bind:disabled="backupDownloadSubmitting"
                     x-on:click="confirmBackupDownload()"
                 >
-                    <span x-show="! backupDownloadSubmitting">Download backup</span>
-                    <span x-show="backupDownloadSubmitting" x-cloak>Preparing…</span>
+                    <x-loading.busy-button
+                        alpine-busy="backupDownloadSubmitting"
+                        idle-label="Download backup"
+                        busy-label="Preparing…"
+                    />
                 </button>
             </x-slot>
         </x-confirm-modal>

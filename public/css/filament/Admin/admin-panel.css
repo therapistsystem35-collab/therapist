@@ -6,6 +6,9 @@
     --admin-primary-soft-solid: #eef2f9;
     --admin-primary-soft-hover: #dce6f4;
     --color-primary: var(--admin-primary);
+    --tl-loading-primary: var(--admin-primary);
+    --tl-loading-primary-soft: #eaf0f8;
+    --tl-loading-accent: var(--admin-primary-hover);
     --admin-success: #4caf93;
     --admin-success-soft: rgba(76, 175, 147, 0.12);
     --admin-danger: #dc2626;

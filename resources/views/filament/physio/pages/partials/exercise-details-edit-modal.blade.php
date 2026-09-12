@@ -137,8 +137,11 @@
         <div class="tm-footer">
             <button type="button" class="tm-btn tm-btn--cancel" x-bind:disabled="editSubmitting" x-on:click="closeEditModalPatternA()">Cancel</button>
             <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="editSubmitting">
-                <span x-show="! editSubmitting">Save changes</span>
-                <span x-show="editSubmitting" x-cloak>Saving…</span>
+                <x-loading.busy-button
+                    alpine-busy="editSubmitting"
+                    idle-label="Save changes"
+                    busy-label="Saving…"
+                />
             </button>
         </div>
     </form>

@@ -1099,8 +1099,11 @@
                         x-on:click="confirmLocationDelete()"
                         x-bind:disabled="locationDeleteSubmitting"
                     >
-                        <span x-show="! locationDeleteSubmitting">Delete location</span>
-                        <span x-show="locationDeleteSubmitting" x-cloak>Deleting...</span>
+                        <x-loading.busy-button
+                            alpine-busy="locationDeleteSubmitting"
+                            idle-label="Delete location"
+                            busy-label="Deleting…"
+                        />
                     </button>
                 </div>
             </div>

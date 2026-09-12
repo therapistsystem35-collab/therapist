@@ -226,6 +226,15 @@ class PatientSearchService implements IPatientSearchService
         return UserPhoneComparableQuery::firstNullComparableMatch(User::query(), $normalised);
     }
 
+    public function findUserById(int $userId): ?User
+    {
+        if ($userId <= 0) {
+            return null;
+        }
+
+        return User::query()->find($userId);
+    }
+
     /**
      * @return bool true when the user matches at least one criterion
      */

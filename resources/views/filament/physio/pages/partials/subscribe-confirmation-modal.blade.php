@@ -4,6 +4,7 @@
     alpine-show="subscribeModalOpen"
     wire-reset-method="resetSubscribeModal"
     alpine-close-method="closeSubscribeModal"
+    lock-when="subscribeSubmitting"
     dialog-id="physio-subscribe"
 >
     <div x-show="pendingPlan" x-cloak>
@@ -140,19 +141,26 @@
             <button
                 type="button"
                 class="tm-btn tm-btn--cancel"
-                x-on:click="closeSubscribeModal()"
+                x-bind:disabled="subscribeSubmitting"
+                x-on:click="if (! subscribeSubmitting) { closeSubscribeModal(); }"
             >
                 Cancel
             </button>
             <button
                 type="button"
                 class="tm-btn tm-btn--primary"
-                x-bind:disabled="! pendingPlan"
-                wire:loading.attr="disabled"
-                x-on:click="$wire.confirmSubscribe(pendingPlan.id, selectedMonths)"
+                x-bind:disabled="! pendingPlan || subscribeSubmitting"
+                x-on:click="
+                    if (subscribeSubmitting || ! pendingPlan) return;
+                    subscribeSubmitting = true;
+                    $wire.confirmSubscribe(pendingPlan.id, selectedMonths).finally(() => { subscribeSubmitting = false; });
+                "
             >
-                <span wire:loading.remove wire:target="confirmSubscribe">Confirm &amp; subscribe</span>
-                <span wire:loading wire:target="confirmSubscribe">Processing…</span>
+                <x-loading.busy-button
+                    alpine-busy="subscribeSubmitting"
+                    idle-label="Confirm & subscribe"
+                    busy-label="Processing…"
+                />
             </button>
         </div>
     </div>

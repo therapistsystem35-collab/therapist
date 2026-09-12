@@ -30,8 +30,11 @@
             x-bind:disabled="settingsSaveSubmitting"
             x-on:click="confirmSettingsSave()"
         >
-            <span x-show="! settingsSaveSubmitting">Confirm save</span>
-            <span x-show="settingsSaveSubmitting" x-cloak>Saving…</span>
+            <x-loading.busy-button
+                alpine-busy="settingsSaveSubmitting"
+                idle-label="Confirm save"
+                busy-label="Saving…"
+            />
         </button>
     </x-slot>
 </x-confirm-modal>

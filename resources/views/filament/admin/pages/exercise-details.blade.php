@@ -262,8 +262,14 @@
                     </div>
                 </fieldset>
                 <div class="tm-footer">
-                    <button type="button" class="tm-btn tm-btn--cancel" x-on:click="closeUploadDocumentModal()">Cancel</button>
-                    <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="documentUploadSubmitting">Upload</button>
+                    <button type="button" class="tm-btn tm-btn--cancel" x-bind:disabled="documentUploadSubmitting" x-on:click="closeUploadDocumentModal()">Cancel</button>
+                    <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="documentUploadSubmitting">
+                        <x-loading.busy-button
+                            alpine-busy="documentUploadSubmitting"
+                            idle-label="Upload"
+                            busy-label="Uploading…"
+                        />
+                    </button>
                 </div>
             </form>
         </x-form-modal>

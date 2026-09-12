@@ -34,7 +34,11 @@
                 $wire.removeAssignedTemplate().finally(() => { removeAssignedTemplateSubmitting = false; });
             "
         >
-            Remove template
+            <x-loading.busy-button
+                alpine-busy="removeAssignedTemplateSubmitting"
+                idle-label="Remove template"
+                busy-label="Removing…"
+            />
         </button>
     </div>
 </x-form-modal>

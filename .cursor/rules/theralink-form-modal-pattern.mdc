@@ -6,6 +6,17 @@ alwaysApply: false
 
 **All new create/edit modals** in **Admin** or **Physio** Filament panels MUST use **Pattern A**. This is the single consistent UI pattern for forms going forward.
 
+## Allowed shells only (Pattern A stack)
+
+| Use | Component | Notes |
+|-----|-----------|--------|
+| Create / edit / view forms | `<x-form-modal>` + `tm-*` + `form-modal.css` | Alpine open/close; Loading Case 1 on writes |
+| Confirm / alert / celebration | `<x-confirm-modal>` + same `tm-*` CSS | `lock-when` + `<x-loading.busy-button>` on write confirms |
+
+Do **not** add custom overlays, plan-modal CSS, or Filament `mountAction` form schemas for new work.
+
+**Panel brand:** `form-modal.css` / `loading.css` set `--tm-brand` / `--color-primary` / `--tl-loading-*` on `html:has(.fi-panel-admin|physio|patient)` so body-teleported modals keep the correct panel primary.
+
 **Reference implementations:**
 
 | Use case | Reference |

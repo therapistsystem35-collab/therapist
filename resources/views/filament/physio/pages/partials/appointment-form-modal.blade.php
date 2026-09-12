@@ -300,16 +300,12 @@
                 Cancel
             </button>
             <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="saveAppointmentSubmitting">
-                <span class="tl-loading-busy" x-bind:aria-busy="saveAppointmentSubmitting ? 'true' : 'false'">
-                    <span
-                        class="tl-loading-spinner tl-loading-spinner--btn"
-                        x-show="saveAppointmentSubmitting"
-                        x-cloak
-                        aria-hidden="true"
-                    ></span>
-                    <span class="tl-loading-busy-label" x-show="!saveAppointmentSubmitting" x-text="isEditingLocal ? 'Save changes' : 'Save appointment'"></span>
-                    <span class="tl-loading-busy-label" x-show="saveAppointmentSubmitting" x-cloak>Saving…</span>
-                </span>
+                <x-loading.busy-button
+                    alpine-busy="saveAppointmentSubmitting"
+                    idle-label-alpine="isEditingLocal ? 'Save changes' : 'Save appointment'"
+                    idle-label="Save appointment"
+                    busy-label="Saving…"
+                />
             </button>
         </div>
     </form>

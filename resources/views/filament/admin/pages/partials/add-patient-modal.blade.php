@@ -4,6 +4,7 @@
     alpine-show="createModalOpen"
     alpine-close-method="closeCreateModal"
     wire-reset-method="resetAddModal"
+    lock-when="patientSearchSubmitting || patientCreateSubmitting || patientStateSubmitting || forceCreateStateSubmitting || createPatientDirectlySubmitting"
     dialog-id="admin-ap"
 >
     <div class="tm-section">
@@ -701,8 +702,11 @@
                 x-bind:disabled="patientStateSubmitting"
                 x-on:click="resetPatientSearchState()"
             >
-                <span x-show="!patientStateSubmitting">← Search again</span>
-                <span x-show="patientStateSubmitting" x-cloak>Resetting…</span>
+                <x-loading.busy-button
+                    alpine-busy="patientStateSubmitting"
+                    idle-label="← Search again"
+                    busy-label="Resetting…"
+                />
             </button>
             @if ($addExistingUserId > 0)
                 <button
@@ -711,8 +715,11 @@
                     x-bind:disabled="patientCreateSubmitting"
                     x-on:click="submitCreatePatient()"
                 >
-                    <span x-show="!patientCreateSubmitting">Create patient</span>
-                    <span x-show="patientCreateSubmitting" x-cloak>Creating…</span>
+                    <x-loading.busy-button
+                        alpine-busy="patientCreateSubmitting"
+                        idle-label="Create patient"
+                        busy-label="Creating…"
+                    />
                 </button>
             @endif
         @elseif ($searchState === 'notfound')
@@ -722,8 +729,11 @@
                 x-bind:disabled="patientStateSubmitting"
                 x-on:click="resetPatientSearchState()"
             >
-                <span x-show="!patientStateSubmitting">← Search again</span>
-                <span x-show="patientStateSubmitting" x-cloak>Resetting…</span>
+                <x-loading.busy-button
+                    alpine-busy="patientStateSubmitting"
+                    idle-label="← Search again"
+                    busy-label="Resetting…"
+                />
             </button>
             <button
                 type="button"
@@ -731,8 +741,11 @@
                 x-bind:disabled="patientCreateSubmitting"
                 x-on:click="submitCreatePatient()"
             >
-                <span x-show="!patientCreateSubmitting">Create new patient</span>
-                <span x-show="patientCreateSubmitting" x-cloak>Creating…</span>
+                <x-loading.busy-button
+                    alpine-busy="patientCreateSubmitting"
+                    idle-label="Create new patient"
+                    busy-label="Creating…"
+                />
             </button>
         @endif
     </div>

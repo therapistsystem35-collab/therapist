@@ -7,6 +7,7 @@ namespace App\Domains\Injuries\Services;
 use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
+use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Interface\Repositories\IInjuryRepository;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
@@ -15,7 +16,6 @@ use App\Domains\Injuries\Support\CaseBodyAreas;
 use App\Domains\Notifications\Events\Clinical\CaseClosed;
 use App\Domains\Notifications\Events\Clinical\CaseOpened;
 use App\Domains\Notifications\Interface\Services\INotificationService;
-use App\Domains\PatientPortal\Actions\QueuePatientCaseReportEmailAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
@@ -37,7 +37,6 @@ class InjuryService implements IInjuryService
     public function __construct(
         private readonly IInjuryRepository $injuryRepository,
         private readonly INotificationService $notificationService,
-        private readonly QueuePatientCaseReportEmailAction $queueCaseReportEmail,
     ) {}
 
     public function createForPatient(CreateCaseData $data): Injury
@@ -134,7 +133,10 @@ class InjuryService implements IInjuryService
             $this->notifyCaseClosed($updated);
 
             if (! $hadReport && $updated->hasReport()) {
-                $this->queueCaseReportEmail->execute($updated, 'first_close');
+                event(new CaseClosedWithReport(
+                    injuryId: (int) $updated->id,
+                    trigger: 'first_close',
+                ));
             }
         }
 
@@ -179,7 +181,10 @@ class InjuryService implements IInjuryService
         $this->notifyCaseClosed($closed);
 
         if (! $hadReport && $closed->hasReport()) {
-            $this->queueCaseReportEmail->execute($closed, 'first_close');
+            event(new CaseClosedWithReport(
+                injuryId: (int) $closed->id,
+                trigger: 'first_close',
+            ));
         }
 
         return $closed;

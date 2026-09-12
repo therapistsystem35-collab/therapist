@@ -167,8 +167,20 @@
 
 ## Phase 3–5 work queues (from this inventory)
 
-### Phase 1 (dead CSS) — not rows, asset
-- [ ] Delete `public/css/filament/Admin/Pages/plan-modal.css` if still unreferenced
+### Phase 1 (dead CSS) — ✅ done
+- [x] Delete `public/css/filament/Admin/Pages/plan-modal.css` (unreferenced)
+
+### Phase 2 (shared shell) — ✅ done
+- [x] Panel-thematize `form-modal.css` + `loading.css` (`html:has(.fi-panel-*)`)
+- [x] Document allowed shells (`x-form-modal` / `x-confirm-modal`)
+- [x] Shared write confirms → `busy-button` (settings-save, devices-revoke)
+
+### Phase 3 (Case 1 loading) — ✅ done
+- [x] Pattern A / confirm write modals → `lock-when` + `busy-button` (no modal primary `wire:loading`)
+- [x] Cancel/subscribe + contact delete converted off `wire:loading`
+- [ ] Custom shells (storage quota, etc.) remain Phase 4
+
+**Next:** Phase 4 — migrate remaining custom shells → Pattern A (P0 list).
 
 ### Phase 3 — Case 1 loading (already A/confirm, loading gap) — start small
 1. Admin: `add-admin-exercise-modal`, `edit-admin-exercise-modal`, `create-template-modal`, `edit-template-modal`
@@ -203,7 +215,7 @@ Order suggestion (risk ascending):
 
 > **All new and migrated modals use Pattern A.**  
 > Allowed shells only: `<x-form-modal>` and `<x-confirm-modal>` (same `tm-*` / `form-modal.css` system).  
-> No new custom overlays, plan-modal CSS, or `$showModal` + `@if` mount.  
+> No new custom overlays, or `$showModal` + `@if` mount. (`plan-modal.css` removed in Phase 1.)
 > Submit actions use Loading Case 1 (`*Submitting` + `busy-button` + `lock-when`).
 
 ---
@@ -215,7 +227,7 @@ Order suggestion (risk ascending):
 - [x] Product freeze: Pattern A for all (no SurveyJS/pain-map exceptions)  
 - [ ] Optional: paste freeze blurb into PR template  
 
-**Next:** Phase 1 — remove dead `plan-modal.css`, then Phase 2 panel theming, then Phase 3 batch 1 (smallest Admin Case 1 gaps).
+**Next:** Phase 4 — migrate remaining custom shells → Pattern A (P0 list).
 
 ---
 

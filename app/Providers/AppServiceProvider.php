@@ -9,7 +9,12 @@ use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Health\Listeners\CheckDependencyHealth;
 use App\Core\Logging\LogRedactor;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
+use App\Domains\PatientPortal\Listeners\NotifyPatientTherapistLinkedListener;
+use App\Domains\PatientPortal\Listeners\QueueCaseReportEmailOnCaseClosedListener;
 use App\Domains\PatientPortal\Listeners\SendActivationMessageListener;
+use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
+use App\Domains\Patients\Events\PatientTherapistCountIncreased;
+use App\Domains\Injuries\Events\CaseClosedWithReport;
 use App\Domains\Subscriptions\Events\PaymentAmountUpdated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanCreated;
 use App\Domains\Subscriptions\Events\SubscriptionPlanDeleted;
@@ -24,6 +29,7 @@ use App\Domains\System_Loggings\Listeners\RecordPaymentAmountAuditLogs;
 use App\Domains\System_Loggings\Listeners\RecordSubscriptionPlanAuditLogs;
 use App\Domains\System_Loggings\Listeners\UpdateLastLoginAt;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
+use App\Domains\Therapists\Listeners\NotifyPatientLimitAfterCountIncreaseListener;
 use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
 use App\Domains\Users\Events\AdminUserCreated;
 use App\Domains\Users\Events\AdminUserUpdated;
@@ -413,6 +419,10 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(PatientPortalAccountCreated::class, SendActivationMessageListener::class);
 
         Event::listen(TherapistAccountCreated::class, SendTherapistActivationMessageListener::class);
+
+        Event::listen(PatientTherapistCountIncreased::class, NotifyPatientLimitAfterCountIncreaseListener::class);
+        Event::listen(PatientLinkedToExistingTherapist::class, NotifyPatientTherapistLinkedListener::class);
+        Event::listen(CaseClosedWithReport::class, QueueCaseReportEmailOnCaseClosedListener::class);
 
         Event::listen(DiagnosingHealth::class, CheckDependencyHealth::class);
 

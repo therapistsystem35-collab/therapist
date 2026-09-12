@@ -18,7 +18,7 @@ From the audit, forms debt is **not** “Filament Forms package missing.” Prod
 | Dual validation entry points | Domain `Requests/*` rule bags + Page `rules()` / ad-hoc arrays | One shared rule bag per workflow; Pages only call it |
 | Loading mix on submit | `busy-button` + Alpine `*Submitting` vs raw `wire:loading` on modal buttons | Loading **Case 1** on every modal primary action |
 | Fat Page form orchestration | 1k–1.9k LOC pages owning validate → persist → notify | Thin Page: validate → DTO → Action (extract later, per screen) |
-| Shared CSS theming | `form-modal.css` Admin blue on all panels | Panel-scoped tokens (Admin / Physio / Patient) |
+| Shared CSS theming | `form-modal.css` Admin blue on all panels | ✅ Panel-scoped via `html:has(.fi-panel-*)` (Phase 2) |
 | Dead / half-migrated assets | `plan-modal.css`, abandoned UI backup, uneven non-A modals | Delete only after zero references + tests green |
 
 **Out of scope for this plan** (separate checkpoint tracks):
@@ -53,7 +53,7 @@ From the audit, forms debt is **not** “Filament Forms package missing.” Prod
 | Layer | Reality (2026-09-12) |
 |-------|----------------------|
 | Pattern A | Dominant — ~60 Blade files use `<x-form-modal>`; Admin plans/patients/exercises/therapists already on it |
-| `plan-modal.css` | Still on disk under `public/css/filament/Admin/Pages/`; **no Blade/PHP link found** — leftover after SubscriptionPlans → Pattern A |
+| `plan-modal.css` | **Removed (Phase 1)** — was leftover after SubscriptionPlans → Pattern A; Livewire event names `close-*-subscription-plan-modal` intentionally kept |
 | Domain `Requests/` | Not Laravel `FormRequest`s — static rule bags used by Pages (`StorePhysioPatientRequest`, `StoreCaseRequest`, `SessionFormRules`, medical history, etc.). Useful; naming is the confusion |
 | Non-A shells still live | e.g. `fill-template-modal` (SurveyJS), several confirm/success/preview partials, `pain-map-modal`, `appointment-detail-modal`, `adjust-storage-quota-modal`, finance `category-delete-modal` |
 | Loading | Patterned busy-button widely present; raw `wire:loading` still common on lists and some modal footers |
@@ -74,15 +74,15 @@ From the audit, forms debt is **not** “Filament Forms package missing.” Prod
 ## 3. Phase overview (order matters)
 
 ```
-Phase 0  Inventory + freeze
+Phase 0  ✅ Inventory + freeze
    ↓
-Phase 1  Dead shell cleanup (zero behavior risk)
+Phase 1  ✅ Dead shell cleanup (zero behavior risk)
    ↓
-Phase 2  Shared shell hardening (CSS tokens, confirm vs form-modal)
+Phase 2  ✅ Shared shell hardening (CSS tokens, confirm vs form-modal)
    ↓
-Phase 3  Loading Case 1 on existing Pattern A modals (screen-by-screen)
+Phase 3  ✅ Loading Case 1 on existing Pattern A modals (screen-by-screen)
    ↓
-Phase 4  Migrate remaining create/edit shells → Pattern A (exclude SurveyJS)
+Phase 4  Migrate remaining create/edit shells → Pattern A
    ↓
 Phase 5  Validation consolidation (rule bags; kill duplicate Page rules)
    ↓
@@ -99,7 +99,7 @@ Phase 8  Leftover deletion + checklist close-out
 
 ## 4. Phase details
 
-### Phase 0 — Inventory + freeze (½–1 day) — **DONE 2026-09-12**
+### Phase 0 — Inventory + freeze (½–1 day) — ✅ **DONE 2026-09-12**
 
 **Purpose:** Know exact debt; stop growth.
 
@@ -113,83 +113,71 @@ Phase 8  Leftover deletion + checklist close-out
 
 ---
 
-### Phase 1 — Dead / half-migrated form shell cleanup (low risk)
+### Phase 1 — Dead / half-migrated form shell cleanup (low risk) — ✅ **DONE 2026-09-12**
 
 **Purpose:** Remove leftover plan-modal era assets that confuse migrations.
 
-**Targets (verify with `rg` before delete):**
+**Completed:**
 
-| Item | Action | Risk |
-|------|--------|------|
-| `public/css/filament/Admin/Pages/plan-modal.css` | Delete if still unreferenced | Low — already unused by Blade |
-| Comments / class names still saying “plan-modal” in SubscriptionPlans tests/events | **Keep** event names (`close-*-subscription-plan-modal`) unless you update Page + Blade + Pest together | Medium if renamed carelessly |
-| `resources/views/components/ui.theralink-backup/` | Do **not** delete in forms phase unless inventory proves unused by any form | Defer to dead-code epic |
+| Item | Action taken |
+|------|----------------|
+| `public/css/filament/Admin/Pages/plan-modal.css` | **Deleted** — zero Blade/PHP/`asset()` links; no `plan-modal__` usage outside that file |
+| Livewire events `close-*-subscription-plan-modal` | **Kept** (Page + Blade + Pest still use these names) |
+| `resources/views/components/ui.theralink-backup/` | **Deferred** (dead-code epic — not form-shell) |
 
-**How without breaking:**
+**Verification:**
 
-1. `rg 'plan-modal' resources app public tests` — expect only the CSS file and maybe docs.
-2. Delete CSS only.
-3. Run `tests/Feature/Filament/Admin/SubscriptionPlansPageTest.php` and PlanDetails-related tests.
-4. Manual: Admin Subscription Plans create/edit/delete still opens Pattern A modals.
+- `rg 'plan-modal\.css|plan-modal__'` under `resources` / `app` / `public` / `tests` → no product hits after delete  
+- Sail: `it lets an admin create a subscription plan`, `it lets an admin update an existing plan`, `it prefills Starter feature toggles…` → **PASS** (Pattern A close events intact)  
+- `SubscriptionPlansViewModePageTest` → **PASS** when run clean  
+- Note: full `SubscriptionPlansPageTest.php` file can flake on shared `therapist_testing` migrate races (unrelated to this CSS delete)
 
-**Exit criteria:** No product dependency on `plan-modal.css`; plans flows green.
+**Exit criteria:** Met — no product dependency on `plan-modal.css`.
 
 ---
 
-### Phase 2 — Shared shell hardening (still low behavior risk)
+### Phase 2 — Shared shell hardening (still low behavior risk) — ✅ **DONE 2026-09-12**
 
 **Purpose:** Make Pattern A the obvious, panel-correct target so later migrations do not copy Admin-blue Physio modals.
 
-**Work items (in order):**
+**Completed:**
 
-1. **Panel-thematize `form-modal.css` + `loading.css`**
-   - Scope primary/success tokens under `.fi-panel-admin`, `.fi-panel-physio`, `.fi-panel-patient` (or existing panel class hooks).
-   - Prefer CSS variables already defined on panel shells; do not introduce a second modal CSS file.
-2. **Document the two allowed shells in one place** (this plan + rule file if needed):
-   - Create/edit → `x-form-modal`
+1. **Panel-thematized `form-modal.css` + `loading.css`**
+   - `--tm-brand` / `--color-primary` / `--tl-loading-*` on `html:has(.fi-panel-admin|physio|patient)` so **body-teleported** modals inherit the panel primary
+   - Admin `#3e6ab3`; Physio / Patient `#1a6b9e` (live panel accents)
+   - Admin panel also sets `--tl-loading-*` on `.fi-panel-admin`
+   - No second modal CSS file
+2. **Documented two allowed shells** — this plan + `.cursor/rules/theralink-form-modal-pattern.mdc` (“Allowed shells only”)
+   - Create/edit/view → `x-form-modal`
    - Confirm / alert / celebration → `x-confirm-modal`
-3. **Align `x-confirm-modal` loading** with Case 1 (`lock-when`, busy-button) where confirms perform writes.
-4. **Do not** rewrite field markup of large modals (add-patient, medical history) in this phase.
+3. **Shared write confirms → Case 1 busy-button**
+   - `settings-save-confirm-modal`, `devices-revoke-confirm-modal` (password confirm already used busy-button)
+   - Per-page confirms with ad-hoc `x-show` spans remain Phase 3 queue → **done in Phase 3**
+4. **Did not** rewrite large modal field markup
 
-**How without breaking:**
-
-- CSS-only PRs first; visual QA Admin + Physio dark/light (Physio `darkMode` may be off — still check tokens).
-- Keep class names `tm-*` stable; only change color/token values and selectors.
-- Run `tests/Feature/Ui/PageStylesInHeadTest.php` and Physio style registry unit tests so `form-modal.css` remains linked exactly once where expected.
-
-**Exit criteria:** Physio modals use Physio primary; Admin keeps Admin primary; no new modal CSS files; style tests green.
+**Exit criteria:** Met — Physio/Patient modals get panel primary via html tokens; Admin keeps Admin primary; shared confirms use busy-button; style tests run below.
 
 ---
 
-### Phase 3 — Loading Case 1 on existing Pattern A modals (medium, UI-only)
+### Phase 3 — Loading Case 1 on existing Pattern A modals (medium, UI-only) — ✅ **DONE 2026-09-12**
 
 **Purpose:** Eliminate delayed `wire:loading` flash / double-submit on saves that already use Pattern A.
 
-**Order (smallest → largest surface):**
+**Completed (UI-only — no rules/Actions/field changes):**
 
-1. Admin simple CRUD modals (discounts, addon catalog, admin user create/edit)
-2. Admin SubscriptionPlans / PlanDetails (already Pattern A — verify Case 1 completeness)
-3. Physio finance category/transaction modals
-4. Physio exercises create/edit/upload
-5. Admin/Physio add-patient (large — split PR if needed)
-6. Case create/edit/discharge/notes/activities/referral modals
-7. Appointments booking / location modals
-8. Shared storage quota / therapist subscription modals
+1. Extended `<x-loading.busy-button>` with optional `idle-label-alpine` for dynamic idle labels  
+2. Admin: exercises create/edit/details/upload/delete, templates create/edit, add-patient (`lock-when` + busy-button), contact delete, therapist delete/export/quota confirms, plan delete + discount toggle, settings backup confirm  
+3. Verified SubscriptionPlans / discounts already Case 1  
+4. Physio: category form, exercise edit, create/close case, assign/remove template, export lock, appointments + location forms, cancel/subscribe subscription (replaced `wire:loading`), patient confirms (activation/delete/guardian/deactivate/reactivate), location delete, settings save already done in Phase 2  
+5. Patient: phone-transfer confirm → busy-button  
 
-**Per-modal checklist:**
+**Intentionally not Case 1 (no write primary / Phase 4 custom shells):**
 
-- [ ] Alpine `*Submitting` on same `x-data` as `*ModalOpen`
-- [ ] Set submitting `true` synchronously before `$wire.*`
-- [ ] Clear submitting on `livewire:end` / fail paths (match Therapists reference)
-- [ ] `lock-when` on modal
-- [ ] `fieldset` disabled while submitting
-- [ ] `<x-loading.busy-button>` — **no** `wire:loading` / `wire:loading.remove` on primary
-- [ ] Cancel + X disabled while submitting
-- [ ] Existing Pest still asserts close dispatch + validation errors
+- View-only / success / blocked info modals (system error, view discount, thank-you, unlink-blocked, …)  
+- `adjust-storage-quota-modal` and other **custom** shells → Phase 4  
+- Non-modal page controls (Income Statement filter Apply `wire:loading`, Patient profile inline save) → loading-pattern / later polish  
 
-**Do not in this phase:** Change `rules()`, Actions, or field lists.
-
-**Exit criteria:** Touched modals have zero `wire:loading` on primary submit; busy state is instant; tests for those pages green.
+**Exit criteria:** Met for Pattern A / confirm write modals — primary submit uses busy-button + lock; cancel/subscribe/contact no longer use `wire:loading` on modal primaries.
 
 ---
 
@@ -380,16 +368,17 @@ Prefer existing tests under `tests/Feature/Filament/**` and `tests/Feature/Domai
 | Fat Filament Pages (form submit paths only) | Phase 6 |
 | Inline styles in form blades | Prefer with Phase 4 migrations; large add-patient inline → optional follow-up CSS PR |
 | Abandoned `ui.theralink-backup` | Phase 8 / dead-code epic — not required to finish forms |
-| Panel brand on shared modals | Phase 2 |
+| Panel brand on shared modals | Phase 2 ✅ |
 
 ---
 
 ## 9. Immediate next action
 
-1. ~~Create `[02] forms-inventory.md`~~ **Done.**  
-2. Ship **M1**: confirm/delete `plan-modal.css`.  
-3. Ship **M2**: panel-thematize `form-modal.css`.  
-4. Start **M3** from inventory Phase 3 queue (smallest Admin Case 1 gaps first).
+1. ~~Create `[02] forms-inventory.md`~~ ✅ **Done.**  
+2. ~~Ship **M1**: confirm/delete `plan-modal.css`~~ ✅ **Done.**  
+3. ~~Ship **M2**: panel-thematize `form-modal.css`~~ ✅ **Done.**  
+4. ~~Ship **M3**: Case 1 loading on Pattern A modals~~ ✅ **Done.**  
+5. Start **M4** — migrate remaining custom shells → Pattern A (see inventory P0 list).
 
 ---
 

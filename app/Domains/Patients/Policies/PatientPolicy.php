@@ -37,6 +37,15 @@ class PatientPolicy
         return $user->isPhysioTherapist();
     }
 
+    /**
+     * Link an existing system user to this therapist's caseload.
+     * Same gate as create — exposed so Pages can authorize('link') explicitly.
+     */
+    public function link(User $user): bool
+    {
+        return $this->create($user);
+    }
+
     public function update(User $user, Patient $patient): bool
     {
         return $this->view($user, $patient);

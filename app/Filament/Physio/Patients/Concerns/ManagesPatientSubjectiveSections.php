@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Concerns;
 
-use App\Domains\Automation\Exceptions\ActivationRateLimitException;
-use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
-use App\Domains\PatientPortal\DTO\SendPatientActivationData;
+use App\Domains\Patients\Actions\Patient\SavePatientPortalIdentityWithHandoffAction;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
-use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
+use App\Domains\Patients\DTO\Patient\SavePatientPortalIdentityWithHandoffData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Enums\PortalIdentitySaveMode;
+use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPatientIdentityService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\GuardianPatient;
@@ -331,12 +331,8 @@ trait ManagesPatientSubjectiveSections
             return collect();
         }
 
-        return GuardianPatient::query()
-            ->active()
-            ->where('patient_id', $patient->id)
-            ->with('guardianUser')
-            ->orderBy('created_at')
-            ->get();
+        return app(IPatientRepository::class)
+            ->listActiveGuardianLinksForPatient((int) $patient->id);
     }
 
     public function canTherapistEditIdentityField(string $field): bool
@@ -471,12 +467,8 @@ trait ManagesPatientSubjectiveSections
             return null;
         }
 
-        return GuardianPatient::query()
-            ->active()
-            ->where('patient_id', $patient->id)
-            ->with('guardianUser')
-            ->orderBy('created_at')
-            ->first();
+        return app(IPatientRepository::class)
+            ->firstActiveGuardianLinkForPatient((int) $patient->id);
     }
 
     public function confirmGuardianHandoffSave(): void
@@ -545,48 +537,71 @@ trait ManagesPatientSubjectiveSections
                     ),
                     UpdatePhysioPatientProfileRequest::messages(),
                 );
-
-                if (
-                    ! $skipHandoffConfirm
-                    && $this->portalIdentitySaveRequiresGuardianHandoff($user, $identityData)
-                ) {
-                    $this->showGuardianHandoffConfirmModal = true;
-
-                    return;
-                }
             } else {
                 $identityData = null;
             }
         }
 
-        $this->persistProfileSection($patient, [
-            'emergency_contact_name' => $this->emptyToNullString($this->profileForm_emergency_contact_name),
-            'emergency_contact_relation' => $this->emptyToNullString($this->profileForm_emergency_contact_relation),
-            'family_tel' => $this->emptyToNullString($this->profileForm_family_tel),
-            'insurance_provider' => $this->emptyToNullString($this->profileForm_insurance_provider),
-            'insurance_holder_name' => $this->emptyToNullString($this->profileForm_insurance_holder_name),
-            'insurance_phone' => $this->emptyToNullString($this->profileForm_insurance_phone),
-        ], refreshDisplay: false);
+        if ($user === null) {
+            $this->persistProfileSection($patient, [
+                'emergency_contact_name' => $this->emptyToNullString($this->profileForm_emergency_contact_name),
+                'emergency_contact_relation' => $this->emptyToNullString($this->profileForm_emergency_contact_relation),
+                'family_tel' => $this->emptyToNullString($this->profileForm_family_tel),
+                'insurance_provider' => $this->emptyToNullString($this->profileForm_insurance_provider),
+                'insurance_holder_name' => $this->emptyToNullString($this->profileForm_insurance_holder_name),
+                'insurance_phone' => $this->emptyToNullString($this->profileForm_insurance_phone),
+            ], refreshDisplay: false);
 
-        if ($user !== null && $identityData !== null) {
-            try {
-                $actorRole = auth()->user()?->isAdmin()
-                    ? UserRole::Admin->value
-                    : UserRole::Therapist->value;
+            $this->refreshPatientDisplayState();
+            $this->notifySuccess('Identity, contact, and insurance saved successfully.');
+            $this->dispatch('overview-form-saved');
+            $this->dispatch('portal-identity-edit-close');
+            $this->dispatch('contact-details-edit-close');
 
-                app(UpdateSharedPatientIdentityAction::class)->execute(
-                    (int) $user->id,
-                    $identityData,
-                    (int) auth()->id(),
-                    $actorRole,
-                );
-            } catch (ValidationException $exception) {
-                $this->mapSharedIdentityValidationErrors($exception);
+            return;
+        }
 
-                return;
-            }
+        try {
+            $result = app(SavePatientPortalIdentityWithHandoffAction::class)->execute(
+                new SavePatientPortalIdentityWithHandoffData(
+                    patientId: (int) $patient->id,
+                    userId: (int) $user->id,
+                    actorUserId: (int) auth()->id(),
+                    actorRole: auth()->user()?->isAdmin()
+                        ? UserRole::Admin->value
+                        : UserRole::Therapist->value,
+                    mode: PortalIdentitySaveMode::Overview,
+                    skipHandoffConfirm: $skipHandoffConfirm,
+                    identity: $identityData,
+                    overviewProfileAttributes: PatientProfileSectionAttributes::onlyAllowed([
+                        'emergency_contact_name' => $this->emptyToNullString($this->profileForm_emergency_contact_name),
+                        'emergency_contact_relation' => $this->emptyToNullString($this->profileForm_emergency_contact_relation),
+                        'family_tel' => $this->emptyToNullString($this->profileForm_family_tel),
+                        'insurance_provider' => $this->emptyToNullString($this->profileForm_insurance_provider),
+                        'insurance_holder_name' => $this->emptyToNullString($this->profileForm_insurance_holder_name),
+                        'insurance_phone' => $this->emptyToNullString($this->profileForm_insurance_phone),
+                    ]),
+                ),
+            );
+        } catch (ValidationException $exception) {
+            $this->mapSharedIdentityValidationErrors($exception);
 
-            $this->maybeDispatchHandoffActivation($patient, $user->fresh() ?? $user, $identityData);
+            return;
+        }
+
+        if ($result->requiresHandoffConfirmation) {
+            $this->showGuardianHandoffConfirmModal = true;
+
+            return;
+        }
+
+        if ($result->activationRateLimitMessage !== null) {
+            Notification::make()
+                ->title('Phone saved')
+                ->body($result->activationRateLimitMessage)
+                ->warning()
+                ->duration(6000)
+                ->send();
         }
 
         $this->refreshPatientDisplayState();
@@ -634,25 +649,20 @@ trait ManagesPatientSubjectiveSections
             UpdatePhysioPatientProfileRequest::messages(),
         );
 
-        if (
-            ! $skipHandoffConfirm
-            && $this->portalIdentitySaveRequiresGuardianHandoff($user, $data)
-        ) {
-            $this->showGuardianHandoffConfirmModal = true;
-
-            return;
-        }
-
         try {
-            $actorRole = auth()->user()?->isAdmin()
-                ? UserRole::Admin->value
-                : UserRole::Therapist->value;
-
-            app(UpdateSharedPatientIdentityAction::class)->execute(
-                (int) $user->id,
-                $data,
-                (int) auth()->id(),
-                $actorRole,
+            $result = app(SavePatientPortalIdentityWithHandoffAction::class)->execute(
+                new SavePatientPortalIdentityWithHandoffData(
+                    patientId: (int) $patient->id,
+                    userId: (int) $user->id,
+                    actorUserId: (int) auth()->id(),
+                    actorRole: auth()->user()?->isAdmin()
+                        ? UserRole::Admin->value
+                        : UserRole::Therapist->value,
+                    mode: PortalIdentitySaveMode::IdentityOnly,
+                    skipHandoffConfirm: $skipHandoffConfirm,
+                    identity: $data,
+                    overviewProfileAttributes: null,
+                ),
             );
         } catch (ValidationException $exception) {
             $this->mapSharedIdentityValidationErrors($exception);
@@ -660,54 +670,26 @@ trait ManagesPatientSubjectiveSections
             return;
         }
 
-        $this->maybeDispatchHandoffActivation($patient, $user->fresh() ?? $user, $data);
+        if ($result->requiresHandoffConfirmation) {
+            $this->showGuardianHandoffConfirmModal = true;
+
+            return;
+        }
+
+        if ($result->activationRateLimitMessage !== null) {
+            Notification::make()
+                ->title('Phone saved')
+                ->body($result->activationRateLimitMessage)
+                ->warning()
+                ->duration(6000)
+                ->send();
+        }
 
         $this->refreshPatientDisplayState();
 
         $this->notifySuccess('Portal identity saved successfully.');
         $this->dispatch('portal-identity-edit-close');
         $this->dispatch('overview-form-saved');
-    }
-
-    private function maybeDispatchHandoffActivation(
-        Patient $patient,
-        User $user,
-        UpdateSharedPatientIdentityData $data,
-    ): void {
-        if ($data->phone === null || trim($data->phone) === '') {
-            return;
-        }
-
-        if (! app(IPatientIdentityService::class)->shouldSendHandoffActivation($user)) {
-            return;
-        }
-
-        try {
-            app(SendPatientActivationAction::class)->execute(new SendPatientActivationData(
-                patientId: (int) $patient->id,
-                phone: trim($data->phone),
-                actorUserId: (int) auth()->id(),
-            ));
-        } catch (ActivationRateLimitException $exception) {
-            Notification::make()
-                ->title('Phone saved')
-                ->body($exception->getMessage())
-                ->warning()
-                ->duration(6000)
-                ->send();
-        }
-    }
-
-    private function portalIdentitySaveRequiresGuardianHandoff(
-        User $user,
-        UpdateSharedPatientIdentityData $data,
-    ): bool {
-        if ($data->phone === null) {
-            return false;
-        }
-
-        return app(IPatientIdentityService::class)
-            ->requiresGuardianHandoffConfirmation($user, trim($data->phone));
     }
 
     public function savePatientContact(): void

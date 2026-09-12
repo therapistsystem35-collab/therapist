@@ -228,8 +228,11 @@
                 class="tm-btn tm-btn--primary"
                 x-bind:disabled="templateCreateSubmitting"
             >
-                <span x-show="! templateCreateSubmitting">Create template</span>
-                <span x-show="templateCreateSubmitting" x-cloak>Creating…</span>
+                <x-loading.busy-button
+                    alpine-busy="templateCreateSubmitting"
+                    idle-label="Create template"
+                    busy-label="Creating…"
+                />
             </button>
         </div>
     </form>

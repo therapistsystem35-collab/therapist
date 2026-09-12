@@ -28,8 +28,11 @@
             x-bind:disabled="removeQuotaLimitSubmitting"
             x-on:click="confirmRemoveQuotaLimit()"
         >
-            <span x-show="!removeQuotaLimitSubmitting">Remove increase</span>
-            <span x-show="removeQuotaLimitSubmitting" x-cloak>Removing…</span>
+            <x-loading.busy-button
+                alpine-busy="removeQuotaLimitSubmitting"
+                idle-label="Remove increase"
+                busy-label="Removing…"
+            />
         </button>
     </x-slot>
 </x-confirm-modal>

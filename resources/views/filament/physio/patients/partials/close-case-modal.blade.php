@@ -51,8 +51,11 @@
                 Cancel
             </button>
             <button type="submit" class="tm-btn tm-btn--primary" x-bind:disabled="closeCaseSubmitting">
-                <span x-show="! closeCaseSubmitting">Close case</span>
-                <span x-show="closeCaseSubmitting" x-cloak>Closing…</span>
+                <x-loading.busy-button
+                    alpine-busy="closeCaseSubmitting"
+                    idle-label="Close case"
+                    busy-label="Closing…"
+                />
             </button>
         </div>
     </form>

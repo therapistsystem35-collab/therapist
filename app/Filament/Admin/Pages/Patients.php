@@ -6,7 +6,10 @@ namespace App\Filament\Admin\Pages;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
+use App\Domains\Patients\Actions\Patient\CheckPatientPhoneDuplicateAction;
 use App\Domains\Patients\DTO\AdminCreatePatientData;
+use App\Domains\Patients\DTO\Patient\CheckPatientPhoneDuplicateData;
+use App\Domains\Patients\Enums\PatientPhoneDuplicateAudience;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
@@ -17,14 +20,11 @@ use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Services\AdminPatientService;
-use App\Domains\Patients\Interface\Services\IPatientSearchService;
-use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Patients\Support\PhoneNumberRules;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
-use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Support\PersonNameRules;
 use App\Domains\Users\Support\UserCredentialGuard;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
@@ -926,55 +926,36 @@ class Patients extends Page
 
     private function checkPhoneDuplicate(bool $forDirectCreate): bool
     {
-        if (blank($this->addForm_phone)) {
-            return false;
+        $therapistUserId = 0;
+
+        if ($forDirectCreate && $this->addTherapistProfileId > 0) {
+            $therapistUserId = (int) ($this->therapistUserSelectRepository
+                ->userIdForProfileId($this->addTherapistProfileId) ?? 0);
         }
 
-        $existingUser = app(IPatientSearchService::class)
-            ->userByNormalizedPhone($this->addForm_phone);
-
-        if ($existingUser === null) {
-            return false;
-        }
-
-        if ($forDirectCreate) {
-            if ($this->addTherapistProfileId <= 0) {
-                return false;
-            }
-
-            $therapistUserId = (int) TherapistProfile::query()
-                ->whereKey($this->addTherapistProfileId)
-                ->value('user_id');
-
-            if ($therapistUserId <= 0) {
-                return false;
-            }
-
-            $alreadyLinked = Patient::withoutGlobalScopes()
-                ->where('user_id', (int) $existingUser->id)
-                ->where('therapist_id', $therapistUserId)
-                ->exists();
-
-            if (! $alreadyLinked) {
-                return false;
-            }
-
-            $this->addError(
-                'addForm_phone',
-                'A patient with this phone number is already assigned to the selected therapist.',
-            );
-
-            return true;
-        }
-
-        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
-
-        $this->addError(
-            'addForm_phone',
-            'A patient with this phone number already exists. Search again and select them from the results.',
+        $result = app(CheckPatientPhoneDuplicateAction::class)->execute(
+            new CheckPatientPhoneDuplicateData(
+                phone: (string) $this->addForm_phone,
+                forDirectCreate: $forDirectCreate,
+                audience: PatientPhoneDuplicateAudience::Admin,
+                therapistUserId: $therapistUserId,
+            ),
         );
-        $this->searchState = 'idle';
-        $this->searchResults = [];
+
+        if (! $result->blocked) {
+            return false;
+        }
+
+        if ($result->shouldForgetPatientUserListCache) {
+            Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+        }
+
+        $this->addError($result->errorField, $result->message);
+
+        if ($result->shouldResetSearchState) {
+            $this->searchState = 'idle';
+            $this->searchResults = [];
+        }
 
         return true;
     }
@@ -1089,42 +1070,7 @@ class Patients extends Page
      */
     private function buildTherapistSuggestions(string $term): array
     {
-        if ($term === '') {
-            return [];
-        }
-
-        $like = '%'.strtolower($term).'%';
-        $phoneLike = '%'.$term.'%';
-
-        $rows = TherapistProfile::withoutGlobalScopes()
-            ->with('user')
-            ->join('users', 'users.id', '=', 'therapist_profiles.user_id')
-            ->where(function ($q) use ($like, $phoneLike): void {
-                $q->whereRaw('LOWER(users.first_name) LIKE ?', [$like])
-                    ->orWhereRaw('LOWER(users.last_name) LIKE ?', [$like])
-                    ->orWhereRaw("LOWER(CONCAT(users.first_name, ' ', users.last_name)) LIKE ?", [$like])
-                    ->orWhereRaw("LOWER(COALESCE(users.email, '')) LIKE ?", [$like])
-                    ->orWhere('users.phone', 'like', $phoneLike);
-            })
-            ->orderBy('users.first_name')
-            ->select('therapist_profiles.*')
-            ->limit(8)
-            ->get();
-
-        return $rows
-            ->map(static function (TherapistProfile $profile): array {
-                $user = $profile->user;
-                $name = trim(($user?->first_name ?? '').' '.($user?->last_name ?? ''));
-
-                return [
-                    'profile_id' => (int) $profile->id,
-                    'encrypted_id' => encrypt((int) $profile->id),
-                    'name' => $name !== '' ? $name : '—',
-                    'type' => $profile->type?->value,
-                ];
-            })
-            ->values()
-            ->all();
+        return $this->therapistUserSelectRepository->suggestTherapistsForAdminFilter($term);
     }
 
     private function syncGuardianFieldsWithCheckbox(): void

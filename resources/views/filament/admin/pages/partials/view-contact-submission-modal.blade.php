@@ -3,6 +3,7 @@
     subtitle="Full information received through the public contact form."
     alpine-show="detailsModalOpen"
     alpine-close-method="closeDetailsModal"
+    lock-when="contactDeleteSubmitting"
     dialog-id="contact-submission-details"
     overlay-class="tm-overlay--bounded"
     modal-class="tm-modal--bounded contact-submissions-page__details-modal"
@@ -71,13 +72,27 @@
                 <button
                     type="button"
                     class="tm-btn tm-btn--danger"
-                    wire:click="deleteSubmission"
-                    wire:confirm="Delete this contact submission permanently?"
-                    wire:loading.attr="disabled"
-                    wire:target="deleteSubmission"
-                >Delete submission</button>
+                    x-bind:disabled="contactDeleteSubmitting"
+                    x-on:click="
+                        if (contactDeleteSubmitting) return;
+                        if (! confirm('Delete this contact submission permanently?')) return;
+                        contactDeleteSubmitting = true;
+                        $wire.deleteSubmission().finally(() => { contactDeleteSubmitting = false; });
+                    "
+                >
+                    <x-loading.busy-button
+                        alpine-busy="contactDeleteSubmitting"
+                        idle-label="Delete submission"
+                        busy-label="Deleting…"
+                    />
+                </button>
                 <div class="contact-submissions-page__details-footer-actions">
-                    <button type="button" class="tm-btn tm-btn--primary" x-on:click="closeDetailsModal()">Close</button>
+                    <button
+                        type="button"
+                        class="tm-btn tm-btn--primary"
+                        x-bind:disabled="contactDeleteSubmitting"
+                        x-on:click="closeDetailsModal()"
+                    >Close</button>
                 </div>
             </div>
         </div>

@@ -797,3 +797,48 @@ describe('admin add patient modal — createNewPatient (notfound branch)', funct
         expect(Patient::query()->count())->toBe($countBefore);
     });
 });
+
+describe('admin add patient modal — link existing via createNewPatient', function (): void {
+    it('links an existing system user to the selected therapist after selectExistingUser', function (): void {
+        $admin = User::factory()->admin()->create();
+        $therapistUser = User::factory()->therapist()->create([
+            'first_name' => 'Link',
+            'last_name' => 'Therapist',
+        ]);
+        $therapistProfile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistUser->id]);
+
+        $existingUser = User::factory()->patient()->create([
+            'first_name' => 'Existing',
+            'last_name' => 'Patient',
+            'phone' => '+96170111444',
+            'date_of_birth' => '1988-03-15',
+            'gender' => 'male',
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(Patients::class)
+            ->call('resetAddModal')
+            ->set('addForm_phone', '+96170111444')
+            ->set('addForm_firstName', 'Existing')
+            ->set('addForm_lastName', 'Patient')
+            ->set('addForm_isClinicPatient', true)
+            ->call('searchPatient')
+            ->assertSet('searchState', 'results')
+            ->call('selectExistingUser', (int) $existingUser->id)
+            ->assertSet('addExistingUserId', (int) $existingUser->id)
+            ->assertSet('addExistingSelected', true)
+            ->call('selectAddTherapist', (int) $therapistProfile->id, 'Link Therapist')
+            ->call('createNewPatient')
+            ->assertHasNoErrors()
+            ->assertDispatched('close-admin-add-patient-modal');
+
+        $patient = Patient::query()
+            ->where('therapist_id', $therapistProfile->user_id)
+            ->where('user_id', $existingUser->id)
+            ->first();
+
+        expect($patient)->not->toBeNull()
+            ->and(User::query()->where('phone', '+96170111444')->count())->toBe(1);
+    });
+});

@@ -24,8 +24,11 @@
             x-bind:disabled="reactivateSubmitting"
             x-on:click="confirmReactivatePatient()"
         >
-            <span x-show="! reactivateSubmitting">Mark as active</span>
-            <span x-show="reactivateSubmitting" x-cloak>Processing…</span>
+            <x-loading.busy-button
+                alpine-busy="reactivateSubmitting"
+                idle-label="Mark as active"
+                busy-label="Processing…"
+            />
         </button>
     </x-slot>
 </x-confirm-modal>

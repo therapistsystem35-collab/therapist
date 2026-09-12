@@ -10,6 +10,8 @@ use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\DTO\Patient\UpdatePatientProfileDetailsData;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
+use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
+use App\Domains\Patients\Events\PatientTherapistCountIncreased;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IGuardianService;
@@ -20,12 +22,9 @@ use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
-use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
-use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Therapists\Services\PatientLimitNotificationService;
 use App\Domains\Therapists\Support\TherapistProfileUsageGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -41,10 +40,8 @@ class PatientService implements IPatientService
         private readonly IPatientRepository $patientRepository,
         private readonly IAuditLogService $auditLogService,
         private readonly IGuardianService $guardianService,
-        private readonly IPatientPortalService $patientPortalService,
         private readonly INotificationService $notificationService,
         private readonly TherapistProfileUsageGuard $profileUsageGuard,
-        private readonly PatientLimitNotificationService $patientLimitNotificationService,
         private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
     ) {}
 
@@ -210,11 +207,11 @@ class PatientService implements IPatientService
         );
 
         if ($patientLimitContext !== null) {
-            $this->patientLimitNotificationService->notifyAfterCountIncrease(
-                $patientLimitContext['therapist_user_id'],
-                $patientLimitContext['previous_count'],
-                $patientLimitContext['current_count'],
-            );
+            event(new PatientTherapistCountIncreased(
+                therapistUserId: $patientLimitContext['therapist_user_id'],
+                previousCount: $patientLimitContext['previous_count'],
+                currentCount: $patientLimitContext['current_count'],
+            ));
         }
 
         if ($auditContext !== null) {
@@ -247,10 +244,10 @@ class PatientService implements IPatientService
         }
 
         if ($linkNotificationContext !== null) {
-            app(NotifyPatientTherapistLinkedAction::class)->execute(
-                $linkNotificationContext['patient_user_id'],
-                $linkNotificationContext['therapist_user_id'],
-            );
+            event(new PatientLinkedToExistingTherapist(
+                patientUserId: $linkNotificationContext['patient_user_id'],
+                therapistUserId: $linkNotificationContext['therapist_user_id'],
+            ));
         }
 
         // Cache invalidation lives AFTER the transaction commits — a

@@ -4,6 +4,7 @@
     dialog-id="assign-template"
     alpine-show="assignTemplateModalOpen"
     alpine-close-method="assignTemplateDraftAccidentalClose($wire)"
+    lock-when="assignTemplateSubmitting"
     modal-class="at-assign-modal"
     teleport
 >
@@ -157,8 +158,11 @@
                 class="tm-btn tm-btn--primary"
                 x-bind:disabled="assignTemplateSubmitting"
             >
-                <span x-show="! assignTemplateSubmitting">Assign</span>
-                <span x-show="assignTemplateSubmitting" x-cloak>Assigning…</span>
+                <x-loading.busy-button
+                    alpine-busy="assignTemplateSubmitting"
+                    idle-label="Assign"
+                    busy-label="Assigning…"
+                />
             </button>
         </div>
     </form>

@@ -32,4 +32,16 @@ interface ITherapistUserSelectRepository
      * }>
      */
     public function activeTherapistsForPatientAssignCombobox(): array;
+
+    /**
+     * Resolve `users.id` for a therapist profile primary key (Admin Add Patient).
+     */
+    public function userIdForProfileId(int $profileId): ?int;
+
+    /**
+     * Admin Patients list-filter therapist typeahead suggestions.
+     *
+     * @return list<array{encrypted_id: string, name: string, type: ?string, profile_id: int}>
+     */
+    public function suggestTherapistsForAdminFilter(string $term, int $limit = 8): array;
 }

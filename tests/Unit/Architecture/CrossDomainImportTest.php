@@ -15,6 +15,8 @@ use Tests\Unit\Architecture\Support\CrossDomainImportScanner;
 |   docs/[01] Checkpoints/Cross-domain coupling/[02] event-recipe.md
 |
 | Phase 0: freeze the tracked category-E count (must not increase).
+| Phase 1: lowered baseline after patient-create Events (64 → 59).
+| Phase 2: InjuryService→QueuePatientCaseReportEmailAction removed (smoke-asserted).
 | Phase 9: flip to deny-list / fail on any new illegal Service|Action|Repository
 |          import across domains (except accepted orchestrators + ports).
 |
@@ -23,12 +25,14 @@ use Tests\Unit\Architecture\Support\CrossDomainImportScanner;
 */
 
 /**
- * Frozen baseline from 2026-09-12 Phase 0 scan of app/Domains.
+ * Frozen baseline from Phase 2 (2026-09-12).
+ * Phase 2 removed Injuries→QueuePatientCaseReportEmailAction (asserted separately).
+ * Live tracked count remains 59 — do not raise this number.
  * Lowering this number is good (decoupling). Raising it fails the test.
  */
-const CROSS_DOMAIN_CATEGORY_E_BASELINE = 64;
+const CROSS_DOMAIN_CATEGORY_E_BASELINE = 59;
 
-test('tracked cross-domain category-E imports do not increase past Phase 0 baseline', function (): void {
+test('tracked cross-domain category-E imports do not increase past Phase 1 baseline', function (): void {
     $domainsRoot = dirname(__DIR__, 3).'/app/Domains';
     $scanner = new CrossDomainImportScanner;
     $tracked = $scanner->trackedCategoryEImports($domainsRoot);
@@ -58,20 +62,35 @@ test('tracked cross-domain category-E imports do not increase past Phase 0 basel
     );
 });
 
-test('Phase 0 scanner still finds the known audit coupling examples', function (): void {
+test('Phase 2 removed InjuryService→QueuePatientCaseReportEmailAction; remaining audit examples still tracked', function (): void {
     $domainsRoot = dirname(__DIR__, 3).'/app/Domains';
     $tracked = (new CrossDomainImportScanner)->trackedCategoryEImports($domainsRoot);
     $imports = array_column($tracked, 'import');
+    $patientFiles = array_values(array_filter(
+        $tracked,
+        static fn (array $row): bool => str_starts_with($row['file'], 'Patients/'),
+    ));
+    $patientImports = array_column($patientFiles, 'import');
+    $injuryFiles = array_values(array_filter(
+        $tracked,
+        static fn (array $row): bool => str_starts_with($row['file'], 'Injuries/'),
+    ));
+    $injuryImports = array_column($injuryFiles, 'import');
 
-    expect($imports)->toContain(
+    expect($patientImports)->not->toContain(
         'App\\Domains\\Therapists\\Services\\PatientLimitNotificationService',
     );
-    expect($imports)->toContain(
+    expect($patientImports)->not->toContain(
         'App\\Domains\\PatientPortal\\Actions\\NotifyPatientTherapistLinkedAction',
     );
-    expect($imports)->toContain(
+    expect($patientImports)->not->toContain(
+        'App\\Domains\\PatientPortal\\Interface\\Services\\IPatientPortalService',
+    );
+    expect($injuryImports)->not->toContain(
         'App\\Domains\\PatientPortal\\Actions\\QueuePatientCaseReportEmailAction',
     );
+
+    // Still open for later phases
     expect($imports)->toContain(
         'App\\Domains\\Analytics\\Interface\\Services\\IAnalyticsService',
     );

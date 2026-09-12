@@ -32,19 +32,12 @@
                 class="tm-btn tm-btn--primary"
                 x-bind:disabled="locationFormSubmitting"
             >
-                <span
-                    class="tl-loading-busy"
-                    x-bind:aria-busy="locationFormSubmitting ? 'true' : 'false'"
-                >
-                    <span
-                        class="tl-loading-spinner tl-loading-spinner--btn"
-                        x-show="locationFormSubmitting"
-                        x-cloak
-                        aria-hidden="true"
-                    ></span>
-                    <span x-show="! locationFormSubmitting" x-text="editingLocationIdLocal ? 'Save location' : 'Add location'"></span>
-                    <span x-show="locationFormSubmitting" x-cloak>Saving…</span>
-                </span>
+                <x-loading.busy-button
+                    alpine-busy="locationFormSubmitting"
+                    idle-label-alpine="editingLocationIdLocal ? 'Save location' : 'Add location'"
+                    idle-label="Add location"
+                    busy-label="Saving…"
+                />
             </button>
         </div>
     </form>

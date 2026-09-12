@@ -584,6 +584,49 @@ class PatientRepository implements IPatientRepository
             ->first();
     }
 
+    public function listActiveGuardianLinksForPatient(int $patientId): SupportCollection
+    {
+        if ($patientId <= 0) {
+            return collect();
+        }
+
+        return GuardianPatient::query()
+            ->active()
+            ->where('patient_id', $patientId)
+            ->with('guardianUser')
+            ->orderBy('created_at')
+            ->get();
+    }
+
+    public function firstActiveGuardianLinkForPatient(int $patientId): ?GuardianPatient
+    {
+        if ($patientId <= 0) {
+            return null;
+        }
+
+        return GuardianPatient::query()
+            ->active()
+            ->where('patient_id', $patientId)
+            ->with('guardianUser')
+            ->orderBy('created_at')
+            ->first();
+    }
+
+    public function therapistLinkExists(
+        int $userId,
+        int $therapistUserId,
+        bool $withoutGlobalScopes = false,
+    ): bool {
+        $query = $withoutGlobalScopes
+            ? Patient::withoutGlobalScopes()
+            : Patient::query();
+
+        return $query
+            ->where('user_id', $userId)
+            ->where('therapist_id', $therapistUserId)
+            ->exists();
+    }
+
     public function patientUserEmailExists(string $email): bool
     {
         return User::query()->where('email', $email)->exists();

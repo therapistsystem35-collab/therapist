@@ -109,6 +109,29 @@ interface IPatientRepository
     public function findForTherapist(int $patientId, int $therapistUserId): ?Patient;
 
     /**
+     * Active (non-revoked) guardian links for a patient, oldest first.
+     *
+     * @return \Illuminate\Support\Collection<int, \App\Domains\Patients\Models\GuardianPatient>
+     */
+    public function listActiveGuardianLinksForPatient(int $patientId): \Illuminate\Support\Collection;
+
+    /**
+     * First active guardian link for handoff modal copy (oldest by created_at).
+     */
+    public function firstActiveGuardianLinkForPatient(int $patientId): ?\App\Domains\Patients\Models\GuardianPatient;
+
+    /**
+     * Whether a patients row already links `$userId` to `$therapistUserId`.
+     * Admin Add Patient duplicate checks must pass `$withoutGlobalScopes = true`
+     * so soft-deleted / scoped rows still count as "already assigned".
+     */
+    public function therapistLinkExists(
+        int $userId,
+        int $therapistUserId,
+        bool $withoutGlobalScopes = false,
+    ): bool;
+
+    /**
      * Resolve a patient by id scoped directly to a therapist `users.id`.
      * Used by deactivate/reactivate flows where the caller already knows
      * the owning therapist user id.

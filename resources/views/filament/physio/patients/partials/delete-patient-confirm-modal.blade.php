@@ -42,8 +42,11 @@
             x-bind:disabled="deletePatientSubmitting || normalizedDeletePatientConfirmText() !== 'DELETE'"
             x-on:click="confirmDeletePatient()"
         >
-            <span x-show="! deletePatientSubmitting">Remove from list</span>
-            <span x-show="deletePatientSubmitting" x-cloak>Removing…</span>
+            <x-loading.busy-button
+                alpine-busy="deletePatientSubmitting"
+                idle-label="Remove from list"
+                busy-label="Removing…"
+            />
         </button>
     </x-slot>
 </x-confirm-modal>

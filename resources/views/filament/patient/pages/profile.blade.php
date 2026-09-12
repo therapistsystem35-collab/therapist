@@ -483,8 +483,11 @@
                     x-bind:disabled="phoneTransferSubmitting"
                     x-on:click="confirmPhoneTransfer()"
                 >
-                    <span x-show="! phoneTransferSubmitting">Confirm transfer</span>
-                    <span x-show="phoneTransferSubmitting" x-cloak>Transferring…</span>
+                    <x-loading.busy-button
+                        alpine-busy="phoneTransferSubmitting"
+                        idle-label="Confirm transfer"
+                        busy-label="Transferring…"
+                    />
                 </button>
             </x-slot>
         </x-confirm-modal>

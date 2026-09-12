@@ -6,11 +6,13 @@ use App\Console\Commands\ReconcilePatientLimitNotificationsCommand;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Actions\Admin\AdminCreatePatientAction;
+use App\Domains\Patients\Events\PatientTherapistCountIncreased;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Illuminate\Support\Facades\Event;
 
 it('does not create a patient limit notification while the therapist remains under the cap', function (): void {
     User::factory()->admin()->create();
@@ -154,4 +156,40 @@ it('reconciles an existing full caseload once and counts inactive relationships'
         ->where('to_user_id', $profile->user_id)
         ->where('type', SystemNotificationType::PATIENT_LIMIT_REACHED->value)
         ->count())->toBe(1);
+});
+
+it('dispatches PatientTherapistCountIncreased after a physio create that increases count', function (): void {
+    Event::fake([PatientTherapistCountIncreased::class]);
+
+    User::factory()->admin()->create();
+    $profile = TherapistProfile::factory()->create(['max_patients' => 5]);
+
+    app(IPatientService::class)->createForTherapist(
+        therapistCreatePatientData((int) $profile->user_id, ['phone' => '+96170111008']),
+        (int) $profile->user_id,
+    );
+
+    Event::assertDispatched(PatientTherapistCountIncreased::class, function (PatientTherapistCountIncreased $event) use ($profile): bool {
+        return $event->therapistUserId === (int) $profile->user_id
+            && $event->previousCount === 0
+            && $event->currentCount === 1;
+    });
+});
+
+it('dispatches PatientTherapistCountIncreased after an admin create that increases count', function (): void {
+    Event::fake([PatientTherapistCountIncreased::class]);
+
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+    $profile = TherapistProfile::factory()->create(['max_patients' => 5]);
+
+    app(AdminCreatePatientAction::class)->execute(
+        adminCreatePatientData((int) $profile->id, ['phone' => '+96170111009']),
+    );
+
+    Event::assertDispatched(PatientTherapistCountIncreased::class, function (PatientTherapistCountIncreased $event) use ($profile): bool {
+        return $event->therapistUserId === (int) $profile->user_id
+            && $event->previousCount === 0
+            && $event->currentCount === 1;
+    });
 });

@@ -7,7 +7,9 @@
         class="contact-submissions-page"
         x-data="{
             detailsModalOpen: @entangle('showDetailsModal'),
+            contactDeleteSubmitting: false,
             closeDetailsModal() {
+                if (this.contactDeleteSubmitting) return;
                 this.detailsModalOpen = false;
                 $wire.closeDetails();
             },

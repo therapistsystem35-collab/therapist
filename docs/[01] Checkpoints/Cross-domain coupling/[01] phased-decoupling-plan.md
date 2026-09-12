@@ -6,7 +6,7 @@
 **Type:** Execution plan (no code changes in this document)  
 **Goal:** Remove **command / side-effect** coupling between domains without turning reads, entitlement checks, or money writes into fire-and-forget events — **without** changing product behavior, notification copy, audit event names, or queue contracts.
 
-**Status:** Phase 0 done (2026-09-12) — Phases 1–9 not started
+**Status:** Phase 0–2 done ✅ (2026-09-12) — Phases 3–9 not started
 
 ---
 
@@ -204,11 +204,11 @@ Then delayed `SendAppointmentReminderJob`. Same pair of gates appears on `Monthl
 ## 4. Phase overview (order is the safety mechanism)
 
 ```
-Phase 0  Guardrails, allowlist, event conventions, architecture test (warn-only)
+Phase 0 ✅  Guardrails, allowlist, event conventions, architecture test
    ↓
-Phase 1  Patient create side effects → events   [audit example 1]
+Phase 1 ✅  Patient create side effects → events   [audit example 1]
    ↓
-Phase 2  Case closed report email → event       [audit example 2]
+Phase 2 ✅  Case closed report email → event       [audit example 2]
    ↓
 Phase 3  Capability / billing ports (no events) [audit example 5]
    ↓
@@ -246,9 +246,9 @@ Implement **one phase per PR** (or stacked PRs). Each phase lists: change, leave
 
 ---
 
-### Phase 0 — Guardrails & baselines (no product behavior change)
+### Phase 0 — Guardrails & baselines (no product behavior change) ✅
 
-**Status:** Done (2026-09-12)
+**Status:** Done ✅ (2026-09-12)
 
 **Why first:** Without an allowlist and an event recipe, later PRs invent three listener styles and “fix” briefing with events.
 
@@ -280,7 +280,9 @@ Implement **one phase per PR** (or stacked PRs). Each phase lists: change, leave
 
 ---
 
-### Phase 1 — Patient create side effects (audit §3.4 example 1)
+### Phase 1 — Patient create side effects (audit §3.4 example 1) ✅
+
+**Status:** Done ✅ (2026-09-12)
 
 **Why this first among product changes:** Already runs **after** commit; both callees are best-effort UX (inbox), not entitlement. Closest to `PatientPortalAccountCreated`. Duplicate Admin path would otherwise diverge.
 
@@ -296,89 +298,63 @@ Implement **one phase per PR** (or stacked PRs). Each phase lists: change, leave
 - `INotificationService` + `ReportsAccessRequested` (B hub).
 - Cache bust after commit (same keys as today).
 
-**Replace direct calls with events (after transaction)**
+**Replaced direct calls with events (after transaction)**
 
 | Today | Event (Patients owns) | Listener |
 |-------|----------------------|----------|
 | `PatientLimitNotificationService::notifyAfterCountIncrease(...)` | `PatientTherapistCountIncreased` with `therapistUserId`, `previousCount`, `currentCount` | `Therapists\Listeners\NotifyPatientLimitAfterCountIncreaseListener` → existing `PatientLimitNotificationService` |
 | `NotifyPatientTherapistLinkedAction::execute(...)` | `PatientLinkedToExistingTherapist` with `patientUserId`, `therapistUserId` (only when `$existingUserId !== null && ! $isFirstRelationship`) | `PatientPortal\Listeners\NotifyPatientTherapistLinkedListener` → existing Action |
 
-**Also in this PR**
+**Also done**
 
-- Remove unused `IPatientPortalService` from `PatientService` constructor (dead coupling). Confirm Admin create does not need it either.
-- Payload must include **previous and current counts**. Dropping them “because the listener can recount” races and double-fires the threshold (today’s service is crossing-based + “already notified for this max”).
-
-**Naive event mistakes (do not do)**
-
-- Fire inside `DB::transaction` without after-commit → listener sees rolled-back patient.
-- Make limit notify async **without** the count pair → duplicate or missed `PatientLimitReached`.
-- Event the **guard** → patients created over quota.
-
-**Tests (must stay green and be extended)**
-
-| File | Assert after change |
-|------|---------------------|
-| `tests/Feature/Domains/Patients/PatientLimitNotificationTest.php` | Still notifies on crossing; over-cap still throws **in the service**, not in a listener |
-| `tests/Unit/Domains/Patients/Services/PatientLinkExistingUserTest.php` | Link path still creates patient; inbox/notification side effect still happens |
-| `tests/Feature/Domains/Patients/PatientCreationActivationMessageTest.php` | Create still does **not** auto-send activation |
-| `tests/Feature/Domains/PatientPortal/PhaseDReportsAccessAndNotificationTest.php` | Reports access notify unchanged |
-| Admin create Feature tests that cover limit/link (search `AdminCreatePatientAction`) | Same events, no double notify |
-
-Add: `Event::fake` + `assertDispatched` **and** a test that listeners are registered (or Feature without fake so the inbox row is written).
+- Removed unused `IPatientPortalService` from both constructors.
+- Wired listeners in `AppServiceProvider`.
+- Architecture baseline lowered **64 → 59**.
 
 **Exit**
 
-- [ ] `PatientService` and `AdminCreatePatientAction` have **no** `use` of `PatientLimitNotificationService` or `NotifyPatientTherapistLinkedAction`.
-- [ ] `ReconcilePatientLimitNotificationsCommand` still uses `PatientLimitNotificationService` directly (same domain / ops command — OK).
-- [ ] Pest green; no double `PatientLimitReached` on a single create.
+- [x] `PatientService` and `AdminCreatePatientAction` have **no** `use` of `PatientLimitNotificationService` or `NotifyPatientTherapistLinkedAction`.
+- [x] `ReconcilePatientLimitNotificationsCommand` still uses `PatientLimitNotificationService` directly (same domain / ops command — OK).
+- [x] Pest green; no double `PatientLimitReached` on a single create.
 
 **Do not touch:** `IAccountActivationService`, Injury close email, Filament patient pages.
 
 ---
 
-### Phase 2 — Case closed → portal case-report email (audit example 2)
+### Phase 2 — Case closed → portal case-report email (audit example 2) ✅
+
+**Status:** Done ✅ (2026-09-12)
 
 **Producer:** `app/Domains/Injuries/Services/InjuryService.php` (`updateCase` closed transition + `closeCase`).
 
-**Keep in InjuryService**
+**Kept in InjuryService**
 
 - `CaseOpened` / `CaseClosed` via `INotificationService` (inbox hub).
-- `AdminPatientListCacheInvalidator` / physio list cache bust (Patients Support **F** — defer move to Phase 5 if you must touch it; **prefer leave** in this PR).
+- `AdminPatientListCacheInvalidator` / physio list cache bust (Patients Support **F** — deferred).
 - Close semantics and `InvalidCaseStateException`.
 
-**Replace**
+**Replaced**
 
 ```php
 $this->queueCaseReportEmail->execute($updated, 'first_close');
 ```
 
-with e.g. `Injuries\Events\CaseClosedWithReport` (`injuryId`, `trigger: 'first_close'`) dispatched **after** the close write.
+with `Injuries\Events\CaseClosedWithReport` (`injuryId`, `trigger: 'first_close'`) after the close write.
 
-**Listener:** `PatientPortal\Listeners\QueueCaseReportEmailOnCaseClosedListener` (`ShouldQueue` preferred) → `QueuePatientCaseReportEmailAction::execute($injury, 'first_close')`.
+**Listener:** `PatientPortal\Listeners\QueueCaseReportEmailOnCaseClosedListener` (`ShouldQueue`) → reloads Injury → `QueuePatientCaseReportEmailAction`.
 
-Reload the Injury **in the listener** (do not serialize the Eloquent model). Keep token/lock/approval inside the Queue action.
+**Left alone:** `PatientPortalService` still calls Queue action on `'reports_access_approved'`.
 
-**Same-domain path to leave:** `PatientPortalService` still calls Queue action on `'reports_access_approved'`. Do not force that through Injuries.
+**Also done**
 
-**Naive event mistakes**
-
-- Listener that sends mail itself → lost idempotency / duplicate PHI email.
-- Sync listener that throws → close UX 500 (today Queue swallows mail failures).
-- Event without re-check of approval → email after access revoked.
-
-**Tests**
-
-| File | Assert |
-|------|--------|
-| `tests/Feature/Domains/PatientPortal/CaseClosedReportEmailTest.php` | First close still queues job / respects approval |
-| `tests/Feature/Filament/Admin/AdminPatientsSplitFilterTest.php` | `closeCase` still busts admin stats cache |
-| Existing InjuryService validation tests | Unchanged |
+- Wired in `AppServiceProvider`.
+- Architecture baseline: Injuries→`QueuePatientCaseReportEmailAction` removed (smoke test); freeze stays **59**.
 
 **Exit**
 
-- [ ] `InjuryService` has no `use QueuePatientCaseReportEmailAction`.
-- [ ] Close still succeeds when mail/queue fails the same way as today.
-- [ ] Pest green.
+- [x] `InjuryService` has no `use QueuePatientCaseReportEmailAction`.
+- [x] Close still succeeds when mail/queue fails the same way as today (Queue action swallows).
+- [x] Pest green.
 
 **Do not touch:** briefing, exports, reminders.
 

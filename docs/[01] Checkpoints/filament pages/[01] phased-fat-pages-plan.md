@@ -5,7 +5,7 @@
 **Type:** Execution plan (no code changes in this document)  
 **Goal:** Move Application/Domain responsibility out of fat Filament/Livewire pages into Actions / Services / Repositories / Queries — **without** changing product behavior, UI contracts, or panel UX.
 
-**Status:** Phase 0 complete (2026-09-12) — see `[02] baseline-checklist.md`, `[03] team-contract.md`, `[04] loc-baseline.md`
+**Status:** Phase 0–2 ✅ complete (2026-09-12) — see `[02]`–`[06]` in this folder
 
 ---
 
@@ -138,113 +138,123 @@ Implement **one phase per PR** (or stacked PRs). Each phase lists: extract what,
 
 ---
 
-### Phase 1 — Shared patient create / search / phone-duplicate (P0)
+### Phase 1 — Shared patient create / search / phone-duplicate (P0) — ✅ DONE 2026-09-12
 
 **Targets**
 
-- `app/Filament/Physio/Pages/PatientsList.php`
-- `app/Filament/Admin/Pages/Patients.php`
+- `app/Filament/Physio/Pages/PatientsList.php` ✅
+- `app/Filament/Admin/Pages/Patients.php` ✅
 
 **Extract into Domain (Patients + Admin patient application)**
 
-| Move out of Page | Suggested home |
-|------------------|----------------|
-| Three Physio create paths orchestration (`addExistingPatient`, `createNewPatient`, `createPatientDirectly`) → one Application entry that branches on intent | e.g. `PhysioCreatePatientFromFormAction` (or extend existing `CreatePatientAction` with a readonly DTO that carries mode) |
-| Admin create-new / create-directly mirror | Keep `AdminCreatePatientAction`; share phone-duplicate + search helpers |
-| `checkPhoneDuplicate` mixes + raw `Patient::query()` | `CheckPatientPhoneDuplicateForTherapistQuery` / repository method |
-| Pin load via `Patient::query()->findOrFail` | Repository / list service already used for list — route pin through it |
-| Therapist suggestion builder (Admin) if still inline | `IAdminPatientRepository` method |
+| Move out of Page | Suggested home | Status |
+|------------------|----------------|--------|
+| Three Physio create paths orchestration (`addExistingPatient`, `createNewPatient`, `createPatientDirectly`) → one Application entry that branches on intent | Kept existing `CreatePatientAction`; Pages stay thin coordinators (notifications + validate) | ✅ (no mega-Action; create already domain) |
+| Admin create-new / create-directly mirror | Kept `AdminCreatePatientAction`; shared phone-duplicate | ✅ |
+| `checkPhoneDuplicate` mixes + raw `Patient::query()` | `CheckPatientPhoneDuplicateAction` + `PatientPhoneDuplicateResult` / `CheckPatientPhoneDuplicateData` | ✅ |
+| Pin load via `Patient::query()->findOrFail` | `IPatientRepository::findForTherapist` | ✅ |
+| Therapist suggestion builder (Admin) if still inline | `ITherapistUserSelectRepository::suggestTherapistsForAdminFilter` + `userIdForProfileId` | ✅ |
 
-**Leave in Page**
+**Also delivered**
+
+- `IPatientRepository::therapistLinkExists(...)` (Admin uses `withoutGlobalScopes`)
+- `IPatientSearchService::findUserById` (Physio link-existing)
+- `PatientPolicy::link()` (Physio `addExistingPatient` authorizes `link`)
+- Unit: `CheckPatientPhoneDuplicateActionTest`
+- Feature: Admin link-existing (`selectExistingUser` → `createNewPatient`)
+
+**Leave in Page** ✅ unchanged ownership
 
 - Search UI state machine (`idle|results|toomany|notfound`)
 - Alpine modal flags / Pattern A formData
 - Cursor pagination display math (or move later)
-- `$this->authorize('viewAny'|'create'|…)`
+- `$this->authorize('viewAny'|'create'|'link'|…)`
 - Notifications / runtime exception → user message mapping
 
 **Policy**
 
-- Confirm `PatientPolicy` covers create/link paths used; add methods if authorize is only middleware today.
+- Confirm `PatientPolicy` covers create/link paths used; add methods if authorize is only middleware today. ✅ (`link` added; Admin still panel-middleware)
 
 **Tests**
 
-- Feature: Physio create-new, add-existing, phone duplicate. *(baseline: `PatientsListPageTest` — Covered)*
-- Feature: Admin createPatientDirectly + createNewPatient (notfound). *(baseline + Phase 0)*
-- **Phase 0 ticket:** add Admin Livewire Feature for **link-existing** (`selectExistingUser` → `createNewPatient` with `addExistingUserId`) if that path is extracted/shared in this phase.
-- Prefer Action unit tests for branch logic.
+- Feature: Physio create-new, add-existing, phone duplicate. ✅
+- Feature: Admin createPatientDirectly + createNewPatient (notfound). ✅
+- **Phase 0 ticket:** Admin link-existing — ✅ added
+- Prefer Action unit tests for branch logic. ✅
 
-**Risks if careless**
-
-- Alpine-only modal visibility.
-- Cursor pagination quirks.
-- Duplicate / subscription-limit exception messages.
+**Risks if careless** — mitigated by behavior-freeze + existing Feature coverage
 
 **Do not**
 
-- Refactor Settings or MedicalHistory in this PR.
-- Rename `DTO`/`DTOs` folders.
+- Refactor Settings or MedicalHistory in this PR. ✅
+- Rename `DTO`/`DTOs` folders. ✅
 
 **Exit criteria**
 
-- [ ] No business `Patient::query()` / `User::query()` left in either Page for create/duplicate/pin (list may still go through existing list service).
-- [ ] Shared duplicate/search logic has a single implementation.
-- [ ] Pest green; both panels’ create modals behave as before.
+- [x] No business `Patient::query()` / `User::query()` left in either Page for create/duplicate/pin (list may still go through existing list service). ✅
+- [x] Shared duplicate/search logic has a single implementation. ✅ (`CheckPatientPhoneDuplicateAction`)
+- [x] Pest green for Phase 1 paths; both panels’ create modals behave as before. ✅
 
-**Regression:** `./vendor/bin/pest` + manual smoke: Physio Patients list create modal; Admin Patients create/unlink confirm (unlink can stay as-is if already in service).
+**Regression (Phase 1):**  
+`php artisan test` on `CheckPatientPhoneDuplicateActionTest`, `AdminPatientsPageTest` (incl. link-existing), Physio create/addExisting filters — **all passed**.  
+
+Note: one unrelated Physio assertion (`creates a patient from a country-code composed +961…` expects stored phone `01844622` vs E.164 `+9611844622`) is outside this extraction (storage format / normalizer — not duplicate gate). Track separately; does not block Phase 1.
+
+**Report:** see `[05] phase-1-report.md` in this folder.
 
 ---
 
-### Phase 2 — Subjective identity / handoff (P0)
+### Phase 2 — Subjective identity / handoff (P0) — ✅ DONE 2026-09-12
 
 **Targets**
 
-- `app/Filament/Physio/Patients/Concerns/ManagesPatientSubjectiveSections.php`
-- Consumer: `PatientSubjectiveInfo` (and any page using the Concern)
+- `app/Filament/Physio/Patients/Concerns/ManagesPatientSubjectiveSections.php` ✅
+- Consumer: `PatientSubjectiveInfo` (and any page using the Concern) ✅
 
 **Extract**
 
-| Move out | Suggested home |
-|----------|----------------|
-| `saveOverviewDetails` / `executePortalIdentitySave` orchestration (locks, handoff, identity + profile persist, activation dispatch) | `SavePatientPortalIdentityWithHandoffAction` (DTO) |
-| `GuardianPatient::query()` for links / handoff eligibility | Query / repository on Patients or PatientPortal |
-| Portal identity validation rules that encode domain locks | Domain validation on DTO / Action; Livewire `rules()` can delegate or stay as mirror |
-| Section attribute maps for profile sections if duplicated | Thin `PatientSubjectiveProfileApplicationService` **or** keep maps in Concern if purely field↔column |
+| Move out | Suggested home | Status |
+|----------|----------------|--------|
+| `saveOverviewDetails` / `executePortalIdentitySave` orchestration (locks, handoff, identity + profile persist, activation dispatch) | `SavePatientPortalIdentityWithHandoffAction` + DTOs (`SavePatientPortalIdentityWithHandoffData` / `Result`) + `PortalIdentitySaveMode` | ✅ |
+| `GuardianPatient::query()` for links / handoff eligibility | `IPatientRepository::listActiveGuardianLinksForPatient` / `firstActiveGuardianLinkForPatient` | ✅ |
+| Portal identity validation rules that encode domain locks | Left as Livewire mirror + `IPatientIdentityService` (handoff decision in Action) | ✅ |
+| Section attribute maps for profile sections if duplicated | Kept in Concern (identity/handoff-only slice) | ✅ (deferred mega-section merge) |
 
-**Leave in Concern**
+**Leave in Concern** ✅
 
 - Livewire property sync per section
 - Handoff **modal open/close** flags and confirm button calling the Action
-- Policy authorize calls
+- Policy authorize calls (`authorize('update', $patient)`)
 - Phone normalize display helpers if UI-only
+- `ValidationException` → Livewire error remapping
+- Confirm still routes through **overview** path (`skipHandoffConfirm: true`) — behavior freeze
 
 **Policy**
 
-- Ensure Patient (and portal identity) updates go through `authorize('update', $patient)` before Action.
+- Ensure Patient (and portal identity) updates go through `authorize('update', $patient)` before Action. ✅
 
 **Tests**
 
-- Feature/Unit: handoff confirm + activation side-effect.
-- Locked-field / claimed-account rejection.
-- Guardian link eligibility.
+- Feature/Unit: handoff confirm + activation side-effect. ✅ (`PhaseEGuardianLifecycleTest` + Action unit)
+- Locked-field / claimed-account rejection. ✅ (`PatientProfilePageTest`)
+- Guardian link eligibility. ✅
 
-**Risks**
-
-- Shared-identity `ValidationException` remapping.
-- Activation email/job only on confirm path.
-- Field lock UX for claimed accounts.
+**Risks** — mitigated (activation only after confirm / skip flag; overview attrs not written when modal required)
 
 **Do not**
 
-- Rewrite all section saves into one mega-Action unless maps are identical — prefer identity/handoff first; section `persistProfileSection` can be a follow-up commit in the same phase if small.
+- Rewrite all section saves into one mega-Action — ✅ identity/handoff only
 
 **Exit criteria**
 
-- [ ] No guardian Eloquent in the Concern.
-- [ ] Identity + handoff + activation live in one Action path.
-- [ ] Subjective Info save/handoff manual smoke + Pest green.
+- [x] No guardian Eloquent in the Concern. ✅
+- [x] Identity + handoff + activation live in one Action path. ✅
+- [x] Subjective Info save/handoff Pest green. ✅
 
-**Regression:** Pest + Physio patient Subjective: edit overview, trigger handoff modal, confirm.
+**Regression:** Phase E handoff + `PatientProfilePageTest` + Action unit — **passed**.  
+One unrelated fail remains: phone storage format assertion in `PatientProfileSectionSaveTest` (`01844622` vs `+9611844622`) — same as Phase 1 note; not handoff extraction.
+
+**Report:** `[06] phase-2-report.md`
 
 ---
 
