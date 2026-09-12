@@ -86,7 +86,7 @@ function patientPaymentBadgeFixture(): array
         'therapist_id' => $therapist->id,
         'transaction_category_id' => $sessionFees->id,
         'type' => TransactionType::Income->value,
-        'description' => sprintf('Session fee — %s — %s', $patient->fullName(), $paidDate),
+        'description' => sprintf('Session fee — %s — %s', \App\Domains\Patients\Presenters\PatientPresenter::fullName($patient), $paidDate),
         'amount' => '75.00',
         'transaction_date' => $paidDate,
     ]);

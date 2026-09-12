@@ -236,6 +236,8 @@ interface IPatientRepository
 
     public function hasClinicalData(int $patientId): bool;
 
+    public function hasActiveInjury(int $patientId): bool;
+
     public function describeRelationshipClinicalData(int $patientId): RelationshipClinicalDataCounts;
 
     public function assertUnlinkAllowed(int $patientId): void;

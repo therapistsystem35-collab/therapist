@@ -279,7 +279,8 @@
                     'female' => 'Female',
                     default => null,
                 };
-                $ageDisplay = $patient->user?->date_of_birth === null || $patient->age <= 0 ? null : (string) $patient->age;
+                $patientAge = \App\Domains\Patients\Presenters\PatientPresenter::age($patient);
+                $ageDisplay = $patient->user?->date_of_birth === null || $patientAge <= 0 ? null : (string) $patientAge;
 
                 $nextAppointment = $patient->appointments()
                     ->where('status', '!=', \App\Domains\Appointments\Enums\AppointmentStatus::Cancelled->value)
@@ -293,7 +294,7 @@
                 $rehabCount = $patient->previousRehabilation()->count();
                 $documentsCount = $patient->documents()->count();
                 $medicalFolderCount = $medicalCount + $rehabCount + $surgicalCount + $documentsCount;
-                $ageYrs = $patient->user?->date_of_birth && $patient->age > 0 ? $patient->age.' yrs' : null;
+                $ageYrs = $patient->user?->date_of_birth && $patientAge > 0 ? $patientAge.' yrs' : null;
 
                 $medicalHistoryUrl = \App\Filament\Physio\Patients\Pages\PatientMedicalHistory::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $subjectiveInfoUrl = \App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
@@ -309,8 +310,8 @@
             {{-- header row --}}
             <div class="pp-header">
                 <div class="pp-header-identity">
-                    <div class="pp-avatar" aria-hidden="true">{{ strtoupper($patient->initials()) }}</div>
-                    <h1 class="pp-header-name">{{ $patient->fullName() }}</h1>
+                    <div class="pp-avatar" aria-hidden="true">{{ \App\Domains\Patients\Presenters\PatientPresenter::initials($patient) }}</div>
+                    <h1 class="pp-header-name">{{ \App\Domains\Patients\Presenters\PatientPresenter::fullName($patient) }}</h1>
                 </div>
                 <div class="pp-header-actions">
                     <a href="#section-cases" x-on:click.prevent="scrollToCases()" class="patient-mobile-action pp-btn-secondary">Cases</a>
@@ -419,7 +420,7 @@
 
         @include('filament.physio.patients.partials.export-modal', [
             'modalTitle' => 'Export patient record',
-            'modalSubtitle' => $patient ? $patient->fullName().' · File No '.$patient->file_no : null,
+            'modalSubtitle' => $patient ? \App\Domains\Patients\Presenters\PatientPresenter::fullName($patient).' · File No '.$patient->file_no : null,
             'showScopeToggle' => true,
             'exportRoute' => 'filament.physio.exports.patient-record',
             'encryptedPatientId' => $encryptedPatientId,

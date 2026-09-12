@@ -118,7 +118,8 @@
         'female' => 'Female',
         default => null,
     };
-    $ageYrs = $patient->user?->date_of_birth && $patient->age > 0 ? $patient->age.' yrs' : null;
+    $patientAge = \App\Domains\Patients\Presenters\PatientPresenter::age($patient);
+    $ageYrs = $patient->user?->date_of_birth && $patientAge > 0 ? $patientAge.' yrs' : null;
 
     $cases = $this->cases;
     $nextAppointment = $patient->appointments()
@@ -401,7 +402,7 @@
                         @include('filament.shared.patient-guardian-details-section', [
                             'guardianLinks' => $this->guardianLinks,
                             'wrapperClass' => 'pp-guardian-details',
-                            'patientPhone' => trim((string) (($patient->user?->phone ?? '') ?: ($patient->phone ?? ''))),
+                            'patientPhone' => trim((string) ($patient->user?->phone ?? '')),
                         ])
                     </fieldset>
 

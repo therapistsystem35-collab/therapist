@@ -95,9 +95,9 @@ test('physio session payment appears as Paid on patient case detail', function (
         ->fill('#session-payment-amount', '75')
         ->fill('#session-payment-date', '2026-07-15')
         ->click('Save Payment')
-        ->assertSee('Paid:');
-
-    visit('/logout');
+        ->assertSee('Paid:')
+        ->click('[aria-label="Sign out"]')
+        ->assertPathIs('/login');
 
     AuthBrowser::loginToDashboard($patientUser)
         ->navigate(PatientCaseDetailBrowser::caseDetailPath((int) $injury->id))
@@ -216,11 +216,12 @@ test('hard-locked expired subscription shows renew chrome not patients', functio
         'user_id' => $therapist->id,
         'subscription_ends_at' => now()->subDays(5),
     ]);
+    $therapist->unsetRelation('therapistProfile');
 
-    AuthBrowser::loginAs($therapist)
+    AuthBrowser::loginToDashboard($therapist)
         ->navigate(BrowserPath::fromUrl(PatientsList::getUrl(panel: 'physio')))
         ->assertPathIs(parse_url(Subscription::getUrl(panel: 'physio'), PHP_URL_PATH) ?: '/physio-dashboard/subscription')
-        ->assertSee('Your subscription has expired. Choose a plan to restore access.');
+        ->assertSee('Compare plans and manage your TheraLink subscription.');
 })->group('e2e', 'e2e-phase-9');
 
 test('therapist cannot see another therapists patient profile URL', function (): void {

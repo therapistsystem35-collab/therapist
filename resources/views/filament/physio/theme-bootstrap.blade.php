@@ -9,6 +9,60 @@
     $lightThemeFaviconUrl = asset('Images/black icon.png').(is_file($lightThemeIconPath) ? '?v='.filemtime($lightThemeIconPath) : '');
     $darkThemeFaviconUrl = asset('Images/white icon.png').(is_file($darkThemeIconPath) ? '?v='.filemtime($darkThemeIconPath) : '');
 @endphp
+<style nonce="{{ $cspNonce }}">
+    /* Critical theme shell tokens — prevents white canvas flashing before external CSS */
+    :root {
+        --tl-panel-frame-gradient: linear-gradient(to bottom left, #4eae92 0%, color-mix(in srgb, #2080be 50%, #4eae92) 52%, #2080be 100%);
+        --tl-panel-sidebar-bg: #2080be;
+        --sidebar: #2080be;
+        --sidebar-border: rgba(255, 255, 255, 0.18);
+        --sidebar-foreground: #ffffff;
+    }
+
+    @if ($panelTheme === 'dark')
+    :root, html[data-theme='dark'] {
+        --tl-panel-frame-gradient: #0f172a;
+        --tl-panel-sidebar-bg: #111827;
+        --sidebar: #111827;
+        --sidebar-border: rgba(255, 255, 255, 0.08);
+        --sidebar-foreground: #f8fafc;
+    }
+    @elseif ($panelTheme === 'white')
+    :root, html[data-theme='white'] {
+        --tl-panel-frame-gradient: #f8fafc;
+        --tl-panel-sidebar-bg: #ffffff;
+        --sidebar: #ffffff;
+        --sidebar-border: #e5e7eb;
+        --sidebar-foreground: #0f172a;
+    }
+    @endif
+
+    html,
+    body.fi-panel-physio {
+        @if ($panelTheme === 'dark')
+            background-color: #0f172a !important;
+            color-scheme: dark;
+        @elseif ($panelTheme === 'white')
+            background-color: #f8fafc !important;
+            color-scheme: light;
+        @else
+            background-color: #2080be !important;
+            background-image: var(--tl-panel-frame-gradient) !important;
+            background-attachment: fixed !important;
+            color-scheme: light;
+        @endif
+    }
+
+    .physio-laralcn-shell,
+    .physio-laralcn-shell__provider {
+        background: var(--tl-panel-frame-gradient) !important;
+        background-attachment: fixed !important;
+    }
+
+    .laralcn-sidebar-panel__inner {
+        background-color: var(--sidebar) !important;
+    }
+</style>
 <script nonce="{{ $cspNonce }}" data-navigate-once>
     (function () {
         var allowedThemes = @json($allowedThemes);

@@ -469,8 +469,8 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 
 **Exit criteria**
 
-- [ ] Location upsert and reminder save are single Action calls.
-- [ ] Pest green; settings location + reminder smoke.
+- [x] Location upsert and reminder save are single Action calls.
+- [x] Pest green; settings location + reminder smoke.
 
 ---
 

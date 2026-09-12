@@ -50,7 +50,7 @@ function physioAppointmentCalendarFixture(bool $withPaidSession = false): array
     $patient->load('user');
 
     $apptDate = now()->format('Y-m-d');
-    $patientName = $patient->fullName();
+    $patientName = \App\Domains\Patients\Presenters\PatientPresenter::fullName($patient);
 
     AppointmentSchedule::factory()->scheduled()->clinic()->create([
         'therapist_id' => $therapist->id,

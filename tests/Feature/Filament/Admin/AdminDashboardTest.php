@@ -78,9 +78,9 @@ it('shows users online for people seen in the last five minutes', function (): v
         ->toContain('scope="col">Nb')
         ->toContain('scope="col">Name')
         ->toMatch('/<td>\s*1\s*<\/td>/')
-        ->toContain($onlineTherapist->fullName())
-        ->not->toContain($onlinePatient->fullName())
-        ->not->toContain($staleTherapist->fullName());
+        ->toContain(\App\Domains\Users\Presenters\UserNamePresenter::format($onlineTherapist))
+        ->not->toContain(\App\Domains\Users\Presenters\UserNamePresenter::format($onlinePatient))
+        ->not->toContain(\App\Domains\Users\Presenters\UserNamePresenter::format($staleTherapist));
 
     Carbon::setTestNow();
 });

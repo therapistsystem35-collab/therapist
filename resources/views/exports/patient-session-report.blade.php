@@ -9,7 +9,7 @@
         $patientUser?->last_name,
     ])));
 
-    $therapistName = $therapist?->fullName() ?: '—';
+    $therapistName = \App\Domains\Users\Presenters\UserNamePresenter::format($therapist) ?: '—';
     $clinicAddress = $therapistProfile?->clinic_address;
     $licenseNb = $therapistProfile?->license_nb;
 

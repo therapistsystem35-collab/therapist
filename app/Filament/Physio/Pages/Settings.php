@@ -30,6 +30,7 @@ use App\Domains\Therapists\DTO\UpdateTherapistReminderDisplayNameData;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderSettingsData;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
 use App\Domains\Therapists\Enums\ReminderMode;
+use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Domains\Therapists\Requests\TherapistLocationRules;
 use App\Domains\Therapists\Requests\TherapistReminderSettingsRules;
 use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
@@ -802,8 +803,7 @@ class Settings extends Page
     }
 
     public function saveReminderSettings(
-        UpdateTherapistReminderDisplayNameAction $nameAction,
-        UpdateTherapistReminderTimingAction $timingAction,
+        UpdateTherapistReminderSettingsAction $action,
     ): void {
         abort_unless($this->appointmentRemindersEnabled(), 403);
 
@@ -818,10 +818,7 @@ class Settings extends Page
 
         try {
             $this->validate(
-                [
-                    ...$this->reminderDisplayNameRules(),
-                    ...$this->reminderTimingRules(),
-                ],
+                $this->reminderSettingsRules(),
                 $this->messages(),
                 $this->validationAttributes(),
             );
@@ -839,13 +836,9 @@ class Settings extends Page
         }
 
         try {
-            $nameAction->execute(new UpdateTherapistReminderDisplayNameData(
+            $profile = $action->execute(new UpdateTherapistReminderSettingsData(
                 therapistUserId: (int) $user->id,
                 reminderDisplayName: $this->formReminderDisplayName,
-            ));
-
-            $profile = $timingAction->execute(new UpdateTherapistReminderTimingData(
-                therapistUserId: (int) $user->id,
                 reminderMode: $mode,
                 reminderTime: $this->formReminderTime !== '' ? $this->formReminderTime : null,
             ));
@@ -939,13 +932,7 @@ class Settings extends Page
      */
     private function locationRules(): array
     {
-        return [
-            'formLocation.name' => ['required', 'string', 'min:2', 'max:120'],
-            'formLocation.address' => ['nullable', 'string', 'max:500'],
-            'formLocation.phone' => ['nullable', 'string', 'max:40'],
-            'formLocation.maps_url' => ['nullable', 'url', 'max:2048'],
-            'formLocation.is_default' => ['boolean'],
-        ];
+        return TherapistLocationRules::locationRules();
     }
 
     /**
@@ -953,11 +940,7 @@ class Settings extends Page
      */
     private function previewLocationRules(): array
     {
-        return [
-            'formPreviewLocation.address' => ['nullable', 'string', 'max:500'],
-            'formPreviewLocation.phone' => ['nullable', 'string', 'max:40'],
-            'formPreviewLocation.maps_url' => ['nullable', 'url', 'max:2048'],
-        ];
+        return TherapistLocationRules::previewLocationRules();
     }
 
     /**
@@ -965,9 +948,7 @@ class Settings extends Page
      */
     private function reminderDisplayNameRules(): array
     {
-        return [
-            'formReminderDisplayName' => ['nullable', 'string', 'max:255'],
-        ];
+        return TherapistReminderSettingsRules::displayNameRules();
     }
 
     /**
@@ -975,22 +956,15 @@ class Settings extends Page
      */
     private function reminderTimingRules(): array
     {
-        return [
-            'formReminderMode' => [
-                'required',
-                'string',
-                Rule::in(array_map(
-                    static fn (ReminderMode $mode): string => $mode->value,
-                    ReminderMode::cases(),
-                )),
-            ],
-            'formReminderTime' => [
-                'required_if:formReminderMode,'.ReminderMode::FixedTime->value,
-                'nullable',
-                'string',
-                'regex:/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/',
-            ],
-        ];
+        return TherapistReminderSettingsRules::timingRules();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function reminderSettingsRules(): array
+    {
+        return TherapistReminderSettingsRules::settingsRules();
     }
 
     private function formatLbpRateForDisplay(float|string|null $value): string
@@ -1250,7 +1224,7 @@ class Settings extends Page
         }
 
         $profile->loadMissing('user');
-        $this->formReminderDisplayName = $profile->reminderDisplayName();
+        $this->formReminderDisplayName = TherapistProfilePresenter::reminderDisplayName($profile);
         $this->previewReminderTherapistName = $this->resolvedReminderTherapistNameForUi();
     }
 
@@ -1260,19 +1234,7 @@ class Settings extends Page
         $user = Auth::user();
         $profile = $user?->therapistProfile;
 
-        if ($profile === null) {
-            return 'Therapist';
-        }
-
-        $override = trim($profile->reminderDisplayName());
-
-        if ($override !== '') {
-            return $override;
-        }
-
-        $fullName = trim(UserNamePresenter::format($user));
-
-        return $fullName !== '' ? $fullName : 'Therapist';
+        return TherapistProfilePresenter::reminderDisplayName($profile, $user);
     }
 
     private function syncReminderTimingForm(): void
@@ -1331,7 +1293,7 @@ class Settings extends Page
         if ($profile !== null) {
             $profile->loadMissing('user');
 
-            return $profile->reminderDisplayName();
+            return TherapistProfilePresenter::reminderDisplayName($profile, Auth::user());
         }
 
         $name = trim(UserNamePresenter::format(Auth::user()));

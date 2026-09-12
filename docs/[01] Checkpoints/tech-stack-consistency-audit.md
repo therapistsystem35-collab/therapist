@@ -17,11 +17,11 @@ TheraLink has a **real DDD backend** (Actions, DTOs, Services, repository interf
 |------|---------|
 | Domain Actions / Repositories | ✅ Action signatures aligned to pragmatic rule; ValueObjects still absent |
 | Filament Pages | Thinned; Phases 0–7 extracted (patients, subjective, appointments, TherapistDetails, income statement, case/session, medical history); 8–9 open |
-| Models / Observers | Model-helpers Phases 1–3 ✅ (`NotificationPresenter`, `UserAccountStatusService`, `AssignUserRoleAction`); Observers unchanged |
+| Models / Observers | Model-helpers Phases 1–3 ✅; Observers audited & hardened ✅ (zero business logic, strict indexing & cache-busting only, guarded by architecture test) |
 | UI patterns | ✅ Pattern A modals; ✅ charts/icons/badges/auth; residual inline styles + quiet `wire:loading` |
 | Charts | ✅ Chart.js product + rules |
 | Policies | ✅ `Policies/` on every domain with Models; domain-structure Phase 7 authorize sweep done; fat-pages Phase 9 hardening still open |
-| Security | Foundations good; PainPoint still unencrypted; UUID rule mismatch remains |
+| Security | Foundations good; PainPoint still unencrypted; ✅ Public ID rule aligned to EncryptedId |
 | Performance | `getVisitNumber` & notification/portal N+1s addressed; direct model queries moved to repositories; fat pages / bundle weight remain |
 | Dead / leftover stack | ✅ Cleared (dead-weight Phases 0–8) |
 | Cross-domain | ✅ Program complete (Events + ports + accepted orchestrators; fail-on-new allowlist) |
@@ -47,7 +47,7 @@ TheraLink has a **real DDD backend** (Actions, DTOs, Services, repository interf
 | Queue / Redis | predis |
 | WhatsApp | Twilio SDK |
 | Observability | LogBull + `UncaughtExceptionReporter` |
-| UI kits in tree | laralcn (sidebar shells), blatui, SurveyJS |
+| UI kits in tree | laralcn (sidebar shells), SurveyJS (clinical); ✅ blatui package eliminated |
 
 **Composer identity:** ✅ `name: theralink/theralink`
 
@@ -106,8 +106,8 @@ User input → Filament Page / Livewire (validate + authorize)
 | Actions accept DTOs only | ✅ **Standardized pragmatic rule:** Multi-field mutations require DTOs; simple single-entity ops (deletes/toggles/direct models) allow primitives/models | Closed (rule aligned) |
 | Cross-domain via Events only | ✅ Program complete (Phases 0–9): side-effects converted to Events, capability/activation ports wired, provisioning & export/briefing orchestrators documented, unused events/DTOs purged, fail-on-new architecture test active | Closed |
 | Models: fillable/casts/relations/scopes only | ✅ Model-helpers Phases 1–3 complete: `Notification` presentation extracted to `NotificationPresenter`; `User` activation/password queries to `UserAccountStatusService`; `assignRole` to `AssignUserRoleAction`. Name presentation (Phase 4) and sibling accessors (Phase 5) planned | Low (in progress) |
-| No business logic in Observers | `UserObserver` phone/metaphone; Analytics cache-bust | Medium |
-| UUIDs for public IDs | Integer PKs + `EncryptedId` — intentional product choice vs rule text | Medium (doc/rule mismatch) |
+| No business logic in Observers | ✅ **Audited & hardened:** All 5 observers (`UserObserver`, `WorkoutSessionAnalyticsObserver`, `AppointmentScheduleAnalyticsObserver`, `InjuryAnalyticsObserver`, `PatientAnalyticsObserver`) are `final`, contain zero business logic or domain mutations, and perform strictly technical derived search indexing (`phone_normalized`, `name_metaphone`) or infrastructure cache busting (`bustAnalyticsCache`). Guarded by `ObserverArchitectureGuardTest`. | Closed |
+| UUIDs for public IDs | ✅ **Aligned to EncryptedId:** System uses compact BigInt PKs for database performance and encrypts public parameters via `EncryptedId` (AES-256 + HMAC tamper-proofing). Architecture rule in `.cursor/rules/theralink-ddd-laravel-architecture.mdc` updated to match. | Closed |
 
 ### 3.3 Fat presentation layer (top offenders)
 
@@ -194,8 +194,8 @@ Thinned systematically; Phases 0–7 complete. Fat-pages track **Phases 0–7 �
 
 ### 4.9 Shell / design systems in one app
 
-Filament tokens + laralcn sidebars + `tm-*` form-modal + blatui + SurveyJS + per-page CSS under `public/css/filament/`.  
-✅ `ui.theralink-backup` removed.
+Filament tokens + laralcn sidebars + `tm-*` form-modal + SurveyJS + per-page CSS under `public/css/filament/`.  
+✅ `ui.theralink-backup` and `blatui` eliminated in favor of native `<x-ui.comparison-table>`.
 
 ---
 
@@ -230,9 +230,10 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + blatui + SurveyJS + per
 - Strong on many clinical columns.
 - **Gap:** `PainPoint` `x`, `y`, `severity` still unencrypted (`decimal` casts only).
 
-### 6.3 Identifiers
+### 6.3 Identifiers ✅
 
-- Not UUIDs; `EncryptedId` / `encrypt()` — product choice vs rule text.
+- **Architecture standard:** Compact integer PKs internally with `EncryptedId` (`App\Core\Support\EncryptedId`) across all public URLs, Livewire components, and query parameters. Architecture rule text in `.cursor/rules/theralink-ddd-laravel-architecture.mdc` updated to codify this standard.
+- **Authorization invariant:** `EncryptedId` prevents enumeration/tampering but does not replace authorization; Policies and therapist tenant scoping must always be enforced alongside decryption.
 
 ### 6.4 Mass assignment ✅ (pattern)
 
@@ -254,7 +255,7 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + blatui + SurveyJS + per
 
 | Problem | Evidence |
 |---------|----------|
-| Multiple visual systems | Filament + laralcn + tm-modals + SurveyJS + blatui |
+| Multiple visual systems | Filament + laralcn + tm-modals + SurveyJS (✅ blatui eliminated: comparison table converted to native `<x-ui.comparison-table>`, package uninstalled) |
 | Inline `style=""` | **63** Blade files (still open) |
 | Loading residual | ✅ Hotspots done; quiet `wire:loading` until page touch (27 views) |
 | Icons | ✅ Heroicons only |
@@ -360,7 +361,7 @@ Use as backlog. **`[x]` / ✅ = verified done.** Unchecked = still open.
 
 **Starter-kit / forms-shell / naming / Policy-folder / chart-icon-badge / cross-domain command coupling debt is cleared.**  
 **Fat-page extraction is well advanced (Phases 0–7 ✅); remaining phases: Settings coalesce (Phase 8) and authorize hardening (Phase 9).** Model helpers cleanup has landed Phases 1–3 (`NotificationPresenter`, `UserAccountStatusService`, `AssignUserRoleAction`).  
-**Remaining opportunities:** Settings coalesce (Phase 8), authorize hardening (Phase 9), PainPoint encryption, ValueObjects (optional), inline styles, and EncryptedId vs UUID rule-text alignment.
+**Remaining opportunities:** Settings coalesce (Phase 8), authorize hardening (Phase 9), PainPoint encryption, ValueObjects (optional), and inline styles.
 
 ---
 

@@ -172,11 +172,6 @@ class User extends Authenticatable implements FilamentUser, HasName
         return \App\Domains\Users\Presenters\UserNamePresenter::format($this);
     }
 
-    public function fullName(): string
-    {
-        return \App\Domains\Users\Presenters\UserNamePresenter::format($this);
-    }
-
     /**
      * Legacy helper kept for middleware naming; only 'physio' is supported and maps to {@see isPhysioTherapist()}.
      */
@@ -273,10 +268,5 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function deviceFingerprints(): HasMany
     {
         return $this->hasMany(\App\Core\Auth\Models\DeviceFingerprint::class);
-    }
-
-    public function initials(): string
-    {
-        return \App\Domains\Users\Presenters\UserNamePresenter::initials($this);
     }
 }

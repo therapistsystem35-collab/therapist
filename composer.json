@@ -11,7 +11,6 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
-        "anousss007/blatui": "^1.19",
         "barryvdh/laravel-dompdf": "^3.1",
         "filament/filament": "~4.0",
         "gehrisandro/tailwind-merge-laravel": "^1.4",

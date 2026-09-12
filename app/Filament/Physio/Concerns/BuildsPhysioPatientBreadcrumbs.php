@@ -6,6 +6,7 @@ namespace App\Filament\Physio\Concerns;
 
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Pages\PatientCaseDetail;
 use App\Filament\Physio\Patients\Pages\PatientProfile;
@@ -29,7 +30,7 @@ trait BuildsPhysioPatientBreadcrumbs
     protected function patientProfileBreadcrumbItem(Patient $patient, string $encryptedPatientId): array
     {
         return [
-            'label' => $patient->fullName(),
+            'label' => PatientPresenter::fullName($patient),
             'url' => PatientProfile::getUrl(['patient_id' => $encryptedPatientId], panel: 'physio'),
         ];
     }
@@ -56,7 +57,7 @@ trait BuildsPhysioPatientBreadcrumbs
         return [
             $this->patientsListBreadcrumbItem(),
             [
-                'label' => $patient->fullName(),
+                'label' => PatientPresenter::fullName($patient),
                 'url' => null,
             ],
         ];

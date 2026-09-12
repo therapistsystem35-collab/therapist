@@ -926,6 +926,14 @@ class PatientRepository implements IPatientRepository
         return ! $this->describeRelationshipClinicalData($patientId)->isEmpty();
     }
 
+    public function hasActiveInjury(int $patientId): bool
+    {
+        return Injury::query()
+            ->where('patient_id', $patientId)
+            ->where('status', 'active')
+            ->exists();
+    }
+
     public function describeRelationshipClinicalData(int $patientId): RelationshipClinicalDataCounts
     {
         $patient = Patient::query()->find($patientId);

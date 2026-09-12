@@ -1538,7 +1538,7 @@ it('selectPatient accepts patient names containing quotes and backslashes', func
     $patient = apptPageMakePatient($therapist);
     $patient->user->update(['first_name' => "Sean O'Brien", 'last_name' => 'Test\\Name']);
 
-    $displayName = $patient->user->fresh()->fullName();
+    $displayName = \App\Domains\Users\Presenters\UserNamePresenter::format($patient->user->fresh());
 
     actingAs($user);
 
@@ -2753,7 +2753,7 @@ describe('toolbar patient filter', function () {
         $patient = apptPageMakePatient($therapist);
         $patient->user->update(['first_name' => "Sean O'Brien", 'last_name' => 'Test\\Name']);
 
-        $displayName = $patient->user->fresh()->fullName();
+        $displayName = \App\Domains\Users\Presenters\UserNamePresenter::format($patient->user->fresh());
 
         actingAs($user);
 

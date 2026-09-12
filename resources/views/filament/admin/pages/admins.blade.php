@@ -168,14 +168,18 @@
                         </thead>
                         <tbody>
                             @forelse ($paginator as $admin)
+                                @php
+                                    $adminName = \App\Domains\Users\Presenters\UserNamePresenter::format($admin);
+                                    $adminInitials = \App\Domains\Users\Presenters\UserNamePresenter::initials($admin);
+                                @endphp
                                 <tr wire:key="admin-row-{{ $admin->id }}">
                                     <td class="admins-page__col-name">
                                         <div class="admins-page__name">
                                             <span class="admins-page__avatar" aria-hidden="true">
-                                                {{ strtoupper($admin->initials()) }}
+                                                {{ $adminInitials }}
                                             </span>
                                             <div class="admins-page__name-meta">
-                                                <p class="admins-page__name-title">{{ $admin->fullName() }}</p>
+                                                <p class="admins-page__name-title">{{ $adminName }}</p>
                                             </div>
                                         </div>
                                     </td>
@@ -183,12 +187,12 @@
                                     <td><span class="admins-page__phone">@phoneDisplay($admin->phone)</span></td>
                                     <td>{{ $admin->created_at?->toFormattedDateString() }}</td>
                                     <td class="admins-page__actions-col">
-                                        <div class="admins-page__row-actions" role="group" aria-label="Actions for {{ $admin->fullName() }}">
+                                        <div class="admins-page__row-actions" role="group" aria-label="Actions for {{ $adminName }}">
                                             <button
                                                 type="button"
                                                 class="pcd-icon-btn pcd-icon-btn--edit"
                                                 x-on:click="openEditById({{ (int) $admin->id }})"
-                                                aria-label="Edit {{ $admin->fullName() }}"
+                                                aria-label="Edit {{ $adminName }}"
                                             >
                                                 <x-heroicon-o-pencil class="pcd-icon size-4" aria-hidden="true" />
                                             </button>
@@ -198,7 +202,7 @@
                                                 disabled
                                                 aria-disabled="true"
                                                 title="Delete is not available yet"
-                                                aria-label="Delete {{ $admin->fullName() }} (not available yet)"
+                                                aria-label="Delete {{ $adminName }} (not available yet)"
                                             >
                                                 <x-heroicon-o-trash class="pcd-icon size-4" aria-hidden="true" />
                                             </button>

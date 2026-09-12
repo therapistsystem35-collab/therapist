@@ -9,7 +9,6 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Relations\PatientInjuriesRelation;
 use App\Domains\Users\Models\User;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -89,6 +88,7 @@ class Patient extends Model
             'insurance_provider' => 'encrypted',
             'insurance_holder_name' => 'encrypted',
             'insurance_phone' => 'encrypted',
+            'is_active' => 'boolean',
             'reports_access_status' => PatientReportsAccessStatus::class,
             'pending_since' => 'datetime',
             'care_team_notice_dismissed_at' => 'datetime',
@@ -168,43 +168,5 @@ class Patient extends Model
             $instance->getTable().'.user_id',
             'user_id',
         );
-    }
-
-    public function fullName(): string
-    {
-        return \App\Domains\Patients\Presenters\PatientPresenter::fullName($this);
-    }
-
-    public function initials(): string
-    {
-        return \App\Domains\Patients\Presenters\PatientPresenter::initials($this);
-    }
-
-    public function getAgeAttribute(): int
-    {
-        $dateOfBirth = $this->user?->date_of_birth;
-
-        if ($dateOfBirth === null) {
-            return 0;
-        }
-
-        return Carbon::parse($dateOfBirth)->age;
-    }
-
-    public function getPhoneAttribute(): ?string
-    {
-        return $this->user?->phone;
-    }
-
-    /**
-     * Computed status — derived from open cases.
-     * Active  = at least one injury with status 'active'
-     * Inactive = no injuries, or all injuries closed / on_hold
-     *
-     * Never stored. Never manually set by therapist.
-     */
-    public function getIsActiveAttribute(): bool
-    {
-        return $this->injuries()->where('status', 'active')->exists();
     }
 }

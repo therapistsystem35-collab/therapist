@@ -1,5 +1,5 @@
 @php
-    $patientName = $patient?->fullName() ?? 'This patient';
+    $patientName = \App\Domains\Patients\Presenters\PatientPresenter::fullName($patient) ?: 'This patient';
     $activationPhone = trim((string) ($this->portalActivationContext?->phone ?? ''));
     $recipientLabel = strtolower((string) ($this->portalActivationContext?->recipientLabel ?? 'patient'));
 @endphp

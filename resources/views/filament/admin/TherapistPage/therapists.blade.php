@@ -259,6 +259,8 @@
                                 @forelse ($therapists as $profile)
                                     @php
                                         $user = $profile->user;
+                                        $userName = \App\Domains\Users\Presenters\UserNamePresenter::format($user);
+                                        $userInitials = \App\Domains\Users\Presenters\UserNamePresenter::initials($user);
                                         $therapistDetailsUrl = \App\Filament\Admin\Pages\Therapist\TherapistDetails::getUrl([
                                             'therapist_id' => encrypt($profile->id),
                                         ]);
@@ -271,8 +273,8 @@
                                         role="link"
                                         tabindex="0"
                                         data-href="{{ $therapistDetailsUrl }}"
-                                        title="View {{ $user->fullName() }}"
-                                        aria-label="View {{ $user->fullName() }}"
+                                        title="View {{ $userName }}"
+                                        aria-label="View {{ $userName }}"
                                         x-on:click="
                                             if ($event.target.closest('a, button, input, label, summary, .therapists-page__row-actions, .therapists-page__email, .therapist-active-toggle-wrap, .pcd-icon-btn, .at-switch')) {
                                                 return;
@@ -285,20 +287,20 @@
                                         <td class="therapists-page__col-name">
                                             <div class="therapists-page__name">
                                                 <span class="therapists-page__avatar" aria-hidden="true">
-                                                    {{ strtoupper($user->initials()) }}
+                                                    {{ $userInitials }}
                                                 </span>
                                                 <div class="therapists-page__name-meta">
                                                     <p class="therapists-page__name-title">
                                                         <a href="{{ $therapistDetailsUrl }}"
                                                            class="therapists-page__name-link">
-                                                            {{ $user->fullName() }}
+                                                            {{ $userName }}
                                                         </a>
                                                     </p>
                                                     <p class="therapists-page__name-sub">{{ $profile->type->value }}</p>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td><span class="therapists-page__phone">@phoneDisplay($profile->phone)</span></td>
+                                        <td><span class="therapists-page__phone">@phoneDisplay($user->phone)</span></td>
                                         <td>
                                             <div class="therapists-page__email">
                                                 <span class="therapists-page__email-text" title="{{ $user->email }}">{{ $user->email }}</span>
@@ -354,7 +356,7 @@
                                                 <button
                                                     type="button"
                                                     class="pcd-icon-btn pcd-icon-btn--danger"
-                                                    x-on:click="openDeleteModal({{ $profile->id }}, @js($user->fullName()))"
+                                                    x-on:click="openDeleteModal({{ $profile->id }}, @js($userName))"
                                                     aria-label="Delete"
                                                 >
                                                     <x-physio.icon name="trash" class="pcd-icon" aria-hidden="true" />

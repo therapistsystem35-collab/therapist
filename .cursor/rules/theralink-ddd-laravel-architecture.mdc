@@ -120,7 +120,7 @@ Never place business logic in Models.
 
 - Encrypt sensitive medical data.
 - Therapists may only access their own patients.
-- Use UUIDs instead of exposing IDs.
+- Never expose raw database IDs publicly: use EncryptedId for all public route parameters and Livewire URLs (EncryptedId prevents enumeration; note that EncryptedId is not authorization — always enforce Policies and therapist tenant scoping).
 - Audit sensitive access.
 - Validate uploads strictly.
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Core\Auth\Models\DeviceFingerprint;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
+use App\Domains\Therapists\Enums\ReminderMode;
+use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Settings;
@@ -434,3 +436,64 @@ it('forbids starter-plan therapists from saving reminder preview location detail
     expect($location?->address)->toBe('Hamra Street')
         ->and($location?->phone)->toBe('+96170111111');
 });
+
+it('adds and updates clinic locations via saveLocationFromClient and saveLocation', function (): void {
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
+    $this->actingAs($user);
+
+    $component = Livewire::test(Settings::class)
+        ->call('saveLocationFromClient', null, [
+            'name' => 'Badaro Clinic',
+            'address' => 'Badaro Main St',
+            'phone' => '+96170333333',
+            'maps_url' => 'https://maps.google.com/?q=Badaro',
+            'is_default' => false,
+        ])
+        ->assertHasNoErrors()
+        ->assertNotified();
+
+    $location = TherapistLocation::query()
+        ->where('therapist_profile_id', $user->therapistProfile->id)
+        ->where('name', 'Badaro Clinic')
+        ->first();
+
+    expect($location)->not->toBeNull()
+        ->and($location->address)->toBe('Badaro Main St')
+        ->and($location->phone)->toBe('+96170333333')
+        ->and($location->is_default)->toBeFalse();
+
+    $component->call('saveLocationFromClient', (int) $location->id, [
+        'name' => 'Badaro Clinic Updated',
+        'address' => 'Badaro Main St Bldg 4',
+        'phone' => '+96170444444',
+        'maps_url' => 'https://maps.google.com/?q=BadaroUpdated',
+        'is_default' => true,
+    ])
+    ->assertHasNoErrors()
+    ->assertNotified();
+
+    $fresh = $location->fresh();
+    expect($fresh->name)->toBe('Badaro Clinic Updated')
+        ->and($fresh->address)->toBe('Badaro Main St Bldg 4')
+        ->and($fresh->phone)->toBe('+96170444444')
+        ->and($fresh->is_default)->toBeTrue();
+});
+
+it('saves combined reminder settings atomically via saveReminderSettings', function (): void {
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
+    $this->actingAs($user);
+
+    Livewire::test(Settings::class)
+        ->set('formReminderDisplayName', 'Dr. Charbel Clinic')
+        ->set('formReminderMode', 'fixed_time')
+        ->set('formReminderTime', '11:00')
+        ->call('saveReminderSettings')
+        ->assertHasNoErrors()
+        ->assertNotified();
+
+    $profile = $user->therapistProfile->fresh();
+    expect($profile->reminder_display_name)->toBe('Dr. Charbel Clinic')
+        ->and($profile->reminder_mode)->toBe(ReminderMode::FixedTime)
+        ->and($profile->reminder_time)->toBe('11:00:00');
+});
+

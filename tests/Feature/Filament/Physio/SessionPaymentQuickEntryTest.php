@@ -132,7 +132,7 @@ describe('Session panel Add Payment', function (): void {
         expect($transaction)->not->toBeNull()
             ->and((int) $transaction->transaction_category_id)->toBe((int) $category->id)
             ->and((float) $transaction->amount)->toBe(100.0)
-            ->and($transaction->description)->toContain($patient->fullName())
+            ->and($transaction->description)->toContain(\App\Domains\Patients\Presenters\PatientPresenter::fullName($patient))
             ->and($transaction->description)->toContain($session->session_date->format('Y-m-d'));
     });
 

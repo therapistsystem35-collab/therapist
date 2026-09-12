@@ -93,7 +93,7 @@
             ])
         }"
     >
-        <x-laralcn.sidebar side="left" collapsible="icon">
+        <x-laralcn.sidebar side="left" collapsible="icon" :open="$sidebarOpen">
             @include('filament.shared.laralcn.sidebar-header', [
                 'dashboardUrl' => $dashboardUrl,
                 'panelLabel' => 'Physio',

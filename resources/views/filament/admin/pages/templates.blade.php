@@ -182,11 +182,12 @@
                         @foreach ($this->templates as $template)
                             @php
                                 $owner = $template->user;
+                                $ownerName = \App\Domains\Users\Presenters\UserNamePresenter::format($owner);
                                 $ownerLabel = $owner === null
                                     ? 'Unassigned'
                                     : ($owner->role === UserRole::Admin->value
-                                        ? $owner->fullName().' (Admin)'
-                                        : $owner->fullName());
+                                        ? $ownerName.' (Admin)'
+                                        : $ownerName);
                                 $type = $template->type instanceof TemplateType
                                     ? $template->type
                                     : TemplateType::tryFrom((string) $template->type);

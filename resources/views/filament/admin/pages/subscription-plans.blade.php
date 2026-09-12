@@ -522,7 +522,7 @@
                         </div>
                     </div>
 
-                    <x-blatui.comparison-table
+                    <x-ui.comparison-table
                         class="subscription-plans-page__comparison-table max-w-full"
                         :highlight="$comparisonHighlight"
                         :tiers="$comparisonTiers"

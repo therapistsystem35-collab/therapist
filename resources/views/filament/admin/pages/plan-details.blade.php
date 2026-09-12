@@ -96,7 +96,7 @@
 
             $subscriptionsById[(string) $sub->id] = [
                 'id' => (int) $sub->id,
-                'therapist_name' => $sub->therapist?->fullName() ?: '—',
+                'therapist_name' => ($name = \App\Domains\Users\Presenters\UserNamePresenter::format($sub->therapist)) !== '' ? $name : '—',
                 'therapist_email' => ($sub->therapist?->email ?? '') !== '' ? $sub->therapist->email : '—',
                 'plan_name' => $planName !== '' ? $planName : '—',
                 'total_price' => $formatMoney($sub->total_price),
@@ -370,7 +370,7 @@
                             <tbody>
                                 @foreach ($plan->subscriptions as $sub)
                                     @php
-                                        $therapistName = $truncateCell($sub->therapist?->fullName(), 28);
+                                        $therapistName = $truncateCell(\App\Domains\Users\Presenters\UserNamePresenter::format($sub->therapist), 28);
                                         $therapistEmail = $truncateCell($sub->therapist?->email, 36);
                                     @endphp
                                     <tr>

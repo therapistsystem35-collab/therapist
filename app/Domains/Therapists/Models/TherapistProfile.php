@@ -6,7 +6,6 @@ namespace App\Domains\Therapists\Models;
 
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -74,23 +73,5 @@ class TherapistProfile extends Model
     public function scopeWithLinkedUser($query)
     {
         return $query->whereHas('user');
-    }
-
-    public function getPhoneAttribute(): ?string
-    {
-        return $this->user?->phone;
-    }
-
-    public function reminderDisplayName(): string
-    {
-        $override = trim((string) ($this->reminder_display_name ?? ''));
-
-        if ($override !== '') {
-            return $override;
-        }
-
-        $accountName = trim(UserNamePresenter::format($this->user));
-
-        return $accountName !== '' ? $accountName : 'Therapist';
     }
 }

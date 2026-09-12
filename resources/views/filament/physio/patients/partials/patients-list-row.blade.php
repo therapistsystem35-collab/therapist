@@ -47,7 +47,7 @@
         </div>
     </td>
     <td class="physio-patients-col physio-patients-col--phone">
-        <span class="physio-patients-phone-cell">@phoneDisplay($patient->phone)</span>
+        <span class="physio-patients-phone-cell">@phoneDisplay($patientUser?->phone)</span>
     </td>
     <td class="physio-patients-col physio-patients-col--email hidden xl:table-cell">
         @if ($hasEmail)

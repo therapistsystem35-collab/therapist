@@ -10,6 +10,7 @@ use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use App\Filament\Physio\Concerns\ManagesAppointmentDetail;
@@ -89,7 +90,7 @@ class PatientAppointmentsChain extends Page
      */
     public function appointmentDetailPayloads(Collection $appointments): array
     {
-        $patientName = $this->patient->fullName();
+        $patientName = PatientPresenter::fullName($this->patient);
         $patientPhone = $this->patient->user?->phone;
 
         return $appointments

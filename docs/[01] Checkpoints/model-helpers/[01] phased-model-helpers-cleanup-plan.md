@@ -53,7 +53,7 @@ Currently, several models carry non-data responsibilities:
 | **Phase 1** | `Notification` Presentation Extraction ✅ | `NotificationPresenter`, `notification-item.blade.php`, `notification-detail-modal.blade.php` | Completed (6 files) |
 | **Phase 2** | `User` Cross-Table Activation Queries ✅ | `IUserAccountStatusService`, `UserAccountStatusService`, `PasswordRecoveryService`, `LoadTherapistAdminDetailQuery` | Completed (11 files) |
 | **Phase 3** | `User` Role Mutation Extraction ✅ | `AssignUserRoleAction`, `CreateAdminUserAction`, `PatientRepository` | Completed (8 files) |
-| **Phase 4** | `User` & `Patient` `fullName()` Migration | `UserNamePresenter` / `PatientPresenter`, Views, Actions, Jobs | High (~55 files, large blast radius) |
+| **Phase 4** | `User` & `Patient` `fullName()` Migration ✅ | `UserNamePresenter` / `PatientPresenter`, Views, Actions, Jobs | Completed (58 files) |
 | **Phase 5** | Sibling Computed Accessors & Queries | `Patient` (`isActive`, `age`), `TherapistProfile` (`reminderDisplayName`) | Medium (~8 files) |
 | **Phase 6** | Architecture Guard & Final Cleanup | Pest Architecture Test (`ModelResponsibilityGuardTest`) | Low (Verification) |
 
@@ -149,7 +149,7 @@ Remove direct state mutation `assignRole()` from `App\Domains\Users\Models\User`
 
 ---
 
-## Phase 4: `User` & `Patient` `fullName()` Migration
+## Phase 4: `User` & `Patient` `fullName()` Migration ✅ (Complete)
 
 ### Objective
 Extract name concatenation logic from `User` and `Patient` models into a shared Presenter/Formatter.
@@ -230,6 +230,7 @@ Enforce the boundary with Pest Architecture tests to prevent new helper methods 
 ## Exit Criteria
 - [x] `User.php` contains 0 token/activation database queries. (Phase 2)
 - [x] `User.php` contains 0 state mutation methods (`assignRole` extracted into `AssignUserRoleAction`). (Phase 3)
+- [x] `User.php` and `Patient.php` contain 0 presentation / name concatenation methods (`fullName` and `initials` extracted into `UserNamePresenter` and `PatientPresenter`). (Phase 4)
 - [x] `Notification.php` contains 0 string formatting / display methods. (Phase 1)
 - [ ] `Patient.php` contains 0 queries inside accessors (`getIsActiveAttribute` extracted).
 - [ ] All existing Feature and Unit tests pass green.

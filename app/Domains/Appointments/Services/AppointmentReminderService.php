@@ -23,6 +23,7 @@ use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Enums\ReminderMode;
+use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Domains\Users\Presenters\UserNamePresenter;
 use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
 use App\Domains\Therapists\Models\TherapistLocation;
@@ -792,8 +793,10 @@ final class AppointmentReminderService implements IAppointmentReminderService
      */
     private function buildReminderVariables(AppointmentSchedule $appointment, string $recipientName): array
     {
-        $therapistName = $appointment->therapist?->therapistProfile?->reminderDisplayName()
-            ?? (trim((string) UserNamePresenter::format($appointment->therapist)) ?: 'Therapist');
+        $therapistName = TherapistProfilePresenter::reminderDisplayName(
+            $appointment->therapist?->therapistProfile,
+            $appointment->therapist
+        );
 
         $variables = [
             '1' => $recipientName,

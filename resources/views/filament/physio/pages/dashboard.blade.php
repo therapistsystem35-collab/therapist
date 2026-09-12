@@ -28,20 +28,28 @@
 
                     <div class="physio-dashboard__panel-body">
                         @if ($nextAppointment = $this->nextTodayAppointment)
+                            @php
+                                $nextPatientName = \App\Domains\Patients\Presenters\PatientPresenter::fullName($nextAppointment->patient);
+                                $nextDisplayName = $nextPatientName !== '' ? $nextPatientName : ($nextAppointment->guest_patient_name ?? 'Guest patient');
+                            @endphp
                             <div class="physio-dashboard__next">
                                 <span class="physio-dashboard__next-label">Next appointment today</span>
-                                <strong>{{ substr((string) $nextAppointment->time, 0, 5) }} · {{ $nextAppointment->patient?->fullName() ?? $nextAppointment->guest_patient_name ?? 'Guest patient' }}</strong>
+                                <strong>{{ substr((string) $nextAppointment->time, 0, 5) }} · {{ $nextDisplayName }}</strong>
                             </div>
                         @elseif ($this->todaySchedule->isNotEmpty())
                             <p class="physio-dashboard__next-note">No upcoming appointments left today.</p>
                         @endif
 
                         @forelse ($this->todaySchedulePreview as $appointment)
+                            @php
+                                $aptPatientName = \App\Domains\Patients\Presenters\PatientPresenter::fullName($appointment->patient);
+                                $aptDisplayName = $aptPatientName !== '' ? $aptPatientName : '—';
+                            @endphp
                             <div class="physio-dashboard__schedule-item" wire:key="dashboard-schedule-{{ $appointment->id }}">
                                 <span class="physio-dashboard__schedule-time">{{ substr((string) $appointment->time, 0, 5) }}</span>
                                 <div class="physio-dashboard__schedule-body">
-                                    <span class="physio-dashboard__schedule-patient" title="{{ $appointment->patient?->fullName() ?? '—' }}">
-                                        {{ $appointment->patient?->fullName() ?? '—' }}
+                                    <span class="physio-dashboard__schedule-patient" title="{{ $aptDisplayName }}">
+                                        {{ $aptDisplayName }}
                                     </span>
                                     <span class="physio-dashboard__badge physio-dashboard__badge--{{ $appointment->status->value }}">
                                         {{ $appointment->type->label() }} · {{ $appointment->status->label() }}
@@ -220,9 +228,13 @@
 
                     <div class="physio-dashboard__panel-body">
                         @forelse ($this->recentPatients as $patient)
+                            @php
+                                $recentPatientName = \App\Domains\Patients\Presenters\PatientPresenter::fullName($patient);
+                                $recentPatientInitials = \App\Domains\Patients\Presenters\PatientPresenter::initials($patient);
+                            @endphp
                             <div class="physio-dashboard__patient-item" wire:key="dashboard-recent-patient-{{ $patient->id }}">
-                                <span class="physio-dashboard__patient-avatar" aria-hidden="true">{{ strtoupper($patient->initials()) }}</span>
-                                <span class="physio-dashboard__patient-name" title="{{ $patient->fullName() }}">{{ $patient->fullName() }}</span>
+                                <span class="physio-dashboard__patient-avatar" aria-hidden="true">{{ $recentPatientInitials }}</span>
+                                <span class="physio-dashboard__patient-name" title="{{ $recentPatientName }}">{{ $recentPatientName }}</span>
                                 <a
                                     href="{{ \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(['patient_id' => \App\Core\Support\EncryptedId::encode((int) $patient->id)], panel: 'physio') }}"
                                     class="physio-dashboard__patient-link"

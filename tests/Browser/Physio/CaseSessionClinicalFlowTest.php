@@ -139,3 +139,28 @@ test('closed case hides session write controls', function (): void {
         ->assertDontSee('Edit Session')
         ->assertDontSee('Delete Session');
 })->group('e2e', 'e2e-phase-4');
+
+test('physio opens delete session modal and cancels', function (): void {
+    [
+        'therapist' => $therapist,
+        'patient' => $patient,
+        'case' => $case,
+        'session' => $session,
+    ] = physioClinicalOpenCaseFixture(closed: false);
+
+    PhysioPatientsBrowser::loginAndOpenCase(
+        $therapist,
+        (int) $patient->id,
+        (int) $case->id,
+        (int) $session->id,
+    )
+        ->resize(1280, 900)
+        ->assertSee('Session Info')
+        ->assertSee('Delete Session')
+        ->click('Delete Session')
+        ->assertSee('This action cannot be undone')
+        ->assertPresent('#delete-session-confirm-input')
+        ->click('Cancel')
+        ->assertDontSee('This action cannot be undone');
+})->group('e2e', 'e2e-phase-4');
+

@@ -1,6 +1,7 @@
 @props([
     'side' => 'left',
     'collapsible' => 'icon',
+    'open' => true,
 ])
 
 @php
@@ -20,6 +21,10 @@
     $panelSlide = $isIcon
         ? "''"
         : "state === 'collapsed' ? '{$offscreen}' : ''";
+
+    $initialWidth = $open
+        ? 'var(--sidebar-width)'
+        : ($isIcon ? 'var(--sidebar-width-icon)' : '0px');
 @endphp
 
 {{-- Desktop sidebar --}}
@@ -29,9 +34,11 @@
     data-side="{{ $side }}" data-variant="sidebar">
     {{-- gap handler --}}
     <div class="relative bg-transparent transition-[width] duration-200 ease-linear"
+        style="width: {{ $initialWidth }};"
         x-bind:style="`width: ${ {{ $gapWidth }} }`"></div>
     {{-- fixed panel --}}
     <div class="laralcn-sidebar-panel fixed inset-y-0 z-10 hidden transition-[left,right,width,transform] duration-200 ease-linear md:flex {{ $side === 'right' ? 'right-0' : 'left-0' }}"
+        style="width: {{ $initialWidth }};"
         x-bind:style="`width: ${ {{ $panelWidth }} }`"
         x-bind:class="{{ $panelSlide }}">
         <div data-sidebar="sidebar"
