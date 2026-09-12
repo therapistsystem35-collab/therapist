@@ -180,7 +180,7 @@
                                         </div>
                                     </td>
                                     <td>{{ $admin->email }}</td>
-                                    <td><span class="admins-page__phone">{{ $admin->phone }}</span></td>
+                                    <td><span class="admins-page__phone">@phoneDisplay($admin->phone)</span></td>
                                     <td>{{ $admin->created_at?->toFormattedDateString() }}</td>
                                     <td class="admins-page__actions-col">
                                         <div class="admins-page__row-actions" role="group" aria-label="Actions for {{ $admin->fullName() }}">

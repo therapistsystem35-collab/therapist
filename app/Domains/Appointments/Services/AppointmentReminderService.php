@@ -15,6 +15,7 @@ use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentReminderSendInstantResolver;
 use App\Domains\Appointments\Support\AppointmentReminderWindow;
+use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
@@ -888,14 +889,14 @@ final class AppointmentReminderService implements IAppointmentReminderService
             $locationPhone = trim((string) ($location->phone ?? ''));
 
             if ($locationPhone !== '') {
-                return $locationPhone;
+                return app(PhoneDisplayFormatter::class)->format($locationPhone);
             }
         }
 
         $therapistPhone = trim((string) ($appointment->therapist?->phone ?? ''));
 
         if ($therapistPhone !== '') {
-            return $therapistPhone;
+            return app(PhoneDisplayFormatter::class)->format($therapistPhone);
         }
 
         return 'Contact your clinic';

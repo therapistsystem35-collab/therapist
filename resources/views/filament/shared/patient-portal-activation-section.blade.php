@@ -51,7 +51,7 @@
                         @endif
                     </p>
                     @if ($portalActivation->guardianPhone)
-                        <p class="portal-activation__guardian-phone">{{ $portalActivation->guardianPhone }}</p>
+                        <p class="portal-activation__guardian-phone">@phoneDisplay($portalActivation->guardianPhone)</p>
                     @endif
                 </div>
             </div>

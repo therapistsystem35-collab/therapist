@@ -182,3 +182,39 @@ it('renders work phone, insurance phone, and nationality selects on physio profi
         ->and($html)->toContain('x-on:error="onFlagError($event)"')
         ->and($html)->toContain('flag-searchable-select.js');
 });
+
+it('allows live grouped Lebanon phone inputs to hold eight digits plus spaces', function (): void {
+    $html = Blade::render(
+        '<x-phone-country-input id="phone" model="form.phone" value="+96181995013" />',
+    );
+
+    expect($html)->toContain(':maxlength="localDisplayMaxLength"');
+
+    $js = (string) file_get_contents(public_path('js/shared/flag-searchable-select.js'));
+
+    expect($js)->toContain('get localDisplayMaxLength()')
+        ->and($js)->toContain("formatLocalGrouped(this.selectedIso, sample).length")
+        ->and($js)->toContain("window.theralinkFormatLocalGrouped = formatLocalGrouped");
+});
+
+it('allows blur-mode phone inputs to avoid per-keystroke Livewire sync and force-sync on submit', function (): void {
+    $html = Blade::render(
+        '<x-phone-country-input id="phone" model="phone" value="+96181995013" blur />',
+    );
+
+    $js = (string) file_get_contents(public_path('js/shared/flag-searchable-select.js'));
+
+    expect($html)->toContain('data-wire-model-blur')
+        ->and($js)->toContain("this._form.addEventListener('submit', this._onFormSubmit, true)")
+        ->and($js)->toContain('if (force || !this.blurSync)')
+        ->and($js)->toContain("hidden.dispatchEvent(new Event('input', { bubbles: true }))");
+});
+
+it('allows static grouped Lebanon phone inputs to hold eight digits plus spaces', function (): void {
+    $html = Blade::render(
+        '<x-phone-country-input-static id="phone" name="phone" value="+96181995013" />',
+    );
+
+    expect($html)->toContain('maxlength="10"')
+        ->and($html)->toContain('value="81995013"');
+});

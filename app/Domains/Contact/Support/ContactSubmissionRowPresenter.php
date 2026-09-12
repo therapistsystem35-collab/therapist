@@ -6,6 +6,7 @@ namespace App\Domains\Contact\Support;
 
 use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Models\ContactSubmission;
+use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use Illuminate\Support\Str;
 
 final class ContactSubmissionRowPresenter
@@ -30,7 +31,9 @@ final class ContactSubmissionRowPresenter
             'id' => (int) $submission->getKey(),
             'name' => (string) $submission->name,
             'email' => (string) $submission->email,
-            'phone' => filled($submission->phone) ? (string) $submission->phone : '—',
+            'phone' => filled($submission->phone)
+                ? app(PhoneDisplayFormatter::class)->format((string) $submission->phone)
+                : '—',
             'enquiry_type' => $resolvedEnquiryType?->label() ?? '—',
             'enquiry_type_badge_variant' => ContactEnquiryTypeBadgeVariant::for($resolvedEnquiryType),
             'subject' => (string) $submission->subject,

@@ -163,9 +163,16 @@ final class ActivityDescriptionResolver
         $audience = $this->value($values, 'audience');
         $count = $this->value($values, 'recipient_count');
         $title = $this->value($values, 'title');
+        $planName = $this->value($values, 'plan_name');
 
         $sentence = "{$actor} sent a broadcast notification";
-        $sentence .= $audience !== null ? ' to '.Str::lower(Str::headline($audience)) : '';
+
+        if ($audience === 'therapists_by_plan' && $planName !== null) {
+            $sentence .= " to therapists on the {$planName} plan";
+        } elseif ($audience !== null) {
+            $sentence .= ' to '.Str::lower(Str::headline($audience));
+        }
+
         $sentence .= $count !== null ? " for {$count} recipients" : '';
         $sentence .= $title !== null ? " titled \"{$title}\"" : '';
 

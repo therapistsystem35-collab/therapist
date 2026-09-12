@@ -106,17 +106,12 @@
                             Phone <span class="tm-required">*</span>
                             <span class="tm-hint">E.164, e.g. +96170123456</span>
                         </label>
-                        <input
+                        <x-phone-country-input
                             id="ca-phone"
-                            name="phone"
-                            type="tel"
+                            model="createData.phone"
+                            :value="$createData['phone'] ?? ''"
                             class="tm-input @error('createData.phone') is-invalid @enderror"
-                            wire:model.blur="createData.phone"
-                            placeholder="+96170123456"
-                            required
-                            pattern="\+[1-9]\d{6,14}"
-                            maxlength="16"
-                            autocomplete="tel"
+                            blur
                         />
                         @error('createData.phone')
                             <span class="tm-error">{{ $message }}</span>

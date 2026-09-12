@@ -8,7 +8,7 @@
 ])
 
 @php
-    $lockGuard = $lockWhen !== null ? "!{$lockWhen}" : 'true';
+    $lockGuard = $lockWhen !== null ? "!({$lockWhen})" : 'true';
     // Alpine attributes must be single expressions (no `if` / block statements).
     $closeAction = "{$lockGuard} && ({$alpineShow} = false)";
     $escapeAction = "{$alpineShow} && {$closeAction}";
@@ -57,7 +57,7 @@
             <button
                 type="button"
                 class="tm-modal__close"
-                x-on:click="{{ $closeAction }}"
+                x-on:click.stop="{{ $closeAction }}"
                 @if ($lockWhen !== null)
                     x-bind:disabled="{{ $lockWhen }}"
                 @endif

@@ -68,14 +68,6 @@
                 $store.notifModals.detailModalOpen = false;
                 $wire.closeNotificationDetail();
             },
-            @if ($isAdminPanel)
-            closeBroadcastModal() {
-                if ($store.notifModals.broadcastSubmitting) return;
-                $store.notifModals.broadcastConfirmOpen = false;
-                $store.notifModals.broadcastModalOpen = false;
-                $wire.resetBroadcastForm();
-            },
-            @endif
         }"
         x-on:open-notification-detail.window="$store.notifModals.detailModalOpen = true"
         @if ($isAdminPanel)
@@ -84,6 +76,7 @@
             $store.notifModals.broadcastConfirmOpen = false;
             $store.notifModals.broadcastModalOpen = false;
             $store.notifModals.broadcastSubmitting = false;
+            $wire.resetBroadcastForm();
         "
         @endif
         x-effect="document.body.style.overflow = ($store.notifModals.deleteConfirmOpen || $store.notifModals.markAllConfirmOpen || $store.notifModals.detailModalOpen || ($store.notifModals.broadcastModalOpen || false) || ($store.notifModals.broadcastConfirmOpen || false)) ? 'hidden' : ''"

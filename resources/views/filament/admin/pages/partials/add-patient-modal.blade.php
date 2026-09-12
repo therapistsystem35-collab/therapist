@@ -537,7 +537,7 @@
                                 </div>
                                 <div style="font-size:11px; color:#6b7280; margin-top:1px;">
                                     @if (! empty($result['phone']))
-                                        {{ $result['phone'] }}
+                                        @phoneDisplay($result['phone_display'] ?? $result['phone'] ?? null)
                                     @endif
                                     @if (! empty($result['dob']))
                                         @if (! empty($result['phone'])) · @endif
@@ -643,7 +643,7 @@
                 @if ($summaryPhone !== '')
                     <div style="display:flex; gap:6px; padding:2px 0;">
                         <span style="color:#6b7280; min-width:90px;">Phone:</span>
-                        <span style="color:#111827;">{{ $summaryPhone }}</span>
+                        <span style="color:#111827;">@phoneDisplay($summaryPhone !== '' ? $summaryPhone : null)</span>
                     </div>
                 @endif
                 @if ($summaryDob !== '')

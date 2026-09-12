@@ -442,7 +442,7 @@ it('sends approved variables and marks success so replay cannot duplicate delive
             '3' => '2:30 PM',
             '4' => 'Maya Haddad',
             '5' => 'Clinic location',
-            '6' => '+96170999999',
+            '6' => '+961 70 999 999',
         ])
         ->and($appointment->fresh()->reminder_job_id)->toBeNull()
         ->and($appointment->fresh()->reminder_sent_at)->not->toBeNull();
@@ -694,7 +694,7 @@ it('uses default therapist location fallbacks for clinic reminders when appointm
     expect($variables)->toHaveKeys(['1', '2', '3', '4', '5', '6'])
         ->and($variables['2'])->toBe('Aug 1, 2026')
         ->and($variables['5'])->toBe('123 Hamra Street, Beirut')
-        ->and($variables['6'])->toBe('+96170123456')
+        ->and($variables['6'])->toBe('+961 70 123 456')
         ->and($variables['5'])->not->toBe('')
         ->and($variables['6'])->not->toBe('');
 });
@@ -721,7 +721,7 @@ it('uses linked therapist location address and phone for clinic reminder variabl
     $variables = $this->channel->messages[0]->variables;
 
     expect($variables['5'])->toBe('456 Verdun Ave')
-        ->and($variables['6'])->toBe('+96170888888');
+        ->and($variables['6'])->toBe('+961 70 888 888');
 });
 
 it('uses the assigned clinic location in reminder variables after that location is soft-deleted', function (): void {
@@ -753,9 +753,9 @@ it('uses the assigned clinic location in reminder variables after that location 
     $variables = $this->channel->messages[0]->variables;
 
     expect($variables['5'])->toBe('456 Verdun Ave')
-        ->and($variables['6'])->toBe('+96170888888')
+        ->and($variables['6'])->toBe('+961 70 888 888')
         ->and($variables['5'])->not->toBe('123 Hamra Street, Beirut')
-        ->and($variables['6'])->not->toBe('+96170123456');
+        ->and($variables['6'])->not->toBe('+961 70 123 456');
 });
 
 it('appends maps_url onto clinic reminder variable five when the location has a maps link', function (): void {
@@ -784,7 +784,7 @@ it('appends maps_url onto clinic reminder variable five when the location has a 
         ->and($variables['5'])->not->toContain("\n")
         ->and($variables['5'])->not->toContain("\r")
         ->and($variables['5'])->not->toContain("\t")
-        ->and($variables['6'])->toBe('+96170888888')
+        ->and($variables['6'])->toBe('+961 70 888 888')
         ->and($variables)->toHaveKeys(['1', '2', '3', '4', '5', '6']);
 });
 
@@ -946,7 +946,7 @@ it('sends therapist phone as private reminder variable five', function (): void 
         '2' => 'Aug 1, 2026',
         '3' => '2:30 PM',
         '4' => 'Maya Haddad',
-        '5' => '+96170999999',
+        '5' => '+961 70 999 999',
     ]);
 });
 

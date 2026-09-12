@@ -23,6 +23,24 @@ it('describes known audit actions in human language', function (): void {
         ->toBe('Maya Admin (Admin) sent a broadcast notification to all patients for 12 recipients titled "Clinic update".');
 });
 
+it('describes therapists-by-plan broadcasts with the plan name', function (): void {
+    $resolver = new ActivityDescriptionResolver(new ActivityLabels());
+    $log = new AuditLog([
+        'action' => 'admin.broadcast_notification_sent',
+        'entity_type' => 'admin_broadcast',
+        'entity_id' => 8,
+        'new_values' => [
+            'audience' => 'therapists_by_plan',
+            'plan_name' => 'Basic',
+            'recipient_count' => 4,
+            'title' => 'Plan perk',
+        ],
+    ]);
+
+    expect($resolver->describe($log, 'Maya Admin (Admin)'))
+        ->toBe('Maya Admin (Admin) sent a broadcast notification to therapists on the Basic plan for 4 recipients titled "Plan perk".');
+});
+
 it('falls back to readable labels for unknown audit actions', function (): void {
     $resolver = new ActivityDescriptionResolver(new ActivityLabels());
     $log = new AuditLog([

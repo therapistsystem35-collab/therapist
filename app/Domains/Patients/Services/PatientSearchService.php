@@ -9,6 +9,7 @@ use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -470,6 +471,7 @@ class PatientSearchService implements IPatientSearchService
      *     full_name: string,
      *     initials: string,
      *     phone: ?string,
+     *     phone_display: ?string,
      *     email: ?string,
      *     dob: ?string,
      *     already_mine: bool,
@@ -502,11 +504,16 @@ class PatientSearchService implements IPatientSearchService
             ? '/physio-dashboard/patients/profile?patient_id='.EncryptedId::encode((int) $patientRow->id)
             : null;
 
+        $phone = $user->phone !== null && $user->phone !== '' ? (string) $user->phone : null;
+
         return [
             'encrypted_user_id' => EncryptedId::encode((int) $user->id),
             'full_name' => $fullName,
             'initials' => mb_strtoupper($firstInitial.$lastInitial),
-            'phone' => $user->phone !== null && $user->phone !== '' ? (string) $user->phone : null,
+            'phone' => $phone,
+            'phone_display' => $phone !== null
+                ? app(PhoneDisplayFormatter::class)->format($phone)
+                : null,
             'email' => $email,
             'dob' => $user->date_of_birth?->format('M d, Y'),
             'already_mine' => $alreadyMine,

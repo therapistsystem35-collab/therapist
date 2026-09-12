@@ -278,7 +278,7 @@
                                     </div>
                                     <div class="patient-detail__kv">
                                         <dt class="patient-detail__kv-label">Phone</dt>
-                                        <dd class="patient-detail__kv-value">{{ $patient['phone'] ?? '—' }}</dd>
+                                        <dd class="patient-detail__kv-value">@phoneDisplay($patient['phone'] ?? null, '—')</dd>
                                     </div>
                                     <div class="patient-detail__kv">
                                         <dt class="patient-detail__kv-label">Email</dt>

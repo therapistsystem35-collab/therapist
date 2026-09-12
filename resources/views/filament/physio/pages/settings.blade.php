@@ -753,7 +753,7 @@
                                                 </div>
                                                 <div>
                                                     <dt>Phone</dt>
-                                                    <dd>{{ $location->phone ?: 'No phone set' }}</dd>
+                                                    <dd>{{ $location->phone ? app(\App\Domains\Patients\Support\PhoneDisplayFormatter::class)->format($location->phone) : 'No phone set' }}</dd>
                                                 </div>
                                             @endif
                                             @if(filled($location->maps_url))

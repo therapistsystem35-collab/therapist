@@ -195,14 +195,12 @@
                                     <label for="admin-profile-phone" class="tm-label">
                                         Phone Number <span class="tm-required">*</span>
                                     </label>
-                                    <input
+                                    <x-phone-country-input
                                         id="admin-profile-phone"
-                                        type="tel"
+                                        model="formProfile.phone"
+                                        :value="$formProfile['phone'] ?? ''"
                                         class="tm-input @error('formProfile.phone') is-invalid @enderror"
-                                        required
-                                        maxlength="20"
-                                        autocomplete="tel"
-                                        wire:model.blur="formProfile.phone"
+                                        blur
                                     />
                                     @error('formProfile.phone')
                                         <span class="tm-error">{{ $message }}</span>
