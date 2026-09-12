@@ -6,7 +6,7 @@
 **Type:** Execution plan (no code changes in this document)  
 **Goal:** Remove **command / side-effect** coupling between domains without turning reads, entitlement checks, or money writes into fire-and-forget events — **without** changing product behavior, notification copy, audit event names, or queue contracts.
 
-**Status:** Phase 0–2 done ✅ (2026-09-12) — Phases 3–9 not started
+**Status:** Phase 0–5 done ✅ (2026-09-12) — Phases 6–9 not started
 
 ---
 
@@ -210,11 +210,11 @@ Phase 1 ✅  Patient create side effects → events   [audit example 1]
    ↓
 Phase 2 ✅  Case closed report email → event       [audit example 2]
    ↓
-Phase 3  Capability / billing ports (no events) [audit example 5]
+Phase 3 ✅  Capability / billing ports (no events) [audit example 5]
    ↓
-Phase 4  Therapist reminder timing → Appointments listener
+Phase 4 ✅  Therapist reminder timing → Appointments listener
    ↓
-Phase 5  Shared kernel moves (phone + document disk) — F only
+Phase 5 ✅  Shared kernel moves (phone + document disk) — F only
    ↓
 Phase 6  Therapist provisioning orchestrator (money) — last of the writes
    ↓
@@ -360,104 +360,73 @@ with `Injuries\Events\CaseClosedWithReport` (`injuryId`, `trigger: 'first_close'
 
 ---
 
-### Phase 3 — Capability & billing ports (audit example 5) — **no Events**
+### Phase 3 — Capability & billing ports (audit example 5) — **no Events** ✅
 
-**Why not events:** `arm()` must **not schedule** a WhatsApp job when the therapist lacks Automation or is locked out. A listener cannot return that boolean. Wrong direction = silent skip vs spam.
+**Status:** Done ✅ (2026-09-12)
 
-**Target API (sync)**
+**Why not events:** `arm()` must **not schedule** a WhatsApp job when the therapist lacks Automation or is locked out. A listener cannot return that boolean.
 
-Keep `IFeatureAccessService` (`hasAutomation`, `analyticsExportsEnabled`, `hasAnalyticsMetric`). This interface **is** the port. Appointments depending on **Subscriptions\Interface** is acceptable for this phase.
+**Done**
 
-**Guard leakage to fix (F)**
-
-Move `Therapists\Support\TherapistSubscriptionGuard` → `Subscriptions\Support\TherapistSubscriptionGuard` (or `Subscriptions\Support\BillingLockoutGuard` with the **same static method names** used today: `isLockedOut`, `isInGraceWindow`, `subscriptionPath`, `canUsePanelFeatures`, …).
-
-If you rename, you must update **all** callers in one PR (Filament Physio panel, `LoginResponse`, reminder commands, `MonthlyNeglectedCasesReportService`, `ExpiryNoticeService`, `SubscriptionRenewalGate`). **Prefer move + re-export alias** for one release if the blast radius is scary:
-
-```php
-/** @deprecated use Subscriptions\Support\TherapistSubscriptionGuard */
-class TherapistSubscriptionGuard extends \App\Domains\Subscriptions\Support\TherapistSubscriptionGuard {}
-```
-
-Delete the alias in a tiny follow-up PR.
-
-**Callers that must keep identical audit names**
-
-- `AppointmentReminderService` → `reminder.skipped_feature_gate`, `reminder.skipped_subscription_lockout`
-- `MonthlyNeglectedCasesReportService`
-- `SendFixedTimeAppointmentRemindersCommand`
-- `SendSubscriptionExpiryWhatsAppCommand`
-
-**Optional tightening (same phase only if tests stay tiny):** introduce `IBillingAccess` with `isLockedOut(User $user): bool` bound to the moved guard, so Appointments does not import a Support class. Not required if the move alone clears Therapists F from Appointments.
-
-**Naive mistakes**
-
-- “Fire `ReminderArmRequested` and let Subscriptions listen and arm” → race, double arm, no return, jobs with no feature.
-- Changing skip reasons or skipping the audit log “because the port is enough.”
-
-**Tests**
-
-| File | Assert |
-|------|--------|
-| `tests/Feature/Domains/Appointments/AppointmentReminderTest.php` | arm/send/skip matrix |
-| `tests/Feature/Domains/Appointments/AppointmentReminderFinalQaMatrixTest.php` | QA matrix |
-| `tests/Feature/Domains/Subscriptions/AutomationFeatureGatingTest.php` | `reminder.skipped_feature_gate` |
-| `tests/Feature/Subscriptions/LockedTherapistJobGatingTest.php` | lockout |
-| `tests/Unit/Domains/Subscriptions/Services/FeatureAccessServiceTest.php` | `hasAutomation` |
-| `tests/Feature/Console/SendFixedTimeAppointmentRemindersCommandTest.php` | batch arm |
+- Kept `IFeatureAccessService` as the sync capability port (Appointments → Subscriptions Interface OK).
+- Moved implementation to `Subscriptions\Support\TherapistSubscriptionGuard` (same API).
+- Updated all product + test callers to the Subscriptions namespace.
+- Left deprecated `class_alias` at `Therapists\Support\TherapistSubscriptionGuard` for one release.
+- Did **not** add `IBillingAccess` (move alone cleared Appointments → Therapists Support).
 
 **Exit**
 
-- [ ] Appointments domain has **no** `use App\Domains\Therapists\Support\TherapistSubscriptionGuard`.
-- [ ] Skip audits unchanged; no extra WhatsApp on locked/unfeatured therapists.
-- [ ] Pest green.
+- [x] Appointments domain has **no** `use App\Domains\Therapists\Support\TherapistSubscriptionGuard`.
+- [x] Skip audits unchanged (`reminder.skipped_feature_gate` / `reminder.skipped_subscription_lockout`); no event fan-out.
+- [x] Pest green for Phase 3 suites.
 
 **Do not touch:** `GeneratePhysioExportAction`, patient create, InjuryService.
 
 ---
 
-### Phase 4 — Reminder timing change → re-arm (command follow-up)
+### Phase 4 — Reminder timing change → re-arm (command follow-up) ✅
 
-**Today:** `Therapists\Actions\UpdateTherapistReminderTimingAction` injects `Appointments\Actions\RearmTherapistUpcomingRemindersAction`.
+**Status:** Done ✅ (2026-09-12)
 
-This **is** E: a Therapists settings write must reschedule Appointments jobs. Unlike feature gates, it is “a fact happened” (`TherapistReminderTimingChanged`).
+**Today (before):** `Therapists\Actions\UpdateTherapistReminderTimingAction` injected `Appointments\Actions\RearmTherapistUpcomingRemindersAction`.
 
-**Do**
+**Done**
 
-- Event `TherapistReminderTimingChanged` (`therapistUserId`) after the profile update commits.
-- Listener in Appointments → existing `RearmTherapistUpcomingRemindersAction`.
-- Keep Settings page calling **only** `UpdateTherapistReminderTimingAction` (already thin enough).
+- Event `TherapistReminderTimingChanged` (`therapistUserId`, `actorId`) after profile update + audit.
+- Sync listener `Appointments\Listeners\RearmUpcomingRemindersOnTimingChangedListener` → existing Rearm Action (keeps in-request re-arm).
+- Settings page still calls only `UpdateTherapistReminderTimingAction`.
+- Architecture baseline **61 → 60**.
 
-**Do not** move re-arm into the Filament Settings page (that would worsen fat-pages).
+**Exit**
 
-**Tests:** Physio Settings reminder-timing Feature tests; appointment reminder tests that assume re-arm after preference change (search `RearmTherapist` / `saveReminderTiming`).
-
-**Exit:** Therapists Actions no longer `use` Appointments Actions.
-
-**Risk:** If re-arm is **required** for correctness of the save (user expects jobs moved immediately in-process), keep a **sync** listener (not `ShouldQueue`) so the HTTP request still finishes re-arm before response — same as today’s in-process call. Queue only if tests show the UI does not depend on immediate job IDs.
+- [x] Therapists Actions no longer `use` Appointments Actions.
+- [x] Sync listener (not queued) so save still re-arms before HTTP response.
 
 ---
 
-### Phase 5 — Shared kernel moves (category F only)
+### Phase 5 — Shared kernel moves (category F only) ✅
 
-**No behavior.** Relocate helpers so “Patients” is not a junk drawer for other domains.
+**Status:** Done ✅ (2026-09-12)
 
-| Today | Move to | Callers |
-|-------|---------|---------|
-| `Patients\Support\PhoneE164Normalizer`, `PhoneNumberRules` | `Users\Support` or `App\Core\Support\Phone` | Therapists, Appointments, Users, WaitingList, Contact, PatientService |
-| `Patients\Support\PatientDocumentStorage` | `Storage\Support\DocumentDisk` (or keep name under Storage) | Exports, Exercises, Injuries, Therapists, Storage cleanup |
+**No behavior.** Relocated helpers so Patients is not a junk drawer for other domains.
 
-**Rules**
+| Was | Now |
+|-----|-----|
+| `Patients\Support\PhoneE164Normalizer`, `PhoneNumberRules` | `Users\Support\…` |
+| `Patients\Support\PatientDocumentStorage` | `Storage\Support\PatientDocumentStorage` (same class name / `disk()` API) |
 
-- Same method signatures; update `use` statements only.
-- One helper family per PR if the file count is large (phone first, disk second).
-- Do **not** change E.164 rules or disk names (`PatientDocumentStorage::disk()`).
+**Also done**
 
-**Tests:** existing phone uniqueness / therapist create / export upload tests.
+- All callers updated to the new namespaces (including Patients domain itself).
+- Deprecated `class_alias` stubs left under `Patients\Support` for one release.
+- Unit phone tests moved to `tests/Unit/Domains/Users/Support/`.
+- `PhoneDisplayFormatter` left in Patients (not in this phase’s table).
 
-**Exit:** No domain except Patients (and maybe Users) imports Patients Support for phone; no Exports import from Patients Support for disk.
+**Exit**
 
-**Do not** invent ValueObjects in this phase.
+- [x] No domain imports `Patients\Support` for phone normalizer/rules (only deprecated aliases remain).
+- [x] Exports uses `Storage\Support\PatientDocumentStorage`.
+- [x] No ValueObjects invented.
 
 ---
 

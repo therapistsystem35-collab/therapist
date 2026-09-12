@@ -7,26 +7,26 @@ namespace App\Filament\Admin\Pages\Therapist;
 use App\Core\Auth\Actions\AdminResetUserPasswordAction;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Exports\Actions\RequestTherapistExportAction;
-use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Exceptions\TherapistExportAlreadyInProgressException;
 use App\Domains\Exports\Models\TherapistExportRequest;
-use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Exports\Queries\GetTherapistExportStatusQuery;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Storage\Services\StorageService;
 use App\Domains\System_Loggings\Interface\Services\ITherapistWhatsAppUsageService;
 use App\Domains\Subscriptions\Actions\AssignManualDaysToTherapistAction;
-use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionToTherapistAction;
+use App\Domains\Subscriptions\Actions\AssignPlanSubscriptionWithOptionalExtraDaysAction;
 use App\Domains\Subscriptions\Actions\GrantReferralGiftToTherapistAction;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;
-use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionData;
+use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionWithOptionalExtraDaysData;
 use App\Domains\Subscriptions\DTO\GrantReferralGiftData;
 use App\Domains\Subscriptions\Enums\DiscountType;
-use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Therapists\Actions\AddQuotaLimitAction;
@@ -39,24 +39,23 @@ use App\Domains\Therapists\DTO\RemoveQuotaLimitData;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Enums\QuotaLimitType;
-use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Interface\Repositories\IQuotaLimitRepository;
+use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Therapists\Support\TherapistUsageFormatter;
+use App\Domains\Therapists\Queries\LoadTherapistAdminDetailQuery;
 use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use App\Filament\Concerns\MapsTherapistDuplicateUserFields;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
-use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -279,7 +278,7 @@ class TherapistDetails extends Page
 
     protected IDiscountSubscriptionPlanRepository $discountRepository;
 
-    protected AssignPlanSubscriptionToTherapistAction $assignPlanSubscriptionAction;
+    protected AssignPlanSubscriptionWithOptionalExtraDaysAction $assignPlanWithOptionalExtraDaysAction;
 
     protected AssignManualDaysToTherapistAction $assignManualDaysAction;
 
@@ -302,7 +301,7 @@ class TherapistDetails extends Page
         ToggleTherapistStatusAction $toggleAction,
         IStorageService $storageService,
         IDiscountSubscriptionPlanRepository $discountRepository,
-        AssignPlanSubscriptionToTherapistAction $assignPlanSubscriptionAction,
+        AssignPlanSubscriptionWithOptionalExtraDaysAction $assignPlanWithOptionalExtraDaysAction,
         AssignManualDaysToTherapistAction $assignManualDaysAction,
         GrantReferralGiftToTherapistAction $grantReferralGiftAction,
         AddQuotaLimitAction $addQuotaLimitAction,
@@ -316,7 +315,7 @@ class TherapistDetails extends Page
         $this->toggleAction = $toggleAction;
         $this->storageService = $storageService;
         $this->discountRepository = $discountRepository;
-        $this->assignPlanSubscriptionAction = $assignPlanSubscriptionAction;
+        $this->assignPlanWithOptionalExtraDaysAction = $assignPlanWithOptionalExtraDaysAction;
         $this->assignManualDaysAction = $assignManualDaysAction;
         $this->grantReferralGiftAction = $grantReferralGiftAction;
         $this->addQuotaLimitAction = $addQuotaLimitAction;
@@ -487,6 +486,10 @@ class TherapistDetails extends Page
             return;
         }
 
+        $profile = app(ITherapistRepository::class)->findById((int) $this->therapistId);
+        $this->authorize('assignPlan', $profile);
+        $this->authorize('assignForTherapist', Subscription::class);
+
         $this->planSubscriptionData = $data;
 
         if (($this->planSubscriptionData['extra_days'] ?? '') === '') {
@@ -513,135 +516,18 @@ class TherapistDetails extends Page
             return;
         }
 
-        $planId = (int) $this->planSubscriptionData['plan_id'];
-        $plan = SubscriptionPlanModel::query()->find($planId);
-
-        if ($plan === null || ! $plan->is_active) {
-            $this->failPlanSubscription('Selected plan is invalid.');
-
-            return;
-        }
-
-        $rawDuration = (string) ($this->planSubscriptionData['duration_months'] ?? '');
-        $durationMonths = null;
-        $durationDays = null;
-        $customDurationMonths = null;
-        $customDiscountPercent = null;
-
-        if (str_starts_with($rawDuration, 'd:')) {
-            $durationDays = (int) substr($rawDuration, 2);
-        } elseif (str_starts_with($rawDuration, 'c:')) {
-            $customDurationMonths = (int) substr($rawDuration, 2);
-        } elseif ($rawDuration !== '') {
-            $durationMonths = (int) $rawDuration;
-        }
-
-        if ($customDurationMonths !== null) {
-            if (! SubscriptionPlanPricing::supportsCustomTerms($plan)) {
-                $this->failPlanSubscription('Custom terms are not available for this plan.');
-
-                return;
-            }
-
-            if (! SubscriptionPlanPricing::isValidCustomMonths($customDurationMonths)) {
-                $this->failPlanSubscription('Custom duration must be between 1 and 12 months.');
-
-                return;
-            }
-
-            $customDiscountPercent = round((float) ($this->planSubscriptionData['custom_discount_percent'] ?? 0), 2);
-
-            if (! SubscriptionPlanPricing::isValidCustomPercent($customDiscountPercent)) {
-                $this->failPlanSubscription('Custom discount must be between 0 and 100 percent.');
-
-                return;
-            }
-
-            // Custom terms carry their own discount — the catalog toggle never applies.
-            $this->planSubscriptionData['include_discount'] = '0';
-            $this->planSubscriptionData['discount_id'] = '';
-        } elseif ($durationDays !== null && $durationDays > 0) {
-            if ((int) ($plan->duration_days ?? 0) !== $durationDays) {
-                $this->failPlanSubscription('The selected duration is not available for this plan.');
-
-                return;
-            }
-        } elseif ($durationMonths !== null && $durationMonths > 0) {
-            if (! SubscriptionPlanPricing::planSupportsPeriod($plan, $durationMonths)) {
-                $this->failPlanSubscription('The selected duration is not available for this plan.');
-
-                return;
-            }
-        } else {
-            $this->failPlanSubscription('Please select a subscription duration.');
-
-            return;
-        }
-
-        $discountId = null;
-        $includeDiscount = in_array((string) ($this->planSubscriptionData['include_discount'] ?? '0'), ['1', 'true'], true);
-
-        if ($includeDiscount) {
-            if ($durationDays !== null) {
-                $this->failPlanSubscription('Discounts apply to month billing periods only.');
-
-                return;
-            }
-
-            $eligibleDiscount = $this->discountRepository->findActiveForPlan($planId);
-
-            if ($eligibleDiscount === null) {
-                $this->failPlanSubscription('No active discount is available for this plan.');
-
-                return;
-            }
-
-            if (! SubscriptionPlanPricing::discountAppliesToPeriod($eligibleDiscount, $durationMonths)) {
-                $this->failPlanSubscription('The active discount does not apply to the selected duration.');
-
-                return;
-            }
-
-            $discountId = (int) $eligibleDiscount->id;
-        }
-
-        $planAssignmentData = new AssignPlanSubscriptionData(
-            therapistProfileId: (int) $this->therapistId,
-            therapistUserId: (int) $this->therapistUserId,
-            planId: $planId,
-            durationMonths: $durationMonths,
-            durationDays: $durationDays,
-            discountId: $discountId,
-            customDurationMonths: $customDurationMonths,
-            customDiscountPercent: $customDiscountPercent,
+        $result = $this->assignPlanWithOptionalExtraDaysAction->execute(
+            new AssignPlanSubscriptionWithOptionalExtraDaysData(
+                therapistProfileId: (int) $this->therapistId,
+                therapistUserId: (int) $this->therapistUserId,
+                formData: $this->planSubscriptionData,
+            ),
         );
 
-        try {
-            $this->assignPlanSubscriptionAction->execute($planAssignmentData);
-        } catch (Throwable $throwable) {
-            report($throwable);
-            $this->failPlanSubscription(
-                $throwable instanceof \DomainException
-                    ? $throwable->getMessage()
-                    : 'Could not assign the subscription. Please try again.',
-            );
+        if (! $result->succeeded) {
+            $this->failPlanSubscription($result->errorMessage);
 
             return;
-        }
-
-        $extraDaysFailed = false;
-        $extraDaysData = $this->assignPlanSubscriptionAction->resolveOptionalExtraDaysData(
-            $planAssignmentData,
-            $this->planSubscriptionData,
-        );
-
-        if ($extraDaysData !== null) {
-            try {
-                $this->assignManualDaysAction->execute($extraDaysData);
-            } catch (Throwable $throwable) {
-                report($throwable);
-                $extraDaysFailed = true;
-            }
         }
 
         $this->resetPlanSubscriptionForm();
@@ -649,7 +535,7 @@ class TherapistDetails extends Page
         $this->loadTherapist((int) $this->therapistId);
         $this->dispatch('therapist-subscriptions-changed');
 
-        if ($extraDaysFailed) {
+        if ($result->extraDaysFailed) {
             Notification::make()
                 ->title('Subscription assigned, but extra days failed')
                 ->body('The plan was assigned successfully, but the optional extra days could not be added. You can retry via Add days.')
@@ -675,6 +561,10 @@ class TherapistDetails extends Page
 
             return;
         }
+
+        $profile = app(ITherapistRepository::class)->findById((int) $this->therapistId);
+        $this->authorize('assignPlan', $profile);
+        $this->authorize('assignForTherapist', Subscription::class);
 
         // Accept values pushed directly from the form so submission does not depend on
         // wire:model sync timing; fall back to the bound state when nothing is passed.
@@ -739,6 +629,10 @@ class TherapistDetails extends Page
 
             return;
         }
+
+        $profile = app(ITherapistRepository::class)->findById((int) $this->therapistId);
+        $this->authorize('assignPlan', $profile);
+        $this->authorize('assignForTherapist', Subscription::class);
 
         if ($data !== []) {
             $this->referralGiftData = array_merge($this->referralGiftData, [
@@ -836,6 +730,8 @@ class TherapistDetails extends Page
             return;
         }
 
+        $this->authorize('create', QuotaLimit::class);
+
         try {
             $this->addQuotaLimitAction->execute(new AddQuotaLimitData(
                 therapistProfileId: (int) $this->therapistId,
@@ -889,6 +785,19 @@ class TherapistDetails extends Page
 
             return;
         }
+
+        $quotaLimit = QuotaLimit::query()->find((int) $this->pendingRemoveQuotaLimitId);
+
+        if ($quotaLimit === null) {
+            Notification::make()
+                ->title('No quota increase selected to remove.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->authorize('delete', $quotaLimit);
 
         try {
             $this->removeQuotaLimitAction->execute(new RemoveQuotaLimitData(
@@ -1300,6 +1209,14 @@ class TherapistDetails extends Page
             return;
         }
 
+        $profile = TherapistProfile::query()->find($this->therapistId);
+
+        if ($profile === null) {
+            abort(404);
+        }
+
+        $this->authorize('update', $profile);
+
         // Accept the values pushed straight from the form so the update does not depend on
         // wire:model sync timing; only known keys are merged (therapist_id stays server-trusted).
         if ($data !== []) {
@@ -1417,6 +1334,8 @@ class TherapistDetails extends Page
             return;
         }
 
+        $this->authorize('create', AccountActivationToken::class);
+
         try {
             $sent = $this->resendActivationAction->execute(new ResendTherapistActivationData(
                 therapistId: (int) $this->therapistId,
@@ -1452,6 +1371,8 @@ class TherapistDetails extends Page
         if ($this->therapistUserId === null || $this->therapistUserId <= 0) {
             return;
         }
+
+        $this->authorize('create', TherapistExportRequest::class);
 
         try {
             $this->requestExportAction->execute($this->therapistUserId, (int) auth()->id());
@@ -1605,55 +1526,17 @@ class TherapistDetails extends Page
      */
     public function refreshExportStatus(): void
     {
-        if ($this->therapistUserId === null || $this->therapistUserId <= 0) {
-            $this->exportStatus = null;
-            $this->exportProgressPercent = null;
-            $this->exportCurrentStep = null;
-            $this->exportPatientsProcessed = null;
-            $this->exportTotalPatients = null;
-            $this->exportEtaSeconds = null;
-            $this->exportStatusVersion++;
+        $status = app(GetTherapistExportStatusQuery::class)->execute(
+            (int) ($this->therapistUserId ?? 0),
+        );
 
-            return;
-        }
-
-        $latest = TherapistExportRequest::query()
-            ->where('therapist_id', $this->therapistUserId)
-            ->latest('id')
-            ->first();
-
-        $this->exportStatus = $latest?->status->value;
-        $this->exportProgressPercent = $latest?->progress_percent;
-        $this->exportCurrentStep = $latest?->current_step;
-        $this->exportPatientsProcessed = $latest?->patients_processed;
-        $this->exportTotalPatients = $latest?->total_patients;
-        $this->exportEtaSeconds = $this->estimateExportSecondsRemaining($latest);
+        $this->exportStatus = $status->status;
+        $this->exportProgressPercent = $status->progressPercent;
+        $this->exportCurrentStep = $status->currentStep;
+        $this->exportPatientsProcessed = $status->patientsProcessed;
+        $this->exportTotalPatients = $status->totalPatients;
+        $this->exportEtaSeconds = $status->etaSeconds;
         $this->exportStatusVersion++;
-    }
-
-    /**
-     * Derives an ETA from throughput observed so far in this run — there is no
-     * historical baseline, so no estimate is possible before the first patient
-     * completes (avoids a divide-by-zero and a wild single-sample estimate).
-     */
-    private function estimateExportSecondsRemaining(?TherapistExportRequest $request): ?int
-    {
-        if ($request === null
-            || $request->status !== TherapistExportStatus::Generating
-            || $request->export_started_at === null
-            || $request->patients_processed === null
-            || $request->patients_processed <= 0
-            || $request->total_patients === null
-            || $request->total_patients <= $request->patients_processed
-        ) {
-            return null;
-        }
-
-        $elapsedSeconds = $request->export_started_at->diffInSeconds(now());
-        $perPatientSeconds = $elapsedSeconds / $request->patients_processed;
-        $remainingPatients = $request->total_patients - $request->patients_processed;
-
-        return (int) round($perPatientSeconds * $remainingPatients);
     }
 
     private function loadTherapist(int $therapistId): void
@@ -1661,144 +1544,53 @@ class TherapistDetails extends Page
         $this->suppressEditRealtimeValidation = true;
 
         try {
-            $profile = TherapistProfile::query()
-                ->with([
-                    'user',
-                    'user.subscriptions.plan',
-                ])
-                ->find($therapistId);
+            $detail = app(LoadTherapistAdminDetailQuery::class)->execute($therapistId);
 
-            if ($profile === null) {
+            if ($detail === null) {
                 abort(404);
             }
 
-            $user = $profile->user;
-            $this->therapistUserId = (int) $user->id;
-            $this->therapistHasKnownPassword = $user->hasKnownPassword();
+            $this->authorize('view', app(ITherapistRepository::class)->findById($therapistId));
 
-            $subscription = $user->subscriptions()->latest('id')->first();
-            $latestPlanSubscription = $user->subscriptions()
-                ->whereNotNull('plan_id')
-                ->latest('id')
-                ->first();
-
-            $this->therapistName = $user->fullName();
-            $this->therapistEmail = $user->email;
-            $this->therapistAvatarInitials = mb_strtoupper($user->initials());
-
-            $this->isActive = (bool) $user->is_active;
-            $this->canResendActivationLink = trim((string) ($user->phone ?? '')) !== ''
-                && $user->canReceiveActivationResend();
-            $this->accountStatus = $this->isActive ? 'Active' : 'Suspended';
-            $this->verificationStatus = 'Verified';
-
-            $this->subscriptionPlan = $subscription?->plan?->name
-                ?? (is_array($subscription?->plan_json) ? ($subscription->plan_json['name'] ?? 'None') : 'None');
-
-            $subscriptionExpired = $profile->subscription_ends_at !== null
-                && $profile->subscription_ends_at->isPast();
-
-            if ($profile->subscription_ends_at === null && $latestPlanSubscription === null) {
-                $this->subscriptionStatus = 'None';
-            } elseif ($latestPlanSubscription !== null) {
-                $this->subscriptionStatus = match ($latestPlanSubscription->status) {
-                    SubscriptionStatus::Cancelled => 'Cancelled',
-                    SubscriptionStatus::Expired => 'Expired',
-                    SubscriptionStatus::Active => $subscriptionExpired ? 'Expired' : 'Active',
-                };
-            } else {
-                $this->subscriptionStatus = $subscriptionExpired ? 'Expired' : 'Active';
-            }
-
-            $this->paymentStatus = $this->subscriptionStatus;
-
-            $this->totalPatients = Patient::query()
-                ->where('therapist_id', (int) $profile->user_id)
-                ->count();
-            $this->maxPatients = $profile->max_patients !== null
-                ? (int) $profile->max_patients
-                : null;
-
-            $planJson = is_array($latestPlanSubscription?->plan_json) ? $latestPlanSubscription->plan_json : [];
-            $resolvedPlanMax = $latestPlanSubscription?->plan?->max_patients
-                ?? (isset($planJson['max_patients']) ? (int) $planJson['max_patients'] : null);
-
-            $this->planMaxPatientsUnlimited = TherapistUsageFormatter::isUnlimited(
-                $resolvedPlanMax !== null ? (int) $resolvedPlanMax : null,
-            );
-            $this->planMaxPatients = $this->planMaxPatientsUnlimited
-                ? null
-                : ($resolvedPlanMax !== null ? (int) $resolvedPlanMax : null);
-            $this->extraPatients = $this->quotaLimitRepository->sumNumberForTherapist(
-                (int) $profile->user_id,
-                QuotaLimitType::Patients,
-            );
-            $this->patientLimitBreakdown = $this->formatPatientLimitBreakdown(
-                $this->planMaxPatients,
-                $this->planMaxPatientsUnlimited,
-                $this->extraPatients,
-                $this->maxPatients,
-            );
-
+            $this->therapistUserId = $detail->therapistUserId;
+            $this->therapistHasKnownPassword = $detail->therapistHasKnownPassword;
+            $this->therapistName = $detail->therapistName;
+            $this->therapistEmail = $detail->therapistEmail;
+            $this->therapistAvatarInitials = $detail->therapistAvatarInitials;
+            $this->isActive = $detail->isActive;
+            $this->canResendActivationLink = $detail->canResendActivationLink;
+            $this->accountStatus = $detail->accountStatus;
+            $this->verificationStatus = $detail->verificationStatus;
+            $this->subscriptionPlan = $detail->subscriptionPlan;
+            $this->subscriptionStatus = $detail->subscriptionStatus;
+            $this->paymentStatus = $detail->paymentStatus;
+            $this->totalPatients = $detail->totalPatients;
+            $this->maxPatients = $detail->maxPatients;
+            $this->planMaxPatientsUnlimited = $detail->planMaxPatientsUnlimited;
+            $this->planMaxPatients = $detail->planMaxPatients;
+            $this->extraPatients = $detail->extraPatients;
+            $this->patientLimitBreakdown = $detail->patientLimitBreakdown;
             $this->storageUsed = '0 GB';
             $this->storageLimit = '10 GB';
             $this->storagePercent = 0;
-
-            $this->specialty = $profile->type instanceof BackedEnum
-                ? $profile->type->value
-                : ($profile->type ?? 'N/A');
-            $this->registrationDate = $profile->created_at?->format('Y-m-d') ?? 'N/A';
-            $this->lastLoginAt = $user->last_login_at?->format('M j, Y · g:i A') ?? '—';
-            $this->phone = $user->phone ?? '';
-            $this->licenseNb = $profile->license_nb ?? '';
-            $this->clinicAddress = $profile->clinic_address ?? '';
-            $this->dateOfBirth = $user->date_of_birth?->format('Y-m-d') ?? '';
-            $this->planId = $subscription?->plan_id ?? '';
-
-            $this->syncReminderPreferenceFromProfile($profile);
-
-            $this->renewalDate = $profile->subscription_ends_at?->format('Y-m-d') ?? 'N/A';
-
-            $endsAt = $profile->subscription_ends_at;
-
-            if ($endsAt === null) {
-                $this->subscriptionEndsAt = '';
-                $this->subscriptionEndsAtHuman = '';
-                $this->subscriptionDaysRemaining = null;
-                $this->subscriptionEndsState = 'none';
-            } else {
-                $this->subscriptionEndsAt = $endsAt->format('M j, Y · H:i');
-                $this->subscriptionEndsAtHuman = $endsAt->diffForHumans();
-                // Whole days remaining (negative once expired).
-                $this->subscriptionDaysRemaining = (int) now()->startOfDay()->diffInDays($endsAt->copy()->startOfDay(), false);
-
-                if ($endsAt->isPast()) {
-                    $this->subscriptionEndsState = 'expired';
-                } elseif ($this->subscriptionDaysRemaining <= 7) {
-                    $this->subscriptionEndsState = 'expiring';
-                } else {
-                    $this->subscriptionEndsState = 'active';
-                }
-            }
-
-            $this->licenseReviewNotes = 'No notes available.';
-
-            $this->editData = [
-                'therapist_id' => $therapistId,
-                'first_name' => $user->first_name,
-                'middle_name' => $user->middle_name ?? '',
-                'last_name' => $user->last_name,
-                'email' => $this->therapistEmail,
-                'phone' => $this->phone,
-                'date_of_birth' => $this->dateOfBirth,
-                'type' => $profile->type instanceof BackedEnum
-                    ? $profile->type->value
-                    : (string) ($profile->type ?? ''),
-                'license_nb' => $this->licenseNb,
-                'clinic_address' => $this->clinicAddress,
-                'password' => '',
-                'password_confirmation' => '',
-            ];
+            $this->specialty = $detail->specialty;
+            $this->registrationDate = $detail->registrationDate;
+            $this->lastLoginAt = $detail->lastLoginAt;
+            $this->phone = $detail->phone;
+            $this->licenseNb = $detail->licenseNb;
+            $this->clinicAddress = $detail->clinicAddress;
+            $this->dateOfBirth = $detail->dateOfBirth;
+            $this->planId = $detail->planId;
+            $this->reminderMode = $detail->reminderMode;
+            $this->reminderModeLabel = $detail->reminderModeLabel;
+            $this->reminderTimeLabel = $detail->reminderTimeLabel;
+            $this->renewalDate = $detail->renewalDate;
+            $this->subscriptionEndsAt = $detail->subscriptionEndsAt;
+            $this->subscriptionEndsAtHuman = $detail->subscriptionEndsAtHuman;
+            $this->subscriptionDaysRemaining = $detail->subscriptionDaysRemaining;
+            $this->subscriptionEndsState = $detail->subscriptionEndsState;
+            $this->licenseReviewNotes = $detail->licenseReviewNotes;
+            $this->editData = $detail->editData;
 
             $this->refreshStorageStats();
             $this->refreshExportStatus();
@@ -1827,63 +1619,5 @@ class TherapistDetails extends Page
             $this->whatsappDateFrom !== '' ? $this->whatsappDateFrom : null,
             $this->whatsappDateTo !== '' ? $this->whatsappDateTo : null,
         )->toArray();
-    }
-
-    private function syncReminderPreferenceFromProfile(TherapistProfile $profile): void
-    {
-        $mode = $profile->reminder_mode instanceof ReminderMode
-            ? $profile->reminder_mode
-            : ReminderMode::Relative;
-
-        $this->reminderMode = $mode->value;
-        $this->reminderModeLabel = $mode->label();
-        $this->reminderTimeLabel = $mode === ReminderMode::FixedTime
-            ? $this->formatReminderTimeLabel(
-                is_string($profile->reminder_time) ? $profile->reminder_time : null,
-            )
-            : '';
-    }
-
-    private function formatReminderTimeLabel(?string $time): string
-    {
-        $trimmed = trim((string) ($time ?? ''));
-
-        if ($trimmed === '') {
-            return '—';
-        }
-
-        $parsed = Carbon::createFromFormat('H:i:s', $trimmed)
-            ?: Carbon::createFromFormat('H:i', preg_match('/^(\d{2}:\d{2})/', $trimmed, $matches) === 1 ? $matches[1] : $trimmed);
-
-        if ($parsed instanceof Carbon) {
-            return $parsed->format('g:i A');
-        }
-
-        return $trimmed;
-    }
-
-    protected function formatPatientLimitBreakdown(
-        ?int $planMaxPatients,
-        bool $planUnlimited,
-        int $extraPatients,
-        ?int $profileMaxPatients,
-    ): string {
-        if ($planUnlimited || TherapistUsageFormatter::isUnlimited($profileMaxPatients)) {
-            return 'Unlimited';
-        }
-
-        if ($planMaxPatients !== null && $extraPatients > 0) {
-            return number_format($planMaxPatients).' + '.number_format($extraPatients);
-        }
-
-        if ($planMaxPatients !== null) {
-            return number_format($planMaxPatients);
-        }
-
-        if ($profileMaxPatients !== null) {
-            return number_format($profileMaxPatients);
-        }
-
-        return '—';
     }
 }

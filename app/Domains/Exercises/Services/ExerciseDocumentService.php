@@ -10,7 +10,7 @@ use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\ContentDispositionFilename;
 use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use Illuminate\Database\Eloquent\Collection;

@@ -23,7 +23,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Actions\ExportCaseReportAction;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Users\Models\User;
 use Barryvdh\DomPDF\PDF as DomPdf;

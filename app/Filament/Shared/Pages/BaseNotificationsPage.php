@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Shared\Pages;
 
-use App\Domains\Notifications\DTOs\NotificationFilterData;
+use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Models\Notification;
 use Filament\Pages\Page;

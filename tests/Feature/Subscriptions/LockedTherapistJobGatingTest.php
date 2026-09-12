@@ -6,7 +6,7 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 

@@ -14,7 +14,7 @@ use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Patients\Actions\RevokeGuardianAccessAction;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
-use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;

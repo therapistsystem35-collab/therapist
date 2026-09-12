@@ -18,7 +18,7 @@ use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\UserPhoneComparableQuery;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientUniqueConstraint;

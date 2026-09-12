@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Core\Logging\LogRedactor;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\UserPhoneNormalized;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;

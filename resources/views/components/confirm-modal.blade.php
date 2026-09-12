@@ -5,13 +5,26 @@
     'alpineShow' => 'confirmModalOpen',
     'lockWhen' => null,
     'variant' => 'confirm',
+    'alpineCloseMethod' => null,
 ])
 
 @php
     $lockGuard = $lockWhen !== null ? "!({$lockWhen})" : 'true';
     // Alpine attributes must be single expressions (no `if` / block statements).
-    $closeAction = "{$lockGuard} && ({$alpineShow} = false)";
-    $escapeAction = "{$alpineShow} && {$closeAction}";
+    if ($alpineCloseMethod !== null) {
+        $closeCore = str_contains($alpineCloseMethod, '(')
+            ? "{$lockGuard} && ({$alpineCloseMethod})"
+            : "{$lockGuard} && {$alpineCloseMethod}()";
+    } elseif ($alpineShow !== null) {
+        $closeCore = "{$lockGuard} && ({$alpineShow} = false)";
+    } else {
+        $closeCore = $lockGuard;
+    }
+
+    $closeAction = $closeCore;
+    $escapeAction = $alpineShow !== null
+        ? "{$alpineShow} && {$closeCore}"
+        : $closeCore;
     $isAlert = $variant === 'alert';
     $isCelebration = $variant === 'celebration';
     $hasHeaderIcon = $isAlert || $isCelebration;
@@ -24,7 +37,10 @@
     aria-labelledby="{{ $dialogId }}-title"
     @if ($alpineShow !== null)
         x-bind:class="{ 'is-open': {{ $alpineShow }} }"
+        x-trap.noscroll="{{ $alpineShow }}"
         x-cloak
+    @else
+        x-trap.noscroll="true"
     @endif
     x-on:click.self="{{ $escapeAction }}"
     x-on:keydown.escape.window="{{ $escapeAction }}"

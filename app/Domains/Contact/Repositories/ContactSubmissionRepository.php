@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Contact\Repositories;
 
-use App\Domains\Contact\DTOs\ContactSubmissionData;
-use App\Domains\Contact\DTOs\ContactSubmissionFilterData;
+use App\Domains\Contact\DTO\ContactSubmissionData;
+use App\Domains\Contact\DTO\ContactSubmissionFilterData;
 use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Models\ContactSubmission;
 use App\Domains\Contact\Repositories\Contracts\IContactSubmissionRepository;

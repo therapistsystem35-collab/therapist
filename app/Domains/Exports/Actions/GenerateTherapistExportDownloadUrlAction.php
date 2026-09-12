@@ -7,7 +7,7 @@ namespace App\Domains\Exports\Actions;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Exceptions\TherapistExportNotAvailableException;
 use App\Domains\Exports\Models\TherapistExportRequest;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 
 final class GenerateTherapistExportDownloadUrlAction

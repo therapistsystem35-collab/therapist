@@ -7,7 +7,7 @@ use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Models\Payment;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
-use App\Domains\Subscriptions\Whish\DTOs\StartWhishCheckoutData;
+use App\Domains\Subscriptions\Whish\DTO\StartWhishCheckoutData;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentIntentStatus;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;

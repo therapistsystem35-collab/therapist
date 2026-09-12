@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Contact\Actions;
 
-use App\Domains\Contact\DTOs\DeleteContactSubmissionDTO;
+use App\Domains\Contact\DTO\DeleteContactSubmissionDTO;
 use App\Domains\Contact\Repositories\Contracts\IContactSubmissionRepository;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 

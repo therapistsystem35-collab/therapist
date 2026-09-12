@@ -8,7 +8,7 @@ use App\Domains\Subscriptions\Addons\Enums\AddonStatus;
 use App\Domains\Subscriptions\Addons\Interface\Repositories\IAddonPaymentRepository;
 use App\Domains\Subscriptions\Addons\Interface\Repositories\ITherapistAddonRepository;
 use App\Domains\Subscriptions\Addons\Models\TherapistAddon;
-use App\Domains\Notifications\DTOs\CreateNotificationData;
+use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
 use App\Domains\Notifications\Models\Notification;

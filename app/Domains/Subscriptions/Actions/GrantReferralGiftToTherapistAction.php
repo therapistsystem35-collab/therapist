@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Actions;
 
-use App\Domains\Notifications\DTOs\CreateNotificationData;
+use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
 use App\Domains\Subscriptions\DTO\AssignManualDaysSubscriptionData;

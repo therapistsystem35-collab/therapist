@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Backups\DTOs;
+namespace App\Domains\Backups\DTO;
 
 final readonly class BackupResultDTO
 {

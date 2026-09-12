@@ -6,7 +6,7 @@ namespace App\Domains\Contact\Actions;
 
 use App\Core\Export\ExportBinary;
 use App\Core\Export\SpreadsheetFormulaGuard;
-use App\Domains\Contact\DTOs\ContactSubmissionExportData;
+use App\Domains\Contact\DTO\ContactSubmissionExportData;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;

@@ -7,7 +7,7 @@ namespace App\Domains\Injuries\Requests;
 use App\Domains\Injuries\Support\CaseBodyAreas;
 use Illuminate\Validation\Rule;
 
-final class StoreCaseRequest
+final class StoreCaseRules
 {
     /**
      * @return array<string, mixed>

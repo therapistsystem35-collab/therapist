@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Contact\DTOs;
+namespace App\Domains\Contact\DTO;
 
 final readonly class DeleteContactSubmissionDTO
 {

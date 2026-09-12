@@ -34,20 +34,20 @@
 
 ---
 
-## P0 — Custom shells (migrate to Pattern A first)
+## P0 — Custom shells (migrate to Pattern A first) — ✅ migrated 2026-09-12
 
 | Modal / form | Panel | Shell | Loading | Validation source | Owner page / Livewire | Tests | Priority | Target |
 |--------------|-------|-------|---------|-------------------|----------------------|-------|----------|--------|
-| `adjust-storage-quota-modal` | Shared | custom | wire:loading | Page inline (`saveQuota`) | Admin Storage + `TherapistDetails` | `TherapistDetailsStorageTest`, `TherapistDetailsQuotaLimitTest` | P0 | A |
-| `appointment-detail-modal` | Physio | custom | busy only | Page / Appointments | `Appointments`, appointments-chain | needs test | P0 | A |
-| `subscribe-thank-you-modal` | Physio | custom | none/parent | n/a (success) | Subscription | `SubscriptionSubscribeFlowTest` | P0 | confirm (celebration) or A view |
-| `exercise-attachment-preview-modal` | Physio | custom | none/parent | n/a (preview) | Exercise details | `ExercisesPageTest` | P0 | A (view) |
-| `case-text-preview-modal` | Physio | custom | none/parent | n/a | `PatientCaseDetail` | needs test | P0 | A (view) |
-| `session-text-preview-modal` | Physio | custom | none/parent | n/a | `CaseSessionPanel` | `CaseSessionEmbedTest` | P0 | A (view) |
-| `pain-map-modal` | Physio | custom | busy only | Page / PainMap actions | `PatientCaseDetail` | `PainMapTest` | P0 | A |
-| `fill-template-modal` | Physio | custom | busy only | Template fill Livewire | `PatientCaseDetail`, `CaseSessionPanel` | `CaseTemplateFillTest`, `SessionTemplateFillTest` | P0 | A (large — design SurveyJS inside `tm-*`) |
-| `fill-template-modal-store` | Physio | custom | none/parent | Alpine store helper | same | same | P0 | fold into A shell |
-| `ui/overlay/modal` | Shared | custom | n/a | generic component | unused by Pattern A path? | needs verify | P0 | delete or stop using |
+| `adjust-storage-quota-modal` | Shared | A | Case 1 (nested) | Page inline (`saveQuota`) | Admin Storage + `TherapistDetails` | `TherapistDetailsStorageTest`, `TherapistDetailsQuotaLimitTest` | P0 ✅ | A |
+| `appointment-detail-modal` | Physio | A | busy + lock | Page / Appointments | `Appointments`, appointments-chain | needs test | P0 ✅ | A |
+| `subscribe-thank-you-modal` | Physio | confirm | none/parent | n/a (success) | Subscription | `SubscriptionSubscribeFlowTest` | P0 ✅ | confirm celebration |
+| `exercise-attachment-preview-modal` | Physio | A | none/parent | n/a (preview) | Exercise details | `ExercisesPageTest` | P0 ✅ | A (view) |
+| `case-text-preview-modal` | Physio | A | none/parent | n/a | `PatientCaseDetail` | needs test | P0 ✅ | A (view) |
+| `session-text-preview-modal` | Physio | A | none/parent | n/a | `CaseSessionPanel` | `CaseSessionEmbedTest` | P0 ✅ | A (view) |
+| `pain-map-modal` | Physio | A | Case 1 | Page / PainMap actions | `PatientCaseDetail` | `PainMapTest` | P0 ✅ | A |
+| `fill-template-modal` | Physio | A | Case 1 | Template fill Livewire | `PatientCaseDetail`, `CaseSessionPanel` | `CaseTemplateFillTest`, `SessionTemplateFillTest` | P0 ✅ | A (fields keep `tpl-fillout-*`) |
+| `fill-template-modal-store` | Physio | store | none/parent | Alpine store helper | same | same | P0 ✅ | store kept; shell is A |
+| `ui/overlay/modal` | Shared | — | n/a | generic component | not found in repo | — | P0 ✅ | N/A (absent) |
 
 ---
 
@@ -178,20 +178,19 @@
 ### Phase 3 (Case 1 loading) — ✅ done
 - [x] Pattern A / confirm write modals → `lock-when` + `busy-button` (no modal primary `wire:loading`)
 - [x] Cancel/subscribe + contact delete converted off `wire:loading`
-- [ ] Custom shells (storage quota, etc.) remain Phase 4
 
-**Next:** Phase 4 — migrate remaining custom shells → Pattern A (P0 list).
+### Phase 4 — Custom → Pattern A (P0 list) — ✅ done
+- [x] `subscribe-thank-you-modal` → confirm celebration  
+- [x] Preview modals (attachment / case text / session text) → A view  
+- [x] `adjust-storage-quota-modal` → A  
+- [x] `appointment-detail-modal` → A  
+- [x] `pain-map-modal` → A  
+- [x] `fill-template-modal` (+ store) → A chrome  
+- [x] Bonus: log session, delete case/session, location delete → A/confirm  
 
-### Phase 3 — Case 1 loading (already A/confirm, loading gap) — start small
-1. Admin: `add-admin-exercise-modal`, `edit-admin-exercise-modal`, `create-template-modal`, `edit-template-modal`
-2. Admin: `add-patient-modal` (busy only → full Case 1)
-3. Admin confirms: therapist delete/export/quota, plan delete, discount toggle
-4. Physio: `category-form-modal`, `appointment-form-modal`, `location-form-modal`, `create-case-modal`, `close-case-modal`, assign/remove template
-5. Physio: `cancel-subscription-modal`, `subscribe-confirmation-modal` (`wire:loading` → Case 1)
-6. Physio confirms without Case 1 (activation, deactivate/delete patient, guardian, success modals)
-7. Shared: `settings-save-confirm`, `devices-revoke`
+**Next:** Phase 7 — form a11y + error polish.
 
-### Phase 4 — Custom → Pattern A (P0 list above)
+### Phase 4 — Custom → Pattern A (P0 list above) — historical order
 Order suggestion (risk ascending):
 1. `subscribe-thank-you-modal` → confirm celebration  
 2. Preview modals (attachment / case text / session text) → A view  
@@ -203,13 +202,13 @@ Order suggestion (risk ascending):
 ### Phase 5 — Validation
 | Workflow | Today | Fix |
 |----------|-------|-----|
-| Add patient Admin + Physio | Inline arrays; `StorePhysioPatientRequest` orphaned | Wire both pages to one rule bag |
-| Cases | `StoreCaseRequest` / `UpdateCaseRequest` | Keep; ensure no duplicate Page arrays |
-| Medical history | Rule bags on page | Keep; extract only if duplicated |
-| Sessions | `SessionFormRules` | Keep; finish shared use |
+| Add patient Admin + Physio | ✅ `StorePhysioPatientRules` (`addForm_*` + params) | Done |
+| Cases | ✅ list bags + `UpdateCaseRules::detailEditRules` | Done |
+| Medical history | ✅ chronic/allergy bags | Done (no dup) |
+| Sessions | ✅ `SessionFormRules` rules + messages | Done |
 | Plans / finance / therapists / templates | Page `rules()` | Extract bag only if second caller appears |
 
----
+**Next:** Phase 7 — form a11y + error polish.
 
 ## Freeze note (team)
 
@@ -227,7 +226,7 @@ Order suggestion (risk ascending):
 - [x] Product freeze: Pattern A for all (no SurveyJS/pain-map exceptions)  
 - [ ] Optional: paste freeze blurb into PR template  
 
-**Next:** Phase 4 — migrate remaining custom shells → Pattern A (P0 list).
+**Next:** Phase 7 — form a11y + error polish.
 
 ---
 

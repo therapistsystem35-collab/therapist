@@ -8,7 +8,7 @@ use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;

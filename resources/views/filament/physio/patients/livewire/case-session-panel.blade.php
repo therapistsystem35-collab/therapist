@@ -898,85 +898,66 @@
   @include('filament.physio.patients.sessions.partials.session-text-preview-modal')
 
   @unless ($isCaseClosed)
-  {{-- U3 + P1: Alpine-driven visibility AND Alpine-driven confirm text. --}}
-  {{-- Server-side guard in deleteSession() still validates as defence- --}}
-  {{-- in-depth; the per-keystroke wire trip is gone.                   --}}
-  {{--                                                                  --}}
-  {{-- Centering uses .tl-modal-overlay class (display:flex !important  --}}
-  {{-- when .is-open) instead of inline style + x-show, because         --}}
-  {{-- Livewire morphdom can strip inline display:flex during           --}}
-  {{-- re-renders and collapse the flex centering. Toggling a class via --}}
-  {{-- x-bind:class never touches inline style and survives morphs.     --}}
-  {{--                                                                  --}}
-  {{-- Teleported to body so position:fixed escapes any Filament parent --}}
-  {{-- with `transform` / `filter` (those break fixed positioning).     --}}
-  <template x-teleport="body">
-    <div
-      class="tl-modal-overlay"
-      x-data="{
-          confirmText: '',
-          deleteSessionSubmitting: false,
-          runWire(flag, callback) {
-              return window.tlRunWire(this, flag, callback);
-          },
-      }"
-      x-bind:class="{ 'is-open': $wire.showDeleteSessionModal }"
-      x-cloak
-      x-on:close-delete-session-modal.window="confirmText = ''"
-      x-effect="if (! $wire.showDeleteSessionModal) confirmText = ''"
-      wire:click.self="closeDeleteSessionModal"
+  <div
+    x-data="{
+      confirmText: '',
+      deleteSessionSubmitting: false,
+      runWire(flag, callback) {
+        return window.tlRunWire(this, flag, callback);
+      },
+    }"
+    x-on:close-delete-session-modal.window="confirmText = ''"
+    x-effect="if (! $wire.showDeleteSessionModal) confirmText = ''"
+  >
+    <x-confirm-modal
+      title="Delete Session"
+      subtitle="This action cannot be undone"
+      alpine-show="$wire.showDeleteSessionModal"
+      alpine-close-method="$wire.closeDeleteSessionModal()"
+      lock-when="deleteSessionSubmitting"
+      dialog-id="delete-session"
+      variant="alert"
     >
-      <div
-        class="mx-4 md:mx-0"
-        style="position: relative; width: 100%; max-width: 480px; background: #ffffff; border-radius: 12px; padding: 24px; z-index: 10000; box-shadow: 0 20px 60px rgba(0,0,0,0.2);"
-        wire:click.stop
-      >
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-          <div style="width:40px;height:40px;border-radius:50%;background:#fef2f2;display:flex;align-items:center;justify-content:center;">
-            <svg width="20" height="20" fill="none" stroke="#ef4444" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-            </svg>
-          </div>
-          <div>
-            <div style="font-size:16px;font-weight:600;color:var(--physio-text);">Delete Session</div>
-            <div style="font-size:13px; color:var(--physio-muted);">This action cannot be undone</div>
-          </div>
-        </div>
+      <p class="tm-confirm-text">
+        This will permanently delete the session and all its exercises.
+        Type <strong class="tm-required">DELETE</strong> to confirm.
+      </p>
 
-        <p style="font-size:13px;margin-bottom:20px;line-height:1.6;color:var(--physio-text);">
-          This will permanently delete the session and all its exercises.
-          Type <strong style="color:var(--physio-danger);">DELETE</strong> to confirm.
-        </p>
-
+      <div class="tm-field" style="margin-top: 0.75rem;">
+        <label for="delete-session-confirm-input" class="tm-label">Confirmation</label>
         <input
+          id="delete-session-confirm-input"
           type="text"
           x-model="confirmText"
           wire:model="deleteSessionConfirmText"
+          class="tm-input"
           placeholder="Type DELETE here"
-          style="width:100%;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:20px;outline:none;box-sizing:border-box;font-family:monospace;letter-spacing:0.05em;"
+          autocomplete="off"
+          x-bind:disabled="deleteSessionSubmitting"
+          style="font-family: ui-monospace, monospace; letter-spacing: 0.05em;"
         >
-
-        <div class="pcd-modal-footer flex-col-reverse! md:flex-row!">
-          <button
-            type="button"
-            wire:click="closeDeleteSessionModal"
-            class="pcd-btn pcd-btn--ghost w-full! md:w-auto! min-h-[44px] md:min-h-0"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            x-bind:disabled="confirmText !== 'DELETE' || deleteSessionSubmitting"
-            x-on:click="runWire('deleteSessionSubmitting', () => $wire.deleteSession())"
-            class="pcd-btn pcd-btn--danger-solid w-full! md:w-auto! min-h-[44px] md:min-h-0"
-            x-bind:class="{ 'opacity-50 cursor-not-allowed': confirmText !== 'DELETE' }"
-          >
-            <x-loading.busy-button alpine-busy="deleteSessionSubmitting" idle-label="Delete Session" busy-label="Deleting…" />
-          </button>
-        </div>
       </div>
-    </div>
-  </template>
+
+      <x-slot:footer>
+        <button
+          type="button"
+          class="tm-btn tm-btn--cancel"
+          wire:click="closeDeleteSessionModal"
+          x-bind:disabled="deleteSessionSubmitting"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="tm-btn tm-btn--danger"
+          x-bind:disabled="confirmText !== 'DELETE' || deleteSessionSubmitting"
+          x-on:click="runWire('deleteSessionSubmitting', () => $wire.deleteSession())"
+        >
+          <x-loading.busy-button alpine-busy="deleteSessionSubmitting" idle-label="Delete Session" busy-label="Deleting…" />
+        </button>
+      </x-slot:footer>
+    </x-confirm-modal>
+  </div>
   @endunless
 
   @if ($fillingEntryId)

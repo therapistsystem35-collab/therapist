@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Contact\Services\Contracts;
 
-use App\Domains\Contact\DTOs\ContactSubmissionFilterData;
+use App\Domains\Contact\DTO\ContactSubmissionFilterData;
 use App\Domains\Contact\Models\ContactSubmission;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;

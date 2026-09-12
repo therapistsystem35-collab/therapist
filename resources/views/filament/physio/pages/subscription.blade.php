@@ -42,6 +42,8 @@
             cancelModalOpen: false,
             subscribeSubmitting: false,
             cancelSubmitting: false,
+            subscribeThankYouOpen: @entangle('subscribeThankYouOpen').live,
+            subscribeThankYou: @entangle('subscribeThankYou').live,
             pendingPlan: null,
             periodLabel(months) {
                 return months === 1 ? '1 month' : months + ' months';
@@ -114,8 +116,12 @@
                 this.cancelModalOpen = false;
                 this.$wire.resetCancelSubscriptionModal();
             },
+            closeSubscribeThankYouAlpine() {
+                this.subscribeThankYouOpen = false;
+                this.$wire.closeSubscribeThankYou();
+            },
         }"
-        x-effect="window.theralinkBodyScrollLock?.syncOwner('subscription', (subscribeModalOpen || cancelModalOpen || $wire.subscribeThankYouOpen))"
+        x-effect="window.theralinkBodyScrollLock?.syncOwner('subscription', (subscribeModalOpen || cancelModalOpen || subscribeThankYouOpen))"
         x-on:close-cancel-subscription-modal.window="closeCancelModal()"
         x-on:close-subscribe-modal.window="closeSubscribeModal(true)"
     >

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Domains\Subscriptions\Whish\DTOs\StartWhishCheckoutData;
+use App\Domains\Subscriptions\Whish\DTO\StartWhishCheckoutData;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
 use App\Domains\Subscriptions\Whish\Services\Contracts\IWhishCheckoutService;

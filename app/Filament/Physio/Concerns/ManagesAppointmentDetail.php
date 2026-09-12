@@ -9,7 +9,6 @@ use App\Domains\Appointments\Actions\CompleteAppointmentAction;
 use App\Domains\Appointments\Actions\DeleteAppointmentAction;
 use App\Domains\Appointments\Actions\MarkNoShowAction;
 use App\Domains\Appointments\Actions\RescheduleToScheduledAction;
-use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Finance\Interface\Services\ITransactionService;
@@ -77,14 +76,11 @@ trait ManagesAppointmentDetail
             ? $this->getLastSessionForPatient($patientUserId)
             : null;
 
-        $visitNumber = AppointmentSchedule::query()
-            ->where('therapist_id', $this->appointmentDetailTherapistId())
-            ->where('patient_id', (int) $detail->patient_id)
-            ->where('id', '<=', (int) $detail->id)
-            ->whereNotIn('status', [
-                AppointmentStatus::Cancelled->value,
-            ])
-            ->count();
+        $visitNumber = app(IAppointmentRepository::class)->visitNumberFor(
+            $this->appointmentDetailTherapistId(),
+            (int) $detail->id,
+            $detail->patient_id !== null ? (int) $detail->patient_id : null,
+        );
 
         return [
             'lastSession' => $lastSession,
@@ -107,11 +103,10 @@ trait ManagesAppointmentDetail
 
         $empty = ['lastSession' => null, 'daySessions' => []];
 
-        $appointment = AppointmentSchedule::query()
-            ->with('patient.user:id,first_name,middle_name,last_name')
-            ->whereKey($id)
-            ->where('therapist_id', $this->appointmentDetailTherapistId())
-            ->first();
+        $appointment = app(IAppointmentRepository::class)->findForTherapist(
+            $id,
+            $this->appointmentDetailTherapistId(),
+        )?->loadMissing('patient.user:id,first_name,middle_name,last_name');
 
         $patient = $appointment?->patient;
         $patientUserId = (int) ($patient?->user_id ?? 0);
@@ -134,6 +129,14 @@ trait ManagesAppointmentDetail
 
     public function completeAppointment(int $id): void
     {
+        $appt = $this->findOwnedAppointmentOrNotify($id);
+
+        if ($appt === null) {
+            return;
+        }
+
+        $this->authorize('update', $appt);
+
         try {
             app(CompleteAppointmentAction::class)->execute($id, $this->appointmentDetailTherapistId());
 
@@ -148,6 +151,14 @@ trait ManagesAppointmentDetail
 
     public function cancelAppointment(int $id): void
     {
+        $appt = $this->findOwnedAppointmentOrNotify($id);
+
+        if ($appt === null) {
+            return;
+        }
+
+        $this->authorize('update', $appt);
+
         try {
             app(CancelAppointmentAction::class)->execute($id, $this->appointmentDetailTherapistId());
 
@@ -162,6 +173,14 @@ trait ManagesAppointmentDetail
 
     public function markNoShow(int $id): void
     {
+        $appt = $this->findOwnedAppointmentOrNotify($id);
+
+        if ($appt === null) {
+            return;
+        }
+
+        $this->authorize('update', $appt);
+
         try {
             app(MarkNoShowAction::class)->execute($id, $this->appointmentDetailTherapistId());
 
@@ -176,18 +195,15 @@ trait ManagesAppointmentDetail
 
     public function rescheduleToActive(int $id): void
     {
+        $appt = $this->findOwnedAppointmentOrNotify($id);
+
+        if ($appt === null) {
+            return;
+        }
+
+        $this->authorize('update', $appt);
+
         try {
-            $appt = app(IAppointmentRepository::class)->findForTherapist(
-                $id,
-                $this->appointmentDetailTherapistId(),
-            );
-
-            if ($appt === null) {
-                $this->notifyError('Appointment not found.');
-
-                return;
-            }
-
             app(RescheduleToScheduledAction::class)->execute($id, $this->appointmentDetailTherapistId());
 
             $this->closeDetail();
@@ -201,6 +217,14 @@ trait ManagesAppointmentDetail
 
     public function deleteAppointment(int $id): void
     {
+        $appt = $this->findOwnedAppointmentOrNotify($id);
+
+        if ($appt === null) {
+            return;
+        }
+
+        $this->authorize('delete', $appt);
+
         try {
             app(DeleteAppointmentAction::class)->execute($id, $this->appointmentDetailTherapistId());
 
@@ -212,6 +236,22 @@ trait ManagesAppointmentDetail
         } catch (Throwable $e) {
             $this->notifyError($e->getMessage());
         }
+    }
+
+    protected function findOwnedAppointmentOrNotify(int $id): ?AppointmentSchedule
+    {
+        $appt = app(IAppointmentRepository::class)->findForTherapist(
+            $id,
+            $this->appointmentDetailTherapistId(),
+        );
+
+        if ($appt === null) {
+            $this->notifyError('Appointment not found.');
+
+            return null;
+        }
+
+        return $appt;
     }
 
     protected function appointmentDetailTherapistId(): int

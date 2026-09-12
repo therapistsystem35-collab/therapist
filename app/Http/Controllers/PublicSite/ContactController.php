@@ -6,7 +6,7 @@ namespace App\Http\Controllers\PublicSite;
 
 use App\Core\Logging\LogRedactor;
 use App\Domains\Contact\Actions\SubmitContactFormAction;
-use App\Domains\Contact\DTOs\ContactSubmissionData;
+use App\Domains\Contact\DTO\ContactSubmissionData;
 use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Support\ContactPageData;
 use App\Http\Requests\PublicSite\ContactSubmissionRequest;

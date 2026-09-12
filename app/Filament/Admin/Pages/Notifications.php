@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Pages;
 
 use App\Domains\Notifications\Actions\BroadcastNotificationAction;
-use App\Domains\Notifications\DTOs\BroadcastNotificationData;
+use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;

@@ -737,7 +737,8 @@ html[data-theme='dark'] .fi-panel-physio .appt-legends-dialog .leg {
     background: #ffffff; border-radius: var(--physio-radius-md);
     overflow: hidden; margin: 0 auto;
 }
-.appt-detail-modal {
+.appt-detail-modal,
+.tm-modal.appt-detail-modal {
     width: 620px;
     max-width: calc(100vw - 32px);
     box-sizing: border-box;

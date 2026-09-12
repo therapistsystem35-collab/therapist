@@ -7,7 +7,7 @@ namespace App\Console\Commands;
 use App\Core\Logging\LogRedactor;
 use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\TherapistExportRequest;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;

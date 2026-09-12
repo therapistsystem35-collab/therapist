@@ -533,6 +533,7 @@ Use `<x-confirm-modal>` (same Alpine open pattern — **never** `wire:click` to 
 - Open instantly: pass row data from Blade into Alpine (`openDeleteModal(id, @js($name))`).
 - Page `x-data`: `entityDeleteSubmitting` (or `deleting`) on same scope as modal open flag.
 - `<x-confirm-modal lock-when="entityDeleteSubmitting">` + disabled fieldset while confirming.
+- Optional `alpine-close-method` when X/backdrop must call `$wire.dismiss()` / cancel helpers (not only clear `alpine-show`).
 - Confirm button: `<x-loading.busy-button alpine-busy="entityDeleteSubmitting" idle-label="Delete" busy-label="Deleting…" />`.
 - Confirm via Alpine: set flag → `$wire.confirmDeleteEntity(id).finally(() => { entityDeleteSubmitting = false })`.
 - Close on success: PHP dispatches `close-{entity}-modal`; Alpine clears state.

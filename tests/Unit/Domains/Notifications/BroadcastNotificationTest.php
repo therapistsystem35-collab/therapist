@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Notifications\Actions\BroadcastNotificationAction;
-use App\Domains\Notifications\DTOs\BroadcastNotificationData;
+use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Interface\Services\INotificationService;

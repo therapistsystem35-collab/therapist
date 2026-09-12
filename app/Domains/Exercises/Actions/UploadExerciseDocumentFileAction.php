@@ -9,7 +9,7 @@ use App\Domains\Exercises\DTO\CreateExerciseDocumentData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
 use App\Domains\Exercises\Models\ExerciseDocument;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\DTO\RecordFileUsageData;
 use App\Domains\Storage\DTO\StorageQuotaReservation;
 use App\Domains\Storage\Interface\Repositories\IFileUsageRepository;

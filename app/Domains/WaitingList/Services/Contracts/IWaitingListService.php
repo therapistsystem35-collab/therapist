@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\WaitingList\Services\Contracts;
 
-use App\Domains\WaitingList\DTOs\JoinWaitingListData;
-use App\Domains\WaitingList\DTOs\WaitingListFilterData;
+use App\Domains\WaitingList\DTO\JoinWaitingListData;
+use App\Domains\WaitingList\DTO\WaitingListFilterData;
 use App\Domains\WaitingList\Models\WaitingListEntry;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 

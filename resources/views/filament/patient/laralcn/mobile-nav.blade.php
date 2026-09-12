@@ -14,7 +14,7 @@
                         <x-filament::icon :icon="$item->getIcon()" />
                     @endif
                     @if ($isNotifications)
-                        @livewire(\App\Livewire\NotificationBadge::class, ['variant' => 'laralcn'], key('patient-mobile-notification-badge'))
+                        @livewire(\App\Livewire\NotificationBadge::class, key('patient-mobile-notification-badge'))
                     @endif
                 </span>
                 <span>{{ $isHome ? 'Treatment' : $item->getLabel() }}</span>

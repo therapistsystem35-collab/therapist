@@ -27,14 +27,13 @@ use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Requests\StorePhysioPatientRules;
 use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
-use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\Users\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\PatientPortal\Enums\TherapistPortalStatus;
 use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
-use App\Domains\Users\Support\PersonNameRules;
-use App\Domains\Users\Support\UserCredentialGuard;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
 use App\Filament\Concerns\LogsFilterApplyDebug;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
@@ -47,7 +46,6 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
 
@@ -65,20 +63,6 @@ class PatientsList extends Page
      * sizes the COUNT(*) becomes a wider scan.
      */
     private const PER_PAGE = 20;
-
-    /**
-     * Allowed guardian relationship values for the Add Patient modal.
-     *
-     * @var list<string>
-     */
-    private const GUARDIAN_RELATIONSHIPS = [
-        'mother',
-        'father',
-        'legal guardian',
-        'grandparent',
-        'sibling',
-        'other',
-    ];
 
     /**
      * URL-tracked applied search (updated on Apply only).
@@ -1325,38 +1309,18 @@ class PatientsList extends Page
     }
 
     /**
-     * @return array<string, list<\Illuminate\Contracts\Validation\ValidationRule|string>>
+     * @return array<string, mixed>
      */
     private function addPatientCreationValidationRules(): array
     {
-        $rules = [
-            'addForm_phone' => $this->addForm_hasGuardian
-                ? PhoneNumberRules::optional()
-                : PhoneNumberRules::required(),
-            'addForm_firstName' => PersonNameRules::required(),
-            'addForm_lastName' => PersonNameRules::required(),
-            'addForm_middleName' => PersonNameRules::optional(),
-            'addForm_dob' => [
-                'nullable',
-                Rule::when(filled($this->addForm_dob), ['date', 'before:today', 'after:1900-01-01']),
-            ],
-            'addForm_gender' => [
-                'nullable',
-                Rule::when(filled($this->addForm_gender), ['string', 'in:male,female']),
-            ],
-            'addForm_email' => ['nullable', 'email', 'max:255', UserCredentialGuard::uniqueEmailRule()],
-            'addForm_isClinicPatient' => ['boolean'],
-            'addForm_isPrivatePatient' => ['boolean'],
-        ];
-
-        if ($this->addForm_hasGuardian) {
-            $rules['addForm_guardianFirstName'] = PersonNameRules::required();
-            $rules['addForm_guardianLastName'] = PersonNameRules::required();
-            $rules['addForm_guardianPhone'] = PhoneNumberRules::required();
-            $rules['addForm_guardianRelationship'] = ['required', 'string', Rule::in(self::GUARDIAN_RELATIONSHIPS)];
-        }
-
-        return $rules;
+        return StorePhysioPatientRules::rules(
+            linkingExistingUser: false,
+            requireDobGender: false,
+            phoneRequired: ! $this->addForm_hasGuardian,
+            withGuardian: $this->addForm_hasGuardian,
+            withPracticeFlags: true,
+            requirePracticeSelection: false,
+        );
     }
 
     /**
@@ -1364,28 +1328,7 @@ class PatientsList extends Page
      */
     private function addPatientCreationValidationMessages(): array
     {
-        return [
-            'addForm_phone.required' => 'Phone number is required.',
-            'addForm_phone.regex' => PhoneNumberRules::invalidMessage(),
-            'addForm_firstName.required' => 'First name is required.',
-            'addForm_firstName.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_lastName.required' => 'Last name is required.',
-            'addForm_lastName.regex' => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_middleName.regex' => 'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_dob.before' => 'Date of birth must be in the past.',
-            'addForm_dob.after' => 'Date of birth must be after 1900-01-01.',
-            'addForm_gender.in' => 'Gender must be either male or female.',
-            'addForm_email.email' => 'Please enter a valid email address.',
-            'addForm_email.unique' => 'This email address is already registered.',
-            'addForm_guardianFirstName.required' => 'Guardian first name is required.',
-            'addForm_guardianFirstName.regex' => 'Guardian first name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_guardianLastName.required' => 'Guardian last name is required.',
-            'addForm_guardianLastName.regex' => 'Guardian last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_guardianPhone.required' => 'Guardian phone is required.',
-            'addForm_guardianPhone.regex' => PhoneNumberRules::invalidMessage(),
-            'addForm_guardianRelationship.required' => 'Guardian relationship is required.',
-            'addForm_guardianRelationship.in' => 'Please select a valid guardian relationship.',
-        ];
+        return StorePhysioPatientRules::messages();
     }
 
     private function buildCreatePatientData(int $therapistUserId): CreatePatientData

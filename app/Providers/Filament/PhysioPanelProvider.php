@@ -6,7 +6,7 @@ use App\Core\Auth\Middleware\EnsureUserIsPhysioTherapist;
 use App\Core\Auth\Middleware\FilamentRedirectToLogin;
 use App\Core\Auth\Middleware\RecordUserLastSeen;
 use App\Core\Filament\TheraLinkUiAvatarsProvider;
-use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Http\Middleware\ApplyContentSecurityPolicy;
 use App\Http\Middleware\AssignCspNonce;
@@ -22,7 +22,6 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -89,10 +88,6 @@ class PhysioPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Physio/Pages'), for: 'App\Filament\Physio\Pages')
             ->discoverPages(in: app_path('Filament/Physio/Patients/Pages'), for: 'App\Filament\Physio\Patients\Pages')
             ->discoverPages(in: app_path('Filament/Physio/Templates'), for: 'App\Filament\Physio\Templates')
-            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([
-                AccountWidget::class,
-            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

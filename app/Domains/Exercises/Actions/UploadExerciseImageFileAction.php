@@ -8,7 +8,7 @@ use App\Domains\Exercises\DTO\UploadExerciseImageFileData;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseImage;
 use App\Domains\Exercises\Support\ExerciseImageUploadValidator;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\DTO\StorageQuotaReservation;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Storage\Support\R2PathBuilder;

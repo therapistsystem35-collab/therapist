@@ -7,7 +7,7 @@ namespace App\Domains\Exercises\Presenters;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Support\ExerciseImageStorage;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use Throwable;
 
 /**

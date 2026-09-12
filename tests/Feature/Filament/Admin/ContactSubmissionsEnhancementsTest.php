@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Contact\Actions\ExportContactSubmissionsAction;
-use App\Domains\Contact\DTOs\ContactSubmissionExportData;
+use App\Domains\Contact\DTO\ContactSubmissionExportData;
 use App\Domains\Contact\Models\ContactSubmission;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
 use App\Domains\System_Loggings\Models\AuditLog;

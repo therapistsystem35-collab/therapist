@@ -14,7 +14,7 @@ use App\Domains\Patients\Interface\Services\IMonthlyNeglectedCasesReportService;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;

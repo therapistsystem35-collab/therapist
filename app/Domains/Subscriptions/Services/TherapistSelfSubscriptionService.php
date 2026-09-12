@@ -19,7 +19,7 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Subscriptions\Support\SubscriptionPlanUsageGuard;
-use App\Domains\Subscriptions\Whish\DTOs\StartWhishCheckoutData;
+use App\Domains\Subscriptions\Whish\DTO\StartWhishCheckoutData;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Services\Contracts\IWhishCheckoutService;
 use App\Domains\Subscriptions\Whish\WhishPayClient;

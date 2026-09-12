@@ -9,9 +9,9 @@ use App\Domains\Patients\DTO\Medication\CreateMedicationData;
 use App\Domains\Patients\Exceptions\ClinicalHistoryRequiredFieldException;
 use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Services\MedicationService;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\PatientsList;
@@ -225,7 +225,7 @@ describe('Batch 1 — referral and profile field rules', function (): void {
     });
 
     it('rejects invalid educational_level values', function (): void {
-        $rules = UpdatePhysioPatientProfileRequest::patientInfoRules($patientId = 1);
+        $rules = UpdatePhysioPatientProfileRules::patientInfoRules($patientId = 1);
 
         $validator = Validator::make(
             ['profileForm' => ['educational_level' => 'Doctorate']],
@@ -236,7 +236,7 @@ describe('Batch 1 — referral and profile field rules', function (): void {
     });
 
     it('rejects future first_visit_date values', function (): void {
-        $rules = UpdatePhysioPatientProfileRequest::patientInfoRules(1);
+        $rules = UpdatePhysioPatientProfileRules::patientInfoRules(1);
 
         $validator = Validator::make(
             ['profileForm' => ['first_visit_date' => now()->addDay()->toDateString()]],

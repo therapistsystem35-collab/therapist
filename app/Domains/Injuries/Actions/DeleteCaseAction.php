@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Injuries\Actions;
 
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Actions\FinalizeDocumentDeletionAction;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
 use Illuminate\Support\Facades\DB;

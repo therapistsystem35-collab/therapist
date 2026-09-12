@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\WaitingList\DTOs;
+namespace App\Domains\WaitingList\DTO;
 
 readonly class WaitingListFilterData
 {

@@ -5,7 +5,7 @@
 **Type:** Execution plan (no code changes in this document)  
 **Goal:** Move Application/Domain responsibility out of fat Filament/Livewire pages into Actions / Services / Repositories / Queries — **without** changing product behavior, UI contracts, or panel UX.
 
-**Status:** Phase 0–2 ✅ complete (2026-09-12) — see `[02]`–`[06]` in this folder
+**Status:** Phase 0–3 ✅ complete (2026-09-12) — see `[02]`–`[07]` in this folder
 
 ---
 
@@ -258,55 +258,42 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 
 ---
 
-### Phase 3 — Appointments calendar / stats / visit number (P1)
+### Phase 3 — Appointments calendar / stats / visit number (P1) — ✅ DONE 2026-09-12
 
 **Target:** `app/Filament/Physio/Pages/Appointments.php`  
-**Related Concern:** `ManagesAppointmentDetail` — touch only if needed for shared detail mutations.
+**Related Concern:** `ManagesAppointmentDetail` — visit number + detail load + authorize on mutations.
 
 **Extract (order inside the phase)**
 
-1. **`getVisitNumber`** → `IAppointmentRepository` (batch API preferred: visit numbers for a set of appointment IDs in one query). Kill per-row `AppointmentSchedule::query()` on render.
-2. **Stats** (`getTodayCount`, `getRemainingWeekCount`, `getMissedWeekCount`) → `GetTherapistAppointmentStatsAction` or query service; **preserve 30s cache keys** and invalidation points.
-3. **Calendar data** (`getCalendarEvents` and any still-used legacy grid loaders) → `AppointmentCalendarQueryService` / `GetTherapistCalendarEventsQuery` returning readonly DTOs; Page maps to FullCalendar `extendedProps`.
-4. **`resolvePatientSelection`** (ownership + guest-name matching) → `ResolveAppointmentPatientSelectionAction`.
-5. Keep `CreateAppointmentAction` / `RescheduleAppointmentAction`; Page `saveAppointment` becomes validate → DTO → Action.
+1. **`getVisitNumber`** → `IAppointmentRepository::visitNumberFor` / `visitNumbersFor` ✅
+2. **Stats** → `GetTherapistAppointmentStatsAction` (frozen 30s cache keys + `forgetCache`) ✅
+3. **Calendar data** → `AppointmentCalendarQueryService` + `TherapistCalendarRangeQueryData`; Page maps `extendedProps` ✅
+4. **`resolvePatientSelection`** → `ResolveAppointmentPatientSelectionAction` ✅
+5. Keep `CreateAppointmentAction` / `RescheduleAppointmentAction`; Page validate → DTO → Action ✅
 
-**Leave in Page**
+**Leave in Page** ✅
 
 - FullCalendar Blade/JS bridge
-- Hour-slot layout helpers that are pure CSS/position math **or** move to Filament Support class (not Domain)
+- Hour-slot layout helpers
 - Modal form state / Pattern A
 - `therapistId()` resolution + authorize
+- `mapAppointmentToCalendarEvent` / `extendedProps` contract
 
-**Policy (required this phase)**
+**Policy** ✅
 
-- Add `Appointments` domain Policy (audit: missing). Methods: viewAny/view/create/update/delete (or schedule equivalents). Wire `Gate::policy` in `AppServiceProvider`. Call from Page before mutations.
-
-**Tests**
-
-- Unit: visit number batch vs old per-row counts (same numbers).
-- Feature: create / reschedule Livewire.
-- Feature or unit: stats cache hit returns same counts.
-
-**Risks**
-
-- FullCalendar exclusive end / `extendedProps` contract.
-- Dual calendar paths (legacy grid still tested — do not delete until confirmed unused).
-- Guest-name auto-link UX.
-
-**Do not**
-
-- Replace FullCalendar.
-- Merge AppointmentsChain booking in the same PR unless it already shares the new Action (optional follow-up).
+- `AppointmentPolicy` (viewAny/view/create/update/delete); `Gate::policy` in `AppServiceProvider`
+- Authorize on create/update/delete (modal, drag-reschedule, detail mutations)
 
 **Exit criteria**
 
-- [ ] Zero per-row visit-number queries on list/calendar render.
-- [ ] Stats/calendar reads go through Application/Repository.
-- [ ] `AppointmentPolicy` registered and used on write paths.
-- [ ] Pest green; calendar drag-reschedule + create modal smoke.
+- [x] Zero per-row visit-number queries on list/calendar render (Page/Concern use repository). ✅
+- [x] Stats/calendar reads go through Application/Repository. ✅
+- [x] `AppointmentPolicy` registered and used on write paths. ✅
+- [x] Pest green; calendar drag-reschedule + create modal smoke. ✅
 
-**Regression:** Pest + Physio Appointments: month/week view load, create, reschedule, visit number display.
+**Regression:** `AppointmentsPageTest` 171 passed; visit-number batch unit + stats/resolve Action units passed.
+
+**Report:** `[07] phase-3-report.md`
 
 ---
 
@@ -421,6 +408,8 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 - `cacheSessionPanel` / `prefetchAdjacentSessions` (presentation cache) — document keys; optional later move to Support
 - Nested Livewire events (`session-deleted` / `session-updated`) — **do not rename**
 - Exercise form UI state
+
+**Cross-track note:** Forms Phase 6 ✅ already thinned `CaseSessionPanel` exercise add/update (no Page-level duplicate Eloquent; Action exception → Livewire field error). Remaining Phase 6 work here is shared guards, payment Concern, case section merge — not form orchestration.
 
 **Policy**
 

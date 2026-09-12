@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Backups\Actions;
 
-use App\Domains\Backups\DTOs\BackupResultDTO;
+use App\Domains\Backups\DTO\BackupResultDTO;
 use App\Domains\Backups\Repositories\BackupRepositoryInterface;
 use App\Domains\Backups\Services\DatabaseDumpServiceInterface;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;

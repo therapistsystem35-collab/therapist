@@ -19,7 +19,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
-use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;

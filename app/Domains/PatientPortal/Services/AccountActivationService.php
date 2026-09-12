@@ -15,7 +15,7 @@ use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;

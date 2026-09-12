@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Contact\Actions;
 
-use App\Domains\Contact\DTOs\ContactSubmissionData;
+use App\Domains\Contact\DTO\ContactSubmissionData;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionService;
 
 final class SubmitContactFormAction

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Contact\DTOs\ContactSubmissionData;
+use App\Domains\Contact\DTO\ContactSubmissionData;
 use App\Domains\Contact\Mail\ContactFormReceived;
 use App\Domains\Contact\Models\ContactSubmission;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionService;

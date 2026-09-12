@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Contact\Mail;
 
-use App\Domains\Contact\DTOs\ContactSubmissionData;
+use App\Domains\Contact\DTO\ContactSubmissionData;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;

@@ -11,7 +11,7 @@ use App\Domains\Exports\Support\TherapistExportZipBuilder;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Interface\Services\IPatientDocumentService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Database\Eloquent\Collection;

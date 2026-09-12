@@ -25,6 +25,16 @@ class TherapistRepository implements ITherapistRepository
         return TherapistProfile::query()->findOrFail($id);
     }
 
+    public function findByIdForAdminDetail(int $id): ?TherapistProfile
+    {
+        return TherapistProfile::query()
+            ->with([
+                'user',
+                'user.subscriptions.plan',
+            ])
+            ->find($id);
+    }
+
     public function findByUserId(int $userId): ?TherapistProfile
     {
         return TherapistProfile::where('user_id', $userId)->first();

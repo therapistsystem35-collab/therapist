@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Subscriptions\Whish\DTOs;
+namespace App\Domains\Subscriptions\Whish\DTO;
 
 readonly class WhishApiResult
 {

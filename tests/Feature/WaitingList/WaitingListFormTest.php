@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Contact\DTOs\ContactSubmissionData;
+use App\Domains\Contact\DTO\ContactSubmissionData;
 use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Models\ContactSubmission;
 use App\Http\Controllers\PublicSite\WaitingListController;

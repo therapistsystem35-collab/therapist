@@ -33,8 +33,8 @@ use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserProfileDTO;
 use App\Domains\Users\Exceptions\PasswordChangeRateLimitException;
 use App\Domains\Users\Models\User;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
-use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\Users\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Users\Support\PasswordChangeGuard;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
@@ -207,6 +207,8 @@ class Settings extends Page
         if ($user->therapistProfile === null) {
             return;
         }
+
+        $this->authorize('update', $user->therapistProfile);
 
         $currentCurrency = $user->therapistProfile->currency ?? 'USD';
 
@@ -518,6 +520,8 @@ class Settings extends Page
             return;
         }
 
+        $this->authorize('update', $profile);
+
         try {
             $this->validate($this->locationRules(), $this->messages(), $this->validationAttributes());
         } catch (ValidationException $e) {
@@ -545,10 +549,12 @@ class Settings extends Page
                     return;
                 }
 
+                $this->authorize('update', $location);
                 $updateAction->execute($location, $data);
                 $savedPreviewLocationId = $this->editingLocationId;
                 $title = 'Location updated';
             } else {
+                $this->authorize('create', TherapistLocation::class);
                 $created = $createAction->execute((int) $profile->id, $data);
                 $savedPreviewLocationId = (int) $created->id;
                 $title = 'Location added';
@@ -587,6 +593,8 @@ class Settings extends Page
 
             return;
         }
+
+        $this->authorize('delete', $location);
 
         try {
             $action->execute($location);

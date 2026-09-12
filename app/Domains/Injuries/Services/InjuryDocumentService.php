@@ -11,7 +11,7 @@ use App\Domains\Injuries\Interface\Services\IInjuryDocumentService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Injuries\Support\CaseMutationGuard;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\ContentDispositionFilename;
 use Illuminate\Database\Eloquent\Collection;
 

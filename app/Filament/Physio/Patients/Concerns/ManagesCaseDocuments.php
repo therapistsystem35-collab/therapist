@@ -15,6 +15,7 @@ use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
+use App\Domains\Storage\Models\FileUsage;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
@@ -80,6 +81,9 @@ trait ManagesCaseDocuments
         if ($case === null) {
             abort(404);
         }
+
+        $this->authorize('update', $case);
+        $this->authorize('create', FileUsage::class);
 
         $this->validate([
             'caseUploadFile' => [
@@ -204,9 +208,12 @@ trait ManagesCaseDocuments
             403
         );
 
-        if ($this->patient === null) {
+        $case = $this->case;
+        if ($case === null || $this->patient === null) {
             abort(404);
         }
+
+        $this->authorize('update', $case);
 
         app(DeleteInjuryDocumentAction::class)->execute(
             documentId: (int) $this->deletingDocumentId,

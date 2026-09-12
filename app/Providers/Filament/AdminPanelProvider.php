@@ -62,7 +62,6 @@ class AdminPanelProvider extends PanelProvider
                     ->label('System')
                     ->collapsed(),
             ])
-            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')
             ->middleware([
                 EncryptCookies::class,

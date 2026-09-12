@@ -6,7 +6,7 @@ namespace App\Domains\Subscriptions\Services;
 
 use App\Domains\Subscriptions\DTO\ExpiryNoticeData;
 use App\Domains\Subscriptions\Interface\Services\IExpiryNoticeService;
-use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Subscription;
 

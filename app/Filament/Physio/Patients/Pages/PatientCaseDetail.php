@@ -17,15 +17,16 @@ use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Injuries\Support\CaseBodyAreas;
+use App\Domains\Injuries\Requests\UpdateCaseRules;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\Sessions\Actions\CreateSessionAction;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
@@ -37,7 +38,6 @@ use App\Filament\Physio\Patients\Concerns\ManagesCaseDocuments;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\WithFileUploads;
@@ -611,6 +611,8 @@ class PatientCaseDetail extends Page
         }
 
         $case = $this->ensureCase();
+        $this->authorize('update', $case);
+        $this->authorize('create', WorkoutSession::class);
 
         if ($this->sessionForm_duration === 0) {
             $this->sessionForm_duration = null;
@@ -621,16 +623,7 @@ class PatientCaseDetail extends Page
             SessionFormRules::sharedSessionFieldRules('sessionForm'),
         );
 
-        $this->validate($rules, [
-            'sessionForm_date.required' => 'Session date is required.',
-            'sessionForm_duration.min' => 'Duration must be at least 1 minute.',
-            'sessionForm_duration.max' => 'Duration may not be greater than 480 minutes.',
-            'sessionForm_pain_before.min' => 'Pain before must be between 0 and 10.',
-            'sessionForm_pain_before.max' => 'Pain before must be between 0 and 10.',
-            'sessionForm_pain_after.min' => 'Pain after must be between 0 and 10.',
-            'sessionForm_pain_after.max' => 'Pain after must be between 0 and 10.',
-            'sessionForm_progression.in' => 'Select a valid progression evaluation.',
-        ]);
+        $this->validate($rules, SessionFormRules::sharedSessionFieldMessages('sessionForm'));
 
         $data = new CreateSessionData(
             injuryId: $case->id,
@@ -698,17 +691,9 @@ class PatientCaseDetail extends Page
         }
 
         $case = $this->ensureCase();
+        $this->authorize('update', $case);
 
-        $this->validate([
-            'caseEdit_diagnose' => ['nullable', 'string', 'max:5000'],
-            'caseEdit_injury_type' => ['nullable', 'string', 'max:255'],
-            'caseEdit_cause' => ['nullable', 'string', 'max:255'],
-            'caseEdit_notes' => ['nullable', 'string', 'max:5000'],
-            'caseEdit_discharge_summary' => ['nullable', 'string', 'max:5000'],
-            'caseEdit_status' => ['required', 'string', Rule::in(['active', 'on_hold'])],
-            'caseEdit_severity' => ['nullable', 'string', Rule::in(['mild', 'moderate', 'severe'])],
-            'caseEdit_body_area' => ['required', 'string', 'max:100', Rule::in(CaseBodyAreas::values())],
-        ]);
+        $this->validate(UpdateCaseRules::detailEditRules('caseEdit'));
 
         $data = new UpdateCaseData(
             title: $case->title,
@@ -787,7 +772,7 @@ class PatientCaseDetail extends Page
         }
 
         $this->fillCaseReferralFieldsFromPatient($this->ensurePatient());
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailReferralRules()));
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRules::caseDetailReferralRules()));
     }
 
     public function resetEditCaseReferral(): void
@@ -800,7 +785,7 @@ class PatientCaseDetail extends Page
         $this->caseReferralEdit_general_health_status = null;
         $this->caseReferralEdit_referral_medication = null;
         $this->caseReferralEdit_diagnosis = null;
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailReferralRules()));
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRules::caseDetailReferralRules()));
     }
 
     public function saveCaseReferral(): void
@@ -815,8 +800,8 @@ class PatientCaseDetail extends Page
         $this->authorize('update', $patient);
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::caseDetailReferralRules(),
-            UpdatePhysioPatientProfileRequest::messages(),
+            UpdatePhysioPatientProfileRules::caseDetailReferralRules(),
+            UpdatePhysioPatientProfileRules::messages(),
         );
 
         app(UpdatePatientProfileDetailsAction::class)->executeAttributes(
@@ -834,7 +819,7 @@ class PatientCaseDetail extends Page
         );
 
         unset($this->patient, $this->case);
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailReferralRules()));
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRules::caseDetailReferralRules()));
         $this->dispatch('close-edit-case-referral-modal');
         $this->notifySuccess('Referral updated.');
     }
@@ -848,7 +833,7 @@ class PatientCaseDetail extends Page
         }
 
         $this->fillCaseActivitiesFields($this->ensureCase());
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailActivitiesRules()));
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRules::caseDetailActivitiesRules()));
     }
 
     public function resetEditCaseActivities(): void
@@ -857,7 +842,7 @@ class PatientCaseDetail extends Page
         $this->caseActivitiesEdit_activities_work = null;
         $this->caseActivitiesEdit_activities_leisure = null;
         $this->caseActivitiesEdit_activities_devices = null;
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailActivitiesRules()));
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRules::caseDetailActivitiesRules()));
     }
 
     public function saveCaseActivities(): void
@@ -871,8 +856,8 @@ class PatientCaseDetail extends Page
         $case = $this->ensureCase();
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::caseDetailActivitiesRules(),
-            UpdatePhysioPatientProfileRequest::messages(),
+            UpdatePhysioPatientProfileRules::caseDetailActivitiesRules(),
+            UpdatePhysioPatientProfileRules::messages(),
         );
 
         app(UpdateCaseReferralBackgroundAction::class)->execute(
@@ -892,7 +877,7 @@ class PatientCaseDetail extends Page
         );
 
         unset($this->case);
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::caseDetailActivitiesRules()));
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRules::caseDetailActivitiesRules()));
         $this->dispatch('close-edit-case-activities-modal');
         $this->notifySuccess('Activities updated.');
     }
@@ -1165,6 +1150,7 @@ class PatientCaseDetail extends Page
 
         $this->authorizePatientOwnership($this->patientId);
         $this->authorizeCaseBelongsToPatient($case->id, (int) $patient->user_id);
+        $this->authorize('delete', $case);
 
         app(DeleteCaseAction::class)->execute($case->id);
 
@@ -1178,6 +1164,7 @@ class PatientCaseDetail extends Page
     public function reopenCase(): void
     {
         $case = $this->ensureCase();
+        $this->authorize('update', $case);
 
         $data = new UpdateCaseData(
             title: $case->title,

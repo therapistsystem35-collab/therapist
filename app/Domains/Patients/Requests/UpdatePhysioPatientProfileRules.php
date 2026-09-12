@@ -6,11 +6,11 @@ namespace App\Domains\Patients\Requests;
 
 use App\Domains\Patients\Enums\BloodType;
 use App\Domains\Patients\Support\NationalityHelper;
-use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Users\Support\PersonNameRules;
 use Illuminate\Validation\Rule;
 
-final class UpdatePhysioPatientProfileRequest
+final class UpdatePhysioPatientProfileRules
 {
     /** @var list<string> */
     public const EDUCATIONAL_LEVELS = [
@@ -77,6 +77,33 @@ final class UpdatePhysioPatientProfileRequest
             'nationality' => ['nullable', 'string', NationalityHelper::validationRule()],
             'bloodType' => ['nullable', 'string', Rule::in(BloodType::values())],
             'address' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    /**
+     * Patient portal — flat camelCase identity props on Profile page.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function patientPortalIdentityRules(int $targetUserId, bool $phoneRequired = true): array
+    {
+        $phoneRules = $phoneRequired
+            ? PhoneNumberRules::required()
+            : PhoneNumberRules::optional();
+
+        return [
+            'firstName' => PersonNameRules::required(),
+            'lastName' => PersonNameRules::required(),
+            'middleName' => PersonNameRules::optional(),
+            'dateOfBirth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
+            'gender' => ['required', 'string', 'in:male,female'],
+            'phone' => $phoneRules,
+            'email' => [
+                'nullable',
+                'email:rfc',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($targetUserId),
+            ],
         ];
     }
 

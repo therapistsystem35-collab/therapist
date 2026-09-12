@@ -8,7 +8,7 @@
     use App\Core\Filament\PanelNavigationSearchIndexBuilder;
     use App\Filament\Physio\Pages\Appointments;
     use App\Filament\Physio\Pages\Settings;
-    use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+    use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
     use App\Domains\Users\Models\User;
 
     // Appointments is a calendar-focused, immersive page — no breadcrumb, page

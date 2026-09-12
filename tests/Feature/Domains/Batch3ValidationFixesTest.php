@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Exceptions\QuotaBelowCurrentUsageException;
 use App\Domains\Storage\Interface\Services\IStorageService;

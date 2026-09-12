@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Concerns;
 
-use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 
 /**

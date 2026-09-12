@@ -8,7 +8,7 @@ use App\Domains\Appointments\DTO\AppointmentReminderRecipientData;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
 use App\Domains\Appointments\Interface\Services\IAppointmentReminderRecipientResolver;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Models\User;
 
 final class AppointmentReminderRecipientResolver implements IAppointmentReminderRecipientResolver

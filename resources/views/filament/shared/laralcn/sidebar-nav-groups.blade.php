@@ -80,10 +80,10 @@
                                     <span>{{ $label }}</span>
                                 </x-laralcn.sidebar.menu-button>
                                 @if ($isNotificationsItem)
-                                    @livewire(\App\Livewire\NotificationBadge::class, ['variant' => 'laralcn'], key('laralcn-notification-badge-'.$panelId.'-'.md5($url)))
+                                    @livewire(\App\Livewire\NotificationBadge::class, key('laralcn-notification-badge-'.$panelId.'-'.md5($url)))
                                 @endif
                                 @if ($isContactSubmissionsItem)
-                                    @livewire(\App\Livewire\ContactSubmissionBadge::class, ['variant' => 'laralcn'], key('laralcn-contact-submission-badge-'.$panelId.'-'.md5($url)))
+                                    @livewire(\App\Livewire\ContactSubmissionBadge::class, key('laralcn-contact-submission-badge-'.$panelId.'-'.md5($url)))
                                 @endif
                             </x-laralcn.sidebar.menu-item>
                         @endforeach
@@ -127,10 +127,10 @@
                             <span>{{ $label }}</span>
                         </x-laralcn.sidebar.menu-button>
                         @if ($isNotificationsItem)
-                            @livewire(\App\Livewire\NotificationBadge::class, ['variant' => 'laralcn'], key('laralcn-notification-badge-'.$panelId.'-'.md5($url)))
+                            @livewire(\App\Livewire\NotificationBadge::class, key('laralcn-notification-badge-'.$panelId.'-'.md5($url)))
                         @endif
                         @if ($isContactSubmissionsItem)
-                            @livewire(\App\Livewire\ContactSubmissionBadge::class, ['variant' => 'laralcn'], key('laralcn-contact-submission-badge-'.$panelId.'-'.md5($url)))
+                            @livewire(\App\Livewire\ContactSubmissionBadge::class, key('laralcn-contact-submission-badge-'.$panelId.'-'.md5($url)))
                         @endif
                     </x-laralcn.sidebar.menu-item>
                 @endforeach

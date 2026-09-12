@@ -20,6 +20,8 @@ use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Exceptions\CategoryHasTransactionsException;
 use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
 use App\Domains\Finance\Interface\Services\ITransactionService;
+use App\Domains\Finance\Models\Transaction;
+use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Finance\Support\CurrencyFormatter;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
@@ -436,6 +438,8 @@ class IncomeStatement extends Page
         }
 
         try {
+            $this->authorize('create', Transaction::class);
+
             $action->execute(
                 new CreateTransactionData(
                     transactionCategoryId: (int) $this->createData['transactionCategoryId'],
@@ -569,9 +573,17 @@ class IncomeStatement extends Page
             $this->validate($this->categoryFormRules($categoryId !== null), $this->categoryFormMessages());
 
             if ($categoryId === null) {
+                $this->authorize('create', TransactionCategory::class);
                 $createAction->execute($name, $type, $therapistId);
                 Notification::make()->title('Category added')->success()->seconds(2)->send();
             } else {
+                $category = TransactionCategory::query()->find((int) $categoryId);
+
+                if ($category === null) {
+                    throw new AuthorizationException;
+                }
+
+                $this->authorize('update', $category);
                 $updateAction->execute((int) $categoryId, $name, $therapistId);
                 Notification::make()->title('Category updated')->success()->seconds(2)->send();
             }
@@ -612,6 +624,14 @@ class IncomeStatement extends Page
         $type = TransactionType::from($this->categoryFilterType);
 
         try {
+            $category = TransactionCategory::query()->find($targetId);
+
+            if ($category === null) {
+                throw new AuthorizationException;
+            }
+
+            $this->authorize('delete', $category);
+
             $action->execute($targetId, $therapistId);
 
             if ((string) $this->createData['transactionCategoryId'] === (string) $targetId) {
@@ -667,6 +687,14 @@ class IncomeStatement extends Page
         }
 
         try {
+            $transaction = Transaction::query()->find($id);
+
+            if ($transaction === null) {
+                throw new AuthorizationException;
+            }
+
+            $this->authorize('update', $transaction);
+
             app(UpdateTransactionAction::class)->execute(
                 $id,
                 new UpdateTransactionData(
@@ -721,6 +749,14 @@ class IncomeStatement extends Page
         }
 
         try {
+            $transaction = Transaction::query()->find($this->deletingTransactionId);
+
+            if ($transaction === null) {
+                throw new AuthorizationException;
+            }
+
+            $this->authorize('delete', $transaction);
+
             $action->execute($this->deletingTransactionId, $this->resolveTherapistId());
 
             $this->deletingTransactionId = null;

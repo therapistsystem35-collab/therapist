@@ -7,101 +7,117 @@
     ];
 @endphp
 
-@if ($showPainMapModal)
-<template x-teleport="body">
-    <div class="tl-modal-overlay is-open" wire:click.self="closePainMapModal">
-        <div class="pcd-modal-dialog pcd-modal-dialog--wide mx-4 md:mx-0 p-5! md:p-8!" style="position: relative; z-index: 10000;" wire:click.stop>
-            <div class="pcd-modal-header">
-                <div>
-                    <p class="pcd-modal-kicker">Case Info</p>
-                    <p class="pcd-modal-title">Pain Map</p>
-                </div>
-                <button type="button" class="pcd-modal-close" wire:click="closePainMapModal" aria-label="Close">
-                    <x-physio.icon name="x-mark" class="pcd-icon pcd-icon--md" aria-hidden="true" />
-                </button>
-            </div>
+{{-- Pattern A — always rendered; Livewire owns open via showPainMapModal. --}}
+<div
+    x-data="{
+        painMapSaving: false,
+        async savePainMap() {
+            if (this.painMapSaving) {
+                return;
+            }
+            this.painMapSaving = true;
+            try {
+                await $wire.savePainMap();
+            } finally {
+                this.painMapSaving = false;
+            }
+        },
+    }"
+>
+    <x-form-modal
+        title="Pain Map"
+        subtitle="Case Info"
+        alpine-show="$wire.showPainMapModal"
+        alpine-close-method="$wire.closePainMapModal()"
+        lock-when="painMapSaving"
+        dialog-id="pain-map"
+        modal-class="tm-modal--wide"
+        teleport
+    >
+        @if ($painMapIsCaseClosed)
+            <p class="pcd-case-info-hint tm-help-text">
+                This case is closed — the pain map is read-only.
+            </p>
+        @endif
 
-            @if ($painMapIsCaseClosed)
-                <p class="pcd-case-info-hint" style="margin-bottom: 12px;">
-                    This case is closed — the pain map is read-only.
-                </p>
-            @endif
-
-            <div class="pcd-pain-map-editor">
-                @unless ($painMapIsCaseClosed)
+        <div class="pcd-pain-map-editor">
+            @unless ($painMapIsCaseClosed)
                 <div class="pcd-pain-map-editor__severities">
                     @foreach ($painMapSeverities as $value => $label)
-                        <button type="button"
-                                class="pcd-pain-map-severity-btn pcd-pain-map-severity-btn--{{ $value }}{{ $value === 'mild' ? ' is-active' : '' }}"
-                                data-pain-severity="{{ $value }}"
-                                data-severity="{{ $value }}">
+                        <button
+                            type="button"
+                            class="pcd-pain-map-severity-btn pcd-pain-map-severity-btn--{{ $value }}{{ $value === 'mild' ? ' is-active' : '' }}"
+                            data-pain-severity="{{ $value }}"
+                            data-severity="{{ $value }}"
+                        >
                             <span class="pcd-pain-map-severity-btn__dot"></span>
                             {{ $label }}
                         </button>
                     @endforeach
                 </div>
-                @endunless
+            @endunless
 
-                <div class="pcd-pain-map-editor__canvas-wrap">
-                    <div id="pain-map-overlay"
-                         class="pcd-pain-map-editor__canvas{{ $painMapIsCaseClosed ? ' is-readonly' : '' }}"
-                         wire:ignore
-                         data-readonly="{{ $painMapIsCaseClosed ? '1' : '' }}">
-                        @include('filament.physio.patients.partials.pain-map-artwork', [
-                            'id' => 'pain-map-image',
-                            'class' => 'pcd-pain-map-editor__image',
-                            'alt' => 'Pain map body chart',
-                            'loading' => 'eager',
-                            'variant' => 'full',
-                        ])
-                        <div class="pcd-pain-map-editor__markers" aria-hidden="true">
-                            @foreach ($painMapPoints as $point)
-                                <span
-                                    class="pcd-pain-map-marker pcd-pain-map-marker--{{ $point['severity'] }}"
-                                    style="--pm-left: {{ $point['x'] * 100 }}%; --pm-top: {{ $point['y'] * 100 }}%;"
-                                ></span>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="pcd-pain-map-editor__actions">
-                <span class="pcd-pain-map-editor__count">
-                    {{ count($painMapPoints) }} point{{ count($painMapPoints) === 1 ? '' : 's' }} marked
-                </span>
-                <div class="pcd-form-actions pcd-form-actions--compact" style="margin-top: 0;">
-                    @unless ($painMapIsCaseClosed)
-                        <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="undoLastPoint">Undo</button>
-                        <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="clearPainMapPoints">Clear all</button>
-                        <button type="button"
-                                class="pcd-btn pcd-btn--primary"
-                                wire:click="savePainMap"
-                                wire:loading.attr="disabled"
-                                wire:target="savePainMap">
-                            <x-loading.busy-button wire-target="savePainMap" idle-label="Save" busy-label="Saving…" />
-                        </button>
-                    @else
-                        <button type="button" class="pcd-btn pcd-btn--ghost" wire:click="closePainMapModal">Close</button>
-                    @endunless
+            <div class="pcd-pain-map-editor__canvas-wrap">
+                <div
+                    id="pain-map-overlay"
+                    class="pcd-pain-map-editor__canvas{{ $painMapIsCaseClosed ? ' is-readonly' : '' }}"
+                    wire:ignore
+                    data-readonly="{{ $painMapIsCaseClosed ? '1' : '' }}"
+                >
+                    @include('filament.physio.patients.partials.pain-map-artwork', [
+                        'id' => 'pain-map-image',
+                        'class' => 'pcd-pain-map-editor__image',
+                        'alt' => 'Pain map body chart',
+                        'loading' => 'eager',
+                        'variant' => 'full',
+                    ])
+                    <div class="pcd-pain-map-editor__markers" aria-hidden="true"></div>
                 </div>
             </div>
         </div>
-    </div>
-</template>
-@endif
+
+        <div class="tm-footer tm-footer--split">
+            <span class="pcd-pain-map-editor__count" wire:key="pain-map-count-{{ count($painMapPoints) }}">
+                {{ count($painMapPoints) }} point{{ count($painMapPoints) === 1 ? '' : 's' }} marked
+            </span>
+            <div class="tm-footer__actions">
+                @unless ($painMapIsCaseClosed)
+                    <button
+                        type="button"
+                        class="tm-btn tm-btn--cancel"
+                        wire:click="undoLastPoint"
+                        x-bind:disabled="painMapSaving"
+                    >Undo</button>
+                    <button
+                        type="button"
+                        class="tm-btn tm-btn--cancel"
+                        wire:click="clearPainMapPoints"
+                        x-bind:disabled="painMapSaving"
+                    >Clear all</button>
+                    <button
+                        type="button"
+                        class="tm-btn tm-btn--primary"
+                        x-on:click="savePainMap()"
+                        x-bind:disabled="painMapSaving"
+                    >
+                        <x-loading.busy-button alpine-busy="painMapSaving" idle-label="Save" busy-label="Saving…" />
+                    </button>
+                @else
+                    <button
+                        type="button"
+                        class="tm-btn tm-btn--cancel"
+                        x-on:click="$wire.closePainMapModal()"
+                    >Close</button>
+                @endunless
+            </div>
+        </div>
+    </x-form-modal>
+</div>
 
 {{--
-    Placed unconditionally (not inside the @if above) so this runs exactly
-    once for the page's lifetime, per the project's @script/wire:ignore SPA
-    convention (see Income Statement / Analytics charts). The modal's own
-    markup is mounted/torn down by the @if — since Alpine's x-teleport moves
-    that markup to <body> outside of Livewire's normal morph tree, we don't
-    bind directly to the canvas/button elements (their mount timing relative to
-    this script isn't guaranteed); instead we delegate from `document`, which
-    only needs the elements to exist by the time a click actually happens.
-    window.__painMapEditorInitialized guards against double-binding if this
-    partial is ever re-mounted.
+    Placed unconditionally so this runs once for the page lifetime.
+    Markers sync on pain-map-opened because the canvas is wire:ignore
+    (always-mounted Pattern A shell does not remount markers from PHP).
 --}}
 @script
 <script nonce="{{ $cspNonce }}">
@@ -128,6 +144,19 @@
         markersLayer.appendChild(marker);
     }
 
+    function syncMarkersFromWire() {
+        var markersLayer = document.querySelector('#pain-map-overlay .pcd-pain-map-editor__markers');
+        if (! markersLayer) {
+            return;
+        }
+
+        markersLayer.replaceChildren();
+        var points = $wire.painMapPoints || [];
+        points.forEach(function (point) {
+            drawMarker(markersLayer, point.x, point.y, point.severity);
+        });
+    }
+
     document.addEventListener('click', function (event) {
         var severityBtn = event.target.closest('[data-pain-severity]');
         if (severityBtn) {
@@ -136,13 +165,13 @@
         }
 
         var container = event.target.closest('#pain-map-overlay');
-        if (!container || container.dataset.readonly === '1') {
+        if (! container || container.dataset.readonly === '1') {
             return;
         }
 
         var image = document.getElementById('pain-map-image');
         var markersLayer = container.querySelector('.pcd-pain-map-editor__markers');
-        if (!image || !markersLayer) {
+        if (! image || ! markersLayer) {
             return;
         }
 
@@ -164,6 +193,7 @@
 
     $wire.on('pain-map-opened', function () {
         setActiveSeverity('mild');
+        syncMarkersFromWire();
     });
 
     $wire.on('pain-map-cleared', function () {
@@ -174,7 +204,7 @@
 
     $wire.on('pain-map-undo', function () {
         var markersLayer = document.querySelector('#pain-map-overlay .pcd-pain-map-editor__markers');
-        if (!markersLayer) {
+        if (! markersLayer) {
             return;
         }
 

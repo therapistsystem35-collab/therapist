@@ -41,7 +41,7 @@ From the audit, forms debt is **not** “Filament Forms package missing.” Prod
 
 4. **Validation changes are behavior changes.** If you unify rules, run the existing Pest suites for that domain **before** and **after**; add a case only when a rule was previously duplicated and divergent.
 5. **Never remount Pattern A modals with `@if ($showModal)`.** Always Alpine `x-show` + always-included `@include`.
-6. **SurveyJS / fill-template / pain-map** still migrate to Pattern A (product decision) — do them **last** in Phase 4 as dedicated PRs; keep SurveyJS **inside** `x-form-modal` / `tm-*` chrome rather than a forever-custom overlay.
+6. **SurveyJS / fill-template / pain-map** → Pattern A chrome (Phase 4 ✅); field/canvas bodies keep specialized CSS inside `x-form-modal`.
 7. **Confirm / success / preview** may use `x-confirm-modal` (same `tm-*` system) — that counts as Pattern A stack, not a third legacy pattern.
 8. **After each phase:** run the narrowest relevant Pest feature tests + smoke the touched Admin/Physio screens (open → validate fail → save → close → reopen empty).
 9. **Do not delete CSS/JS** until `rg` shows zero product references and the page still loads styles via the intended bundle (`form-modal.css` / PhysioStyleRegistry / panel hooks).
@@ -82,11 +82,11 @@ Phase 2  ✅ Shared shell hardening (CSS tokens, confirm vs form-modal)
    ↓
 Phase 3  ✅ Loading Case 1 on existing Pattern A modals (screen-by-screen)
    ↓
-Phase 4  Migrate remaining create/edit shells → Pattern A
+Phase 4  ✅ Migrate remaining create/edit shells → Pattern A
    ↓
-Phase 5  Validation consolidation (rule bags; kill duplicate Page rules)
+Phase 5  ✅ Validation consolidation (rule bags; kill duplicate Page rules)
    ↓
-Phase 6  Thin form orchestration on fat Pages (DTO/Action only — no UI rewrite)
+Phase 6  ✅ Thin form orchestration on fat Pages (DTO/Action only — no UI rewrite)
    ↓
 Phase 7  Form a11y + error wiring polish
    ↓
@@ -123,7 +123,7 @@ Phase 8  Leftover deletion + checklist close-out
 |------|----------------|
 | `public/css/filament/Admin/Pages/plan-modal.css` | **Deleted** — zero Blade/PHP/`asset()` links; no `plan-modal__` usage outside that file |
 | Livewire events `close-*-subscription-plan-modal` | **Kept** (Page + Blade + Pest still use these names) |
-| `resources/views/components/ui.theralink-backup/` | **Deferred** (dead-code epic — not form-shell) |
+| `resources/views/components/ui.theralink-backup/` | ✅ Deleted in dead-weight Phase 1 (2026-09-12) |
 
 **Verification:**
 
@@ -174,14 +174,14 @@ Phase 8  Leftover deletion + checklist close-out
 **Intentionally not Case 1 (no write primary / Phase 4 custom shells):**
 
 - View-only / success / blocked info modals (system error, view discount, thank-you, unlink-blocked, …)  
-- `adjust-storage-quota-modal` and other **custom** shells → Phase 4  
+- ~~`adjust-storage-quota-modal` and other **custom** shells → Phase 4~~ ✅ migrated  
 - Non-modal page controls (Income Statement filter Apply `wire:loading`, Patient profile inline save) → loading-pattern / later polish  
 
 **Exit criteria:** Met for Pattern A / confirm write modals — primary submit uses busy-button + lock; cancel/subscribe/contact no longer use `wire:loading` on modal primaries.
 
 ---
 
-### Phase 4 — Migrate remaining create/edit shells → Pattern A
+### Phase 4 — Migrate remaining create/edit shells → Pattern A — ✅ **DONE 2026-09-12**
 
 **Purpose:** End competing create/edit UX. Leave intentional special cases documented.
 
@@ -206,21 +206,19 @@ Phase 8  Leftover deletion + checklist close-out
 
 No permanent exceptions. Sequence these after simple P0s (thank-you, previews, storage quota, appointment detail).
 
-**Per migration recipe (safe):**
+**Shipped this phase:**
+- Storage quota, appointment detail, previews, thank-you → Pattern A / confirm celebration
+- Pain map + fill-template → `x-form-modal` chrome (canvas / field body kept)
+- Physio location delete, delete case, delete session, log session → Pattern A
+- Expiry / referral gift → `x-confirm-modal` (+ `alpine-close-method` for dismiss ack)
+- `confirm-modal` gained optional `alpine-close-method` (parity with form-modal)
 
-1. Copy structure from Therapists / SubscriptionPlans — not from the exception shells.
-2. Keep Livewire property names and Action calls identical initially (shell-only PR).
-3. Replace open mechanism: Alpine flag + always-rendered include (remove `$showModal` / `@if` mount if present).
-4. Wire `close-*` window events + `reset*Form()` on close.
-5. Apply Phase 3 Case 1 loading in the **same** PR if the modal saves.
-6. Update / add Pest: open state, validation fail keeps modal open, success dispatches close.
-7. Only then delete old CSS classes for that modal (page-scoped CSS), not global `form-modal.css`.
+**Follow-up (Phase 8 / polish, not blocking exit):** Admin `Patients` / `patient-detail` / subscription-history raw `tm-overlay` hand-rolled confirms → wrap in `x-confirm-modal`; orphaned `tpl-fillout-backdrop` CSS; `ui/overlay/modal` verify unused.
 
-**Exit criteria:** All P1 create/edit modals are Pattern A or listed exceptions; no new custom overlay CSS for standard fields.
+**Exit criteria:** Met for inventory P0 create/edit/custom shells — Pattern A or confirm; fill-template still mounts when `$fillingEntryId` is set (content-bound).
 
 ---
-
-### Phase 5 — Validation consolidation (behavior-sensitive)
+### Phase 5 — Validation consolidation (behavior-sensitive) — ✅ **DONE 2026-09-12**
 
 **Purpose:** Resolve audit “Domain FormRequests + Livewire `rules()` dual validation” without inventing Laravel HTTP FormRequests.
 
@@ -255,24 +253,32 @@ DTO → Action
 - Keep Livewire attribute names (`createData.email`) as today; rule keys must continue to match wire paths.
 - If Admin and Physio add-patient diverge intentionally, encode that as parameters on `rules(...)` (see existing `$linkingExistingUser`), not as two copy-pasted arrays.
 
-**Exit criteria:** No duplicate rule arrays for the same workflow; audit checklist item “Domain FormRequests + Livewire dual validation” can be marked resolved or narrowed to “shared rule bags only.”
+**Shipped this phase:**
+- `StorePhysioPatientRules` rewritten to `addForm_*` + panel params (`requireDobGender`, `phoneRequired`, guardian/password/practice flags); Admin + Physio pages call the bag
+- Patient portal identity → `UpdatePhysioPatientProfileRules::patientPortalIdentityRules()`
+- Case detail edit → `UpdateCaseRules::detailEditRules('caseEdit')` (list modal already on `StoreCaseRules` / `UpdateCaseRules`)
+- Medical history chronic/allergy already bag-backed (unchanged)
+- Sessions: `sharedSessionFieldMessages` + `exerciseFormMessages` on `SessionFormRules`; both callers use them
+- Unit test `PatientLinkExistingUserTest` updated to `addForm_*` keys
+
+**Exit criteria:** Met for Phase 5 workflows — shared rule bags only (no duplicate Page arrays for the same add-patient / case-detail / session message paths). Audit item narrowed to “shared rule bags only.” Single-caller large Page `rules()` (Settings, Templates, etc.) intentionally left page-local.
 
 ---
 
-### Phase 6 — Thin form orchestration on fat Pages (coordinate with Filament-pages track)
+### Phase 6 — Thin form orchestration on fat Pages (coordinate with Filament-pages track) — ✅ **DONE 2026-09-12**
 
 **Purpose:** Forms stay Pattern A, but Pages stop owning domain work.
 
 **Only touch form submit paths** on the audit offenders when a form is already Phase 3–5 clean:
 
-| Page / Concern | Form-related extract first |
-|----------------|----------------------------|
-| `PatientsList` / Admin `Patients` | create/update patient → already Actions? ensure Page only maps DTO |
-| `ManagesPatientCasesList` | create/update case |
-| `ManagesPatientSubjectiveSections` | profile section saves |
-| `PatientMedicalHistory` | chronic/allergy CRUD |
-| `CaseSessionPanel` | session + exercise form submits |
-| `Appointments` | appointment create/update from modal (not visit-number N+1 — that’s pages track) |
+| Page / Concern | Form-related extract first | Phase 6 status |
+|----------------|----------------------------|----------------|
+| `PatientsList` / Admin `Patients` | create/update patient → already Actions? ensure Page only maps DTO | ✅ already thin (fat-pages Phase 1) |
+| `ManagesPatientCasesList` | create/update case | ✅ already thin |
+| `ManagesPatientSubjectiveSections` | profile section saves | ✅ already thin (fat-pages Phase 2) |
+| `PatientMedicalHistory` | chronic/allergy CRUD | ✅ already thin |
+| `CaseSessionPanel` | session + exercise form submits | ✅ session was thin; **exercise add/update thinned** (removed duplicate Eloquent; Action exception → field error; authorize on write) |
+| `Appointments` | appointment create/update from modal (not visit-number N+1 — that’s pages track) | ✅ already thin (fat-pages Phase 3) |
 
 **Per extract recipe:**
 
@@ -282,9 +288,16 @@ DTO → Action
 4. Feature test hits Action (unit) + Page (feature) unhappy paths.
 5. **No** Blade changes unless property names must shrink (avoid in same PR).
 
+**Shipped this phase:**
+- Confirmed five targets already authorize → validate → DTO → Action (no Forms extract needed).
+- `CaseSessionPanel::saveExercise` / `updateExercise` / remove path: drop Page-level duplicate queries; catch `InvalidSessionExerciseException`; add `authorize('update', $session)`; resolve owned rows via `ISessionExerciseService::findById`.
+- Pest: `CaseSessionEmbedTest` duplicate → Livewire field error (Action coverage already in Batch2).
+
+**Residual (fat-pages track, not Forms):** shared case/session ownership guard polish, payment Concern, medical-history rehab/surgical dedup, subjective mega-section merge — see `filament pages/[01] phased-fat-pages-plan.md` Phase 6+.
+
 **Do not:** Start a full 1900-LOC page rewrite under the forms banner. If extract is large, file it under `filament pages` and link back here.
 
-**Exit criteria:** Each migrated submit path has no raw Eloquent business queries in the Page method; Action has Pest coverage.
+**Exit criteria:** Met for the six form-submit targets — no raw Eloquent *business* queries in Page submit methods; exercise duplicate guard lives in the Action/Service with Pest coverage.
 
 ---
 
@@ -354,7 +367,7 @@ Prefer existing tests under `tests/Feature/Filament/**` and `tests/Feature/Domai
 - Do not encrypt / policy / UUID refactors inside form PRs.
 - Do not rename Livewire close event names and CSS in the same PR as validation changes.
 - Do not “fix” SurveyJS fill-template by wrapping it in `x-form-modal` without a dedicated UX design.
-- Do not delete `ui.theralink-backup` until a full dead-view `rg` proves zero includes (separate dead-code phase).
+- ~~Do not delete `ui.theralink-backup` until a full dead-view `rg` proves zero includes~~ ✅ Deleted in dead-weight Phase 1 (2026-09-12).
 
 ---
 
@@ -364,21 +377,24 @@ Prefer existing tests under `tests/Feature/Filament/**` and `tests/Feature/Domai
 |----------------------------------|------------|
 | Pattern A vs plan-modal legacy | Phase 1 + 4 |
 | Loading: busy-button vs raw `wire:loading` | Phase 3 (modals); lists stay loading-pattern track |
-| Domain FormRequests + Livewire dual validation | Phase 5 |
-| Fat Filament Pages (form submit paths only) | Phase 6 |
+| Domain FormRequests + Livewire dual validation | Phase 5 ✅ (shared rule bags) |
+| Fat Filament Pages (form submit paths only) | Phase 6 ✅ |
 | Inline styles in form blades | Prefer with Phase 4 migrations; large add-patient inline → optional follow-up CSS PR |
-| Abandoned `ui.theralink-backup` | Phase 8 / dead-code epic — not required to finish forms |
+| Abandoned `ui.theralink-backup` | ✅ Dead-weight Phase 1 (2026-09-12) |
 | Panel brand on shared modals | Phase 2 ✅ |
 
 ---
 
 ## 9. Immediate next action
 
-1. ~~Create `[02] forms-inventory.md`~~ ✅ **Done.**  
-2. ~~Ship **M1**: confirm/delete `plan-modal.css`~~ ✅ **Done.**  
-3. ~~Ship **M2**: panel-thematize `form-modal.css`~~ ✅ **Done.**  
-4. ~~Ship **M3**: Case 1 loading on Pattern A modals~~ ✅ **Done.**  
-5. Start **M4** — migrate remaining custom shells → Pattern A (see inventory P0 list).
+1. ~~Create `[02] forms-inventory.md`~~ ✅ **Done.**
+2. ~~Ship **M1**: confirm/delete `plan-modal.css`~~ ✅ **Done.**
+3. ~~Ship **M2**: panel-thematize `form-modal.css`~~ ✅ **Done.**
+4. ~~Ship **M3**: Case 1 loading on Pattern A modals~~ ✅ **Done.**
+5. ~~Ship **M4**: migrate remaining custom shells → Pattern A~~ ✅ **Done.**
+6. ~~Ship **Phase 5**: validation consolidation (rule bags)~~ ✅ **Done.**
+7. ~~Ship **Phase 6**: thin form orchestration on fat Pages~~ ✅ **Done.**
+8. Start **Phase 7** — form a11y + error polish.
 
 ---
 

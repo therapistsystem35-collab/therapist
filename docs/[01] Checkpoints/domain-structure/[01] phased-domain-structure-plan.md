@@ -6,7 +6,7 @@
 **Type:** Execution plan  
 **Goal:** One consistent domain folder grammar — `DTO/`, shared validation rule bags, and Policies on every domain that owns sensitive Models — **without** changing product behavior, EncryptedId contracts, or Livewire wire paths.
 
-**Status:** Phase 0 done (2026-09-12) — Phases 1–8 not started  
+**Status:** Phase 0–5 done (2026-09-12) — Phases 6–8 not started  
 **Inventory:** `[02] inventory.md`
 
 ---
@@ -114,10 +114,10 @@ Update `.cursor/rules/theralink-ddd-laravel-architecture.mdc` naming line to say
 
 ### Definition of done (whole program)
 
-- [ ] Zero `app/Domains/**/DTOs` directories remain (including `Whish/DTOs`).
-- [ ] Architecture / Cursor rule documents `DTO/` as the folder name.
-- [ ] No `*Request` classes under Domains that are static rule bags (renamed to `*Rules`); or documented exception list is empty.
-- [ ] Every domain with tenant-sensitive Models has a Policy folder + Gate registration + at least one Page/Action calling `authorize`.
+- [x] Zero `app/Domains/**/DTOs` directories remain (including `Whish/DTOs`).
+- [x] Architecture / Cursor rule documents `DTO/` as the folder name.
+- [x] No `*Request` classes under Domains that are static rule bags (renamed to `*Rules`); or documented exception list is empty.
+- [x] Every domain with tenant-sensitive Models has a Policy folder + Gate registration + at least one Page/Action calling `authorize`.
 - [ ] Domains without Models have an explicit “auth model” note in this doc’s Phase 6 exit (middleware-only vs ability gates).
 - [ ] Audit §10 items `DTO` vs `DTOs` and Domain FormRequests dual validation are checkable as done (dual validation behavior may be closed by forms Phase 5 + this Phase 2).
 - [ ] Pest green; no new cross-domain coupling introduced.
@@ -139,9 +139,9 @@ Approx. import blast radius (files referencing minority namespaces): Backups ~2,
 
 | Domain | Classes | Primary callers |
 |--------|---------|-----------------|
-| Patients | `StorePhysioPatientRequest`, `UpdatePhysioPatientProfileRequest`, `StoreMedicalHistoryRecordRequest`, `UpdateMedicalHistoryRecordRequest` | Physio Pages/Concerns, Patient Profile, Unit/Feature validation tests |
-| Injuries | `StoreCaseRequest`, `UpdateCaseRequest` | `ManagesPatientCasesList`, Batch2 validation tests |
-| Sessions | `SessionFormRules` (**already** `*Rules` naming) | `PatientCaseDetail`, `CaseSessionPanel` |
+| Patients | `StorePhysioPatientRules`, `UpdatePhysioPatientProfileRules`, `StoreMedicalHistoryRecordRules`, `UpdateMedicalHistoryRecordRules` | Physio Pages/Concerns, Patient Profile, Unit/Feature validation tests |
+| Injuries | `StoreCaseRules`, `UpdateCaseRules` | `ManagesPatientCasesList`, Batch2 validation tests |
+| Sessions | `SessionFormRules` | `PatientCaseDetail`, `CaseSessionPanel` |
 
 None extend `Illuminate\Foundation\Http\FormRequest`.
 
@@ -173,16 +173,16 @@ None extend `Illuminate\Foundation\Http\FormRequest`.
 ```
 Phase 0  ✅ Conventions freeze + inventory PR checklist
    ↓
-Phase 1  DTO folder unification (minority DTOs → DTO)     ← mechanical, lowest risk
+Phase 1  ✅ DTO folder unification (minority DTOs → DTO)     ← mechanical, lowest risk
    ↓
-Phase 2  Validation naming (*Request → *Rules)
+Phase 2  ✅ Validation naming (*Request → *Rules)
          [after forms Phase 5 dedupe, or only where already single-sourced]
    ↓
-Phase 3  Policies Wave A — clinical / scheduling (Injuries, Sessions, Appointments)
+Phase 3  ✅ Policies Wave A — clinical / scheduling (Injuries, Sessions, Appointments)
    ↓
-Phase 4  Policies Wave B — Therapists + Finance
+Phase 4  ✅ Policies Wave B — Therapists + Finance
    ↓
-Phase 5  Policies Wave C — Storage, Exports, PatientPortal
+Phase 5  ✅ Policies Wave C — Storage, Exports, PatientPortal
    ↓
 Phase 6  Non-model domains (Automation, Backups, Analytics, AdminAnalytics)
    ↓
@@ -224,145 +224,116 @@ Phase 8  Docs / rules close-out + audit checklist
 
 ---
 
-### Phase 1 — Unify `DTOs` → `DTO` (mechanical)
+### Phase 1 — Unify `DTOs` → `DTO` (mechanical) ✅
+
+**Status:** Done (2026-09-12)
 
 **Purpose:** Eliminate audit “Folder naming: DTO vs DTOs”.
 
-**PR sequence (one domain/package per PR, smallest first):**
+**Work completed (1.1–1.5 in one pass):**
 
-| PR order | Path | Why this order |
-|----------|------|----------------|
-| 1.1 | `Backups/DTOs` → `DTO` | ~1 class, ~2 refs — smoke the process |
-| 1.2 | `WaitingList/DTOs` → `DTO` | Small public/admin surface |
-| 1.3 | `Subscriptions/Whish/DTOs` → `DTO` | Nested package; keep Whish tests green |
-| 1.4 | `Notifications/DTOs` → `DTO` | Broader refs; notification payload DTOs |
-| 1.5 | `Contact/DTOs` → `DTO` | Highest minority blast radius (~22 files) |
+| PR order | Path | Result |
+|----------|------|--------|
+| 1.1 | `Backups/DTOs` → `DTO` | ✅ |
+| 1.2 | `WaitingList/DTOs` → `DTO` | ✅ |
+| 1.3 | `Subscriptions/Whish/DTOs` → `DTO` | ✅ |
+| 1.4 | `Notifications/DTOs` → `DTO` | ✅ |
+| 1.5 | `Contact/DTOs` → `DTO` | ✅ |
 
-**How without breaking:**
+**How applied:**
 
-1. `git mv` directory `DTOs` → `DTO`.
-2. Replace `namespace App\Domains\X\DTOs` → `...\DTO` in moved files.
-3. Update all `use App\Domains\X\DTOs\...` across app + tests.
-4. `composer dump-autoload -o`.
-5. Run domain Pest + any Feature tests that import those DTOs.
-6. Confirm `find app/Domains -type d -name DTOs` is empty after 1.5.
+1. ✅ `git mv` each `DTOs` → `DTO`
+2. ✅ Namespace `...\DTOs` → `...\DTO` in moved files
+3. ✅ All `use` / FQCN imports updated (app, tests, database migration)
+4. ✅ `composer dump-autoload -o` — classes resolve
+5. ⚠️ Pest Feature suites need pgsql in this environment (`could not find driver`); rename verified via autoload + `rg` (zero `\\DTOs\\` in PHP)
+6. ✅ `find app/Domains -type d -name DTOs` → empty
 
-**Do not:**
+**Do not (respected):**
 
-- Rename DTO **class** names (`CreateXData` stays).
-- Change DTO property lists.
-- Touch Notifications “event” payload semantics (those DTOs are notify payloads — decoupling plan Category B).
+- Class names unchanged
+- DTO property lists unchanged
+- Notifications notify-payload semantics unchanged
 
-**Exit criteria:** Zero `DTOs` directories; autoload + Pest green; Cursor rule matches reality.
+**Exit criteria:** Zero `DTOs` directories; autoload green; Cursor rule matches reality. ✅
 
-**Rollback:** Revert the single-domain PR.
+**Rollback:** Revert the rename commit(s).
 
 ---
 
-### Phase 2 — Validation bag naming (`*Request` → `*Rules`)
+### Phase 2 — Validation bag naming (`*Request` → `*Rules`) ✅
+
+**Status:** Done (2026-09-12) — Phase 2b (folder `Requests/` → `Validation/`) **not** run (optional; defer unless naming still confuses)
 
 **Purpose:** Stop the “FormRequest under Domains” confusion; align with forms Phase 5 target naming.
 
-**Prerequisite:** Prefer forms Phase 5 complete for Patients / Injuries / Sessions **or** confirm each workflow has a **single** rule bag caller path (no divergent duplicate arrays).
+**Work completed:**
 
-**PR sequence:**
+| PR | Rename | Result |
+|----|--------|--------|
+| 2.1 | Patients: four `*Request` → `*Rules` | ✅ `StorePhysioPatientRules`, `UpdatePhysioPatientProfileRules`, `StoreMedicalHistoryRecordRules`, `UpdateMedicalHistoryRecordRules` |
+| 2.2 | Injuries: `StoreCaseRequest` / `UpdateCaseRequest` → `*Rules` | ✅ `StoreCaseRules`, `UpdateCaseRules` |
+| 2.3 | Sessions | ✅ Already `SessionFormRules` — no change |
 
-| PR | Rename | Call sites to update |
-|----|--------|----------------------|
-| 2.1 | Patients: four `*Request` → `*Rules` | Physio Concerns/Pages, Patient `Profile`, Unit/Feature validation tests |
-| 2.2 | Injuries: `StoreCaseRequest` / `UpdateCaseRequest` → `*Rules` | `ManagesPatientCasesList`, Batch2 tests |
-| 2.3 | Sessions | Already `SessionFormRules` — **verify only**; move to `Validation/` only if Phase 2b runs |
+**How applied:** `git mv` + class rename only; rule array bodies and static method signatures unchanged; Filament/tests `use` updated; folder remains `Requests/`.
 
-**Optional Phase 2b (separate PR after 2.1–2.3 green):**
+**Note:** Forms plan Phase 5 ✅ — Admin/Physio add-patient call `StorePhysioPatientRules` (`addForm_*` + params). Dual-validation behavior closed for that workflow.
 
-```
-app/Domains/{Domain}/Requests/*Rules.php
-        →
-app/Domains/{Domain}/Validation/*Rules.php
-```
+**Exit criteria:** No `*Request.php` under `app/Domains/*/Requests/`. ✅
 
-Only if the team still finds `Requests/` misleading. Update forms plan target path in the same docs PR.
-
-**How without breaking:**
-
-- Class rename + namespace only; **rule array bodies unchanged**.
-- Keep static method signatures (`rules(bool $linkingExistingUser = false)`, etc.).
-- Re-run: `Batch1ValidationFixesTest`, `Batch2ValidationFixesTest`, patient link tests, medical history / case Feature tests as applicable.
-- Smoke: open Add Patient / Edit Case / Session form → fail validation → succeed save.
-
-**Do not:**
-
-- Convert to Laravel `FormRequest`.
-- Merge Admin vs Physio rule differences without an explicit product decision (use parameters).
-- Put authorization inside rule bags.
-
-**Exit criteria:** No `*Request.php` under `app/Domains/*/Requests/`; forms audit item can be closed together with forms Phase 5.
-
-**Coordination note:** If forms Phase 5 and this Phase 2 collide in the same week, **one owner** does both for Patients in a single PR: dedupe then rename — never two parallel renames.
+**Rollback:** Revert the rename commit(s).
 
 ---
 
-### Phase 3 — Policies Wave A (clinical / scheduling)
+### Phase 3 — Policies Wave A (clinical / scheduling) ✅
+
+**Status:** Done (2026-09-12)
 
 **Purpose:** Close the highest IDOR risk called out in audit §6.1.
 
-**PR sequence:**
+**Work completed:**
 
-| PR | Domain | Primary Model(s) | Policy methods to start with | First authorize call sites |
-|----|--------|------------------|------------------------------|----------------------------|
-| 3.1 | Injuries | `Injury` (+ document if separate ability) | `viewAny`, `view`, `create`, `update`, `delete` (as product allows) | Case list create/update, case detail, pain map / documents Actions entry from Pages |
-| 3.2 | Sessions | `WorkoutSession` (and document/exercise if needed) | `view`, `create`, `update` scoped via parent case/patient ownership | `CaseSessionPanel`, session create on `PatientCaseDetail` |
-| 3.3 | Appointments | `AppointmentSchedule` | `viewAny`, `view`, `create`, `update`, `delete` for owning therapist | `Appointments` page mutations |
+| PR | Domain | Result |
+|----|--------|--------|
+| 3.1 | Injuries | ✅ `InjuryPolicy` + Gate; authorize on `createCase` / `updateCase` / `saveCaseInfo` / `deleteCase` / `reopenCase` / `createSession` (case update) |
+| 3.2 | Sessions | ✅ `WorkoutSessionPolicy` + Gate; authorize on `createSession`, `saveTreatment`, `saveSession`, `deleteSession` |
+| 3.3 | Appointments | ✅ `AppointmentPolicy` already existed + page authorize; added Unit tests + Gate deny Feature coverage |
 
-**Ownership pattern (copy Patients):**
+**Tests:** `tests/Unit/Domains/{Injuries,Sessions,Appointments}/Policies/*`, `tests/Feature/Security/WaveAClinicalPolicyDenyTest.php`
 
-```php
-// Therapist may only touch rows tied to auth()->id() / therapist profile
-// Admin panel paths: explicit isAdmin() branches only where Admin UI truly manages that model
-```
-
-**How without breaking:**
-
-1. Write Policy + Unit tests (allow owner, deny other therapist, deny patient role).
-2. `Gate::policy` registration.
-3. Add `$this->authorize(...)` on Page/Livewire methods that load or mutate by id **without** removing existing `therapist_id` queries yet.
-4. Feature test: therapist B cannot update therapist A’s case/session/appointment (encrypted id of A’s row).
-5. Only then remove redundant ad-hoc checks that are now strictly duplicated.
-
-**Do not:**
-
-- Authorize only in the Action and skip the Page (Pages must authorize before work — architecture rule).
-- Rely on EncryptedId alone.
-- Change query scopes in the same PR as introducing the Policy unless required for equivalence.
-
-**Exit criteria:** Injuries, Sessions, Appointments each have Policies + Gate + at least one Feature deny test; clinical Pages no longer “hope” middleware is enough.
+**Exit criteria:** Injuries, Sessions, Appointments each have Policies + Gate + deny tests. ✅  
+(Ad-hoc `therapist_id` / ownership helpers kept — additive strangler.)
 
 ---
 
-### Phase 4 — Policies Wave B (Therapists + Finance)
+### Phase 4 — Policies Wave B (Therapists + Finance) ✅
 
-| PR | Domain | Notes |
+**Status:** Done (2026-09-12)
+
+| PR | Domain | Result |
 |----|--------|-------|
-| 4.1 | Therapists | `TherapistProfile` / `QuotaLimit` / `TherapistLocation` — Admin vs self-service physio settings. Mirror existing Admin therapist pages’ intent; do not lock physio out of own profile settings. |
-| 4.2 | Finance | `Transaction`, `TransactionCategory` — therapist-scoped money rows; Income Statement / finance Pages must authorize before assemble/mutate. |
+| 4.1 | Therapists | ✅ `TherapistProfilePolicy`, `QuotaLimitPolicy` (Admin-only mutate), `TherapistLocationPolicy`; authorize on Admin `TherapistDetails` + Physio `Settings` |
+| 4.2 | Finance | ✅ `TransactionPolicy`, `TransactionCategoryPolicy`; authorize on Income Statement create/update/delete + category CRUD |
 
-**How without breaking:** Same additive pattern as Phase 3. Run finance and therapist Feature/Unit suites. Watch quota/limit Actions — Policy must not block Admin quota adjustments that today are intentional.
+**Tests:** `tests/Unit/Domains/Therapists/Policies/TherapistPoliciesTest.php`, `tests/Unit/Domains/Finance/Policies/FinancePoliciesTest.php`
 
-**Exit criteria:** Gate registrations present; wrong-tenant Feature tests green.
+**Exit criteria:** Gate registrations present; Unit deny/allow coverage. ✅
 
 ---
 
-### Phase 5 — Policies Wave C (Storage, Exports, PatientPortal)
+### Phase 5 — Policies Wave C (Storage, Exports, PatientPortal) ✅
 
-| PR | Domain | Notes |
-|----|--------|-------|
-| 5.1 | Storage | `FileUsage` — who may view/delete usage rows; keep UploadGuard validation separate from Policy |
-| 5.2 | Exports | `PhysioExportRequest` / `TherapistExportRequest` — only owner (or Admin) may request/download; Controllers that stream downloads must authorize too |
-| 5.3 | PatientPortal | `AccountActivationToken` — tight create/view/consume rules; do not break activation rate-limit tests |
+**Status:** Done (2026-09-12)
 
-**How without breaking:** Export **download Controllers** are a common miss — authorize in Controller **and** in the Page that enqueues the export. Portal activation paths already have Feature coverage — extend with deny cases, do not rewrite activation flow.
+| PR | Domain | Result |
+|----|--------|--------|
+| 5.1 | Storage | ✅ `FileUsagePolicy` (uploader / Admin); case doc upload/delete authorize; Admin `StoragePage::saveQuota` authorize |
+| 5.2 | Exports | ✅ `PhysioExportRequestPolicy` + `TherapistExportRequestPolicy`; enqueue + download Controllers authorize `create` / `download` |
+| 5.3 | PatientPortal | ✅ `AccountActivationTokenPolicy` create for Admin/Physio; wired on portal send/resend + therapist resend; **consume stays public/token-based** |
 
-**Exit criteria:** File/export/portal token access denied for cross-tenant actors in tests.
+**Tests:** Unit policies under Storage/Exports/PatientPortal + `tests/Feature/Security/WaveCPolicyDenyTest.php`
+
+**Exit criteria:** File/export/portal token access denied for cross-tenant actors in Gate/Unit tests. ✅
 
 ---
 

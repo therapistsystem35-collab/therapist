@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Pages;
 
 use App\Domains\Contact\Actions\DeleteContactSubmissionAction;
-use App\Domains\Contact\DTOs\ContactSubmissionFilterData;
-use App\Domains\Contact\DTOs\DeleteContactSubmissionDTO;
+use App\Domains\Contact\DTO\ContactSubmissionFilterData;
+use App\Domains\Contact\DTO\DeleteContactSubmissionDTO;
 use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;

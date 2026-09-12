@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Requests;
 
-final class UpdateMedicalHistoryRecordRequest
+final class UpdateMedicalHistoryRecordRules
 {
-    public const NAME_MAX_LENGTH = StoreMedicalHistoryRecordRequest::NAME_MAX_LENGTH;
+    public const NAME_MAX_LENGTH = StoreMedicalHistoryRecordRules::NAME_MAX_LENGTH;
 
-    public const NOTES_MAX_LENGTH = StoreMedicalHistoryRecordRequest::NOTES_MAX_LENGTH;
+    public const NOTES_MAX_LENGTH = StoreMedicalHistoryRecordRules::NOTES_MAX_LENGTH;
 
-    public const TABLE_NOTES_PREVIEW_LENGTH = StoreMedicalHistoryRecordRequest::TABLE_NOTES_PREVIEW_LENGTH;
+    public const TABLE_NOTES_PREVIEW_LENGTH = StoreMedicalHistoryRecordRules::TABLE_NOTES_PREVIEW_LENGTH;
 
     /**
      * @return array<string, array<int, mixed>>

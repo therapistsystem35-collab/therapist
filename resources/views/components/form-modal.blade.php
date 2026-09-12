@@ -52,7 +52,10 @@
     aria-labelledby="{{ $dialogId }}-title"
     @if ($alpineShow !== null)
         x-bind:class="{ 'is-open': {{ $alpineShow }}, 'tm-overlay--locked': {{ $lockWhen ?? 'false' }} }"
+        x-trap.noscroll="{{ $alpineShow }}"
         x-cloak
+    @else
+        x-trap.noscroll="true"
     @endif
     x-on:click.self="{{ $escapeAction }}"
     x-on:keydown.escape.window="{{ $escapeAction }}"
@@ -99,11 +102,12 @@
                     >
                         <p class="tm-modal__help-text">{{ $titleHelp }}</p>
                     </div>
-                @elseif ($subtitle)
+                @elseif ($subtitle || $alpineSubtitle)
                     <p
                         class="tm-modal__subtitle"
                         @if ($alpineSubtitle)
                             x-text="{{ $alpineSubtitle }}"
+                            x-show="{{ $alpineSubtitle }}"
                         @endif
                     >{{ $subtitle }}</p>
                 @endif

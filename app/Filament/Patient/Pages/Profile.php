@@ -9,22 +9,20 @@ use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
 use App\Domains\Patients\DTO\TransferGuardianPortalAccessData;
 use App\Domains\Patients\DTO\Patient\UpdateSharedPatientIdentityData;
 use App\Domains\Patients\Interface\Services\IPatientIdentityService;
-use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\NationalityHelper;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
-use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\Users\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Support\PersonNameRules;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
@@ -291,8 +289,11 @@ class Profile extends Page
 
         $this->validate(
             array_merge(
-                $this->profileValidationRules($targetUserId, ! $this->isEditingAsGuardian),
-                UpdatePhysioPatientProfileRequest::patientPortalContactRules(),
+                UpdatePhysioPatientProfileRules::patientPortalIdentityRules(
+                    $targetUserId,
+                    ! $this->isEditingAsGuardian,
+                ),
+                UpdatePhysioPatientProfileRules::patientPortalContactRules(),
             ),
             $this->profileValidationMessages(),
         );
@@ -487,34 +488,6 @@ class Profile extends Page
         ]);
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
-    private function profileValidationRules(int $targetUserId, bool $phoneRequired = true): array
-    {
-        $phoneRules = $phoneRequired
-            ? PhoneNumberRules::required()
-            : PhoneNumberRules::optional();
-
-        return [
-            'firstName' => PersonNameRules::required(),
-            'lastName' => PersonNameRules::required(),
-            'middleName' => PersonNameRules::optional(),
-            'dateOfBirth' => ['required', 'date', 'before:today', 'after:1900-01-01'],
-            'gender' => ['required', 'string', 'in:male,female'],
-            'phone' => $phoneRules,
-            'email' => [
-                'nullable',
-                'email:rfc',
-                'max:255',
-                Rule::unique('users', 'email')->ignore($targetUserId),
-            ],
-        ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
     private function profileValidationMessages(): array
     {
         return [

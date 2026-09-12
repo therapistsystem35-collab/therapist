@@ -14,8 +14,12 @@ namespace App\Filament\Physio\Pages;
 use App\Core\Support\EncryptedId;
 use App\Core\Support\PhysioUiPrefs;
 use App\Domains\Appointments\Actions\CreateAppointmentAction;
+use App\Domains\Appointments\Actions\GetTherapistAppointmentStatsAction;
 use App\Domains\Appointments\Actions\RescheduleAppointmentAction;
+use App\Domains\Appointments\Actions\ResolveAppointmentPatientSelectionAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
+use App\Domains\Appointments\DTO\ResolveAppointmentPatientSelectionData;
+use App\Domains\Appointments\DTO\TherapistCalendarRangeQueryData;
 use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
@@ -24,7 +28,7 @@ use App\Domains\Appointments\Exceptions\AppointmentNotEditableException;
 use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
-use App\Domains\Appointments\Repositories\AppointmentRepository;
+use App\Domains\Appointments\Services\AppointmentCalendarQueryService;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
@@ -457,52 +461,17 @@ class Appointments extends Page
 
     public function getTodayCount(): int
     {
-        // All statuses on today's date — aligns with the day-view header
-        // total when statusFilter is "all" and the calendar shows today.
-        $tid = $this->therapistId();
-        $today = Carbon::now()->format('Y-m-d');
-
-        return (int) cache()->remember(
-            "therapist:{$tid}:appt_today_count",
-            Carbon::now()->addSeconds(30),
-            fn (): int => $this->repository->countForDate($tid, $today),
-        );
+        return app(GetTherapistAppointmentStatsAction::class)->todayCount($this->therapistId());
     }
 
     public function getRemainingWeekCount(): int
     {
-        $tid = $this->therapistId();
-        $today = Carbon::now()->format('Y-m-d');
-        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
-
-        return (int) cache()->remember(
-            "therapist:{$tid}:appt_remaining_week",
-            Carbon::now()->addSeconds(30),
-            fn (): int => $this->repository->countForRange(
-                therapistId: $tid,
-                start: $today,
-                end: $weekEnd,
-                status: AppointmentStatus::Scheduled->value,
-            ),
-        );
+        return app(GetTherapistAppointmentStatsAction::class)->remainingWeekCount($this->therapistId());
     }
 
     public function getMissedWeekCount(): int
     {
-        $tid = $this->therapistId();
-        $weekStart = Carbon::now()->startOfWeek(Carbon::SUNDAY)->format('Y-m-d');
-        $weekEnd = Carbon::now()->endOfWeek(Carbon::SATURDAY)->format('Y-m-d');
-
-        return (int) cache()->remember(
-            "therapist:{$tid}:appt_missed_week",
-            Carbon::now()->addSeconds(30),
-            fn (): int => $this->repository->countByStatusForWeek(
-                therapistId: $tid,
-                status: AppointmentStatus::Missed,
-                start: $weekStart,
-                end: $weekEnd,
-            ),
-        );
+        return app(GetTherapistAppointmentStatsAction::class)->missedWeekCount($this->therapistId());
     }
 
     // ─── Patient live search ─────────────────────────────────────────────────
@@ -720,17 +689,17 @@ class Appointments extends Page
             return [];
         }
 
-        return $this->repository
-            ->getForRange(
+        return app(AppointmentCalendarQueryService::class)
+            ->forRange(new TherapistCalendarRangeQueryData(
                 therapistId: $this->therapistId(),
                 start: $start,
                 end: $endInclusive,
                 status: $this->statusFilter !== 'all' ? $this->statusFilter : null,
                 patientId: $this->toolbarSelectedPatientId > 0
-                                  ? $this->toolbarSelectedPatientId : null,
+                    ? $this->toolbarSelectedPatientId : null,
                 locationType: $this->locationFilter !== 'all' ? $this->locationFilter : null,
                 guestName: $this->toolbarGuestNameFilter(),
-            )
+            ))
             ->map(fn (AppointmentSchedule $appt): array => $this->mapAppointmentToCalendarEvent($appt))
             ->values()
             ->all();
@@ -910,6 +879,8 @@ class Appointments extends Page
         if ($appt === null) {
             throw new \RuntimeException('Appointment not found.');
         }
+
+        $this->authorize('update', $appt);
 
         $parsedDate = Carbon::createFromFormat('Y-m-d', $newDate);
         if ($parsedDate === false) {
@@ -1397,46 +1368,24 @@ class Appointments extends Page
      */
     private function resolvePatientSelection(): ?array
     {
-        if ($this->selectedPatientId > 0) {
-            if (app(IPatientRepository::class)
-                ->findByOwningTherapist($this->selectedPatientId, (int) auth()->id()) === null) {
-                $this->notifyError('Patient not found.');
-
-                return null;
-            }
-
-            return [
-                'patientId' => $this->selectedPatientId,
-                'guestPatientName' => null,
-                'autoLinkedFromTypedName' => false,
-            ];
-        }
-
-        $typedName = trim($this->newPatient);
-        $resolution = AppointmentFieldGuard::resolveOwnedPatientForTypedGuestName(
-            $this->therapistId(),
-            $typedName,
-            app(IPatientRepository::class),
+        $resolved = app(ResolveAppointmentPatientSelectionAction::class)->execute(
+            new ResolveAppointmentPatientSelectionData(
+                therapistId: $this->therapistId(),
+                selectedPatientId: $this->selectedPatientId,
+                typedGuestName: $this->newPatient,
+            ),
         );
 
-        if ($resolution->isAmbiguous) {
-            throw ValidationException::withMessages([
-                'newPatient' => AppointmentFieldGuard::ambiguousOwnedPatientNameMessage($typedName),
-            ]);
-        }
+        if ($resolved->patientNotFound) {
+            $this->notifyError('Patient not found.');
 
-        if ($resolution->patientId !== null) {
-            return [
-                'patientId' => $resolution->patientId,
-                'guestPatientName' => null,
-                'autoLinkedFromTypedName' => true,
-            ];
+            return null;
         }
 
         return [
-            'patientId' => null,
-            'guestPatientName' => $typedName,
-            'autoLinkedFromTypedName' => false,
+            'patientId' => $resolved->patientId,
+            'guestPatientName' => $resolved->guestPatientName,
+            'autoLinkedFromTypedName' => $resolved->autoLinkedFromTypedName,
         ];
     }
 
@@ -1518,6 +1467,16 @@ class Appointments extends Page
             if ($this->isEditing) {
                 $apptId = EncryptedId::decode($this->editingApptId);
 
+                $existing = $this->repository->findForTherapist($apptId, $this->therapistId());
+
+                if ($existing === null) {
+                    $this->notifyError('Appointment not found.');
+
+                    return;
+                }
+
+                $this->authorize('update', $existing);
+
                 $data = new UpdateAppointmentData(
                     appointmentId: $apptId,
                     date: $this->newDate,
@@ -1544,6 +1503,8 @@ class Appointments extends Page
                 return;
             }
 
+            $this->authorize('create', AppointmentSchedule::class);
+
             $data = new CreateAppointmentData(
                 therapistId: $this->therapistId(),
                 patientId: $patientSelection['patientId'],
@@ -1567,6 +1528,8 @@ class Appointments extends Page
             $this->dispatch('close-appointment-modal');
         } catch (ValidationException $e) {
             $this->notifyError($e->validator->errors()->first() ?? 'Please check the form and try again.');
+            throw $e;
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
             throw $e;
         } catch (AppointmentNotEditableException) {
             $this->notifyError('Cannot edit a closed appointment.');
@@ -1595,14 +1558,11 @@ class Appointments extends Page
      */
     public function getVisitNumber(AppointmentSchedule $appt): int
     {
-        return AppointmentSchedule::query()
-            ->where('therapist_id', $this->therapistId())
-            ->where('patient_id', (int) $appt->patient_id)
-            ->where('id', '<=', (int) $appt->id)
-            ->whereNotIn('status', [
-                AppointmentStatus::Cancelled->value,
-            ])
-            ->count();
+        return $this->repository->visitNumberFor(
+            $this->therapistId(),
+            (int) $appt->id,
+            $appt->patient_id !== null ? (int) $appt->patient_id : null,
+        );
     }
 
     /**
@@ -1643,20 +1603,7 @@ class Appointments extends Page
 
     private function invalidateCache(bool $refreshCalendar = true): void
     {
-        $tid = $this->therapistId();
-
-        // Active stat-card keys.
-        cache()->forget("therapist:{$tid}:appt_today_count");
-        cache()->forget("therapist:{$tid}:appt_remaining_week");
-        cache()->forget("therapist:{$tid}:appt_missed_week");
-        cache()->forget(AppointmentRepository::thisWeekCountKey($tid));
-
-        // Legacy keys from the previous "this-week" tile design — forget
-        // them too so a deploy mid-window can't strand a stale row in
-        // shared cache (Redis/Memcached) under the old name.
-        cache()->forget("therapist:{$tid}:appt_week_sessions");
-        cache()->forget("therapist:{$tid}:appt_week_patients");
-        cache()->forget("therapist:{$tid}:appt_week_cancelled");
+        GetTherapistAppointmentStatsAction::forgetCache($this->therapistId());
 
         if ($refreshCalendar) {
             $this->dispatch('appointments-updated');

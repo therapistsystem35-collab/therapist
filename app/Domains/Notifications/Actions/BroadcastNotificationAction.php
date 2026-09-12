@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Actions;
 
-use App\Domains\Notifications\DTOs\BroadcastNotificationData;
+use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Jobs\BroadcastNotificationsJob;

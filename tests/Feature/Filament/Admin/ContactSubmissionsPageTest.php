@@ -123,7 +123,7 @@ it('renders and refreshes the contact submissions sidebar badge count', function
     ]);
     $viewed->forceFill(['viewed_at' => now()])->save();
 
-    $component = Livewire::test(ContactSubmissionBadge::class, ['variant' => 'laralcn'])
+    $component = Livewire::test(ContactSubmissionBadge::class)
         ->assertSet('count', 2)
         ->assertSeeHtml('wire:poll.visible.15s="refresh"')
         ->assertSeeHtml('data-sidebar="menu-badge"')

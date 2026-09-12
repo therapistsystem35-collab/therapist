@@ -6,7 +6,7 @@ namespace App\Domains\Notifications\Routing;
 
 use App\Domains\Notifications\Contracts\NotifiableEvent;
 use App\Domains\Notifications\Contracts\ProvidesNotificationMetadata;
-use App\Domains\Notifications\DTOs\CreateNotificationData;
+use App\Domains\Notifications\DTO\CreateNotificationData;
 use App\Domains\Notifications\Enums\Clinical\ClinicalNotificationType;
 use App\Domains\Notifications\Enums\Discipline\PhysioNotificationType;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;

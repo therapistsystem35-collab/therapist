@@ -15,11 +15,8 @@ final class NotificationBadge extends Component
 {
     public int $count = 0;
 
-    public string $variant = 'filament';
-
-    public function mount(string $variant = 'filament', INotificationService $notificationService): void
+    public function mount(INotificationService $notificationService): void
     {
-        $this->variant = in_array($variant, ['filament', 'laralcn'], true) ? $variant : 'filament';
         $this->refresh($notificationService);
     }
 
@@ -39,10 +36,6 @@ final class NotificationBadge extends Component
 
     public function render(): View
     {
-        if ($this->variant === 'laralcn') {
-            return view('livewire.notification-badge-laralcn');
-        }
-
         return view('livewire.notification-badge');
     }
 }

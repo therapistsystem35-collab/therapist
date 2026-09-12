@@ -15,12 +15,12 @@ use App\Domains\Patients\Interface\Services\IPatientIdentityService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRequest;
+use App\Domains\Patients\Requests\UpdatePhysioPatientProfileRules;
 use App\Domains\Patients\Services\PatientIdentityService;
 use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
-use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\Users\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -421,7 +421,7 @@ trait ManagesPatientSubjectiveSections
 
         $this->fillProfileFormFromPatient($patient);
         $this->editingPatientInfo = false;
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::patientInfoRules(
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRules::patientInfoRules(
             $patient->id,
             phoneRequired: ! $this->patientHasLinkedGuardian(),
         )));
@@ -515,10 +515,10 @@ trait ManagesPatientSubjectiveSections
 
         $this->validate(
             array_merge(
-                UpdatePhysioPatientProfileRequest::patientContactRules(),
-                UpdatePhysioPatientProfileRequest::insuranceRules(),
+                UpdatePhysioPatientProfileRules::patientContactRules(),
+                UpdatePhysioPatientProfileRules::insuranceRules(),
             ),
-            UpdatePhysioPatientProfileRequest::messages(),
+            UpdatePhysioPatientProfileRules::messages(),
         );
 
         $user = $patient->user;
@@ -535,7 +535,7 @@ trait ManagesPatientSubjectiveSections
                         ! $this->patientHasLinkedGuardian(),
                         $identityData,
                     ),
-                    UpdatePhysioPatientProfileRequest::messages(),
+                    UpdatePhysioPatientProfileRules::messages(),
                 );
             } else {
                 $identityData = null;
@@ -646,7 +646,7 @@ trait ManagesPatientSubjectiveSections
                 ! $this->patientHasLinkedGuardian(),
                 $data,
             ),
-            UpdatePhysioPatientProfileRequest::messages(),
+            UpdatePhysioPatientProfileRules::messages(),
         );
 
         try {
@@ -706,8 +706,8 @@ trait ManagesPatientSubjectiveSections
         $this->normalizeProfilePhoneFields();
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::patientContactRules(),
-            UpdatePhysioPatientProfileRequest::messages(),
+            UpdatePhysioPatientProfileRules::patientContactRules(),
+            UpdatePhysioPatientProfileRules::messages(),
         );
 
         $this->persistProfileSection($patient, [
@@ -736,11 +736,11 @@ trait ManagesPatientSubjectiveSections
         $this->normalizeNationalityPresetForForm();
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::patientInfoRules(
+            UpdatePhysioPatientProfileRules::patientInfoRules(
                 $patient->id,
                 phoneRequired: ! $this->patientHasLinkedGuardian(),
             ),
-            UpdatePhysioPatientProfileRequest::messages(),
+            UpdatePhysioPatientProfileRules::messages(),
         );
 
         $this->persistProfileSection($patient, [
@@ -778,8 +778,8 @@ trait ManagesPatientSubjectiveSections
         $this->normalizeProfilePhoneFields();
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::clinicalIntakeRules(),
-            UpdatePhysioPatientProfileRequest::messages(),
+            UpdatePhysioPatientProfileRules::clinicalIntakeRules(),
+            UpdatePhysioPatientProfileRules::messages(),
         );
 
         $this->persistProfileSection($patient, [
@@ -815,8 +815,8 @@ trait ManagesPatientSubjectiveSections
 
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
         $this->validate(
-            UpdatePhysioPatientProfileRequest::diagnosisFamilyHistoryRules(),
-            UpdatePhysioPatientProfileRequest::messages(),
+            UpdatePhysioPatientProfileRules::diagnosisFamilyHistoryRules(),
+            UpdatePhysioPatientProfileRules::messages(),
         );
 
         $this->persistProfileSection($patient, [
@@ -851,7 +851,7 @@ trait ManagesPatientSubjectiveSections
         $this->profileForm_pmh = $patient->pmh;
         $this->profileForm_family_history = $patient->family_history;
         $this->profileForm_general_health_status = $patient->general_health_status;
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::referralRules()));
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRules::referralRules()));
     }
 
     public function saveReferral(): void
@@ -866,8 +866,8 @@ trait ManagesPatientSubjectiveSections
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::referralRules(),
-            UpdatePhysioPatientProfileRequest::messages(),
+            UpdatePhysioPatientProfileRules::referralRules(),
+            UpdatePhysioPatientProfileRules::messages(),
         );
 
         $this->persistProfileSection($patient, [
@@ -897,8 +897,8 @@ trait ManagesPatientSubjectiveSections
         $this->normalizeProfilePhoneFields();
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::insuranceRules(),
-            UpdatePhysioPatientProfileRequest::messages(),
+            UpdatePhysioPatientProfileRules::insuranceRules(),
+            UpdatePhysioPatientProfileRules::messages(),
         );
 
         $this->persistProfileSection($patient, [
@@ -923,8 +923,8 @@ trait ManagesPatientSubjectiveSections
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::activitiesRules(),
-            UpdatePhysioPatientProfileRequest::messages(),
+            UpdatePhysioPatientProfileRules::activitiesRules(),
+            UpdatePhysioPatientProfileRules::messages(),
         );
 
         $this->persistProfileSection($patient, [
@@ -951,7 +951,7 @@ trait ManagesPatientSubjectiveSections
 
         $this->editingNote = false;
         $this->profileForm_clinical_note = $patient->clinical_note;
-        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRequest::clinicalNoteRules()));
+        $this->resetErrorBag(array_keys(UpdatePhysioPatientProfileRules::clinicalNoteRules()));
     }
 
     public function saveNote(): void
@@ -966,8 +966,8 @@ trait ManagesPatientSubjectiveSections
         $this->syncArrayProfileFormFromPatientInfoProperties($patient);
 
         $this->validate(
-            UpdatePhysioPatientProfileRequest::clinicalNoteRules(),
-            UpdatePhysioPatientProfileRequest::messages(),
+            UpdatePhysioPatientProfileRules::clinicalNoteRules(),
+            UpdatePhysioPatientProfileRules::messages(),
         );
 
         $this->persistProfileSection($patient, [
@@ -1142,8 +1142,8 @@ trait ManagesPatientSubjectiveSections
         ?UpdateSharedPatientIdentityData $changing = null,
     ): array {
         $allRules = array_merge(
-            UpdatePhysioPatientProfileRequest::userIdentityRules($phoneRequired),
-            UpdatePhysioPatientProfileRequest::portalPatientIdentityRules(),
+            UpdatePhysioPatientProfileRules::userIdentityRules($phoneRequired),
+            UpdatePhysioPatientProfileRules::portalPatientIdentityRules(),
         );
 
         $changingFields = $changing !== null

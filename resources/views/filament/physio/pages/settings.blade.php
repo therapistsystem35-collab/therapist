@@ -1048,66 +1048,42 @@
             @include('filament.physio.pages.partials.location-form-modal')
         </div>
 
-        <div
-            class="tm-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="physio-location-delete-title"
-            x-bind:class="{ 'is-open': locationDeleteConfirmOpen, 'tm-overlay--locked': locationDeleteSubmitting }"
-            x-cloak
-            x-on:click.self="cancelLocationDelete()"
-            x-on:keydown.escape.window="locationDeleteConfirmOpen && cancelLocationDelete()"
+        <x-confirm-modal
+            title="Delete location?"
+            subtitle="This only works when the location is safe to remove."
+            alpine-show="locationDeleteConfirmOpen"
+            alpine-close-method="cancelLocationDelete()"
+            lock-when="locationDeleteSubmitting"
+            dialog-id="physio-location-delete"
+            variant="alert"
         >
-            <div class="tm-modal tm-modal--confirm tm-modal--alert" wire:click.stop x-on:click.stop>
-                <div class="tm-modal__header">
-                    <div class="tm-modal__header-main">
-                        <span class="tm-modal__alert-icon" aria-hidden="true">!</span>
-                        <div>
-                            <h2 id="physio-location-delete-title" class="tm-modal__title">Delete location?</h2>
-                            <p class="tm-modal__subtitle">This only works when the location is safe to remove.</p>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        class="tm-modal__close"
-                        x-on:click="cancelLocationDelete()"
-                        x-bind:disabled="locationDeleteSubmitting"
-                        aria-label="Close"
-                    >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M18 6 6 18M6 6l12 12"/>
-                        </svg>
-                    </button>
-                </div>
-                <div class="tm-confirm-body">
-                    <p class="tm-confirm-text">
-                        Delete <strong x-text="pendingDeleteLocationName"></strong>? Existing guard rails will block deletion if it is the last, default, or has future appointments.
-                    </p>
-                </div>
-                <div class="tm-footer tm-footer--confirm">
-                    <button
-                        type="button"
-                        class="tm-btn tm-btn--cancel"
-                        x-on:click="cancelLocationDelete()"
-                        x-bind:disabled="locationDeleteSubmitting"
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        type="button"
-                        class="tm-btn tm-btn--danger"
-                        x-on:click="confirmLocationDelete()"
-                        x-bind:disabled="locationDeleteSubmitting"
-                    >
-                        <x-loading.busy-button
-                            alpine-busy="locationDeleteSubmitting"
-                            idle-label="Delete location"
-                            busy-label="Deleting…"
-                        />
-                    </button>
-                </div>
-            </div>
-        </div>
+            <p class="tm-confirm-text">
+                Delete <strong x-text="pendingDeleteLocationName"></strong>? Existing guard rails will block deletion if it is the last, default, or has future appointments.
+            </p>
+
+            <x-slot:footer>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-on:click="cancelLocationDelete()"
+                    x-bind:disabled="locationDeleteSubmitting"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--danger"
+                    x-on:click="confirmLocationDelete()"
+                    x-bind:disabled="locationDeleteSubmitting"
+                >
+                    <x-loading.busy-button
+                        alpine-busy="locationDeleteSubmitting"
+                        idle-label="Delete location"
+                        busy-label="Deleting…"
+                    />
+                </button>
+            </x-slot:footer>
+        </x-confirm-modal>
 
         <x-settings-save-confirm-modal dialog-id="physio-settings-save-confirm" />
 

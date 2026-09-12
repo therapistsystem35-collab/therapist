@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Notifications\DTOs;
+namespace App\Domains\Notifications\DTO;
 
 use App\Domains\Notifications\Enums\NotificationType;
 

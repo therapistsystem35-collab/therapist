@@ -12,7 +12,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Support\NameCasing;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\Users\Support\PhoneNumberRules;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 

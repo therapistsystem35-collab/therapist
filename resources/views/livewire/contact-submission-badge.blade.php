@@ -1,19 +1,5 @@
-@php
-    $sidebarCollapsible = filament()->isSidebarCollapsibleOnDesktop();
-@endphp
-
-<span
+<x-laralcn.sidebar.menu-badge
     wire:poll.visible.15s="refresh"
-    @class([
-        'fi-sidebar-item-badge-ctn',
-        'hidden' => $count <= 0,
-    ])
-    @if ($sidebarCollapsible)
-        x-show="$store.sidebar.isOpen"
-        x-transition:enter="fi-transition-enter"
-        x-transition:enter-start="fi-transition-enter-start"
-        x-transition:enter-end="fi-transition-enter-end"
-    @endif
->
-    <x-filament::badge color="danger">{{ $count }}</x-filament::badge>
-</span>
+    color="danger"
+    @class(['hidden' => $count <= 0])
+>{{ $count }}</x-laralcn.sidebar.menu-badge>

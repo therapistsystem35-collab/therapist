@@ -8,7 +8,7 @@ use App\Domains\Patients\DTO\GuardianResolutionData;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;

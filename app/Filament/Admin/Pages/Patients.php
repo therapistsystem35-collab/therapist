@@ -22,11 +22,9 @@ use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
-use App\Domains\Patients\Support\PhoneE164Normalizer;
-use App\Domains\Patients\Support\PhoneNumberRules;
+use App\Domains\Patients\Requests\StorePhysioPatientRules;
+use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
-use App\Domains\Users\Support\PersonNameRules;
-use App\Domains\Users\Support\UserCredentialGuard;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
 use App\Filament\Concerns\LogsFilterApplyDebug;
 use BackedEnum;
@@ -36,7 +34,6 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 use UnitEnum;
@@ -46,16 +43,6 @@ class Patients extends Page
     use DeduplicatesDeferredFilterApply;
     use LogsFilterApplyDebug;
     use WithPagination;
-    /** @var list<string> */
-    private const GUARDIAN_RELATIONSHIPS = [
-        'mother',
-        'father',
-        'legal guardian',
-        'grandparent',
-        'sibling',
-        'other',
-    ];
-
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-heart';
 
     protected static string|UnitEnum|null $navigationGroup = 'People';
@@ -761,47 +748,21 @@ class Patients extends Page
     }
 
     /**
-     * @return array<string, list<\Illuminate\Contracts\Validation\ValidationRule|string>>
+     * @return array<string, mixed>
      */
     private function adminPatientCreationValidationRules(bool $linkingExistingUser = false): array
     {
-        $emailRules = ['nullable', 'email', 'max:255'];
-
-        if (! $linkingExistingUser) {
-            $emailRules[] = UserCredentialGuard::uniqueEmailRule();
-        }
-
-        $rules = [
-            'addForm_phone' => PhoneNumberRules::optional(),
-            'addForm_firstName' => PersonNameRules::required(),
-            'addForm_lastName' => PersonNameRules::required(),
-            'addForm_middleName' => PersonNameRules::optional(),
-            'addForm_dob' => ['required', 'date', 'before:today', 'after:1900-01-01'],
-            'addForm_gender' => ['required', 'string', 'in:male,female'],
-            'addForm_email' => $emailRules,
-            'addForm_password' => ['nullable', 'string', 'min:8', 'confirmed'],
-            'addForm_isClinicPatient' => ['boolean'],
-            'addForm_isPrivatePatient' => [
-                'boolean',
-                function (string $attribute, mixed $value, \Closure $fail): void {
-                    if (! PatientPracticeSettingGuard::hasAny(
-                        $this->addForm_isClinicPatient,
-                        $this->addForm_isPrivatePatient,
-                    )) {
-                        $fail(PatientPracticeSettingGuard::requiredMessage());
-                    }
-                },
-            ],
-        ];
-
-        if ($this->addForm_hasGuardian) {
-            $rules['addForm_guardianFirstName'] = PersonNameRules::required();
-            $rules['addForm_guardianLastName'] = PersonNameRules::required();
-            $rules['addForm_guardianPhone'] = PhoneNumberRules::required();
-            $rules['addForm_guardianRelationship'] = ['required', 'string', Rule::in(self::GUARDIAN_RELATIONSHIPS)];
-        }
-
-        return $rules;
+        return StorePhysioPatientRules::rules(
+            linkingExistingUser: $linkingExistingUser,
+            requireDobGender: true,
+            phoneRequired: false,
+            withGuardian: $this->addForm_hasGuardian,
+            withPassword: true,
+            withPracticeFlags: true,
+            requirePracticeSelection: true,
+            isClinicPatient: $this->addForm_isClinicPatient,
+            isPrivatePatient: $this->addForm_isPrivatePatient,
+        );
     }
 
     private function validateTherapistSelected(): void
@@ -839,32 +800,10 @@ class Patients extends Page
      */
     private function adminPatientCreationValidationMessages(): array
     {
-        return [
-            'addForm_phone.regex' => PhoneNumberRules::invalidMessage(),
-            'addForm_firstName.required' => 'First name is required.',
-            'addForm_firstName.regex' => 'First name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_lastName.required' => 'Last name is required.',
-            'addForm_lastName.regex' => 'Last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_middleName.regex' => 'Middle name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_dob.required' => 'Date of birth is required.',
-            'addForm_dob.before' => 'Date of birth must be in the past.',
-            'addForm_gender.required' => 'Gender is required.',
-            'addForm_gender.in' => 'Gender must be either male or female.',
-            'addForm_email.unique' => 'This email address is already registered.',
-            'addForm_guardianFirstName.required' => 'Guardian first name is required.',
-            'addForm_guardianFirstName.regex' => 'Guardian first name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_guardianLastName.required' => 'Guardian last name is required.',
-            'addForm_guardianLastName.regex' => 'Guardian last name must start with a letter and may only contain letters, digits, spaces, apostrophes, hyphens, and periods.',
-            'addForm_guardianPhone.required' => 'Guardian phone is required.',
-            'addForm_guardianPhone.regex' => PhoneNumberRules::invalidMessage(),
-            'addForm_guardianRelationship.required' => 'Guardian relationship is required.',
-            'addForm_guardianRelationship.in' => 'Please select a valid guardian relationship.',
-            'addForm_password.min' => 'Password must be at least 8 characters.',
-            'addForm_password.confirmed' => 'Password confirmation does not match.',
+        return array_merge(StorePhysioPatientRules::messages(), [
             'addTherapistProfileId.required' => 'Select a therapist to assign this patient.',
             'addTherapistProfileId.min' => 'Select a therapist to assign this patient.',
-            'addForm_isPrivatePatient' => PatientPracticeSettingGuard::requiredMessage(),
-        ];
+        ]);
     }
 
     private function buildAdminCreatePatientData(?int $existingUserId): AdminCreatePatientData

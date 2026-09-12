@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Notifications\Services;
 
 use App\Domains\Notifications\Contracts\NotifiableEvent;
-use App\Domains\Notifications\DTOs\NotificationFilterData;
+use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Interface\Repositories\INotificationRepository;
 use App\Domains\Notifications\Interface\Services\INotificationService;

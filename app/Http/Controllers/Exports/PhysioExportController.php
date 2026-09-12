@@ -10,6 +10,7 @@ use App\Domains\Exports\Actions\RequestPhysioExportAction;
 use App\Domains\Exports\DTO\RequestPhysioExportData;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
+use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use Filament\Notifications\Notification;
@@ -174,6 +175,8 @@ final class PhysioExportController extends Controller
      */
     private function queueExport(PhysioExportType $type, array $payload): RedirectResponse
     {
+        $this->authorize('create', PhysioExportRequest::class);
+
         $therapistId = (int) auth()->id();
 
         try {

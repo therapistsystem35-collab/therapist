@@ -11,8 +11,8 @@ use App\Domains\Injuries\DTO\CreateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\Exceptions\InvalidCaseStateException;
 use App\Domains\Injuries\Models\Injury;
-use App\Domains\Injuries\Requests\StoreCaseRequest;
-use App\Domains\Injuries\Requests\UpdateCaseRequest;
+use App\Domains\Injuries\Requests\StoreCaseRules;
+use App\Domains\Injuries\Requests\UpdateCaseRules;
 use App\Domains\Sessions\Actions\AddExerciseToSessionAction;
 use App\Domains\Sessions\Actions\CreateSessionAction;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
@@ -27,20 +27,20 @@ use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 
 describe('Batch 2 — Case validation', function (): void {
-    it('rejects a future injury date in StoreCaseRequest', function (): void {
+    it('rejects a future injury date in StoreCaseRules', function (): void {
         $validator = Validator::make([
             'caseForm' => [
                 'title' => 'Future case',
                 'body_area' => 'Knee',
                 'injury_date' => now()->addDay()->format('Y-m-d'),
             ],
-        ], StoreCaseRequest::rules());
+        ], StoreCaseRules::rules());
 
         expect($validator->fails())->toBeTrue()
             ->and($validator->errors()->has('caseForm.injury_date'))->toBeTrue();
     });
 
-    it('rejects end_date before injury_date in UpdateCaseRequest', function (): void {
+    it('rejects end_date before injury_date in UpdateCaseRules', function (): void {
         $validator = Validator::make([
             'caseForm' => [
                 'title' => 'Case',
@@ -49,7 +49,7 @@ describe('Batch 2 — Case validation', function (): void {
                 'status' => 'closed',
                 'end_date' => '2026-05-01',
             ],
-        ], UpdateCaseRequest::rules());
+        ], UpdateCaseRules::rules());
 
         expect($validator->fails())->toBeTrue()
             ->and($validator->errors()->has('caseForm.end_date'))->toBeTrue();
@@ -64,7 +64,7 @@ describe('Batch 2 — Case validation', function (): void {
                 'status' => 'closed',
                 'end_date' => null,
             ],
-        ], UpdateCaseRequest::rules());
+        ], UpdateCaseRules::rules());
 
         $activeWithEnd = Validator::make([
             'caseForm' => [
@@ -74,7 +74,7 @@ describe('Batch 2 — Case validation', function (): void {
                 'status' => 'active',
                 'end_date' => '2026-06-10',
             ],
-        ], UpdateCaseRequest::rules());
+        ], UpdateCaseRules::rules());
 
         expect($closedMissingEnd->fails())->toBeTrue()
             ->and($activeWithEnd->fails())->toBeTrue();

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Exercises\Support;
 
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use DateTimeInterface;
 
 final class ExerciseImageStorage

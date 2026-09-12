@@ -39,8 +39,8 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Domains\Patients\Models\SurgicalHistory;
-use App\Domains\Patients\Requests\StoreMedicalHistoryRecordRequest;
-use App\Domains\Patients\Requests\UpdateMedicalHistoryRecordRequest;
+use App\Domains\Patients\Requests\StoreMedicalHistoryRecordRules;
+use App\Domains\Patients\Requests\UpdateMedicalHistoryRecordRules;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
@@ -409,8 +409,8 @@ class PatientMedicalHistory extends Page
     {
         $this->authorize('update', $this->patient);
         $this->validateMedicalHistory(
-            StoreMedicalHistoryRecordRequest::chronicRules(),
-            StoreMedicalHistoryRecordRequest::messages(),
+            StoreMedicalHistoryRecordRules::chronicRules(),
+            StoreMedicalHistoryRecordRules::messages(),
         );
 
         $data = new CreateMedicalHistoryData(
@@ -436,8 +436,8 @@ class PatientMedicalHistory extends Page
     {
         $this->authorize('update', $this->patient);
         $this->validateMedicalHistory(
-            StoreMedicalHistoryRecordRequest::allergyRules(),
-            StoreMedicalHistoryRecordRequest::messages(),
+            StoreMedicalHistoryRecordRules::allergyRules(),
+            StoreMedicalHistoryRecordRules::messages(),
         );
 
         $data = new CreateMedicalHistoryData(
@@ -515,9 +515,9 @@ class PatientMedicalHistory extends Page
 
         $this->validateMedicalHistory(
             $isChronic
-                ? UpdateMedicalHistoryRecordRequest::chronicRules()
-                : UpdateMedicalHistoryRecordRequest::allergyRules(),
-            UpdateMedicalHistoryRecordRequest::messages(),
+                ? UpdateMedicalHistoryRecordRules::chronicRules()
+                : UpdateMedicalHistoryRecordRules::allergyRules(),
+            UpdateMedicalHistoryRecordRules::messages(),
         );
 
         $data = new UpdateMedicalHistoryData(
@@ -673,12 +673,12 @@ class PatientMedicalHistory extends Page
 
     public function nameMaxLength(): int
     {
-        return StoreMedicalHistoryRecordRequest::NAME_MAX_LENGTH;
+        return StoreMedicalHistoryRecordRules::NAME_MAX_LENGTH;
     }
 
     public function notesMaxLength(): int
     {
-        return StoreMedicalHistoryRecordRequest::NOTES_MAX_LENGTH;
+        return StoreMedicalHistoryRecordRules::NOTES_MAX_LENGTH;
     }
 
     public function sleepPatternMaxLength(): int

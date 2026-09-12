@@ -13,11 +13,8 @@ final class ContactSubmissionBadge extends Component
 {
     public int $count = 0;
 
-    public string $variant = 'filament';
-
-    public function mount(IContactSubmissionAdminService $adminService, string $variant = 'filament'): void
+    public function mount(IContactSubmissionAdminService $adminService): void
     {
-        $this->variant = in_array($variant, ['filament', 'laralcn'], true) ? $variant : 'filament';
         $this->refresh($adminService);
     }
 
@@ -29,10 +26,6 @@ final class ContactSubmissionBadge extends Component
 
     public function render(): View
     {
-        if ($this->variant === 'laralcn') {
-            return view('livewire.contact-submission-badge-laralcn');
-        }
-
         return view('livewire.contact-submission-badge');
     }
 }

@@ -29,8 +29,10 @@ use App\Domains\System_Loggings\Listeners\RecordPaymentAmountAuditLogs;
 use App\Domains\System_Loggings\Listeners\RecordSubscriptionPlanAuditLogs;
 use App\Domains\System_Loggings\Listeners\UpdateLastLoginAt;
 use App\Domains\Therapists\Events\TherapistAccountCreated;
+use App\Domains\Therapists\Events\TherapistReminderTimingChanged;
 use App\Domains\Therapists\Listeners\NotifyPatientLimitAfterCountIncreaseListener;
 use App\Domains\Therapists\Listeners\SendTherapistActivationMessageListener;
+use App\Domains\Appointments\Listeners\RearmUpcomingRemindersOnTimingChangedListener;
 use App\Domains\Users\Events\AdminUserCreated;
 use App\Domains\Users\Events\AdminUserUpdated;
 use Illuminate\Auth\Events\Failed;
@@ -385,6 +387,46 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Injuries\Models\Injury::class,
+            \App\Domains\Injuries\Policies\InjuryPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Sessions\Models\WorkoutSession::class,
+            \App\Domains\Sessions\Policies\WorkoutSessionPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Appointments\Models\AppointmentSchedule::class,
+            \App\Domains\Appointments\Policies\AppointmentPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Therapists\Models\TherapistProfile::class,
+            \App\Domains\Therapists\Policies\TherapistProfilePolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Therapists\Models\QuotaLimit::class,
+            \App\Domains\Therapists\Policies\QuotaLimitPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Therapists\Models\TherapistLocation::class,
+            \App\Domains\Therapists\Policies\TherapistLocationPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Finance\Models\Transaction::class,
+            \App\Domains\Finance\Policies\TransactionPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Finance\Models\TransactionCategory::class,
+            \App\Domains\Finance\Policies\TransactionCategoryPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Templates\Models\Template::class,
             \App\Domains\Templates\Policies\TemplatePolicy::class,
         );
@@ -397,6 +439,26 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Notifications\Models\Notification::class,
             \App\Domains\Notifications\Policies\NotificationPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Storage\Models\FileUsage::class,
+            \App\Domains\Storage\Policies\FileUsagePolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Exports\Models\PhysioExportRequest::class,
+            \App\Domains\Exports\Policies\PhysioExportRequestPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Exports\Models\TherapistExportRequest::class,
+            \App\Domains\Exports\Policies\TherapistExportRequestPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\PatientPortal\Models\AccountActivationToken::class,
+            \App\Domains\PatientPortal\Policies\AccountActivationTokenPolicy::class,
         );
 
         View::composer('*', function (\Illuminate\View\View $view): void {
@@ -423,6 +485,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(PatientTherapistCountIncreased::class, NotifyPatientLimitAfterCountIncreaseListener::class);
         Event::listen(PatientLinkedToExistingTherapist::class, NotifyPatientTherapistLinkedListener::class);
         Event::listen(CaseClosedWithReport::class, QueueCaseReportEmailOnCaseClosedListener::class);
+        Event::listen(TherapistReminderTimingChanged::class, RearmUpcomingRemindersOnTimingChangedListener::class);
 
         Event::listen(DiagnosingHealth::class, CheckDependencyHealth::class);
 

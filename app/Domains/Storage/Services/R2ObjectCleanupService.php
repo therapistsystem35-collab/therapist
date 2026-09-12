@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Storage\Services;
 
 use App\Core\Logging\LogRedactor;
-use App\Domains\Patients\Support\PatientDocumentStorage;
+use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;

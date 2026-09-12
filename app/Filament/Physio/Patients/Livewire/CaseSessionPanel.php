@@ -18,6 +18,7 @@ use App\Domains\Sessions\Actions\UpdateExerciseInSessionAction;
 use App\Domains\Sessions\Actions\UpdateSessionAction;
 use App\Domains\Sessions\DTO\AddExerciseToSessionData;
 use App\Domains\Sessions\DTO\UpdateSessionData;
+use App\Domains\Sessions\Exceptions\InvalidSessionExerciseException;
 use App\Domains\Sessions\Interface\Services\ISessionExerciseService;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\SessionExercise;
@@ -469,6 +470,7 @@ class CaseSessionPanel extends Component
         }
 
         $session = $this->ensureSession();
+        $this->authorize('update', $session);
 
         $this->validate([
             'sessionTreatmentDraft' => ['nullable', 'string', 'max:5000'],
@@ -504,6 +506,7 @@ class CaseSessionPanel extends Component
         }
 
         $session = $this->ensureSession();
+        $this->authorize('update', $session);
         $case = $this->case;
 
         if ($case === null) {
@@ -523,16 +526,7 @@ class CaseSessionPanel extends Component
                     currentProgression: $this->sessionEdit_progression,
                 ),
             ),
-            [
-                'sessionEdit_date.required' => 'Session date is required.',
-                'sessionEdit_duration.min' => 'Duration must be at least 1 minute.',
-                'sessionEdit_duration.max' => 'Duration may not be greater than 480 minutes.',
-                'sessionEdit_pain_before.min' => 'Pain before must be between 0 and 10.',
-                'sessionEdit_pain_before.max' => 'Pain before must be between 0 and 10.',
-                'sessionEdit_pain_after.min' => 'Pain after must be between 0 and 10.',
-                'sessionEdit_pain_after.max' => 'Pain after must be between 0 and 10.',
-                'sessionEdit_progression.in' => 'Select a valid progression evaluation.',
-            ],
+            SessionFormRules::sharedSessionFieldMessages('sessionEdit'),
         );
 
         $data = new UpdateSessionData(
@@ -659,6 +653,7 @@ class CaseSessionPanel extends Component
         $this->authorizePatientOwnership($this->patientId);
         $this->authorizeCaseBelongsToPatient($this->caseId, (int) $this->patient->user_id);
         $this->authorizeSessionBelongsToCase($session->id, $this->caseId);
+        $this->authorize('delete', $session);
 
         app(DeleteSessionAction::class)->execute($session->id);
 
@@ -678,7 +673,11 @@ class CaseSessionPanel extends Component
             return;
         }
 
-        $this->validateOnly($propertyName, SessionFormRules::exerciseFormRules('exerciseForm'), $this->exerciseFormMessages());
+        $this->validateOnly(
+            $propertyName,
+            SessionFormRules::exerciseFormRules('exerciseForm'),
+            SessionFormRules::exerciseFormMessages('exerciseForm'),
+        );
     }
 
     public function submitCreateExercise(): void
@@ -722,19 +721,12 @@ class CaseSessionPanel extends Component
         }
 
         $session = $this->ensureSession();
+        $this->authorize('update', $session);
 
-        $this->validate(SessionFormRules::exerciseFormRules('exerciseForm'), $this->exerciseFormMessages());
-
-        $duplicateExists = SessionExercise::query()
-            ->where('session_id', $session->id)
-            ->where('exercise_id', (int) $this->exerciseForm_exercise_id)
-            ->exists();
-
-        if ($duplicateExists) {
-            throw ValidationException::withMessages([
-                'exerciseForm_exercise_id' => 'This exercise is already assigned to the session.',
-            ]);
-        }
+        $this->validate(
+            SessionFormRules::exerciseFormRules('exerciseForm'),
+            SessionFormRules::exerciseFormMessages('exerciseForm'),
+        );
 
         $data = new AddExerciseToSessionData(
             sessionId: $session->id,
@@ -747,7 +739,13 @@ class CaseSessionPanel extends Component
             notes: $this->exerciseForm_notes,
         );
 
-        app(AddExerciseToSessionAction::class)->execute($data);
+        try {
+            app(AddExerciseToSessionAction::class)->execute($data);
+        } catch (InvalidSessionExerciseException $exception) {
+            throw ValidationException::withMessages([
+                'exerciseForm_exercise_id' => $exception->getMessage(),
+            ]);
+        }
 
         $this->resetCreateExerciseForm();
         $this->exercisePage = $this->exercisesLastPage;
@@ -762,11 +760,10 @@ class CaseSessionPanel extends Component
      * wire:click and trusted it on the subsequent updateExercise()
      * call. A tampered Livewire payload could swap the id to a
      * SessionExercise belonging to a different session (and therefore
-     * a different therapist). The findOrFail + session-ownership
-     * abort below is the authoritative belongs-to-session check; the
-     * #[Locked] attribute on $editingExerciseId is the defence in
-     * depth that stops the client from rewriting the id between this
-     * call and the next.
+     * a different therapist). findOwnedSessionExercise() is the
+     * authoritative belongs-to-session check; the #[Locked] attribute
+     * on $editingExerciseId is the defence in depth that stops the
+     * client from rewriting the id between this call and the next.
      */
     public function editExercise(int $exerciseId): void
     {
@@ -774,11 +771,7 @@ class CaseSessionPanel extends Component
             return;
         }
 
-        $exercise = SessionExercise::findOrFail($exerciseId);
-        abort_unless(
-            (int) $exercise->session_id === $this->sessionId,
-            403
-        );
+        $exercise = $this->findOwnedSessionExercise($exerciseId);
 
         $this->gotoExercisePageFor($exerciseId);
         $this->editingExerciseId = $exerciseId;
@@ -806,28 +799,15 @@ class CaseSessionPanel extends Component
             return;
         }
 
-        $this->validate(SessionFormRules::exerciseFormRules('exerciseEditForm'));
+        $session = $this->ensureSession();
+        $this->authorize('update', $session);
 
-        // Re-run the ownership guard — defence-in-depth in case the
-        // session id changed between editExercise() and the save click.
-        $sessionExercise = SessionExercise::findOrFail($this->editingExerciseId);
-        abort_unless(
-            (int) $sessionExercise->session_id === $this->sessionId,
-            403
+        $this->validate(
+            SessionFormRules::exerciseFormRules('exerciseEditForm'),
+            SessionFormRules::exerciseFormMessages('exerciseEditForm'),
         );
 
-        if ((int) $sessionExercise->exercise_id !== (int) $this->exerciseEditForm_exercise_id) {
-            $duplicateExists = SessionExercise::query()
-                ->where('session_id', $this->sessionId)
-                ->where('exercise_id', (int) $this->exerciseEditForm_exercise_id)
-                ->exists();
-
-            if ($duplicateExists) {
-                throw ValidationException::withMessages([
-                    'exerciseEditForm_exercise_id' => 'This exercise is already assigned to the session.',
-                ]);
-            }
-        }
+        $sessionExercise = $this->findOwnedSessionExercise((int) $this->editingExerciseId);
 
         $data = new AddExerciseToSessionData(
             sessionId: $this->sessionId,
@@ -840,7 +820,13 @@ class CaseSessionPanel extends Component
             notes: $this->exerciseEditForm_notes,
         );
 
-        app(UpdateExerciseInSessionAction::class)->execute($sessionExercise, $data);
+        try {
+            app(UpdateExerciseInSessionAction::class)->execute($sessionExercise, $data);
+        } catch (InvalidSessionExerciseException $exception) {
+            throw ValidationException::withMessages([
+                'exerciseEditForm_exercise_id' => $exception->getMessage(),
+            ]);
+        }
 
         $this->editingExerciseId = null;
         $this->notifySuccess('Exercise updated.');
@@ -860,11 +846,7 @@ class CaseSessionPanel extends Component
             return;
         }
 
-        $exercise = SessionExercise::findOrFail($exerciseId);
-        abort_unless(
-            (int) $exercise->session_id === $this->sessionId,
-            403
-        );
+        $this->findOwnedSessionExercise($exerciseId);
 
         $this->gotoExercisePageFor($exerciseId);
         $this->deletingExerciseId = $exerciseId;
@@ -885,11 +867,10 @@ class CaseSessionPanel extends Component
             return;
         }
 
-        $sessionExercise = SessionExercise::findOrFail($this->deletingExerciseId);
-        abort_unless(
-            (int) $sessionExercise->session_id === $this->sessionId,
-            403
-        );
+        $session = $this->ensureSession();
+        $this->authorize('update', $session);
+
+        $sessionExercise = $this->findOwnedSessionExercise((int) $this->deletingExerciseId);
 
         app(RemoveExerciseFromSessionAction::class)->execute($sessionExercise);
 
@@ -902,25 +883,16 @@ class CaseSessionPanel extends Component
         $this->notifySuccess('Exercise removed.');
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function exerciseFormMessages(): array
+    private function findOwnedSessionExercise(int $sessionExerciseId): SessionExercise
     {
-        return [
-            'exerciseForm_exercise_id.required' => 'Please select an exercise.',
-            'exerciseForm_exercise_id.exists' => 'The selected exercise is invalid.',
-            'exerciseForm_sets.min' => 'Sets must be at least 1.',
-            'exerciseForm_sets.max' => 'Sets cannot exceed 20.',
-            'exerciseForm_reps.min' => 'Reps must be at least 1.',
-            'exerciseForm_reps.max' => 'Reps cannot exceed 500.',
-            'exerciseForm_duration_seconds.min' => 'Duration must be at least 1 second.',
-            'exerciseForm_duration_seconds.max' => 'Duration cannot exceed 86,400 seconds.',
-            'exerciseForm_weight.min' => 'Weight cannot be negative.',
-            'exerciseForm_weight.max' => 'Weight cannot exceed 1,000 kg.',
-            'exerciseForm_equipment.max' => 'Equipment cannot exceed 255 characters.',
-            'exerciseForm_notes.max' => 'Notes cannot exceed 1,000 characters.',
-        ];
+        $sessionExercise = app(ISessionExerciseService::class)->findById($sessionExerciseId);
+
+        abort_unless(
+            $sessionExercise !== null && (int) $sessionExercise->session_id === $this->sessionId,
+            403,
+        );
+
+        return $sessionExercise;
     }
 
     private function gotoExercisePageFor(int $sessionExerciseId): void

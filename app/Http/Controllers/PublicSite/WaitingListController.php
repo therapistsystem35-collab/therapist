@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\PublicSite;
 
 use App\Core\Logging\LogRedactor;
-use App\Domains\Contact\DTOs\ContactSubmissionData;
+use App\Domains\Contact\DTO\ContactSubmissionData;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionService;
 use App\Domains\WaitingList\Support\WaitingListVisibility;
 use App\Http\Requests\PublicSite\JoinWaitingListRequest;

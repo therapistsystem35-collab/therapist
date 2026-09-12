@@ -53,14 +53,13 @@
                             id="otp"
                             name="otp"
                             value="{{ old('otp') }}"
-                            class="form-input @error('otp') form-input--error @enderror"
+                            class="form-input form-input--otp @error('otp') form-input--error @enderror"
                             inputmode="numeric"
                             maxlength="6"
                             autocomplete="one-time-code"
                             placeholder="000000"
                             required
                             autofocus
-                            style="text-align: center; font-size: 1.375rem; letter-spacing: 0.35em;"
                         >
                     </div>
                     <span class="form-error" aria-live="polite">{{ $errors->first('otp') }}</span>

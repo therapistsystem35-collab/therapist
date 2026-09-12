@@ -114,6 +114,24 @@ interface IAppointmentRepository
     ): int;
 
     /**
+     * Visit ordinal for one appointment: count of non-cancelled rows for the
+     * same (therapist, patient) with id <= $appointmentId. Guest/null patient → 0.
+     */
+    public function visitNumberFor(
+        int $therapistId,
+        int $appointmentId,
+        ?int $patientId,
+    ): int;
+
+    /**
+     * Batch visit ordinals for calendar/day sets. Keys are appointment ids.
+     *
+     * @param  list<array{id: int, patient_id: int|null}>  $appointments
+     * @return array<int, int>
+     */
+    public function visitNumbersFor(int $therapistId, array $appointments): array;
+
+    /**
      * Non-cancelled, non-missed appointments in the current Sun–Sat week
      * (30s cached under `therapist:{id}:appt_this_week_count`). Bust via
      * Appointments page invalidateCache on writes.

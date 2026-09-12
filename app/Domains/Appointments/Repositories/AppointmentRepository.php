@@ -346,4 +346,83 @@ class AppointmentRepository implements IAppointmentRepository
             fn (): int => $this->countForWeek($therapistUserId, $weekStart, $weekEnd),
         );
     }
+
+    public function visitNumberFor(
+        int $therapistId,
+        int $appointmentId,
+        ?int $patientId,
+    ): int {
+        if ($patientId === null || $patientId <= 0) {
+            return 0;
+        }
+
+        return AppointmentSchedule::query()
+            ->where('therapist_id', $therapistId)
+            ->where('patient_id', $patientId)
+            ->where('id', '<=', $appointmentId)
+            ->whereNotIn('status', [
+                AppointmentStatus::Cancelled->value,
+            ])
+            ->count();
+    }
+
+    /**
+     * @param  list<array{id: int, patient_id: int|null}>  $appointments
+     * @return array<int, int>
+     */
+    public function visitNumbersFor(int $therapistId, array $appointments): array
+    {
+        $result = [];
+        /** @var array<int, list<int>> $idsByPatient */
+        $idsByPatient = [];
+
+        foreach ($appointments as $row) {
+            $id = (int) $row['id'];
+            $patientId = $row['patient_id'] !== null ? (int) $row['patient_id'] : null;
+
+            if ($patientId === null || $patientId <= 0) {
+                $result[$id] = 0;
+
+                continue;
+            }
+
+            $idsByPatient[$patientId][] = $id;
+        }
+
+        if ($idsByPatient === []) {
+            return $result;
+        }
+
+        $historyRows = AppointmentSchedule::query()
+            ->where('therapist_id', $therapistId)
+            ->whereIn('patient_id', array_keys($idsByPatient))
+            ->whereNotIn('status', [
+                AppointmentStatus::Cancelled->value,
+            ])
+            ->orderBy('id')
+            ->get(['id', 'patient_id']);
+
+        /** @var array<int, list<int>> $historyByPatient */
+        $historyByPatient = [];
+        foreach ($historyRows as $historyRow) {
+            $historyByPatient[(int) $historyRow->patient_id][] = (int) $historyRow->id;
+        }
+
+        foreach ($idsByPatient as $patientId => $appointmentIds) {
+            $history = $historyByPatient[$patientId] ?? [];
+
+            foreach ($appointmentIds as $appointmentId) {
+                $count = 0;
+                foreach ($history as $historyId) {
+                    if ($historyId > $appointmentId) {
+                        break;
+                    }
+                    $count++;
+                }
+                $result[$appointmentId] = $count;
+            }
+        }
+
+        return $result;
+    }
 }

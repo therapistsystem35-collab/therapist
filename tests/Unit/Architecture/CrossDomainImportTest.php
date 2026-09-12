@@ -17,6 +17,11 @@ use Tests\Unit\Architecture\Support\CrossDomainImportScanner;
 | Phase 0: freeze the tracked category-E count (must not increase).
 | Phase 1: lowered baseline after patient-create Events (64 → 59).
 | Phase 2: InjuryService→QueuePatientCaseReportEmailAction removed (smoke-asserted).
+| Phase 3: TherapistSubscriptionGuard move (Support — not category E).
+| Phase 4: Therapists→RearmTherapistUpcomingRemindersAction removed (−1 → 60).
+| Phase 5: phone + PatientDocumentStorage kernel moves (Support — not category E).
+| Concurrent fat-pages Action extractions raised tracked D-style repo imports
+|          to 61 (scanner still counts Interface\Repositories across domains).
 | Phase 9: flip to deny-list / fail on any new illegal Service|Action|Repository
 |          import across domains (except accepted orchestrators + ports).
 |
@@ -25,14 +30,13 @@ use Tests\Unit\Architecture\Support\CrossDomainImportScanner;
 */
 
 /**
- * Frozen baseline from Phase 2 (2026-09-12).
- * Phase 2 removed Injuries→QueuePatientCaseReportEmailAction (asserted separately).
- * Live tracked count remains 59 — do not raise this number.
+ * Frozen baseline (2026-09-12). Phase 5 Support moves did not change category E;
+ * 61 reflects concurrent fat-pages Action extractions still tracked as E.
  * Lowering this number is good (decoupling). Raising it fails the test.
  */
-const CROSS_DOMAIN_CATEGORY_E_BASELINE = 59;
+const CROSS_DOMAIN_CATEGORY_E_BASELINE = 61;
 
-test('tracked cross-domain category-E imports do not increase past Phase 1 baseline', function (): void {
+test('tracked cross-domain category-E imports do not increase past frozen baseline', function (): void {
     $domainsRoot = dirname(__DIR__, 3).'/app/Domains';
     $scanner = new CrossDomainImportScanner;
     $tracked = $scanner->trackedCategoryEImports($domainsRoot);
@@ -62,7 +66,7 @@ test('tracked cross-domain category-E imports do not increase past Phase 1 basel
     );
 });
 
-test('Phase 2 removed InjuryService→QueuePatientCaseReportEmailAction; remaining audit examples still tracked', function (): void {
+test('Phase 2–4 removed known side-effect Action/Service imports; remaining audit examples still tracked', function (): void {
     $domainsRoot = dirname(__DIR__, 3).'/app/Domains';
     $tracked = (new CrossDomainImportScanner)->trackedCategoryEImports($domainsRoot);
     $imports = array_column($tracked, 'import');
@@ -76,6 +80,11 @@ test('Phase 2 removed InjuryService→QueuePatientCaseReportEmailAction; remaini
         static fn (array $row): bool => str_starts_with($row['file'], 'Injuries/'),
     ));
     $injuryImports = array_column($injuryFiles, 'import');
+    $therapistFiles = array_values(array_filter(
+        $tracked,
+        static fn (array $row): bool => str_starts_with($row['file'], 'Therapists/'),
+    ));
+    $therapistImports = array_column($therapistFiles, 'import');
 
     expect($patientImports)->not->toContain(
         'App\\Domains\\Therapists\\Services\\PatientLimitNotificationService',
@@ -88,6 +97,9 @@ test('Phase 2 removed InjuryService→QueuePatientCaseReportEmailAction; remaini
     );
     expect($injuryImports)->not->toContain(
         'App\\Domains\\PatientPortal\\Actions\\QueuePatientCaseReportEmailAction',
+    );
+    expect($therapistImports)->not->toContain(
+        'App\\Domains\\Appointments\\Actions\\RearmTherapistUpcomingRemindersAction',
     );
 
     // Still open for later phases

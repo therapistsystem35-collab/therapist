@@ -11,6 +11,7 @@ use App\Domains\Exports\Actions\RequestPhysioExportAction;
 use App\Domains\Exports\DTO\RequestPhysioExportData;
 use App\Domains\Exports\Enums\PhysioExportType;
 use App\Domains\Exports\Exceptions\PhysioExportAlreadyInProgressException;
+use App\Domains\Exports\Models\PhysioExportRequest;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
@@ -150,6 +151,8 @@ class Analysis extends Page
     public function exportInactivePatients(
         RequestPhysioExportAction $requestExportAction,
     ): void {
+        $this->authorize('create', PhysioExportRequest::class);
+
         $therapistId = $this->resolveTherapistId();
 
         try {

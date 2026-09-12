@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\WaitingList\Actions;
 
-use App\Domains\WaitingList\DTOs\JoinWaitingListData;
+use App\Domains\WaitingList\DTO\JoinWaitingListData;
 use App\Domains\WaitingList\Models\WaitingListEntry;
 use App\Domains\WaitingList\Services\Contracts\IWaitingListService;
 

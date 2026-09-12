@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Patients\Requests;
 
-final class StoreMedicalHistoryRecordRequest
+final class StoreMedicalHistoryRecordRules
 {
     public const NAME_MAX_LENGTH = 500;
 

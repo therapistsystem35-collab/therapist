@@ -16,9 +16,10 @@ declare(strict_types=1);
  *   - Service layer  (PatientService::createForTherapist): no uniqueness checks
  *     in the existingUserId branch; the (user_id, therapist_id) unique
  *     constraint is handled by the duplicate-link guard returning silently.
- *   - Request layer  (StorePhysioPatientRequest::rules): when called with
+ *   - Request layer  (StorePhysioPatientRules::rules): when called with
  *     $linkingExistingUser = true, Rule::unique('users','email') is dropped
  *     so Laravel does not reject the existing user's own email as a duplicate.
+ *     Wire keys are `addForm_*` (Admin / Physio add-patient modals).
  */
 
 use App\Domains\Notifications\Models\Notification;
@@ -26,7 +27,7 @@ use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Requests\StorePhysioPatientRequest;
+use App\Domains\Patients\Requests\StorePhysioPatientRules;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Event;
@@ -152,53 +153,49 @@ it('returns the existing patient silently when the same user is already linked t
     )->toBe(1);
 });
 
-it('drops Rule::unique on email when StorePhysioPatientRequest::rules is called for the linking flow', function (): void {
+it('drops Rule::unique on email when StorePhysioPatientRules::rules is called for the linking flow', function (): void {
     User::factory()->create(['email' => 'taken@example.com']);
 
     $form = [
-        'createForm' => [
-            'first_name' => 'Linker',
-            'middle_name' => null,
-            'last_name' => 'Tester',
-            'date_of_birth' => '1990-01-01',
-            'gender' => 'female',
-            'phone' => '+96181000003',
-            'email' => 'taken@example.com',
-        ],
+        'addForm_firstName' => 'Linker',
+        'addForm_middleName' => null,
+        'addForm_lastName' => 'Tester',
+        'addForm_dob' => '1990-01-01',
+        'addForm_gender' => 'female',
+        'addForm_phone' => '+96181000003',
+        'addForm_email' => 'taken@example.com',
     ];
 
-    $newUserRules = StorePhysioPatientRequest::rules(false);
-    $linkUserRules = StorePhysioPatientRequest::rules(true);
+    $newUserRules = StorePhysioPatientRules::rules(linkingExistingUser: false);
+    $linkUserRules = StorePhysioPatientRules::rules(linkingExistingUser: true);
 
-    $newUserValidator = Validator::make($form, $newUserRules, StorePhysioPatientRequest::messages());
-    $linkUserValidator = Validator::make($form, $linkUserRules, StorePhysioPatientRequest::messages());
+    $newUserValidator = Validator::make($form, $newUserRules, StorePhysioPatientRules::messages());
+    $linkUserValidator = Validator::make($form, $linkUserRules, StorePhysioPatientRules::messages());
 
     expect($newUserValidator->fails())->toBeTrue()
-        ->and($newUserValidator->errors()->has('createForm.email'))->toBeTrue();
+        ->and($newUserValidator->errors()->has('addForm_email'))->toBeTrue();
 
     expect($linkUserValidator->fails())->toBeFalse();
 });
 
 it('still enforces format and required rules on the linking flow', function (): void {
     $form = [
-        'createForm' => [
-            'first_name' => '',
-            'middle_name' => null,
-            'last_name' => 'Tester',
-            'date_of_birth' => '1990-01-01',
-            'gender' => 'female',
-            'phone' => 'not-a-phone',
-            'email' => null,
-        ],
+        'addForm_firstName' => '',
+        'addForm_middleName' => null,
+        'addForm_lastName' => 'Tester',
+        'addForm_dob' => '1990-01-01',
+        'addForm_gender' => 'female',
+        'addForm_phone' => 'not-a-phone',
+        'addForm_email' => null,
     ];
 
     $validator = Validator::make(
         $form,
-        StorePhysioPatientRequest::rules(true),
-        StorePhysioPatientRequest::messages(),
+        StorePhysioPatientRules::rules(linkingExistingUser: true),
+        StorePhysioPatientRules::messages(),
     );
 
     expect($validator->fails())->toBeTrue()
-        ->and($validator->errors()->has('createForm.first_name'))->toBeTrue()
-        ->and($validator->errors()->has('createForm.phone'))->toBeTrue();
+        ->and($validator->errors()->has('addForm_firstName'))->toBeTrue()
+        ->and($validator->errors()->has('addForm_phone'))->toBeTrue();
 });

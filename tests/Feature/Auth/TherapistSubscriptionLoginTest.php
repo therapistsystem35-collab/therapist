@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Therapists\Models\TherapistProfile;
-use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Dashboard;
 use App\Filament\Physio\Pages\Subscription;

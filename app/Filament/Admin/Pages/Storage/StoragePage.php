@@ -8,6 +8,8 @@ use App\Filament\Concerns\NotifiesWithFilament;
 use App\Core\Support\EncryptedId;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Interface\Services\IStorageService;
+use App\Domains\Storage\Models\FileUsage;
+use App\Domains\Therapists\Models\TherapistProfile;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -108,6 +110,17 @@ class StoragePage extends Page
         }
 
         $therapistProfileId = EncryptedId::decode($this->quotaModalTherapistId);
+
+        $profile = TherapistProfile::query()->find($therapistProfileId);
+
+        if ($profile === null) {
+            $this->quotaError = 'Therapist not found.';
+
+            return;
+        }
+
+        $this->authorize('viewAny', FileUsage::class);
+        $this->authorize('update', $profile);
 
         try {
             $this->storageService->updateQuota(

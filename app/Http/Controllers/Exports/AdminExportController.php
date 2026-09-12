@@ -8,7 +8,7 @@ use App\Domains\AdminAnalytics\Actions\ExportAdminAnalyticsAction;
 use App\Domains\AdminAnalytics\DTO\AdminAnalyticsExportData;
 use App\Domains\AdminAnalytics\Interface\Services\IAdminAnalyticsService;
 use App\Domains\Contact\Actions\ExportContactSubmissionsAction;
-use App\Domains\Contact\DTOs\ContactSubmissionExportData;
+use App\Domains\Contact\DTO\ContactSubmissionExportData;
 use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;

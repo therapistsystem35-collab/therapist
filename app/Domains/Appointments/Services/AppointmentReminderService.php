@@ -25,7 +25,7 @@ use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
 use App\Domains\Therapists\Models\TherapistLocation;
-use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
+use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Str;

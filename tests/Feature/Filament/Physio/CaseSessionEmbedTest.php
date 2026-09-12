@@ -679,3 +679,40 @@ it('shows a pain chart placeholder when fewer than two sessions have pain data',
         ->assertSee('Not enough pain data yet')
         ->assertDontSeeHtml('id="pcd-pain-chart-canvas"');
 });
+
+it('maps duplicate session-exercise Action failures to a Livewire field error', function (): void {
+    $user = caseSessionEmbedTherapist();
+    ['patient' => $patient, 'case' => $case, 'sessions' => $sessions] = caseSessionEmbedFixture($user, sessionCount: 1);
+    $this->actingAs($user);
+
+    $session = $sessions->first();
+    $exercise = \App\Domains\Exercises\Models\Exercise::query()->create([
+        'name' => 'Duplicate Guard Bridge',
+        'desc' => null,
+        'instructions' => null,
+        'target_munscle' => 'quadriceps',
+        'body_area' => 'Knee',
+        'difficulety_klevel' => 'beginner',
+        'equipment_needed' => null,
+        'is_active' => true,
+        'is_default' => true,
+    ]);
+
+    SessionExercise::query()->create([
+        'session_id' => $session->id,
+        'exercise_id' => $exercise->id,
+        'sets' => 3,
+        'reps' => 10,
+    ]);
+
+    Livewire::test(CaseSessionPanel::class, [
+        'patientId' => (int) $patient->id,
+        'caseId' => (int) $case->id,
+        'sessionId' => (int) $session->id,
+    ])
+        ->set('exerciseForm_exercise_id', (int) $exercise->id)
+        ->call('saveExercise')
+        ->assertHasErrors(['exerciseForm_exercise_id']);
+
+    expect(SessionExercise::query()->where('session_id', $session->id)->count())->toBe(1);
+});

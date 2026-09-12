@@ -62,6 +62,23 @@ final class SessionFormRules
     }
 
     /**
+     * @return array<string, string>
+     */
+    public static function sharedSessionFieldMessages(string $prefix): array
+    {
+        return [
+            "{$prefix}_date.required" => 'Session date is required.',
+            "{$prefix}_duration.min" => 'Duration must be at least 1 minute.',
+            "{$prefix}_duration.max" => 'Duration may not be greater than 480 minutes.',
+            "{$prefix}_pain_before.min" => 'Pain before must be between 0 and 10.',
+            "{$prefix}_pain_before.max" => 'Pain before must be between 0 and 10.',
+            "{$prefix}_pain_after.min" => 'Pain after must be between 0 and 10.',
+            "{$prefix}_pain_after.max" => 'Pain after must be between 0 and 10.',
+            "{$prefix}_progression.in" => 'Select a valid progression evaluation.',
+        ];
+    }
+
+    /**
      * @return array<string, list<mixed>>
      */
     public static function exerciseFormRules(string $prefix): array
@@ -74,6 +91,27 @@ final class SessionFormRules
             "{$prefix}_weight" => ['nullable', 'numeric', 'min:0', 'max:1000'],
             "{$prefix}_equipment" => ['nullable', 'string', 'max:255'],
             "{$prefix}_notes" => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function exerciseFormMessages(string $prefix): array
+    {
+        return [
+            "{$prefix}_exercise_id.required" => 'Please select an exercise.',
+            "{$prefix}_exercise_id.exists" => 'The selected exercise is invalid.',
+            "{$prefix}_sets.min" => 'Sets must be at least 1.',
+            "{$prefix}_sets.max" => 'Sets cannot exceed 20.',
+            "{$prefix}_reps.min" => 'Reps must be at least 1.',
+            "{$prefix}_reps.max" => 'Reps cannot exceed 500.',
+            "{$prefix}_duration_seconds.min" => 'Duration must be at least 1 second.',
+            "{$prefix}_duration_seconds.max" => 'Duration cannot exceed 86,400 seconds.',
+            "{$prefix}_weight.min" => 'Weight cannot be negative.',
+            "{$prefix}_weight.max" => 'Weight cannot exceed 1,000 kg.',
+            "{$prefix}_equipment.max" => 'Equipment cannot exceed 255 characters.',
+            "{$prefix}_notes.max" => 'Notes cannot exceed 1,000 characters.',
         ];
     }
 }

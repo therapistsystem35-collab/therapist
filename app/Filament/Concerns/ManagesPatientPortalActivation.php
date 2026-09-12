@@ -8,6 +8,7 @@ use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\PatientPortal\DTO\PatientPortalActivationContextData;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
+use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\Patient;
 use Filament\Notifications\Notification;
 use Illuminate\Validation\ValidationException;
@@ -38,6 +39,7 @@ trait ManagesPatientPortalActivation
         }
 
         $this->authorizePortalActivationSend($patient);
+        $this->authorize('create', AccountActivationToken::class);
         $this->portalActivationRateLimitError = '';
 
         if ($this->patientPortalService->activationTargetHasClaimedAccount((int) $patient->id)) {
@@ -86,6 +88,7 @@ trait ManagesPatientPortalActivation
         }
 
         $this->authorizePortalActivationSend($patient);
+        $this->authorize('create', AccountActivationToken::class);
         $this->portalActivationRateLimitError = '';
 
         if ($this->patientPortalService->activationTargetHasClaimedAccount((int) $patient->id)) {

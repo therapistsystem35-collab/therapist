@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Interface\Repositories;
 
-use App\Domains\Notifications\DTOs\CreateNotificationData;
-use App\Domains\Notifications\DTOs\NotificationFilterData;
+use App\Domains\Notifications\DTO\CreateNotificationData;
+use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Models\Notification;
 use Illuminate\Support\Collection;
 

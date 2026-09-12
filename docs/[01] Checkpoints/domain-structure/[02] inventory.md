@@ -1,6 +1,6 @@
 # Domain structure — living inventory
 
-**Date snapshot:** 2026-09-12 (Phase 0)  
+**Date snapshot:** 2026-09-12 (Phase 5 complete)  
 **Plan:** `[01] phased-domain-structure-plan.md`  
 **Re-run** the commands below after each phase and update the tables.
 
@@ -47,27 +47,35 @@ rg "Gate::policy" app/Providers/AppServiceProvider.php
 
 ---
 
-## Snapshot — `DTOs/` still present (Phase 1 backlog)
+## Snapshot — `DTOs/` folders
 
-| Path | Classes |
-|------|---------|
-| `Backups/DTOs` | `BackupResultDTO` |
-| `WaitingList/DTOs` | `JoinWaitingListData`, `WaitingListFilterData` |
-| `Subscriptions/Whish/DTOs` | `StartWhishCheckoutData`, `WhishApiResult`, `WhishCheckoutResult` |
-| `Notifications/DTOs` | `CreateNotificationData`, `NotificationFilterData`, `BroadcastNotificationData` |
-| `Contact/DTOs` | `ContactSubmissionData`, `ContactSubmissionFilterData`, `ContactSubmissionExportData`, `DeleteContactSubmissionDTO` |
+**Status after Phase 1:** ✅ **empty** (`find app/Domains -type d -name DTOs` returns nothing).
 
-**Counts (2026-09-12):** ~127 PHP files under `DTO/`; ~13 under `DTOs/`.
+Migrated paths:
+
+| From | To | Classes |
+|------|----|---------|
+| `Backups/DTOs` | `Backups/DTO` | `BackupResultDTO` |
+| `WaitingList/DTOs` | `WaitingList/DTO` | `JoinWaitingListData`, `WaitingListFilterData` |
+| `Subscriptions/Whish/DTOs` | `Subscriptions/Whish/DTO` | `StartWhishCheckoutData`, `WhishApiResult`, `WhishCheckoutResult` |
+| `Notifications/DTOs` | `Notifications/DTO` | `CreateNotificationData`, `NotificationFilterData`, `BroadcastNotificationData` |
+| `Contact/DTOs` | `Contact/DTO` | `ContactSubmissionData`, `ContactSubmissionFilterData`, `ContactSubmissionExportData`, `DeleteContactSubmissionDTO` |
+
+**Counts (2026-09-12 post–Phase 1):** all transfer objects under `DTO/` only (~140 PHP files); **0** under `DTOs/`.
 
 ---
 
-## Snapshot — `Requests/*Request.php` (Phase 2 backlog)
+## Snapshot — validation rule bags (`Requests/*Rules`)
+
+**Status after Phase 2:** ✅ no `*Request.php` under `app/Domains/*/Requests/`.
 
 | Domain | Classes |
 |--------|---------|
-| Patients | `StorePhysioPatientRequest`, `UpdatePhysioPatientProfileRequest`, `StoreMedicalHistoryRecordRequest`, `UpdateMedicalHistoryRecordRequest` |
-| Injuries | `StoreCaseRequest`, `UpdateCaseRequest` |
-| Sessions | *(already `SessionFormRules` — naming OK)* |
+| Patients | `StorePhysioPatientRules`, `UpdatePhysioPatientProfileRules`, `StoreMedicalHistoryRecordRules`, `UpdateMedicalHistoryRecordRules` |
+| Injuries | `StoreCaseRules`, `UpdateCaseRules` |
+| Sessions | `SessionFormRules` |
+
+**Forms plan Phase 5 ✅:** Admin/Physio add-patient pages call `StorePhysioPatientRules` (`addForm_*` + panel parameters).
 
 ---
 
@@ -75,13 +83,11 @@ rg "Gate::policy" app/Providers/AppServiceProvider.php
 
 ### Have `Policies/`
 
-Contact, Exercises, Notifications, Patients, Settings, Subscriptions, System_Loggings, Templates, Users, WaitingList.
+Appointments, Contact, Exercises, Exports (`PhysioExportRequestPolicy`, `TherapistExportRequestPolicy`), Finance, Injuries, Notifications, PatientPortal (`AccountActivationTokenPolicy`), Patients, Sessions, Settings, Storage (`FileUsagePolicy`), Subscriptions, System_Loggings, Templates, Therapists, Users, WaitingList.
 
-`Gate::policy` registrations in `AppServiceProvider`: **13**.
+### Have `Models/` but no `Policies/` (should be empty after Phase 5)
 
-### Have `Models/` but no `Policies/` (Phases 3–5)
-
-Appointments, Exports, Finance, Injuries, PatientPortal, Sessions, Storage, Therapists.
+*(none for tenant-sensitive Waves A–C)*
 
 ### No `Models/` (Phase 6 — classify, do not invent empty Policy folders)
 
@@ -94,11 +100,11 @@ AdminAnalytics, Analytics, Automation, Backups.
 | Phase | Status |
 |-------|--------|
 | 0 Conventions freeze + inventory | ✅ Done (2026-09-12) |
-| 1 `DTOs` → `DTO` | Pending |
-| 2 `*Request` → `*Rules` | Pending |
-| 3 Policies Wave A | Pending |
-| 4 Policies Wave B | Pending |
-| 5 Policies Wave C | Pending |
+| 1 `DTOs` → `DTO` | ✅ Done (2026-09-12) |
+| 2 `*Request` → `*Rules` | ✅ Done (2026-09-12); Phase 2b folder move skipped |
+| 3 Policies Wave A | ✅ Done (2026-09-12) |
+| 4 Policies Wave B | ✅ Done (2026-09-12) |
+| 5 Policies Wave C | ✅ Done (2026-09-12) |
 | 6 Non-model domains | Pending |
 | 7 Authorize sweep + architecture Pest | Pending |
 | 8 Docs / audit close-out | Pending |
