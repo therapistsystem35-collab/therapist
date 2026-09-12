@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Actions;
 
 use App\Domains\Exercises\DTO\CreateExerciseData;
-use App\Domains\Exercises\Events\ExerciseCreated;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\ExerciseFieldGuard;
@@ -41,8 +40,6 @@ class CreateExerciseAction
             'is_active' => $data->isActive,
             'is_default' => $data->isDefault,
         ]);
-
-        event(new ExerciseCreated($exercise));
 
         $this->auditLogService->log(
             'exercise.created',

@@ -106,4 +106,4 @@ event(new PatientLinkedToExistingTherapist(
 1. **One coupling cluster per PR.**
 2. Quota / entitlement checks stay **synchronous** in the command path — never move them into listeners.
 3. Prefer **scalar IDs** on new queued events. Do not widen the `TherapistAccountCreated(User $user)` pattern.
-4. Architecture gate: `tests/Unit/Architecture/CrossDomainImportTest.php` — tracked category-E import count must not increase (Phase 0). Phase 9 will deny new illegal imports.
+4. Architecture gate: `tests/Unit/Architecture/CrossDomainImportTest.php` — new category-E imports must be on `Support/cross-domain-category-e-allowlist.php` (Phase 9 fail-on-new). Document §6 / §6.1 exceptions before adding allowlist lines.

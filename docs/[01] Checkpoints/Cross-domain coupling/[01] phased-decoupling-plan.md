@@ -6,7 +6,7 @@
 **Type:** Execution plan (no code changes in this document)  
 **Goal:** Remove **command / side-effect** coupling between domains without turning reads, entitlement checks, or money writes into fire-and-forget events — **without** changing product behavior, notification copy, audit event names, or queue contracts.
 
-**Status:** Phase 0–8 done ✅ (2026-09-12) — Phase 9 not started
+**Status:** Phases 0–9 done ✅ (2026-09-12) — cross-domain decoupling program complete
 
 ---
 
@@ -108,10 +108,10 @@ Wire new listeners in `app/Providers/AppServiceProvider.php` next to the existin
 
 ### Definition of done (whole program)
 
-- [ ] No domain Service/Action **writes** another domain by constructing/injecting that domain’s Action/Service, except: (1) Application orchestrators listed in §6.1 (Exports, Daily briefing, therapist provisioning), (2) infra hubs / ports in §6, (3) capability ports (Phase 3).
-- [ ] Every new domain Event has: owner domain, listener domain, `afterCommit` story, Feature test that still asserts the **user-visible** effect.
-- [ ] Architecture Pest test (Phase 0 allowlist → Phase 9 fail-on-new) is green.
-- [ ] Unused Laravel events are either wired or deleted so the catalog matches runtime.
+- [x] No domain Service/Action **writes** another domain by constructing/injecting that domain’s Action/Service, except: (1) Application orchestrators listed in §6.1 (Exports, Daily briefing, therapist provisioning), (2) infra hubs / ports in §6, (3) capability ports (Phase 3). Remaining tracked debt is frozen on the Phase 9 allowlist.
+- [x] Every new domain Event has: owner domain, listener domain, `afterCommit` story, Feature test that still asserts the **user-visible** effect.
+- [x] Architecture Pest test (Phase 9 fail-on-new allowlist) is green.
+- [x] Unused Laravel events are either wired or deleted so the catalog matches runtime.
 
 ---
 
@@ -130,13 +130,13 @@ Registered in `AppServiceProvider`:
 | `Therapists\TherapistAccountCreated` | `SendTherapistActivationMessageListener` | Template for queued I/O |
 | Login / lock / health | System_Loggings + session | Infra |
 
-**Dispatched with no listeners:** `DiscountSubscriptionPlanCreated/StatusChanged`, `Exercises\ExerciseCreated/Updated/Deleted`. Harmless noise; clean in Phase 9.
+**Dispatched with no listeners (cleaned in Phase 9):** ~~`DiscountSubscriptionPlanCreated/StatusChanged`~~, ~~`Exercises\ExerciseCreated/Updated/Deleted`~~ — deleted; producers no longer dispatch.
 
-### 3.2 Notifications hub DTOs (~19)
+**Unused Notifications Event DTOs (cleaned in Phase 9):** ~~`PatientInactivity`~~, ~~`AssessmentDue`~~, ~~`ExercisePlanAssigned`~~, ~~`SessionCompleted`~~, ~~`SubscriptionStatusChanged`~~ — deleted. Enum cases / message builders remain for seeded historical inbox rows.
+
+### 3.2 Notifications hub DTOs
 
 Consumed via `INotificationService::notify()`. This **is** cross-domain, but it is the **allowed B hub**. Do not convert these to Laravel listeners just to look more DDD — you would duplicate the inbox writer.
-
-**Unused DTOs** (delete or wire in Phase 9): `PatientInactivity`, `AssessmentDue`, `ExercisePlanAssigned`, `SessionCompleted`, `SubscriptionStatusChanged`.
 
 ### 3.3 The five audit sites (as-built)
 
@@ -222,7 +222,7 @@ Phase 7 ✅  Activation port (Option A — IAccountActivationService kernel port
    ↓
 Phase 8 ✅  Exports + Daily briefing — accepted orchestrators (no Events)
    ↓
-Phase 9  Unused events cleanup + architecture test fail-on-new
+Phase 9 ✅  Unused events/DTO cleanup + architecture fail-on-new allowlist
 ```
 
 **Why this order**
@@ -535,16 +535,22 @@ Optional later (not this phase): `IPhysioExportGenerator` per type in the owning
 
 ---
 
-### Phase 9 — Catalog hygiene + fail-the-build
+### Phase 9 — Catalog hygiene + fail-the-build ✅
 
-**Do**
+**Status:** Done ✅ (2026-09-12)
 
-1. Wire or delete unused Laravel events (`ExerciseCreated/Updated/Deleted`, discount plan events).
-2. Delete or implement unused Notifications DTOs (`PatientInactivity`, `AssessmentDue`, `ExercisePlanAssigned`, `SessionCompleted`, `SubscriptionStatusChanged`) — **delete** if product does not need them; do not leave “someday” types.
-3. Flip architecture test from snapshot to **deny-list of new E imports** (Services/Actions across domains except allowlisted orchestrators + ports + hubs).
-4. Update audit §3.4 mentally: coupling remaining is A/B/C/D + listed orchestrators.
+**What changed**
 
-**Exit:** `./vendor/bin/pest` includes architecture test on CI; new illegal `use App\Domains\Foo\Services` in `Bar` fails the PR.
+1. **Deleted unused Laravel domain events** (no listeners): `ExerciseCreated` / `Updated` / `Deleted`, `DiscountSubscriptionPlanCreated` / `StatusChanged`. Producers no longer dispatch.
+2. **Deleted unused Notifications Event DTOs:** `PatientInactivity`, `AssessmentDue`, `ExercisePlanAssigned`, `SessionCompleted`, `SubscriptionStatusChanged`. Physio/Clinical enum cases + message builders kept for seeded inbox history.
+3. **Architecture fail-on-new:** `tests/Unit/Architecture/Support/cross-domain-category-e-allowlist.php` freezes allowed `owner|import|file` keys. Any new tracked category-E import fails `CrossDomainImportTest`.
+4. Audit §3.4 updated: remaining coupling is hubs/ports/orchestrators + allowlisted debt.
+
+**Exit**
+
+- [x] Catalog matches runtime (no orphan domain Events without listeners).
+- [x] Architecture Pest denies new illegal E imports (CI already runs Unit suite).
+- [x] Allowlist documented; shrink it when removing debt.
 
 ---
 
@@ -578,7 +584,7 @@ Anything **not** on this list (or §6.1) that injects another domain’s **Servi
 
 - Do **not** convert briefing or export generation into Domain Events.
 - Optional tightening only: introduce **query / generator interfaces** in the owning domain and inject those into the orchestrator — still sync, still one status owner.
-- Architecture scanner (Phase 0–8) **still counts** these imports in the category-E baseline; Phase 9 allowlists them explicitly when flipping to fail-on-new.
+- Architecture scanner (Phase 9) **allowlists** these imports in `cross-domain-category-e-allowlist.php`; new illegal E imports fail the build.
 
 ---
 

@@ -6,7 +6,6 @@ namespace App\Domains\Exercises\Actions;
 
 use App\Domains\Exercises\DTO\DeleteExerciseData;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
-use App\Domains\Exercises\Events\ExerciseDeleted;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Interface\Services\IExerciseDocumentService;
@@ -41,8 +40,6 @@ class DeleteExerciseAction
                 deletedBy: $actorId,
             ));
         }
-
-        event(new ExerciseDeleted($exercise));
 
         $this->exerciseRepository->delete($exercise);
 

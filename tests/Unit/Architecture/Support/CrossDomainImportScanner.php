@@ -9,12 +9,13 @@ use RecursiveIteratorIterator;
 use SplFileInfo;
 
 /**
- * Phase 0 baseline scanner for cross-domain coupling.
+ * Phase 0–9 cross-domain coupling scanner.
  *
  * Tracks category-E style imports (Services / Actions / Repositories / Gateways
- * of another domain). Hub infra and Eloquent Models are excluded — see plan §1.
+ * of another domain). Hub infra and Eloquent Models are excluded — see plan §1 / §6.
  *
- * Phase 9 will tighten this to fail on any *new* E import not on an allowlist.
+ * Phase 9: CrossDomainImportTest fails on any tracked import not on
+ * Support/cross-domain-category-e-allowlist.php.
  */
 final class CrossDomainImportScanner
 {

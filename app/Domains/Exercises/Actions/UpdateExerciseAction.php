@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Actions;
 
 use App\Domains\Exercises\DTO\UpdateExerciseData;
-use App\Domains\Exercises\Events\ExerciseUpdated;
 use App\Domains\Exercises\Interface\Repositories\IExerciseRepository;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Support\ExerciseFieldGuard;
@@ -48,8 +47,6 @@ class UpdateExerciseAction
             'is_active' => $data->isActive,
             'is_default' => $data->isDefault,
         ]);
-
-        event(new ExerciseUpdated($updated));
 
         $this->auditLogService->log(
             'exercise.updated',

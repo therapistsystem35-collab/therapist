@@ -6,7 +6,7 @@ use Tests\Unit\Architecture\Support\CrossDomainImportScanner;
 
 /*
 |--------------------------------------------------------------------------
-| Cross-domain import baseline (Phase 0)
+| Cross-domain import guard (Phase 9 — fail on new)
 |--------------------------------------------------------------------------
 |
 | Source of truth:
@@ -14,64 +14,78 @@ use Tests\Unit\Architecture\Support\CrossDomainImportScanner;
 | Event recipe:
 |   docs/[01] Checkpoints/Cross-domain coupling/[02] event-recipe.md
 |
-| Phase 0: freeze the tracked category-E count (must not increase).
-| Phase 1: lowered baseline after patient-create Events (64 → 59).
-| Phase 2: InjuryService→QueuePatientCaseReportEmailAction removed (smoke-asserted).
-| Phase 3: TherapistSubscriptionGuard move (Support — not category E).
-| Phase 4: Therapists→RearmTherapistUpcomingRemindersAction removed (−1 → 60).
-| Phase 5: phone + PatientDocumentStorage kernel moves (Support — not category E).
-| Concurrent fat-pages Action extractions raised tracked D-style repo imports
-|          (scanner still counts Interface\Repositories across domains).
-| Phase 6: CreateTherapistWithSubscriptionAction extracted (+1 → 62): gateway
-|          appears on Action + residual TherapistService update path.
-| Phase 7: IAccountActivationService allowlisted; Patients no longer import
-|          PatientPortal Actions/Services (−7 → 55).
-| Phase 8: document Accepted orchestrators (§6.1) — briefing/exports stay
-|          tracked in baseline; do not Event them (no count change).
-| Phase 9: flip to deny-list / fail on any new illegal Service|Action|Repository
-|          import across domains (except accepted orchestrators + ports).
+| Phase 0–8: snapshot baseline (count must not increase).
+| Phase 9: every tracked category-E import must appear on the frozen allowlist
+|          in Support/cross-domain-category-e-allowlist.php. New illegal
+|          Service/Action/Repository imports across domains fail this test.
 |
-| D (reads) and capability ports are NOT Event work — see plan §1.
+| Allowed exceptions live in plan §6 / §6.1 (hubs, ports, orchestrators) and
+| are either scanner-excluded or listed explicitly on the allowlist.
+|
+| To remove debt: delete the coupling AND remove the matching allowlist line.
+| To accept a new coupling: document in §6 / §6.1, then add the allowlist line.
 |
 */
 
 /**
- * Frozen baseline (2026-09-12). Phase 7 activation port allowlist lowered count.
- * Lowering this number is good (decoupling). Raising it fails the test.
+ * @return list<string>
  */
-const CROSS_DOMAIN_CATEGORY_E_BASELINE = 55;
+function crossDomainCategoryEAllowlist(): array
+{
+    /** @var list<string> $allowlist */
+    $allowlist = require __DIR__.'/Support/cross-domain-category-e-allowlist.php';
 
-test('tracked cross-domain category-E imports do not increase past frozen baseline', function (): void {
+    return $allowlist;
+}
+
+/**
+ * @param  list<array{owner: string, target: string, import: string, file: string}>  $tracked
+ * @return list<string>
+ */
+function crossDomainCategoryEKeys(array $tracked): array
+{
+    return array_map(
+        static fn (array $row): string => $row['owner'].'|'.$row['import'].'|'.$row['file'],
+        $tracked,
+    );
+}
+
+test('no new cross-domain category-E imports outside the Phase 9 allowlist', function (): void {
     $domainsRoot = dirname(__DIR__, 3).'/app/Domains';
-    $scanner = new CrossDomainImportScanner;
-    $tracked = $scanner->trackedCategoryEImports($domainsRoot);
-    $count = count($tracked);
+    $tracked = (new CrossDomainImportScanner)->trackedCategoryEImports($domainsRoot);
+    $keys = crossDomainCategoryEKeys($tracked);
+    $allowlist = crossDomainCategoryEAllowlist();
+    $allowlistSet = array_fill_keys($allowlist, true);
 
-    expect($count)->toBeLessThanOrEqual(
-        CROSS_DOMAIN_CATEGORY_E_BASELINE,
+    $illegal = array_values(array_filter(
+        $keys,
+        static fn (string $key): bool => ! isset($allowlistSet[$key]),
+    ));
+
+    expect($illegal)->toBeEmpty(
         sprintf(
-            "Tracked cross-domain category-E imports grew from %d to %d.\n".
+            "New cross-domain category-E imports are not on the Phase 9 allowlist.\n".
             "Do not add direct Service/Action/Repository calls across domains.\n".
-            "Use Domain Events + Listeners for side effects, sync capability ports for\n".
-            "yes/no gates, or an accepted orchestrator (Exports / DailyBriefing / money).\n".
-            "See docs/[01] Checkpoints/Cross-domain coupling/[01] phased-decoupling-plan.md\n".
-            "and [02] event-recipe.md.\n\nCurrent tracked imports:\n%s",
-            CROSS_DOMAIN_CATEGORY_E_BASELINE,
-            $count,
+            "Use Domain Events + Listeners for side effects, sync capability ports,\n".
+            "or an accepted orchestrator (see plan §6 / §6.1).\n".
+            "If intentional, document then add the key to\n".
+            "tests/Unit/Architecture/Support/cross-domain-category-e-allowlist.php.\n\n".
+            "Illegal imports:\n%s",
             implode("\n", array_map(
-                static fn (array $row): string => sprintf(
-                    '  %s → %s (%s)',
-                    $row['owner'],
-                    $row['import'],
-                    $row['file'],
-                ),
-                $tracked,
+                static fn (string $key): string => '  '.$key,
+                $illegal,
             )),
         ),
     );
 });
 
-test('Phase 2–8 removed known side-effect Action/Service imports; remaining audit examples still tracked', function (): void {
+test('Phase 9 allowlist has no duplicate keys', function (): void {
+    $allowlist = crossDomainCategoryEAllowlist();
+
+    expect($allowlist)->toHaveCount(count(array_unique($allowlist)));
+});
+
+test('Phase 2–9 removed known side-effect Action/Service imports; remaining audit examples still tracked', function (): void {
     $domainsRoot = dirname(__DIR__, 3).'/app/Domains';
     $tracked = (new CrossDomainImportScanner)->trackedCategoryEImports($domainsRoot);
     $imports = array_column($tracked, 'import');
@@ -142,13 +156,13 @@ test('Phase 2–8 removed known side-effect Action/Service imports; remaining au
         'App\\Domains\\Subscriptions\\Interface\\Repositories\\IDiscountSubscriptionPlanRepository',
     );
 
-    // Phase 7 Option A: no cross-domain PatientPortal Action imports; Therapists interface-only
+    // Phase 7 Option A: no cross-domain PatientPortal Action imports
     expect($patientPortalActionImports)->toBeEmpty();
     expect($therapistImports)->not->toContain(
         'App\\Domains\\PatientPortal\\Actions\\SendPatientActivationAction',
     );
 
-    // Still open for Phase 9 fail-on-new (these remain accepted orchestrator reads — §6.1)
+    // Phase 8 accepted orchestrators remain tracked (allowlisted) until further ports
     expect($imports)->toContain(
         'App\\Domains\\Analytics\\Interface\\Services\\IAnalyticsService',
     );
