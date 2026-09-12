@@ -12,7 +12,6 @@ use App\Domains\Patients\Enums\BloodType;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
 use App\Domains\PatientPortal\Enums\PortalAccessBadge;
-use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\NationalityHelper;
 use App\Domains\Users\Support\PhoneE164Normalizer;
@@ -374,10 +373,7 @@ class PatientDetail extends Page
             : null;
 
         $guardianLinks = $contextPatient !== null
-            ? GuardianPatient::query()
-                ->where('patient_id', $contextPatient->id)
-                ->with('guardianUser')
-                ->get()
+            ? $this->service->listGuardianLinks((int) $contextPatient->id)
             : collect();
 
         $isAccountActive = (bool) ($user?->is_active);

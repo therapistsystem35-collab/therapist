@@ -16,6 +16,8 @@ interface ISubscriptionPlanRepository
 
     public function findById(int $id): SubscriptionPlan;
 
+    public function find(int $id): ?SubscriptionPlan;
+
     public function existsByName(string $name): bool;
 
     /**

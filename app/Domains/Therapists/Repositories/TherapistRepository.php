@@ -25,6 +25,11 @@ class TherapistRepository implements ITherapistRepository
         return TherapistProfile::query()->findOrFail($id);
     }
 
+    public function find(int $id): ?TherapistProfile
+    {
+        return TherapistProfile::query()->find($id);
+    }
+
     public function findByIdForAdminDetail(int $id): ?TherapistProfile
     {
         return TherapistProfile::query()

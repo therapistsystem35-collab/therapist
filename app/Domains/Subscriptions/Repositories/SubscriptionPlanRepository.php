@@ -29,6 +29,11 @@ class SubscriptionPlanRepository implements ISubscriptionPlanRepository
         return SubscriptionPlan::query()->findOrFail($id);
     }
 
+    public function find(int $id): ?SubscriptionPlan
+    {
+        return SubscriptionPlan::query()->find($id);
+    }
+
     public function existsByName(string $name): bool
     {
         return SubscriptionPlan::query()->where('name', $name)->exists();

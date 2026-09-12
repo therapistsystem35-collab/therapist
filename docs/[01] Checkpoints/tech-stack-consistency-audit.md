@@ -11,11 +11,11 @@
 
 ## Executive summary
 
-TheraLink has a **real DDD backend** (Actions, DTOs, Services, repository interfaces, custom RBAC, clinical encryption, LogBull). Starter-kit dead weight, Pattern A modal shells, Chart/icon/badge consistency, and Policy folders on model-owning domains are largely cleaned. Remaining drain is mainly **fat Filament pages** (partially extracted), **DTO-only Action APIs / ValueObjects**, and **cross-domain read orchestrators** still documented as allowed.
+TheraLink has a **real DDD backend** (Actions, DTOs, Services, repository interfaces, custom RBAC, clinical encryption, LogBull). Starter-kit dead weight, Pattern A modal shells, Chart/icon/badge consistency, and Policy folders on model-owning domains are largely cleaned. Remaining drain is mainly **fat Filament pages** (partially extracted), **ValueObjects absence**, and **cross-domain read orchestrators** still documented as allowed.
 
 | Area | Verdict |
 |------|---------|
-| Domain Actions / Repositories | Mostly solid; uneven DTO-only APIs; ValueObjects still absent |
+| Domain Actions / Repositories | ✅ Action signatures aligned to pragmatic rule; ValueObjects still absent |
 | Filament Pages | Still fat; Phases 0–4 extracted (patients, subjective, appointments, TherapistDetails) |
 | UI patterns | ✅ Pattern A modals; ✅ charts/icons/badges/auth; residual inline styles + quiet `wire:loading` |
 | Charts | ✅ Chart.js product + rules |
@@ -101,7 +101,7 @@ User input → Filament Page / Livewire (validate + authorize)
 | Thin Filament Pages | Still large (e.g. Appointments ~1858, MedicalHistory ~1782); Phases 0–4 extracted some flows | Critical (partial) |
 | Filament Resources + Widgets | ✅ **0 Resources/Widgets by design**; empty discovery removed | Closed (no Resource rewrite) |
 | ValueObjects | **0** ValueObject classes | Medium |
-| Actions accept DTOs only | Still mix of DTO-only / primitives / DTO+model | High |
+| Actions accept DTOs only | ✅ **Standardized pragmatic rule:** Multi-field mutations require DTOs; simple single-entity ops (deletes/toggles/direct models) allow primitives/models | Closed (rule aligned) |
 | Cross-domain via Events only | ✅ Program complete (Phases 0–9): side-effects converted to Events, capability/activation ports wired, provisioning & export/briefing orchestrators documented, unused events/DTOs purged, fail-on-new architecture test active | Closed |
 | Models: fillable/casts/relations/scopes only | `User` / Notification helpers still present | Medium |
 | No business logic in Observers | `UserObserver` phone/metaphone; Analytics cache-bust | Medium |
@@ -309,7 +309,7 @@ Use as backlog. **`[x]` / ✅ = verified done.** Unchecked = still open.
 ### Layering / DDD
 - [ ] Fat Filament Pages & Concerns (fat-pages Phases 5–9 still open; 0–4 done)  
 - [ ] Cross-domain read orchestrators / Phase 8–9 hygiene (side-effect Phases 0–7 ✅ — not full checklist close)  
-- [ ] Actions without DTO-only APIs  
+- [x] Action signatures: pragmatic multi-field DTO rule aligned ✅  
 - [ ] Zero ValueObjects  
 - [ ] Models/Observers holding non-trivial logic  
 - [x] `DTO` vs `DTOs` naming ✅  

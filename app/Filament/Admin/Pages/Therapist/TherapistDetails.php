@@ -26,6 +26,7 @@ use App\Domains\Subscriptions\DTO\AssignPlanSubscriptionWithOptionalExtraDaysDat
 use App\Domains\Subscriptions\DTO\GrantReferralGiftData;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
@@ -290,6 +291,10 @@ class TherapistDetails extends Page
 
     protected IQuotaLimitRepository $quotaLimitRepository;
 
+    protected ITherapistRepository $therapistRepository;
+
+    protected ISubscriptionPlanRepository $planRepository;
+
     protected ResendTherapistActivationAction $resendActivationAction;
 
     protected RequestTherapistExportAction $requestExportAction;
@@ -307,6 +312,8 @@ class TherapistDetails extends Page
         AddQuotaLimitAction $addQuotaLimitAction,
         RemoveQuotaLimitAction $removeQuotaLimitAction,
         IQuotaLimitRepository $quotaLimitRepository,
+        ITherapistRepository $therapistRepository,
+        ISubscriptionPlanRepository $planRepository,
         ResendTherapistActivationAction $resendActivationAction,
         RequestTherapistExportAction $requestExportAction,
         ITherapistWhatsAppUsageService $whatsappUsageService,
@@ -321,6 +328,8 @@ class TherapistDetails extends Page
         $this->addQuotaLimitAction = $addQuotaLimitAction;
         $this->removeQuotaLimitAction = $removeQuotaLimitAction;
         $this->quotaLimitRepository = $quotaLimitRepository;
+        $this->therapistRepository = $therapistRepository;
+        $this->planRepository = $planRepository;
         $this->resendActivationAction = $resendActivationAction;
         $this->requestExportAction = $requestExportAction;
         $this->whatsappUsageService = $whatsappUsageService;
@@ -786,7 +795,10 @@ class TherapistDetails extends Page
             return;
         }
 
-        $quotaLimit = QuotaLimit::query()->find((int) $this->pendingRemoveQuotaLimitId);
+        $quotaLimit = $this->quotaLimitRepository->findOwnedByTherapist(
+            (int) $this->pendingRemoveQuotaLimitId,
+            (int) $this->therapistUserId,
+        );
 
         if ($quotaLimit === null) {
             Notification::make()
@@ -840,11 +852,7 @@ class TherapistDetails extends Page
      */
     public function getSelectableSubscriptionPlansProperty(): Collection
     {
-        return SubscriptionPlanModel::query()
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->orderBy('id')
-            ->get();
+        return $this->planRepository->listAll(isActive: true);
     }
 
     /**
@@ -1209,7 +1217,7 @@ class TherapistDetails extends Page
             return;
         }
 
-        $profile = TherapistProfile::query()->find($this->therapistId);
+        $profile = $this->therapistRepository->find((int) $this->therapistId);
 
         if ($profile === null) {
             abort(404);
@@ -1308,7 +1316,7 @@ class TherapistDetails extends Page
             return;
         }
 
-        $profile = TherapistProfile::query()->find($therapistId);
+        $profile = $this->therapistRepository->find($therapistId);
 
         if ($profile === null) {
             return;
@@ -1472,7 +1480,7 @@ class TherapistDetails extends Page
             return;
         }
 
-        $profile = TherapistProfile::query()->find($this->therapistId);
+        $profile = $this->therapistRepository->find((int) $this->therapistId);
 
         if ($profile === null) {
             return;

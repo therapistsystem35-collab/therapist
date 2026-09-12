@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Support\EncryptedId;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Finance\Database\Seeders\TransactionCategorySeeder;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -12,7 +13,10 @@ use App\Filament\Physio\Pages\Analysis;
 use App\Filament\Physio\Pages\ExerciseDetails;
 use App\Filament\Physio\Pages\Exercises;
 use App\Filament\Physio\Pages\Finance\IncomeStatement;
+use App\Filament\Physio\Pages\Notifications;
+use App\Filament\Physio\Pages\Settings;
 use App\Filament\Physio\Pages\TemplatesList;
+use App\Filament\Physio\Templates\EditTemplate;
 use App\Filament\Physio\Templates\TemplateDetails;
 use Tests\Browser\Support\AuthBrowser;
 use Tests\Browser\Support\BrowserPath;
@@ -107,3 +111,51 @@ test('physio analysis period pills switch weekly monthly yearly', function (): v
         ->click('Yearly')
         ->assertSee('Yearly');
 })->group('e2e', 'e2e-phase-6');
+
+test('physio settings page renders with tabs and profile details', function (): void {
+    $therapist = e2ePhysioLibraryTherapist('e2e-physio-settings@example.com');
+
+    $page = AuthBrowser::loginToDashboard($therapist);
+    $page->navigate(BrowserPath::fromUrl(Settings::getUrl(panel: 'physio')))
+        ->assertSee('Profile')
+        ->assertSee('Appointment')
+        ->assertSee('Security')
+        ->assertPresent('#profile-first-name')
+        ->assertPresent('#profile-last-name');
+})->group('e2e', 'e2e-phase-6');
+
+test('physio notifications list opens detail modal', function (): void {
+    $therapist = e2ePhysioLibraryTherapist('e2e-physio-notifs@example.com');
+    $admin = User::factory()->admin()->create();
+
+    Notification::query()->create([
+        'from_user_id' => $admin->id,
+        'to_user_id' => $therapist->id,
+        'user_id' => $therapist->id,
+        'title' => 'E2e Physio Notification',
+        'message' => 'Details for the physio smoke test.',
+        'body' => 'Details for the physio smoke test.',
+        'type' => 'physio_session_completed',
+        'status' => 'unread',
+        'severity' => 'success',
+    ]);
+
+    $page = AuthBrowser::loginToDashboard($therapist);
+    $page->navigate(BrowserPath::fromUrl(Notifications::getUrl(panel: 'physio')))
+        ->assertSee('E2e Physio Notification')
+        ->click('.notif-item')
+        ->assertPresent('.notif-detail-overlay.is-open')
+        ->click('.notif-detail-modal button:has-text("Close")')
+        ->assertNotPresent('.notif-detail-overlay.is-open');
+})->group('e2e', 'e2e-phase-6');
+
+test('physio template builder page renders create form', function (): void {
+    $therapist = e2ePhysioLibraryTherapist('e2e-physio-tpl-builder@example.com');
+
+    $page = AuthBrowser::loginToDashboard($therapist);
+    $page->navigate(BrowserPath::fromUrl(EditTemplate::getUrl(panel: 'physio')))
+        ->assertSee('Template details')
+        ->assertPresent('#template-name')
+        ->assertSee('Applies to');
+})->group('e2e', 'e2e-phase-6');
+

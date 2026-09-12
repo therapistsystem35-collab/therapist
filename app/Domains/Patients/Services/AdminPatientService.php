@@ -28,6 +28,7 @@ use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Collection;
 use RuntimeException;
 
 class AdminPatientService implements IAdminPatientService
@@ -543,6 +544,11 @@ class AdminPatientService implements IAdminPatientService
             'gender' => $user->gender,
             'middle_name' => $user->middle_name,
         ];
+    }
+
+    public function listGuardianLinks(int $patientId): Collection
+    {
+        return $this->repository->listGuardianLinks($patientId);
     }
 
     private function normalizePhone(string $phone): string

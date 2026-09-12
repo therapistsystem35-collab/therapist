@@ -7,6 +7,7 @@ namespace App\Filament\Admin\Pages\Therapist;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan as SubscriptionPlanModel;
 use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
@@ -17,6 +18,7 @@ use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
+use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Interface\Services\ITherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistValidationRules;
@@ -110,7 +112,11 @@ class Therapists extends Page
 
     protected ITherapistService $therapistService;
 
+    protected ITherapistRepository $therapistRepository;
+
     protected IDiscountSubscriptionPlanRepository $discountRepository;
+
+    protected ISubscriptionPlanRepository $planRepository;
 
     public function boot(
         CreateTherapistAction $createAction,
@@ -118,14 +124,18 @@ class Therapists extends Page
         DeleteTherapistAction $deleteAction,
         ToggleTherapistStatusAction $toggleAction,
         ITherapistService $therapistService,
+        ITherapistRepository $therapistRepository,
         IDiscountSubscriptionPlanRepository $discountRepository,
+        ISubscriptionPlanRepository $planRepository,
     ): void {
         $this->createAction = $createAction;
         $this->updateAction = $updateAction;
         $this->deleteAction = $deleteAction;
         $this->toggleAction = $toggleAction;
         $this->therapistService = $therapistService;
+        $this->therapistRepository = $therapistRepository;
         $this->discountRepository = $discountRepository;
+        $this->planRepository = $planRepository;
     }
 
     public function applyFilters(
@@ -328,7 +338,7 @@ class Therapists extends Page
         }
 
         $planId = (int) $this->createData['plan_id'];
-        $plan = SubscriptionPlanModel::query()->find($planId);
+        $plan = $this->planRepository->find($planId);
 
         if ($plan === null) {
             $this->notifyCreateTherapistFailed('Selected plan is invalid.');
@@ -480,7 +490,7 @@ class Therapists extends Page
     // ── Called from edit form submit ──
     public function updateTherapist(int $therapistId, array $data): void
     {
-        $profile = TherapistProfile::query()->find($therapistId);
+        $profile = $this->therapistRepository->find($therapistId);
 
         if ($profile === null) {
             Notification::make()
@@ -574,7 +584,7 @@ class Therapists extends Page
     /** Active toggle in the therapists list table. */
     public function setTherapistActive(int $therapistId, bool $isActive): void
     {
-        $profile = TherapistProfile::query()->find($therapistId);
+        $profile = $this->therapistRepository->find($therapistId);
 
         if ($profile === null) {
             return;
@@ -592,7 +602,7 @@ class Therapists extends Page
 
     public function confirmDeleteTherapist(int $therapistId): void
     {
-        $profile = TherapistProfile::query()->find($therapistId);
+        $profile = $this->therapistRepository->find($therapistId);
 
         if ($profile === null) {
             return;
@@ -655,11 +665,7 @@ class Therapists extends Page
      */
     public function getSelectableSubscriptionPlansProperty(): Collection
     {
-        return SubscriptionPlanModel::query()
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->orderBy('id')
-            ->get();
+        return $this->planRepository->listAll(isActive: true);
     }
 
     /**

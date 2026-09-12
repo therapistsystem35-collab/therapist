@@ -14,6 +14,8 @@ interface ITherapistRepository
 {
     public function findById(int $id): TherapistProfile;
 
+    public function find(int $id): ?TherapistProfile;
+
     /**
      * Admin therapist detail: profile + user + subscriptions/plan for header cards.
      */

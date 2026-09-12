@@ -6,6 +6,7 @@ namespace App\Domains\Patients\Repositories;
 
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
+use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Models\User;
@@ -102,6 +103,14 @@ class AdminPatientRepository implements IAdminPatientRepository
 
             throw $exception;
         }
+    }
+
+    public function listGuardianLinks(int $patientId): Collection
+    {
+        return GuardianPatient::query()
+            ->where('patient_id', $patientId)
+            ->with('guardianUser')
+            ->get();
     }
 
     private function filteredUsersQuery(AdminPatientFilterData $filters): Builder

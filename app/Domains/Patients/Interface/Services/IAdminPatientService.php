@@ -11,6 +11,7 @@ use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\DTO\Patient\AdminUpdatePatientIdentityData;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 interface IAdminPatientService
 {
@@ -52,4 +53,9 @@ interface IAdminPatientService
      * User-facing message when {@see hasSufficientSearchCriteria()} is false.
      */
     public function insufficientSearchCriteriaMessage(): string;
+
+    /**
+     * @return Collection<int, \App\Domains\Patients\Models\GuardianPatient>
+     */
+    public function listGuardianLinks(int $patientId): Collection;
 }

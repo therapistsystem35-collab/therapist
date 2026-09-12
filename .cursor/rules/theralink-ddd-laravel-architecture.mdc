@@ -33,7 +33,7 @@ Follow this strict hierarchy:
 ### Actions
 
 - One public method only: `execute()` or `__invoke()`
-- Accept DTOs only.
+- Mutations with multi-field payloads MUST use readonly DTOs. Simple single-entity operations (deletes, status toggles, direct model updates) may accept primitive IDs or Model instances.
 - Never access Request/Auth directly.
 - Fire events only at the end.
 

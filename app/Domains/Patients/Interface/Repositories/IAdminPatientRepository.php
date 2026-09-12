@@ -37,4 +37,9 @@ interface IAdminPatientRepository
     public function findWithIdentity(int $patientId): ?User;
 
     public function updateUserIdentity(int $userId, array $data): void;
+
+    /**
+     * @return Collection<int, \App\Domains\Patients\Models\GuardianPatient>
+     */
+    public function listGuardianLinks(int $patientId): Collection;
 }
