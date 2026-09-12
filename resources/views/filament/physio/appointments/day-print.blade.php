@@ -51,8 +51,6 @@
             <tbody>
                 @foreach($appointments as $appt)
                     @php
-                        $start = \Carbon\Carbon::parse($appt->time);
-                        $end   = $start->copy()->addMinutes((int) $appt->duration);
                         $phone = $appt->patient?->user?->phone;
                         $first = $appt->patient?->user?->first_name ?? '';
                         $last  = $appt->patient?->user?->last_name ?? '';
@@ -61,7 +59,7 @@
                             : trim($first . ' ' . $last);
                     @endphp
                     <tr>
-                        <td>{{ $start->format('H:i') }}–{{ $end->format('H:i') }}</td>
+                        <td>{{ \App\Domains\Appointments\Support\TherapistTimezone::formatTimeRange($appt) }}</td>
                         <td><strong>{{ $name !== '' ? $name : '—' }}</strong></td>
                         <td>{{ blank($phone) ? '—' : app(\App\Domains\Patients\Support\PhoneDisplayFormatter::class)->format($phone) }}</td>
                         <td>{{ $appt->injury?->title ?? '—' }}</td>

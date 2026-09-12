@@ -3,7 +3,12 @@
 declare(strict_types=1);
 
 use App\Core\Auth\Models\DeviceFingerprint;
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
+use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Settings;
@@ -433,4 +438,46 @@ it('forbids starter-plan therapists from saving reminder preview location detail
 
     expect($location?->address)->toBe('Hamra Street')
         ->and($location?->phone)->toBe('+96170111111');
+});
+
+it('saves practice timezone on the therapist profile only', function (): void {
+    $user = physioSettingsTherapist();
+    $user->therapistProfile->update(['timezone' => 'Asia/Beirut']);
+    $patientUser = User::factory()->patient()->create();
+    $patient = Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $user->id,
+    ]);
+    $appointment = AppointmentSchedule::query()->create([
+        'therapist_id' => $user->id,
+        'patient_id' => $patient->id,
+        'date' => now()->addDay()->toDateString(),
+        'time' => '10:00:00',
+        'timezone' => 'Asia/Beirut',
+        'duration' => 45,
+        'type' => AppointmentType::FollowUp->value,
+        'status' => AppointmentStatus::Scheduled->value,
+    ]);
+    $this->actingAs($user);
+
+    Livewire::test(Settings::class)
+        ->assertSet('formTimezone', 'Asia/Beirut')
+        ->assertSee('Practice time zone')
+        ->assertSee('Changing this only affects appointments you book after this change')
+        ->assertSee('Beirut, Lebanon')
+        ->assertSee('Search country or city')
+        ->assertSeeHtml('practiceTimezoneInput')
+        ->assertSeeHtml('timezoneSearchableSelect')
+        ->set('formTimezone', 'America/Toronto')
+        ->call('saveTimezone')
+        ->assertHasNoErrors()
+        ->assertNotified();
+
+    expect($user->therapistProfile->fresh()->timezone)->toBe('America/Toronto')
+        ->and($appointment->fresh()->timezone)->toBe('Asia/Beirut');
+
+    $audit = AuditLog::query()->where('action', 'therapist.timezone_updated')->sole();
+
+    expect($audit->old_values)->toMatchArray(['timezone' => 'Asia/Beirut'])
+        ->and($audit->new_values)->toMatchArray(['timezone' => 'America/Toronto']);
 });

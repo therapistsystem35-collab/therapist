@@ -1,4 +1,5 @@
 .nationality-select,
+.timezone-select,
 .flag-select {
     position: relative;
 }
@@ -79,11 +80,13 @@
     white-space: nowrap;
 }
 
-.nationality-select .flag-select {
+.nationality-select .flag-select,
+.timezone-select .flag-select {
     width: 100%;
 }
 
-.nationality-select .flag-select__trigger {
+.nationality-select .flag-select__trigger,
+.timezone-select .flag-select__trigger {
     width: 100%;
     min-width: 0;
     height: auto;
@@ -93,7 +96,9 @@
 
 /* Match shared form control look when used with `.pp-inp` / `.tm-input` */
 .nationality-select .flag-select__trigger.pp-inp,
-.nationality-select .flag-select__trigger.tm-input {
+.nationality-select .flag-select__trigger.tm-input,
+.timezone-select .flag-select__trigger.pp-inp,
+.timezone-select .flag-select__trigger.tm-input {
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -115,14 +120,20 @@
 }
 
 .nationality-select .flag-select__trigger.pp-inp:hover,
-.nationality-select .flag-select__trigger.tm-input:hover {
+.nationality-select .flag-select__trigger.tm-input:hover,
+.timezone-select .flag-select__trigger.pp-inp:hover,
+.timezone-select .flag-select__trigger.tm-input:hover {
     border-color: #d1d5db;
 }
 
 .nationality-select .flag-select__trigger.pp-inp:focus,
 .nationality-select .flag-select__trigger.pp-inp:focus-visible,
 .nationality-select .flag-select__trigger.tm-input:focus,
-.nationality-select .flag-select__trigger.tm-input:focus-visible {
+.nationality-select .flag-select__trigger.tm-input:focus-visible,
+.timezone-select .flag-select__trigger.pp-inp:focus,
+.timezone-select .flag-select__trigger.pp-inp:focus-visible,
+.timezone-select .flag-select__trigger.tm-input:focus,
+.timezone-select .flag-select__trigger.tm-input:focus-visible {
     border-color: var(--physio-primary, var(--admin-primary, #207fbf));
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--physio-primary, var(--admin-primary, #207fbf)) 12%, transparent);
     outline: none;
@@ -131,14 +142,35 @@
 .nationality-select .flag-select__trigger.pp-inp .flag-select__name,
 .nationality-select .flag-select__trigger.pp-inp .flag-select__placeholder,
 .nationality-select .flag-select__trigger.tm-input .flag-select__name,
-.nationality-select .flag-select__trigger.tm-input .flag-select__placeholder {
+.nationality-select .flag-select__trigger.tm-input .flag-select__placeholder,
+.timezone-select .flag-select__trigger.pp-inp .flag-select__name,
+.timezone-select .flag-select__trigger.pp-inp .flag-select__placeholder,
+.timezone-select .flag-select__trigger.tm-input .flag-select__name,
+.timezone-select .flag-select__trigger.tm-input .flag-select__placeholder {
     font-size: 13px;
     line-height: 1.25;
 }
 
 .nationality-select .flag-select__trigger.pp-inp .flag-select__placeholder,
-.nationality-select .flag-select__trigger.tm-input .flag-select__placeholder {
+.nationality-select .flag-select__trigger.tm-input .flag-select__placeholder,
+.timezone-select .flag-select__trigger.pp-inp .flag-select__placeholder,
+.timezone-select .flag-select__trigger.tm-input .flag-select__placeholder {
     color: #9ca3af;
+}
+
+.timezone-select .flag-select__panel {
+    width: 100%;
+    max-width: none;
+}
+
+.timezone-select .flag-select__trigger-inner {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.timezone-select .flag-select__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .flag-select__dial,
@@ -248,6 +280,9 @@
 
 .fi-panel-physio .nationality-select:focus,
 .fi-panel-physio .nationality-select:focus-within,
-.fi-panel-physio .nationality-select.is-open {
+.fi-panel-physio .nationality-select.is-open,
+.fi-panel-physio .timezone-select:focus,
+.fi-panel-physio .timezone-select:focus-within,
+.fi-panel-physio .timezone-select.is-open {
     border-color: var(--physio-primary, #1a6b9e);
 }

@@ -164,7 +164,18 @@ describe('create', function () {
             ->and((string) $appt->time)->toStartWith('14:30')
             ->and($appt->duration)->toBe(60)
             ->and($appt->type)->toBe(AppointmentType::Initial)
-            ->and($appt->notes)->toBe('Bring x-ray');
+            ->and($appt->notes)->toBe('Bring x-ray')
+            ->and($appt->timezone)->toBe('Asia/Beirut');
+    });
+
+    it('captures the therapist practice zone on the new appointment row', function () {
+        [$therapist] = svcMakeTherapist();
+        $therapist->update(['timezone' => 'America/Toronto']);
+        $patient = svcMakePatient($therapist);
+
+        $appt = $this->service->create(svcCreateData($therapist, $patient));
+
+        expect($appt->timezone)->toBe('America/Toronto');
     });
 
     it('aborts 403 when patient does not belong to therapist', function () {
@@ -344,6 +355,19 @@ describe('update', function () {
             ->and($updated->duration)->toBe(90)
             ->and($updated->type)->toBe(AppointmentType::ReAssessment)
             ->and($updated->notes)->toBe('Updated notes');
+    });
+
+    it('preserves the captured timezone when rescheduling', function () {
+        [$therapist] = svcMakeTherapist();
+        $therapist->update(['timezone' => 'Europe/London']);
+        $patient = svcMakePatient($therapist);
+        $appt = svcMakeAppt($therapist, $patient, ['timezone' => 'America/Toronto']);
+
+        $updated = $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
+
+        expect($updated->timezone)->toBe('America/Toronto')
+            ->and($updated->date->format('Y-m-d'))->toBe('2026-07-01')
+            ->and((string) $updated->time)->toStartWith('09:00');
     });
 
     it('aborts 403 when appointment belongs to another therapist', function () {

@@ -41,6 +41,16 @@
                             <span x-text="detail?.dateLabel"></span>
                             — <span x-text="detail?.timeLabel"></span> · <span x-text="detail?.durationMinutes"></span> min
                         </div>
+                        <p
+                            class="dc-time-zone"
+                            x-show="detail?.timezoneFriendlyName"
+                            x-text="detail?.timezoneFriendlyName"
+                        ></p>
+                        <p
+                            class="dc-time-zone-note"
+                            x-show="detail?.timezoneMismatchNote"
+                            x-text="detail?.timezoneMismatchNote"
+                        ></p>
                     </div>
                     <button
                         type="button"

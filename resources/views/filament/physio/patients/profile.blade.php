@@ -300,7 +300,9 @@
                 $appointmentsChainUrl = \App\Filament\Physio\Patients\Pages\PatientAppointmentsChain::getUrl(['patient_id' => $this->encryptedPatientId], panel: 'physio');
                 $activeCasesCount = $cases->where('status', 'active')->count();
                 $totalCasesCount  = $cases->count();
-                $nextApptTime = $nextAppointment?->time ? \Illuminate\Support\Carbon::parse($nextAppointment->time)->format('g:i A') : null;
+                $nextApptTime = $nextAppointment?->time
+                    ? \App\Domains\Appointments\Support\TherapistTimezone::formatTime($nextAppointment)
+                    : null;
             @endphp
 
             <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />

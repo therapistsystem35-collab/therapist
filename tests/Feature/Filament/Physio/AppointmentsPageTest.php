@@ -3880,6 +3880,37 @@ describe('calendar drag and resize', function (): void {
             ->and($appt->duration)->toBe(45);
     });
 
+    it('keeps the captured timezone when dragging or resizing an appointment', function (): void {
+        [$user, $therapist] = apptPageMakeTherapist();
+        $therapist->update(['timezone' => 'Europe/London']);
+        $patient = apptPageMakePatient($therapist);
+        $appt = apptPageMakeAppt($therapist, $patient, [
+            'date' => '2026-07-05',
+            'time' => '10:00:00',
+            'duration' => 45,
+            'timezone' => 'America/Toronto',
+            'status' => AppointmentStatus::Scheduled->value,
+        ]);
+
+        actingAs($user);
+
+        Livewire::test(Appointments::class)
+            ->call('rescheduleFromCalendar', $appt->id, '2026-07-06', '12:00')
+            ->assertReturned(true);
+
+        expect($appt->fresh()->timezone)->toBe('America/Toronto');
+
+        Livewire::test(Appointments::class)
+            ->call('resizeFromCalendar', $appt->id, '2026-07-06', '12:00', 90)
+            ->assertReturned(true);
+
+        $fresh = $appt->fresh();
+        expect($fresh->timezone)->toBe('America/Toronto')
+            ->and($fresh->date->format('Y-m-d'))->toBe('2026-07-06')
+            ->and(substr((string) $fresh->time, 0, 5))->toBe('12:00')
+            ->and($fresh->duration)->toBe(90);
+    });
+
     it('reschedules a completed appointment via rescheduleFromCalendar', function (): void {
         [$user, $therapist] = apptPageMakeTherapist();
         $patient = apptPageMakePatient($therapist);

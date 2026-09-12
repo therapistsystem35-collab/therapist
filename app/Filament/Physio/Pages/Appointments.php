@@ -26,6 +26,7 @@ use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
+use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
@@ -739,6 +740,15 @@ class Appointments extends Page
     /**
      * @return array<string, mixed>
      */
+    private function currentPracticeTimezone(): string
+    {
+        $profile = auth()->user()?->therapistProfile;
+
+        return $profile !== null
+            ? TherapistTimezone::current($profile)
+            : TherapistTimezone::DEFAULT;
+    }
+
     private function mapAppointmentToCalendarEvent(AppointmentSchedule $appt): array
     {
         $timeHHMM = substr((string) $appt->time, 0, 5);
@@ -776,7 +786,11 @@ class Appointments extends Page
                 'injury_id' => $appt->injury_id !== null ? (int) $appt->injury_id : null,
                 'duration_minutes' => $durationMinutes,
                 'continues_next_day' => $endAt->gt($dayEnd),
-                'detail' => AppointmentDetailPayload::fromModel($appt, $displayName),
+                'detail' => AppointmentDetailPayload::fromModel(
+                    $appt,
+                    $displayName,
+                    currentPracticeTimezone: $this->currentPracticeTimezone(),
+                ),
             ],
         ];
     }
@@ -1558,12 +1572,14 @@ class Appointments extends Page
                 therapistLocationId: $this->newTherapistLocationId !== '' ? (int) $this->newTherapistLocationId : null,
             );
 
-            app(CreateAppointmentAction::class)->execute($data);
+            $appointment = app(CreateAppointmentAction::class)->execute($data);
 
             $this->resetAppointmentForm();
             $this->invalidateCache();
 
-            $this->notifySuccess('Appointment saved.');
+            $this->notifySuccess(
+                'Appointment saved. '.TherapistTimezone::caption($appointment),
+            );
             $this->dispatch('close-appointment-modal');
         } catch (ValidationException $e) {
             $this->notifyError($e->validator->errors()->first() ?? 'Please check the form and try again.');

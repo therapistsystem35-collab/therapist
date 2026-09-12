@@ -164,25 +164,42 @@
         el.src = FLAG_FALLBACK_SRC;
     }
 
-    function flagSearchableSelect(config) {
+    function optionMatchesQuery(option, query) {
+        if (option.searchText && String(option.searchText).includes(query)) {
+            return true;
+        }
+
+        return String(option.name || '').toLowerCase().includes(query)
+            || String(option.label || '').toLowerCase().includes(query)
+            || String(option.meta || '').toLowerCase().includes(query)
+            || String(option.dial || '').includes(query.replace(/^\+/, ''));
+    }
+
+    function searchableSelect(config) {
+        var valueKey = String(config.valueKey || 'iso');
+        var dispatchEvent = String(config.dispatchEvent || 'searchable-selected');
+
         return {
             open: false,
             query: '',
             options: normalizeOptions(config.options),
-            selectedIso: String(config.selectedIso || ''),
-            renderDial: Boolean(config.renderDial),
-            placeholder: String(config.placeholder || ((window.TL_I18N && window.TL_I18N.countrySelectPlaceholder) || 'Select')),
+            selectedValue: String(config.selectedValue || ''),
+            placeholder: String(config.placeholder || 'Select'),
+            valueKey: valueKey,
+            dispatchEvent: dispatchEvent,
             onFlagError: onFlagError,
 
             get selected() {
-                var iso = this.selectedIso;
+                var value = this.selectedValue;
 
-                if (!iso) {
+                if (!value) {
                     return null;
                 }
 
+                var key = this.valueKey;
+
                 return this.options.find(function (option) {
-                    return option.iso === iso;
+                    return option[key] === value;
                 }) || null;
             },
 
@@ -194,23 +211,85 @@
                 }
 
                 return this.options.filter(function (option) {
-                    return String(option.name || '').toLowerCase().includes(query)
-                        || String(option.label || '').toLowerCase().includes(query)
-                        || String(option.dial || '').includes(query.replace(/^\+/, ''));
+                    return optionMatchesQuery(option, query);
                 });
             },
 
-            showPinnedDivider(option) {
-                return !this.query.trim() && Boolean(option && option.pinned);
+            toggle() {
+                this.open = !this.open;
+
+                if (this.open) {
+                    this.query = '';
+                    var self = this;
+
+                    this.$nextTick(function () {
+                        if (self.$refs.searchInput) {
+                            self.$refs.searchInput.focus();
+                        }
+                    });
+                }
             },
 
             choose(option) {
-                this.selectedIso = option.iso;
+                this.selectedValue = option[this.valueKey];
                 this.open = false;
                 this.query = '';
-                this.$dispatch('flag-searchable-selected', { option: option });
+                this.$dispatch(this.dispatchEvent, { option: option });
             },
         };
+    }
+
+    function flagSearchableSelect(config) {
+        var base = searchableSelect({
+            options: config.options,
+            selectedValue: config.selectedIso || '',
+            valueKey: 'iso',
+            dispatchEvent: 'flag-searchable-selected',
+            placeholder: config.placeholder || ((window.TL_I18N && window.TL_I18N.countrySelectPlaceholder) || 'Select'),
+        });
+
+        base.renderDial = Boolean(config.renderDial);
+
+        base.showPinnedDivider = function (option) {
+            return !this.query.trim() && Boolean(option && option.pinned);
+        };
+
+        Object.defineProperty(base, 'selectedIso', {
+            get: function () {
+                return this.selectedValue;
+            },
+            set: function (value) {
+                this.selectedValue = String(value || '');
+            },
+        });
+
+        return base;
+    }
+
+    function timezoneSearchableSelect(config) {
+        var base = searchableSelect({
+            options: config.options,
+            selectedValue: config.selectedId || '',
+            valueKey: 'id',
+            dispatchEvent: 'timezone-searchable-selected',
+            placeholder: config.placeholder || 'Select time zone',
+        });
+
+        base.init = function () {
+            var wireModel = String(config.wireModel || '');
+
+            if (!wireModel || !this.$wire) {
+                return;
+            }
+
+            var self = this;
+
+            this.$watch('$wire.' + wireModel, function (value) {
+                self.selectedValue = String(value || '');
+            });
+        };
+
+        return base;
     }
 
     /**
@@ -745,15 +824,27 @@
         };
     }
 
+    function practiceTimezoneInput(config) {
+        return {
+            wireModel: config.wireModel || '',
+
+            selectTimezone(option) {
+                syncWire(this.$el, this.wireModel, option && option.id ? option.id : '');
+            },
+        };
+    }
+
     function register() {
         if (!window.Alpine) {
             return;
         }
 
         window.Alpine.data('flagSearchableSelect', flagSearchableSelect);
+        window.Alpine.data('timezoneSearchableSelect', timezoneSearchableSelect);
         window.Alpine.data('phoneCountryInput', phoneInput);
         window.Alpine.data('phoneCountryInputStatic', phoneInputStatic);
         window.Alpine.data('nationalitySelect', nationalitySelect);
+        window.Alpine.data('practiceTimezoneInput', practiceTimezoneInput);
         window.__theralinkFlagFallbackSrc = FLAG_FALLBACK_SRC;
         window.__theralinkOnFlagError = onFlagError;
         window.theralinkReadPhoneE164 = readPhoneE164;
