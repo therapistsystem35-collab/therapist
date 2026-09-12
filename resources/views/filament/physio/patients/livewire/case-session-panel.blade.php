@@ -788,32 +788,31 @@
 
           @else
           {{-- READ ROW --}}
-          <tr wire:key="session-exercise-row-{{ $ex->id }}" class="psd-exercises-table__row" style="border-bottom:1px solid #f9fafb;">
-            <td style="padding:12px 24px; font-size:12px; color:var(--physio-muted);" data-label="#">
+          <tr wire:key="session-exercise-row-{{ $ex->id }}" class="psd-exercises-table__row border-b border-gray-100 dark:border-white/5">
+            <td class="py-3 px-6 text-xs text-gray-500 dark:text-gray-400" data-label="#">
               {{ $rowOffset + $index + 1 }}
             </td>
-            <td style="padding:12px; font-size:13px;
-                       font-weight:500; color:var(--physio-text);" data-label="Exercise">
+            <td class="p-3 text-[13px] font-medium text-gray-900 dark:text-white" data-label="Exercise">
               {{ $ex->exercise?->name ?? '—' }}
               @if($ex->exercise?->body_area)
-                <span style="font-size:11px; color:var(--physio-muted); margin-left:6px;">
+                <span class="text-[11px] text-gray-500 dark:text-gray-400 ml-1.5">
                   {{ $ex->exercise->body_area }}
                 </span>
               @endif
             </td>
-            <td style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Sets">
+            <td class="p-3 text-[13px] text-gray-900 dark:text-white" data-label="Sets">
               {{ $ex->sets ?? '—' }}
             </td>
-            <td style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Reps">
+            <td class="p-3 text-[13px] text-gray-900 dark:text-white" data-label="Reps">
               {{ $ex->reps ?? '—' }}
             </td>
-            <td class="hidden xl:table-cell" style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Weight">
+            <td class="hidden xl:table-cell p-3 text-[13px] text-gray-900 dark:text-white" data-label="Weight">
               {{ $ex->weight ? $ex->weight . ' kg' : '—' }}
             </td>
-            <td style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Duration">
+            <td class="p-3 text-[13px] text-gray-900 dark:text-white" data-label="Duration">
               {{ $ex->duration_seconds ? $ex->duration_seconds . ' sec' : '—' }}
             </td>
-            <td class="hidden xl:table-cell" style="padding:12px; font-size:13px; color:var(--physio-text);" data-label="Notes">
+            <td class="hidden xl:table-cell p-3 text-[13px] text-gray-900 dark:text-white" data-label="Notes">
               {{ $ex->notes
                  ? \Illuminate\Support\Str::limit($ex->notes, 30)
                  : '—' }}
@@ -844,8 +843,7 @@
         @empty
           <tr>
             <td colspan="8"
-              style="padding:32px 24px; text-align:center;
-                     font-size:12px; color:var(--physio-muted);" data-label="">
+              class="py-8 px-6 text-center text-xs text-gray-500 dark:text-gray-400" data-label="">
               No exercises added yet.
             </td>
           </tr>
@@ -919,18 +917,17 @@
         Type <strong class="tm-required">DELETE</strong> to confirm.
       </p>
 
-      <div class="tm-field" style="margin-top: 0.75rem;">
+      <div class="tm-field mt-3">
         <label for="delete-session-confirm-input" class="tm-label">Confirmation</label>
         <input
           id="delete-session-confirm-input"
           type="text"
           x-model="confirmText"
           wire:model="deleteSessionConfirmText"
-          class="tm-input"
+          class="tm-input font-mono tracking-wider"
           placeholder="Type DELETE here"
           autocomplete="off"
           x-bind:disabled="deleteSessionSubmitting"
-          style="font-family: ui-monospace, monospace; letter-spacing: 0.05em;"
         >
       </div>
 

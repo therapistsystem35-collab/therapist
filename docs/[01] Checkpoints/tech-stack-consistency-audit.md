@@ -17,7 +17,7 @@ TheraLink has a **real DDD backend** (Actions, DTOs, Services, repository interf
 |------|---------|
 | Domain Actions / Repositories | ✅ Action signatures aligned to pragmatic rule; ValueObjects still absent |
 | Filament Pages | Thinned; Phases 0–7 extracted (patients, subjective, appointments, TherapistDetails, income statement, case/session, medical history); 8–9 open |
-| Models / Observers | Model-helpers Phases 1–3 ✅; Observers audited & hardened ✅ (zero business logic, strict indexing & cache-busting only, guarded by architecture test) |
+| Models / Observers | ✅ **Program complete (Phases 1–6):** Models contain only fillable/casts/relations/scopes; Observers zero business logic; guarded by `ModelResponsibilityGuardTest` & `ObserverArchitectureGuardTest` |
 | UI patterns | ✅ Pattern A modals; ✅ charts/icons/badges/auth; residual inline styles + quiet `wire:loading` |
 | Charts | ✅ Chart.js product + rules |
 | Policies | ✅ `Policies/` on every domain with Models; domain-structure Phase 7 authorize sweep done; fat-pages Phase 9 hardening still open |
@@ -105,7 +105,7 @@ User input → Filament Page / Livewire (validate + authorize)
 | ValueObjects | **0** ValueObject classes | Medium |
 | Actions accept DTOs only | ✅ **Standardized pragmatic rule:** Multi-field mutations require DTOs; simple single-entity ops (deletes/toggles/direct models) allow primitives/models | Closed (rule aligned) |
 | Cross-domain via Events only | ✅ Program complete (Phases 0–9): side-effects converted to Events, capability/activation ports wired, provisioning & export/briefing orchestrators documented, unused events/DTOs purged, fail-on-new architecture test active | Closed |
-| Models: fillable/casts/relations/scopes only | ✅ Model-helpers Phases 1–3 complete: `Notification` presentation extracted to `NotificationPresenter`; `User` activation/password queries to `UserAccountStatusService`; `assignRole` to `AssignUserRoleAction`. Name presentation (Phase 4) and sibling accessors (Phase 5) planned | Low (in progress) |
+| Models: fillable/casts/relations/scopes only | ✅ **Program complete (Phases 1–6):** `Notification` presentation extracted to `NotificationPresenter`; `User` activation/password queries to `UserAccountStatusService`; `User::assignRole` to `AssignUserRoleAction`; `fullName`/`initials` to `UserNamePresenter` & `PatientPresenter`; `Patient::is_active` query accessor to `IPatientRepository::hasActiveInjury` & `PatientPresenter::hasActiveCase`; `age`/`phone` to `PatientPresenter`; `reminderDisplayName` to `TherapistProfilePresenter`. Guarded by fail-on-new `ModelResponsibilityGuardTest`. | Closed |
 | No business logic in Observers | ✅ **Audited & hardened:** All 5 observers (`UserObserver`, `WorkoutSessionAnalyticsObserver`, `AppointmentScheduleAnalyticsObserver`, `InjuryAnalyticsObserver`, `PatientAnalyticsObserver`) are `final`, contain zero business logic or domain mutations, and perform strictly technical derived search indexing (`phone_normalized`, `name_metaphone`) or infrastructure cache busting (`bustAnalyticsCache`). Guarded by `ObserverArchitectureGuardTest`. | Closed |
 | UUIDs for public IDs | ✅ **Aligned to EncryptedId:** System uses compact BigInt PKs for database performance and encrypts public parameters via `EncryptedId` (AES-256 + HMAC tamper-proofing). Architecture rule in `.cursor/rules/theralink-ddd-laravel-architecture.mdc` updated to match. | Closed |
 
@@ -256,7 +256,7 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + SurveyJS + per-page CSS
 | Problem | Evidence |
 |---------|----------|
 | Multiple visual systems | Filament + laralcn + tm-modals + SurveyJS (✅ blatui eliminated: comparison table converted to native `<x-ui.comparison-table>`, package uninstalled) |
-| Inline `style=""` | **63** Blade files total (25 exempt: 12 DomPDF exports + 1 Email + runtime dynamic; 38 actionable debt files structured into Phases 1–6 in `docs/[01] Checkpoints/inline-styles/`) |
+| Inline `style=""` | **63** Blade files total (25 exempt: 12 DomPDF exports + 1 Email + runtime dynamic; 38 actionable debt files structured into Phases 1–6 in `docs/[01] Checkpoints/inline-styles/`; Phases 1–4 complete) |
 | Loading residual | ✅ Hotspots done; quiet `wire:loading` until page touch (27 views) |
 | Icons | ✅ Heroicons only |
 | Charts vs rules | ✅ Chart.js |
@@ -324,7 +324,7 @@ Use as backlog. **`[x]` / ✅ = verified done.** Unchecked = still open.
 - [x] Cross-domain Events + ports + accepted orchestrators (Phases 0–9) ✅  
 - [x] Action signatures: pragmatic multi-field DTO rule aligned ✅  
 - [ ] Zero ValueObjects  
-- [x] Model helpers extracted (model-helpers Phases 1–3 ✅: `NotificationPresenter`, `UserAccountStatusService`, `AssignUserRoleAction`; Phases 4–5 name presenter / accessors planned)  
+- [x] Model helpers extracted (model-helpers Phases 1–6 complete ✅: `NotificationPresenter`, `UserAccountStatusService`, `AssignUserRoleAction`, `UserNamePresenter`, `PatientPresenter`, `TherapistProfilePresenter`; guarded by `ModelResponsibilityGuardTest`)  
 - [x] `DTO` vs `DTOs` naming ✅  
 - [x] Domain FormRequests → `*Rules` + shared bags ✅  
 
@@ -360,7 +360,7 @@ Use as backlog. **`[x]` / ✅ = verified done.** Unchecked = still open.
 ## 11. Bottom line
 
 **Starter-kit / forms-shell / naming / Policy-folder / chart-icon-badge / cross-domain command coupling debt is cleared.**  
-**Fat-page extraction is well advanced (Phases 0–7 ✅); remaining phases: Settings coalesce (Phase 8) and authorize hardening (Phase 9).** Model helpers cleanup has landed Phases 1–3 (`NotificationPresenter`, `UserAccountStatusService`, `AssignUserRoleAction`).  
+**Fat-page extraction is well advanced (Phases 0–7 ✅); remaining phases: Settings coalesce (Phase 8) and authorize hardening (Phase 9).** Model helpers cleanup is complete across all 6 phases (Phases 1–6 ✅: `NotificationPresenter`, `UserAccountStatusService`, `AssignUserRoleAction`, `UserNamePresenter`, `PatientPresenter`, `TherapistProfilePresenter`; guarded by `ModelResponsibilityGuardTest`).  
 **Remaining opportunities:** Settings coalesce (Phase 8), authorize hardening (Phase 9), PainPoint encryption, ValueObjects (optional), and inline styles.
 
 ---

@@ -130,8 +130,7 @@
             id="{{ $idPrefix }}-desc"
             name="desc"
             rows="3"
-            class="tm-input @error("{$wirePrefix}.desc") is-invalid @enderror"
-            style="height: auto; min-height: 5.5rem; padding-top: 0.65rem; padding-bottom: 0.65rem; resize: vertical;"
+            class="tm-input h-auto min-h-[5.5rem] py-[0.65rem] resize-y @error("{$wirePrefix}.desc") is-invalid @enderror"
             wire:model.blur="{{ $wirePrefix }}.desc"
             placeholder="Short description shown to subscribers (optional)"
             maxlength="{{ $C['desc_max'] }}"
@@ -141,14 +140,14 @@
         @enderror
     </div>
 
-    <div class="tm-field tm-field--full" style="margin-top: 0.5rem;">
-        <label for="{{ $idPrefix }}-active" class="tm-label" style="display: flex; align-items: flex-start; gap: 0.55rem; font-weight: 500; cursor: pointer;">
+    <div class="tm-field tm-field--full mt-2">
+        <label for="{{ $idPrefix }}-active" class="tm-label flex items-start gap-2 font-medium cursor-pointer">
             <input
                 id="{{ $idPrefix }}-active"
                 name="is_active"
                 type="checkbox"
                 wire:model.blur="{{ $wirePrefix }}.is_active"
-                style="margin-top: 0.2rem; width: 1rem; height: 1rem; flex-shrink: 0;"
+                class="mt-[0.2rem] size-4 shrink-0"
             />
             <span>Plan is active and visible to subscribers</span>
         </label>

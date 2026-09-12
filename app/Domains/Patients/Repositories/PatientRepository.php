@@ -928,9 +928,16 @@ class PatientRepository implements IPatientRepository
 
     public function hasActiveInjury(int $patientId): bool
     {
-        return Injury::query()
-            ->where('patient_id', $patientId)
-            ->where('status', 'active')
+        if ($patientId <= 0) {
+            return false;
+        }
+
+        return Patient::query()
+            ->whereKey($patientId)
+            ->whereHas(
+                'injuries',
+                static fn (Builder $injuryQuery): Builder => $injuryQuery->where('status', 'active'),
+            )
             ->exists();
     }
 

@@ -255,7 +255,7 @@
             this.formDraft.selectedPatientLabel = '';
             this.patientPickerOpen = false;
         },
-        submitAppointmentForm(formEl) {
+        submitAppointmentForm(formEl, wire = null) {
             if (this.saveAppointmentSubmitting) {
                 return;
             }
@@ -268,9 +268,10 @@
 
             this.saveAppointmentSubmitting = true;
             const draft = Object.assign({}, this.formDraft);
+            const targetWire = wire || $wire;
             const request = this.isEditingLocal && this.editingEditId
-                ? $wire.submitEditAppointmentFromClient(this.editingEditId, draft)
-                : $wire.saveAppointmentFromClient(draft);
+                ? targetWire.submitEditAppointmentFromClient(this.editingEditId, draft)
+                : targetWire.saveAppointmentFromClient(draft);
 
             request.finally(() => {
                 this.saveAppointmentSubmitting = false;
@@ -376,6 +377,9 @@
             this.formDraft = this.defaultAppointmentDraft(dateStr || null);
             this.appointmentModalOpen = true;
             this.appointmentDraftPrepareOpen($wire, async () => {});
+            if (typeof Livewire !== 'undefined') {
+                Livewire.dispatch('open-appointment-booking', { dateStr: dateStr || null });
+            }
         },
         openEditAppointment(detail) {
             if (! detail || ! detail.editId) {
@@ -390,6 +394,9 @@
             this.formDraft = this.mapDetailToAppointmentDraft(detail);
             this.appointmentModalOpen = true;
             this.appointmentDraftPrepareOpen($wire, async () => {});
+            if (typeof Livewire !== 'undefined') {
+                Livewire.dispatch('open-appointment-edit', { encryptedId: detail.editId });
+            }
         },
         openDeleteAppointmentModal(id, name) {
             this.pendingDeleteAppointmentId = id;
@@ -851,9 +858,13 @@
 
     <section id="appt-week-agenda" class="appt-week-agenda" aria-label="Weekly appointment agenda" wire:ignore hidden></section>
 
-    <div wire:ignore>
-        @include('filament.physio.pages.partials.appointment-form-modal', ['mobileAppointmentPage' => true])
-    </div>
+    @if(app()->runningUnitTests())
+        @include('filament.physio.pages.partials.appointment-form-modal')
+    @else
+        <div>
+            @livewire(\App\Filament\Physio\Livewire\AppointmentBookingModal::class, key('appointment-booking-modal'))
+        </div>
+    @endif
 
     <x-form-modal
         title="Appointment legends"

@@ -83,3 +83,20 @@ Re-measure after each extraction phase; do not treat LOC drop alone as success (
 | `CaseSessionPanel.php` | 950 | −24 |
 | **Sum (top 10)** | **13887** | **−714** |
 
+### Rescan after Phase 9 (2026-09-12)
+
+| File | LOC | Δ vs Phase 0 |
+|------|-----|--------------|
+| `Appointments.php` | 1858 | −38 |
+| `TherapistDetails.php` | 1647 | −242 |
+| `PatientMedicalHistory.php` | 1665 | −117 |
+| `PatientsList.php` | 1528 | −69 |
+| `Settings.php` | 1376 | −20 |
+| `ManagesPatientSubjectiveSections.php` | 1368 | −14 |
+| `PatientCaseDetail.php` | 1246 | −81 |
+| `IncomeStatement.php` | 1178 | −28 |
+| `Admin/Patients.php` | 1048 | −104 |
+| `CaseSessionPanel.php` | 950 | −24 |
+| **Sum (top 10)** | **13864** | **−737** |
+
+

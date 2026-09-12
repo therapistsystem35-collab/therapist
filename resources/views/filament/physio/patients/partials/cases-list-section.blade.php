@@ -49,17 +49,17 @@
 >
   <div class="pp-info-collapse__inner">
 {{-- Table (desktop / tablet) --}}
-<table class="cl-table hidden md:table" style="width:100%; border-collapse:collapse;">
+<table class="cl-table hidden md:table w-full border-collapse">
   <thead>
     <tr>
-      <th style="padding-left:24px;width:40px;">#</th>
+      <th class="pl-6 w-10">#</th>
       <th>Case title</th>
       <th>Body area</th>
       <th>Severity</th>
       <th>Assessment</th>
       <th>Status</th>
       <th>Start date</th>
-      <th style="width:88px;"></th>
+      <th class="w-[88px]"></th>
     </tr>
   </thead>
   <tbody>
@@ -82,26 +82,26 @@
       x-on:keydown.space.prevent="window.location.href = $el.dataset.href"
     >
 
-      <td style="padding:14px 24px; font-size:12px; color:var(--physio-muted);">
+      <td class="py-3.5 px-6 text-xs text-gray-500 dark:text-gray-400">
         {{ $rowOffset + $index + 1 }}
       </td>
 
-      <td style="padding:14px 12px;">
-        <p style="font-size:13px; font-weight:500; color:var(--physio-text);">
+      <td class="py-3.5 px-3">
+        <p class="text-[13px] font-medium text-gray-900 dark:text-white">
           {{ $case->title ?? '—' }}
         </p>
         @if($case->cause)
-          <p style="font-size:12px; color:var(--physio-muted); margin-top:2px;">
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
             {{ $case->cause }}
           </p>
         @endif
       </td>
 
-      <td style="padding:14px 12px; font-size:13px; color:var(--physio-text);">
+      <td class="py-3.5 px-3 text-[13px] text-gray-900 dark:text-white">
         {{ $case->body_area ?: '—' }}
       </td>
 
-      <td style="padding:14px 12px; font-size:13px; color:var(--physio-text);">
+      <td class="py-3.5 px-3 text-[13px] text-gray-900 dark:text-white">
         @if($case->severity === 'severe')
           Severe
         @elseif($case->severity === 'moderate')
@@ -113,7 +113,7 @@
         @endif
       </td>
 
-      <td style="padding:14px 12px; font-size:13px; color:var(--physio-text);">
+      <td class="py-3.5 px-3 text-[13px] text-gray-900 dark:text-white">
         @if(\App\Domains\Templates\Support\PhysicalExamSystemTemplates::isCompleted($case->formEntries))
           Done
         @else
@@ -121,36 +121,30 @@
         @endif
       </td>
 
-      <td style="padding:14px 12px;">
+      <td class="py-3.5 px-3">
         @if($case->status === 'active')
-          <span style="display:inline-flex; align-items:center; gap:6px;
-                       font-size:12px; font-weight:500; color:var(--physio-status-active-text);">
-            <span style="width:7px; height:7px; border-radius:50%;
-                         background:var(--physio-status-active-dot); display:inline-block;"></span>
+          <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+            <span class="size-1.5 rounded-full bg-emerald-500 inline-block"></span>
             Active
           </span>
         @elseif($case->status === 'on_hold')
-          <span style="display:inline-flex; align-items:center; gap:6px;
-                       font-size:12px; font-weight:500; color:var(--physio-status-hold-text);">
-            <span style="width:7px; height:7px; border-radius:50%;
-                         background:var(--physio-status-hold-dot); display:inline-block;"></span>
+          <span class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+            <span class="size-1.5 rounded-full bg-amber-500 inline-block"></span>
             On Hold
           </span>
         @else
-          <span style="display:inline-flex; align-items:center; gap:6px;
-                       font-size:12px; font-weight:500; color:var(--physio-status-closed-text);">
-            <span style="width:7px; height:7px; border-radius:50%;
-                         background:var(--physio-status-closed-dot); display:inline-block;"></span>
+          <span class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">
+            <span class="size-1.5 rounded-full bg-gray-400 inline-block"></span>
             Closed
           </span>
         @endif
       </td>
 
-      <td style="padding:14px 12px; font-size:13px; color:var(--physio-text);">
+      <td class="py-3.5 px-3 text-[13px] text-gray-900 dark:text-white">
         {{ $case->injury_date?->format('M d, Y') ?? '—' }}
       </td>
 
-      <td style="padding:14px 24px 14px 12px;">
+      <td class="py-3.5 pr-6 pl-3">
         <div class="cl-row-actions">
           @unless ($case->status === 'closed')
           <button type="button"
@@ -174,14 +168,14 @@
     </tr>
     @empty
     <tr>
-      <td colspan="8" style="padding:48px 24px; text-align:center;">
+      <td colspan="8" class="py-12 px-6 text-center">
         <x-physio.icon name="folder" class="pp-icon pp-icon--empty mx-auto!" aria-hidden="true" />
         @if ($isSearching && $hasAnyCases)
-          <p style="font-size:14px; font-weight:500; margin-bottom:4px; color:var(--physio-text);">No cases match your search.</p>
-          <p style="font-size:12px; color:var(--physio-muted);">Try a different title or clear the search field.</p>
+          <p class="text-sm font-medium mb-1 text-gray-900 dark:text-white">No cases match your search.</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">Try a different title or clear the search field.</p>
         @else
-          <p style="font-size:14px; font-weight:500; margin-bottom:4px; color:var(--physio-text);">No cases yet.</p>
-          <p style="font-size:12px; color:var(--physio-muted);">Open a new case to start tracking this patient's injury or rehabilitation episode.</p>
+          <p class="text-sm font-medium mb-1 text-gray-900 dark:text-white">No cases yet.</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">Open a new case to start tracking this patient's injury or rehabilitation episode.</p>
         @endif
       </td>
     </tr>

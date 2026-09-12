@@ -735,14 +735,12 @@
                 </div>
             </article>
 
-            <div wire:key="therapist-storage-{{ $storageStatsVersion }}"
-                 style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px;
-                        padding:24px; margin-top:24px;">
-
-                <div class="tsd-section-header"
-                     style="display:flex; align-items:center; justify-content:space-between;
-                            margin-bottom:20px;">
-                    <h3 class="therapist-details__section-title" style="margin:0;">Storage</h3>
+            <div
+                wire:key="therapist-storage-{{ $storageStatsVersion }}"
+                class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-gray-900 mt-6"
+            >
+                <div class="tsd-section-header flex items-center justify-between mb-5">
+                    <h3 class="therapist-details__section-title m-0">Storage</h3>
                     @if ($adjustStorageQuotaEnabled)
                         <button
                             type="button"
@@ -752,7 +750,7 @@
                             <span class="pcd-btn__label">Adjust quota</span>
                         </button>
                     @else
-                        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+                        <div class="flex flex-col items-end gap-1">
                             <button
                                 type="button"
                                 class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
@@ -761,19 +759,22 @@
                             >
                                 <span class="pcd-btn__label">Adjust quota</span>
                             </button>
-                            <span style="font-size:11px; color:#9ca3af;">Available in a later phase</span>
+                            <span class="text-[11px] text-gray-400 dark:text-gray-500">Available in a later phase</span>
                         </div>
                     @endif
                 </div>
 
-                <div style="display:flex; align-items:center; gap:16px;">
-                    <div style="flex:1;">
-                        <div style="display:flex; align-items:center;
-                                    justify-content:space-between; margin-bottom:4px;">
-                            <span style="font-size:13px; color:#374151; font-weight:500;"
-                                  x-text="storageStats?.used_label ?? @js($storageStats['used_label'])"></span>
-                            <span style="font-size:13px; font-weight:700; color:#111827;"
-                                  x-text="`${storageStats?.used_percent ?? @js($storageStats['used_percent'])}%`"></span>
+                <div class="flex items-center gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between mb-1">
+                            <span
+                                class="text-[13px] font-medium text-gray-700 dark:text-gray-300"
+                                x-text="storageStats?.used_label ?? @js($storageStats['used_label'])"
+                            ></span>
+                            <span
+                                class="text-[13px] font-bold text-gray-900 dark:text-white"
+                                x-text="`${storageStats?.used_percent ?? @js($storageStats['used_percent'])}%`"
+                            ></span>
                         </div>
                         <div class="tsd-bar-track">
                             <div x-bind:class="'tsd-bar-fill ' + (storageStats?.status ?? 'normal')"
@@ -781,15 +782,13 @@
                             </div>
                         </div>
                     </div>
-                    <div style="flex-shrink:0;">
+                    <div class="shrink-0">
                         <span x-bind:class="'tsd-badge ' + (storageStats?.status ?? 'normal')"
                               x-text="(storageStats?.status ?? 'normal').toUpperCase()"></span>
                     </div>
                 </div>
 
-                <div class="tsd-stats-row"
-                     style="display:flex; gap:32px; margin-top:20px; padding-top:16px;
-                            border-top:1px solid #f3f4f6;">
+                <div class="tsd-stats-row flex gap-8 mt-5 pt-4 border-t border-gray-100 dark:border-white/10">
                     <div>
                         <p class="tsd-stat-label">Storage limit</p>
                         <p class="tsd-stat-value"

@@ -502,9 +502,9 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 
 **Exit criteria**
 
-- [ ] Every domain in the table above has a Policy folder/class registered.
-- [ ] Fat pages touched in Phases 1–8 call authorize on writes.
-- [ ] IDOR Feature tests green.
+- [x] Every domain in the table above has a Policy folder/class registered.
+- [x] Fat pages touched in Phases 1–8 call authorize on writes.
+- [x] IDOR Feature tests green.
 
 ---
 

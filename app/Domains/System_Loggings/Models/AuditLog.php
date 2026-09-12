@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Domains\System_Loggings\Models;
 
 use App\Domains\Users\Models\User;

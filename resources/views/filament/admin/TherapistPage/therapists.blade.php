@@ -252,7 +252,7 @@
                                     <th>Email</th>
                                     <th>Subscription</th>
                                     <th class="therapists-page__col-active">Active</th>
-                                    <th class="therapists-page__actions-col" style="min-width:88px;width:88px;white-space:nowrap;padding:0 12px;">Actions</th>
+                                    <th class="therapists-page__actions-col min-w-[88px] w-[88px] whitespace-nowrap px-3 py-0">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -344,7 +344,7 @@
                                                 'isActive' => (bool) $user->is_active,
                                             ])
                                         </td>
-                                        <td class="therapists-page__actions-col" style="min-width:88px;width:88px;white-space:nowrap;padding:0 12px;">
+                                        <td class="therapists-page__actions-col min-w-[88px] w-[88px] whitespace-nowrap px-3 py-0">
                                             <div class="therapists-page__row-actions" role="group">
                                                 <a
                                                     class="pcd-icon-btn pcd-icon-btn--edit"

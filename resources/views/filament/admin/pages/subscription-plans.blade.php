@@ -311,18 +311,11 @@
 
                 @if (! $hasAnyPlans)
                     <div
-                        style="
-                            border:1px dashed #d1d5db;
-                            border-radius:1rem;
-                            padding:2.25rem 1.25rem;
-                            text-align:center;
-                            color:#6b7280;
-                            background:#fafbfc;
-                        "
+                        class="rounded-2xl border border-dashed border-gray-300 dark:border-white/15 bg-gray-50/50 dark:bg-white/[0.02] py-9 px-5 text-center text-gray-500 dark:text-gray-400"
                         aria-label="No subscription plans"
                     >
-                        <p style="margin:0;font-weight:600;color:#374151;">No subscription plans yet</p>
-                        <p style="margin:0.35rem 0 0;font-size:0.9rem;">
+                        <p class="m-0 font-semibold text-gray-700 dark:text-gray-200">No subscription plans yet</p>
+                        <p class="mt-1.5 text-sm">
                             Click <strong>Add plan</strong> to create the first tier.
                         </p>
                     </div>

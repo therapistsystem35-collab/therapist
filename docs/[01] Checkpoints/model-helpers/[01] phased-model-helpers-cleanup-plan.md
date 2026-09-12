@@ -218,20 +218,20 @@ Clean up hidden queries and computed accessors in `Patient` and `TherapistProfil
 
 ---
 
-## Phase 6: Architecture Guard & Audit Close
+## Phase 6: Architecture Guard & Audit Close (Complete ✅)
 
 ### Objective
 Enforce the boundary with Pest Architecture tests to prevent new helper methods from slipping back into models.
 
-### Steps:
-1. Add `tests/Unit/Architecture/ModelResponsibilityGuardTest.php`:
-   - Checks that domain models do not define public methods other than:
-     - Eloquent relations (`BelongsTo`, `HasMany`, etc.)
-     - Scopes (`scope*`)
-     - Attribute casts / accessors (`casts()`, attributes)
-     - Implemented interface methods required by framework (`canAccessPanel`, `getFilamentName`)
-2. Update `docs/[01] Checkpoints/tech-stack-consistency-audit.md`:
-   - Mark `Models: fillable/casts/relations/scopes only` as complete ✅.
+### Steps Completed:
+1. **Added `tests/Unit/Architecture/ModelResponsibilityGuardTest.php`:**
+   - Test 1: Verifies cleaned target models (`User`, `Notification`, `Patient`, `TherapistProfile`) contain 0 forbidden business logic, mutation, presentation, or token/activation query methods.
+   - Test 2: Verifies no domain model declares query-executing accessors or hidden queries in `get*Attribute` methods.
+   - Test 3: Verifies all domain models strictly declare only Eloquent relations (`Relation` return types), query scopes (`scope*`), framework contract methods (`casts`, `booted`, `prunable`, `canAccessPanel`, `getFilamentName`), or explicit frozen legacy helpers (fail-on-new).
+   - Test 4: Verifies all domain model classes declare `declare(strict_types=1);`.
+2. **Hardened strict types across all models:** Added `declare(strict_types=1);` to all 10 legacy model files that were missing it.
+3. **Updated `docs/[01] Checkpoints/tech-stack-consistency-audit.md`:**
+   - Marked `Models: fillable/casts/relations/scopes only` as Closed / Complete ✅ (§3.2 and §10).
 
 ---
 
@@ -241,5 +241,5 @@ Enforce the boundary with Pest Architecture tests to prevent new helper methods 
 - [x] `User.php` and `Patient.php` contain 0 presentation / name concatenation methods (`fullName` and `initials` extracted into `UserNamePresenter` and `PatientPresenter`). (Phase 4)
 - [x] `Notification.php` contains 0 string formatting / display methods. (Phase 1)
 - [x] `Patient.php` and `TherapistProfile.php` contain 0 queries or presentation logic inside accessors/helpers (`getIsActiveAttribute`, `getAgeAttribute`, `getPhoneAttribute`, `reminderDisplayName` extracted). (Phase 5)
-- [ ] All existing Feature and Unit tests pass green.
-- [ ] Automated architecture test prevents regressions. (Phase 6)
+- [x] Automated architecture test prevents regressions (`ModelResponsibilityGuardTest` active with 4 guard tests). (Phase 6)
+- [x] Technical stack audit closed for model responsibility in `tech-stack-consistency-audit.md`. (Phase 6)

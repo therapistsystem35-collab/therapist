@@ -513,30 +513,21 @@
                 found — select the correct one
             </p>
 
-            <div style="max-height:320px; overflow-y:auto; display:flex;
-                        flex-direction:column; gap:8px; padding-right:4px;">
+            <div class="max-h-80 overflow-y-auto flex flex-col gap-2 pr-1">
                 @foreach ($searchResults as $result)
                     <div
                         wire:key="admin-add-result-{{ $result['user_id'] }}"
-                        style="border:1px solid {{ (int) $addExistingUserId === (int) $result['user_id'] ? '#93c5fd' : '#e5e7eb' }};
-                               border-radius:8px; padding:10px 12px;
-                               background:{{ (int) $addExistingUserId === (int) $result['user_id'] ? '#eff6ff' : '#ffffff' }};
-                               display:flex; align-items:center;
-                               justify-content:space-between; gap:12px;"
+                        class="rounded-lg py-2.5 px-3 flex items-center justify-between gap-3 border transition-colors {{ (int) $addExistingUserId === (int) $result['user_id'] ? 'border-blue-300 bg-blue-50/70 dark:border-blue-500/50 dark:bg-blue-950/30' : 'border-gray-200 bg-white dark:border-white/10 dark:bg-gray-800/80' }}"
                     >
-                        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-                            <div style="width:34px; height:34px; border-radius:50%; flex-shrink:0;
-                                        background:#dbeafe; color:#1e40af;
-                                        font-size:11px; font-weight:600;
-                                        display:flex; align-items:center; justify-content:center;">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="size-[34px] rounded-full shrink-0 bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300 text-[11px] font-semibold flex items-center justify-center">
                                 {{ $result['initials'] !== '' ? $result['initials'] : '?' }}
                             </div>
-                            <div style="min-width:0;">
-                                <div style="font-size:13px; font-weight:500; color:#111827;
-                                            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            <div class="min-w-0">
+                                <div class="text-xs sm:text-[13px] font-medium text-gray-900 dark:text-white truncate">
                                     {{ $result['full_name'] !== '' ? $result['full_name'] : '—' }}
                                 </div>
-                                <div style="font-size:11px; color:#6b7280; margin-top:1px;">
+                                <div class="text-[11px] mt-0.5 text-gray-500 dark:text-gray-400">
                                     @if (! empty($result['phone']))
                                         @phoneDisplay($result['phone_display'] ?? $result['phone'] ?? null)
                                     @endif
@@ -555,11 +546,7 @@
                         <button
                             type="button"
                             wire:click="selectExistingUser({{ $result['user_id'] }})"
-                            style="font-size:11px; font-weight:500; padding:5px 12px;
-                                   border:none; border-radius:6px;
-                                   background:{{ (int) $addExistingUserId === (int) $result['user_id'] ? '#16a34a' : '#1d4ed8' }};
-                                   color:#ffffff; cursor:pointer; white-space:nowrap;
-                                   flex-shrink:0;"
+                            class="text-[11px] font-medium py-1 px-3 rounded-md text-white cursor-pointer whitespace-nowrap shrink-0 transition-colors {{ (int) $addExistingUserId === (int) $result['user_id'] ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-600 hover:bg-blue-700' }}"
                         >
                             {{ (int) $addExistingUserId === (int) $result['user_id'] ? 'Selected' : 'Select' }}
                         </button>
@@ -570,13 +557,7 @@
                     type="button"
                     x-bind:disabled="forceCreateStateSubmitting"
                     x-on:click="runWire('forceCreateStateSubmitting', () => $wire.forceCreateState())"
-                    style="width:100%; padding:10px 12px;
-                           font-size:12px; font-weight:500;
-                           border:1px dashed #93c5fd;
-                           border-radius:8px; background:#ffffff;
-                           color:#1d4ed8; cursor:pointer;
-                           display:flex; align-items:center;
-                           justify-content:center; gap:6px;"
+                    class="w-full py-2.5 px-3 text-xs font-medium border border-dashed border-blue-300 dark:border-blue-500/40 rounded-lg bg-white dark:bg-gray-800/60 text-blue-700 dark:text-blue-400 cursor-pointer flex items-center justify-center gap-1.5 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <x-loading.busy-button alpine-busy="forceCreateStateSubmitting" idle-label="None of these — create new patient" busy-label="Switching…" />
                 </button>
@@ -587,12 +568,11 @@
     @if ($searchState === 'toomany')
         <div class="tm-divider"></div>
         <div class="tm-section">
-            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px;
-                        padding:12px 14px; text-align:center;">
-                <p style="font-size:13px; color:#92400e; font-weight:500; margin:0 0 4px;">
+            <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 sm:px-3.5 text-center dark:border-amber-500/30 dark:bg-amber-950/20">
+                <p class="text-xs sm:text-[13px] font-medium text-amber-800 dark:text-amber-300 mb-1">
                     Too many results
                 </p>
-                <p style="font-size:12px; color:#b45309; margin:0;">
+                <p class="text-xs text-amber-700 dark:text-amber-400">
                     More than 20 patients match. Add a date of birth, email,
                     or more of the name to narrow the search.
                 </p>
@@ -626,43 +606,42 @@
 
         <div class="tm-divider"></div>
         <div class="tm-section">
-            <p style="font-size:13px; color:#9ca3af; margin:0 0 12px; text-align:center;">
+            <p class="text-xs sm:text-[13px] text-gray-500 dark:text-gray-400 mb-3 text-center">
                 No patient found with this information.
             </p>
 
             <p class="tm-section__title">
                 Patient will be created with this information
             </p>
-            <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px;
-                        padding:10px 12px; font-size:12px; color:#374151;">
+            <div class="rounded-lg border border-gray-200 bg-gray-50/70 p-2.5 sm:px-3 text-xs text-gray-900 dark:border-white/10 dark:bg-gray-800/50 dark:text-white space-y-1">
                 @if ($summaryName !== '')
-                    <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="color:#6b7280; min-width:90px;">Name:</span>
-                        <span style="color:#111827;">{{ $summaryName }}</span>
+                    <div class="flex gap-1.5 py-0.5">
+                        <span class="min-w-[90px] text-gray-500 dark:text-gray-400">Name:</span>
+                        <span class="text-gray-900 dark:text-white font-medium">{{ $summaryName }}</span>
                     </div>
                 @endif
                 @if ($summaryPhone !== '')
-                    <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="color:#6b7280; min-width:90px;">Phone:</span>
-                        <span style="color:#111827;">@phoneDisplay($summaryPhone !== '' ? $summaryPhone : null)</span>
+                    <div class="flex gap-1.5 py-0.5">
+                        <span class="min-w-[90px] text-gray-500 dark:text-gray-400">Phone:</span>
+                        <span class="text-gray-900 dark:text-white font-medium">@phoneDisplay($summaryPhone !== '' ? $summaryPhone : null)</span>
                     </div>
                 @endif
                 @if ($summaryDob !== '')
-                    <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="color:#6b7280; min-width:90px;">Date of birth:</span>
-                        <span style="color:#111827;">{{ $summaryDob }}</span>
+                    <div class="flex gap-1.5 py-0.5">
+                        <span class="min-w-[90px] text-gray-500 dark:text-gray-400">Date of birth:</span>
+                        <span class="text-gray-900 dark:text-white font-medium">{{ $summaryDob }}</span>
                     </div>
                 @endif
                 @if ($summaryGender !== '')
-                    <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="color:#6b7280; min-width:90px;">Gender:</span>
-                        <span style="color:#111827;">{{ ucfirst($summaryGender) }}</span>
+                    <div class="flex gap-1.5 py-0.5">
+                        <span class="min-w-[90px] text-gray-500 dark:text-gray-400">Gender:</span>
+                        <span class="text-gray-900 dark:text-white font-medium">{{ ucfirst($summaryGender) }}</span>
                     </div>
                 @endif
                 @if ($summaryEmail !== '')
-                    <div style="display:flex; gap:6px; padding:2px 0;">
-                        <span style="color:#6b7280; min-width:90px;">Email:</span>
-                        <span style="color:#111827;">{{ $summaryEmail }}</span>
+                    <div class="flex gap-1.5 py-0.5">
+                        <span class="min-w-[90px] text-gray-500 dark:text-gray-400">Email:</span>
+                        <span class="text-gray-900 dark:text-white font-medium">{{ $summaryEmail }}</span>
                     </div>
                 @endif
             </div>
@@ -680,10 +659,9 @@
             </button>
             <button
                 type="button"
-                class="tm-btn"
+                class="tm-btn tm-btn--secondary px-5"
                 x-bind:disabled="createPatientDirectlySubmitting || patientSearchSubmitting"
                 x-on:click="runWire('createPatientDirectlySubmitting', () => $wire.createPatientDirectly())"
-                style="background:#ffffff;color:#3e6ab3;border:1px solid #3e6ab3;padding:0 1.25rem;"
             >
                 <x-loading.busy-button alpine-busy="createPatientDirectlySubmitting" idle-label="+ Create patient" busy-label="Creating…" />
             </button>

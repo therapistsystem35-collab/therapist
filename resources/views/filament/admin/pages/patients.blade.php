@@ -478,8 +478,8 @@
                                 <div class="patient-card-left">
                                     <span class="patients-page__avatar" aria-hidden="true">{{ $initials }}</span>
                                     <div>
-                                        <p class="patients-page__name-title" style="margin:0;font-size:14px;font-weight:600;color:#111827">{{ $patientName }}</p>
-                                        <p class="patients-page__name-sub" style="margin:2px 0 0">{{ $fileNo }}</p>
+                                        <p class="patients-page__name-title m-0 text-sm font-semibold text-gray-900 dark:text-white">{{ $patientName }}</p>
+                                        <p class="patients-page__name-sub mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ $fileNo }}</p>
                                     </div>
                                 </div>
                                 <div class="patients-page__status-badges">
@@ -571,7 +571,7 @@
             dialog-id="delete-patient-admin"
             variant="alert"
         >
-            <p class="tm-confirm-text" style="margin:0 0 0.75rem;">
+            <p class="tm-confirm-text mb-3">
                 You are about to remove
                 <strong>{{ $deletingPatientName !== '' ? $deletingPatientName : 'this patient' }}</strong>
                 @if ($deletingTherapistName !== '')
@@ -582,21 +582,20 @@
                 . Their user account and clinical history are preserved unless this was their last therapist link.
             </p>
             @if ($deletingRelationshipCount > 1)
-                <p class="tm-confirm-text" style="margin-bottom:0.75rem;color:#6b7280;">
+                <p class="tm-confirm-text mb-3 text-gray-500 dark:text-gray-400">
                     This person has {{ $deletingRelationshipCount }} therapist relationships. Only this one will be unlinked. Use patient details to manage other relationships.
                 </p>
             @endif
             <p class="tm-confirm-text">Type <strong class="tm-required">DELETE</strong> to confirm.</p>
-            <div class="tm-field" style="margin-top: 0.75rem;">
+            <div class="tm-field mt-3">
                 <label for="admin-delete-patient-confirm" class="tm-label">Confirmation</label>
                 <input
                     id="admin-delete-patient-confirm"
                     type="text"
                     wire:model="deleteConfirmText"
-                    class="tm-input"
+                    class="tm-input font-mono tracking-wider"
                     placeholder="Type DELETE here"
                     autocomplete="off"
-                    style="font-family: ui-monospace, monospace; letter-spacing: 0.05em;"
                 >
             </div>
             <x-slot name="footer">
@@ -669,7 +668,7 @@
             dialog-id="hard-delete-patient-admin"
             variant="alert"
         >
-            <p class="tm-confirm-text" style="margin:0 0 0.75rem;">
+            <p class="tm-confirm-text mb-3">
                 You are about to permanently delete
                 <strong>{{ $hardDeletingPatientName !== '' ? $hardDeletingPatientName : 'this patient' }}</strong>'s
                 entire account — every therapist relationship, not just this one. This cannot be undone.
@@ -741,7 +740,7 @@
             </div>
 
             @if (($s['guardian_of_others_count'] ?? 0) > 0)
-                <div class="tm-confirm-notice tm-confirm-notice--warn" style="margin-top: 0.75rem;">
+                <div class="tm-confirm-notice tm-confirm-notice--warn mt-3">
                     <span class="tm-confirm-notice__icon" aria-hidden="true">
                         <x-heroicon-o-exclamation-triangle class="size-5" />
                     </span>
@@ -755,11 +754,11 @@
                                 no other active guardian.
                             @endif
                         </p>
-                        <label style="display:flex;align-items:flex-start;gap:0.5rem;margin-top:0.5rem;">
+                        <label class="flex items-start gap-2 mt-2">
                             <input
                                 type="checkbox"
                                 wire:model="hardDeleteGuardianAcknowledged"
-                                style="margin-top:0.2rem;"
+                                class="mt-[0.2rem]"
                             >
                             <span class="tm-confirm-text">I understand this will remove their guardian access for these dependents.</span>
                         </label>
@@ -767,17 +766,16 @@
                 </div>
             @endif
 
-            <p class="tm-confirm-text" style="margin-top: 0.75rem;">Type <strong class="tm-required">DELETE</strong> to confirm.</p>
-            <div class="tm-field" style="margin-top: 0.75rem;">
+            <p class="tm-confirm-text mt-3">Type <strong class="tm-required">DELETE</strong> to confirm.</p>
+            <div class="tm-field mt-3">
                 <label for="admin-hard-delete-patient-confirm" class="tm-label">Confirmation</label>
                 <input
                     id="admin-hard-delete-patient-confirm"
                     type="text"
                     wire:model="hardDeleteConfirmText"
-                    class="tm-input"
+                    class="tm-input font-mono tracking-wider"
                     placeholder="Type DELETE here"
                     autocomplete="off"
-                    style="font-family: ui-monospace, monospace; letter-spacing: 0.05em;"
                 >
             </div>
             <x-slot name="footer">

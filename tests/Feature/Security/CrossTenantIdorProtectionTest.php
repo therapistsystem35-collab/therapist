@@ -64,7 +64,7 @@ describe('Appointments cross-tenant IDOR protection', function (): void {
             'time' => '10:00:00',
             'duration' => 60,
             'status' => AppointmentStatus::Scheduled,
-            'type' => AppointmentType::Consultation,
+            'type' => AppointmentType::Initial,
             'location_type' => AppointmentLocationType::Clinic,
         ]);
 
@@ -105,7 +105,7 @@ describe('Appointments cross-tenant IDOR protection', function (): void {
             'time' => '10:00:00',
             'duration' => 60,
             'status' => AppointmentStatus::Scheduled,
-            'type' => AppointmentType::Consultation,
+            'type' => AppointmentType::Initial,
             'location_type' => AppointmentLocationType::Clinic,
         ]);
 
@@ -239,15 +239,16 @@ describe('Cases and Sessions cross-tenant IDOR protection', function (): void {
         $this->actingAs($intruder);
 
         // PatientCaseDetail mount forbidden
-        Livewire::test(PatientCaseDetail::class, [
-            'patientId' => EncryptedId::encode($patient->id),
-            'caseId' => EncryptedId::encode($case->id),
-        ])->assertForbidden();
+        Livewire::withQueryParams([
+            'patient_id' => EncryptedId::encode($patient->id),
+            'case_id' => EncryptedId::encode($case->id),
+        ])->test(PatientCaseDetail::class)->assertForbidden();
 
         // CaseSessionPanel mount forbidden
         Livewire::test(CaseSessionPanel::class, [
             'patientId' => $patient->id,
             'caseId' => $case->id,
+            'sessionId' => $session->id,
         ])->assertForbidden();
 
         // Direct Gate assertions

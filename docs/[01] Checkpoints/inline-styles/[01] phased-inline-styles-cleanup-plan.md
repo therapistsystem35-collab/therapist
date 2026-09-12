@@ -74,16 +74,16 @@ When converting inline styles, strictly follow these TheraLink design tokens fro
 Phase 0: Inventory & Exemption Baseline ✅
     │
     ▼
-Phase 1: Admin Storage & Quota Surfaces (61 matches)
+Phase 1: Admin Storage & Quota Surfaces (61 matches) ✅
     │
     ▼
-Phase 2: Add-Patient Modals — Admin & Physio (66 matches)
+Phase 2: Add-Patient Modals — Admin & Physio (66 matches) ✅
     │
     ▼
-Phase 3: Patient Medical History & Cases Surfaces (80 matches)
+Phase 3: Patient Medical History & Cases Surfaces (80 matches) ✅
     │
     ▼
-Phase 4: Clinical Modals & Panels (46 matches)
+Phase 4: Clinical Modals & Panels (46 matches) ✅
     │
     ▼
 Phase 5: Admin Management & Subscription Plan Fields (38 matches)
@@ -103,53 +103,63 @@ Phase 7: Architecture Guard Test & Audit Signoff
 
 ---
 
-### Phase 1: Admin Storage & Quota Surfaces (61 matches)
+### Phase 1: Admin Storage & Quota Surfaces (61 matches) ✅
+- **Status:** Complete.
 - **Files:**
-  - `resources/views/filament/admin/pages/storage.blade.php` (59 matches)
-  - `resources/views/filament/admin/TherapistPage/partials/therapist-quota-limits-section.blade.php` (2 matches)
-- **Scope:**
-  - Refactor stat cards to standard Filament card tokens (`rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-gray-900`).
-  - Convert storage table headers, rows, and avatar circles to Tailwind utilities.
-  - **Preserve:** `style="width:{{ min(100, $usedPercent) }}%;"` on progress bars.
-- **Verification:** `php artisan view:cache`, inspect Admin → Storage page in light and dark mode.
+  - `resources/views/filament/admin/pages/storage.blade.php` (59 matches → 2 preserved dynamic width attributes)
+  - `resources/views/filament/admin/TherapistPage/partials/therapist-quota-limits-section.blade.php` (2 matches → 0)
+- **Scope & Results:**
+  - Refactored stat cards to standard Filament card design tokens (`rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-gray-900` with dark text support).
+  - Converted storage table and mobile card containers, headers, rows, and avatar circles to Tailwind utilities with dark mode classes.
+  - Removed hover JS scripts (`x-on:mouseenter="$el.style.background=..."`) in favor of CSS hover classes (`hover:bg-gray-50/75 dark:hover:bg-white/[0.02]`).
+  - **Preserved:** Dynamic `style="width:{{ min(100, $usedPercent) }}%;"` on desktop and mobile progress bars.
+- **Verification:** `php artisan view:clear && php artisan view:cache` passed with 0 errors; `./vendor/bin/pest tests/Unit/Architecture` passed (13 tests, 35 assertions).
 
 ---
 
-### Phase 2: Add-Patient Modals — Admin & Physio (66 matches)
+### Phase 2: Add-Patient Modals — Admin & Physio (66 matches) ✅
+- **Status:** Complete.
 - **Files:**
-  - `resources/views/filament/physio/pages/partials/add-patient-modal.blade.php` (36 matches)
-  - `resources/views/filament/admin/pages/partials/add-patient-modal.blade.php` (30 matches)
-- **Scope:**
-  - Convert duplicate patient search result items (`border`, `border-radius`, `font-size`, `color`) to clean Tailwind classes.
-  - Convert existing patient avatar circles to `size-9 rounded-full bg-gray-100 dark:bg-white/10`.
-  - Convert review summary table rows to standard flex/grid with `text-sm text-gray-500 dark:text-gray-400`.
-- **Verification:** Open Add Patient modal in Physio and Admin, test duplicate patient search dropdown.
+  - `resources/views/filament/physio/pages/partials/add-patient-modal.blade.php` (36 matches → 0)
+  - `resources/views/filament/admin/pages/partials/add-patient-modal.blade.php` (30 matches → 0)
+- **Scope & Results:**
+  - Converted patient candidate search results containers and card borders to Tailwind utilities with dark mode variants (`dark:border-white/10 dark:bg-gray-800/80` and `dark:border-emerald-800/40 dark:bg-emerald-950/20`).
+  - Converted patient avatar initials circles to `size-[34px] rounded-full shrink-0 flex items-center justify-center text-[11px] font-semibold` with panel-appropriate light/dark color tokens (emerald for existing physio patient, sky for unlinked, blue for admin).
+  - Converted "too many results" callouts to `rounded-lg border border-amber-200 bg-amber-50 p-3 sm:px-3.5 text-center dark:border-amber-500/30 dark:bg-amber-950/20`.
+  - Converted summary review boxes (when state is `notfound`) to `rounded-lg border border-gray-200 bg-gray-50/70 p-2.5 sm:px-3 text-xs text-gray-900 dark:border-white/10 dark:bg-gray-800/50 dark:text-white space-y-1`.
+  - Replaced inline-styled "+ Create patient" buttons with `class="tm-btn tm-btn--secondary px-5"` matching the native `form-modal.css` secondary button design tokens for both light and dark modes.
+- **Verification:** `php artisan view:clear && php artisan view:cache` passed with 0 errors. All 66 inline styles eliminated (0 remaining).
 
 ---
 
-### Phase 3: Patient Medical History & Clinical Cases (80 matches)
+### Phase 3: Patient Medical History & Clinical Cases (80 matches) ✅
+- **Status:** Complete.
 - **Files:**
-  - `resources/views/filament/physio/patients/folders/medical-history.blade.php` (56 matches)
-  - `resources/views/filament/physio/patients/partials/cases-list-section.blade.php` (24 matches)
-- **Scope:**
-  - Convert section header tabs and container boxes to Tailwind tokens.
-  - Convert record listing items, empty states, and status badges to native tokens.
-  - Clean up cases list cards and action button flexwraps.
-- **Verification:** Navigate to Patient Folder → Medical History and Patient Case Detail.
+  - `resources/views/filament/physio/patients/folders/medical-history.blade.php` (56 matches → 0)
+  - `resources/views/filament/physio/patients/partials/cases-list-section.blade.php` (24 matches → 0)
+- **Scope & Results:**
+  - Converted table columns, widths (`w-10`, `w-[140px]`, `w-[160px]`, `w-[180px]`, `w-[190px]`), padding, and typography to Tailwind tokens.
+  - Converted active/on-hold/closed case status badges to native inline-flex pill badges (`text-emerald-700 dark:text-emerald-400`, `text-amber-700 dark:text-amber-400`, `text-gray-500 dark:text-gray-400`).
+  - Converted edit and delete table rows to Tailwind background variants (`bg-gray-50/80 dark:bg-white/[0.03]` and `bg-red-50/80 dark:bg-red-950/20`).
+  - Converted document file type icons to dynamic Tailwind color classes (`text-red-500 dark:text-red-400`, `text-emerald-600 dark:text-emerald-400`, `text-gray-400 dark:text-gray-500`) eliminating inline icon sizing and colors.
+  - Converted document table and mobile cards actions, cells, inputs, and category select widths to Tailwind utilities.
+- **Verification:** `php artisan view:clear && php artisan view:cache` passed with 0 errors; `./vendor/bin/pest tests/Unit/Architecture` passed (13 tests, 35 assertions). All 80 inline styles eliminated (0 remaining).
 
 ---
 
-### Phase 4: Clinical Modals & Panels (46 matches)
+### Phase 4: Clinical Modals & Panels (46 matches) ✅
+- **Status:** Complete.
 - **Files:**
-  - `resources/views/filament/physio/patients/partials/medications-section.blade.php` (16 matches)
-  - `resources/views/filament/physio/patients/livewire/case-session-panel.blade.php` (12 matches)
-  - `resources/views/filament/physio/pages/analysis.blade.php` (12 matches)
-  - `resources/views/filament/physio/pages/finance/income-statement.blade.php` (6 matches)
-- **Scope:**
-  - Convert prescription list items and action buttons.
-  - Convert exercise items and sets/reps grid in the case session panel.
-  - Refactor analysis chart containers and income statement category ledger items.
-- **Verification:** Test exercise prescription in case session, verify analysis charts display.
+  - `resources/views/filament/physio/patients/partials/medications-section.blade.php` (16 matches → 0)
+  - `resources/views/filament/physio/patients/livewire/case-session-panel.blade.php` (12 matches → 0)
+  - `resources/views/filament/physio/pages/analysis.blade.php` (12 matches → 2 preserved dynamic slice colors)
+  - `resources/views/filament/physio/pages/finance/income-statement.blade.php` (6 matches → 1 preserved dynamic slice color)
+- **Scope & Results:**
+  - Converted medications table header widths (`w-10`, `w-[160px]`, `w-[120px]`, `w-[190px]`), edit/delete rows (`bg-gray-50/80 dark:bg-white/[0.03]`, `bg-red-50/80 dark:bg-red-950/20`), delete buttons, and add-form container to Tailwind.
+  - Converted case session panel exercise table padding, borders, headers, empty states, and modal confirmation font/margin styling to Tailwind utilities.
+  - Converted analysis chart containers to fixed Tailwind height utilities (`h-[220px]`, `h-[160px]`, `h-[200px]`), legend swatches to Tailwind arbitrary color classes (`bg-[#1a6b9e]`, `bg-[#155a7f]`), and preserved 2 runtime chart dataset colors.
+  - Converted income statement legend swatches (`bg-[#155a7f]`, `bg-[#e07b54]`), subheadings (`mt-1`), delete modal body text (`text-sm text-gray-900 dark:text-white`), and danger button (`class="tm-btn tm-btn--danger"`), preserving 1 dynamic donut palette color.
+- **Verification:** `php artisan view:clear && php artisan view:cache` passed with 0 errors; `./vendor/bin/pest tests/Unit/Architecture` passed (13 tests, 35 assertions). 43 actionable inline styles eliminated, 3 dynamic palette colors preserved.
 
 ---
 

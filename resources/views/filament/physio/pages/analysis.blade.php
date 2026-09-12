@@ -213,17 +213,16 @@
                 <p class="analytics-chart-context">Based on appointment dates in the selected period</p>
                 <div class="analytics-legend">
                     <span class="analytics-legend-item">
-                        <span class="analytics-legend-swatch" style="background:#1a6b9e;"></span> Booked
+                        <span class="analytics-legend-swatch bg-[#1a6b9e]"></span> Booked
                     </span>
                     <span class="analytics-legend-sep">·</span>
                     <span class="analytics-legend-item">
-                        <span class="analytics-legend-swatch" style="background:#155a7f;"></span> Completed
+                        <span class="analytics-legend-swatch bg-[#155a7f]"></span> Completed
                     </span>
                 </div>
                 @if ($bookedVsCompleted['has_data'] ?? false)
                     <div
-                        class="analytics-chart-wrap"
-                        style="height:220px;"
+                        class="analytics-chart-wrap h-[220px]"
                         wire:key="chart-booked-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($bookedVsCompleted)) }}"
                     >
                         <canvas id="chart-booked-vs-completed" wire:ignore></canvas>
@@ -239,8 +238,7 @@
                 @if ($canSessionStatus)
                     @if ($appointmentStatus['has_data'] ?? false)
                         <div
-                            class="analytics-chart-wrap"
-                            style="height:160px;"
+                            class="analytics-chart-wrap h-[160px]"
                             wire:key="chart-status-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($appointmentStatus)) }}"
                         >
                             <canvas id="chart-appointment-status" wire:ignore></canvas>
@@ -274,17 +272,16 @@
                 @if ($canCasesOpenedClosed)
                     <div class="analytics-legend">
                         <span class="analytics-legend-item">
-                            <span class="analytics-legend-swatch" style="background:#155a7f;"></span> Opened
+                            <span class="analytics-legend-swatch bg-[#155a7f]"></span> Opened
                         </span>
                         <span class="analytics-legend-sep">·</span>
                         <span class="analytics-legend-item">
-                            <span class="analytics-legend-swatch" style="background:#1a6b9e;"></span> Closed
+                            <span class="analytics-legend-swatch bg-[#1a6b9e]"></span> Closed
                         </span>
                     </div>
                     @if ($casesOpenedVsClosed['has_data'] ?? false)
                         <div
-                            class="analytics-chart-wrap"
-                            style="height:200px;"
+                            class="analytics-chart-wrap h-[200px]"
                             wire:key="chart-cases-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($casesOpenedVsClosed)) }}"
                         >
                             <canvas id="chart-cases-opened-closed" wire:ignore></canvas>
@@ -333,8 +330,7 @@
                 @if ($canBodyAreas)
                     @if ($bodyAreas['has_data'] ?? false)
                         <div
-                            class="analytics-chart-wrap"
-                            style="height:220px;"
+                            class="analytics-chart-wrap h-[220px]"
                             wire:key="chart-body-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($bodyAreas)) }}"
                         >
                             <canvas id="chart-body-areas" wire:ignore></canvas>
@@ -352,8 +348,7 @@
                 @if ($canCaseSeverity)
                     @if ($caseSeverity['has_data'] ?? false)
                         <div
-                            class="analytics-chart-wrap"
-                            style="height:160px;"
+                            class="analytics-chart-wrap h-[160px]"
                             wire:key="chart-severity-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($caseSeverity)) }}"
                         >
                             <canvas id="chart-case-severity" wire:ignore></canvas>
@@ -419,8 +414,7 @@
                 @if ($canBusiestDays)
                     @if ($busiestDays['has_data'] ?? false)
                         <div
-                            class="analytics-chart-wrap"
-                            style="height:200px;"
+                            class="analytics-chart-wrap h-[200px]"
                             wire:key="chart-busiest-{{ $period }}-{{ $dateFrom }}-{{ $dateTo }}-{{ md5(json_encode($busiestDays)) }}"
                         >
                             <canvas id="chart-busiest-days" wire:ignore></canvas>

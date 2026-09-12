@@ -571,9 +571,9 @@
                         <span class="is-card-eyebrow">Trend</span>
                         <h2 class="is-card-title">Revenue vs Expenses</h2>
                         <div class="is-legend">
-                            <span class="is-legend-swatch" style="background:#155a7f;"></span> Revenue
+                            <span class="is-legend-swatch bg-[#155a7f]"></span> Revenue
                             &nbsp;·&nbsp;
-                            <span class="is-legend-swatch" style="background:#e07b54;"></span> Expenses
+                            <span class="is-legend-swatch bg-[#e07b54]"></span> Expenses
                         </div>
                         @if ($hasSeriesData)
                             <div
@@ -660,7 +660,7 @@
                     <div class="is-table-header">
                         <div>
                             <h2 class="is-card-title">Transactions</h2>
-                            <p class="sub" style="margin-top:4px;">{{ $transactionsFilterRangeLabel }}</p>
+                            <p class="sub mt-1">{{ $transactionsFilterRangeLabel }}</p>
                         </div>
 
                         <div class="is-table-header__filters">
@@ -991,7 +991,7 @@
             lock-when="transactionDeleteSubmitting"
             alpine-close-method="closeDeleteModal"
         >
-            <p style="font-size:14px; color:var(--physio-text);">
+            <p class="text-sm text-gray-900 dark:text-white">
                 Are you sure you want to delete
                 <strong x-text="deletingName"></strong>?
                 This action cannot be undone.
@@ -1005,8 +1005,7 @@
                 >Cancel</button>
                 <button
                     type="button"
-                    class="tm-btn tm-btn--primary"
-                    style="background:#dc2626;"
+                    class="tm-btn tm-btn--danger"
                     x-bind:disabled="transactionDeleteSubmitting"
                     x-on:click="confirmDelete()"
                 >

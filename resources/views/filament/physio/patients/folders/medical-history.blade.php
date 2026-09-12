@@ -194,18 +194,18 @@
       <table class="patient-mobile-table mh-table">
         <thead>
           <tr>
-            <th style="width:40px;">#</th>
-            <th style="width:180px;">Condition name</th>
-            <th style="width:140px;">Since</th>
+            <th class="w-10">#</th>
+            <th class="w-[180px]">Condition name</th>
+            <th class="w-[140px]">Since</th>
             <th>Notes</th>
-            <th style="width:190px;"></th>
+            <th class="w-[190px]"></th>
           </tr>
         </thead>
         <tbody>
           @forelse ($chronicRecords as $index => $record)
             @if ($editingId === $record->id)
-              <tr wire:key="chronic-row-{{ $record->id }}-edit" style="background:#f9fafb;">
-                <td style="color:var(--physio-muted);" data-label="#">{{ $this->chronicRowOffset + $index + 1 }}</td>
+              <tr wire:key="chronic-row-{{ $record->id }}-edit" class="bg-gray-50/80 dark:bg-white/[0.03]">
+                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->chronicRowOffset + $index + 1 }}</td>
                 <td data-label="Condition name">
                   <div class="mh-field-stack">
                     <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_chronic_disease" maxlength="{{ $this->nameMaxLength() }}" placeholder="Condition name">
@@ -237,8 +237,8 @@
                 </td>
               </tr>
             @elseif ($deletingId === $record->id)
-              <tr wire:key="chronic-row-{{ $record->id }}-delete" style="background:#fef2f2;">
-                <td colspan="4" style="color:#dc2626;font-size:13px;" data-label="">Delete this condition? This cannot be undone.</td>
+              <tr wire:key="chronic-row-{{ $record->id }}-delete" class="bg-red-50/80 dark:bg-red-950/20">
+                <td colspan="4" class="text-red-600 dark:text-red-400 text-[13px]" data-label="">Delete this condition? This cannot be undone.</td>
                 <td data-label="Actions">
                   <div class="pcd-row-actions">
                     <button type="button"
@@ -253,7 +253,7 @@
               </tr>
             @else
               <tr wire:key="chronic-row-{{ $record->id }}">
-                <td style="color:var(--physio-muted);" data-label="#">{{ $this->chronicRowOffset + $index + 1 }}</td>
+                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->chronicRowOffset + $index + 1 }}</td>
                 <td data-label="Condition name">{{ $record->chronic_disease }}</td>
                 <td data-label="Since">{{ $this->formatSince($record) }}</td>
                 <td data-label="Notes">
@@ -295,7 +295,7 @@
 
           @if ($showAddForm && $activeSection === 'chronic')
             <tr class="mh-add-row" wire:key="add-chronic-row">
-              <td style="color:var(--physio-muted);" data-label="#">{{ $this->chronicRowOffset + count($chronicRecords) + 1 }}</td>
+              <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->chronicRowOffset + count($chronicRecords) + 1 }}</td>
               <td data-label="Condition name">
                 <div class="mh-field-stack">
                   <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_chronic_disease" maxlength="{{ $this->nameMaxLength() }}" placeholder="Condition name">
@@ -377,18 +377,18 @@
       <table class="patient-mobile-table mh-table">
         <thead>
           <tr>
-            <th style="width:40px;">#</th>
-            <th style="width:180px;">Allergy name</th>
-            <th style="width:140px;">Since</th>
+            <th class="w-10">#</th>
+            <th class="w-[180px]">Allergy name</th>
+            <th class="w-[140px]">Since</th>
             <th>Notes</th>
-            <th style="width:190px;"></th>
+            <th class="w-[190px]"></th>
           </tr>
         </thead>
         <tbody>
           @forelse ($allergyRecords as $index => $record)
             @if ($editingId === $record->id)
-              <tr wire:key="allergy-row-{{ $record->id }}-edit" style="background:#f9fafb;">
-                <td style="color:var(--physio-muted);" data-label="#">{{ $this->allergyRowOffset + $index + 1 }}</td>
+              <tr wire:key="allergy-row-{{ $record->id }}-edit" class="bg-gray-50/80 dark:bg-white/[0.03]">
+                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->allergyRowOffset + $index + 1 }}</td>
                 <td data-label="Allergy name">
                   <div class="mh-field-stack">
                     <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_allergies" maxlength="{{ $this->nameMaxLength() }}" placeholder="Allergy name">
@@ -420,8 +420,8 @@
                 </td>
               </tr>
             @elseif ($deletingId === $record->id)
-              <tr wire:key="allergy-row-{{ $record->id }}-delete" style="background:#fef2f2;">
-                <td colspan="4" style="color:#dc2626;font-size:13px;" data-label="">Delete this allergy? This cannot be undone.</td>
+              <tr wire:key="allergy-row-{{ $record->id }}-delete" class="bg-red-50/80 dark:bg-red-950/20">
+                <td colspan="4" class="text-red-600 dark:text-red-400 text-[13px]" data-label="">Delete this allergy? This cannot be undone.</td>
                 <td data-label="Actions">
                   <div class="pcd-row-actions">
                     <button type="button"
@@ -436,7 +436,7 @@
               </tr>
             @else
               <tr wire:key="allergy-row-{{ $record->id }}">
-                <td style="color:var(--physio-muted);" data-label="#">{{ $this->allergyRowOffset + $index + 1 }}</td>
+                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->allergyRowOffset + $index + 1 }}</td>
                 <td data-label="Allergy name">{{ $record->allergies }}</td>
                 <td data-label="Since">{{ $this->formatSince($record) }}</td>
                 <td data-label="Notes">
@@ -478,7 +478,7 @@
 
           @if ($showAddForm && $activeSection === 'allergy')
             <tr class="mh-add-row mh-add-row--allergy" wire:key="add-allergy-row">
-              <td style="color:var(--physio-muted);" data-label="#">{{ $this->allergyRowOffset + count($allergyRecords) + 1 }}</td>
+              <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->allergyRowOffset + count($allergyRecords) + 1 }}</td>
               <td data-label="Allergy name">
                 <div class="mh-field-stack">
                   <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_allergies" maxlength="{{ $this->nameMaxLength() }}" placeholder="Allergy name">
@@ -564,20 +564,20 @@
       <table class="patient-mobile-table mh-table mh-table--rehab">
         <thead>
           <tr>
-            <th style="width:40px;">#</th>
-            <th style="width:160px;">Condition</th>
-            <th style="width:140px;">Treatment type</th>
-            <th style="width:100px;">Duration</th>
-            <th style="width:140px;">Clinic / facility</th>
+            <th class="w-10">#</th>
+            <th class="w-[160px]">Condition</th>
+            <th class="w-[140px]">Treatment type</th>
+            <th class="w-[100px]">Duration</th>
+            <th class="w-[140px]">Clinic / facility</th>
             <th>Notes</th>
-            <th style="width:190px;"></th>
+            <th class="w-[190px]"></th>
           </tr>
         </thead>
         <tbody>
           @forelse ($rehabRecords as $index => $record)
             @if ($rehabEditingId === $record->id)
-              <tr wire:key="rehab-row-{{ $record->id }}-edit" style="background:#f9fafb;">
-                <td style="color:var(--physio-muted);" data-label="#">{{ $this->rehabRowOffset + $index + 1 }}</td>
+              <tr wire:key="rehab-row-{{ $record->id }}-edit" class="bg-gray-50/80 dark:bg-white/[0.03]">
+                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->rehabRowOffset + $index + 1 }}</td>
                 <td data-label="Condition">
                   <div class="mh-field-stack">
                     <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_condition" maxlength="{{ $this->rehabConditionMaxLength() }}" placeholder="Condition *">
@@ -623,8 +623,8 @@
                 </td>
               </tr>
             @elseif ($rehabDeletingId === $record->id)
-              <tr wire:key="rehab-row-{{ $record->id }}-delete" style="background:#fef2f2;">
-                <td colspan="6" style="color:#dc2626;font-size:13px;" data-label="">Delete this rehabilitation record? This cannot be undone.</td>
+              <tr wire:key="rehab-row-{{ $record->id }}-delete" class="bg-red-50/80 dark:bg-red-950/20">
+                <td colspan="6" class="text-red-600 dark:text-red-400 text-[13px]" data-label="">Delete this rehabilitation record? This cannot be undone.</td>
                 <td data-label="Actions">
                   <div class="pcd-row-actions">
                     <button type="button"
@@ -639,7 +639,7 @@
               </tr>
             @else
               <tr wire:key="rehab-row-{{ $record->id }}">
-                <td style="color:var(--physio-muted);" data-label="#">{{ $this->rehabRowOffset + $index + 1 }}</td>
+                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->rehabRowOffset + $index + 1 }}</td>
                 <td data-label="Condition">{{ $record->condition }}</td>
                 <td data-label="Treatment type">{{ $record->treatment_type ?? '—' }}</td>
                 <td data-label="Duration">{{ $record->duration ?? '—' }}</td>
@@ -683,7 +683,7 @@
 
           @if ($showAddForm && $activeSection === 'rehab')
             <tr class="mh-add-row" wire:key="add-rehab-row">
-              <td style="color:var(--physio-muted);" data-label="#">{{ $this->rehabRowOffset + count($rehabRecords) + 1 }}</td>
+              <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->rehabRowOffset + count($rehabRecords) + 1 }}</td>
               <td data-label="Condition">
                 <div class="mh-field-stack">
                   <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_condition" maxlength="{{ $this->rehabConditionMaxLength() }}" placeholder="Condition *">
@@ -785,20 +785,20 @@
       <table class="patient-mobile-table mh-table mh-table--surgical">
         <thead>
           <tr>
-            <th style="width:40px;">#</th>
-            <th style="width:160px;">Surgery name</th>
-            <th style="width:140px;">Date</th>
-            <th style="width:140px;">Hospital</th>
-            <th style="width:140px;">Surgeon</th>
+            <th class="w-10">#</th>
+            <th class="w-[160px]">Surgery name</th>
+            <th class="w-[140px]">Date</th>
+            <th class="w-[140px]">Hospital</th>
+            <th class="w-[140px]">Surgeon</th>
             <th>Notes</th>
-            <th style="width:190px;"></th>
+            <th class="w-[190px]"></th>
           </tr>
         </thead>
         <tbody>
           @forelse ($surgicalRecords as $index => $record)
             @if ($surgicalEditingId === $record->id)
-              <tr wire:key="surgical-row-{{ $record->id }}-edit" style="background:#f9fafb;">
-                <td style="color:var(--physio-muted);" data-label="#">{{ $this->surgicalRowOffset + $index + 1 }}</td>
+              <tr wire:key="surgical-row-{{ $record->id }}-edit" class="bg-gray-50/80 dark:bg-white/[0.03]">
+                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->surgicalRowOffset + $index + 1 }}</td>
                 <td data-label="Surgery name">
                   <div class="mh-field-stack">
                     <input type="text" class="mh-inp" wire:model.live.debounce.200ms="editForm_surgery_name" maxlength="{{ $this->surgicalNameMaxLength() }}" placeholder="Surgery name *">
@@ -842,8 +842,8 @@
                 </td>
               </tr>
             @elseif ($surgicalDeletingId === $record->id)
-              <tr wire:key="surgical-row-{{ $record->id }}-delete" style="background:#fef2f2;">
-                <td colspan="6" style="color:#dc2626;font-size:13px;" data-label="">Delete this surgical record? This cannot be undone.</td>
+              <tr wire:key="surgical-row-{{ $record->id }}-delete" class="bg-red-50/80 dark:bg-red-950/20">
+                <td colspan="6" class="text-red-600 dark:text-red-400 text-[13px]" data-label="">Delete this surgical record? This cannot be undone.</td>
                 <td data-label="Actions">
                   <div class="pcd-row-actions">
                     <button type="button"
@@ -858,7 +858,7 @@
               </tr>
             @else
               <tr wire:key="surgical-row-{{ $record->id }}">
-                <td style="color:var(--physio-muted);" data-label="#">{{ $this->surgicalRowOffset + $index + 1 }}</td>
+                <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->surgicalRowOffset + $index + 1 }}</td>
                 <td data-label="Surgery name">{{ $record->surgery_name }}</td>
                 <td data-label="Date">{{ $record->surgery_date?->format('d M Y') ?? '—' }}</td>
                 <td data-label="Hospital">{{ $record->hospital ?? '—' }}</td>
@@ -902,7 +902,7 @@
 
           @if ($showAddForm && $activeSection === 'surgical')
             <tr class="mh-add-row" wire:key="add-surgical-row">
-              <td style="color:var(--physio-muted);" data-label="#">{{ $this->surgicalRowOffset + count($surgicalRecords) + 1 }}</td>
+              <td class="text-gray-500 dark:text-gray-400" data-label="#">{{ $this->surgicalRowOffset + count($surgicalRecords) + 1 }}</td>
               <td data-label="Surgery name">
                 <div class="mh-field-stack">
                   <input type="text" class="mh-inp" wire:model.live.debounce.200ms="form_surgery_name" maxlength="{{ $this->surgicalNameMaxLength() }}" placeholder="Surgery name *">
@@ -996,13 +996,13 @@
       $docFileIcon = static function (?string $type, ?string $name = null): array {
           $ext = strtolower((string) ($type ?: pathinfo((string) $name, PATHINFO_EXTENSION)));
           if ($ext === 'pdf') {
-              return ['file-text', 'var(--physio-danger)'];
+              return ['file-text', 'text-red-500 dark:text-red-400'];
           }
           if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-              return ['photo', 'var(--physio-primary)'];
+              return ['photo', 'text-emerald-600 dark:text-emerald-400'];
           }
 
-          return ['document', 'var(--physio-muted)'];
+          return ['document', 'text-gray-400 dark:text-gray-500'];
       };
   @endphp
   <div
@@ -1094,7 +1094,7 @@
                       <td colspan="5" class="doc-delete-msg" data-label="">
                         Delete <strong>{{ $document->file_name }}</strong>? This cannot be undone.
                       </td>
-                      <td style="padding:12px 24px;" data-label="Actions">
+                      <td class="py-3 px-6" data-label="Actions">
                         <div class="pcd-row-actions">
                           <button type="button"
                                   class="pcd-btn pcd-btn--danger-solid pcd-btn--compact"
@@ -1110,17 +1110,16 @@
                       <td class="doc-table__file" data-label="File name">
                         <div class="doc-edit-name">
                           <input type="text"
-                                 class="doc-inp"
+                                 class="doc-inp w-[180px]"
                                  wire:model="editFileName"
                                  maxlength="{{ $this->documentFileNameMaxLength() }}"
-                                 autofocus
-                                 style="width:180px;">
+                                 autofocus>
                           <span class="doc-edit-ext">{{ $editFileExtension }}</span>
                         </div>
                         @error('editFileName')<p class="doc-field-error">{{ $message }}</p>@enderror
                       </td>
                       <td data-label="Category">
-                        <select wire:model="editCategory" class="doc-select" style="width:140px;">
+                        <select wire:model="editCategory" class="doc-select w-[140px]">
                           <option value="">— No category —</option>
                           @foreach ($this->documentCategories() as $category)
                             <option value="{{ $category }}">{{ $category }}</option>
@@ -1128,10 +1127,10 @@
                         </select>
                         @error('editCategory')<p class="doc-field-error">{{ $message }}</p>@enderror
                       </td>
-                      <td style="text-transform:uppercase;" data-label="Type">{{ $document->file_type ?? '—' }}</td>
+                      <td class="uppercase" data-label="Type">{{ $document->file_type ?? '—' }}</td>
                       <td class="hidden xl:table-cell" data-label="Size">{{ $document->displayFileSize() }}</td>
-                      <td style="color:var(--physio-muted);" data-label="Date">{{ $document->created_at->format('M d, Y') }}</td>
-                      <td style="padding:14px 24px;" data-label="Actions">
+                      <td class="text-gray-500 dark:text-gray-400" data-label="Date">{{ $document->created_at->format('M d, Y') }}</td>
+                      <td class="py-3.5 px-6" data-label="Actions">
                         <div class="pcd-row-actions">
                           <button type="button"
                                   class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
@@ -1148,7 +1147,7 @@
                       <td class="doc-table__file" data-label="File name">
                         @php [$docIcon, $docIconColor] = $docFileIcon($document->file_type, $document->file_name); @endphp
                         <div class="doc-file-cell">
-                          <x-physio.icon :name="$docIcon" style="width:20px;height:20px;color:{{ $docIconColor }};flex-shrink:0;" aria-hidden="true" />
+                          <x-physio.icon :name="$docIcon" class="size-5 shrink-0 {{ $docIconColor }}" aria-hidden="true" />
                           <p class="doc-file-name"
                              @if ($this->isFileNameTruncated($document->file_name)) title="{{ $document->file_name }}" @endif>
                             {{ $this->formatFileNamePreview($document->file_name) }}
@@ -1162,13 +1161,13 @@
                             {{ $this->formatCategoryPreview($document->category) }}
                           </span>
                         @else
-                          <span style="color:var(--physio-muted);">—</span>
+                          <span class="text-gray-400 dark:text-gray-500">—</span>
                         @endif
                       </td>
-                      <td style="text-transform:uppercase;" data-label="Type">{{ $document->file_type ?? '—' }}</td>
+                      <td class="uppercase" data-label="Type">{{ $document->file_type ?? '—' }}</td>
                       <td class="hidden xl:table-cell" data-label="Size">{{ $document->displayFileSize() }}</td>
-                      <td style="color:var(--physio-muted);" data-label="Date">{{ $document->created_at->format('M d, Y') }}</td>
-                      <td style="padding:14px 24px;" data-label="Actions">
+                      <td class="text-gray-500 dark:text-gray-400" data-label="Date">{{ $document->created_at->format('M d, Y') }}</td>
+                      <td class="py-3.5 px-6" data-label="Actions">
                         <div class="pcd-row-actions">
                           <button type="button"
                                   class="pcd-icon-btn pcd-icon-btn--download"
@@ -1239,7 +1238,7 @@
                 <div wire:key="document-mobile-row-{{ $document->id }}" class="doc-mobile-card">
                   <div class="flex items-center gap-2">
                     @php [$docIcon, $docIconColor] = $docFileIcon($document->file_type, $document->file_name); @endphp
-                    <x-physio.icon :name="$docIcon" style="width:20px;height:20px;color:{{ $docIconColor }};" aria-hidden="true" />
+                    <x-physio.icon :name="$docIcon" class="size-5 shrink-0 {{ $docIconColor }}" aria-hidden="true" />
                     <p class="flex-1 min-w-0 text-sm font-medium text-gray-900 truncate doc-file-name"
                        @if ($this->isFileNameTruncated($document->file_name)) title="{{ $document->file_name }}" @endif>
                       {{ $this->formatFileNamePreview($document->file_name) }}
