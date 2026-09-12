@@ -130,7 +130,9 @@
         ->first();
     $activeCasesCount = $cases->where('status', 'active')->count();
     $totalCasesCount = $cases->count();
-    $nextApptTime = $nextAppointment?->time ? \Illuminate\Support\Carbon::parse($nextAppointment->time)->format('g:i A') : null;
+    $nextApptTime = $nextAppointment?->time
+        ? \App\Domains\Appointments\Support\TherapistTimezone::formatTime($nextAppointment)
+        : null;
     $patientProfileUrl = \App\Filament\Physio\Patients\Pages\PatientProfile::getUrl(
         ['patient_id' => $this->encryptedPatientId],
         panel: 'physio',

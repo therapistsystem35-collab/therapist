@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
+use App\Domains\Appointments\Enums\AppointmentStatus;
+use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
+use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Therapists\Actions\DeleteTherapistLocationAction;
 use App\Domains\Therapists\Actions\SetDefaultTherapistLocationAction;
@@ -25,10 +28,12 @@ use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderDisplayNameAction;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderSettingsAction;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderTimingAction;
+use App\Domains\Therapists\Actions\UpdateTherapistTimezoneAction;
 use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderDisplayNameData;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderSettingsData;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
+use App\Domains\Therapists\DTO\UpdateTherapistTimezoneData;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
 use App\Domains\Therapists\Requests\TherapistLocationRules;
@@ -75,6 +80,8 @@ class Settings extends Page
     public string $formCurrency = 'USD';
 
     public string $formLbpRate = '90,000';
+
+    public string $formTimezone = TherapistTimezone::DEFAULT;
 
     /** @var array{first_name: string, middle_name: string, last_name: string, email: string, phone: string, gender: string} */
     public array $formProfile = [
@@ -156,6 +163,10 @@ class Settings extends Page
         $this->formLbpRate = $this->formatLbpRateForDisplay(
             Auth::user()?->therapistProfile?->lbp_rate ?? 90000.0
         );
+        $profile = Auth::user()?->therapistProfile;
+        $this->formTimezone = $profile instanceof TherapistProfile
+            ? TherapistTimezone::current($profile)
+            : TherapistTimezone::DEFAULT;
 
         if ($this->appointmentRemindersEnabled()) {
             $this->syncPreviewLocationFormFromSelected();
@@ -248,10 +259,69 @@ class Settings extends Page
         }
     }
 
+    public function saveTimezone(UpdateTherapistTimezoneAction $action): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        if ($user->therapistProfile === null) {
+            return;
+        }
+
+        try {
+            $this->validate($this->timezoneRules(), $this->messages(), $this->validationAttributes());
+        } catch (ValidationException $e) {
+            $this->notifyValidationFailure($e);
+            throw $e;
+        }
+
+        try {
+            $profile = $action->execute(new UpdateTherapistTimezoneData(
+                therapistUserId: (int) $user->id,
+                timezone: $this->formTimezone,
+            ));
+
+            $this->formTimezone = TherapistTimezone::current($profile);
+
+            Notification::make()
+                ->title('Practice time zone saved')
+                ->body('New bookings will use this time zone. Existing appointments stay on the zone they were booked in.')
+                ->success()
+                ->send();
+
+            $this->dispatch('close-physio-settings-save-confirm-modal');
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            Log::error('Physio settings timezone save failed', ['exception' => $e]);
+
+            Notification::make()
+                ->title('Time zone save failed')
+                ->body('Something went wrong. Please try again.')
+                ->danger()
+                ->send();
+        }
+    }
+
     public function updated(string $propertyName): void
     {
         if ($propertyName === 'previewLocationId') {
             $this->syncPreviewLocationFormFromSelected();
+
+            return;
+        }
+
+        if ($propertyName === 'formTimezone') {
+            try {
+                $this->validateOnly(
+                    $propertyName,
+                    $this->timezoneRules(),
+                    $this->messages(),
+                    $this->validationAttributes(),
+                );
+            } catch (ValidationException) {
+                // Field-level errors only.
+            }
 
             return;
         }
@@ -360,6 +430,7 @@ class Settings extends Page
             'formProfile.phone.unique' => 'This phone number is already registered.',
             'formProfile.phone.regex' => PhoneNumberRules::invalidMessage(),
             ...TherapistReminderSettingsRules::messages(),
+            'formTimezone.in' => 'Please select a valid time zone.',
         ];
     }
 
@@ -389,6 +460,7 @@ class Settings extends Page
             'formReminderDisplayName' => 'reminder display name',
             'formReminderMode' => 'reminder mode',
             'formReminderTime' => 'reminder time',
+            'formTimezone' => 'practice time zone',
         ];
     }
 
@@ -967,6 +1039,32 @@ class Settings extends Page
         return TherapistReminderSettingsRules::settingsRules();
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private function timezoneRules(): array
+    {
+        return [
+            'formTimezone' => ['required', 'string', Rule::in(TherapistTimezone::identifiers())],
+        ];
+    }
+
+    public function upcomingScheduledAppointmentCount(): int
+    {
+        $userId = (int) (Auth::id() ?? 0);
+
+        if ($userId === 0) {
+            return 0;
+        }
+
+        return app(IAppointmentRepository::class)->countForRange(
+            therapistId: $userId,
+            start: now()->toDateString(),
+            end: now()->copy()->addYears(10)->toDateString(),
+            status: AppointmentStatus::Scheduled->value,
+        );
+    }
+
     private function formatLbpRateForDisplay(float|string|null $value): string
     {
         return number_format((int) round((float) ($value ?? 0)), 0, '.', ',');
@@ -1366,6 +1464,8 @@ class Settings extends Page
             'locationFormExamplePhone' => self::REMINDER_PREVIEW_SAMPLE_PHONE,
             'reminderTherapistName' => $this->reminderTherapistName(),
             'appointmentRemindersEnabled' => $this->appointmentRemindersEnabled(),
+            'timezonePickerOptions' => TherapistTimezone::pickerOptions(),
+            'upcomingScheduledAppointmentCount' => $this->upcomingScheduledAppointmentCount(),
         ]);
     }
 

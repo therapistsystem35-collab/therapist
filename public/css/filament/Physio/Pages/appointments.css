@@ -836,6 +836,25 @@ html[data-theme='dark'] .fi-panel-physio .appt-detail-close:hover {
 }
 .dc-name  { font-size: 16px; font-weight: 600; color: var(--physio-text, #111827); }
 .dc-time  { font-size: var(--physio-font-xs); color: #6b7280; margin-top: 4px; line-height: 1.4; }
+.dc-time-zone {
+    margin: 0.15rem 0 0;
+    font-size: var(--physio-font-xs);
+    line-height: 1.4;
+    color: #374151;
+}
+.dc-time-zone-note {
+    margin: 0.35rem 0 0;
+    max-width: 28rem;
+    font-size: var(--physio-font-xs);
+    line-height: 1.45;
+    color: #6b7280;
+}
+html[data-theme='dark'] .fi-panel-physio .dc-time-zone {
+    color: #cbd5e1;
+}
+html[data-theme='dark'] .fi-panel-physio .dc-time-zone-note {
+    color: #94a3b8;
+}
 .dc-body  {
     padding: 16px 20px;
     display: flex;

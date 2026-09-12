@@ -33,6 +33,7 @@ class TherapistProfile extends Model
         'reminder_display_name',
         'reminder_mode',
         'reminder_time',
+        'timezone',
         'subscription_ends_at',
         'plan_expiry_popup_acknowledged_at',
         'referral_gift_granted_at',

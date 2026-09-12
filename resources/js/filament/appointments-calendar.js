@@ -143,10 +143,16 @@ function renderAgendaEvent(instance, event) {
             window.dispatchEvent(new CustomEvent('open-appointment-detail', { detail }));
         });
     }
+    const agendaTimeText = instance.formatDate(event.start, {
+        hour: 'numeric', minute: '2-digit', meridiem: 'short',
+    }) + (detail?.timezoneAbbreviation ? ` ${detail.timezoneAbbreviation}` : '')
+        + (detail?.durationMinutes ? ` · ${detail.durationMinutes} min` : '');
+    const agendaTimeEl = element('span', 'appt-month-agenda__time', agendaTimeText);
+    if (detail?.timezoneFriendlyName) {
+        agendaTimeEl.title = `${agendaTimeText} · ${detail.timezoneFriendlyName}`;
+    }
     row.append(
-        element('span', 'appt-month-agenda__time', instance.formatDate(event.start, {
-            hour: 'numeric', minute: '2-digit', meridiem: 'short',
-        }) + (detail?.durationMinutes ? ` · ${detail.durationMinutes} min` : '')),
+        agendaTimeEl,
         element('span', 'appt-month-agenda__patient', detail?.patientName || event.title || 'Appointment'),
         element('span', 'appt-month-agenda__location', detail?.locationLabel || ''),
         element('span', 'appt-month-agenda__status', detail?.statusLabel || event.extendedProps.status || 'Status unavailable'),
@@ -565,6 +571,24 @@ async function buildCalendar($wire, generation) {
             window.dispatchEvent(new CustomEvent('open-appointment-modal', {
                 detail: { date: dateStr },
             }));
+        },
+        eventDidMount: (info) => {
+            const abbrev = info.event.extendedProps.detail?.timezoneAbbreviation;
+            if (abbrev) {
+                const timeEl = info.el.querySelector('.fc-event-time');
+                if (timeEl && !timeEl.textContent.includes(abbrev)) {
+                    timeEl.textContent = `${timeEl.textContent} ${abbrev}`;
+                }
+            }
+
+            const detail = info.event.extendedProps.detail;
+            const timeLabel = detail?.timeLabel;
+            if (timeLabel) {
+                const friendly = detail?.timezoneFriendlyName;
+                info.el.title = friendly
+                    ? `${timeLabel} · ${friendly} · ${info.event.title}`
+                    : `${timeLabel} · ${info.event.title}`;
+            }
         },
         eventClick: (info) => {
             info.jsEvent.preventDefault();

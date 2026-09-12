@@ -14,6 +14,15 @@
         <strong class="tm-confirm-name" x-text="pendingSectionLabel || 'this section'"></strong>?
     </p>
     <p class="tm-confirm-hint">{{ $hint }}</p>
+    <p
+        class="tm-confirm-hint"
+        x-show="pendingSaveAction === 'saveTimezone' && upcomingScheduledCount > 0"
+        x-cloak
+    >
+        You have <span x-text="upcomingScheduledCount"></span>
+        upcoming appointment<span x-text="upcomingScheduledCount === 1 ? '' : 's'"></span>.
+        They'll keep their original time zone — only new bookings will use the new setting.
+    </p>
 
     <x-slot name="footer">
         <button

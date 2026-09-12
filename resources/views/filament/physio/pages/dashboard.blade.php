@@ -34,7 +34,7 @@
                             @endphp
                             <div class="physio-dashboard__next">
                                 <span class="physio-dashboard__next-label">Next appointment today</span>
-                                <strong>{{ substr((string) $nextAppointment->time, 0, 5) }} · {{ $nextDisplayName }}</strong>
+                                <strong>{{ \App\Domains\Appointments\Support\TherapistTimezone::formatClock24($nextAppointment) }} · {{ $nextDisplayName }}</strong>
                             </div>
                         @elseif ($this->todaySchedule->isNotEmpty())
                             <p class="physio-dashboard__next-note">No upcoming appointments left today.</p>
@@ -46,7 +46,7 @@
                                 $aptDisplayName = $aptPatientName !== '' ? $aptPatientName : '—';
                             @endphp
                             <div class="physio-dashboard__schedule-item" wire:key="dashboard-schedule-{{ $appointment->id }}">
-                                <span class="physio-dashboard__schedule-time">{{ substr((string) $appointment->time, 0, 5) }}</span>
+                                <span class="physio-dashboard__schedule-time">{{ \App\Domains\Appointments\Support\TherapistTimezone::formatClock24($appointment) }}</span>
                                 <div class="physio-dashboard__schedule-body">
                                     <span class="physio-dashboard__schedule-patient" title="{{ $aptDisplayName }}">
                                         {{ $aptDisplayName }}

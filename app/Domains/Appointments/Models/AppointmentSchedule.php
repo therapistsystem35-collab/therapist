@@ -37,6 +37,7 @@ class AppointmentSchedule extends Model
         'injury_id',
         'date',
         'time',
+        'timezone',
         'duration',
         'type',
         'location_type',

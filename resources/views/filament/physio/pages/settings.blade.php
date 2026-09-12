@@ -2,6 +2,7 @@
     @include('filament.physio.partials.modal-draft-js')
 
     @push('styles')
+        <link href="{{ asset('css/filament/form-modal.css') }}?v={{ @filemtime(public_path('css/filament/form-modal.css')) }}" rel="stylesheet">
         <link href="{{ asset('css/filament/Physio/Pages/settings.css') }}?v={{ @filemtime(public_path('css/filament/Physio/Pages/settings.css')) }}" rel="stylesheet">
     @endpush
 
@@ -13,6 +14,7 @@
         ];
         $locationRowsById = $locationRowsById ?? [];
         $appointmentRemindersEnabled = (bool) ($appointmentRemindersEnabled ?? false);
+        $upcomingScheduledAppointmentCount = (int) ($upcomingScheduledAppointmentCount ?? 0);
     @endphp
 
     <script
@@ -28,6 +30,7 @@
             confirmModalOpen: false,
             settingsSaveSubmitting: false,
             pendingSaveAction: null,
+            upcomingScheduledCount: {{ $upcomingScheduledAppointmentCount }},
             pendingSectionLabel: '',
             reminderModeConfirmOpen: false,
             reminderModeConfirmSubmitting: false,
@@ -315,6 +318,7 @@
                     type="button"
                     class="tm-settings-tab"
                     x-bind:class="{ 'is-active': activeTab === @js($key) }"
+                    x-bind:aria-current="activeTab === @js($key) ? 'page' : null"
                     x-on:click="setTab(@js($key))"
                 >
                     {{ $label }}
@@ -324,14 +328,13 @@
 
         <div class="tm-settings-panel" x-show="activeTab === 'profile'" x-cloak>
             <div class="tm-settings-workspace tm-settings-workspace--profile">
-                <div class="tm-settings-main">
-                    <article class="tm-settings-card">
-                        <header class="tm-settings-card__head">
-                            <h2 class="tm-settings-card__title">Profile</h2>
-                            <p class="tm-settings-card__subtitle">Your name and contact details appear on patient records and reminders.</p>
-                        </header>
+                <section class="tm-settings-sheet" aria-labelledby="settings-profile-heading">
+                    <header class="tm-settings-sheet__head">
+                        <h2 id="settings-profile-heading" class="tm-settings-sheet__title">Profile</h2>
+                        <p class="tm-settings-sheet__lede">Name and contact details used on patient records and reminders.</p>
+                    </header>
                         <form
-                            class="tm-settings-card__body"
+                            class="tm-settings-sheet__body"
                             x-on:submit.prevent="requestSettingsSave('saveProfile', 'Profile', $el)"
                         >
                             <div class="tm-settings-form-section">
@@ -447,25 +450,28 @@
                                 </div>
                             </div>
 
-                            <div class="tm-settings-card__actions">
+                            <div class="tm-settings-sheet__actions">
                                 <button type="submit" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
                                     <span class="pcd-btn__label">Save changes</span>
                                 </button>
                             </div>
                         </form>
-                    </article>
-                </div>
+                </section>
 
-                <aside class="tm-settings-rail">
-                    <article class="tm-settings-card tm-settings-card--compact">
-                        <header class="tm-settings-card__head">
-                            <h2 class="tm-settings-card__title">Currency</h2>
-                            <p class="tm-settings-card__subtitle">Used when converting USD amounts to Lebanese pounds.</p>
-                        </header>
-                        <form
-                            class="tm-settings-card__body"
+                <section class="tm-settings-sheet" aria-labelledby="settings-practice-heading">
+                    <header class="tm-settings-sheet__head">
+                        <h2 id="settings-practice-heading" class="tm-settings-sheet__title">Practice</h2>
+                        <p class="tm-settings-sheet__lede">Billing conversion and appointment times.</p>
+                    </header>
+                    <div class="tm-settings-sheet__split">
+                    <form
+                            class="tm-settings-sheet__pane"
                             x-on:submit.prevent="requestSettingsSave('saveCurrency', 'Currency', $el)"
                         >
+                            <div class="tm-settings-sheet__pane-head">
+                                <h3 class="tm-settings-sheet__pane-title">Currency</h3>
+                                <p class="tm-settings-sheet__pane-lede">Used when converting USD amounts to Lebanese pounds.</p>
+                            </div>
                             <div class="tm-field">
                                 <label for="settings-lbp-rate" class="tm-label">
                                     LBP rate <span class="tm-label-hint">(1 USD = ? L.L)</span>
@@ -488,21 +494,58 @@
                                 @enderror
                             </div>
 
-                            <div class="tm-settings-card__actions">
+                            <div class="tm-settings-sheet__actions">
                                 <button type="submit" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
                                     <span class="pcd-btn__label">Save rate</span>
                                 </button>
                             </div>
                         </form>
-                    </article>
 
+                    <form
+                            class="tm-settings-sheet__pane"
+                            x-on:submit.prevent="requestSettingsSave('saveTimezone', 'Practice time zone', $el)"
+                        >
+                            <div class="tm-settings-sheet__pane-head">
+                                <h3 class="tm-settings-sheet__pane-title">Practice time zone</h3>
+                                <p class="tm-settings-sheet__pane-lede">Used for new appointments and reminders.</p>
+                            </div>
+                            <div class="tm-field">
+                                <label for="settings-timezone" class="tm-label">
+                                    Time zone <span class="tm-required">*</span>
+                                </label>
+                                <x-practice-timezone-input
+                                    id="settings-timezone"
+                                    model="formTimezone"
+                                    :value="$formTimezone"
+                                    button-class="tm-input @error('formTimezone') is-invalid @enderror"
+                                />
+                                @error('formTimezone')
+                                    <span class="tm-error">{{ $message }}</span>
+                                @enderror
+                                <p class="tm-hint">This is the time zone your appointments and reminders are scheduled in. It should match where your patients are, not where you currently are. Changing this only affects appointments you book after this change — nothing already scheduled will move.</p>
+                            </div>
+
+                            <div class="tm-settings-sheet__actions">
+                                <button type="submit" class="pcd-btn pcd-btn--primary pcd-btn--section-edit">
+                                    <span class="pcd-btn__label">Save time zone</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <section class="tm-settings-sheet" aria-labelledby="settings-account-heading">
+                    <header class="tm-settings-sheet__head">
+                        <h2 id="settings-account-heading" class="tm-settings-sheet__title">Account</h2>
+                        <p class="tm-settings-sheet__lede">Storage and signed-in browsers.</p>
+                    </header>
+                    <div class="tm-settings-sheet__split">
                     @if(isset($storageStats))
-                        <article class="tm-settings-card tm-settings-card--compact">
-                            <header class="tm-settings-card__head">
-                                <h2 class="tm-settings-card__title">Storage</h2>
-                                <p class="tm-settings-card__subtitle">Patient files and documents uploaded to your account.</p>
-                            </header>
-                            <div class="tm-settings-card__body">
+                        <article class="tm-settings-sheet__pane">
+                            <div class="tm-settings-sheet__pane-head">
+                                <h3 class="tm-settings-sheet__pane-title">Storage</h3>
+                                <p class="tm-settings-sheet__pane-lede">Patient files and documents uploaded to your account.</p>
+                            </div>
                                 <div class="stg-usage-row">
                                     <div class="stg-usage-row__main">
                                         <div class="stg-usage-row__labels">
@@ -555,22 +598,20 @@
                                         Contact your administrator to increase your quota.
                                     </div>
                                 @endif
-                            </div>
                         </article>
                     @endif
 
-                    <article class="tm-settings-card tm-settings-card--compact">
-                        <header class="tm-settings-card__head">
-                            <h2 class="tm-settings-card__title">Devices</h2>
-                            <p class="tm-settings-card__subtitle">
+                    <article class="tm-settings-sheet__pane">
+                        <div class="tm-settings-sheet__pane-head">
+                            <h3 class="tm-settings-sheet__pane-title">Devices</h3>
+                            <p class="tm-settings-sheet__pane-lede">
                                 @if(count($devices) > 0)
                                     {{ count($devices) }} active {{ count($devices) === 1 ? 'device' : 'devices' }} — sign out devices you no longer use.
                                 @else
                                     Browsers and devices currently signed in to your account.
                                 @endif
                             </p>
-                        </header>
-                        <div class="tm-settings-card__body">
+                        </div>
                             @if(empty($devices))
                                 <p class="dev-empty">No active devices.</p>
                             @else
@@ -600,9 +641,9 @@
                                     @endforeach
                                 </ul>
                             @endif
-                        </div>
                     </article>
-                </aside>
+                    </div>
+                </section>
             </div>
         </div>
 

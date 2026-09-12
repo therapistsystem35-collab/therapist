@@ -8,6 +8,7 @@ use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Presenters\PatientPresenter;
@@ -93,12 +94,17 @@ class PatientAppointmentsChain extends Page
         $patientName = PatientPresenter::fullName($this->patient);
         $patientPhone = $this->patient->user?->phone;
 
+        $practiceTimezone = auth()->user()?->therapistProfile !== null
+            ? TherapistTimezone::current(auth()->user()->therapistProfile)
+            : TherapistTimezone::DEFAULT;
+
         return $appointments
             ->mapWithKeys(fn (AppointmentSchedule $appointment): array => [
                 (int) $appointment->id => AppointmentDetailPayload::fromModel(
                     $appointment,
                     $patientName,
                     $patientPhone,
+                    currentPracticeTimezone: $practiceTimezone,
                 ),
             ])
             ->all();

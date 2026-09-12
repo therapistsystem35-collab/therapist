@@ -16,12 +16,14 @@ use App\Domains\Appointments\Jobs\CloseAppointmentAtEndTimeJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\AppointmentScheduleStatusResolver;
+use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistLocation;
+use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -77,6 +79,7 @@ final class AppointmentService implements IAppointmentService
                 'injury_id' => $data->injuryId,
                 'date' => $data->date,
                 'time' => $data->time,
+                'timezone' => $this->captureTimezoneForTherapist($data->therapistId),
                 'duration' => $data->duration,
                 'type' => $data->type->value,
                 'location_type' => $data->locationType->value,
@@ -534,6 +537,15 @@ final class AppointmentService implements IAppointmentService
             locationType: $data->locationType,
             therapistLocationId: $data->therapistLocationId,
         );
+    }
+
+    private function captureTimezoneForTherapist(int $therapistUserId): string
+    {
+        $profile = TherapistProfile::query()->where('user_id', $therapistUserId)->first();
+
+        return $profile instanceof TherapistProfile
+            ? TherapistTimezone::current($profile)
+            : TherapistTimezone::DEFAULT;
     }
 
     private function scheduleStartKey(AppointmentSchedule $appointment): string

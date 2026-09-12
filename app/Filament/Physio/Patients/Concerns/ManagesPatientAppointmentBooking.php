@@ -10,6 +10,7 @@ use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
+use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
 use Exception;
@@ -265,11 +266,13 @@ trait ManagesPatientAppointmentBooking
                 therapistLocationId: $this->bookingTherapistLocationId !== '' ? (int) $this->bookingTherapistLocationId : null,
             );
 
-            app(CreateAppointmentAction::class)->execute($data);
+            $appointment = app(CreateAppointmentAction::class)->execute($data);
 
             $this->resetBookingForm();
             $this->dispatch('close-booking-modal');
-            $this->notifySuccess('Appointment booked successfully.');
+            $this->notifySuccess(
+                'Appointment booked successfully. '.TherapistTimezone::caption($appointment),
+            );
         } catch (Exception $e) {
             $this->notifyError('Could not book appointment: '.$e->getMessage());
         }

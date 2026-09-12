@@ -201,6 +201,7 @@ class AppointmentRepository implements IAppointmentRepository
             $data['status'],
             $data['therapist_id'],
             $data['workout_session_id'],
+            $data['timezone'],
         );
 
         $appointment = AppointmentSchedule::query()->findOrFail($id);

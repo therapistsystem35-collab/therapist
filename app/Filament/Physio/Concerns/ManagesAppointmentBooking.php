@@ -19,6 +19,7 @@ use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
+use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
@@ -754,12 +755,14 @@ trait ManagesAppointmentBooking
                 therapistLocationId: $this->newTherapistLocationId !== '' ? (int) $this->newTherapistLocationId : null,
             );
 
-            app(CreateAppointmentAction::class)->execute($data);
+            $appointment = app(CreateAppointmentAction::class)->execute($data);
 
             $this->resetAppointmentForm();
             $this->afterAppointmentBookingMutation();
 
-            $this->notifySuccess('Appointment saved.');
+            $this->notifySuccess(
+                'Appointment saved. '.TherapistTimezone::caption($appointment),
+            );
             $this->dispatch('close-appointment-modal');
         } catch (ValidationException $e) {
             $this->notifyError($e->validator->errors()->first() ?? 'Please check the form and try again.');

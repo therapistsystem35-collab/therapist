@@ -32,6 +32,7 @@ class AppointmentScheduleFactory extends Factory
             'injury_id' => null,
             'date' => fake()->dateTimeBetween(FullDemoScale::DATE_START, FullDemoScale::DATE_END)->format('Y-m-d'),
             'time' => fake()->randomElement(['09:00:00', '10:00:00', '11:00:00', '14:00:00', '15:30:00']),
+            'timezone' => 'Asia/Beirut',
             'duration' => fake()->randomElement([30, 45, 60]),
             'type' => fake()->randomElement(AppointmentType::cases())->value,
             'location_type' => fake()->randomElement(AppointmentLocationType::cases())->value,

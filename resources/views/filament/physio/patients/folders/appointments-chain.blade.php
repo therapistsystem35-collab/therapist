@@ -501,7 +501,7 @@
                     $isToday = $dateKey === $today;
                     $isUpcoming = $dateKey > $today;
                     $timeLabel = $appointment->time
-                        ? \Illuminate\Support\Carbon::parse($appointment->time)->format('g:i A')
+                        ? \App\Domains\Appointments\Support\TherapistTimezone::formatTime($appointment)
                         : null;
                     $location = $appointment->location_type;
                 @endphp

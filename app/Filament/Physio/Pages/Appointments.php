@@ -24,6 +24,7 @@ use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Services\AppointmentCalendarQueryService;
+use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -288,6 +289,15 @@ class Appointments extends Page
     /**
      * @return array<string, mixed>
      */
+    private function currentPracticeTimezone(): string
+    {
+        $profile = auth()->user()?->therapistProfile;
+
+        return $profile !== null
+            ? TherapistTimezone::current($profile)
+            : TherapistTimezone::DEFAULT;
+    }
+
     private function mapAppointmentToCalendarEvent(AppointmentSchedule $appt): array
     {
         $timeHHMM = substr((string) $appt->time, 0, 5);
@@ -325,7 +335,11 @@ class Appointments extends Page
                 'injury_id' => $appt->injury_id !== null ? (int) $appt->injury_id : null,
                 'duration_minutes' => $durationMinutes,
                 'continues_next_day' => $endAt->gt($dayEnd),
-                'detail' => AppointmentDetailPayload::fromModel($appt, $displayName),
+                'detail' => AppointmentDetailPayload::fromModel(
+                    $appt,
+                    $displayName,
+                    currentPracticeTimezone: $this->currentPracticeTimezone(),
+                ),
             ],
         ];
     }

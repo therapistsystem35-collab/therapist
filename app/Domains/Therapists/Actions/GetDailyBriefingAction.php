@@ -10,6 +10,7 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Interface\Repositories\IAppointmentRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Finance\Interface\Repositories\ITransactionRepository;
 use App\Domains\Finance\Support\CurrencyHelper;
 use App\Domains\Notifications\Interface\Services\INotificationService;
@@ -155,8 +156,7 @@ final class GetDailyBriefingAction
 
     private function mapAppointment(AppointmentSchedule $appointment): DailyBriefingAppointmentRow
     {
-        $time = (string) $appointment->time;
-        $timeLabel = strlen($time) >= 5 ? substr($time, 0, 5) : $time;
+        $timeLabel = TherapistTimezone::formatClock24($appointment);
 
         $patientFullName = PatientPresenter::fullName($appointment->patient);
         $patientName = $patientFullName !== ''

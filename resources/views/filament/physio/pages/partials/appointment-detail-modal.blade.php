@@ -28,6 +28,19 @@
     :modal-class="$modalClass"
     teleport
 >
+    <div x-show="detail?.timezoneFriendlyName || detail?.timezoneMismatchNote" class="px-5 pt-3 -mb-1">
+        <p
+            class="dc-time-zone"
+            x-show="detail?.timezoneFriendlyName"
+            x-text="detail?.timezoneFriendlyName"
+        ></p>
+        <p
+            class="dc-time-zone-note"
+            x-show="detail?.timezoneMismatchNote"
+            x-text="detail?.timezoneMismatchNote"
+        ></p>
+    </div>
+
     <div class="dc-body" x-show="detail">
         <div class="dc-body__col">
             <div class="dc-row">

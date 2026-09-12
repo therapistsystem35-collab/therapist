@@ -362,6 +362,19 @@ describe('update', function () {
         expect($appt->fresh()->status)->toBe(AppointmentStatus::Scheduled);
     });
 
+    it('does not change timezone even when the payload includes it', function () {
+        [$t] = repoMakeTherapist();
+        $p = repoMakePatient($t);
+        $appt = repoMakeAppt($t, $p, ['timezone' => 'America/Toronto']);
+
+        $this->repo->update($appt->id, [
+            'date' => '2026-07-01',
+            'timezone' => 'Europe/London',
+        ]);
+
+        expect($appt->fresh()->timezone)->toBe('America/Toronto');
+    });
+
     it('persists patient_id when provided', function () {
         [$t] = repoMakeTherapist();
         $p1   = repoMakePatient($t);

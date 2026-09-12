@@ -24,7 +24,7 @@ it('has all required columns', function () {
     $cols = Schema::getColumnListing('appointment_schedules');
     $required = [
         'id', 'therapist_id', 'patient_id', 'injury_id',
-        'date', 'time', 'duration', 'type', 'location_type', 'status',
+        'date', 'time', 'timezone', 'duration', 'type', 'location_type', 'status',
         'notes', 'workout_session_id',
         'created_at', 'updated_at',
     ];
