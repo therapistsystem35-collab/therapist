@@ -1,10 +1,10 @@
 @php
     /** @var \App\Domains\Notifications\Models\Notification $notification */
-    $isUnread = $isUnread ?? $notification->isUnread();
+    $isUnread = $isUnread ?? \App\Domains\Notifications\Presenters\NotificationPresenter::isUnread($notification);
     $isSelected = $isSelected ?? in_array((string) $notification->id, array_map('strval', $selectedIds ?? []), true);
     $isViewing = (bool) ($isViewing ?? false);
 
-    $fromLabel = $notification->displaySenderName();
+    $fromLabel = \App\Domains\Notifications\Presenters\NotificationPresenter::senderName($notification);
 
     $created = $notification->created_at;
     if ($created->isToday()) {
@@ -15,7 +15,7 @@
         $dateLabel = $created->format('M j, Y');
     }
 
-    $preview = trim((string) $notification->displayBody());
+    $preview = trim((string) \App\Domains\Notifications\Presenters\NotificationPresenter::body($notification));
 @endphp
 
 <div

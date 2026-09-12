@@ -579,6 +579,7 @@ Anything **not** on this list (or §6.1) that injects another domain’s **Servi
 | `Therapists\Actions\GetDailyBriefingAction` | `IAppointmentRepository`, `IPatientRepository`, `IPhysioPatientListService`, `IAnalyticsService`, `ITransactionRepository`, `INotificationService` | Physio home needs a **composed answer now**. Eventing each read → blank cards / race / empty DTO. |
 | `Exports\Actions\GeneratePhysioExportAction` | Per-domain export Actions (Analytics, Appointments, Finance, Patients) + `Storage\Support\PatientDocumentStorage` | Single status machine (Generating → Ready/Failed), one R2 path, queued job. `ExportRequested` + N listeners → stuck Generating, duplicate objects, broken download. |
 | `Exports\Actions\GenerateTherapistExportAction` | Patients export Actions + document service + disk | Same Admin export status machine. |
+| `Injuries\Services\PhysioCaseSessionGuard` | `IPatientRepository`, `IInjuryRepository`, `ISessionRepository` | Authorization sync guard composing patient ownership, case belonging, and session validation for the Physio panel. |
 
 **Rules for future PRs**
 

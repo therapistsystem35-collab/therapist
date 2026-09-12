@@ -6,6 +6,7 @@ namespace App\Domains\Subscriptions\Support;
 
 use App\Domains\Subscriptions\Enums\PaymentStatus;
 use App\Domains\Subscriptions\Models\Payment;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Support\Str;
 
 final class PaymentTableRowFormatter
@@ -33,7 +34,8 @@ final class PaymentTableRowFormatter
         $truncatedPlan = self::truncate($planName, self::PLAN_NAME_LIMIT);
 
         $therapist = $payment->subscription?->therapist;
-        $fullName = $therapist?->fullName() ?? '—';
+        $formattedName = UserNamePresenter::format($therapist);
+        $fullName = $formattedName !== '' ? $formattedName : '—';
         $truncatedName = self::truncate($fullName, self::THERAPIST_NAME_LIMIT);
 
         $email = trim((string) ($therapist?->email ?? ''));
@@ -50,7 +52,7 @@ final class PaymentTableRowFormatter
             'therapist_name_title' => $truncatedName['title'],
             'therapist_email' => $truncatedEmail['text'],
             'therapist_email_title' => $truncatedEmail['title'],
-            'therapist_initials' => $therapist !== null ? $therapist->initials() : '—',
+            'therapist_initials' => $therapist !== null ? (UserNamePresenter::initials($therapist) ?: '—') : '—',
             'therapist_profile_id' => $therapist?->therapistProfile?->id,
             'plan_name' => $truncatedPlan['text'],
             'plan_name_title' => $truncatedPlan['title'],

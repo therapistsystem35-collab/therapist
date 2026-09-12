@@ -346,6 +346,11 @@ class FormEntryService implements IFormEntryService
         return $updated;
     }
 
+    public function countForPatientUser(int $patientUserId): int
+    {
+        return $this->formEntryRepository->countForPatientUser($patientUserId);
+    }
+
     /**
      * @return array<string, mixed>
      */

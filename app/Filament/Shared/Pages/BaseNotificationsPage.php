@@ -7,6 +7,7 @@ namespace App\Filament\Shared\Pages;
 use App\Domains\Notifications\DTO\NotificationFilterData;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Notifications\Presenters\NotificationPresenter;
 use Filament\Pages\Page;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
@@ -241,7 +242,7 @@ abstract class BaseNotificationsPage extends Page
 
         $this->viewingNotificationId = $id;
 
-        if ($notification->isUnread()) {
+        if (NotificationPresenter::isUnread($notification)) {
             app(INotificationService::class)->markAsRead($id, (int) auth()->id());
             $this->refreshNotificationState();
             $this->refreshSidebarBadge();

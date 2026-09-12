@@ -16,10 +16,12 @@ use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\DTO\Patient\PendingFollowUpData;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
+use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Therapists\DTO\DailyBriefingAppointmentRow;
 use App\Domains\Therapists\DTO\DailyBriefingData;
 use App\Domains\Therapists\DTO\DailyBriefingFollowUpRow;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use Carbon\Carbon;
 use InvalidArgumentException;
 
@@ -142,7 +144,7 @@ final class GetDailyBriefingAction
             return "Welcome back, Dr. {$lastName}.";
         }
 
-        $fullName = trim((string) $therapist->fullName());
+        $fullName = trim(UserNamePresenter::format($therapist));
 
         if ($fullName !== '') {
             return "Welcome back, {$fullName}.";
@@ -156,8 +158,10 @@ final class GetDailyBriefingAction
         $time = (string) $appointment->time;
         $timeLabel = strlen($time) >= 5 ? substr($time, 0, 5) : $time;
 
-        $patientName = $appointment->patient?->fullName()
-            ?? (filled($appointment->guest_patient_name) ? (string) $appointment->guest_patient_name : 'Guest patient');
+        $patientFullName = PatientPresenter::fullName($appointment->patient);
+        $patientName = $patientFullName !== ''
+            ? $patientFullName
+            : (filled($appointment->guest_patient_name) ? (string) $appointment->guest_patient_name : 'Guest patient');
 
         $type = $appointment->type;
         $typeLabel = $type instanceof AppointmentType ? $type->label() : 'Appointment';

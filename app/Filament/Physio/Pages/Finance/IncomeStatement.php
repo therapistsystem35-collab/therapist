@@ -584,7 +584,7 @@ class IncomeStatement extends Page
                 $createAction->execute($name, $type, $therapistId);
                 Notification::make()->title('Category added')->success()->seconds(2)->send();
             } else {
-                $category = TransactionCategory::query()->find((int) $categoryId);
+                $category = $this->categoryService->findById((int) $categoryId);
 
                 if ($category === null) {
                     throw new AuthorizationException;
@@ -631,7 +631,7 @@ class IncomeStatement extends Page
         $type = TransactionType::from($this->categoryFilterType);
 
         try {
-            $category = TransactionCategory::query()->find($targetId);
+            $category = $this->categoryService->findById($targetId);
 
             if ($category === null) {
                 throw new AuthorizationException;
@@ -694,7 +694,7 @@ class IncomeStatement extends Page
         }
 
         try {
-            $transaction = Transaction::query()->find($id);
+            $transaction = $this->transactionService->findTransactionById($id);
 
             if ($transaction === null) {
                 throw new AuthorizationException;
@@ -756,7 +756,7 @@ class IncomeStatement extends Page
         }
 
         try {
-            $transaction = Transaction::query()->find($this->deletingTransactionId);
+            $transaction = $this->transactionService->findTransactionById($this->deletingTransactionId);
 
             if ($transaction === null) {
                 throw new AuthorizationException;

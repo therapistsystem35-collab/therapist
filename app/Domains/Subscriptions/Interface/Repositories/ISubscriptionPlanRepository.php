@@ -18,6 +18,8 @@ interface ISubscriptionPlanRepository
 
     public function find(int $id): ?SubscriptionPlan;
 
+    public function findForDisplay(int $id): SubscriptionPlan;
+
     public function existsByName(string $name): bool;
 
     /**

@@ -172,19 +172,12 @@ class Patient extends Model
 
     public function fullName(): string
     {
-        return trim(implode(' ', array_filter([
-            $this->user?->first_name,
-            $this->user?->middle_name,
-            $this->user?->last_name,
-        ])));
+        return \App\Domains\Patients\Presenters\PatientPresenter::fullName($this);
     }
 
     public function initials(): string
     {
-        return strtoupper(
-            substr($this->user?->first_name ?? '', 0, 1).
-            substr($this->user?->last_name ?? '', 0, 1)
-        );
+        return \App\Domains\Patients\Presenters\PatientPresenter::initials($this);
     }
 
     public function getAgeAttribute(): int

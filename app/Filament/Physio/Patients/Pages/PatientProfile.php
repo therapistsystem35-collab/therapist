@@ -12,7 +12,8 @@ use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Templates\Models\FormEntry;
+use App\Domains\Patients\Presenters\PatientPresenter;
+use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
@@ -80,9 +81,8 @@ class PatientProfile extends Page
 
         $this->folders = PatientFolderStore::all($patientId);
 
-        $this->assessmentsCount = FormEntry::query()
-            ->where('patient_user_id', $patient->user_id)
-            ->count();
+        $this->assessmentsCount = app(IFormEntryService::class)
+            ->countForPatientUser((int) $patient->user_id);
 
         $this->syncActivationSendPhoneFromPatient();
     }
@@ -213,6 +213,6 @@ class PatientProfile extends Page
 
     public function getTitle(): string
     {
-        return $this->patient?->fullName() ?? 'Patient';
+        return PatientPresenter::fullName($this->patient) ?: 'Patient';
     }
 }

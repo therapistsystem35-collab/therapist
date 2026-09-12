@@ -34,6 +34,16 @@ final class InjuryPolicy
         return $this->owns($user, $injury);
     }
 
+    public function close(User $user, Injury $injury): bool
+    {
+        return $this->owns($user, $injury);
+    }
+
+    public function reopen(User $user, Injury $injury): bool
+    {
+        return $this->owns($user, $injury);
+    }
+
     private function owns(User $user, Injury $injury): bool
     {
         if (! $user->isPhysioTherapist()) {

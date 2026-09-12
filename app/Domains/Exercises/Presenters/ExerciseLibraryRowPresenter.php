@@ -8,6 +8,7 @@ use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Support\ExerciseImageStorage;
 use App\Domains\Storage\Support\PatientDocumentStorage;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use Throwable;
 
 /**
@@ -116,7 +117,7 @@ final class ExerciseLibraryRowPresenter
         if ($row['user_id'] !== null) {
             $owner = $exercise->relationLoaded('createrUser') ? $exercise->createrUser : null;
             if ($owner !== null) {
-                $displayName = trim($owner->fullName());
+                $displayName = trim(UserNamePresenter::format($owner));
                 $email = (string) ($owner->email ?? '');
                 $row['creater_owner_label'] = $displayName !== '' && $email !== ''
                     ? $displayName.' · '.$email

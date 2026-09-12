@@ -16,6 +16,7 @@ use App\Domains\Templates\Support\SurveyJsTemplateMapper;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -228,7 +229,7 @@ class Templates extends Page
             $user = User::query()->find($includeUserId);
 
             if ($user !== null) {
-                $options[$includeUserId] = $user->fullName().' (may be inactive)';
+                $options[$includeUserId] = UserNamePresenter::format($user).' (may be inactive)';
             }
         }
 

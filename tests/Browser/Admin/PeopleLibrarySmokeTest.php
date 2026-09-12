@@ -83,9 +83,9 @@ test('admin therapist hard-delete blocked path shows guard message', function ()
     AuthBrowser::loginToDashboard($admin)
         ->navigate(BrowserPath::fromUrl(Therapists::getUrl(panel: 'admin')))
         ->assertSee('E2eBlocked Delete')
-        ->click('[aria-label="Delete"]')
+        ->click('tr:has-text("E2eBlocked Delete") [aria-label="Delete"]')
         ->assertSee('Delete therapist')
-        ->click('Delete therapist')
+        ->click('button.tm-btn--danger')
         ->assertSee('Cannot delete therapist');
 })->group('e2e', 'e2e-phase-7');
 

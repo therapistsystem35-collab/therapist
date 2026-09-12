@@ -11,6 +11,7 @@ use App\Core\Auth\Exceptions\PasswordResetOtpException;
 use App\Core\Auth\Exceptions\PasswordResetRateLimitException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Users\Interface\Services\IUserAccountStatusService;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Illuminate\Support\Carbon;
@@ -47,10 +48,14 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
     private const string OTP_FORMAT_PATTERN = '/^\d{6}$/';
 
+    private readonly IUserAccountStatusService $userAccountStatus;
+
     public function __construct(
         private readonly IMessageChannel $channel,
         private readonly IAuditLogService $auditLogService,
+        ?IUserAccountStatusService $userAccountStatus = null,
     ) {
+        $this->userAccountStatus = $userAccountStatus ?? app(IUserAccountStatusService::class);
     }
 
     public function initiateRecovery(string $input): bool
@@ -133,7 +138,7 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
 
         $phone = trim((string) ($user->phone ?? ''));
 
-        if ($phone === '' || ! $user->canRequestPasswordReset()) {
+        if ($phone === '' || ! $this->userAccountStatus->canRequestPasswordReset($user)) {
             return true;
         }
 
@@ -191,7 +196,7 @@ final class PasswordRecoveryService implements IPasswordRecoveryService
             return $this->skipRecoveryWithoutDeliverableEmail($user);
         }
 
-        if (! $user->canRequestPasswordReset()) {
+        if (! $this->userAccountStatus->canRequestPasswordReset($user)) {
             return true;
         }
 

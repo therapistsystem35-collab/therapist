@@ -271,6 +271,41 @@ it('adds a surgical record after loading the surgical section', function (): voi
     expect(SurgicalHistory::query()->where('user_id', $patient->user_id)->count())->toBe(1);
 });
 
+it('adds and updates a medication after loading the medication section', function (): void {
+    $therapist = clinicalSectionsPhysioUser();
+    $patient = clinicalSectionsPatient($therapist);
+
+    $component = clinicalSectionsLivewire($therapist, $patient)
+        ->call('loadSection', 'medications')
+        ->call('showAddMedicationForm')
+        ->set('medForm_name', 'Amoxicillin')
+        ->set('medForm_dosage', '500mg')
+        ->set('medForm_frequency', 'Three times daily')
+        ->set('medForm_start_date', '2026-01-01')
+        ->call('saveMedication')
+        ->assertHasNoErrors()
+        ->assertNotified()
+        ->assertSee('Amoxicillin')
+        ->assertSet('medicationTotal', 1);
+
+    $medication = MedicationHistory::query()
+        ->where('user_id', $patient->user_id)
+        ->first();
+
+    expect($medication)->not->toBeNull()
+        ->and($medication->medicationm_name)->toBe('Amoxicillin')
+        ->and($medication->dosage)->toBe('500mg');
+
+    $component->call('editMedication', $medication->id)
+        ->set('medEditForm_dosage', '1000mg')
+        ->call('updateMedication')
+        ->assertHasNoErrors()
+        ->assertNotified()
+        ->assertSee('1000mg');
+
+    expect($medication->fresh()->dosage)->toBe('1000mg');
+});
+
 it('updates and deletes a chronic condition without touching deferred rehab data', function (): void {
     $therapist = clinicalSectionsPhysioUser();
     $patient = clinicalSectionsPatient($therapist);

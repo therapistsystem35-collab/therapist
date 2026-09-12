@@ -6,6 +6,7 @@ namespace App\Domains\Therapists\Models;
 
 use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -88,7 +89,7 @@ class TherapistProfile extends Model
             return $override;
         }
 
-        $accountName = trim((string) $this->user?->fullName());
+        $accountName = trim(UserNamePresenter::format($this->user));
 
         return $accountName !== '' ? $accountName : 'Therapist';
     }

@@ -9,6 +9,7 @@ use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Users\Support\NameCasing;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -93,7 +94,7 @@ class CreatePatientAction
         $this->notificationService->notify(new PatientCreated(
             therapistUserId: $therapistUserId,
             fromUserId: $fromUserId,
-            patientName: $patient->fullName(),
+            patientName: PatientPresenter::fullName($patient),
         ));
     }
 

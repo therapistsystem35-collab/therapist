@@ -12,12 +12,12 @@ use App\Domains\Injuries\Actions\SavePainMapAction;
 use App\Domains\Injuries\Actions\UpdateCaseAction;
 use App\Domains\Injuries\Actions\UpdateCaseReferralBackgroundAction;
 use App\Domains\Injuries\DTO\SavePainMapData;
-use App\Domains\Injuries\DTO\UpdateCaseData;
 use App\Domains\Injuries\DTO\UpdateCaseReferralBackgroundData;
 use App\Domains\Injuries\Exceptions\PainMapCannotBeSavedException;
 use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Requests\UpdateCaseRules;
+use App\Domains\Injuries\Support\CaseUpdateDataBuilder;
 use App\Domains\Patients\Actions\Patient\UpdatePatientProfileDetailsAction;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
@@ -27,6 +27,7 @@ use App\Domains\Sessions\Actions\CreateSessionAction;
 use App\Domains\Sessions\DTO\CreateSessionData;
 use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Sessions\Queries\GetCasePainChartQuery;
 use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Templates\Support\PhysicalExamSystemTemplates;
@@ -356,38 +357,7 @@ class PatientCaseDetail extends Page
      */
     public function painChartPayload(): array
     {
-        $sessions = $this->sessions
-            ->sortBy([
-                ['session_date', 'asc'],
-                ['id', 'asc'],
-            ])
-            ->values();
-
-        $points = [];
-
-        foreach ($sessions as $session) {
-            $before = $session->pain_level_before;
-            $after = $session->pain_level_after;
-
-            if ($before === null && $after === null) {
-                continue;
-            }
-
-            $points[] = [
-                'label' => $session->session_date?->format('M j') ?? '—',
-                'ordinal' => (int) ($session->getAttribute('case_ordinal') ?? 0),
-                'before' => $before !== null ? (int) $before : null,
-                'after' => $after !== null ? (int) $after : null,
-                'progression' => filled($session->progression_evaluation)
-                    ? (string) $session->progression_evaluation
-                    : null,
-            ];
-        }
-
-        return [
-            'hasChart' => count($points) >= 2,
-            'points' => $points,
-        ];
+        return app(GetCasePainChartQuery::class)->execute($this->caseId, $this->sessions);
     }
 
     private function isSessionPanelCached(int $sessionId): bool
@@ -695,19 +665,16 @@ class PatientCaseDetail extends Page
 
         $this->validate(UpdateCaseRules::detailEditRules('caseEdit'));
 
-        $data = new UpdateCaseData(
-            title: $case->title,
-            diagnose: $this->caseEdit_diagnose,
-            injuryType: $this->caseEdit_injury_type,
-            bodyArea: $this->caseEdit_body_area,
-            severity: filled($this->caseEdit_severity) ? $this->caseEdit_severity : null,
-            cause: $this->caseEdit_cause,
-            injuryDate: $case->injury_date?->format('Y-m-d'),
-            notes: $this->caseEdit_notes,
-            status: $this->caseEdit_status,
-            endDate: $case->end_date?->format('Y-m-d'),
-            dischargeSummary: $this->caseEdit_discharge_summary,
-        );
+        $data = CaseUpdateDataBuilder::fromInjury($case, [
+            'diagnose' => $this->caseEdit_diagnose,
+            'injuryType' => $this->caseEdit_injury_type,
+            'bodyArea' => $this->caseEdit_body_area,
+            'severity' => filled($this->caseEdit_severity) ? $this->caseEdit_severity : null,
+            'cause' => $this->caseEdit_cause,
+            'notes' => $this->caseEdit_notes,
+            'status' => $this->caseEdit_status,
+            'dischargeSummary' => $this->caseEdit_discharge_summary,
+        ]);
 
         app(UpdateCaseAction::class)->execute($case, $data);
 
@@ -752,7 +719,7 @@ class PatientCaseDetail extends Page
             'caseFieldEdit_notes.max' => 'Notes cannot exceed 5,000 characters.',
         ]);
 
-        $data = $this->caseUpdateDataPreserving($case, [
+        $data = CaseUpdateDataBuilder::fromInjury($case, [
             'notes' => $this->blankToNull($this->caseFieldEdit_notes),
         ]);
 
@@ -920,7 +887,7 @@ class PatientCaseDetail extends Page
             'caseFieldEdit_discharge_summary.max' => 'Discharge summary cannot exceed 5,000 characters.',
         ]);
 
-        $data = $this->caseUpdateDataPreserving($case, [
+        $data = CaseUpdateDataBuilder::fromInjury($case, [
             'dischargeSummary' => $this->blankToNull($this->caseFieldEdit_discharge_summary),
         ]);
 
@@ -930,28 +897,6 @@ class PatientCaseDetail extends Page
         unset($this->case);
         $this->dispatch('close-edit-case-discharge-modal');
         $this->notifySuccess('Discharge summary updated.');
-    }
-
-    /**
-     * @param  array{notes?: ?string, dischargeSummary?: ?string}  $overrides
-     */
-    private function caseUpdateDataPreserving(Injury $case, array $overrides = []): UpdateCaseData
-    {
-        return new UpdateCaseData(
-            title: $case->title,
-            diagnose: $case->diagnose,
-            injuryType: $case->injury_type,
-            bodyArea: $case->body_area,
-            severity: $case->severity,
-            cause: $case->cause,
-            injuryDate: $case->injury_date?->format('Y-m-d'),
-            notes: array_key_exists('notes', $overrides) ? $overrides['notes'] : $case->notes,
-            status: $case->status,
-            endDate: $case->end_date?->format('Y-m-d'),
-            dischargeSummary: array_key_exists('dischargeSummary', $overrides)
-                ? $overrides['dischargeSummary']
-                : $case->discharge_summary,
-        );
     }
 
     private function blankToNull(?string $value): ?string
@@ -1088,7 +1033,7 @@ class PatientCaseDetail extends Page
         }
 
         $case = $this->ensureCase();
-        $this->authorize('update', $case);
+        $this->authorize('close', $case);
 
         $endDateRules = ['required', 'date'];
         if ($case->injury_date !== null) {
@@ -1102,19 +1047,10 @@ class PatientCaseDetail extends Page
             'closeCaseForm_end_date.after_or_equal' => 'End date cannot be before the case start date.',
         ]);
 
-        $data = new UpdateCaseData(
-            title: $case->title,
-            diagnose: $case->diagnose,
-            injuryType: $case->injury_type,
-            bodyArea: $case->body_area,
-            severity: $case->severity,
-            cause: $case->cause,
-            injuryDate: $case->injury_date?->format('Y-m-d'),
-            notes: $case->notes,
-            status: 'closed',
-            endDate: $this->closeCaseForm_end_date,
-            dischargeSummary: $case->discharge_summary,
-        );
+        $data = CaseUpdateDataBuilder::fromInjury($case, [
+            'status' => 'closed',
+            'endDate' => $this->closeCaseForm_end_date,
+        ]);
 
         app(UpdateCaseAction::class)->execute($case, $data);
 
@@ -1168,21 +1104,12 @@ class PatientCaseDetail extends Page
     public function reopenCase(): void
     {
         $case = $this->ensureCase();
-        $this->authorize('update', $case);
+        $this->authorize('reopen', $case);
 
-        $data = new UpdateCaseData(
-            title: $case->title,
-            diagnose: $case->diagnose,
-            injuryType: $case->injury_type,
-            bodyArea: $case->body_area,
-            severity: $case->severity,
-            cause: $case->cause,
-            injuryDate: $case->injury_date?->format('Y-m-d'),
-            notes: $case->notes,
-            status: 'active',
-            endDate: null,
-            dischargeSummary: $case->discharge_summary,
-        );
+        $data = CaseUpdateDataBuilder::fromInjury($case, [
+            'status' => 'active',
+            'endDate' => null,
+        ]);
 
         app(UpdateCaseAction::class)->execute($case, $data);
 

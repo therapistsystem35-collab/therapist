@@ -9,6 +9,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Storage\DTO\UpdateStorageQuotaData;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Storage\Models\FileUsage;
+use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -50,9 +51,14 @@ class StoragePage extends Page
 
     protected IStorageService $storageService;
 
-    public function boot(IStorageService $storageService): void
-    {
+    protected ITherapistRepository $therapistRepository;
+
+    public function boot(
+        IStorageService $storageService,
+        ITherapistRepository $therapistRepository,
+    ): void {
         $this->storageService = $storageService;
+        $this->therapistRepository = $therapistRepository;
     }
 
     public function updatedSearch(string $value): void
@@ -111,7 +117,7 @@ class StoragePage extends Page
 
         $therapistProfileId = EncryptedId::decode($this->quotaModalTherapistId);
 
-        $profile = TherapistProfile::query()->find($therapistProfileId);
+        $profile = $this->therapistRepository->find($therapistProfileId);
 
         if ($profile === null) {
             $this->quotaError = 'Therapist not found.';

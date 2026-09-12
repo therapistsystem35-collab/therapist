@@ -7,7 +7,12 @@ namespace App\Domains\Analytics\Observers;
 use App\Domains\Analytics\Repositories\AnalyticsRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
 
-class WorkoutSessionAnalyticsObserver
+/**
+ * Infrastructure cache-invalidation observer.
+ * Contains ZERO domain/business logic — only invalidates the versioned
+ * analytics read cache for the associated therapist on mutation.
+ */
+final class WorkoutSessionAnalyticsObserver
 {
     public function created(WorkoutSession $session): void
     {

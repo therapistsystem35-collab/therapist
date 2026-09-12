@@ -9,6 +9,7 @@ use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\DTO\ResendTherapistActivationData;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
+use App\Domains\Users\Interface\Services\IUserAccountStatusService;
 use RuntimeException;
 
 final class ResendTherapistActivationAction
@@ -18,6 +19,7 @@ final class ResendTherapistActivationAction
         private readonly IAccountActivationService $activationService,
         private readonly SendTherapistActivationMessageAction $sendMessageAction,
         private readonly IAuditLogService $auditLogService,
+        private readonly IUserAccountStatusService $userAccountStatus,
     ) {}
 
     /**
@@ -33,7 +35,7 @@ final class ResendTherapistActivationAction
             throw new RuntimeException('Therapist has no linked user account.');
         }
 
-        if ($user->hasClaimedAccount() || ! $user->canReceiveActivationResend()) {
+        if ($user->hasClaimedAccount() || ! $this->userAccountStatus->canReceiveActivationResend($user)) {
             return false;
         }
 

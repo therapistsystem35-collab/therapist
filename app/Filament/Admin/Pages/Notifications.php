@@ -9,6 +9,7 @@ use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Notifications\Models\Notification;
+use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionPlanRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Filament\Shared\Pages\BaseNotificationsPage;
 use Illuminate\Database\Eloquent\Collection;
@@ -293,11 +294,7 @@ class Notifications extends BaseNotificationsPage
      */
     public function getBroadcastSubscriptionPlansProperty(): Collection
     {
-        return SubscriptionPlan::query()
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->orderBy('id')
-            ->get(['id', 'name']);
+        return app(ISubscriptionPlanRepository::class)->listAll(isActive: true);
     }
 
     /**

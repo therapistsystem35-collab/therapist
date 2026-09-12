@@ -11,6 +11,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -654,8 +655,8 @@ class AnalyticsRepository implements IAnalyticsRepository
 
                 return [
                     'patient_id' => (int) $patient->id,
-                    'full_name' => $patient->fullName(),
-                    'initials' => $patient->initials(),
+                    'full_name' => PatientPresenter::fullName($patient),
+                    'initials' => PatientPresenter::initials($patient),
                     'file_no' => $patient->file_no !== null ? (string) $patient->file_no : null,
                     'phone' => filled($patient->phone) ? (string) $patient->phone : null,
                     'last_session_date' => $lastCompleted?->format('M d, Y'),

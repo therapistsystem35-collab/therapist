@@ -41,4 +41,6 @@ interface IFormEntryService
     public function setAssignmentActive(int $entryId, int $therapistId, bool $active): FormEntry;
 
     public function setCaseUsageActive(int $entryId, int $templateId, int $therapistId, bool $active): FormEntry;
+
+    public function countForPatientUser(int $patientUserId): int;
 }

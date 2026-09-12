@@ -26,6 +26,7 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use Barryvdh\DomPDF\PDF as DomPdf;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -60,7 +61,7 @@ final class GeneratePhysioExportAction
         ])->save();
 
         $therapistId = (int) $request->therapist_id;
-        $therapistName = User::query()->find($therapistId)?->fullName() ?? '';
+        $therapistName = UserNamePresenter::format(User::query()->find($therapistId));
         $payload = $request->payload ?? [];
 
         $result = match ($request->export_type) {

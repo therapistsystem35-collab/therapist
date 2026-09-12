@@ -13,6 +13,8 @@ use App\Domains\Therapists\Interface\Repositories\IQuotaLimitRepository;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
+use App\Domains\Users\Interface\Services\IUserAccountStatusService;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use BackedEnum;
 use Illuminate\Support\Carbon;
 
@@ -22,6 +24,7 @@ final class LoadTherapistAdminDetailQuery
         private readonly ITherapistRepository $therapists,
         private readonly IPatientRepository $patients,
         private readonly IQuotaLimitRepository $quotaLimits,
+        private readonly IUserAccountStatusService $userAccountStatus,
     ) {}
 
     public function execute(int $therapistProfileId): ?TherapistAdminDetailData
@@ -91,13 +94,13 @@ final class LoadTherapistAdminDetailQuery
         return new TherapistAdminDetailData(
             therapistProfileId: $therapistProfileId,
             therapistUserId: (int) $user->id,
-            therapistHasKnownPassword: $user->hasKnownPassword(),
-            therapistName: $user->fullName(),
+            therapistHasKnownPassword: $this->userAccountStatus->hasKnownPassword($user),
+            therapistName: UserNamePresenter::format($user),
             therapistEmail: $therapistEmail,
-            therapistAvatarInitials: mb_strtoupper($user->initials()),
+            therapistAvatarInitials: UserNamePresenter::initials($user),
             isActive: $isActive,
             canResendActivationLink: trim((string) ($user->phone ?? '')) !== ''
-                && $user->canReceiveActivationResend(),
+                && $this->userAccountStatus->canReceiveActivationResend($user),
             accountStatus: $isActive ? 'Active' : 'Suspended',
             verificationStatus: 'Verified',
             subscriptionPlan: $subscription?->plan?->name

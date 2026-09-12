@@ -11,6 +11,7 @@ use App\Domains\Injuries\Interface\Services\IInjuryService;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Sessions\Actions\AddExerciseToSessionAction;
 use App\Domains\Sessions\Actions\DeleteSessionAction;
 use App\Domains\Sessions\Actions\RemoveExerciseFromSessionAction;
@@ -292,7 +293,7 @@ class CaseSessionPanel extends Component
 
         return app(ITransactionService::class)->sumSessionPayments(
             $this->therapistUserId(),
-            $patient->fullName(),
+            PatientPresenter::fullName($patient),
             $session->session_date->format('Y-m-d'),
         );
     }
@@ -625,7 +626,7 @@ class CaseSessionPanel extends Component
 
         $sessionDate = $session->session_date->format('Y-m-d');
         $recorded = $this->recordSessionPayment(
-            patientName: $patient->fullName(),
+            patientName: PatientPresenter::fullName($patient),
             sessionDate: $sessionDate,
             storageAmount: $storageAmount,
             transactionDate: $this->paymentForm['transactionDate'],

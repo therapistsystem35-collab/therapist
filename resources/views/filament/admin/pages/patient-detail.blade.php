@@ -192,7 +192,7 @@
                                     <div class="patient-detail__edit-field patient-detail__edit-field--full patient-detail__password-section">
                                         <div class="patient-detail__password-section-head">
                                             <p class="patient-detail__kv-label">Password</p>
-                                            @if ($user?->hasKnownPassword())
+                                            @if (filled($user?->password))
                                                 <span class="patient-detail__password-status patient-detail__password-status--set">Set · hidden</span>
                                             @else
                                                 <span class="patient-detail__password-status patient-detail__password-status--none">Not set</span>
@@ -207,7 +207,7 @@
                                                     type="password"
                                                     wire:model="editPassword"
                                                     autocomplete="new-password"
-                                                    placeholder="{{ $user?->hasKnownPassword() ? 'Leave blank to keep current' : 'Set a password' }}"
+                                                    placeholder="{{ filled($user?->password) ? 'Leave blank to keep current' : 'Set a password' }}"
                                                     class="patient-detail__input @error('editPassword') is-invalid @enderror"
                                                 />
                                                 @error('editPassword')<span class="patient-detail__field-error">{{ $message }}</span>@enderror
@@ -295,7 +295,7 @@
                                     <div class="patient-detail__kv">
                                         <dt class="patient-detail__kv-label">Password</dt>
                                         <dd class="patient-detail__kv-value">
-                                            <x-admin-masked-password-field :has-password="(bool) ($user?->hasKnownPassword())" />
+                                            <x-admin-masked-password-field :has-password="(bool) (filled($user?->password))" />
                                         </dd>
                                     </div>
                                     <div class="patient-detail__kv patient-detail__kv--full">

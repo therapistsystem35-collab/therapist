@@ -14,6 +14,8 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Finance\Interface\Services\ITransactionService;
 use App\Domains\Finance\Support\CurrencyHelper;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Presenters\PatientPresenter;
+use App\Domains\Sessions\Interface\Services\ISessionService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Throwable;
 
@@ -294,13 +296,11 @@ trait ManagesAppointmentDetail
     {
         $therapistId = $this->appointmentDetailTherapistId();
 
-        $sessions = WorkoutSession::query()
-            ->where('therapist_id', $therapistId)
-            ->whereDate('session_date', $date)
-            ->whereHas('injury', fn ($q) => $q->where('user_id', (int) $patient->user_id))
-            ->with('injury:id,title')
-            ->orderBy('id')
-            ->get(['id', 'injury_id', 'session_date']);
+        $sessions = app(ISessionService::class)->findDaySessionsForPatient(
+            $therapistId,
+            (int) $patient->user_id,
+            $date,
+        );
 
         if ($sessions->isEmpty()) {
             return [];
@@ -308,7 +308,7 @@ trait ManagesAppointmentDetail
 
         $payment = app(ITransactionService::class)->sumSessionPayments(
             $therapistId,
-            $patient->fullName(),
+            PatientPresenter::fullName($patient),
             $date,
         );
 
@@ -356,10 +356,6 @@ trait ManagesAppointmentDetail
 
     private function getLastSessionForPatient(int $patientUserId): ?WorkoutSession
     {
-        return WorkoutSession::query()
-            ->whereHas('injury', fn ($q) => $q->where('user_id', $patientUserId))
-            ->orderByDesc('session_date')
-            ->orderByDesc('id')
-            ->first();
+        return app(ISessionService::class)->findLastSessionForPatient($patientUserId);
     }
 }

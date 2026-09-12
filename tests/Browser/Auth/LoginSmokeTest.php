@@ -23,3 +23,37 @@ test('login page renders at mobile viewport', function (): void {
         ->assertPresent('#loginBtn')
         ->assertSee('Email or Phone Number');
 })->group('e2e', 'e2e-phase-0', 'e2e-phase-10');
+
+test('account activation page renders and activates account with password', function (): void {
+    $rawToken = 'e2eActToken1234567890abcdef';
+    $hashed = hash('sha256', $rawToken);
+
+    $user = \App\Domains\Users\Models\User::factory()->therapist()->create([
+        'email' => 'e2e-activation-user@example.com',
+        'password' => bcrypt('TemporaryInitial123!'),
+        'account_claimed_at' => null,
+        'is_active' => true,
+    ]);
+    \App\Domains\Therapists\Models\TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $user->id,
+    ]);
+
+    $tokenRecord = \App\Domains\PatientPortal\Models\AccountActivationToken::query()->create([
+        'user_id' => $user->id,
+        'token_hash' => $hashed,
+        'expires_at' => now()->addDays(2),
+        'consumed_at' => null,
+    ]);
+
+    $page = visit('/activate/'.$rawToken);
+    $page->assertSee('Create a password to activate your account')
+        ->assertPresent('#password')
+        ->assertPresent('#password_confirmation')
+        ->type('#password', 'ValidSecretPass123!')
+        ->type('#password_confirmation', 'ValidSecretPass123!')
+        ->click('button[type="submit"]')
+        ->assertSee('Log in');
+
+    expect($tokenRecord->fresh()->isConsumed())->toBeTrue();
+})->group('e2e', 'e2e-phase-0');
+

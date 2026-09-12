@@ -1,28 +1,30 @@
 # TheraLink — Tech Stack Consistency & Responsibility Audit
 
-**Date:** 2026-09-12 (rescanned after checkpoint agents)  
+**Date:** 2026-09-12 (rescanned after checkpoint close-out)  
 **Type:** Audit + remediation tracker (✅ = verified done in codebase / closed track)  
 **Scope:** Full application — Laravel domain layer, Filament panels (Admin / Physio / Patient / Public), Livewire, Blade/CSS/JS, security, performance, UI  
-**Method:** Static codebase scan vs project rules + checkpoint plan status
+**Method:** Static codebase scan vs project rules + checkpoint plan status (`wc -l`, `rg`, folder inventory, Gate registrations)
 
-**Tracks:** `dead-weight/` ✅ · `forms/` ✅ · `domain-structure/` Phases 0–7 ✅ (Phase 8 docs pending) · `Cross-domain coupling/` Phases 0–7 ✅ (8–9 open) · `filament pages/` Phases 0–4 ✅ (5–9 open)
+**Tracks:** `✅dead-weight/` Phases 0–8 ✅ · `✅forms/` Phases 0–8 ✅ · `✅domain-structure/` Phases 0–8 ✅ · `✅Cross-domain coupling/` Phases 0–9 ✅ · `filament pages/` Phases 0–7 ✅ (8–9 open; 10 optional) · `model-helpers/` Phases 1–3 ✅
 
 ---
 
 ## Executive summary
 
-TheraLink has a **real DDD backend** (Actions, DTOs, Services, repository interfaces, custom RBAC, clinical encryption, LogBull). Starter-kit dead weight, Pattern A modal shells, Chart/icon/badge consistency, and Policy folders on model-owning domains are largely cleaned. Remaining drain is mainly **fat Filament pages** (partially extracted), **ValueObjects absence**, and **cross-domain read orchestrators** still documented as allowed.
+TheraLink has a **real DDD backend** (Actions, DTOs, Services, repository interfaces, custom RBAC, clinical encryption, LogBull). Starter-kit dead weight, Pattern A modal shells, Chart/icon/badge consistency, Policy folders, and **cross-domain command coupling** are cleaned. Remaining drain is mainly **fat Filament pages** (Phases 8–9 still open), **ValueObjects absence**, inline styles, and a few security mismatches vs rule text.
 
 | Area | Verdict |
 |------|---------|
 | Domain Actions / Repositories | ✅ Action signatures aligned to pragmatic rule; ValueObjects still absent |
-| Filament Pages | Still fat; Phases 0–4 extracted (patients, subjective, appointments, TherapistDetails) |
+| Filament Pages | Thinned; Phases 0–7 extracted (patients, subjective, appointments, TherapistDetails, income statement, case/session, medical history); 8–9 open |
+| Models / Observers | Model-helpers Phases 1–3 ✅ (`NotificationPresenter`, `UserAccountStatusService`, `AssignUserRoleAction`); Observers unchanged |
 | UI patterns | ✅ Pattern A modals; ✅ charts/icons/badges/auth; residual inline styles + quiet `wire:loading` |
 | Charts | ✅ Chart.js product + rules |
-| Policies | ✅ `Policies/` on every domain with Models; authorize sweep mostly done (ticketed gaps remain) |
+| Policies | ✅ `Policies/` on every domain with Models; domain-structure Phase 7 authorize sweep done; fat-pages Phase 9 hardening still open |
 | Security | Foundations good; PainPoint still unencrypted; UUID rule mismatch remains |
-| Performance | `getVisitNumber` N+1 addressed via repository; fat pages / bundle weight remain |
+| Performance | `getVisitNumber` & notification/portal N+1s addressed; direct model queries moved to repositories; fat pages / bundle weight remain |
 | Dead / leftover stack | ✅ Cleared (dead-weight Phases 0–8) |
+| Cross-domain | ✅ Program complete (Events + ports + accepted orchestrators; fail-on-new allowlist) |
 
 ---
 
@@ -87,7 +89,7 @@ User input → Filament Page / Livewire (validate + authorize)
 ### 3.1 What is working
 
 - 22 domains under `app/Domains/` with Actions, DTOs, Services, repositories + interfaces.
-- ✅ Custom RBAC aligned with rules (`UserRole`, panel middleware, `Gate::policy()` — ~25 registrations).
+- ✅ Custom RBAC aligned with rules (`UserRole`, panel middleware, `Gate::policy()` — **26** registrations).
 - Clinical encryption present on many Patient / Injury / FormAnswer / session note fields.
 - LogBull uncaught exception reporting wired in `bootstrap/app.php`.
 - ✅ Pattern A (`x-form-modal` + `form-modal.css`) dominant (forms Phases 0–8).
@@ -98,37 +100,41 @@ User input → Filament Page / Livewire (validate + authorize)
 
 | Rule | Reality | Severity |
 |------|---------|----------|
-| Thin Filament Pages | Still large (e.g. Appointments ~1858, MedicalHistory ~1782); Phases 0–4 extracted some flows | Critical (partial) |
+| Thin Filament Pages | Still large (e.g. Appointments 1858, MedicalHistory 1665); Phases 0–7 extracted flows | Critical (partial) |
 | Filament Resources + Widgets | ✅ **0 Resources/Widgets by design**; empty discovery removed | Closed (no Resource rewrite) |
 | ValueObjects | **0** ValueObject classes | Medium |
 | Actions accept DTOs only | ✅ **Standardized pragmatic rule:** Multi-field mutations require DTOs; simple single-entity ops (deletes/toggles/direct models) allow primitives/models | Closed (rule aligned) |
 | Cross-domain via Events only | ✅ Program complete (Phases 0–9): side-effects converted to Events, capability/activation ports wired, provisioning & export/briefing orchestrators documented, unused events/DTOs purged, fail-on-new architecture test active | Closed |
-| Models: fillable/casts/relations/scopes only | `User` / Notification helpers still present | Medium |
+| Models: fillable/casts/relations/scopes only | ✅ Model-helpers Phases 1–3 complete: `Notification` presentation extracted to `NotificationPresenter`; `User` activation/password queries to `UserAccountStatusService`; `assignRole` to `AssignUserRoleAction`. Name presentation (Phase 4) and sibling accessors (Phase 5) planned | Low (in progress) |
 | No business logic in Observers | `UserObserver` phone/metaphone; Analytics cache-bust | Medium |
 | UUIDs for public IDs | Integer PKs + `EncryptedId` — intentional product choice vs rule text | Medium (doc/rule mismatch) |
 
 ### 3.3 Fat presentation layer (top offenders)
 
-Still large; **not** fully remediated. Fat-pages track **Phases 0–4 ✅** (shared patient create, subjective handoff, appointments visit numbers, TherapistDetails). Phases 5–9 open (income, case/session, medical history, settings, policy hardening).
+Thinned systematically; Phases 0–7 complete. Fat-pages track **Phases 0–7 ✅** (shared patient create, subjective handoff, appointments visit/stats/calendar, TherapistDetails, income statement, case/session guards & pain query, medical history rule bags & pagination dedup). **Phases 8–9 open** (settings coalesce, policy hardening). Phase 10 optional UI split.
 
-| File | ~LOC (rescanned) | Notes |
-|------|------------------|-------|
-| `Appointments.php` | ~1858 | Visit number → repository; page still large |
-| `PatientMedicalHistory.php` | ~1782 | Forms Phase 6 thinned some form paths; fat-pages Phase 7 open |
-| `TherapistDetails.php` | ~1639 | Phase 4 extraction done; still large |
-| `PatientsList.php` | ~1528 | Phase 1 shared create; still large |
-| `IncomeStatement.php` | ~1191 | Fat-pages Phase 5 not started |
-| `CaseSessionPanel.php` | ~949 | Forms Phase 6 exercise path thinned; fat-pages Phase 6 open |
+| File | LOC (rescanned) | Notes |
+|------|-----------------|-------|
+| `Appointments.php` | 1858 | Phase 3 ✅ — visit # / stats / calendar → repo+query |
+| `PatientMedicalHistory.php` | 1665 | Phase 7 ✅ — rule bags extracted; pagination dedup via `SectionPaginationHelper` |
+| `TherapistDetails.php` | 1647 | Phase 4 ✅ — read-model + plan orchestration extracted |
+| `PatientsList.php` | 1528 | Phase 1 ✅ — shared create/duplicate |
+| `Settings.php` | 1418 | Fat-pages Phase 8 open |
+| `ManagesPatientSubjectiveSections.php` | 1364 | Phase 2 ✅ — identity/handoff Action |
+| `PatientCaseDetail.php` | 1246 | Phase 6 ✅ — `PhysioCaseSessionGuard`, `CaseUpdateDataBuilder`, pain chart query, close/reopen policies |
+| `IncomeStatement.php` | 1191 | Phase 5 ✅ — period report Query + resolvers; charts/modals remain |
+| `Admin/Patients.php` | 1048 | Phase 1 ✅ — shared create/duplicate |
+| `CaseSessionPanel.php` | 949 | Phase 6 ✅ — exercise path thinned, shared guards wired |
 
-**Effect:** Still hard to test/reuse on remaining fat surfaces; Livewire payloads large.
+**Effect:** Substantial extraction into domain queries, Actions, and rule bags. Top-10 sum **13914** (down −687 LOC from Phase 0 baseline of **14601**).
 
 ### 3.4 Cross-domain coupling
 
-✅ **Cross-domain decoupling program complete (Phases 0–9 ✅)** — see `docs/[01] Checkpoints/Cross-domain coupling/[01] phased-decoupling-plan.md`.
+✅ **Cross-domain decoupling program complete (Phases 0–9 ✅)** — see `docs/[01] Checkpoints/✅Cross-domain coupling/[01] phased-decoupling-plan.md`.
 
 - **Command / side-effect coupling:** Completely removed or converted to Domain Events + Listeners (patient create limits & link notify, case-close report email, therapist reminder timing re-arm).
 - **Capability & activation ports:** Synchronous interfaces (`IFeatureAccessService`, `IAccountActivationService`, `TherapistSubscriptionGuard`).
-- **Accepted orchestrators:** Provisioning (`CreateTherapistWithSubscriptionAction`), daily briefing (`GetDailyBriefingAction`), and exports (`GeneratePhysioExportAction`, `GenerateTherapistExportAction`).
+- **Accepted orchestrators (do not Event):** Provisioning (`CreateTherapistWithSubscriptionAction`), daily briefing (`GetDailyBriefingAction`), and exports (`GeneratePhysioExportAction`, `GenerateTherapistExportAction`).
 - **Hygiene & guardrails:** Unused events/DTOs purged, fail-on-new architecture test active with frozen allowlist (`tests/Unit/Architecture/CrossDomainImportTest.php`).
 
 ### 3.5 Naming / structure drift inside Domains
@@ -136,6 +142,7 @@ Still large; **not** fully remediated. Fat-pages track **Phases 0–4 ✅** (sha
 - ✅ `DTO/` only (no `DTOs/` directories).
 - ✅ Domain rule bags `*Rules` under `Requests/` (no Domain `*Request.php`).
 - ✅ Policies on every domain that owns Models; no-model domains classified (middleware / Gate).
+- ✅ Domain-structure Phases 0–8 closed (grammar in `.cursor/rules/theralink-ddd-laravel-architecture.mdc`).
 
 ---
 
@@ -170,7 +177,7 @@ Still large; **not** fully remediated. Fat-pages track **Phases 0–4 ✅** (sha
 ### 4.5 Loading UX ✅ (hotspots)
 
 - Kit frozen (`theralink-loading-pattern.mdc`).
-- Hotspots on busy-button; residual raw `wire:loading` on quieter pages accepted until touched (~27 views still mention it).
+- Hotspots on busy-button; residual raw `wire:loading` on quieter pages accepted until touched (**27** product views still mention it).
 
 ### 4.6 Auth UI ✅
 
@@ -199,7 +206,7 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + blatui + SurveyJS + per
 | Per-row visit number | ✅ Moved to `IAppointmentRepository::visitNumberFor` / `visitNumbersFor` (fat-pages Phase 3) | Was N+1; addressed |
 | Fat Livewire pages | Top pages still ~0.9k–1.9k LOC | Slow hydrate, hard diffs |
 | Heavy client bundles | FullCalendar / Chart.js / SurveyJS | First-load / route weight |
-| Uneven eager loading | Some pages still query models directly | Intermittent N+1 |
+| Uneven eager loading & direct queries | ✅ Addressed: Notifications eager loads `fromUser`; patient table portal badges use fast claim check; session ordinals sorted in-memory; CaseDetail session payments batched; direct queries in `PatientDetail`, `Therapists`, `TherapistDetails`, `Notifications`, `IncomeStatement`, `Storage`, `PatientProfile`, and `PlanDetails` encapsulated into repositories/services | N+1 and presentation queries eliminated |
 | Orphaned JS on disk | ✅ `_orphaned/` deleted | — |
 | Caching (positive) | Admin dashboard/billing, analytics cache bust, physio caches | Do not regress |
 | Exports | Mostly queued via jobs | Worker vs request cost |
@@ -214,14 +221,14 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + blatui + SurveyJS + per
 
 **No Models (middleware / Gate — intentional):** AdminAnalytics, Analytics, Automation, Backups.
 
-✅ Domain-structure Waves A–C + Phase 7 authorize sweep. Some Admin Patient / Patient-portal Profile authorizes **ticketed** (need Policy ability redesign) — not a missing folder.
+✅ Domain-structure Waves A–C + Phase 7 authorize sweep — including Admin Patient (`create` / `link` / `unlink` / `forceDelete`) and Patient-portal Profile (`update` / `updatePassword`). `PatientPolicy` / `TemplatePolicy` / `UserPolicy` redesigned; `AddonCatalogPolicy` added. See `[03] phase-7-authorize-sweep.md`.
 
-**Risk remaining:** any Page that still skips `$this->authorize` on a mutation (ticketed gaps), plus EncryptedId ≠ authorization.
+**Risk remaining:** fat-pages Phase 9 hardening on remaining fat surfaces (case/session, medical history, settings); EncryptedId ≠ authorization.
 
 ### 6.2 Medical data encryption
 
 - Strong on many clinical columns.
-- **Gap:** `PainPoint` `x`, `y`, `severity` still unencrypted.
+- **Gap:** `PainPoint` `x`, `y`, `severity` still unencrypted (`decimal` casts only).
 
 ### 6.3 Identifiers
 
@@ -229,7 +236,7 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + blatui + SurveyJS + per
 
 ### 6.4 Mass assignment ✅ (pattern)
 
-- `User::$fillable` excludes `role` (controlled `forceFill` in `assignRole`).
+- `User::$fillable` excludes `role` (controlled `forceFill` encapsulated in `AssignUserRoleAction`).
 
 ### 6.5 Uploads ✅
 
@@ -248,8 +255,8 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + blatui + SurveyJS + per
 | Problem | Evidence |
 |---------|----------|
 | Multiple visual systems | Filament + laralcn + tm-modals + SurveyJS + blatui |
-| Inline `style=""` | ~63 Blade files (still open) |
-| Loading residual | ✅ Hotspots done; quiet `wire:loading` until page touch |
+| Inline `style=""` | **63** Blade files (still open) |
+| Loading residual | ✅ Hotspots done; quiet `wire:loading` until page touch (27 views) |
 | Icons | ✅ Heroicons only |
 | Charts vs rules | ✅ Chart.js |
 | Empty states | Ad hoc per page |
@@ -260,7 +267,7 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + blatui + SurveyJS + per
 
 ## 8. Dead weight, leftovers, half-migrations ✅
 
-**Remediation:** `docs/[01] Checkpoints/dead-weight/` — Phases 0–8 complete.
+**Remediation:** `docs/[01] Checkpoints/✅dead-weight/` — Phases 0–8 complete.
 
 | Item | Status |
 |------|--------|
@@ -281,17 +288,22 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + blatui + SurveyJS + per
 
 | Concern | Where it currently lives | Where it should live |
 |---------|--------------------------|----------------------|
-| Patient create/edit | Partially extracted Actions; pages still fat | Thin Page → DTO → Action |
-| Appointments / visit numbers | ✅ Repository visit APIs; page still fat | Keep repo; continue thinning page |
-| Income statement assembly | Still largely in page | Finance Service/Action (fat-pages Phase 5) |
-| Medical history / subjective | Partially thinned; still dense | Injuries/Patients Actions |
+| Patient create/edit | ✅ Actions extracted; pages still fat (UI) | Keep Actions; continue thinning Page |
+| Appointments / visit numbers | ✅ Repository visit APIs + stats/calendar queries; page still fat | Keep repo/query; continue thinning page |
+| Income statement assembly | ✅ `GetIncomeStatementPeriodReportQuery` + period resolvers; page still large (charts/modals) | Keep Query |
+| Medical history / subjective | ✅ Subjective identity (Phase 2); medical history rules & pagination extracted (Phase 7) | Keep rule bags & helpers |
+| Case / session panel | ✅ Shared `PhysioCaseSessionGuard` + `CaseUpdateDataBuilder` + `GetCasePainChartQuery` + close/reopen policies (Phase 6) | Keep domain extractions |
+| Notification presentation | ✅ Extracted to `NotificationPresenter` (Model helpers Phase 1) | Keep Presenter |
+| User account activation queries | ✅ Extracted to `UserAccountStatusService` (Model helpers Phase 2) | Keep Service |
+| User role mutation | ✅ Extracted to `AssignUserRoleAction` (Model helpers Phase 3) | Keep Action |
+| Settings location / reminders | Still in Page | Upsert / atomic Actions (Phase 8) |
 | Exports generate | ✅ Jobs + Exports orchestrator | Keep |
 | Export download | ✅ HTTP Controllers | Keep |
 | Exercise JSON islands | ✅ Shared controllers + Actions | Keep |
 | Notifications UI | ✅ Shared page + laralcn badges | Keep |
 | Auth | ✅ Fortify/Core + `auth/*` + `login.css` | Keep |
 | Charts | ✅ Chart.js in Blade | Domain supplies series data |
-| Authorization | ✅ Policies exist; some Page wiring ticketed | `$this->authorize` everywhere mutations run |
+| Authorization | ✅ Policies exist + Phase 7 sweep; Phase 9 fat-page hardening open | `$this->authorize` on remaining mutations |
 
 ---
 
@@ -307,11 +319,11 @@ Use as backlog. **`[x]` / ✅ = verified done.** Unchecked = still open.
 - [x] Composer identity `theralink/theralink` ✅  
 
 ### Layering / DDD
-- [ ] Fat Filament Pages & Concerns (fat-pages Phases 5–9 still open; 0–4 done)  
-- [ ] Cross-domain read orchestrators / Phase 8–9 hygiene (side-effect Phases 0–7 ✅ — not full checklist close)  
+- [ ] Fat Filament Pages & Concerns (fat-pages Phases 0–7 ✅; **8–9 open** — settings coalesce, policy hardening)  
+- [x] Cross-domain Events + ports + accepted orchestrators (Phases 0–9) ✅  
 - [x] Action signatures: pragmatic multi-field DTO rule aligned ✅  
 - [ ] Zero ValueObjects  
-- [ ] Models/Observers holding non-trivial logic  
+- [x] Model helpers extracted (model-helpers Phases 1–3 ✅: `NotificationPresenter`, `UserAccountStatusService`, `AssignUserRoleAction`; Phases 4–5 name presenter / accessors planned)  
 - [x] `DTO` vs `DTOs` naming ✅  
 - [x] Domain FormRequests → `*Rules` + shared bags ✅  
 
@@ -319,19 +331,21 @@ Use as backlog. **`[x]` / ✅ = verified done.** Unchecked = still open.
 - [x] Pattern A vs plan-modal legacy ✅  
 - [x] Loading hotspots → busy-button ✅  
 - [x] Heroicons vs Tabler ✅  
-- [ ] Inline styles (~63 views)  
+- [ ] Inline styles (63 views)  
 - [x] Duplicate notification/contact badges ✅  
 - [x] Abandoned `ui.theralink-backup` ✅  
 
 ### Performance
 - [x] `getVisitNumber` per-row query → repository ✅  
+- [x] Eager loading & direct model queries encapsulated into repositories/services (Notification `fromUser`, portal status badges, session ordinals, CaseDetail payment flags, presentation direct queries) ✅  
 - [ ] Oversized Livewire page state  
 - [ ] Heavy FullCalendar / Chart.js / SurveyJS route weight  
 - [x] Orphaned JS tree ✅  
 
 ### Security
 - [x] Policy folders on domains with Models ✅  
-- [ ] Pages without consistent `authorize` (ticketed gaps remain)  
+- [x] Domain-structure Phase 7 authorize sweep (Admin Patient + portal Profile wired) ✅  
+- [ ] Fat-pages Phase 9 authorize hardening on remaining fat surfaces  
 - [ ] PainPoint fields unencrypted  
 - [ ] EncryptedId without Policy ≠ authorization (education / remaining wiring)  
 - [x] Upload size policy clarity (standardized to 20MB) ✅  
@@ -344,8 +358,9 @@ Use as backlog. **`[x]` / ✅ = verified done.** Unchecked = still open.
 
 ## 11. Bottom line
 
-**Starter-kit / forms-shell / naming / Policy-folder / chart-icon-badge debt is cleared.**  
-**Highest remaining leverage:** finish **fat-page extraction** (Phases 5–9), close **authorize tickets**, and optionally finish **cross-domain Phase 8–9** docs/hygiene — without eventing read orchestrators.
+**Starter-kit / forms-shell / naming / Policy-folder / chart-icon-badge / cross-domain command coupling debt is cleared.**  
+**Fat-page extraction is well advanced (Phases 0–7 ✅); remaining phases: Settings coalesce (Phase 8) and authorize hardening (Phase 9).** Model helpers cleanup has landed Phases 1–3 (`NotificationPresenter`, `UserAccountStatusService`, `AssignUserRoleAction`).  
+**Remaining opportunities:** Settings coalesce (Phase 8), authorize hardening (Phase 9), PainPoint encryption, ValueObjects (optional), inline styles, and EncryptedId vs UUID rule-text alignment.
 
 ---
 

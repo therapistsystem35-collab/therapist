@@ -9,6 +9,7 @@ use App\Domains\PatientPortal\Mail\PatientCaseReportMail;
 use App\Domains\PatientPortal\Services\PatientCaseReportEmailRecipientResolver;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -69,7 +70,7 @@ final class SendPatientCaseReportEmailAction
             return;
         }
 
-        $patientName = trim($patient->fullName());
+        $patientName = trim(PatientPresenter::fullName($patient));
         $pdfData = $this->renderReport->execute($injury)->output();
         $filename = 'case-report-'.$injuryId.'-'.now()->format('Y-m-d').'.pdf';
 

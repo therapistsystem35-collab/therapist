@@ -25,15 +25,69 @@ use Tests\TestCase;
 abstract class PestBrowserTestCase extends TestCase
 {
     /**
+     * Define hooks to migrate the database before and after each test.
+     *
+     * @return void
+     */
+    public function refreshDatabase()
+    {
+        $attempts = 0;
+
+        while (true) {
+            try {
+                $this->clearOtherTestingDatabaseBackends();
+                $this->beforeRefreshingDatabase();
+
+                if ($this->usingInMemoryDatabases()) {
+                    $this->restoreInMemoryDatabase();
+                }
+
+                $this->refreshTestDatabase();
+
+                $this->afterRefreshingDatabase();
+
+                return;
+            } catch (\Throwable $exception) {
+                $attempts++;
+                $message = strtolower($exception->getMessage());
+                $retryable = str_contains($message, 'deadlock')
+                    || str_contains($message, 'lock_timeout')
+                    || str_contains($message, 'canceling statement due to lock timeout')
+                    || str_contains($message, 'users missing')
+                    || str_contains($message, 'already exists')
+                    || str_contains($message, 'does not exist')
+                    || str_contains($message, 'drop table')
+                    || str_contains($message, 'pg_type_typname_nsp_index');
+
+                if ($attempts >= 8 || ! $retryable) {
+                    throw $exception;
+                }
+
+                usleep(300_000 * $attempts);
+            }
+        }
+    }
+
+    /**
      * @return void
      */
     protected function refreshTestDatabase()
     {
+        RefreshDatabaseState::$migrated = false;
+
         $this->migrateDatabases();
 
         $this->app[Kernel::class]->setArtisan(null);
 
         RefreshDatabaseState::$migrated = true;
+
+        DB::purge((string) config('database.default'));
+        DB::reconnect((string) config('database.default'));
+
+        // Verify users table exists on the active connection after reconnect.
+        if (! Schema::connection((string) config('database.default'))->hasTable('users')) {
+            throw new \RuntimeException('Database reconnect after migrate:fresh failed to find users table.');
+        }
 
         // Do not beginDatabaseTransaction(): Playwright HTTP must see committed rows.
     }
@@ -57,8 +111,10 @@ abstract class PestBrowserTestCase extends TestCase
 
                 $this->artisan('migrate:fresh', $this->migrateFreshUsing());
 
+                DB::purge((string) config('database.default'));
+                DB::reconnect((string) config('database.default'));
 
-                if (! Schema::hasTable('users')) {
+                if (! Schema::connection((string) config('database.default'))->hasTable('users')) {
                     throw new QueryException(
                         (string) config('database.default'),
                         'migrate:fresh left users missing',
@@ -68,7 +124,7 @@ abstract class PestBrowserTestCase extends TestCase
                 }
 
                 return;
-            } catch (QueryException $exception) {
+            } catch (\Throwable $exception) {
                 $attempts++;
                 $message = strtolower($exception->getMessage());
                 $retryable = str_contains($message, 'deadlock')
@@ -77,6 +133,7 @@ abstract class PestBrowserTestCase extends TestCase
                     || str_contains($message, 'users missing')
                     || str_contains($message, 'already exists')
                     || str_contains($message, 'does not exist')
+                    || str_contains($message, 'drop table')
                     || str_contains($message, 'pg_type_typname_nsp_index');
 
                 if ($attempts >= 8 || ! $retryable) {

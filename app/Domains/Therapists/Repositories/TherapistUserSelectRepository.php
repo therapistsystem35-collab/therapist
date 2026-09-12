@@ -7,6 +7,7 @@ namespace App\Domains\Therapists\Repositories;
 use App\Domains\Therapists\Interface\Repositories\ITherapistUserSelectRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Database\Eloquent\Collection;
 
 class TherapistUserSelectRepository implements ITherapistUserSelectRepository
@@ -21,7 +22,7 @@ class TherapistUserSelectRepository implements ITherapistUserSelectRepository
         return $profiles
             ->map(static function (TherapistProfile $profile): array {
                 $user = $profile->user;
-                $name = $user !== null ? $user->fullName() : '';
+                $name = UserNamePresenter::format($user);
                 $email = $user?->email ?? '';
                 $label = $name !== '' && $email !== ''
                     ? $name.' · '.$email
@@ -52,7 +53,7 @@ class TherapistUserSelectRepository implements ITherapistUserSelectRepository
         return $profiles
             ->map(static function (TherapistProfile $profile): array {
                 $user = $profile->user;
-                $name = $user !== null ? $user->fullName() : '';
+                $name = UserNamePresenter::format($user);
                 $email = $user?->email ?? '';
                 $label = $name !== '' && $email !== ''
                     ? $name.' · '.$email
@@ -83,7 +84,7 @@ class TherapistUserSelectRepository implements ITherapistUserSelectRepository
         return $profiles
             ->map(static function (TherapistProfile $profile): array {
                 $user = $profile->user;
-                $name = $user !== null ? trim($user->fullName()) : '';
+                $name = trim(UserNamePresenter::format($user));
 
                 return [
                     'profile_id' => (int) $profile->id,

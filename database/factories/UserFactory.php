@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Domains\Users\Actions\AssignUserRoleAction;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -45,7 +46,7 @@ class UserFactory extends Factory
     public function configure(): static
     {
         return $this->afterCreating(function (User $user): void {
-            $user->assignRole(UserRole::Therapist);
+            app(AssignUserRoleAction::class)->execute($user, UserRole::Therapist);
         });
     }
 
@@ -68,7 +69,7 @@ class UserFactory extends Factory
     public function admin(): static
     {
         return $this->afterCreating(function (User $user): void {
-            $user->assignRole(UserRole::Admin);
+            app(AssignUserRoleAction::class)->execute($user, UserRole::Admin);
         });
     }
 
@@ -82,7 +83,7 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email' => null,
         ])->afterCreating(function (User $user): void {
-            $user->assignRole(UserRole::Patient);
+            app(AssignUserRoleAction::class)->execute($user, UserRole::Patient);
         });
     }
 }

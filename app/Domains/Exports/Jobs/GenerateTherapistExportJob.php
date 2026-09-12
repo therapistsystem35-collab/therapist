@@ -14,6 +14,7 @@ use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -75,7 +76,8 @@ final class GenerateTherapistExportJob implements ShouldQueue
         try {
             $action->execute($request);
 
-            $therapistName = User::query()->find($request->therapist_id)?->fullName() ?: 'Therapist';
+            $therapistUser = User::query()->find($request->therapist_id);
+            $therapistName = UserNamePresenter::format($therapistUser) ?: 'Therapist';
             $expiresAt = $request->expires_at !== null
                 ? $request->expires_at->format('M d, Y H:i').' UTC'
                 : '';
@@ -148,7 +150,8 @@ final class GenerateTherapistExportJob implements ShouldQueue
         }
 
         try {
-            $therapistName = User::query()->find($request->therapist_id)?->fullName() ?: 'Therapist';
+            $therapistUser = User::query()->find($request->therapist_id);
+            $therapistName = UserNamePresenter::format($therapistUser) ?: 'Therapist';
 
             $notificationService->notify(new ExportFailed(
                 requestedByUserId: (int) $request->requested_by,

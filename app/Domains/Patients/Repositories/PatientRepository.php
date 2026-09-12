@@ -15,7 +15,9 @@ use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Sessions\Models\WorkoutSession;
+use App\Domains\Users\Actions\AssignUserRoleAction;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Interface\Services\INameSearchService;
 use App\Domains\Users\Models\User;
@@ -47,6 +49,7 @@ class PatientRepository implements IPatientRepository
     public function __construct(
         private readonly INameSearchService $nameSearchService,
         private readonly TherapistPortalStatusResolver $therapistPortalStatusResolver,
+        private readonly AssignUserRoleAction $assignUserRole,
     ) {}
 
     /**
@@ -372,8 +375,8 @@ class PatientRepository implements IPatientRepository
 
                 return new PendingFollowUpData(
                     patientId: (int) $patient->id,
-                    patientName: $patient->fullName(),
-                    patientInitials: $patient->initials(),
+                    patientName: PatientPresenter::fullName($patient),
+                    patientInitials: PatientPresenter::initials($patient),
                     caseId: (int) $patient->pending_follow_up_case_id,
                     caseTitle: trim((string) $patient->pending_follow_up_case_title),
                     caseStatus: (string) $patient->pending_follow_up_case_status,
@@ -627,6 +630,18 @@ class PatientRepository implements IPatientRepository
             ->exists();
     }
 
+    public function therapistOwnsPatient(int $patientId, int $therapistUserId): bool
+    {
+        if ($patientId <= 0 || $therapistUserId <= 0) {
+            return false;
+        }
+
+        return Patient::query()
+            ->whereKey($patientId)
+            ->where('therapist_id', $therapistUserId)
+            ->exists();
+    }
+
     public function patientUserEmailExists(string $email): bool
     {
         return User::query()->where('email', $email)->exists();
@@ -744,7 +759,7 @@ class PatientRepository implements IPatientRepository
         try {
             return DB::transaction(function () use ($attributes): User {
                 $user = User::create($attributes);
-                $user->assignRole(UserRole::Patient);
+                $this->assignUserRole->execute($user, UserRole::Patient);
 
                 return $user;
             });
@@ -836,7 +851,7 @@ class PatientRepository implements IPatientRepository
             ->with('user:id,first_name,middle_name,last_name')
             ->get()
             ->filter(
-                fn (Patient $patient): bool => mb_strtolower(trim($patient->fullName())) === $needle,
+                fn (Patient $patient): bool => mb_strtolower(trim(PatientPresenter::fullName($patient))) === $needle,
             )
             ->map(fn (Patient $patient): int => (int) $patient->id)
             ->values()

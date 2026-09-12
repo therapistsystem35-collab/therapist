@@ -18,7 +18,7 @@
         $globalUnreadCount = $this->globalUnreadCount;
         $totalFilteredCount = $this->totalFilteredCount;
         $pinnedSecurityAlerts = $notifications
-            ->filter(static fn ($notification): bool => $notification->type === 'security' && $notification->isUnread())
+            ->filter(static fn ($notification): bool => $notification->type === 'security' && \App\Domains\Notifications\Presenters\NotificationPresenter::isUnread($notification))
             ->values();
         $pinnedSecurityIds = $pinnedSecurityAlerts->pluck('id')->all();
         $grouped = $this->groupNotificationsByDate(

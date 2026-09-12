@@ -6,7 +6,7 @@
 **Type:** Execution plan  
 **Goal:** One consistent domain folder grammar — `DTO/`, shared validation rule bags, and Policies on every domain that owns sensitive Models — **without** changing product behavior, EncryptedId contracts, or Livewire wire paths.
 
-**Status:** Phase 0–7 done (2026-09-12) — Phase 8 not started  
+**Status:** Phase 0–8 done ✅ (2026-09-12) — domain-structure track closed  
 **Inventory:** `[02] inventory.md`
 
 ---
@@ -393,7 +393,9 @@ Phase 8  Docs / rules close-out + audit checklist
 
 ---
 
-### Phase 8 — Docs & audit close-out
+### Phase 8 — Docs & audit close-out ✅
+
+**Status:** Done ✅ (2026-09-12)
 
 **Work:**
 
@@ -404,7 +406,7 @@ Phase 8  Docs / rules close-out + audit checklist
 2. Cross-link from forms plan Phase 5 and decoupling plan “out of scope” bullets to this folder.
 3. Update this document **Status** line to Done with date.
 
-**Exit criteria:** Future agents have one place that states the grammar; audit backlog items closed.
+**Exit criteria:** Future agents have one place that states the grammar; audit backlog items closed. ✅
 
 ---
 

@@ -39,8 +39,13 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Patients\Models\PreviousRehabilation;
 use App\Domains\Patients\Models\SurgicalHistory;
+use App\Domains\Patients\Requests\PatientDocumentRecordRules;
+use App\Domains\Patients\Requests\PatientSleepPatternRules;
+use App\Domains\Patients\Requests\RehabilitationRecordRules;
 use App\Domains\Patients\Requests\StoreMedicalHistoryRecordRules;
+use App\Domains\Patients\Requests\SurgicalHistoryRecordRules;
 use App\Domains\Patients\Requests\UpdateMedicalHistoryRecordRules;
+use App\Domains\Patients\Support\SectionPaginationHelper;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Storage\Models\FileUsage;
@@ -51,7 +56,6 @@ use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -64,43 +68,34 @@ class PatientMedicalHistory extends Page
     use ManagesPatientMedications;
     use WithFileUploads;
 
-    public const REHAB_CONDITION_MAX_LENGTH = 255;
+    public const REHAB_CONDITION_MAX_LENGTH = RehabilitationRecordRules::CONDITION_MAX_LENGTH;
 
-    public const REHAB_TREATMENT_TYPE_MAX_LENGTH = 255;
+    public const REHAB_TREATMENT_TYPE_MAX_LENGTH = RehabilitationRecordRules::TREATMENT_TYPE_MAX_LENGTH;
 
-    public const REHAB_DURATION_MAX_LENGTH = 100;
+    public const REHAB_DURATION_MAX_LENGTH = RehabilitationRecordRules::DURATION_MAX_LENGTH;
 
-    public const REHAB_CLINIC_MAX_LENGTH = 255;
+    public const REHAB_CLINIC_MAX_LENGTH = RehabilitationRecordRules::CLINIC_MAX_LENGTH;
 
-    public const REHAB_NOTES_MAX_LENGTH = 2000;
+    public const REHAB_NOTES_MAX_LENGTH = RehabilitationRecordRules::NOTES_MAX_LENGTH;
 
-    public const SURGICAL_NAME_MAX_LENGTH = 255;
+    public const SURGICAL_NAME_MAX_LENGTH = SurgicalHistoryRecordRules::NAME_MAX_LENGTH;
 
-    public const SURGICAL_HOSPITAL_MAX_LENGTH = 255;
+    public const SURGICAL_HOSPITAL_MAX_LENGTH = SurgicalHistoryRecordRules::HOSPITAL_MAX_LENGTH;
 
-    public const SURGICAL_SURGEON_MAX_LENGTH = 255;
+    public const SURGICAL_SURGEON_MAX_LENGTH = SurgicalHistoryRecordRules::SURGEON_MAX_LENGTH;
 
-    public const SURGICAL_NOTES_MAX_LENGTH = 2000;
+    public const SURGICAL_NOTES_MAX_LENGTH = SurgicalHistoryRecordRules::NOTES_MAX_LENGTH;
 
-    public const FILE_NAME_MAX_LENGTH = 200;
+    public const FILE_NAME_MAX_LENGTH = PatientDocumentRecordRules::FILE_NAME_MAX_LENGTH;
 
-    public const SLEEP_PATTERN_MAX_LENGTH = 5000;
+    public const SLEEP_PATTERN_MAX_LENGTH = PatientSleepPatternRules::SLEEP_PATTERN_MAX_LENGTH;
 
     public const TABLE_FILE_NAME_PREVIEW_LENGTH = 16;
 
     public const TABLE_CATEGORY_PREVIEW_LENGTH = 16;
 
     /** @var list<string> */
-    public const DOCUMENT_CATEGORIES = [
-        'X-ray',
-        'MRI / CT scan',
-        'Lab result',
-        'Referral letter',
-        'Insurance document',
-        'Consent form',
-        'Progress report',
-        'Other',
-    ];
+    public const DOCUMENT_CATEGORIES = PatientDocumentRecordRules::CATEGORIES;
 
     public string $encryptedPatientId = '';
 
@@ -604,72 +599,72 @@ class PatientMedicalHistory extends Page
 
     public function getChronicLastPageProperty(): int
     {
-        return max(1, (int) ceil($this->chronicTotal / max(1, $this->chronicPerPage)));
+        return SectionPaginationHelper::lastPage($this->chronicTotal, $this->chronicPerPage);
     }
 
     public function getAllergyLastPageProperty(): int
     {
-        return max(1, (int) ceil($this->allergyTotal / max(1, $this->allergyPerPage)));
+        return SectionPaginationHelper::lastPage($this->allergyTotal, $this->allergyPerPage);
     }
 
     public function getRehabLastPageProperty(): int
     {
-        return max(1, (int) ceil($this->rehabTotal / max(1, $this->rehabPerPage)));
+        return SectionPaginationHelper::lastPage($this->rehabTotal, $this->rehabPerPage);
     }
 
     public function getSurgicalLastPageProperty(): int
     {
-        return max(1, (int) ceil($this->surgicalTotal / max(1, $this->surgicalPerPage)));
+        return SectionPaginationHelper::lastPage($this->surgicalTotal, $this->surgicalPerPage);
     }
 
     public function getDocumentsLastPageProperty(): int
     {
-        return max(1, (int) ceil($this->documentTotal / max(1, $this->documentsPerPage)));
+        return SectionPaginationHelper::lastPage($this->documentTotal, $this->documentsPerPage);
     }
 
     public function getEffectiveChronicPageProperty(): int
     {
-        return max(1, min($this->chronicPage, $this->chronicLastPage));
+        return SectionPaginationHelper::effectivePage($this->chronicPage, $this->chronicLastPage);
     }
 
     public function getEffectiveAllergyPageProperty(): int
     {
-        return max(1, min($this->allergyPage, $this->allergyLastPage));
+        return SectionPaginationHelper::effectivePage($this->allergyPage, $this->allergyLastPage);
     }
 
     public function getEffectiveRehabPageProperty(): int
     {
-        return max(1, min($this->rehabPage, $this->rehabLastPage));
+        return SectionPaginationHelper::effectivePage($this->rehabPage, $this->rehabLastPage);
     }
 
     public function getEffectiveSurgicalPageProperty(): int
     {
-        return max(1, min($this->surgicalPage, $this->surgicalLastPage));
+        return SectionPaginationHelper::effectivePage($this->surgicalPage, $this->surgicalLastPage);
     }
 
     public function getEffectiveDocumentsPageProperty(): int
     {
-        return max(1, min($this->documentsPage, $this->documentsLastPage));
+        return SectionPaginationHelper::effectivePage($this->documentsPage, $this->documentsLastPage);
     }
 
     public function getChronicRowOffsetProperty(): int
     {
-        return ($this->effectiveChronicPage - 1) * $this->chronicPerPage;
+        return SectionPaginationHelper::rowOffset($this->effectiveChronicPage, $this->chronicPerPage);
     }
 
     public function getAllergyRowOffsetProperty(): int
     {
-        return ($this->effectiveAllergyPage - 1) * $this->allergyPerPage;
+        return SectionPaginationHelper::rowOffset($this->effectiveAllergyPage, $this->allergyPerPage);
     }
 
     public function getRehabRowOffsetProperty(): int
     {
-        return ($this->effectiveRehabPage - 1) * $this->rehabPerPage;
+        return SectionPaginationHelper::rowOffset($this->effectiveRehabPage, $this->rehabPerPage);
     }
 
     public function getSurgicalRowOffsetProperty(): int
     {
-        return ($this->effectiveSurgicalPage - 1) * $this->surgicalPerPage;
+        return SectionPaginationHelper::rowOffset($this->effectiveSurgicalPage, $this->surgicalPerPage);
     }
 
     public function nameMaxLength(): int
@@ -692,11 +687,10 @@ class PatientMedicalHistory extends Page
         $this->authorize('update', $this->patient);
 
         try {
-            $this->validate([
-                'sleepPatternForm' => ['nullable', 'string', 'max:'.self::SLEEP_PATTERN_MAX_LENGTH],
-            ], [
-                'sleepPatternForm.max' => 'Sleep pattern may not exceed '.self::SLEEP_PATTERN_MAX_LENGTH.' characters.',
-            ]);
+            $this->validate(
+                PatientSleepPatternRules::rules(),
+                PatientSleepPatternRules::messages(),
+            );
         } catch (ValidationException $exception) {
             $this->notifyValidationFailure($exception);
 
@@ -769,7 +763,7 @@ class PatientMedicalHistory extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $this->validateRehabilitation($this->rehabStoreRules());
+        $this->validateRehabilitation(RehabilitationRecordRules::storeRules());
 
         $data = new CreateRehabilitationData(
             patientUserId: $this->patient->user_id,
@@ -830,7 +824,7 @@ class PatientMedicalHistory extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $this->validateRehabilitation($this->rehabUpdateRules());
+        $this->validateRehabilitation(RehabilitationRecordRules::updateRules());
 
         $record = $this->findOwnedRehabRecord((int) $this->rehabEditingId);
         if (! $record instanceof PreviousRehabilation) {
@@ -922,7 +916,7 @@ class PatientMedicalHistory extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $this->validateSurgicalHistory($this->surgicalStoreRules());
+        $this->validateSurgicalHistory(SurgicalHistoryRecordRules::storeRules());
 
         $data = new CreateSurgicalHistoryData(
             patientUserId: $this->patient->user_id,
@@ -983,7 +977,7 @@ class PatientMedicalHistory extends Page
     {
         $this->authorize('update', $this->patient);
 
-        $this->validateSurgicalHistory($this->surgicalUpdateRules());
+        $this->validateSurgicalHistory(SurgicalHistoryRecordRules::updateRules());
 
         $record = $this->findOwnedSurgicalRecord((int) $this->surgicalEditingId);
         if (! $record instanceof SurgicalHistory) {
@@ -1125,15 +1119,10 @@ class PatientMedicalHistory extends Page
         $this->authorize('update', $this->patient);
         $this->authorize('create', FileUsage::class);
 
-        $this->validateDocument([
-            'uploadFile' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
-            'uploadCategory' => ['nullable', 'string', 'max:100', Rule::in(self::DOCUMENT_CATEGORIES)],
-        ], [
-            'uploadFile.required' => 'Please choose a file to upload.',
-            'uploadFile.mimes' => 'Only PDF, JPG, PNG, and WEBP files are allowed.',
-            'uploadFile.max' => 'File size may not exceed 20MB.',
-            'uploadCategory.in' => 'Please select a valid category.',
-        ]);
+        $this->validateDocument(
+            PatientDocumentRecordRules::uploadRules(),
+            PatientDocumentRecordRules::uploadMessages(),
+        );
 
         if (! $this->uploadFile instanceof TemporaryUploadedFile) {
             $this->notifyError('Please wait for the file to finish processing, then try again.');
@@ -1246,25 +1235,10 @@ class PatientMedicalHistory extends Page
             return;
         }
 
-        $this->validateDocument([
-            'editFileName' => [
-                'required',
-                'string',
-                'min:1',
-                'max:'.self::FILE_NAME_MAX_LENGTH,
-                'regex:/^[^\/\\\\.]+$/',
-            ],
-            'editCategory' => [
-                'nullable',
-                'string',
-                Rule::in(self::DOCUMENT_CATEGORIES),
-            ],
-        ], [
-            'editFileName.required' => 'File name cannot be empty.',
-            'editFileName.max' => 'File name may not exceed '.self::FILE_NAME_MAX_LENGTH.' characters.',
-            'editFileName.regex' => 'File name cannot contain dots, slashes, or path separators.',
-            'editCategory.in' => 'Please select a valid category.',
-        ]);
+        $this->validateDocument(
+            PatientDocumentRecordRules::editRules(),
+            PatientDocumentRecordRules::editMessages(),
+        );
 
         app(UpdatePatientDocumentAction::class)->execute(
             documentId: $this->editingDocumentId,
@@ -1341,31 +1315,31 @@ class PatientMedicalHistory extends Page
 
     public function gotoChronicPage(int $page): void
     {
-        $this->chronicPage = max(1, min($page, $this->chronicLastPage));
+        $this->chronicPage = SectionPaginationHelper::clampPage($page, $this->chronicTotal, $this->chronicPerPage);
         $this->loadChronicPage();
     }
 
     public function gotoAllergyPage(int $page): void
     {
-        $this->allergyPage = max(1, min($page, $this->allergyLastPage));
+        $this->allergyPage = SectionPaginationHelper::clampPage($page, $this->allergyTotal, $this->allergyPerPage);
         $this->loadAllergyPage();
     }
 
     public function gotoRehabPage(int $page): void
     {
-        $this->rehabPage = max(1, min($page, $this->rehabLastPage));
+        $this->rehabPage = SectionPaginationHelper::clampPage($page, $this->rehabTotal, $this->rehabPerPage);
         $this->loadRehabPage();
     }
 
     public function gotoSurgicalPage(int $page): void
     {
-        $this->surgicalPage = max(1, min($page, $this->surgicalLastPage));
+        $this->surgicalPage = SectionPaginationHelper::clampPage($page, $this->surgicalTotal, $this->surgicalPerPage);
         $this->loadSurgicalPage();
     }
 
     public function gotoDocumentsPage(int $page): void
     {
-        $this->documentsPage = max(1, min($page, $this->documentsLastPage));
+        $this->documentsPage = SectionPaginationHelper::clampPage($page, $this->documentTotal, $this->documentsPerPage);
         $this->loadDocumentsPage();
     }
 
@@ -1651,94 +1625,17 @@ class PatientMedicalHistory extends Page
     }
 
     /**
-     * @return array<string, array<int, mixed>>
-     */
-    private function surgicalStoreRules(): array
-    {
-        return [
-            'form_surgery_name' => ['required', 'string', 'max:'.self::SURGICAL_NAME_MAX_LENGTH],
-            'form_surgery_date' => ['nullable', 'date', 'before_or_equal:today'],
-            'form_hospital' => ['nullable', 'string', 'max:'.self::SURGICAL_HOSPITAL_MAX_LENGTH],
-            'form_surgeon' => ['nullable', 'string', 'max:'.self::SURGICAL_SURGEON_MAX_LENGTH],
-            'form_surgical_notes' => ['nullable', 'string', 'max:'.self::SURGICAL_NOTES_MAX_LENGTH],
-        ];
-    }
-
-    /**
-     * @return array<string, array<int, mixed>>
-     */
-    private function surgicalUpdateRules(): array
-    {
-        return [
-            'editForm_surgery_name' => ['required', 'string', 'max:'.self::SURGICAL_NAME_MAX_LENGTH],
-            'editForm_surgery_date' => ['nullable', 'date', 'before_or_equal:today'],
-            'editForm_hospital' => ['nullable', 'string', 'max:'.self::SURGICAL_HOSPITAL_MAX_LENGTH],
-            'editForm_surgeon' => ['nullable', 'string', 'max:'.self::SURGICAL_SURGEON_MAX_LENGTH],
-            'editForm_surgical_notes' => ['nullable', 'string', 'max:'.self::SURGICAL_NOTES_MAX_LENGTH],
-        ];
-    }
-
-    /**
      * @param  array<string, array<int, mixed>>  $rules
      */
     private function validateSurgicalHistory(array $rules): void
     {
         try {
-            $this->validate($rules, $this->surgicalValidationMessages());
+            $this->validate($rules, SurgicalHistoryRecordRules::messages());
         } catch (ValidationException $exception) {
             $this->notifyValidationFailure($exception);
 
             throw $exception;
         }
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function surgicalValidationMessages(): array
-    {
-        return [
-            'form_surgery_name.required' => 'Surgery name is required.',
-            'form_surgery_name.max' => 'Surgery name may not exceed '.self::SURGICAL_NAME_MAX_LENGTH.' characters.',
-            'editForm_surgery_name.required' => 'Surgery name is required.',
-            'editForm_surgery_name.max' => 'Surgery name may not exceed '.self::SURGICAL_NAME_MAX_LENGTH.' characters.',
-            'form_surgery_date.before_or_equal' => 'Surgery date cannot be in the future.',
-            'editForm_surgery_date.before_or_equal' => 'Surgery date cannot be in the future.',
-            'form_hospital.max' => 'Hospital may not exceed '.self::SURGICAL_HOSPITAL_MAX_LENGTH.' characters.',
-            'editForm_hospital.max' => 'Hospital may not exceed '.self::SURGICAL_HOSPITAL_MAX_LENGTH.' characters.',
-            'form_surgeon.max' => 'Surgeon may not exceed '.self::SURGICAL_SURGEON_MAX_LENGTH.' characters.',
-            'editForm_surgeon.max' => 'Surgeon may not exceed '.self::SURGICAL_SURGEON_MAX_LENGTH.' characters.',
-            'form_surgical_notes.max' => 'Notes may not exceed '.self::SURGICAL_NOTES_MAX_LENGTH.' characters.',
-            'editForm_surgical_notes.max' => 'Notes may not exceed '.self::SURGICAL_NOTES_MAX_LENGTH.' characters.',
-        ];
-    }
-
-    /**
-     * @return array<string, array<int, mixed>>
-     */
-    private function rehabStoreRules(): array
-    {
-        return [
-            'form_condition' => ['required', 'string', 'max:'.self::REHAB_CONDITION_MAX_LENGTH],
-            'form_treatment_type' => ['nullable', 'string', 'max:'.self::REHAB_TREATMENT_TYPE_MAX_LENGTH],
-            'form_duration' => ['nullable', 'string', 'max:'.self::REHAB_DURATION_MAX_LENGTH],
-            'form_clinic' => ['nullable', 'string', 'max:'.self::REHAB_CLINIC_MAX_LENGTH],
-            'form_rehab_notes' => ['nullable', 'string', 'max:'.self::REHAB_NOTES_MAX_LENGTH],
-        ];
-    }
-
-    /**
-     * @return array<string, array<int, mixed>>
-     */
-    private function rehabUpdateRules(): array
-    {
-        return [
-            'editForm_condition' => ['required', 'string', 'max:'.self::REHAB_CONDITION_MAX_LENGTH],
-            'editForm_treatment_type' => ['nullable', 'string', 'max:'.self::REHAB_TREATMENT_TYPE_MAX_LENGTH],
-            'editForm_duration' => ['nullable', 'string', 'max:'.self::REHAB_DURATION_MAX_LENGTH],
-            'editForm_clinic' => ['nullable', 'string', 'max:'.self::REHAB_CLINIC_MAX_LENGTH],
-            'editForm_rehab_notes' => ['nullable', 'string', 'max:'.self::REHAB_NOTES_MAX_LENGTH],
-        ];
     }
 
     /**
@@ -1747,33 +1644,12 @@ class PatientMedicalHistory extends Page
     private function validateRehabilitation(array $rules): void
     {
         try {
-            $this->validate($rules, $this->rehabValidationMessages());
+            $this->validate($rules, RehabilitationRecordRules::messages());
         } catch (ValidationException $exception) {
             $this->notifyValidationFailure($exception);
 
             throw $exception;
         }
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function rehabValidationMessages(): array
-    {
-        return [
-            'form_condition.required' => 'Condition is required.',
-            'form_condition.max' => 'Condition may not exceed '.self::REHAB_CONDITION_MAX_LENGTH.' characters.',
-            'editForm_condition.required' => 'Condition is required.',
-            'editForm_condition.max' => 'Condition may not exceed '.self::REHAB_CONDITION_MAX_LENGTH.' characters.',
-            'form_treatment_type.max' => 'Treatment type may not exceed '.self::REHAB_TREATMENT_TYPE_MAX_LENGTH.' characters.',
-            'editForm_treatment_type.max' => 'Treatment type may not exceed '.self::REHAB_TREATMENT_TYPE_MAX_LENGTH.' characters.',
-            'form_duration.max' => 'Duration may not exceed '.self::REHAB_DURATION_MAX_LENGTH.' characters.',
-            'editForm_duration.max' => 'Duration may not exceed '.self::REHAB_DURATION_MAX_LENGTH.' characters.',
-            'form_clinic.max' => 'Clinic / facility may not exceed '.self::REHAB_CLINIC_MAX_LENGTH.' characters.',
-            'editForm_clinic.max' => 'Clinic / facility may not exceed '.self::REHAB_CLINIC_MAX_LENGTH.' characters.',
-            'form_rehab_notes.max' => 'Notes may not exceed '.self::REHAB_NOTES_MAX_LENGTH.' characters.',
-            'editForm_rehab_notes.max' => 'Notes may not exceed '.self::REHAB_NOTES_MAX_LENGTH.' characters.',
-        ];
     }
 
     private function emptyToNull(?string $value): ?string

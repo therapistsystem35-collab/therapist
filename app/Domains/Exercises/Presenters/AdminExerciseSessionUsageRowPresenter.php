@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Presenters;
 
 use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Users\Presenters\UserNamePresenter;
 
 final class AdminExerciseSessionUsageRowPresenter
 {
@@ -25,7 +26,7 @@ final class AdminExerciseSessionUsageRowPresenter
         $injury = $session?->injury;
         $therapist = $session?->therapist;
 
-        $therapistName = $therapist !== null ? trim($therapist->fullName()) : '';
+        $therapistName = $therapist !== null ? trim(UserNamePresenter::format($therapist)) : '';
         if ($therapistName === '' && $therapist !== null) {
             $therapistName = 'User #'.(int) $therapist->getKey();
         }

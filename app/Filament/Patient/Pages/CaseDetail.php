@@ -12,6 +12,7 @@ use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\Sessions\Interface\Services\IPainProgressionService;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -127,7 +128,7 @@ class CaseDetail extends Page
     {
         $patient = $this->patient;
         $therapistId = (int) $patient->therapist_id;
-        $patientName = $patient->fullName();
+        $patientName = PatientPresenter::fullName($patient);
 
         if ($therapistId <= 0 || $patientName === '') {
             return [];

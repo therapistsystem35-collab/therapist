@@ -16,6 +16,8 @@ interface IInjuryRepository
 
     public function findForPatient(int $injuryId, int $patientUserId): ?Injury;
 
+    public function caseBelongsToPatient(int $injuryId, int $patientUserId): bool;
+
     /**
      * @param  array<string, mixed>  $attributes
      */

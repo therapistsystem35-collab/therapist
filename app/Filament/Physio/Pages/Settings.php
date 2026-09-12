@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace App\Filament\Physio\Pages;
 
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
-use App\Domains\Therapists\Actions\CreateTherapistLocationAction;
 use App\Domains\Therapists\Actions\DeleteTherapistLocationAction;
 use App\Domains\Therapists\Actions\SetDefaultTherapistLocationAction;
 use App\Domains\Therapists\Actions\UpdateTherapistLocationAction;
+use App\Domains\Therapists\Actions\UpsertTherapistLocationAction;
 use App\Domains\Therapists\Devices\Actions\RevokeDeviceSessionAction;
 use App\Domains\Therapists\Devices\Exceptions\DeviceSessionNotRevocableException;
 use App\Domains\Therapists\Devices\Interface\Services\IDeviceSessionService;
 use App\Domains\Storage\Interface\Services\IStorageService;
 use App\Domains\Therapists\DTO\TherapistLocationData;
+use App\Domains\Therapists\DTO\UpsertTherapistLocationData;
 use App\Domains\Therapists\Exceptions\CannotDeleteDefaultLocationException;
 use App\Domains\Therapists\Exceptions\CannotDeleteLastLocationException;
 use App\Domains\Therapists\Exceptions\LocationHasFutureAppointmentsException;
@@ -22,17 +23,22 @@ use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderDisplayNameAction;
+use App\Domains\Therapists\Actions\UpdateTherapistReminderSettingsAction;
 use App\Domains\Therapists\Actions\UpdateTherapistReminderTimingAction;
 use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderDisplayNameData;
+use App\Domains\Therapists\DTO\UpdateTherapistReminderSettingsData;
 use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
 use App\Domains\Therapists\Enums\ReminderMode;
+use App\Domains\Therapists\Requests\TherapistLocationRules;
+use App\Domains\Therapists\Requests\TherapistReminderSettingsRules;
 use App\Domains\Users\Actions\UpdateAuthenticatedUserPasswordAction;
 use App\Domains\Users\Actions\UpdateAuthenticatedUserProfileAction;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserProfileDTO;
 use App\Domains\Users\Exceptions\PasswordChangeRateLimitException;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Users\Support\PasswordChangeGuard;
@@ -352,8 +358,7 @@ class Settings extends Page
             'formProfile.email.unique' => 'This email is already registered.',
             'formProfile.phone.unique' => 'This phone number is already registered.',
             'formProfile.phone.regex' => PhoneNumberRules::invalidMessage(),
-            'formReminderTime.required_if' => 'A reminder time is required when using a fixed daily time.',
-            'formReminderTime.regex' => 'Use a valid 24-hour time (HH:MM).',
+            ...TherapistReminderSettingsRules::messages(),
         ];
     }
 
@@ -501,14 +506,12 @@ class Settings extends Page
         $this->resetValidation();
 
         $this->saveLocation(
-            app(CreateTherapistLocationAction::class),
-            app(UpdateTherapistLocationAction::class),
+            app(UpsertTherapistLocationAction::class),
         );
     }
 
     public function saveLocation(
-        CreateTherapistLocationAction $createAction,
-        UpdateTherapistLocationAction $updateAction,
+        UpsertTherapistLocationAction $upsertAction,
     ): void {
         /** @var User $user */
         $user = Auth::user();
@@ -529,17 +532,7 @@ class Settings extends Page
             throw $e;
         }
 
-        $data = new TherapistLocationData(
-            name: (string) $this->formLocation['name'],
-            address: $this->formLocation['address'] !== '' ? (string) $this->formLocation['address'] : null,
-            phone: $this->formLocation['phone'] !== '' ? (string) $this->formLocation['phone'] : null,
-            isDefault: (bool) $this->formLocation['is_default'],
-            mapsUrl: $this->formLocation['maps_url'] !== '' ? (string) $this->formLocation['maps_url'] : null,
-        );
-
         try {
-            $savedPreviewLocationId = null;
-
             if ($this->editingLocationId !== null) {
                 $location = $this->locationForCurrentTherapist($this->editingLocationId);
 
@@ -550,24 +543,27 @@ class Settings extends Page
                 }
 
                 $this->authorize('update', $location);
-                $updateAction->execute($location, $data);
-                $savedPreviewLocationId = $this->editingLocationId;
-                $title = 'Location updated';
             } else {
                 $this->authorize('create', TherapistLocation::class);
-                $created = $createAction->execute((int) $profile->id, $data);
-                $savedPreviewLocationId = (int) $created->id;
-                $title = 'Location added';
             }
+
+            $result = $upsertAction->execute(new UpsertTherapistLocationData(
+                therapistProfileId: (int) $profile->id,
+                name: (string) $this->formLocation['name'],
+                address: $this->formLocation['address'] !== '' ? (string) $this->formLocation['address'] : null,
+                phone: $this->formLocation['phone'] !== '' ? (string) $this->formLocation['phone'] : null,
+                isDefault: (bool) $this->formLocation['is_default'],
+                mapsUrl: $this->formLocation['maps_url'] !== '' ? (string) $this->formLocation['maps_url'] : null,
+                locationId: $this->editingLocationId,
+            ));
 
             $this->resetLocationForm();
             $this->refreshTherapistProfileRelations();
 
-            if ($savedPreviewLocationId !== null) {
-                $this->previewLocationId = $savedPreviewLocationId;
-            }
-
+            $this->previewLocationId = (int) $result->location->id;
             $this->syncPreviewLocationFormFromSelected();
+
+            $title = $result->wasCreated ? 'Location added' : 'Location updated';
 
             Notification::make()
                 ->title($title)
@@ -1274,7 +1270,7 @@ class Settings extends Page
             return $override;
         }
 
-        $fullName = trim((string) $user?->fullName());
+        $fullName = trim(UserNamePresenter::format($user));
 
         return $fullName !== '' ? $fullName : 'Therapist';
     }
@@ -1338,7 +1334,7 @@ class Settings extends Page
             return $profile->reminderDisplayName();
         }
 
-        $name = trim((string) Auth::user()?->fullName());
+        $name = trim(UserNamePresenter::format(Auth::user()));
 
         return $name !== '' ? $name : 'Therapist';
     }

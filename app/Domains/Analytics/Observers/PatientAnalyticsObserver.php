@@ -7,7 +7,12 @@ namespace App\Domains\Analytics\Observers;
 use App\Domains\Analytics\Repositories\AnalyticsRepository;
 use App\Domains\Patients\Models\Patient;
 
-class PatientAnalyticsObserver
+/**
+ * Infrastructure cache-invalidation observer.
+ * Contains ZERO domain/business logic — only invalidates the versioned
+ * analytics read cache for the associated therapist(s) on mutation.
+ */
+final class PatientAnalyticsObserver
 {
     public function created(Patient $patient): void
     {

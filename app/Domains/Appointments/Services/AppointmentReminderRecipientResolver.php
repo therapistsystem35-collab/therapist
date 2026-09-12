@@ -10,6 +10,7 @@ use App\Domains\Appointments\Interface\Services\IAppointmentReminderRecipientRes
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Presenters\UserNamePresenter;
 
 final class AppointmentReminderRecipientResolver implements IAppointmentReminderRecipientResolver
 {
@@ -69,7 +70,7 @@ final class AppointmentReminderRecipientResolver implements IAppointmentReminder
         string $kind,
         string $fallbackName,
     ): AppointmentReminderRecipientData {
-        $name = trim($user->fullName());
+        $name = trim(UserNamePresenter::format($user));
 
         return new AppointmentReminderRecipientData(
             phone: $phone,

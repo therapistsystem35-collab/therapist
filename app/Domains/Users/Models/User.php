@@ -9,7 +9,6 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Notifications\Models\Reminder;
-use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
@@ -114,13 +113,6 @@ class User extends Authenticatable implements FilamentUser, HasName
         return $this->role === UserRole::Admin;
     }
 
-    public function assignRole(UserRole $role): self
-    {
-        $this->forceFill(['role' => $role])->save();
-
-        return $this;
-    }
-
     public function isTherapist(): bool
     {
         return $this->role === UserRole::Therapist;
@@ -153,90 +145,6 @@ class User extends Authenticatable implements FilamentUser, HasName
     }
 
     /**
-     * Whether the account has a user- or admin-chosen login password (not the random
-     * placeholder issued before activation). Used for admin read-only password display.
-     */
-    public function hasKnownPassword(): bool
-    {
-        if ($this->hasClaimedAccount()) {
-            return true;
-        }
-
-        if ($this->wasProvisionedWithAdminPassword()) {
-            return true;
-        }
-
-        return AccountActivationToken::query()
-            ->where('user_id', $this->id)
-            ->whereNotNull('consumed_at')
-            ->exists();
-    }
-
-    /**
-     * Admin set the password on create and sent login-ready WhatsApp (no activation token issued).
-     */
-    public function wasProvisionedWithAdminPassword(): bool
-    {
-        if ($this->hasClaimedAccount() || $this->portal_enabled_at === null) {
-            return false;
-        }
-
-        return ! AccountActivationToken::query()
-            ->where('user_id', $this->id)
-            ->exists();
-    }
-
-    /**
-     * Whether an unconsumed activation token exists (token-path onboarding only).
-     */
-    public function hasPendingActivationToken(): bool
-    {
-        return AccountActivationToken::query()
-            ->where('user_id', $this->id)
-            ->whereNull('consumed_at')
-            ->exists();
-    }
-
-    public function canReceiveActivationResend(): bool
-    {
-        if ($this->hasClaimedAccount()) {
-            return false;
-        }
-
-        return $this->hasPendingActivationToken();
-    }
-
-    /**
-     * Password recovery is only for accounts that completed initial onboarding
-     * (first login or consumed activation token), or admin-password provisioning
-     * (login-ready WhatsApp, no activation token). Unactivated token-path accounts
-     * must use the original activation WhatsApp instead.
-     */
-    public function canRequestPasswordReset(): bool
-    {
-        if ($this->role === UserRole::Admin) {
-            return true;
-        }
-
-        if ($this->account_claimed_at !== null) {
-            return true;
-        }
-
-        if ($this->wasProvisionedWithAdminPassword()) {
-            return true;
-        }
-
-        if ($this->role === UserRole::Therapist) {
-            return false;
-        }
-
-        return AccountActivationToken::query()
-            ->where('user_id', $this->id)
-            ->whereNotNull('consumed_at')
-            ->exists();
-    }
-
-    /**
      * Physio Filament panel: therapists whose profile type is Physical Therapist.
      */
     public function isPhysioTherapist(): bool
@@ -261,14 +169,12 @@ class User extends Authenticatable implements FilamentUser, HasName
 
     public function getFilamentName(): string
     {
-        return $this->fullName();
+        return \App\Domains\Users\Presenters\UserNamePresenter::format($this);
     }
 
     public function fullName(): string
     {
-        return collect([$this->first_name, $this->middle_name, $this->last_name])
-            ->filter()
-            ->implode(' ');
+        return \App\Domains\Users\Presenters\UserNamePresenter::format($this);
     }
 
     /**
@@ -371,9 +277,6 @@ class User extends Authenticatable implements FilamentUser, HasName
 
     public function initials(): string
     {
-        return collect([$this->first_name, $this->last_name])
-            ->filter()
-            ->map(fn ($word) => Str::substr($word, 0, 1))
-            ->implode('');
+        return \App\Domains\Users\Presenters\UserNamePresenter::initials($this);
     }
 }

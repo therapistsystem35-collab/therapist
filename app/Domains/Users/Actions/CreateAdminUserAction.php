@@ -19,6 +19,7 @@ final class CreateAdminUserAction
 {
     public function __construct(
         private readonly AdminUserFieldGuard $fieldGuard,
+        private readonly AssignUserRoleAction $assignUserRole,
     ) {}
 
     public function execute(CreateAdminUserData $dto): User
@@ -48,7 +49,7 @@ final class CreateAdminUserAction
                     'email_verified_at' => now(),
                 ]);
 
-                $user->assignRole(UserRole::Admin);
+                $this->assignUserRole->execute($user, UserRole::Admin);
 
                 return $user;
             });

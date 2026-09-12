@@ -108,6 +108,17 @@ class FormEntryRepository implements IFormEntryRepository
         return $entry->fresh();
     }
 
+    public function countForPatientUser(int $patientUserId): int
+    {
+        if ($patientUserId <= 0) {
+            return 0;
+        }
+
+        return FormEntry::query()
+            ->where('patient_user_id', $patientUserId)
+            ->count();
+    }
+
     private function caseUsagesForTemplateQuery(int $templateId, int $therapistId): Builder
     {
         return FormEntry::query()

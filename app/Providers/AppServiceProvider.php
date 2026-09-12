@@ -59,6 +59,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Domains\Users\Interface\Services\IUserAccountStatusService::class,
+            \App\Domains\Users\Services\UserAccountStatusService::class,
+        );
+
+        $this->app->bind(
             \App\Domains\Users\Interface\Repositories\IAdminUserRepository::class,
             \App\Domains\Users\Repositories\AdminUserRepository::class,
         );
@@ -282,7 +287,20 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->bind(
             \App\Core\Security\Interface\Services\ITurnstileService::class,
-            \App\Core\Security\Services\TurnstileService::class,
+            function ($app) {
+                if ($app->environment('testing')) {
+                    return new class implements \App\Core\Security\Interface\Services\ITurnstileService {
+                        public function verify(string $token, ?string $remoteIp = null): \App\Core\Security\DTO\TurnstileVerificationResult
+                        {
+                            return new \App\Core\Security\DTO\TurnstileVerificationResult(
+                                success: trim($token) !== '',
+                            );
+                        }
+                    };
+                }
+
+                return new \App\Core\Security\Services\TurnstileService();
+            },
         );
     }
 

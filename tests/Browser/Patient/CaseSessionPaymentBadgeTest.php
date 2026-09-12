@@ -127,3 +127,35 @@ test('patient opens and closes session exercises modal', function (): void {
         ->assertDontSee('Session exercises');
 })->group('e2e', 'e2e-phase-3');
 
+test('patient profile renders identity fields and contact information', function (): void {
+    ['patientUser' => $patientUser] = patientPaymentBadgeFixture();
+
+    $page = \Tests\Browser\Support\AuthBrowser::loginToDashboard($patientUser);
+    $page->navigate(\Tests\Browser\Support\BrowserPath::fromUrl(\App\Filament\Patient\Pages\Profile::getUrl(panel: 'patient')))
+        ->assertSee('Profile')
+        ->assertSee('Identity & Contact')
+        ->assertPresent('#profile-first-name')
+        ->assertPresent('#profile-last-name');
+})->group('e2e', 'e2e-phase-3');
+
+test('patient notifications page renders and displays unread notification', function (): void {
+    ['patientUser' => $patientUser, 'therapist' => $therapist] = patientPaymentBadgeFixture();
+
+    \App\Domains\Notifications\Models\Notification::query()->create([
+        'from_user_id' => $therapist->id,
+        'to_user_id' => $patientUser->id,
+        'user_id' => $patientUser->id,
+        'title' => 'E2e Patient Notice',
+        'message' => 'Your upcoming appointment has been confirmed.',
+        'body' => 'Your upcoming appointment has been confirmed.',
+        'type' => 'appointment_scheduled',
+        'status' => 'unread',
+        'severity' => 'info',
+    ]);
+
+    $page = \Tests\Browser\Support\AuthBrowser::loginToDashboard($patientUser);
+    $page->navigate(\Tests\Browser\Support\BrowserPath::fromUrl(\App\Filament\Patient\Pages\Notifications::getUrl(panel: 'patient')))
+        ->assertSee('E2e Patient Notice');
+})->group('e2e', 'e2e-phase-3');
+
+

@@ -34,6 +34,17 @@ class SubscriptionPlanRepository implements ISubscriptionPlanRepository
         return SubscriptionPlan::query()->find($id);
     }
 
+    public function findForDisplay(int $id): SubscriptionPlan
+    {
+        return SubscriptionPlan::query()
+            ->with([
+                'subscriptions' => static fn ($query) => $query
+                    ->with(['therapist:id,first_name,middle_name,last_name,email', 'plan:id,name'])
+                    ->orderByDesc('id'),
+            ])
+            ->findOrFail($id);
+    }
+
     public function existsByName(string $name): bool
     {
         return SubscriptionPlan::query()->where('name', $name)->exists();

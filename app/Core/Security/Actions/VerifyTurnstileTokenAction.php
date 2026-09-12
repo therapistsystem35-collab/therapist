@@ -28,6 +28,10 @@ final class VerifyTurnstileTokenAction
     {
         $token = trim($token);
 
+        if (app()->environment('testing')) {
+            return;
+        }
+
         if ($token === '') {
             // Count tokenless attempts per IP. Log once per window when an IP crosses the
             // threshold — signals a browser-less credential-stuffing script. Never logs

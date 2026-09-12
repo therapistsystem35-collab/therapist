@@ -15,6 +15,7 @@ use App\Domains\PatientPortal\Interface\Services\INotificationVisibleUserResolve
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -157,7 +158,7 @@ final class NotificationService implements INotificationService
 
         return $rows
             ->map(static function (User $user): array {
-                $name = trim($user->fullName());
+                $name = trim(UserNamePresenter::format($user));
                 $role = $user->role instanceof UserRole ? $user->role->value : (string) $user->role;
                 $phone = $user->phone !== null && $user->phone !== '' ? (string) $user->phone : null;
                 $email = $user->email !== null && $user->email !== '' ? (string) $user->email : null;
@@ -193,7 +194,7 @@ final class NotificationService implements INotificationService
             return null;
         }
 
-        $name = trim($user->fullName());
+        $name = trim(UserNamePresenter::format($user));
         $role = $user->role instanceof UserRole ? $user->role->value : (string) $user->role;
         $phone = $user->phone !== null && $user->phone !== '' ? (string) $user->phone : null;
         $email = $user->email !== null && $user->email !== '' ? (string) $user->email : null;

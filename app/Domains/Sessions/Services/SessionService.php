@@ -32,6 +32,23 @@ class SessionService implements ISessionService
         return $this->sessionRepository->findById($id);
     }
 
+    public function findDaySessionsForPatient(
+        int $therapistId,
+        int $patientUserId,
+        string $date,
+    ): Collection {
+        return $this->sessionRepository->findDaySessionsForPatient(
+            $therapistId,
+            $patientUserId,
+            $date,
+        );
+    }
+
+    public function findLastSessionForPatient(int $patientUserId): ?WorkoutSession
+    {
+        return $this->sessionRepository->findLastSessionForPatient($patientUserId);
+    }
+
     public function createForCase(CreateSessionData $data): WorkoutSession
     {
         $case = $this->resolveCase($data->injuryId);

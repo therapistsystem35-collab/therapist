@@ -15,6 +15,7 @@
         @if (filled($settingsUrl))
             <a
                 href="{{ $settingsUrl }}"
+                wire:navigate
                 class="laralcn-sidebar-account-identity laralcn-sidebar-account-identity--link"
             >
                 <x-laralcn.avatar

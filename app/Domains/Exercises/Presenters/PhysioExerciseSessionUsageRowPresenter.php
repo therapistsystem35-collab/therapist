@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Exercises\Presenters;
 
 use App\Domains\Sessions\Models\SessionExercise;
+use App\Domains\Users\Presenters\UserNamePresenter;
 
 final class PhysioExerciseSessionUsageRowPresenter
 {
@@ -34,7 +35,7 @@ final class PhysioExerciseSessionUsageRowPresenter
         $injury = $session?->injury;
         $patient = $injury?->user;
 
-        $patientName = $patient !== null ? trim($patient->fullName()) : '';
+        $patientName = $patient !== null ? trim(UserNamePresenter::format($patient)) : '';
         if ($patientName === '' && $injury?->user_id !== null) {
             $patientName = 'Patient #'.(int) $injury->user_id;
         }

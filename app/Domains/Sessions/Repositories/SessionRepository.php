@@ -45,6 +45,41 @@ class SessionRepository implements ISessionRepository
         return WorkoutSession::query()->find($id);
     }
 
+    public function findDaySessionsForPatient(
+        int $therapistId,
+        int $patientUserId,
+        string $date,
+    ): Collection {
+        return WorkoutSession::query()
+            ->where('therapist_id', $therapistId)
+            ->whereDate('session_date', $date)
+            ->whereHas('injury', fn ($q) => $q->where('user_id', $patientUserId))
+            ->with('injury:id,title')
+            ->orderBy('id')
+            ->get(['id', 'injury_id', 'session_date']);
+    }
+
+    public function findLastSessionForPatient(int $patientUserId): ?WorkoutSession
+    {
+        return WorkoutSession::query()
+            ->whereHas('injury', fn ($q) => $q->where('user_id', $patientUserId))
+            ->orderByDesc('session_date')
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    public function sessionBelongsToCase(int $sessionId, int $injuryId): bool
+    {
+        if ($sessionId <= 0 || $injuryId <= 0) {
+            return false;
+        }
+
+        return WorkoutSession::query()
+            ->whereKey($sessionId)
+            ->where('injury_id', $injuryId)
+            ->exists();
+    }
+
     public function createForCase(array $attributes): WorkoutSession
     {
         return WorkoutSession::create($attributes);

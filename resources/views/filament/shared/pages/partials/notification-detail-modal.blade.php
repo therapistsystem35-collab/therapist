@@ -17,11 +17,14 @@
     modal-class="notif-detail-modal"
 >
     @if ($notification)
+        @php
+            $modalBody = \App\Domains\Notifications\Presenters\NotificationPresenter::body($notification);
+        @endphp
         <div class="tm-form-body notif-detail-body" wire:key="notif-detail-{{ $notification->id }}">
             <div class="tm-section">
                 <p class="tm-label">Message</p>
-                @if (filled($notification->displayBody()))
-                    <div class="notif-detail-message">{{ $notification->displayBody() }}</div>
+                @if (filled($modalBody))
+                    <div class="notif-detail-message">{{ $modalBody }}</div>
                 @else
                     <div class="notif-detail-message">
                         <span class="notif-detail-message__empty">No additional message provided.</span>

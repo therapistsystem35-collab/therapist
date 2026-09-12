@@ -131,6 +131,8 @@ interface IPatientRepository
         bool $withoutGlobalScopes = false,
     ): bool;
 
+    public function therapistOwnsPatient(int $patientId, int $therapistUserId): bool;
+
     /**
      * Resolve a patient by id scoped directly to a therapist `users.id`.
      * Used by deactivate/reactivate flows where the caller already knows

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\AdminAnalytics\Support;
 
 use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Support\Str;
 
 final class AdminDashboardActivityPresenter
@@ -197,7 +198,7 @@ final class AdminDashboardActivityPresenter
     private static function buildMeta(AuditLog $log, string $context): string
     {
         $actor = $log->user !== null
-            ? trim($log->user->fullName())
+            ? trim(UserNamePresenter::format($log->user))
             : 'System';
 
         $newValues = is_array($log->new_values) ? $log->new_values : [];

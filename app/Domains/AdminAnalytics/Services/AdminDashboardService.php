@@ -12,6 +12,7 @@ use App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Users\Interface\Repositories\IUserPresenceRepository;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Presenters\UserNamePresenter;
 
 final class AdminDashboardService implements IAdminDashboardService
 {
@@ -69,7 +70,7 @@ final class AdminDashboardService implements IAdminDashboardService
     {
         return $this->userPresenceRepository
             ->listTherapistsSeenSince(now()->subMinutes(self::ONLINE_WINDOW_MINUTES))
-            ->map(static fn (User $user): string => $user->fullName())
+            ->map(static fn (User $user): string => UserNamePresenter::format($user))
             ->values()
             ->all();
     }

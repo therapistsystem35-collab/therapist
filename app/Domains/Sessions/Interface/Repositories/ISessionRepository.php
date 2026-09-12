@@ -16,6 +16,19 @@ interface ISessionRepository
 
     public function findById(int $id): ?WorkoutSession;
 
+    /**
+     * @return Collection<int, WorkoutSession>
+     */
+    public function findDaySessionsForPatient(
+        int $therapistId,
+        int $patientUserId,
+        string $date,
+    ): Collection;
+
+    public function findLastSessionForPatient(int $patientUserId): ?WorkoutSession;
+
+    public function sessionBelongsToCase(int $sessionId, int $injuryId): bool;
+
     public function createForCase(array $attributes): WorkoutSession;
 
     public function updateSession(

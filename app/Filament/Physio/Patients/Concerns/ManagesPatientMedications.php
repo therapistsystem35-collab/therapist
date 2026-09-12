@@ -13,8 +13,9 @@ use App\Domains\Patients\Exceptions\MedicationEndDateBeforeStartDateException;
 use App\Domains\Patients\Interface\Services\IMedicationService;
 use App\Domains\Patients\Models\MedicationHistory;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Requests\MedicationHistoryRecordRules;
+use App\Domains\Patients\Support\SectionPaginationHelper;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 
 /**
@@ -63,22 +64,22 @@ trait ManagesPatientMedications
 
     public function getMedicationLastPageProperty(): int
     {
-        return max(1, (int) ceil($this->medicationTotal / max(1, $this->medicationPerPage)));
+        return SectionPaginationHelper::lastPage($this->medicationTotal, $this->medicationPerPage);
     }
 
     public function getEffectiveMedicationPageProperty(): int
     {
-        return max(1, min($this->medicationPage, $this->medicationLastPage));
+        return SectionPaginationHelper::effectivePage($this->medicationPage, $this->medicationLastPage);
     }
 
     public function getMedicationRowOffsetProperty(): int
     {
-        return ($this->effectiveMedicationPage - 1) * $this->medicationPerPage;
+        return SectionPaginationHelper::rowOffset($this->effectiveMedicationPage, $this->medicationPerPage);
     }
 
     public function gotoMedicationPage(int $page): void
     {
-        $this->medicationPage = max(1, min($page, $this->medicationLastPage));
+        $this->medicationPage = SectionPaginationHelper::clampPage($page, $this->medicationTotal, $this->medicationPerPage);
         $this->loadMedicationPage();
     }
 
@@ -145,22 +146,10 @@ trait ManagesPatientMedications
 
         $this->authorize('update', $patient);
 
-        $this->validate([
-            'medForm_name' => ['required', 'string', 'max:255'],
-            'medForm_dosage' => ['nullable', 'string', 'max:255'],
-            'medForm_frequency' => ['nullable', 'string', 'max:255'],
-            'medForm_start_date' => ['nullable', 'date'],
-            'medForm_end_date' => [
-                'nullable',
-                'date',
-                Rule::when(
-                    filled($this->medForm_start_date),
-                    'after_or_equal:medForm_start_date',
-                ),
-            ],
-        ], [
-            'medForm_end_date.after_or_equal' => 'End date must be on or after the start date.',
-        ]);
+        $this->validate(
+            MedicationHistoryRecordRules::storeRules($this->medForm_start_date),
+            MedicationHistoryRecordRules::messages(),
+        );
 
         $data = new CreateMedicationData(
             patientUserId: (int) $patient->user_id,
@@ -245,22 +234,10 @@ trait ManagesPatientMedications
 
         $this->authorize('update', $patient);
 
-        $this->validate([
-            'medEditForm_name' => ['required', 'string', 'max:255'],
-            'medEditForm_dosage' => ['nullable', 'string', 'max:255'],
-            'medEditForm_frequency' => ['nullable', 'string', 'max:255'],
-            'medEditForm_start_date' => ['nullable', 'date'],
-            'medEditForm_end_date' => [
-                'nullable',
-                'date',
-                Rule::when(
-                    filled($this->medEditForm_start_date),
-                    'after_or_equal:medEditForm_start_date',
-                ),
-            ],
-        ], [
-            'medEditForm_end_date.after_or_equal' => 'End date must be on or after the start date.',
-        ]);
+        $this->validate(
+            MedicationHistoryRecordRules::updateRules($this->medEditForm_start_date),
+            MedicationHistoryRecordRules::messages(),
+        );
 
         $medication = app(IMedicationService::class)->findById($this->editingMedicationId);
         if ($medication === null || ! $this->medicationBelongsToPatient($medication, $patient)) {

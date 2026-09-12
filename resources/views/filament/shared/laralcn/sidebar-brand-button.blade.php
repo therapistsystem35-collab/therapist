@@ -33,6 +33,7 @@
     <x-laralcn.sidebar.menu-button
         size="lg"
         href="{{ $dashboardUrl }}"
+        wire:navigate
         :tooltip="$tooltipLabel"
         class="laralcn-sidebar-brand-button data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
     >

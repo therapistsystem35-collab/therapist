@@ -41,4 +41,6 @@ interface IFormEntryRepository
     public function findCaseUsageForTemplate(int $entryId, int $templateId, int $therapistId): ?FormEntry;
 
     public function setActive(FormEntry $entry, bool $active): FormEntry;
+
+    public function countForPatientUser(int $patientUserId): int;
 }

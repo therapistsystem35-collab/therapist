@@ -14,6 +14,7 @@ use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -67,7 +68,7 @@ final class GeneratePhysioExportJob implements ShouldQueue
             $notificationService->notify(new ExportReady(
                 requestedByUserId: (int) $request->requested_by,
                 fromUserId: $this->systemUserId() ?? (int) $request->requested_by,
-                therapistName: $request->therapist?->fullName() ?: 'Therapist',
+                therapistName: UserNamePresenter::format($request->therapist) ?: 'Therapist',
                 expiresAt: $expiresAt,
                 downloadUrl: route('filament.physio.exports.download', $request),
                 expiresAtIso: $request->expires_at?->toIso8601String(),
@@ -135,7 +136,7 @@ final class GeneratePhysioExportJob implements ShouldQueue
             $notificationService->notify(new ExportFailed(
                 requestedByUserId: (int) $request->requested_by,
                 fromUserId: $this->systemUserId() ?? (int) $request->requested_by,
-                therapistName: $request->therapist?->fullName() ?: 'Therapist',
+                therapistName: UserNamePresenter::format($request->therapist) ?: 'Therapist',
                 reason: $reason,
                 exportLabel: $request->export_type->label(),
             ));

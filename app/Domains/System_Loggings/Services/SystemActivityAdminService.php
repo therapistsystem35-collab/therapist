@@ -12,6 +12,7 @@ use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\System_Loggings\Support\ActivityLabels;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use App\Filament\Admin\Pages\PatientDetail;
 use App\Filament\Admin\Pages\Therapist\TherapistDetails;
 use Carbon\Carbon;
@@ -343,7 +344,7 @@ final class SystemActivityAdminService implements ISystemActivityAdminService
 
     private function formatActor(User $user): string
     {
-        $name = trim($user->fullName());
+        $name = trim(UserNamePresenter::format($user));
         $role = $user->role !== null ? Str::headline($user->role->value) : 'User';
 
         return ($name !== '' ? $name : (string) $user->email).' ('.$role.')';

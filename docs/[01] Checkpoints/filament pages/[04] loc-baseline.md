@@ -18,3 +18,51 @@
 | **Sum (top 10)** | **14601** |
 
 Re-measure after each extraction phase; do not treat LOC drop alone as success (see team contract thin-enough bar).
+
+### Rescan after Phase 5 (2026-09-12)
+
+| File | LOC | Δ vs Phase 0 |
+|------|-----|--------------|
+| `Appointments.php` | 1858 | −38 |
+| `TherapistDetails.php` | 1647 | −242 |
+| `PatientMedicalHistory.php` | 1789 | +7 |
+| `PatientsList.php` | 1528 | −69 |
+| `Settings.php` | 1418 | +22 |
+| `ManagesPatientSubjectiveSections.php` | 1364 | −18 |
+| `PatientCaseDetail.php` | 1319 | −8 |
+| `IncomeStatement.php` | 1191 | −15 |
+| `Admin/Patients.php` | 1048 | −104 |
+| `CaseSessionPanel.php` | 949 | −25 |
+| **Sum (top 10)** | **14111** | **−490** |
+
+### Rescan after Phase 6 (2026-09-12)
+
+| File | LOC | Δ vs Phase 0 |
+|------|-----|--------------|
+| `Appointments.php` | 1858 | −38 |
+| `TherapistDetails.php` | 1647 | −242 |
+| `PatientMedicalHistory.php` | 1789 | +7 |
+| `PatientsList.php` | 1528 | −69 |
+| `Settings.php` | 1418 | +22 |
+| `ManagesPatientSubjectiveSections.php` | 1364 | −18 |
+| `PatientCaseDetail.php` | 1246 | −81 |
+| `IncomeStatement.php` | 1191 | −15 |
+| `Admin/Patients.php` | 1048 | −104 |
+| `CaseSessionPanel.php` | 949 | −25 |
+| **Sum (top 10)** | **14038** | **−563** |
+
+### Rescan after Phase 7 (2026-09-12)
+
+| File | LOC | Δ vs Phase 0 |
+|------|-----|--------------|
+| `Appointments.php` | 1858 | −38 |
+| `TherapistDetails.php` | 1647 | −242 |
+| `PatientMedicalHistory.php` | 1665 | −117 |
+| `PatientsList.php` | 1528 | −69 |
+| `Settings.php` | 1418 | +22 |
+| `ManagesPatientSubjectiveSections.php` | 1364 | −18 |
+| `PatientCaseDetail.php` | 1246 | −81 |
+| `IncomeStatement.php` | 1191 | −15 |
+| `Admin/Patients.php` | 1048 | −104 |
+| `CaseSessionPanel.php` | 949 | −25 |
+| **Sum (top 10)** | **13914** | **−687** |

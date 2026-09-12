@@ -10,6 +10,7 @@ use App\Domains\PatientPortal\Enums\PortalAccessBadge;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Users\Interface\Services\IUserAccountStatusService;
 use Filament\Notifications\Notification;
 use Illuminate\Validation\ValidationException;
 
@@ -223,7 +224,7 @@ trait ManagesPatientPortalActivation
         $targetUser = app(\App\Domains\PatientPortal\Interface\Services\IAccountActivationService::class)
             ->resolveActivationTargetUser($patient->user);
 
-        return ! $targetUser->canReceiveActivationResend();
+        return ! app(IUserAccountStatusService::class)->canReceiveActivationResend($targetUser);
     }
 
     public function getCanResendPortalActivationProperty(): bool
@@ -242,7 +243,7 @@ trait ManagesPatientPortalActivation
             ->resolveActivationTargetUser($patient->user);
 
         return trim((string) ($targetUser->phone ?? '')) !== ''
-            && $targetUser->canReceiveActivationResend();
+            && app(IUserAccountStatusService::class)->canReceiveActivationResend($targetUser);
     }
 
     protected function syncActivationSendPhoneFromPatient(): void

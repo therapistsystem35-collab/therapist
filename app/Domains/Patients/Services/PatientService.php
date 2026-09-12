@@ -17,6 +17,7 @@ use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IGuardianService;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
@@ -704,7 +705,7 @@ class PatientService implements IPatientService
         $this->notificationService->notify(new ReportsAccessRequested(
             therapistUserId: $therapistUserId,
             fromUserId: $fromUserId,
-            patientName: $patient->fullName(),
+            patientName: PatientPresenter::fullName($patient),
         ));
     }
 

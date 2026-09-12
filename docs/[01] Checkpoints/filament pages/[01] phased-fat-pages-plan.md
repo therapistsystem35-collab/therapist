@@ -371,7 +371,7 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 
 ---
 
-### Phase 6 — Case detail + session panel (P2)
+### Phase 6 — Case detail + session panel (P2) ✅
 
 **Targets**
 
@@ -418,9 +418,11 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 
 **Exit criteria**
 
-- [ ] Ownership/closed-case checks shared, not copy-pasted.
-- [ ] Case section persistence goes through Actions with DTOs.
-- [ ] Pest green; open case → edit session → delete session smoke.
+- [x] Ownership/closed-case checks shared, not copy-pasted.
+- [x] Case section persistence goes through Actions with DTOs.
+- [x] Pest green; open case → edit session → delete session smoke.
+
+**Report:** `[10] phase-6-report.md`
 
 ---
 
@@ -444,9 +446,9 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 
 **Exit criteria**
 
-- [ ] No new domain rules added to the Page.
-- [ ] Validation not redefined in incompatible ways between sections.
-- [ ] Pest green; add/edit/delete one item per major section smoke.
+- [x] No new domain rules added to the Page.
+- [x] Validation not redefined in incompatible ways between sections.
+- [x] Pest green; add/edit/delete one item per major section smoke.
 
 ---
 

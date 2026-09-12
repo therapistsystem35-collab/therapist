@@ -33,7 +33,9 @@ it('allows the owning physio to view update and delete an injury', function (): 
         ->and($policy->create($owner))->toBeTrue()
         ->and($policy->view($owner, $injury))->toBeTrue()
         ->and($policy->update($owner, $injury))->toBeTrue()
-        ->and($policy->delete($owner, $injury))->toBeTrue();
+        ->and($policy->delete($owner, $injury))->toBeTrue()
+        ->and($policy->close($owner, $injury))->toBeTrue()
+        ->and($policy->reopen($owner, $injury))->toBeTrue();
 });
 
 it('denies another physio from updating an injury', function (): void {
@@ -43,7 +45,9 @@ it('denies another physio from updating an injury', function (): void {
 
     expect($policy->view($intruder, $injury))->toBeFalse()
         ->and($policy->update($intruder, $injury))->toBeFalse()
-        ->and($policy->delete($intruder, $injury))->toBeFalse();
+        ->and($policy->delete($intruder, $injury))->toBeFalse()
+        ->and($policy->close($intruder, $injury))->toBeFalse()
+        ->and($policy->reopen($intruder, $injury))->toBeFalse();
 });
 
 it('denies patients and admins from mutating injuries', function (): void {

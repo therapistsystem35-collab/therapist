@@ -39,7 +39,7 @@
         @foreach ($primaryDestinations as $url => $destination)
             @if (isset($mobilePrimary[$url]))
                 @php($entry = $mobilePrimary[$url])
-                <a href="{{ $entry['url'] }}" class="physio-mobile-nav__item"
+                <a href="{{ $entry['url'] }}" wire:navigate class="physio-mobile-nav__item"
                     @if ($entry['active']) aria-current="page" @endif>
                     <x-filament::icon :icon="$entry['icon']" class="physio-mobile-nav__icon" />
                     <span>{{ $entry['label'] }}</span>
@@ -68,6 +68,7 @@
         <nav class="physio-mobile-more__links" aria-label="More destinations">
             @foreach ($mobileMore as $entry)
                 <a href="{{ $entry['url'] }}" class="physio-mobile-more__link"
+                    @if (! $entry['newTab']) wire:navigate @endif
                     @if ($entry['active']) aria-current="page" @endif
                     @if ($entry['newTab']) target="_blank" rel="noopener noreferrer" @endif>
                     <x-filament::icon :icon="$entry['icon'] ?: 'heroicon-o-squares-2x2'" class="physio-mobile-nav__icon" />

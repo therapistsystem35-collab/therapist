@@ -9,6 +9,7 @@ use App\Domains\Therapists\DTO\UpdateTherapistReminderDisplayNameData;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Validation\ValidationException;
 
 final class UpdateTherapistReminderDisplayNameAction
@@ -60,7 +61,7 @@ final class UpdateTherapistReminderDisplayNameAction
             return null;
         }
 
-        $accountName = trim((string) $user?->fullName());
+        $accountName = trim(UserNamePresenter::format($user));
 
         if ($accountName !== '' && $trimmed === $accountName) {
             return null;

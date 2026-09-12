@@ -8,6 +8,7 @@ use App\Core\Export\ExportBinary;
 use App\Domains\Patients\Interface\Services\IMonthlyNeglectedCasesMailer;
 use App\Domains\Patients\Mail\MonthlyNeglectedCasesReportMail;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Presenters\UserNamePresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Mail;
 
@@ -15,9 +16,11 @@ final class LaravelMonthlyNeglectedCasesMailer implements IMonthlyNeglectedCases
 {
     public function send(User $therapist, CarbonImmutable $reportMonth, int $caseCount, ExportBinary $report): void
     {
-        Mail::to((string) $therapist->email, $therapist->fullName())
+        $therapistName = UserNamePresenter::format($therapist);
+
+        Mail::to((string) $therapist->email, $therapistName)
             ->send(new MonthlyNeglectedCasesReportMail(
-                therapistName: $therapist->fullName(),
+                therapistName: $therapistName,
                 reportMonth: $reportMonth,
                 caseCount: $caseCount,
                 report: $report,

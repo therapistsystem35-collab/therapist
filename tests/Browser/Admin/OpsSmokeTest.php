@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\System_Loggings\Models\AuditLog;
+use App\Domains\System_Loggings\Models\SystemError;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Admin\Pages\Admins;
+use App\Filament\Admin\Pages\Analytics;
 use App\Filament\Admin\Pages\Billing;
 use App\Filament\Admin\Pages\ContactSubmissions;
 use App\Filament\Admin\Pages\Notifications;
+use App\Filament\Admin\Pages\Storage\StoragePage;
 use App\Filament\Admin\Pages\SystemActivity;
+use App\Filament\Admin\Pages\SystemErrors;
 use App\Filament\Admin\Pages\SystemSettings;
 use Tests\Browser\Support\AuthBrowser;
 use Tests\Browser\Support\BrowserPath;
@@ -103,3 +109,76 @@ test('admin contact inbox renders', function (): void {
         ->navigate(BrowserPath::fromUrl(ContactSubmissions::getUrl(panel: 'admin')))
         ->assertSee('Contact submissions');
 })->group('e2e', 'e2e-phase-8');
+
+test('admin admins management table renders and lists accounts', function (): void {
+    $admin = User::factory()->admin()->create([
+        'email' => 'e2e-admin-super@example.com',
+        'first_name' => 'Super',
+        'last_name' => 'Administrator',
+        'is_active' => true,
+    ]);
+
+    AuthBrowser::loginToDashboard($admin)
+        ->navigate(BrowserPath::fromUrl(Admins::getUrl(panel: 'admin')))
+        ->assertSee('Admins')
+        ->assertSee('Super Administrator')
+        ->assertSee('Create admin');
+})->group('e2e', 'e2e-phase-8');
+
+test('admin analytics page renders with period filter pills', function (): void {
+    $admin = User::factory()->admin()->create([
+        'email' => 'e2e-admin-analytics@example.com',
+        'is_active' => true,
+    ]);
+
+    AuthBrowser::loginToDashboard($admin)
+        ->navigate(BrowserPath::fromUrl(Analytics::getUrl(panel: 'admin')))
+        ->assertSee('Analytics')
+        ->assertSee('Platform growth')
+        ->assertSee('Weekly')
+        ->assertSee('Monthly')
+        ->assertSee('Yearly');
+})->group('e2e', 'e2e-phase-8');
+
+test('admin storage overview page renders metrics and therapists table', function (): void {
+    $admin = User::factory()->admin()->create([
+        'email' => 'e2e-admin-storage@example.com',
+        'is_active' => true,
+    ]);
+    $therapist = User::factory()->therapist()->create([
+        'first_name' => 'Storage',
+        'last_name' => 'Practitioner',
+        'email' => 'storage-practitioner@example.com',
+        'is_active' => true,
+    ]);
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $therapist->id,
+    ]);
+
+    AuthBrowser::loginToDashboard($admin)
+        ->navigate(BrowserPath::fromUrl(StoragePage::getUrl(panel: 'admin')))
+        ->assertSee('Storage')
+        ->assertSee('TOTAL USED')
+        ->assertSee('Storage Practitioner');
+})->group('e2e', 'e2e-phase-8');
+
+test('admin system errors viewer renders and displays error modal', function (): void {
+    $admin = User::factory()->admin()->create([
+        'email' => 'e2e-admin-errors@example.com',
+        'is_active' => true,
+    ]);
+
+    SystemError::query()->create([
+        'user_id' => $admin->id,
+        'url' => 'https://theralink.cloud/api/v1/test-failure',
+        'message_stack_trace' => "RuntimeError: Simulated system error for E2E verification\n  at /var/www/html/app/Test.php:42",
+    ]);
+
+    AuthBrowser::loginToDashboard($admin)
+        ->navigate(BrowserPath::fromUrl(SystemErrors::getUrl(panel: 'admin')))
+        ->assertSee('System Errors')
+        ->assertSee('https://theralink.cloud/api/v1/test-failure')
+        ->click('button:has-text("View")')
+        ->assertSee('Simulated system error for E2E verification');
+})->group('e2e', 'e2e-phase-8');
+

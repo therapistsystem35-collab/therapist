@@ -18,6 +18,17 @@ interface ISessionService
 
     public function findById(int $id): ?WorkoutSession;
 
+    /**
+     * @return Collection<int, WorkoutSession>
+     */
+    public function findDaySessionsForPatient(
+        int $therapistId,
+        int $patientUserId,
+        string $date,
+    ): Collection;
+
+    public function findLastSessionForPatient(int $patientUserId): ?WorkoutSession;
+
     public function createForCase(CreateSessionData $data): WorkoutSession;
 
     public function updateSession(

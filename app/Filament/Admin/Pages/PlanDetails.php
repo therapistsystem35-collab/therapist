@@ -109,7 +109,7 @@ class PlanDetails extends Page
             abort(404);
         }
 
-        $plan = SubscriptionPlan::query()->find($planId);
+        $plan = $this->planRepository->find($planId);
 
         if ($plan === null) {
             abort(404);
@@ -145,13 +145,7 @@ class PlanDetails extends Page
 
     public function planForDisplay(): SubscriptionPlan
     {
-        return SubscriptionPlan::query()
-            ->with([
-                'subscriptions' => static fn ($query) => $query
-                    ->with(['therapist:id,first_name,middle_name,last_name,email', 'plan:id,name'])
-                    ->orderByDesc('id'),
-            ])
-            ->findOrFail($this->planId);
+        return $this->planRepository->findForDisplay($this->planId);
     }
 
     /**
