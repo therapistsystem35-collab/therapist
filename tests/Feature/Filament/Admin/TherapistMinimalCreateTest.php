@@ -90,6 +90,26 @@ it('rejects create without phone', function (): void {
     expect(TherapistProfile::query()->count())->toBe($before);
 });
 
+it('keeps the create modal open and announces phone errors after validation failure', function (): void {
+    $admin = User::factory()->admin()->create();
+    $plan = SubscriptionPlan::factory()->create([
+        'is_active' => true,
+        'has_1_month' => true,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::test(Therapists::class)
+        ->assertSee('x-trap.noscroll', false)
+        ->call('submitNewTherapist', minimalTherapistCreatePayload((int) $plan->id, [
+            'phone' => '',
+        ]))
+        ->assertHasErrors(['createData.phone'])
+        ->assertNotDispatched('close-create-therapist-modal')
+        ->assertSee('aria-invalid="true"', false)
+        ->assertSee('id="createData-phone-error"', false);
+});
+
 it('rejects create without plan or duration', function (): void {
     $admin = User::factory()->admin()->create();
     $plan = SubscriptionPlan::factory()->create([

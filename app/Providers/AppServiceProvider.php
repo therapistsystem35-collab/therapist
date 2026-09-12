@@ -461,6 +461,12 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\PatientPortal\Policies\AccountActivationTokenPolicy::class,
         );
 
+        // Non-model domain abilities (Phase 6) — no empty Policies/ folders.
+        \Illuminate\Support\Facades\Gate::define(
+            'downloadDatabaseBackup',
+            static fn (\App\Domains\Users\Models\User $user): bool => $user->isAdmin(),
+        );
+
         View::composer('*', function (\Illuminate\View\View $view): void {
             if (! $view->offsetExists('cspNonce')) {
                 $view->with('cspNonce', Vite::cspNonce() ?? Vite::useCspNonce());

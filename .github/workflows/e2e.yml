@@ -95,4 +95,4 @@ jobs:
           QUEUE_CONNECTION: sync
           MAIL_MAILER: log
           GITHUB_ACTIONS: true
-        run: composer test:e2e -- --group=e2e-phase-0 --group=e2e-phase-1 --group=e2e-phase-2 --group=e2e-phase-3 --group=e2e-phase-4 --group=e2e-phase-5
+        run: composer test:e2e -- --group=e2e-phase-0 --group=e2e-phase-1 --group=e2e-phase-2 --group=e2e-phase-3 --group=e2e-phase-4 --group=e2e-phase-5 --group=e2e-phase-6 --group=e2e-phase-7 --group=e2e-phase-8

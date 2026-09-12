@@ -296,9 +296,8 @@ class SystemSettings extends Page
 
     public function downloadDatabaseBackup(
         GenerateManualDatabaseBackupAction $action,
-        IAdminSettingService $service,
     ): ?StreamedResponse {
-        $this->authorize('update', $service->getOrCreate());
+        $this->authorize('downloadDatabaseBackup');
 
         try {
             return $action->execute((int) Auth::id());

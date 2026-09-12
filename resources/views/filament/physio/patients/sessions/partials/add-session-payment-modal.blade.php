@@ -88,7 +88,7 @@
                 class="tm-btn tm-btn--primary"
                 x-bind:disabled="paymentSubmitting"
             >
-                <x-loading.busy-button alpine-busy="paymentSubmitting" idle-label="Save Payment" busy-label="Saving…" />
+                <x-loading.busy-button alpine-busy="paymentSubmitting" idle-label="Save payment" busy-label="Saving…" />
             </button>
         </div>
     </form>

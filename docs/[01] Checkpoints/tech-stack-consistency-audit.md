@@ -16,11 +16,11 @@ TheraLink has a **real DDD backend** (Actions, DTOs, Services, repository interf
 | Domain Actions / Repositories | Mostly solid; uneven DTO usage and sparse Events |
 | Filament Pages | Fat — primary source of inconsistency and drain |
 | UI patterns | Pattern A dominant; legacy plan-modal / Flux still present |
-| Charts | Chart.js in product; ApexCharts in rules / orphaned bundle |
+| Charts | Chart.js in product + rules (§4.3 ✅) |
 | Policies | Partial — 12 of 22 domains lack Policies |
 | Security | Good foundations; IDOR risk where policies/`authorize` missing |
 | Performance | Known N+1 and fat-page issues; some caching already in place |
-| Dead / leftover stack | Volt/orphans/discovery cleaned; Flux package/CSS leftovers remain (Phase 5) |
+| Dead / leftover stack | ✅ Cleared (dead-weight Phases 0–8) |
 
 ---
 
@@ -33,12 +33,12 @@ TheraLink has a **real DDD backend** (Actions, DTOs, Services, repository interf
 | Filament | 4.x (`filament/filament ~4.0`) |
 | Livewire | 3.x (via Filament) |
 | Volt | **Removed** (dead-weight Phase 3) — product never used Volt SFCs |
-| Flux | Installed (`livewire/flux`) — residual starter settings/logo chrome; **auth views removed** |
+| Flux | **Removed** (dead-weight Phases 1+5) — panels use `filament-panel.css`; Fortify auth unchanged |
 | Auth | Fortify + `app/Core/Auth/` |
 | RBAC | Custom `UserRole` enum + panel middleware + Gate policies (**no** Spatie Permission / Shield) |
 | Frontend build | Vite 7, Tailwind CSS 4, Axios, FullCalendar 6 |
-| Charts (actual) | **Chart.js 4.4.1** (`public/js/vendor/chart.js/`, Blade pages) |
-| Charts (rules) | ApexCharts / `leandrocfe/filament-apex-charts` — **not in composer**; `public/js/app/components/apexcharts.js` unused by product pages |
+| Charts (actual) | **Chart.js 4.4.1** (`public/js/vendor/chart.js/`, `<x-chart-js-script />`, Blade pages) |
+| Charts (rules) | Same — Chart.js; ApexCharts **not** used / not installed |
 | PDF / Excel | DomPDF, Maatwebsite Excel |
 | Queue / Redis | predis |
 | WhatsApp | Twilio SDK |
@@ -160,11 +160,11 @@ This is the main “chaos” signal: **one product concern, many integration sty
 - Nested Filament Livewire table components for some Admin bits (payments, quota, etc.).
 - **No** Filament Resource tables.
 
-### 4.3 Charts
+### 4.3 Charts ✅
 
-- **Product:** Chart.js on Admin Analytics, Physio Analysis, Income Statement, case detail, subscription overview.
-- **Rules / leftover:** ApexCharts bundle present; Filament ApexCharts package **not** installed.
-- Filament widget chart JS under `public/js/filament/widgets/` unused by custom pages.
+- **Product standard:** Chart.js 4.4.1 (`config/vendor-assets.php` + `<x-chart-js-script />`) on Admin Analytics, Physio Analysis, Income Statement, case detail, subscription overview.
+- Rules aligned (`filament-design.mdc`); ApexCharts orphan JS already gone; panel CSS no longer exempts `.apexcharts-svg`.
+- Filament framework `public/js/filament/widgets/components/chart.js` kept (vendor); product pages do not use Filament chart widgets.
 
 ### 4.4 Icons ✅
 
@@ -261,29 +261,31 @@ Authorization often falls back to **panel middleware + ad-hoc checks / `notifyUn
 | Inline `style=""` | ~65 Blade files |
 | Loading pattern mix | busy-button / `x-loading` vs raw `wire:loading` |
 | Icon mix | Heroicons only (§4.4 ✅) |
-| Charts vs design rules | Chart.js product vs ApexCharts in rules |
+| Charts vs design rules | Aligned on Chart.js (§4.3 ✅) |
 | Empty states | Ad hoc per page — not one shared Filament empty-state system |
-| Backup / abandoned UI | `resources/views/components/ui.theralink-backup/` |
+| Backup / abandoned UI | ✅ Removed (`ui.theralink-backup` — dead-weight Phase 1) |
 | Panel brand colors | Admin `#3E6AB3`, Physio `#4CAF93`, Patient sky — **consistent** where applied |
 
 ---
 
-## 8. Dead weight, leftovers, half-migrations
+## 8. Dead weight, leftovers, half-migrations ✅
 
-**Remediation plan + inventory:** `docs/[01] Checkpoints/dead-weight/` (phased; rescan 2026-09-12).
+**Remediation:** `docs/[01] Checkpoints/dead-weight/` — Phases 0–8 complete (2026-09-12).
 
-| Item | Why it drains the codebase |
-|------|----------------------------|
-| `livewire/volt` + `VoltServiceProvider` | Dependency + cognitive load — ✅ removed (dead-weight Phase 3) |
-| `livewire/flux` (settings/logo leftovers) | Package still installed; starter **auth** path removed (§4.6 ✅) |
-| `composer.json` name `laravel/livewire-starter-kit` | Incorrect product identity — ✅ fixed (`theralink/theralink`, dead-weight Phase 2) |
-| Filament Resources / Widgets discovery | Points at missing directories — ✅ removed (dead-weight Phase 4) |
-| ApexCharts orphan JS | Competing chart story |
-| `_orphaned/` JS set | Dead calendar/analytics/template scripts |
-| Duplicate badge Blades | Removed — single laralcn `menu-badge` path (§4.7 ✅) |
-| plan-modal CSS + pages | Legacy beside Pattern A |
-| Domain FormRequests | Half-migrated HTTP validation under Domains |
-| `ui.theralink-backup` | Abandoned parallel component set |
+| Item | Status |
+|------|--------|
+| `livewire/volt` + `VoltServiceProvider` | ✅ Removed (Phase 3) |
+| `livewire/flux` (settings/logo leftovers) | ✅ Blade deleted (Phase 1); CSS + package removed (Phase 5); Dockerfile.prod no longer asserts `flux.css` |
+| `composer.json` name | ✅ `theralink/theralink` (Phase 2) |
+| Filament Resources / Widgets discovery | ✅ Empty discovery removed (Phase 4) |
+| ApexCharts orphan JS | ✅ Deleted (Phase 1); rules → Chart.js (Phase 6 / §4.3) |
+| `_orphaned/` JS set | ✅ Deleted (Phase 1) |
+| Duplicate badge Blades | ✅ Single laralcn path (Phase 7 / §4.7) |
+| plan-modal CSS + pages | ✅ CSS deleted (forms Phase 1); pages are Pattern A (event names kept) |
+| Domain FormRequests | ✅ Naming → `*Rules` (domain-structure Phase 2); shared bags (forms Phase 5) |
+| `ui.theralink-backup` | ✅ Deleted (Phase 1) |
+
+§8 is closed as a dead-weight tracker. Remaining presentation debt lives in other tracks (fat pages, Policies, loading/Tabler, etc.).
 
 ---
 
@@ -299,8 +301,8 @@ Authorization often falls back to **panel middleware + ad-hoc checks / `notifyUn
 | Export download | HTTP Controllers | Keep Controllers (correct) |
 | Exercise JSON islands | Shared controllers + Actions (panel via route default) ✅ | Keep panel scoping in Action; thin HTTP only |
 | Notifications UI | Shared page + single Livewire badge (laralcn) ✅ | Keep Shared page; badges stay Livewire |
-| Auth | Fortify/Core + Flux leftover views | Fortify/Core only; delete starter UI |
-| Charts | Chart.js in Blade | Pick one library; domain only supplies series data |
+| Auth | Fortify/Core + `resources/views/auth/*` + `login.css` ✅ | Fortify/Core only |
+| Charts | Chart.js in Blade (aligned) ✅ | Domain only supplies series data |
 | Authorization | Middleware + some Policies + ad-hoc | Policy per sensitive domain + authorize in Page |
 
 ---
@@ -310,9 +312,9 @@ Authorization often falls back to **panel middleware + ad-hoc checks / `notifyUn
 Use this as a backlog scan list (not a fix plan).
 
 ### Stack consistency
-- [ ] Rules say Filament Resources/Widgets + ApexCharts — code uses custom Pages + Chart.js  
-- [x] Volt removed (dead-weight Phase 3); Flux package still installed (Admin/Patient `app.css`)  
-- [ ] Starter-kit composer identity → ✅ fixed Phase 2 (`theralink/theralink`)  
+- [x] Rules say Filament Resources/Widgets + ApexCharts — code uses custom Pages + Chart.js (Charts half: §4.3 ✅; Resources/Widgets still open)  
+- [x] Volt removed (dead-weight Phase 3); Flux removed (Phases 1+5 — all panels on `filament-panel.css`)  
+- [x] Starter-kit composer identity → ✅ fixed Phase 2 (`theralink/theralink`)  
 - [x] Empty Resources/Widgets discovery removed (dead-weight Phase 4)  
 
 ### Layering / DDD
@@ -321,22 +323,22 @@ Use this as a backlog scan list (not a fix plan).
 - [ ] Actions without DTO-only APIs  
 - [ ] Zero ValueObjects  
 - [ ] Models/Observers holding non-trivial logic  
-- [ ] `DTO` vs `DTOs` naming  
+- [x] `DTO` vs `DTOs` naming (domain-structure Phase 1)  
 - [x] Domain FormRequests + Livewire `rules()` dual validation (resolved via shared `*Rules` bags — forms Phase 5)  
 
 ### Forms / UI integration
-- [ ] Pattern A vs plan-modal legacy  
+- [x] Pattern A vs plan-modal legacy (plan-modal CSS gone — forms Phase 1; pages Pattern A)  
 - [ ] Loading: busy-button vs raw `wire:loading`  
 - [x] Heroicons vs Tabler (§4.4)  
 - [ ] Inline styles (~65 views)  
 - [x] Duplicate notification/contact badges (§4.7)  
-- [ ] Abandoned `ui.theralink-backup`  
+- [x] Abandoned `ui.theralink-backup` (dead-weight Phase 1)  
 
 ### Performance
 - [ ] `getVisitNumber` per-row query  
 - [ ] Oversized Livewire page state  
 - [ ] Heavy FullCalendar / Chart.js / SurveyJS route weight  
-- [ ] Orphaned JS tree  
+- [x] Orphaned JS tree (dead-weight Phase 1)  
 
 ### Security
 - [ ] 12 domains without Policies (Appointments, Sessions, Injuries, Finance, Therapists, Storage, Exports, …)  
@@ -347,15 +349,15 @@ Use this as a backlog scan list (not a fix plan).
 
 ### Dead code
 - [x] Flux starter auth views + auth layouts removed (§4.6)  
-- [x] Volt provider removed (dead-weight Phase 3); ApexCharts orphan + `_orphaned/` JS + backup UI deleted (Phase 1); plan-modal CSS already gone (forms); Flux package/CSS remain (Phase 5)  
+- [x] Dead-weight Phases 0–8 complete — Volt/Flux/starter identity/empty discovery/Apex orphan/`_orphaned/`/backup UI/badges/Chart rules closed (`docs/[01] Checkpoints/dead-weight/`)  
 
 ---
 
 ## 11. Bottom line
 
-**Backend DDD scaffolding is real; presentation integration is chaotic.** The app is not “wrong stack” so much as **three eras of UI/integration living together**: starter kit (Flux/Volt leftovers), Filament-as-shell + custom Blade/Alpine (current product), and unfinished migrations (plan-modal, ApexCharts story, empty Resource discovery).
+**Backend DDD scaffolding is real; presentation integration is still uneven, but starter-kit dead weight is cleared.** Flux/Volt/orphaned JS/backup UI/empty Filament discovery/starter composer identity are gone. Charts and badges match the product stack. Remaining chaos is mainly **fat Filament pages**, incomplete Policies, and residual UI consistency (loading, Tabler, inline styles) — owned by other checkpoint tracks.
 
-The single highest-leverage consistency problem: **Filament/Livewire pages absorbed Application-layer responsibility** that belongs in Domain Actions/Services — which then forces multiple UI patterns, weak Policy coverage on clinical/scheduling domains, and performance cliffs on the largest pages.
+The single highest-leverage consistency problem remaining: **Filament/Livewire pages absorbed Application-layer responsibility** that belongs in Domain Actions/Services.
 
 ---
 

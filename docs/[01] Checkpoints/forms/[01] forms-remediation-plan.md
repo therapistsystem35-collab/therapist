@@ -88,7 +88,7 @@ Phase 5  ✅ Validation consolidation (rule bags; kill duplicate Page rules)
    ↓
 Phase 6  ✅ Thin form orchestration on fat Pages (DTO/Action only — no UI rewrite)
    ↓
-Phase 7  Form a11y + error wiring polish
+Phase 7  ✅ Form a11y + error wiring polish
    ↓
 Phase 8  Leftover deletion + checklist close-out
 ```
@@ -301,7 +301,7 @@ DTO → Action
 
 ---
 
-### Phase 7 — Form accessibility + error polish (can parallelize late Phase 3+)
+### Phase 7 — Form accessibility + error polish (can parallelize late Phase 3+) — ✅ **DONE 2026-09-12**
 
 **Purpose:** Close UI-report gaps without changing validation logic.
 
@@ -312,7 +312,17 @@ DTO → Action
 3. Consistent sentence-case button labels (“Save changes”).
 4. Ensure validation failure does not close modal (already Pattern A — regression-test).
 
-**Exit criteria:** Shared `form-modal` traps focus; sample Admin + Physio modals announce errors; no modal-wide behavior regressions.
+**Shipped this phase:**
+- `FormFieldA11y` helper + enhanced `<x-form-field-error>` (stable `id`, `role="alert"`)
+- `x-trap.noscroll` on shared `form-modal` + `confirm-modal`
+- Reference wiring: Admin `AddTherapist` + Physio `close-case-modal`; phone `error-wire-key`
+- Sentence-case: `Save session`, `Save payment` (edit modals already used `Save changes`)
+- Pest: `FormFieldA11yTest` + Therapists create validation keeps modal / announces errors
+- Rule updated: `.cursor/rules/theralink-form-modal-pattern.mdc`
+
+**Incremental follow-up:** other Pattern A fields still on raw `@error` spans can adopt `form-field-error` + `FormFieldA11y::toHtml` when touched.
+
+**Exit criteria:** Met — shared shells trap focus; sample Admin + Physio modals announce errors; regression that validation does not dispatch close.
 
 ---
 
@@ -375,7 +385,7 @@ Prefer existing tests under `tests/Feature/Filament/**` and `tests/Feature/Domai
 
 | Audit item (§10 Forms / related) | Handled in |
 |----------------------------------|------------|
-| Pattern A vs plan-modal legacy | Phase 1 + 4 |
+| Pattern A vs plan-modal legacy | Phase 1 + 4 ✅ (CSS gone; pages Pattern A) |
 | Loading: busy-button vs raw `wire:loading` | Phase 3 (modals); lists stay loading-pattern track |
 | Domain FormRequests + Livewire dual validation | Phase 5 ✅ (shared rule bags) |
 | Fat Filament Pages (form submit paths only) | Phase 6 ✅ |
@@ -394,7 +404,8 @@ Prefer existing tests under `tests/Feature/Filament/**` and `tests/Feature/Domai
 5. ~~Ship **M4**: migrate remaining custom shells → Pattern A~~ ✅ **Done.**
 6. ~~Ship **Phase 5**: validation consolidation (rule bags)~~ ✅ **Done.**
 7. ~~Ship **Phase 6**: thin form orchestration on fat Pages~~ ✅ **Done.**
-8. Start **Phase 7** — form a11y + error polish.
+8. ~~Ship **Phase 7**: form a11y + error polish~~ ✅ **Done.**
+9. Start **Phase 8** — close-out (inventory re-scan, audit Forms checklist, orphan CSS).
 
 ---
 

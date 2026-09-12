@@ -11,7 +11,8 @@ use App\Domains\Users\Models\User;
 
 function storagePhysio(int $id): User
 {
-    $user = new User([
+    $user = new User;
+    $user->forceFill([
         'id' => $id,
         'role' => UserRole::Therapist,
     ]);
@@ -42,7 +43,11 @@ it('denies another physio from deleting file usage', function (): void {
 });
 
 it('allows admins to view and delete any file usage', function (): void {
-    $admin = new User(['id' => 1, 'role' => UserRole::Admin]);
+    $admin = new User;
+    $admin->forceFill([
+        'id' => 1,
+        'role' => UserRole::Admin,
+    ]);
     $usage = new FileUsage(['uploaded_by' => 10]);
     $policy = new FileUsagePolicy;
 

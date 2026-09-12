@@ -8,15 +8,18 @@ use App\Core\Logging\LogRedactor;
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
 use App\Domains\PatientPortal\DTO\ActivationLinkData;
 use App\Domains\PatientPortal\Enums\ActivationTokenStatus;
+use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenConsumedException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenExpiredException;
 use App\Domains\PatientPortal\Exceptions\ActivationTokenInvalidException;
+use App\Domains\PatientPortal\Interface\Repositories\IPatientPortalRepository;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\PatientPortal\Models\AccountActivationToken;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Settings\Interface\Services\IAdminSettingService;
+use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -50,6 +53,8 @@ final class AccountActivationService implements IAccountActivationService
 
     public function __construct(
         private readonly IAdminSettingService $adminSettingService,
+        private readonly IPatientPortalRepository $repository,
+        private readonly IAuditLogService $auditLogService,
     ) {}
 
     public function resolveActivationTargetUser(User $patientUser): User
@@ -269,6 +274,69 @@ final class AccountActivationService implements IAccountActivationService
         return AccountActivationToken::query()
             ->where('user_id', $this->resolveActivationTargetUser($patientUser)->id)
             ->exists();
+    }
+
+    public function hasCompletedActivation(User $patientUser): bool
+    {
+        $targetUser = $this->resolveActivationTargetUser($patientUser);
+
+        if ($targetUser->hasClaimedAccount()) {
+            return true;
+        }
+
+        return AccountActivationToken::query()
+            ->where('user_id', $targetUser->id)
+            ->whereNotNull('consumed_at')
+            ->exists();
+    }
+
+    public function invalidatePendingActivationTokens(User $user): void
+    {
+        AccountActivationToken::query()
+            ->where('user_id', $user->id)
+            ->whereNull('consumed_at')
+            ->delete();
+    }
+
+    public function sendPatientActivation(int $patientId, string $phone, int $actorUserId): void
+    {
+        $this->validateActivationPhone($phone);
+
+        $patient = $this->repository->findWithUser($patientId);
+        $patientUser = $patient->user;
+
+        if ($patientUser === null) {
+            throw new RuntimeException('Patient has no linked user account.');
+        }
+
+        if ($this->hasCompletedActivation($patientUser)) {
+            return;
+        }
+
+        if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
+            return;
+        }
+
+        $this->recordActivationPhone($patientUser, $phone);
+
+        $targetUser = $this->resolveActivationTargetUser($patientUser->fresh() ?? $patientUser);
+        $this->assertActivationSendAllowed($targetUser, $actorUserId);
+        $this->markPortalEnabled($patientUser);
+
+        $hadPriorSend = $this->hadPriorActivationSend($patientUser);
+
+        $responses = PatientPortalAccountCreated::dispatch($patientUser->fresh() ?? $patientUser, $actorUserId);
+        $sent = ! in_array(false, $responses, true);
+
+        if ($hadPriorSend && $sent) {
+            $this->auditLogService->log(
+                'patient.portal_activation_resent',
+                $patient,
+                $actorUserId,
+                [],
+                ['patient_id' => $patientId, 'actor_user_id' => $actorUserId],
+            );
+        }
     }
 
     public function activateAccountWithPassword(string $plainToken, string $password): User

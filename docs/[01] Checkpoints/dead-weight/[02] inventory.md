@@ -1,9 +1,9 @@
 # Dead weight — living inventory
 
-**Date snapshot:** 2026-09-12  
-**Plan:** `[01] phased-dead-weight-plan.md`  
+**Date snapshot:** 2026-09-12 (Phase 8 close-out)  
+**Plan:** `[01] phased-dead-weight-plan.md` — **track complete**  
 **Source:** `docs/[01] Checkpoints/tech-stack-consistency-audit.md` §8 (and related §4.3, §4.6, §4.7, §10 Dead code)  
-**Re-run** the check commands after each phase and update the tables.
+**Re-run** the commands below only if regressing dead weight; all Phase 8 checks passed 2026-09-12.
 
 ---
 
@@ -26,8 +26,11 @@
 # Volt — must be empty after Phase 3
 rg -n "livewire/volt|VoltServiceProvider|Livewire\\\\Volt" --glob '!vendor/**' --glob '!bootstrap/cache/**'
 
-# Flux — must be empty after Phase 5
-rg -n "livewire/flux|flux:|@fluxAppearance|Flux::" --glob '!vendor/**' --glob '!bootstrap/cache/**' --glob '!docs/**'
+# Flux — must be empty after Phase 5 (ignore docs + test negative assertions)
+rg -n "livewire/flux|flux:|@fluxAppearance|Flux::" --glob '!vendor/**' --glob '!bootstrap/cache/**' --glob '!docs/**' --glob '!tests/**'
+
+# Dockerfile must not require Flux CSS
+rg -n "livewire/flux" Dockerfile.prod
 
 # Starter identity — composer name must not be the starter kit after Phase 2
 rg -n "laravel/livewire-starter-kit" composer.json
@@ -64,32 +67,9 @@ Removed from `composer.json` / lock (installed package), `bootstrap/providers.ph
 
 ---
 
-### 1.2 `livewire/flux` — **MIGRATE then DELETE** (Phases 1 + 5)
+### 1.2 `livewire/flux` — ✅ **DONE** (Phases 1 + 5)
 
-Audit §4.6 marked starter **auth** as removed. That is **only half true**:
-
-| Path | Live? | Notes |
-|------|-------|-------|
-| `resources/views/auth/*` + `login.css` | **KEEP** | Fortify views (`FortifyServiceProvider::configureViews()`). Product auth. |
-| `resources/views/livewire/auth/*` (8 files) | **UNWIRE then DELETE** | Flux copies. Not referenced by Fortify, routes, or tests. Use `<x-layouts.auth>` but **no** `layouts/auth.blade.php` wrapper exists — they cannot even render. |
-| `resources/views/components/layouts/auth/{card,simple,split}.blade.php` | **UNWIRE then DELETE** | Only included by the dead Flux auth layouts / `partials.head`. |
-| `resources/views/components/app-logo.blade.php` | **UNWIRE then DELETE** | Still says **“Laravel Starter Kit”**. No product `@include`. |
-| `resources/views/components/app-logo-icon.blade.php` | **UNWIRE then DELETE** | Only used by `app-logo` + dead auth layouts. |
-| `resources/views/components/settings/layout.blade.php` | **UNWIRE then DELETE** | Links `route('profile.edit')` / `appearance.edit` — **those routes do not exist**. |
-| `resources/views/partials/settings-heading.blade.php` | **UNWIRE then DELETE** | Flux headings. No product include. |
-| `resources/views/partials/head.blade.php` | **UNWIRE then DELETE** | `@vite app.css` + `@fluxAppearance`. Only used by dead auth layouts. Product auth/public do **not** include it. |
-| `resources/views/flux/icon/*` (4) + `flux/navlist/group.blade.php` | **UNWIRE then DELETE** | Starter icon overrides. No product `flux:` usage outside this tree. |
-| `resources/css/app.css` | **MIGRATE then DELETE import** | `@import vendor/livewire/flux/dist/flux.css` + `@source` flux stubs (including **flux-pro**, which is **not** installed). |
-| Admin `styles.blade.php` | **MIGRATE** | Still `@vite(['resources/css/app.css'])` — this is why Flux CSS is in the Admin bundle. |
-| Patient `styles.blade.php` | **MIGRATE** | Same as Admin. |
-| Physio `styles.blade.php` | **KEEP** | Already `@vite(['resources/css/filament-panel.css'])` with an explicit test that the panel CSS must **not** contain flux. |
-| Public site | **KEEP (no Flux)** | Uses `public/css/filament/public/*` + `login.css`. Does **not** load `app.css`. |
-| `config/livewire.php` `'layout'` | **FIX** | Points at `components.layouts.app` — **file does not exist**. Starter leftover. |
-| `app/Livewire/Actions/Logout.php` | **UNWIRE then DELETE** | No callers. Logout is Filament / Fortify. |
-
-**Why Flux cannot be `composer remove`d in Phase 1:** Admin + Patient still compile `app.css`, which imports `flux.css`. Delete unused Blade first; retarget those two Vite entries to `filament-panel.css` (Physio pattern) before removing the package.
-
-`tests/Unit/Views/PhysioPanelViteCssTest.php` is the template for Admin/Patient after the CSS switch.
+Phase 1 deleted unwired Flux Blade. Phase 5 moved Admin/Patient Vite to `filament-panel.css`, deleted Flux-era `app.css` / empty `app.js` / `theme.css`, and `composer remove livewire/flux`. Product auth remains Fortify + `resources/views/auth/*` + `login.css`.
 
 ---
 
@@ -112,18 +92,18 @@ Removed Admin `discoverResources` (path never existed) and Physio `discoverWidge
 
 ---
 
-### 1.5 ApexCharts orphan JS — **DELETE JS + ALIGN RULES** (Phases 1 + 6)
+### 1.5 ApexCharts orphan JS — **DONE** (Phases 1 + 6 / tech-stack §4.3)
 
 | Item | Status |
 |------|--------|
-| `public/js/app/components/apexcharts.js` (~520 KB) | **DELETE** — zero Blade/`asset()`/`@vite` references |
-| `leandrocfe/filament-apex-charts` | **Not installed** — do **not** add it |
-| Product charts | **KEEP Chart.js 4.4.1** — `config/vendor-assets.php` + Admin Analytics, Physio Analysis, Income Statement, case detail, subscription overview |
-| `.cursor/rules/filament-design.mdc` | Still mandates ApexCharts / `FilamentApexChartsWidget` — **update the rule** to Chart.js (Phase 6). Deleting the orphan without fixing the rule re-creates the competing story. |
-| Panel CSS `:not(.apexcharts-svg)` | Harmless leftover in Admin/Physio/Patient panel CSS. Clean in the same CSS PR as Flux decoupling or a tiny follow-up — not a blocker. |
-| `public/js/filament/widgets/components/chart.js` | Filament framework file (Chart.js, not Apex). **KEEP**. |
+| `public/js/app/components/apexcharts.js` | **Deleted** (Phase 1) |
+| `leandrocfe/filament-apex-charts` | **Not installed** |
+| Product charts | **Chart.js 4.4.1** — `config/vendor-assets.php` + Analytics / Analysis / Income Statement / case detail / subscription overview |
+| `.cursor/rules/filament-design.mdc` | **Aligned** to Chart.js (Phase 6) |
+| Panel CSS `:not(.apexcharts-svg)` | **Removed** (Phase 6); `.fc-icon` kept |
+| `public/js/filament/widgets/components/chart.js` | Filament framework file — **KEEP** |
 
-**Decision (frozen):** Chart.js is the product chart library. This plan does **not** migrate charts to ApexCharts. Fat-pages team contract already forbids that migration.
+**Decision (frozen):** Chart.js is the product chart library. Do not migrate to ApexCharts.
 
 ---
 
@@ -197,9 +177,9 @@ These showed up while proving the table. Include them in the same cleanup so the
 | Flux layouts / logo / settings / `partials/head` / `partials/settings-heading` | UNWIRE then DELETE | 1 |
 | `app/Livewire/Actions/Logout.php` | UNWIRE then DELETE | 1 |
 | `config/livewire.php` layout `components.layouts.app` (missing file) | FIX to a real layout or Filament default | 3 |
-| Admin + Patient still Vite `app.css` (Flux CSS in panel) | MIGRATE to `filament-panel.css` | 5 |
-| `resources/css/app.css` Flux import + flux-pro `@source` | DELETE import after CSS migrate | 5 |
-| `filament-design.mdc` ApexCharts mandate | ALIGN to Chart.js | 6 |
+| Admin + Patient still Vite `app.css` (Flux CSS in panel) | ✅ Phase 5 → `filament-panel.css` | 5 |
+| `resources/css/app.css` Flux import + flux-pro `@source` | ✅ Deleted with app.css (Phase 5) | 5 |
+| `filament-design.mdc` ApexCharts mandate | **DONE** → Chart.js | 6 |
 | Physio `AccountWidget` registration | DELETE registration | 4 |
 | Composer `description` still “starter kit” | FIX with name | 2 |
 
@@ -227,11 +207,11 @@ These showed up while proving the table. Include them in the same cleanup so the
 | Phase | Status |
 |-------|--------|
 | 0 Inventory + freeze + decisions | ✅ This folder (2026-09-12) |
-| 1 Zero-reference deletes | ✅ Done (2026-09-12) — orphans, Apex JS, backup UI, unwired Flux Blade/Logout gone; badges/auth/`app.css` untouched |
+| 1 Zero-reference deletes | ✅ Done (2026-09-12) — orphans, Apex JS, backup UI, unwired Flux Blade/Logout gone; badges/auth untouched |
 | 2 Composer identity | ✅ Done (2026-09-12) — `theralink/theralink` |
 | 3 Volt removal | ✅ Done (2026-09-12) — package + provider gone; minimal `layouts/app` fallback |
 | 4 Empty Filament discovery | ✅ Done (2026-09-12) — no `discoverResources` / `discoverWidgets`; Physio `AccountWidget` gone |
-| 5 Flux CSS decoupling + `composer remove flux` | Pending |
-| 6 Chart rule alignment | Pending |
-| 7 Badge unification (optional) | Deferred — not required |
-| 8 Close-out | Pending |
+| 5 Flux CSS decoupling + `composer remove flux` | ✅ Done (2026-09-12) — all panels on `filament-panel.css`; Flux package gone |
+| 6 Chart rule alignment | ✅ Done (2026-09-12) — `filament-design.mdc` → Chart.js; `.apexcharts-svg` CSS gone |
+| 7 Badge unification (optional) | ✅ Done (2026-09-12) — single laralcn Blade per badge; unused `*-laralcn` duplicates removed |
+| 8 Close-out | ✅ Done (2026-09-12) — inventory re-run green; audit §8 closed; Dockerfile.prod Flux assert fixed |

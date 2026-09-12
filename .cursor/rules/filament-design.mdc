@@ -12,7 +12,7 @@ Build premium SaaS interfaces using Filament-native components. Quality bar: Lin
 - **Components**: Filament widgets, forms, tables, actions, notifications — native Filament only
 - **Styling**: Tailwind CSS utility classes (v4 project — no `@apply` unless in a `.css` file) + scoped CSS in `public/css/filament/`
 - **Icons**: Heroicons via `heroicon-o-*` / `heroicon-s-*` — never raw SVG blobs in PHP
-- **Charts**: `leandrocfe/filament-apex-charts` — `FilamentApexChartsWidget`
+- **Charts**: Chart.js 4.4.1 (`config/vendor-assets.php` + `<x-chart-js-script />`) on Filament Pages — **not** ApexCharts / `leandrocfe/filament-apex-charts`
 - **JS**: Alpine.js (bundled with Filament) — no React, no Vue
 
 ## Forbidden
@@ -28,7 +28,7 @@ Build premium SaaS interfaces using Filament-native components. Quality bar: Lin
 ## Filament Widgets
 
 ```php
-// ✅ Stat overview widget
+// ✅ Stat overview widget (when/if Widgets are introduced)
 class TherapistStatsWidget extends BaseWidget
 {
     protected function getStats(): array
@@ -42,15 +42,15 @@ class TherapistStatsWidget extends BaseWidget
         ];
     }
 }
-
-// ✅ Chart widget
-class RevenueChartWidget extends ApexChartWidget
-{
-    protected static string $chartId = 'revenueChart';
-    protected function getOptions(): array { /* ApexCharts options */ }
-}
 ```
 
+## Charts (Chart.js — product standard)
+
+- Load via `<x-chart-js-script />` (self-hosted `public/js/vendor/chart.js/4.4.1/`).
+- Own the canvas on the Filament Page Blade (`wire:ignore` on the chart island).
+- Domain/Services supply series data; the Page only wires UI → data → `new Chart(...)`.
+- Do **not** install ApexCharts or Filament ApexCharts widgets.
+- Live surfaces: Admin Analytics, Physio Analysis, Income Statement, case detail, subscription overview.
 ## Filament Tables
 
 ```php

@@ -5,7 +5,7 @@
 **Type:** Execution plan (no code changes in this document)  
 **Goal:** Move Application/Domain responsibility out of fat Filament/Livewire pages into Actions / Services / Repositories / Queries — **without** changing product behavior, UI contracts, or panel UX.
 
-**Status:** Phase 0–3 ✅ complete (2026-09-12) — see `[02]`–`[07]` in this folder
+**Status:** Phase 0–4 ✅ complete (2026-09-12) — see `[02]`–`[08]` in this folder
 
 ---
 
@@ -297,52 +297,41 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 
 ---
 
-### Phase 4 — Admin TherapistDetails read-model + plan orchestration (P1)
+### Phase 4 — Admin TherapistDetails read-model + plan orchestration (P1) — ✅ DONE 2026-09-12
 
 **Target:** `app/Filament/Admin/Pages/Therapist/TherapistDetails.php`
 
 **Extract**
 
-| Move out | Suggested home |
-|----------|----------------|
-| `loadTherapist` aggregation (profile, subscription status, patient count, quota breakdown) | `LoadTherapistAdminDetailQuery` / read-model DTO |
-| `submitPlanSubscription` (duration tokens `d:`/`c:`, pricing checks, discount, optional extra-days chain) | Application service or `AssignPlanSubscriptionWithOptionalExtraDaysAction` wrapping existing Actions |
-| `refreshExportStatus` raw `TherapistExportRequest::query` | `GetTherapistExportStatusQuery` |
-| ETA / patient-limit breakdown formatters if domain rules | Application helpers; pure display strings may stay |
+| Move out | Home | Status |
+|----------|------|--------|
+| `loadTherapist` aggregation | `LoadTherapistAdminDetailQuery` + `TherapistAdminDetailData` | ✅ |
+| `submitPlanSubscription` chain | `AssignPlanSubscriptionWithOptionalExtraDaysAction` + Data/Result; `PlanDurationTokenParser` | ✅ |
+| `refreshExportStatus` | `GetTherapistExportStatusQuery` + `TherapistExportStatusData` | ✅ |
+| Patient-limit breakdown | `TherapistUsageFormatter::formatPatientLimitBreakdown` | ✅ |
 
-**Leave in Page**
+**Leave in Page** ✅
 
-- Modal `rules()` / formData (or Form Request classes if already pattern elsewhere)
+- Modal `rules()` / formData
 - Livewire child table version bumps
-- Notifications for partial success (plan OK, extra days fail) — Page still owns UX branching **calling** the Application result object
+- Partial-success notifications from Result
+- Storage / WhatsApp side-effects after detail apply
 
-**Policy**
+**Policy** ✅
 
-- Add or extend Therapists / Subscriptions Policy for admin mutations touched; Admin panel middleware is not enough for IDOR-safe service reuse.
-
-**Tests**
-
-- Unit: plan token parsing + extra-days chain result object.
-- Feature: assign plan; export status poll shape.
-
-**Risks**
-
-- Partial-success UX.
-- Alpine plans payload shape.
-- Subscription ends-state derivation drift.
-
-**Do not**
-
-- Change billing/Whish flows.
-- Refactor Physio Settings in this PR.
+- `TherapistProfilePolicy::assignPlan` (admin-only); `view`/`update` admin or owning physio
+- `SubscriptionPolicy::assignForTherapist` (admin)
+- Authorize on plan / manual days / referral gift / load view
 
 **Exit criteria**
 
-- [ ] `loadTherapist` body is a Query call.
-- [ ] Plan assign multi-step lives outside the Page.
-- [ ] Pest green; Admin therapist detail plan modal + export indicator smoke.
+- [x] `loadTherapist` body is a Query call. ✅
+- [x] Plan assign multi-step lives outside the Page. ✅
+- [x] Pest green; Admin therapist detail plan modal + export indicator smoke. ✅
 
-**Regression:** Pest + Admin → Therapist detail: open, assign plan, toggle key flags used in production.
+**Regression:** Subscription assignment + export Feature suites — **41** related unit/feature tests passed (plus toggle/edit smoke).
+
+**Report:** `[08] phase-4-report.md`
 
 ---
 

@@ -64,6 +64,26 @@ interface IAccountActivationService
 
     public function hadPriorActivationSend(User $patientUser): bool;
 
+    /**
+     * True when the activation target has claimed the account or consumed a token.
+     */
+    public function hasCompletedActivation(User $patientUser): bool;
+
+    /**
+     * Delete unconsumed activation tokens for a user (e.g. guardian→patient phone handoff).
+     */
+    public function invalidatePendingActivationTokens(User $user): void;
+
+    /**
+     * Record phone, enable portal, and dispatch PatientPortalAccountCreated (WhatsApp listener).
+     * No-ops when already activated or WhatsApp reminders are disabled.
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     * @throws \App\Domains\Automation\Exceptions\ActivationRateLimitException
+     * @throws \RuntimeException when the patient has no linked user
+     */
+    public function sendPatientActivation(int $patientId, string $phone, int $actorUserId): void;
+
     public function expiryHours(): int;
 
     /**

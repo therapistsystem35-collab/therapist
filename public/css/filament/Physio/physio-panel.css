@@ -491,7 +491,7 @@ html[data-theme='dark'] .fi-panel-physio :is(input, select, textarea):focus {
 
 /* Task 14 — SVG FOUC safety cap (exact size still from per-icon CSS).
    Exclude chart library SVGs that intentionally fill their container. */
-.fi-panel-physio svg:not(.apexcharts-svg):not(.fc-icon) {
+.fi-panel-physio svg:not(.fc-icon) {
     max-width: 2em;
     max-height: 2em;
 }

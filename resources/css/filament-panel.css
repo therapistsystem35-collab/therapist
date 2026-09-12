@@ -1,10 +1,10 @@
 /*
- * Filament panel Tailwind entry (Physio shell).
+ * Filament panel Tailwind entry (Admin / Physio / Patient shells).
  *
- * Do not import this from public/auth pages. Those keep resources/css/app.css
- * (Flux + marketing/auth utilities). Panel UI already has Filament theme CSS
- * plus scoped public/css/filament/* — this file only generates utilities used
- * by LaralCN + panel Blade, and the tm-* tokens live in form-modal.css.
+ * Public marketing + Fortify auth use static CSS under public/css — not this file.
+ * Panel UI already has Filament theme CSS plus scoped public/css/filament/* —
+ * this entry only generates utilities used by LaralCN + panel Blade.
+ * tm-* form tokens live in form-modal.css.
  */
 @import 'tailwindcss' source(none);
 @import './laralcn-tokens.css';
@@ -16,7 +16,7 @@
 @source '../views/components/ui';
 @source '../views/components/physio';
 @source '../views/components/*.blade.php';
-@source '../views/livewire/physio-*.blade.php';
+@source '../views/livewire';
 @source '../../app/Filament';
 
 @custom-variant dark (&:where(.dark, .dark *));

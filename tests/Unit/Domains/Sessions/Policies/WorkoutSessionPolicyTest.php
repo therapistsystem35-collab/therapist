@@ -11,7 +11,8 @@ use App\Domains\Users\Models\User;
 
 function sessionPhysioUser(int $id): User
 {
-    $user = new User([
+    $user = new User;
+    $user->forceFill([
         'id' => $id,
         'role' => UserRole::Therapist,
     ]);
@@ -43,7 +44,11 @@ it('denies another physio from updating a session', function (): void {
 });
 
 it('denies patients from creating sessions', function (): void {
-    $patient = new User(['id' => 20, 'role' => UserRole::Patient]);
+    $patient = new User;
+    $patient->forceFill([
+        'id' => 20,
+        'role' => UserRole::Patient,
+    ]);
     $policy = new WorkoutSessionPolicy;
 
     expect($policy->create($patient))->toBeFalse();

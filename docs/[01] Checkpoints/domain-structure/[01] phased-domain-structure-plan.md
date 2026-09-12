@@ -6,7 +6,7 @@
 **Type:** Execution plan  
 **Goal:** One consistent domain folder grammar — `DTO/`, shared validation rule bags, and Policies on every domain that owns sensitive Models — **without** changing product behavior, EncryptedId contracts, or Livewire wire paths.
 
-**Status:** Phase 0–5 done (2026-09-12) — Phases 6–8 not started  
+**Status:** Phase 0–6 done (2026-09-12) — Phases 7–8 not started  
 **Inventory:** `[02] inventory.md`
 
 ---
@@ -118,7 +118,7 @@ Update `.cursor/rules/theralink-ddd-laravel-architecture.mdc` naming line to say
 - [x] Architecture / Cursor rule documents `DTO/` as the folder name.
 - [x] No `*Request` classes under Domains that are static rule bags (renamed to `*Rules`); or documented exception list is empty.
 - [x] Every domain with tenant-sensitive Models has a Policy folder + Gate registration + at least one Page/Action calling `authorize`.
-- [ ] Domains without Models have an explicit “auth model” note in this doc’s Phase 6 exit (middleware-only vs ability gates).
+- [x] Domains without Models have an explicit “auth model” note in this doc’s Phase 6 exit (middleware-only vs ability gates).
 - [ ] Audit §10 items `DTO` vs `DTOs` and Domain FormRequests dual validation are checkable as done (dual validation behavior may be closed by forms Phase 5 + this Phase 2).
 - [ ] Pest green; no new cross-domain coupling introduced.
 
@@ -184,7 +184,7 @@ Phase 4  ✅ Policies Wave B — Therapists + Finance
    ↓
 Phase 5  ✅ Policies Wave C — Storage, Exports, PatientPortal
    ↓
-Phase 6  Non-model domains (Automation, Backups, Analytics, AdminAnalytics)
+Phase 6  ✅ Non-model domains (Automation, Backups, Analytics, AdminAnalytics)
    ↓
 Phase 7  Authorize wiring sweep + architecture Pest guard
    ↓
@@ -337,18 +337,26 @@ Phase 8  Docs / rules close-out + audit checklist
 
 ---
 
-### Phase 6 — Non-model domains (explicit auth model)
+### Phase 6 — Non-model domains (explicit auth model) ✅
+
+**Status:** Done (2026-09-12)
 
 **Purpose:** Avoid fake empty `Policies/` folders while still answering audit “12 domains without Policies.”
 
-| Domain | Recommended auth model | Work |
-|--------|------------------------|------|
-| Automation | Panel middleware + capability ports (`IFeatureAccessService`); optional `Gate::define('manageAutomation', ...)` if Admin UI mutates automation settings | Document; add Gate ability **only** if a Page mutates state without a Model |
-| Backups | Admin-only Gate ability or Policy-on-Action pattern | If backups are Admin-only today, encode `isAdmin()` in a dedicated Policy class **without** a Model (`Gate::define`) |
-| Analytics | Physio read of own aggregates — usually covered by panel + therapist_id in queries | Add Policy/ability only if a Page accepts another therapist’s id |
-| AdminAnalytics | Admin panel middleware may suffice | Add `viewAdminAnalytics` ability if non-Admin can hit the route |
+**Decisions (locked):**
 
-**Exit criteria:** Written decision per domain in this plan’s checklist (Policy vs ability vs middleware-only). Audit “12 domains” item becomes “0 unexplained gaps.”
+| Domain | Auth model | Rationale | Code |
+|--------|------------|-----------|------|
+| **Automation** | **Middleware-only** | Kill switches / plan flags already under `AdminSettingPolicy` / `SubscriptionPlanPolicy`; runtime + `IFeatureAccessService`. No Automation-owned Model or Admin page that mutates Automation state directly. | No `Gate::define` |
+| **Backups** | **Gate ability + Admin panel middleware** | Manual dump download is privileged; was piggybacking Settings `update`. CLI scheduled backup stays ungated (Artisan only). | `Gate::define('downloadDatabaseBackup')` → Admin; wired on `SystemSettings::downloadDatabaseBackup` |
+| **Analytics** | **Middleware-only** | Physio panel + self `auth()->id()` scope; exports under `PhysioExportRequestPolicy`; feature ports. Page does **not** accept another therapist’s id. | No `Gate::define` |
+| **AdminAnalytics** | **Middleware-only** | `EnsureUserIsAdmin` + `abort_unless(isAdmin)` on page/export. Non-Admin cannot hit Admin routes. | No `Gate::define` (`viewAdminAnalytics` not required) |
+
+**Do not invent** empty `app/Domains/{Domain}/Policies/` folders for these four.
+
+**Test:** `tests/Unit/Domains/Backups/DownloadDatabaseBackupGateTest.php`
+
+**Exit criteria:** Written decision per domain; audit “12 domains without Policies” → 0 unexplained gaps. ✅
 
 ---
 

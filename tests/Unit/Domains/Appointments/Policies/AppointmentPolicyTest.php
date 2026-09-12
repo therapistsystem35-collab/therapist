@@ -11,7 +11,8 @@ use App\Domains\Users\Models\User;
 
 function appointmentPhysioUser(int $id): User
 {
-    $user = new User([
+    $user = new User;
+    $user->forceFill([
         'id' => $id,
         'role' => UserRole::Therapist,
     ]);

@@ -7,8 +7,8 @@
 {{-- Shared modal chrome — keep in head (Task 14) --}}
 <link rel="stylesheet" href="{{ asset('css/filament/form-modal.css') }}?v={{ file_exists(public_path('css/filament/form-modal.css')) ? filemtime(public_path('css/filament/form-modal.css')) : 1 }}">
 <link rel="stylesheet" href="{{ asset('css/filament/shared/pagination-footer.css') }}?v={{ file_exists(public_path('css/filament/shared/pagination-footer.css')) ? filemtime(public_path('css/filament/shared/pagination-footer.css')) : 1 }}">
-{{-- LaralCN-UI (sidebar-01): Vite Tailwind + theme tokens --}}
-@vite(['resources/css/app.css'])
+{{-- LaralCN-UI (sidebar-01): Vite Tailwind + theme tokens (no Flux) --}}
+@vite(['resources/css/filament-panel.css'])
 <link rel="stylesheet" href="{{ asset('css/filament/Patient/laralcn-sidebar.css') }}?v={{ file_exists(public_path('css/filament/Patient/laralcn-sidebar.css')) ? filemtime(public_path('css/filament/Patient/laralcn-sidebar.css')) : 1 }}">
 <link rel="stylesheet" href="{{ asset('css/filament/Patient/treatment-experience.css') }}?v={{ filemtime(public_path('css/filament/Patient/treatment-experience.css')) }}">
 @include('filament.shared.scrollbar-styles')

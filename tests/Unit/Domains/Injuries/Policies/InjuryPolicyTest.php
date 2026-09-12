@@ -11,7 +11,8 @@ use App\Domains\Users\Models\User;
 
 function physioUser(int $id): User
 {
-    $user = new User([
+    $user = new User;
+    $user->forceFill([
         'id' => $id,
         'role' => UserRole::Therapist,
     ]);
@@ -46,8 +47,16 @@ it('denies another physio from updating an injury', function (): void {
 });
 
 it('denies patients and admins from mutating injuries', function (): void {
-    $patient = new User(['id' => 20, 'role' => UserRole::Patient]);
-    $admin = new User(['id' => 1, 'role' => UserRole::Admin]);
+    $patient = new User;
+    $patient->forceFill([
+        'id' => 20,
+        'role' => UserRole::Patient,
+    ]);
+    $admin = new User;
+    $admin->forceFill([
+        'id' => 1,
+        'role' => UserRole::Admin,
+    ]);
     $injury = new Injury(['therapist_id' => 10]);
     $policy = new InjuryPolicy;
 

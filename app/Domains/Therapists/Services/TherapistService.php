@@ -5,44 +5,37 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Services;
 
 use App\Core\Auth\Actions\RevokeUserSessionsAction;
-use App\Core\Auth\Actions\SendLoginReadyMessageAction;
-use App\Core\ExceptionHandling\UncaughtExceptionReporter;
 use App\Domains\Notifications\Events\System\AccountReactivated;
 use App\Domains\Notifications\Events\System\AccountSuspended;
-use App\Domains\Notifications\Events\System\TherapistCreationPostCommitFailed;
 use App\Domains\Notifications\Interface\Services\INotificationService;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Storage\Services\R2ObjectCleanupService;
-use App\Domains\Subscriptions\Enums\DiscountType;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Subscriptions\Interface\Gateways\ISubscriptionPaymentGateway;
-use App\Domains\Subscriptions\Interface\Repositories\IDiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Interface\Repositories\ISubscriptionRepository;
-use App\Domains\Subscriptions\Models\DiscountSubscriptionPlan;
 use App\Domains\Subscriptions\Models\Subscription;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
-use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
+use App\Domains\Therapists\Actions\CreateTherapistWithSubscriptionAction;
 use App\Domains\Therapists\DTO\CreateTherapistDTO;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\DTO\UpdateTherapistDTO;
-use App\Domains\Therapists\Events\TherapistAccountCreated;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Interface\Repositories\ITherapistDeletionGuardRepository;
 use App\Domains\Therapists\Interface\Repositories\ITherapistRepository;
 use App\Domains\Therapists\Interface\Services\ITherapistService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistFieldGuard;
+use App\Domains\Therapists\Support\TherapistSubscriptionSnapshots;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class TherapistService implements ITherapistService
 {
@@ -53,251 +46,20 @@ class TherapistService implements ITherapistService
     public function __construct(
         private readonly ITherapistRepository $therapistRepository,
         private readonly IAuditLogService $auditLogService,
-        private readonly IDiscountSubscriptionPlanRepository $discountRepository,
         private readonly ISubscriptionRepository $subscriptionRepository,
         private readonly ISubscriptionPaymentGateway $paymentGateway,
         private readonly INotificationService $notificationService,
         private readonly PhoneE164Normalizer $phoneNormalizer,
         private readonly TherapistFieldGuard $fieldGuard,
         private readonly RevokeUserSessionsAction $revokeUserSessionsAction,
-        private readonly UncaughtExceptionReporter $exceptionReporter,
         private readonly ITherapistDeletionGuardRepository $deletionGuardRepository,
         private readonly R2ObjectCleanupService $objectCleanupService,
+        private readonly CreateTherapistWithSubscriptionAction $createTherapistWithSubscriptionAction,
     ) {}
 
     public function createTherapist(CreateTherapistDTO $dto): TherapistProfile
     {
-        $normalizedPhone = $this->normalizePhoneOrFail($dto->phone);
-        $this->fieldGuard->assertValidForCreate($dto, $normalizedPhone);
-
-        $profile = DB::transaction(function () use ($dto, $normalizedPhone) {
-            $plan = SubscriptionPlan::query()->find($dto->planId);
-
-            $user = User::create([
-                'first_name' => $dto->firstName,
-                'middle_name' => $dto->middleName,
-                'last_name' => $dto->lastName,
-                'email' => $dto->email,
-                'phone' => $normalizedPhone,
-                'date_of_birth' => $dto->dateOfBirth,
-                'password' => Hash::make(Str::password(40)),
-                'is_active' => true,
-            ]);
-            $user->assignRole(UserRole::Therapist);
-
-            $usingDays = $dto->durationDays !== null && $dto->durationDays > 0;
-            $customDuration = null;
-            $customPercent = null;
-
-            if ($dto->customDurationMonths !== null) {
-                if ($plan === null || ! SubscriptionPlanPricing::supportsCustomTerms($plan)) {
-                    throw new InvalidTherapistDataException('Custom terms are not available for this plan.');
-                }
-
-                $customDuration = (int) $dto->customDurationMonths;
-
-                if (! SubscriptionPlanPricing::isValidCustomMonths($customDuration)) {
-                    throw new InvalidTherapistDataException('Custom duration must be between 1 and 12 months.');
-                }
-
-                $customPercent = round((float) ($dto->customDiscountPercent ?? 0), 2);
-
-                if (! SubscriptionPlanPricing::isValidCustomPercent($customPercent)) {
-                    throw new InvalidTherapistDataException('Custom discount must be between 0 and 100 percent.');
-                }
-            }
-
-            $daysToAdd = match (true) {
-                $customDuration !== null => SubscriptionDurationCalculator::daysFromMonths($customDuration),
-                $usingDays => $dto->durationDays,
-                default => SubscriptionDurationCalculator::daysFromMonths((int) $dto->durationMonths),
-            };
-
-            $profileData = [
-                'type' => $dto->type->value,
-                'license_nb' => $dto->licenseNb,
-                'clinic_address' => $dto->clinicAddress,
-                'subscription_ends_at' => SubscriptionDurationCalculator::extendFromCurrent(
-                    null,
-                    $daysToAdd,
-                ),
-            ];
-
-            if ($plan !== null) {
-                $profileData['max_patients'] = (int) $plan->max_patients;
-                $profileData['max_storage'] = (int) $plan->max_storage_mb;
-            }
-
-            $profile = $this->therapistRepository->create($user, $profileData);
-
-            // Re-validate the discount server-side: only an active, non-expired
-            // discount that belongs to the chosen plan may be applied.
-            // Day-duration plans do not use month billing discounts.
-            // Custom terms never combine with a catalog discount.
-            $discount = null;
-            if ($dto->discountId !== null && ! $usingDays && $customDuration === null) {
-                $eligible = $this->discountRepository->findActiveForPlan($dto->planId);
-                if ($eligible !== null
-                    && (int) $eligible->id === $dto->discountId
-                    && SubscriptionPlanPricing::discountAppliesToPeriod($eligible, (int) $dto->durationMonths)
-                ) {
-                    $discount = $eligible;
-                }
-            }
-
-            $totalPrice = match (true) {
-                $customDuration !== null => SubscriptionPlanPricing::computeTotalFromPercent(
-                    (float) ($plan?->price ?? 0),
-                    $customDuration,
-                    (float) $customPercent,
-                ),
-                $usingDays => round(max((float) ($plan?->price ?? 0), 0.0), 2),
-                default => $plan !== null
-                    ? SubscriptionPlanPricing::computeTotal((float) $plan->price, (int) $dto->durationMonths, $discount)
-                    : 0.0,
-            };
-
-            $planSnapshot = $plan !== null ? $this->buildPlanSnapshot($plan) : null;
-
-            if ($planSnapshot !== null && $customDuration !== null) {
-                $planSnapshot['billing_mode'] = 'custom_admin';
-            }
-
-            $discountSnapshot = match (true) {
-                $discount !== null => $this->buildDiscountSnapshot($discount),
-                $customPercent !== null && $customPercent > 0 => SubscriptionPlanPricing::customDiscountSnapshot($customPercent),
-                default => null,
-            };
-
-            $subscription = Subscription::create([
-                'therapist_id' => $user->id,
-                'plan_id' => $dto->planId,
-                'duration' => match (true) {
-                    $customDuration !== null => $customDuration,
-                    $usingDays => null,
-                    default => $dto->durationMonths,
-                },
-                'plan_json' => $planSnapshot,
-                'discount_json' => $discountSnapshot,
-                'discount_id' => $discount?->id,
-                'total_price' => $totalPrice,
-                'status' => SubscriptionStatus::Active,
-            ]);
-
-            $this->paymentGateway->charge($subscription, $totalPrice);
-
-            return $profile;
-        });
-
-        $postCommitStep = 'creation audit';
-
-        try {
-            $this->auditLogService->log(
-                'therapist.created',
-                $profile,
-                null,
-                [],
-                [
-                    'type' => $dto->type->value,
-                    'license_nb' => $dto->licenseNb,
-                ],
-            );
-
-            $postCommitStep = 'plan-change audit';
-            $this->logPlanChange($profile, null, $dto->planId);
-
-            $postCommitStep = 'statistics cache invalidation';
-            $this->forgetStatsCache();
-
-            $adminPassword = trim((string) ($dto->password ?? ''));
-
-            if ($adminPassword !== '') {
-                $postCommitStep = 'admin password setup';
-                $user = $profile->user;
-                $user->update([
-                    'password' => Hash::make($adminPassword),
-                    'portal_enabled_at' => now(),
-                ]);
-
-                $postCommitStep = 'admin-password audit';
-                $this->auditLogService->log(
-                    'therapist.created_with_admin_password',
-                    $user,
-                    null,
-                    [],
-                    ['user_id' => (int) $user->id],
-                );
-
-                $postCommitStep = 'login-ready WhatsApp';
-                app(SendLoginReadyMessageAction::class)->execute($user);
-            } else {
-                $postCommitStep = 'activation WhatsApp dispatch';
-                TherapistAccountCreated::dispatch($profile->user);
-            }
-
-            $postCommitStep = 'profile refresh';
-            $profile->load('user');
-        } catch (\Throwable $exception) {
-            $this->handleCreatePostCommitFailure($profile, $dto, $postCommitStep, $exception);
-        }
-
-        return $profile;
-    }
-
-    private function handleCreatePostCommitFailure(
-        TherapistProfile $profile,
-        CreateTherapistDTO $dto,
-        string $failedStep,
-        \Throwable $exception,
-    ): void {
-        $this->reportPostCommitException($exception);
-
-        try {
-            $this->auditLogService->log(
-                'therapist.creation_post_commit_failed',
-                $profile,
-                null,
-                [],
-                [
-                    'failed_step' => $failedStep,
-                    'exception_class' => $exception::class,
-                ],
-            );
-        } catch (\Throwable $auditException) {
-            $this->reportPostCommitException($auditException);
-        }
-
-        try {
-            $fromUserId = auth()->id();
-            if ($fromUserId === null) {
-                $fromUserId = $this->systemUserId();
-            }
-
-            if ($fromUserId === null) {
-                return;
-            }
-
-            $therapistName = trim($dto->firstName.' '.$dto->lastName);
-
-            $this->notificationService->notify(new TherapistCreationPostCommitFailed(
-                therapistUserId: (int) $profile->user_id,
-                fromUserId: (int) $fromUserId,
-                therapistName: $therapistName !== '' ? $therapistName : 'Therapist',
-                failedStep: $failedStep,
-            ));
-        } catch (\Throwable $notificationException) {
-            $this->reportPostCommitException($notificationException);
-        }
-    }
-
-    private function reportPostCommitException(\Throwable $exception): void
-    {
-        try {
-            // UncaughtExceptionReporter applies LogRedactor before writing to system_errors.
-            $this->exceptionReporter->report($exception);
-        } catch (\Throwable) {
-            // Observability must never turn a committed create into a failed request.
-        }
+        return $this->createTherapistWithSubscriptionAction->execute($dto);
     }
 
     // kel shi mntrko fade bel dtos bthoto null d8re
@@ -349,7 +111,7 @@ class TherapistService implements ITherapistService
 
                     $newPlan = SubscriptionPlan::query()->find($dto->planId);
                     if ($newPlan !== null) {
-                        $subscriptionUpdates['plan_json'] = $this->buildPlanSnapshot($newPlan);
+                        $subscriptionUpdates['plan_json'] = TherapistSubscriptionSnapshots::plan($newPlan);
                         $subscriptionUpdates['total_price'] = (float) $newPlan->price;
                     }
                 }
@@ -372,7 +134,7 @@ class TherapistService implements ITherapistService
                 $subscription = Subscription::create([
                     'therapist_id' => $profile->user->id,
                     'plan_id' => $dto->planId,
-                    'plan_json' => $plan !== null ? $this->buildPlanSnapshot($plan) : null,
+                    'plan_json' => $plan !== null ? TherapistSubscriptionSnapshots::plan($plan) : null,
                     'discount_json' => null,
                     'discount_id' => null,
                     'total_price' => $totalPrice,
@@ -611,42 +373,6 @@ class TherapistService implements ITherapistService
             ->value('id');
 
         return $id !== null ? (int) $id : null;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function buildPlanSnapshot(SubscriptionPlan $plan): array
-    {
-        return [
-            'id' => (int) $plan->id,
-            'name' => $plan->name,
-            'price' => (float) $plan->price,
-            'max_patients' => (int) $plan->max_patients,
-            'max_storage_mb' => (int) $plan->max_storage_mb,
-            'has_1_month' => (bool) $plan->has_1_month,
-            'has_12_month' => (bool) $plan->has_12_month,
-            'duration_days' => $plan->duration_days !== null ? (int) $plan->duration_days : null,
-            'is_free_trial' => (bool) $plan->is_free_trial,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function buildDiscountSnapshot(DiscountSubscriptionPlan $discount): array
-    {
-        return [
-            'id' => (int) $discount->id,
-            'discount_type' => $discount->discount_type instanceof DiscountType
-                ? $discount->discount_type->value
-                : (string) $discount->discount_type,
-            'discount_value' => (float) $discount->discount_value,
-            'is_active' => (bool) $discount->is_active,
-            'expiry_date' => $discount->expiry_date?->format('Y-m-d'),
-            'has_1_month' => (bool) $discount->has_1_month,
-            'has_12_month' => (bool) $discount->has_12_month,
-        ];
     }
 
     private function logPlanChange(TherapistProfile $profile, ?int $oldPlanId, int $newPlanId): void

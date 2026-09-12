@@ -32,10 +32,9 @@
                             required
                             wire:model.blur="closeCaseForm_end_date"
                             class="tm-input @error('closeCaseForm_end_date') is-invalid @enderror"
+                            {!! \App\Core\Support\FormFieldA11y::toHtml('closeCaseForm_end_date', $errors) !!}
                         />
-                        @error('closeCaseForm_end_date')
-                            <span class="tm-error">{{ $message }}</span>
-                        @enderror
+                        <x-form-field-error field="end_date" wire-key="closeCaseForm_end_date" />
                     </div>
                 </div>
             </div>

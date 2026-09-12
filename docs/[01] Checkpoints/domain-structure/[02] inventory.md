@@ -1,6 +1,6 @@
 # Domain structure — living inventory
 
-**Date snapshot:** 2026-09-12 (Phase 5 complete)  
+**Date snapshot:** 2026-09-12 (Phase 6 complete)  
 **Plan:** `[01] phased-domain-structure-plan.md`  
 **Re-run** the commands below after each phase and update the tables.
 
@@ -89,9 +89,14 @@ Appointments, Contact, Exercises, Exports (`PhysioExportRequestPolicy`, `Therapi
 
 *(none for tenant-sensitive Waves A–C)*
 
-### No `Models/` (Phase 6 — classify, do not invent empty Policy folders)
+### No `Models/` (Phase 6 — classified)
 
-AdminAnalytics, Analytics, Automation, Backups.
+| Domain | Auth model |
+|--------|------------|
+| Automation | Middleware-only (+ Settings/Subscriptions policies for kill switches / plan flags) |
+| Backups | `Gate::define('downloadDatabaseBackup')` (Admin) + panel middleware; CLI ungated |
+| Analytics | Middleware-only (+ Patient/Export policies + feature ports) |
+| AdminAnalytics | Middleware-only (`EnsureUserIsAdmin` + `abort_unless(isAdmin)`) |
 
 ---
 
@@ -105,6 +110,6 @@ AdminAnalytics, Analytics, Automation, Backups.
 | 3 Policies Wave A | ✅ Done (2026-09-12) |
 | 4 Policies Wave B | ✅ Done (2026-09-12) |
 | 5 Policies Wave C | ✅ Done (2026-09-12) |
-| 6 Non-model domains | Pending |
+| 6 Non-model domains | ✅ Done (2026-09-12) |
 | 7 Authorize sweep + architecture Pest | Pending |
 | 8 Docs / audit close-out | Pending |

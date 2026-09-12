@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\Gate;
 
 function waveCPhysio(int $id): User
 {
-    $user = new User([
+    $user = new User;
+    $user->forceFill([
         'id' => $id,
         'role' => UserRole::Therapist,
     ]);
@@ -32,7 +33,11 @@ function waveCPhysio(int $id): User
 it('denies Gate download delete for cross-tenant storage and export actors', function (): void {
     $owner = waveCPhysio(10);
     $intruder = waveCPhysio(11);
-    $admin = new User(['id' => 1, 'role' => UserRole::Admin]);
+    $admin = new User;
+    $admin->forceFill([
+        'id' => 1,
+        'role' => UserRole::Admin,
+    ]);
 
     $usage = new FileUsage(['uploaded_by' => 10]);
     $physioExport = new PhysioExportRequest(['therapist_id' => 10, 'requested_by' => 10]);

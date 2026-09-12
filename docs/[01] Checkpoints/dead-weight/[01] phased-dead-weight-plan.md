@@ -6,7 +6,7 @@
 **Type:** Execution plan (no code changes in this document)  
 **Goal:** Remove starter-kit and half-migrated assets that drain the tree — **without** changing product auth, panel UX, Chart.js behavior, or Livewire badge counts.
 
-**Status:** Phase 0–4 done (2026-09-12) — Phases 5–6 not started; Phase 7 optional
+**Status:** Phases 0–8 complete (2026-09-12) — dead-weight track closed
 
 ---
 
@@ -76,9 +76,9 @@ Phase 4  Empty Filament discovery + unused AccountWidget
    ↓
 Phase 5  Admin/Patient Vite → filament-panel.css → composer remove Flux
    ↓
-Phase 6  Chart rule alignment (filament-design.mdc → Chart.js)
+Phase 6  Chart rule alignment (filament-design.mdc → Chart.js) ✅
    ↓
-Phase 7  Optional badge skin unification (not required to close §8)
+Phase 7  Badge unification ✅ (tech-stack §4.7)
    ↓
 Phase 8  Close-out (re-scan, tick audit §8 / §10 Dead code)
 ```
@@ -214,73 +214,81 @@ Phase 8  Close-out (re-scan, tick audit §8 / §10 Dead code)
 
 ---
 
-### Phase 5 — Flux CSS decoupling + package removal
+### Phase 5 — Flux CSS decoupling + package removal ✅
+
+**Status:** Done (2026-09-12)
 
 **Purpose:** End Flux as a runtime dependency. This is the only phase that can change panel CSS.
 
-**Do (in this order, preferably two PRs if the CSS diff is large):**
+**Completed:**
 
-1. Point Admin `resources/views/filament/admin/styles.blade.php` and Patient `.../patient/styles.blade.php` at `@vite(['resources/css/filament-panel.css'])` the same way Physio does.
-2. Extend `PhysioPanelViteCssTest` (or sibling tests) so Admin + Patient style heads:
-   - contain `filament-panel.css`
-   - do **not** contain `resources/css/app.css`
-   - panel CSS does **not** contain `flux.css` / `vendor/livewire/flux`
-3. Visual smoke: Admin dashboard + one Pattern A modal; Patient dashboard + notifications; laralcn sidebar + badges.
-4. Remove from `resources/css/app.css`: Flux `@import`, flux / flux-pro `@source`, `[data-flux-*]` `@apply` rules — **or** delete `app.css` from `vite.config.js` `input` if nothing else references it (public + Fortify auth do not).
-5. `composer remove livewire/flux`.
-6. Confirm `rg flux:` / `@fluxAppearance` / `livewire/flux` empty outside `docs/` and `vendor/`.
+1. ✅ Admin + Patient `styles.blade.php` → `@vite(['resources/css/filament-panel.css'])` (match Physio).
+2. ✅ Extended `PhysioPanelViteCssTest` for all three panels + assert no `app.css` / Flux in panel CSS / vite inputs.
+3. ✅ Broadened `filament-panel.css` `@source` to all `views/livewire` (badges + theme selectors).
+4. ✅ Removed Flux-era `resources/css/app.css`, empty `resources/js/app.js`, and `theme.css` (only consumed by app.css); dropped both from `vite.config.js`.
+5. ✅ `composer remove livewire/flux --ignore-platform-reqs`.
+6. ✅ `rg flux:` / `@fluxAppearance` / `livewire/flux` empty outside docs/tests assertions / vendor.
 
-**Do not:** Restyle laralcn; do not mix Pattern A work; do not pull Flux into `filament-panel.css`.
+**Left untouched:** Fortify `resources/views/auth/*` + `login.css`; public static CSS; laralcn markup; Pattern A / form-modal.css.
 
-**Proof:** New/extended Vite CSS unit tests + Admin/Patient feature smokes + login still `login.css`.
+**Proof:**
 
-**Exit criteria:** Flux package gone; Admin/Patient/Physio all on `filament-panel.css`; auth/public unchanged.
+- Unit: `PhysioPanelViteCssTest` → **3 passed**.
+- `vendor/livewire/flux` gone; `composer.json` has no `livewire/flux`.
+- App boots (`php artisan about`).
+- Feature Admin/Patient panel smokes need pgsql in this environment — CSS contract locked by unit tests.
 
-**Risk:** Medium (Tailwind purge / utility coverage). If a panel class disappears, **revert the Vite entry** before touching Flux composer — do not “fix” by re-importing `flux.css`.
+**Exit criteria:** Met.
 
+**Risk:** Medium (Tailwind purge). Mitigated by sharing Physio’s proven `filament-panel.css` entry and expanding Livewire sources.
 ---
 
-### Phase 6 — Chart rule alignment
+### Phase 6 — Chart rule alignment ✅
+
+**Status:** Done (2026-09-12) — tech-stack §4.3
 
 **Purpose:** One chart story: **Chart.js in Blade**, domain supplies series data.
 
-**Do:**
+**Completed:**
 
-1. Update `.cursor/rules/filament-design.mdc` — replace ApexCharts / `leandrocfe/filament-apex-charts` / `FilamentApexChartsWidget` examples with Chart.js (or “page-owned Chart.js, no Filament chart widgets until we have Widgets”).
-2. Optionally strip unused `.apexcharts-svg` exceptions from Admin/Physio/Patient panel CSS (same PR or a one-liner follow-up). Keep `.fc-icon` exceptions (FullCalendar is live).
-3. Tick audit §4.3 / §8 ApexCharts row.
+1. ✅ `.cursor/rules/filament-design.mdc` → Chart.js 4.4.1 / `<x-chart-js-script />` (no ApexCharts / Filament Apex widgets).
+2. ✅ Stripped unused `.apexcharts-svg` exceptions from Admin/Physio/Patient panel CSS; kept `.fc-icon` (FullCalendar).
+3. ✅ Audit §4.3 / related checklist rows marked ✅.
+4. ✅ ApexCharts orphan JS already deleted in Phase 1.
 
-**Do not:** Rewrite Analytics / Analysis / Income Statement canvases.
+**Proof (re-verified):**
 
-**Proof:** Rule file grep for `leandrocfe` / `ApexChartWidget` empty; Chart.js pages untouched (no diff).
+- Rule has Chart.js standard; no `ApexChartWidget` / install mandate.
+- `rg apexcharts` under `public/css/filament` → empty; `:not(.fc-icon)` remains on three panel CSS files.
+- Chart.js product pages untouched; `<x-chart-js-script />` present.
 
-**Exit criteria:** Rules match production. Orphan JS already gone from Phase 1.
-
-**Risk:** None (docs + optional CSS selector).
-
----
-
-### Phase 7 — Badge unification — **DONE** (tech-stack §4.7)
-
-One Blade per badge (laralcn `menu-badge`); Livewire classes keep `wire:poll` / `refresh-sidebar`. Vendor Filament sidebar Livewire embed removed (native Filament sidebar is hidden behind laralcn shells).
-
-**Proof:** `SidebarUnreadNotificationBadgeTest` + `ContactSubmissionsPageTest` badge cases.
+**Exit criteria:** Met.
 
 ---
 
-### Phase 8 — Close-out
+### Phase 7 — Badge unification ✅
 
-**Do:**
+**Status:** Done (2026-09-12) — tech-stack §4.7
 
-1. Re-run every check command in `[02] inventory.md`; fill Phase progress.
-2. Update `tech-stack-consistency-audit.md` §8 / §10 Dead code:
-   - Volt, Flux, starter identity, empty discovery, Apex orphan, `_orphaned/`, backup UI → ✅
-   - plan-modal CSS → already ✅ (forms)
-   - Domain FormRequests naming → already ✅ (domain-structure); behavior → forms Phase 5
-   - Badges → “live dual skin; not dead weight”
-3. Confirm forms plan “do not delete `ui.theralink-backup`” note is obsolete.
+One Blade per badge (`livewire/notification-badge`, `livewire/contact-submission-badge`) using laralcn `menu-badge`. Livewire classes keep `wire:poll` / `refresh-sidebar`; no `variant` switch. Unused identical `*-laralcn.blade.php` duplicates removed (zero refs).
 
-**Exit criteria:** Audit §8 is a completed tracker, not a backlog.
+**Proof:** Components render the single views; call sites in laralcn sidebar/mobile nav only.
+
+---
+
+### Phase 8 — Close-out ✅
+
+**Status:** Done (2026-09-12)
+
+**Completed:**
+
+1. ✅ Re-ran inventory check commands — Volt/Flux packages gone from app tree; starter name gone; no empty Filament discovery; Apex/`_orphaned`/backup UI/plan-modal CSS gone; domain `*Request` bags empty; badges = two product Blades only.  
+   - Note: `composer.lock` may still mention `livewire/volt` only as another package’s `require-dev` (not installed).  
+   - Fixed leftover `Dockerfile.prod` assert on `vendor/livewire/flux/dist/flux.css` → asserts `livewire` + `filament` dirs instead.
+2. ✅ Updated `tech-stack-consistency-audit.md` §8 (all rows ✅) + §10 Dead code / related Forms UI ticks.
+3. ✅ Forms plan already marks `ui.theralink-backup` deleted (Phase 1) — no further forms change required.
+
+**Exit criteria:** Met — audit §8 is a completed tracker.
 
 ---
 
@@ -335,7 +343,7 @@ Phases 2–4 may ship as one PR if each commit is revert-safe; do **not** fold P
 | Resources / Widgets discovery | Phase 4 (remove; do not fill) |
 | ApexCharts orphan JS | Phase 1 delete + Phase 6 rule |
 | `_orphaned/` JS | Phase 1 |
-| Duplicate badge Blades | **Not dead** — optional Phase 7 |
+| Duplicate badge Blades | **Done** — Phase 7 / tech-stack §4.7 |
 | plan-modal CSS + pages | **Done** in forms Phase 1; pages stay Pattern A |
 | Domain FormRequests | **Done** naming (domain-structure P2); remaining dual `rules()` is forms P5 |
 | `ui.theralink-backup` | Phase 1 |
@@ -346,7 +354,12 @@ Phases 2–4 may ship as one PR if each commit is revert-safe; do **not** fold P
 
 1. ~~Ship **M1 / Phase 1** — zero-reference deletes~~ ✅ **Done.**  
 2. ~~Ship **M2** Phases 2–4 (identity + Volt + discovery)~~ ✅ **Done.**  
-3. Next: **M3 / Phase 5** — Admin + Patient Vite off Flux CSS, then `composer remove livewire/flux`.
+3. ~~Ship **M3 / Phase 5** — Admin + Patient Vite off Flux; `composer remove livewire/flux`~~ ✅ **Done.**  
+4. ~~**Phase 6** — align `filament-design.mdc` charts to Chart.js~~ ✅ **Done.**  
+5. ~~**Phase 7** — badge unification~~ ✅ **Done.**  
+6. ~~**Phase 8** close-out~~ ✅ **Done.** Dead-weight track closed.
+
+Continue other checkpoint tracks (fat pages, Policies, loading/Tabler) as needed — not this folder.
 
 ---
 

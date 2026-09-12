@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Gate;
 
 function waveAPhysio(int $id): User
 {
-    $user = new User([
+    $user = new User;
+    $user->forceFill([
         'id' => $id,
         'role' => UserRole::Therapist,
     ]);

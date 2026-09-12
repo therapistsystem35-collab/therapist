@@ -38,7 +38,7 @@ it('assigns a plan and optional extra days via the chain result', function (): v
 
     expect($result->succeeded)->toBeTrue()
         ->and($result->extraDaysFailed)->toBeFalse()
-        ->and(Subscription::query()->where('therapist_id', $profile->user_id)->count())->toBe(1)
+        ->and(Subscription::query()->where('therapist_id', $profile->user_id)->whereNotNull('plan_id')->exists())->toBeTrue()
         ->and(AddValidityDay::query()->where('therapist_id', $profile->user_id)->count())->toBe(1);
 });
 

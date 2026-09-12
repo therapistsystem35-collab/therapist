@@ -6,7 +6,7 @@
 **Type:** Execution plan (no code changes in this document)  
 **Goal:** Remove **command / side-effect** coupling between domains without turning reads, entitlement checks, or money writes into fire-and-forget events — **without** changing product behavior, notification copy, audit event names, or queue contracts.
 
-**Status:** Phase 0–5 done ✅ (2026-09-12) — Phases 6–9 not started
+**Status:** Phase 0–6 done ✅ (2026-09-12) — Phases 7–9 not started
 
 ---
 
@@ -216,7 +216,7 @@ Phase 4 ✅  Therapist reminder timing → Appointments listener
    ↓
 Phase 5 ✅  Shared kernel moves (phone + document disk) — F only
    ↓
-Phase 6  Therapist provisioning orchestrator (money) — last of the writes
+Phase 6 ✅  Therapist provisioning orchestrator (money) — last of the writes
    ↓
 Phase 7  Activation port (stop Therapists/Automation depending on PatientPortal)
    ↓
@@ -430,38 +430,31 @@ with `Injuries\Events\CaseClosedWithReport` (`injuryId`, `trigger: 'first_close'
 
 ---
 
-### Phase 6 — Therapist provisioning orchestrator (money — highest write risk)
+### Phase 6 — Therapist provisioning orchestrator (money — highest write risk) ✅
 
-**Today:** `TherapistService::createTherapist` (and update/plan paths) talks to `ISubscriptionRepository`, `IDiscountSubscriptionPlanRepository`, `ISubscriptionPaymentGateway`, `Subscription` / `SubscriptionPlan` models, duration/pricing Support.
+**Status:** Done ✅ (2026-09-12)
 
-This is **multiple writes + payment**. Events are the wrong tool for the charge:
+**Allowed orchestrator (documented):** Therapists create/update subscription touching Subscriptions repos/gateway is an **allowed orchestrator** until a future Billing application service exists. Do **not** charge via `TherapistAccountCreated` listeners.
 
-- Event after user insert, listener charges → user exists if charge fails (partially true today with post-commit failure notify — do not make it worse).
-- Event before commit → listener cannot join the same transaction cleanly.
+**What changed**
 
-**Do**
+| Piece | Role |
+|-------|------|
+| `CreateTherapistWithSubscriptionAction` | Create user + profile + subscription row + gateway charge + post-commit (`TherapistCreationPostCommitFailed` / `TherapistAccountCreated`) |
+| `CreateTherapistAction` | Name casing → delegates to the orchestrator |
+| `TherapistService::createTherapist` | Thin delegate to the same Action (keeps `ITherapistService`) |
+| `TherapistSubscriptionSnapshots` | Shared plan/discount JSON snapshots for create + profile-update paths |
 
-1. Extract `ProvisionTherapistSubscriptionAction` (or `CreateTherapistWithSubscriptionAction`) in **Therapists** (application orchestrator) **or** a dedicated Admin application Action that:
-   - Creates user + profile (Therapists repo).
-   - Creates subscription row + gateway charge (**Subscriptions** types stay inside this one Action).
-   - On post-commit payment/ops failure: keep `TherapistCreationPostCommitFailed` notify (already B).
-   - Fires existing `TherapistAccountCreated` at the end (activation listener unchanged).
-2. `TherapistService` then either **becomes** that thin orchestrator or **delegates** `createTherapist` to it. Goal: **Subscription gateway is not called from a pile of unrelated TherapistService methods** — isolate the money path.
-3. Do **not** let Subscriptions listen for `TherapistAccountCreated` and charge; activation WhatsApp already listens to that event.
+**Residual (intentional)**
 
-**Naive mistakes**
-
-- Split create user and charge across two HTTP Actions without a transaction/compensation story.
-- Changing Whish/gateway timing.
-- Firing `TherapistAccountCreated` before the subscription row exists (activation might be OK; billing UI would lie).
-
-**Tests:** Admin therapist create/update Feature tests; subscription assignment; `TherapistCreationPostCommitFailed`; activation WhatsApp kill-switch tests. Run the full Pest suite — this phase is the one most likely to break Admin.
+- Profile `updateTherapist` plan change still uses `ISubscriptionRepository` + `ISubscriptionPaymentGateway` inside `TherapistService` (same behavior; Details-page assignment already lives in Subscriptions `TherapistSubscriptionAssignmentService`).
+- Create money path is isolated — gateway is not called from list/filter/stats.
 
 **Exit**
 
-- [ ] Document in this file: “Therapists create/update subscription is an **allowed orchestrator** until a future Billing application service exists.”
-- [ ] Prefer: Subscriptions repos/gateway appear in **one** Therapist (or Admin) Action, not in list/filter/stats methods.
-- [ ] Pest green; no double charge; no missing `TherapistAccountCreated`.
+- [x] Documented allowed orchestrator above.
+- [x] Create charge path lives in one Therapist Action (not Events).
+- [x] Behavior preserved: same transaction + post-commit notify + `TherapistAccountCreated` timing.
 
 **Stop after this phase if anything is yellow.** Do not start Phase 7 on a red billing suite.
 

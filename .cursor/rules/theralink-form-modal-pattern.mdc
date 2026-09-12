@@ -279,7 +279,7 @@ public function updated(string $propertyName, mixed $value = null): void
 
 ### Optional JS gate
 
-When using `TheraLinkFormValidator`: form `x-on:submit.prevent="submitCreate()"` calls `validateAll($wire.formData)` and does **not** call `$wire.save` until client passes. Use `<x-form-field-error field="…" wire-key="formData.…" />` and `x-bind:class="{ 'is-invalid': fieldInvalid('…') }"`.
+When using `TheraLinkFormValidator`: form `x-on:submit.prevent="submitCreate()"` calls `validateAll($wire.formData)` and does **not** call `$wire.save` until client passes. Use `<x-form-field-error field="…" wire-key="formData.…" />`, `{!! \App\Core\Support\FormFieldA11y::toHtml('formData.…', $errors) !!}` on the control, and `x-bind:class="{ 'is-invalid': fieldInvalid('…') }"`.
 
 Do not call Actions or persist when validation fails.
 
@@ -542,18 +542,30 @@ Small Filament `Action::make()->requiresConfirmation()` is OK on standard Resour
 
 ---
 
+## Accessibility + errors (forms Phase 7)
+
+- Shared shells (`x-form-modal` / `x-confirm-modal`) use Alpine Focus `x-trap.noscroll` while open (trap + restore on close).
+- Prefer `<x-form-field-error field="…" wire-key="formData.…" />` for `.tm-error` with stable `id="{wire-key-as-slug}-error"` and `role="alert"`.
+- On the matching control, emit ARIA via `{!! \App\Core\Support\FormFieldA11y::toHtml('formData.field', $errors) !!}` (`aria-invalid` + `aria-describedby`).
+- Phone inputs: pass `error-wire-key="…"` to `<x-phone-country-input>`.
+- Primary write buttons use sentence case (`Save changes`, `Save session`, `Create therapist`) — not Title Case.
+- Validation failure must **not** dispatch the close window event (Pattern A: modal stays mounted/open).
+
+---
+
 ## Checklist for every new modal (Pattern A)
 
 - [ ] `form-modal.css` linked
 - [ ] Alpine `createModalOpen` / `editModalOpen` + instant open; modal always in DOM
 - [ ] `<x-form-modal alpine-show wire-reset-method>`
+- [ ] Focus trap via shared shell (`x-trap.noscroll`) — do not add a second trap
 - [ ] No `novalidate`; HTML5 attrs match backend
-- [ ] **Create:** `wire:model.blur` + `validateOnly` in `updated()`; `@error` + `tm-error` (owner toggle/radio uses `wire:model.live`)
+- [ ] **Create:** `wire:model.blur` + `validateOnly` in `updated()`; `@error` + `<x-form-field-error>` + `FormFieldA11y::toHtml` (owner toggle/radio uses `wire:model.live`)
 - [ ] **Edit on card/list page:** Alpine draft variant checklist above (not `wire:model` on edit fields)
 - [ ] `rules()` + `messages()`; validate before Action
 - [ ] DTO → Action; notification; dispatch close event on success
 - [ ] Page `x-data`: `*Submitting` flags; `lock-when` on `<x-form-modal>`
-- [ ] Primary buttons: `<x-loading.busy-button alpine-busy="…">` (Case 1) — no `wire:loading`, no manual label spans
+- [ ] Primary buttons: `<x-loading.busy-button alpine-busy="…">` (Case 1) — sentence-case idle labels
 - [ ] Submit via Alpine + `$wire.method().finally()` — no `wire:submit`
 - [ ] Success close: `close*FromServer()` (no submitting guard); cancel: `close*()` + `$wire.resetEditForm()`
 - [ ] Optional JS only if `TheraLinkFormValidator` gate is needed — not for open/close

@@ -170,7 +170,7 @@
         >
             <x-loading.busy-button
                 alpine-busy="sessionSubmitting"
-                idle-label="Save Session"
+                idle-label="Save session"
                 busy-label="Saving…"
             />
         </button>

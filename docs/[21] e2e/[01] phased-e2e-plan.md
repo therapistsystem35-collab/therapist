@@ -79,7 +79,7 @@ Pest Browser uses Playwright. Node is already in CI (`node-version: 22`). PHP jo
 
 Implement **one phase per PR** (or stacked PRs). Each phase lists: files to add, journeys, exit criteria, regression command.
 
-### Phase 0 — Scaffold (no product risk)
+### Phase 0 — Scaffold (no product risk) ✅
 
 **Deliver**
 
@@ -108,7 +108,7 @@ Implement **one phase per PR** (or stacked PRs). Each phase lists: files to add,
 
 ---
 
-### Phase 1 — Auth and panel routing
+### Phase 1 — Auth and panel routing ✅
 
 **Journeys**
 
@@ -123,7 +123,7 @@ Implement **one phase per PR** (or stacked PRs). Each phase lists: files to add,
 
 ---
 
-### Phase 2 — Public site
+### Phase 2 — Public site ✅
 
 **Journeys:** `/home` (or public landing), contact success UI, activation expired page.
 
@@ -133,7 +133,7 @@ Implement **one phase per PR** (or stacked PRs). Each phase lists: files to add,
 
 ---
 
-### Phase 3 — Patient portal (includes current case-detail payment UI)
+### Phase 3 — Patient portal (includes current case-detail payment UI) ✅
 
 Highest value vs current work: therapists → my cases → case details → session **Paid / Not paid** badges (desktop table + mobile card).
 
@@ -156,7 +156,7 @@ Highest value vs current work: therapists → my cases → case details → sess
 
 ---
 
-### Phase 4 — Physio clinical core
+### Phase 4 — Physio clinical core ✅
 
 **Journeys (smoke, not every field):**
 
@@ -171,7 +171,7 @@ Highest value vs current work: therapists → my cases → case details → sess
 
 ---
 
-### Phase 5 — Appointments (isolate; expect flakes)
+### Phase 5 — Appointments (isolate; expect flakes) ✅
 
 **Journeys:** calendar paints; open one appointment; Paid/Not paid on day sessions if visible.
 
@@ -183,7 +183,7 @@ If Pest Browser cannot sync FullCalendar in two attempts, **stop and keep Featur
 
 ---
 
-### Phase 6 — Physio exercises, templates, finance, analysis
+### Phase 6 — Physio exercises, templates, finance, analysis ✅
 
 One smoke file per page group. Click into details; do not fill every form.
 
@@ -191,7 +191,7 @@ Income statement: do not hit Whish. Analysis: period pills only (Pattern C — b
 
 ---
 
-### Phase 7 — Admin people and library
+### Phase 7 — Admin people and library ✅
 
 Dashboard, therapists, patients, exercises, templates, subscription plans. Open one record each.
 
@@ -199,7 +199,7 @@ Therapist hard-delete: E2E only the **blocked** path (guard message). Happy-path
 
 ---
 
-### Phase 8 — Admin ops
+### Phase 8 — Admin ops ✅
 
 Billing table, settings (no real backup), notifications modal, system activity modal, contact inbox.
 

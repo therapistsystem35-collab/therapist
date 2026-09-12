@@ -543,279 +543,222 @@
                 </div>
             </section>
 
-        <template x-teleport="body">
-            <div
-                class="tm-overlay"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="delete-patient-admin-title"
-                x-bind:class="{ 'is-open': deleteModalOpen }"
-                x-on:click.self="closeDeleteModal()"
-                x-on:keydown.escape.window="deleteModalOpen && closeDeleteModal()"
-                x-cloak
-            >
-                <div class="tm-modal tm-modal--confirm" x-on:click.stop>
-                    <div class="tm-modal__header">
-                        <div>
-                            <h2 id="delete-patient-admin-title" class="tm-modal__title">Unlink from therapist</h2>
-                            <p class="tm-modal__subtitle">
-                                You are about to remove
-                                <strong>{{ $deletingPatientName !== '' ? $deletingPatientName : 'this patient' }}</strong>
-                                @if ($deletingTherapistName !== '')
-                                    from <strong>{{ $deletingTherapistName }}</strong>'s patient list
-                                @else
-                                    from this therapist's patient list
-                                @endif
-                                . Their user account and clinical history are preserved unless this was their last therapist link.
-                            </p>
-                            @if ($deletingRelationshipCount > 1)
-                                <p class="tm-modal__subtitle" style="margin-top:0.5rem;color:#6b7280;">
-                                    This person has {{ $deletingRelationshipCount }} therapist relationships. Only this one will be unlinked. Use patient details to manage other relationships.
-                                </p>
-                            @endif
-                        </div>
-                        <button type="button" class="tm-modal__close" x-on:click="closeDeleteModal()" aria-label="Close">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M18 6 6 18M6 6l12 12"/>
-                            </svg>
-                        </button>
-                    </div>
-                    <div class="tm-confirm-body">
-                        <p class="tm-confirm-text">Type <strong class="tm-required">DELETE</strong> to confirm.</p>
-                        <div class="tm-field" style="margin-top: 0.75rem;">
-                            <label for="admin-delete-patient-confirm" class="tm-label">Confirmation</label>
-                            <input
-                                id="admin-delete-patient-confirm"
-                                type="text"
-                                wire:model="deleteConfirmText"
-                                class="tm-input"
-                                placeholder="Type DELETE here"
-                                autocomplete="off"
-                                style="font-family: ui-monospace, monospace; letter-spacing: 0.05em;"
-                            >
-                        </div>
-                    </div>
-                    <div class="tm-footer tm-footer--confirm">
-                        <button type="button" class="tm-btn tm-btn--cancel" x-on:click="closeDeleteModal()">Cancel</button>
-                        <button
-                            type="button"
-                            class="tm-btn tm-btn--danger"
-                            wire:click="confirmDelete"
-                            x-bind:disabled="deleteConfirmText !== 'DELETE'"
-                        >
-                            Unlink from therapist
-                        </button>
-                    </div>
-                </div>
+        <x-confirm-modal
+            title="Unlink from therapist"
+            alpine-show="deleteModalOpen"
+            alpine-close-method="closeDeleteModal()"
+            dialog-id="delete-patient-admin"
+            variant="alert"
+        >
+            <p class="tm-confirm-text" style="margin:0 0 0.75rem;">
+                You are about to remove
+                <strong>{{ $deletingPatientName !== '' ? $deletingPatientName : 'this patient' }}</strong>
+                @if ($deletingTherapistName !== '')
+                    from <strong>{{ $deletingTherapistName }}</strong>'s patient list
+                @else
+                    from this therapist's patient list
+                @endif
+                . Their user account and clinical history are preserved unless this was their last therapist link.
+            </p>
+            @if ($deletingRelationshipCount > 1)
+                <p class="tm-confirm-text" style="margin-bottom:0.75rem;color:#6b7280;">
+                    This person has {{ $deletingRelationshipCount }} therapist relationships. Only this one will be unlinked. Use patient details to manage other relationships.
+                </p>
+            @endif
+            <p class="tm-confirm-text">Type <strong class="tm-required">DELETE</strong> to confirm.</p>
+            <div class="tm-field" style="margin-top: 0.75rem;">
+                <label for="admin-delete-patient-confirm" class="tm-label">Confirmation</label>
+                <input
+                    id="admin-delete-patient-confirm"
+                    type="text"
+                    wire:model="deleteConfirmText"
+                    class="tm-input"
+                    placeholder="Type DELETE here"
+                    autocomplete="off"
+                    style="font-family: ui-monospace, monospace; letter-spacing: 0.05em;"
+                >
             </div>
-        </template>
+            <x-slot name="footer">
+                <button type="button" class="tm-btn tm-btn--cancel" x-on:click="closeDeleteModal()">Cancel</button>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--danger"
+                    wire:click="confirmDelete"
+                    x-bind:disabled="deleteConfirmText !== 'DELETE'"
+                >
+                    Unlink from therapist
+                </button>
+            </x-slot>
+        </x-confirm-modal>
 
-        <template x-teleport="body">
-            <div
-                class="tm-overlay"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="blocked-delete-patient-admin-title"
-                x-bind:class="{ 'is-open': blockedModalOpen }"
-                x-on:click.self="blockedModalOpen = false"
-                x-on:keydown.escape.window="blockedModalOpen && (blockedModalOpen = false)"
-                x-cloak
-            >
-                <div class="tm-modal tm-modal--confirm" x-on:click.stop>
-                    <div class="tm-modal__header">
-                        <div>
-                            <h2 id="blocked-delete-patient-admin-title" class="tm-modal__title">Cannot unlink patient</h2>
-                            <p class="tm-modal__subtitle">This patient stays on the therapist list</p>
-                        </div>
-                        <button type="button" class="tm-modal__close" wire:click="$set('showBlockedModal', false)" aria-label="Close">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M18 6 6 18M6 6l12 12"/>
-                            </svg>
-                        </button>
-                    </div>
-                    <div class="tm-confirm-body">
-                        <div class="tm-confirm-notice tm-confirm-notice--warn">
-                            <span class="tm-confirm-notice__icon" aria-hidden="true">
-                                <x-heroicon-o-exclamation-triangle class="size-5" />
-                            </span>
-                            <div class="tm-confirm-notice__body">
-                                <p class="tm-confirm-text">This patient cannot be removed because:</p>
-                                @if ($unlinkBlockedReasons !== [])
-                                    <ul class="tm-confirm-notice__list">
-                                        @foreach ($unlinkBlockedReasons as $reason)
-                                            <li>{{ $reason }}</li>
-                                        @endforeach
-                                    </ul>
-                                @else
-                                    <p class="tm-confirm-text">
-                                        {{ $unlinkBlockedMessage !== '' ? $unlinkBlockedMessage : 'This patient has clinical records linked to this therapist relationship and cannot be removed.' }}
-                                    </p>
-                                @endif
-                            </div>
-                        </div>
-                        <p class="tm-confirm-hint">
-                            To remove this patient's access, disable their account instead.
-                            The therapist's records remain intact.
+        <x-confirm-modal
+            title="Cannot unlink patient"
+            subtitle="This patient stays on the therapist list"
+            alpine-show="blockedModalOpen"
+            alpine-close-method="blockedModalOpen = false"
+            dialog-id="blocked-delete-patient-admin"
+            variant="alert"
+        >
+            <div class="tm-confirm-notice tm-confirm-notice--warn">
+                <span class="tm-confirm-notice__icon" aria-hidden="true">
+                    <x-heroicon-o-exclamation-triangle class="size-5" />
+                </span>
+                <div class="tm-confirm-notice__body">
+                    <p class="tm-confirm-text">This patient cannot be removed because:</p>
+                    @if ($unlinkBlockedReasons !== [])
+                        <ul class="tm-confirm-notice__list">
+                            @foreach ($unlinkBlockedReasons as $reason)
+                                <li>{{ $reason }}</li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="tm-confirm-text">
+                            {{ $unlinkBlockedMessage !== '' ? $unlinkBlockedMessage : 'This patient has clinical records linked to this therapist relationship and cannot be removed.' }}
                         </p>
-                    </div>
-                    <div class="tm-footer tm-footer--confirm">
-                        <button type="button" class="tm-btn tm-btn--primary" wire:click="$set('showBlockedModal', false)">
-                            Understood
-                        </button>
-                    </div>
+                    @endif
                 </div>
             </div>
-        </template>
+            <p class="tm-confirm-hint">
+                To remove this patient's access, disable their account instead.
+                The therapist's records remain intact.
+            </p>
+            <x-slot name="footer">
+                <button type="button" class="tm-btn tm-btn--primary" x-on:click="blockedModalOpen = false">
+                    Understood
+                </button>
+            </x-slot>
+        </x-confirm-modal>
 
-        <template x-teleport="body">
-            <div
-                class="tm-overlay"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="hard-delete-patient-admin-title"
-                x-bind:class="{ 'is-open': hardDeleteModalOpen }"
-                x-on:click.self="closeHardDeleteModal()"
-                x-on:keydown.escape.window="hardDeleteModalOpen && closeHardDeleteModal()"
-                x-cloak
-            >
-                <div class="tm-modal tm-modal--confirm" x-on:click.stop>
-                    <div class="tm-modal__header">
-                        <div>
-                            <h2 id="hard-delete-patient-admin-title" class="tm-modal__title">Permanently delete patient account</h2>
-                            <p class="tm-modal__subtitle">
-                                You are about to permanently delete
-                                <strong>{{ $hardDeletingPatientName !== '' ? $hardDeletingPatientName : 'this patient' }}</strong>'s
-                                entire account — every therapist relationship, not just this one. This cannot be undone.
-                            </p>
-                        </div>
-                        <button type="button" class="tm-modal__close" x-on:click="closeHardDeleteModal()" aria-label="Close">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M18 6 6 18M6 6l12 12"/>
-                            </svg>
-                        </button>
-                    </div>
-                    <div class="tm-confirm-body">
-                        @php
-                            $s = $hardDeleteSummary;
-                            $relationshipCount = max(1, (int) ($s['relationship_count'] ?? 1));
-                            $totalDocuments = (int) ($s['patient_documents'] ?? 0) + (int) ($s['injury_documents'] ?? 0) + (int) ($s['session_documents'] ?? 0);
-                            $hasClinicalHistory = (int) ($s['medical_history'] ?? 0) > 0
-                                || (int) ($s['medication_history'] ?? 0) > 0
-                                || (int) ($s['surgical_history'] ?? 0) > 0
-                                || (int) ($s['previous_rehabilitation'] ?? 0) > 0;
-                            $hasAnyFootprint = ($s['injuries'] ?? 0) > 0
-                                || ($s['sessions'] ?? 0) > 0
-                                || $totalDocuments > 0
-                                || ($s['appointment_schedules'] ?? 0) > 0
-                                || ($s['form_entries'] ?? 0) > 0
-                                || $hasClinicalHistory
-                                || ($s['reminders'] ?? 0) > 0
-                                || ($s['notifications'] ?? 0) > 0;
-                        @endphp
-                        <div class="tm-confirm-notice tm-confirm-notice--warn">
-                            <span class="tm-confirm-notice__icon" aria-hidden="true">
-                                <x-heroicon-o-exclamation-triangle class="size-5" />
-                            </span>
-                            <div class="tm-confirm-notice__body">
-                                <p class="tm-confirm-text">
-                                    This will permanently delete, across {{ $relationshipCount }}
-                                    {{ $relationshipCount === 1 ? 'therapist relationship' : 'therapist relationships' }}:
-                                </p>
-                                @if ($hasAnyFootprint)
-                                    <ul class="tm-confirm-notice__list">
-                                        @if (($s['injuries'] ?? 0) > 0)
-                                            <li>{{ $s['injuries'] }} {{ $s['injuries'] === 1 ? 'case' : 'cases' }}</li>
-                                        @endif
-                                        @if (($s['sessions'] ?? 0) > 0)
-                                            <li>{{ $s['sessions'] }} {{ $s['sessions'] === 1 ? 'session' : 'sessions' }}</li>
-                                        @endif
-                                        @if ($totalDocuments > 0)
-                                            <li>{{ $totalDocuments }} {{ $totalDocuments === 1 ? 'document' : 'documents' }}</li>
-                                        @endif
-                                        @if (($s['exercise_documents'] ?? 0) > 0)
-                                            <li>
-                                                {{ $s['exercise_documents'] }}
-                                                {{ $s['exercise_documents'] === 1 ? 'exercise attachment' : 'exercise attachments' }}
-                                                used in sessions (not deleted — shared library content)
-                                            </li>
-                                        @endif
-                                        @if (($s['appointment_schedules'] ?? 0) > 0)
-                                            <li>{{ $s['appointment_schedules'] }} {{ $s['appointment_schedules'] === 1 ? 'appointment' : 'appointments' }}</li>
-                                        @endif
-                                        @if (($s['form_entries'] ?? 0) > 0)
-                                            <li>{{ $s['form_entries'] }} {{ $s['form_entries'] === 1 ? 'form entry' : 'form entries' }}</li>
-                                        @endif
-                                        @if ($hasClinicalHistory)
-                                            <li>full medical history</li>
-                                        @endif
-                                        @if (($s['reminders'] ?? 0) > 0)
-                                            <li>{{ $s['reminders'] }} {{ $s['reminders'] === 1 ? 'reminder' : 'reminders' }}</li>
-                                        @endif
-                                        @if (($s['notifications'] ?? 0) > 0)
-                                            <li>{{ $s['notifications'] }} {{ $s['notifications'] === 1 ? 'notification' : 'notifications' }}</li>
-                                        @endif
-                                    </ul>
-                                @else
-                                    <p class="tm-confirm-text">No clinical records, documents, or appointments are on file for this patient.</p>
-                                @endif
-                            </div>
-                        </div>
+        <x-confirm-modal
+            title="Permanently delete patient account"
+            alpine-show="hardDeleteModalOpen"
+            alpine-close-method="closeHardDeleteModal()"
+            dialog-id="hard-delete-patient-admin"
+            variant="alert"
+        >
+            <p class="tm-confirm-text" style="margin:0 0 0.75rem;">
+                You are about to permanently delete
+                <strong>{{ $hardDeletingPatientName !== '' ? $hardDeletingPatientName : 'this patient' }}</strong>'s
+                entire account — every therapist relationship, not just this one. This cannot be undone.
+            </p>
+            @php
+                $s = $hardDeleteSummary;
+                $relationshipCount = max(1, (int) ($s['relationship_count'] ?? 1));
+                $totalDocuments = (int) ($s['patient_documents'] ?? 0) + (int) ($s['injury_documents'] ?? 0) + (int) ($s['session_documents'] ?? 0);
+                $hasClinicalHistory = (int) ($s['medical_history'] ?? 0) > 0
+                    || (int) ($s['medication_history'] ?? 0) > 0
+                    || (int) ($s['surgical_history'] ?? 0) > 0
+                    || (int) ($s['previous_rehabilitation'] ?? 0) > 0;
+                $hasAnyFootprint = ($s['injuries'] ?? 0) > 0
+                    || ($s['sessions'] ?? 0) > 0
+                    || $totalDocuments > 0
+                    || ($s['appointment_schedules'] ?? 0) > 0
+                    || ($s['form_entries'] ?? 0) > 0
+                    || $hasClinicalHistory
+                    || ($s['reminders'] ?? 0) > 0
+                    || ($s['notifications'] ?? 0) > 0;
+            @endphp
+            <div class="tm-confirm-notice tm-confirm-notice--warn">
+                <span class="tm-confirm-notice__icon" aria-hidden="true">
+                    <x-heroicon-o-exclamation-triangle class="size-5" />
+                </span>
+                <div class="tm-confirm-notice__body">
+                    <p class="tm-confirm-text">
+                        This will permanently delete, across {{ $relationshipCount }}
+                        {{ $relationshipCount === 1 ? 'therapist relationship' : 'therapist relationships' }}:
+                    </p>
+                    @if ($hasAnyFootprint)
+                        <ul class="tm-confirm-notice__list">
+                            @if (($s['injuries'] ?? 0) > 0)
+                                <li>{{ $s['injuries'] }} {{ $s['injuries'] === 1 ? 'case' : 'cases' }}</li>
+                            @endif
+                            @if (($s['sessions'] ?? 0) > 0)
+                                <li>{{ $s['sessions'] }} {{ $s['sessions'] === 1 ? 'session' : 'sessions' }}</li>
+                            @endif
+                            @if ($totalDocuments > 0)
+                                <li>{{ $totalDocuments }} {{ $totalDocuments === 1 ? 'document' : 'documents' }}</li>
+                            @endif
+                            @if (($s['exercise_documents'] ?? 0) > 0)
+                                <li>
+                                    {{ $s['exercise_documents'] }}
+                                    {{ $s['exercise_documents'] === 1 ? 'exercise attachment' : 'exercise attachments' }}
+                                    used in sessions (not deleted — shared library content)
+                                </li>
+                            @endif
+                            @if (($s['appointment_schedules'] ?? 0) > 0)
+                                <li>{{ $s['appointment_schedules'] }} {{ $s['appointment_schedules'] === 1 ? 'appointment' : 'appointments' }}</li>
+                            @endif
+                            @if (($s['form_entries'] ?? 0) > 0)
+                                <li>{{ $s['form_entries'] }} {{ $s['form_entries'] === 1 ? 'form entry' : 'form entries' }}</li>
+                            @endif
+                            @if ($hasClinicalHistory)
+                                <li>full medical history</li>
+                            @endif
+                            @if (($s['reminders'] ?? 0) > 0)
+                                <li>{{ $s['reminders'] }} {{ $s['reminders'] === 1 ? 'reminder' : 'reminders' }}</li>
+                            @endif
+                            @if (($s['notifications'] ?? 0) > 0)
+                                <li>{{ $s['notifications'] }} {{ $s['notifications'] === 1 ? 'notification' : 'notifications' }}</li>
+                            @endif
+                        </ul>
+                    @else
+                        <p class="tm-confirm-text">No clinical records, documents, or appointments are on file for this patient.</p>
+                    @endif
+                </div>
+            </div>
 
-                        @if (($s['guardian_of_others_count'] ?? 0) > 0)
-                            <div class="tm-confirm-notice tm-confirm-notice--warn" style="margin-top: 0.75rem;">
-                                <span class="tm-confirm-notice__icon" aria-hidden="true">
-                                    <x-heroicon-o-exclamation-triangle class="size-5" />
-                                </span>
-                                <div class="tm-confirm-notice__body">
-                                    <p class="tm-confirm-text">
-                                        This person is also a guardian for {{ $s['guardian_of_others_count'] }}
-                                        other {{ $s['guardian_of_others_count'] === 1 ? 'patient' : 'patients' }}.
-                                        @if (($s['sole_guardian_of_others_count'] ?? 0) > 0)
-                                            {{ $s['sole_guardian_of_others_count'] }}
-                                            {{ $s['sole_guardian_of_others_count'] === 1 ? 'of them has' : 'of them have' }}
-                                            no other active guardian.
-                                        @endif
-                                    </p>
-                                    <label style="display:flex;align-items:flex-start;gap:0.5rem;margin-top:0.5rem;">
-                                        <input
-                                            type="checkbox"
-                                            wire:model="hardDeleteGuardianAcknowledged"
-                                            style="margin-top:0.2rem;"
-                                        >
-                                        <span class="tm-confirm-text">I understand this will remove their guardian access for these dependents.</span>
-                                    </label>
-                                </div>
-                            </div>
-                        @endif
-
-                        <p class="tm-confirm-text" style="margin-top: 0.75rem;">Type <strong class="tm-required">DELETE</strong> to confirm.</p>
-                        <div class="tm-field" style="margin-top: 0.75rem;">
-                            <label for="admin-hard-delete-patient-confirm" class="tm-label">Confirmation</label>
+            @if (($s['guardian_of_others_count'] ?? 0) > 0)
+                <div class="tm-confirm-notice tm-confirm-notice--warn" style="margin-top: 0.75rem;">
+                    <span class="tm-confirm-notice__icon" aria-hidden="true">
+                        <x-heroicon-o-exclamation-triangle class="size-5" />
+                    </span>
+                    <div class="tm-confirm-notice__body">
+                        <p class="tm-confirm-text">
+                            This person is also a guardian for {{ $s['guardian_of_others_count'] }}
+                            other {{ $s['guardian_of_others_count'] === 1 ? 'patient' : 'patients' }}.
+                            @if (($s['sole_guardian_of_others_count'] ?? 0) > 0)
+                                {{ $s['sole_guardian_of_others_count'] }}
+                                {{ $s['sole_guardian_of_others_count'] === 1 ? 'of them has' : 'of them have' }}
+                                no other active guardian.
+                            @endif
+                        </p>
+                        <label style="display:flex;align-items:flex-start;gap:0.5rem;margin-top:0.5rem;">
                             <input
-                                id="admin-hard-delete-patient-confirm"
-                                type="text"
-                                wire:model="hardDeleteConfirmText"
-                                class="tm-input"
-                                placeholder="Type DELETE here"
-                                autocomplete="off"
-                                style="font-family: ui-monospace, monospace; letter-spacing: 0.05em;"
+                                type="checkbox"
+                                wire:model="hardDeleteGuardianAcknowledged"
+                                style="margin-top:0.2rem;"
                             >
-                        </div>
-                    </div>
-                    <div class="tm-footer tm-footer--confirm">
-                        <button type="button" class="tm-btn tm-btn--cancel" x-on:click="closeHardDeleteModal()">Cancel</button>
-                        <button
-                            type="button"
-                            class="tm-btn tm-btn--danger"
-                            wire:click="confirmHardDelete"
-                            x-bind:disabled="hardDeleteConfirmText !== 'DELETE' || (hardDeleteRequiresGuardianAck && !hardDeleteGuardianAcknowledged)"
-                        >
-                            Permanently delete
-                        </button>
+                            <span class="tm-confirm-text">I understand this will remove their guardian access for these dependents.</span>
+                        </label>
                     </div>
                 </div>
+            @endif
+
+            <p class="tm-confirm-text" style="margin-top: 0.75rem;">Type <strong class="tm-required">DELETE</strong> to confirm.</p>
+            <div class="tm-field" style="margin-top: 0.75rem;">
+                <label for="admin-hard-delete-patient-confirm" class="tm-label">Confirmation</label>
+                <input
+                    id="admin-hard-delete-patient-confirm"
+                    type="text"
+                    wire:model="hardDeleteConfirmText"
+                    class="tm-input"
+                    placeholder="Type DELETE here"
+                    autocomplete="off"
+                    style="font-family: ui-monospace, monospace; letter-spacing: 0.05em;"
+                >
             </div>
-        </template>
+            <x-slot name="footer">
+                <button type="button" class="tm-btn tm-btn--cancel" x-on:click="closeHardDeleteModal()">Cancel</button>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--danger"
+                    wire:click="confirmHardDelete"
+                    x-bind:disabled="hardDeleteConfirmText !== 'DELETE' || (hardDeleteRequiresGuardianAck && !hardDeleteGuardianAcknowledged)"
+                >
+                    Permanently delete
+                </button>
+            </x-slot>
+        </x-confirm-modal>
 
         @include('filament.admin.pages.partials.add-patient-modal')
     </div>

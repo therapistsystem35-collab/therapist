@@ -95,16 +95,7 @@ final class PatientPortalActivationService
 
     public function hasCompletedActivation(User $patientUser): bool
     {
-        $targetUser = $this->activationService->resolveActivationTargetUser($patientUser);
-
-        if ($targetUser->hasClaimedAccount()) {
-            return true;
-        }
-
-        return AccountActivationToken::query()
-            ->where('user_id', $targetUser->id)
-            ->whereNotNull('consumed_at')
-            ->exists();
+        return $this->activationService->hasCompletedActivation($patientUser);
     }
 
     /**

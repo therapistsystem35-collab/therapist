@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Actions\Patient;
 
 use App\Domains\Automation\Exceptions\ActivationRateLimitException;
-use App\Domains\PatientPortal\Actions\SendPatientActivationAction;
-use App\Domains\PatientPortal\DTO\SendPatientActivationData;
+use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\Patients\Actions\UpdateSharedPatientIdentityAction;
 use App\Domains\Patients\DTO\Patient\SavePatientPortalIdentityWithHandoffData;
 use App\Domains\Patients\DTO\Patient\SavePatientPortalIdentityWithHandoffResult;
@@ -33,7 +32,7 @@ class SavePatientPortalIdentityWithHandoffAction
         private readonly IPatientIdentityService $patientIdentityService,
         private readonly UpdateSharedPatientIdentityAction $updateSharedPatientIdentityAction,
         private readonly UpdatePatientProfileDetailsAction $updatePatientProfileDetailsAction,
-        private readonly SendPatientActivationAction $sendPatientActivationAction,
+        private readonly IAccountActivationService $activationService,
     ) {}
 
     public function execute(SavePatientPortalIdentityWithHandoffData $data): SavePatientPortalIdentityWithHandoffResult
@@ -116,11 +115,11 @@ class SavePatientPortalIdentityWithHandoffAction
         }
 
         try {
-            $this->sendPatientActivationAction->execute(new SendPatientActivationData(
-                patientId: (int) $patient->id,
-                phone: trim($identity->phone),
-                actorUserId: $actorUserId,
-            ));
+            $this->activationService->sendPatientActivation(
+                (int) $patient->id,
+                trim($identity->phone),
+                $actorUserId,
+            );
         } catch (ActivationRateLimitException $exception) {
             return $exception->getMessage();
         }

@@ -27,10 +27,15 @@ final class FormFieldA11y
         $bag = $errors;
         if ($bag === null && function_exists('session')) {
             $sessionErrors = session('errors');
-            $bag = $sessionErrors instanceof MessageBag ? $sessionErrors : null;
+            $bag = $sessionErrors instanceof MessageBag || $sessionErrors instanceof ViewErrorBag
+                ? $sessionErrors
+                : null;
         }
 
-        $hasError = $bag instanceof MessageBag && $bag->has($wireKey);
+        $hasError = false;
+        if ($bag instanceof ViewErrorBag || $bag instanceof MessageBag) {
+            $hasError = $bag->has($wireKey);
+        }
 
         $attrs = [
             'aria-invalid' => $hasError ? 'true' : 'false',

@@ -13,7 +13,8 @@ use App\Domains\Users\Models\User;
 
 function exportPhysio(int $id): User
 {
-    $user = new User([
+    $user = new User;
+    $user->forceFill([
         'id' => $id,
         'role' => UserRole::Therapist,
     ]);
@@ -43,7 +44,11 @@ it('denies another physio from downloading a physio export', function (): void {
 });
 
 it('allows only admins to create and download therapist exports', function (): void {
-    $admin = new User(['id' => 1, 'role' => UserRole::Admin]);
+    $admin = new User;
+    $admin->forceFill([
+        'id' => 1,
+        'role' => UserRole::Admin,
+    ]);
     $physio = exportPhysio(10);
     $export = new TherapistExportRequest(['therapist_id' => 10, 'requested_by' => 1]);
     $policy = new TherapistExportRequestPolicy;

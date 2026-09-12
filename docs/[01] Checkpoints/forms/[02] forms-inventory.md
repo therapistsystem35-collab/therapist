@@ -188,7 +188,7 @@
 - [x] `fill-template-modal` (+ store) → A chrome  
 - [x] Bonus: log session, delete case/session, location delete → A/confirm  
 
-**Next:** Phase 7 — form a11y + error polish.
+**Next:** Phase 8 — forms close-out (inventory + audit checklist).
 
 ### Phase 4 — Custom → Pattern A (P0 list above) — historical order
 Order suggestion (risk ascending):
@@ -208,7 +208,7 @@ Order suggestion (risk ascending):
 | Sessions | ✅ `SessionFormRules` rules + messages | Done |
 | Plans / finance / therapists / templates | Page `rules()` | Extract bag only if second caller appears |
 
-**Next:** Phase 7 — form a11y + error polish.
+**Next:** Phase 8 — forms close-out (inventory + audit checklist).
 
 ## Freeze note (team)
 
@@ -226,7 +226,7 @@ Order suggestion (risk ascending):
 - [x] Product freeze: Pattern A for all (no SurveyJS/pain-map exceptions)  
 - [ ] Optional: paste freeze blurb into PR template  
 
-**Next:** Phase 7 — form a11y + error polish.
+**Next:** Phase 8 — forms close-out (inventory + audit checklist).
 
 ---
 

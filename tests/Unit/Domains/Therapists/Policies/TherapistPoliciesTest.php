@@ -14,21 +14,35 @@ use App\Domains\Users\Models\User;
 
 function therapistPolicyPhysio(int $userId, int $profileId): User
 {
-    $user = new User([
+    $user = new User;
+    $user->forceFill([
         'id' => $userId,
         'role' => UserRole::Therapist,
     ]);
-    $user->setRelation('therapistProfile', new TherapistProfile([
+    $profile = new TherapistProfile;
+    $profile->forceFill([
         'id' => $profileId,
         'user_id' => $userId,
         'type' => TherapistType::PhysicalTherapist,
-    ]));
+    ]);
+    $user->setRelation('therapistProfile', $profile);
 
     return $user;
 }
 
+function therapistPolicyAdmin(): User
+{
+    $admin = new User;
+    $admin->forceFill([
+        'id' => 1,
+        'role' => UserRole::Admin,
+    ]);
+
+    return $admin;
+}
+
 it('allows admin and owning physio to update a therapist profile', function (): void {
-    $admin = new User(['id' => 1, 'role' => UserRole::Admin]);
+    $admin = therapistPolicyAdmin();
     $owner = therapistPolicyPhysio(10, 100);
     $profile = new TherapistProfile(['id' => 100, 'user_id' => 10]);
     $policy = new TherapistProfilePolicy;
@@ -46,7 +60,7 @@ it('denies another physio from updating a therapist profile', function (): void 
 });
 
 it('allows only admins to assign plans', function (): void {
-    $admin = new User(['id' => 1, 'role' => UserRole::Admin]);
+    $admin = therapistPolicyAdmin();
     $owner = therapistPolicyPhysio(10, 100);
     $profile = new TherapistProfile(['id' => 100, 'user_id' => 10]);
     $policy = new TherapistProfilePolicy;
@@ -56,7 +70,7 @@ it('allows only admins to assign plans', function (): void {
 });
 
 it('allows only admins to manage quota limits', function (): void {
-    $admin = new User(['id' => 1, 'role' => UserRole::Admin]);
+    $admin = therapistPolicyAdmin();
     $physio = therapistPolicyPhysio(10, 100);
     $quota = new QuotaLimit(['therapist_id' => 10]);
     $policy = new QuotaLimitPolicy;

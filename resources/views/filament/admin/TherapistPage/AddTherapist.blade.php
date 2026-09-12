@@ -35,6 +35,7 @@
                             x-on:blur="onFieldBlur('first_name', $event)"
                             x-on:input="onFieldInput('first_name', $event)"
                             class="tm-input @error('createData.first_name') is-invalid @enderror"
+                            {!! \App\Core\Support\FormFieldA11y::toHtml('createData.first_name', $errors) !!}
                             x-bind:class="{ 'is-invalid': fieldInvalid('first_name') }"
                         />
                         <x-form-field-error field="first_name" wire-key="createData.first_name" />
@@ -55,6 +56,7 @@
                             x-on:blur="onFieldBlur('middle_name', $event)"
                             x-on:input="onFieldInput('middle_name', $event)"
                             class="tm-input @error('createData.middle_name') is-invalid @enderror"
+                            {!! \App\Core\Support\FormFieldA11y::toHtml('createData.middle_name', $errors) !!}
                             x-bind:class="{ 'is-invalid': fieldInvalid('middle_name') }"
                         />
                         <x-form-field-error field="middle_name" wire-key="createData.middle_name" />
@@ -77,6 +79,7 @@
                             x-on:blur="onFieldBlur('last_name', $event)"
                             x-on:input="onFieldInput('last_name', $event)"
                             class="tm-input @error('createData.last_name') is-invalid @enderror"
+                            {!! \App\Core\Support\FormFieldA11y::toHtml('createData.last_name', $errors) !!}
                             x-bind:class="{ 'is-invalid': fieldInvalid('last_name') }"
                         />
                         <x-form-field-error field="last_name" wire-key="createData.last_name" />
@@ -87,7 +90,7 @@
                     <label for="at-phone" class="tm-label">
                         Phone number <span class="tm-required">*</span>
                     </label>
-                    <x-phone-country-input id="at-phone" model="createData.phone" :value="$createData['phone'] ?? ''" class="tm-input @error('createData.phone') is-invalid @enderror" />
+                    <x-phone-country-input id="at-phone" model="createData.phone" :value="$createData['phone'] ?? ''" class="tm-input @error('createData.phone') is-invalid @enderror" error-wire-key="createData.phone" />
                     <x-form-field-error field="phone" wire-key="createData.phone" />
                 </div>
 
@@ -105,6 +108,7 @@
                         x-on:blur="onFieldBlur('date_of_birth', $event)"
                         x-on:input="onFieldInput('date_of_birth', $event)"
                         class="tm-input @error('createData.date_of_birth') is-invalid @enderror"
+                        {!! \App\Core\Support\FormFieldA11y::toHtml('createData.date_of_birth', $errors) !!}
                         x-bind:class="{ 'is-invalid': fieldInvalid('date_of_birth') }"
                     />
                     <x-form-field-error field="date_of_birth" wire-key="createData.date_of_birth" />
@@ -128,6 +132,7 @@
                         x-on:blur="onFieldBlur('type', $event)"
                         x-on:change="onFieldInput('type', $event); onFieldBlur('type', $event)"
                         class="tm-input @error('createData.type') is-invalid @enderror"
+                        {!! \App\Core\Support\FormFieldA11y::toHtml('createData.type', $errors) !!}
                         x-bind:class="{ 'is-invalid': fieldInvalid('type') }"
                     >
                         <option value="" @selected($createData['type'] === '')>Select type…</option>
@@ -152,6 +157,7 @@
                         x-on:blur="onFieldBlur('license_nb', $event)"
                         x-on:input="onFieldInput('license_nb', $event)"
                         class="tm-input @error('createData.license_nb') is-invalid @enderror"
+                        {!! \App\Core\Support\FormFieldA11y::toHtml('createData.license_nb', $errors) !!}
                         x-bind:class="{ 'is-invalid': fieldInvalid('license_nb') }"
                     />
                     <x-form-field-error field="license_nb" wire-key="createData.license_nb" />
@@ -172,6 +178,7 @@
                         x-on:blur="onFieldBlur('email', $event)"
                         x-on:input="onFieldInput('email', $event)"
                         class="tm-input @error('createData.email') is-invalid @enderror"
+                        {!! \App\Core\Support\FormFieldA11y::toHtml('createData.email', $errors) !!}
                         x-bind:class="{ 'is-invalid': fieldInvalid('email') }"
                     />
                     <x-form-field-error field="email" wire-key="createData.email" />
@@ -189,6 +196,7 @@
                         x-on:blur="onFieldBlur('clinic_address', $event)"
                         x-on:input="onFieldInput('clinic_address', $event)"
                         class="tm-input @error('createData.clinic_address') is-invalid @enderror"
+                        {!! \App\Core\Support\FormFieldA11y::toHtml('createData.clinic_address', $errors) !!}
                         x-bind:class="{ 'is-invalid': fieldInvalid('clinic_address') }"
                     />
                     <x-form-field-error field="clinic_address" wire-key="createData.clinic_address" />
@@ -242,6 +250,7 @@
                             x-on:blur="onFieldBlur('password', $event)"
                             x-on:input="onFieldInput('password', $event)"
                             class="tm-input tm-input--with-actions @error('createData.password') is-invalid @enderror"
+                            {!! \App\Core\Support\FormFieldA11y::toHtml('createData.password', $errors) !!}
                             x-bind:class="{ 'is-invalid': fieldInvalid('password') }"
                         />
                         <div class="tm-input-actions">
@@ -289,6 +298,7 @@
                             x-on:blur="onFieldBlur('password_confirmation', $event)"
                             x-on:input="onFieldInput('password_confirmation', $event)"
                             class="tm-input tm-input--password @error('createData.password_confirmation') is-invalid @enderror"
+                            {!! \App\Core\Support\FormFieldA11y::toHtml('createData.password_confirmation', $errors) !!}
                             x-bind:class="{ 'is-invalid': fieldInvalid('password_confirmation') }"
                         />
                         <button
@@ -330,6 +340,7 @@
                         x-on:blur="onFieldBlur('plan_id', $event)"
                         x-on:change="onFieldInput('plan_id', $event); onFieldBlur('plan_id', $event); onPlanChange($event.target.value)"
                         class="tm-input @error('createData.plan_id') is-invalid @enderror"
+                        {!! \App\Core\Support\FormFieldA11y::toHtml('createData.plan_id', $errors) !!}
                         x-bind:class="{ 'is-invalid': fieldInvalid('plan_id') }"
                     >
                         <option value="" disabled @selected($createData['plan_id'] === '')>Select plan…</option>
@@ -355,6 +366,7 @@
                         x-on:blur="onFieldBlur('duration_months', $event)"
                         x-on:change="onFieldInput('duration_months', $event); onFieldBlur('duration_months', $event)"
                         class="tm-input @error('createData.duration_months') is-invalid @enderror"
+                        {!! \App\Core\Support\FormFieldA11y::toHtml('createData.duration_months', $errors) !!}
                         x-bind:class="{ 'is-invalid': fieldInvalid('duration_months') }"
                     >
                         <option value="" disabled x-text="selectedPlanId ? 'Select duration…' : 'Choose a plan first…'"></option>
