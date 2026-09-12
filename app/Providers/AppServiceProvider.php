@@ -364,6 +364,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\TherapistLeads\Models\TherapistLead::class,
+            \App\Domains\TherapistLeads\Policies\TherapistLeadPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\WaitingList\Models\WaitingListEntry::class,
             \App\Domains\WaitingList\Policies\WaitingListEntryPolicy::class,
         );
