@@ -37,7 +37,7 @@ final class PhoneNumberRules
 
         // Keep the normalizer's display padding, but do not let a seven-digit
         // bare local value become valid merely because it was padded to eight.
-        $rawDigits = $this->digitsForValidation($trimmed);
+        $rawDigits = self::digitsForValidation($trimmed);
         if (! str_starts_with($trimmed, '+') && strlen($rawDigits) === 7) {
             return false;
         }
