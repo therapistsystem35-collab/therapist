@@ -49,9 +49,9 @@ describe('PatientService — deactivatePatient', function (): void {
 
         app(IPatientService::class)->deactivatePatient((int) $patient->id, (int) $profile->user_id);
 
-        // getIsActiveAttribute is computed from injuries; query the raw column.
         $raw = (bool) DB::table('patients')->where('id', $patient->id)->value('is_active');
-        expect($raw)->toBeFalse();
+        expect($raw)->toBeFalse()
+            ->and($patient->fresh()->is_active)->toBeFalse();
     });
 
     it('sets users.is_active = false', function (): void {
@@ -74,7 +74,8 @@ describe('PatientService — reactivatePatient', function (): void {
         app(IPatientService::class)->reactivatePatient((int) $patient->id, (int) $profile->user_id);
 
         $raw = (bool) DB::table('patients')->where('id', $patient->id)->value('is_active');
-        expect($raw)->toBeTrue();
+        expect($raw)->toBeTrue()
+            ->and($patient->fresh()->is_active)->toBeTrue();
     });
 
     it('sets users.is_active = true', function (): void {

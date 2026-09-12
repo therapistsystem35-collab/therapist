@@ -658,7 +658,7 @@ class AnalyticsRepository implements IAnalyticsRepository
                     'full_name' => PatientPresenter::fullName($patient),
                     'initials' => PatientPresenter::initials($patient),
                     'file_no' => $patient->file_no !== null ? (string) $patient->file_no : null,
-                    'phone' => filled($patient->phone) ? (string) $patient->phone : null,
+                    'phone' => PatientPresenter::phone($patient),
                     'last_session_date' => $lastCompleted?->format('M d, Y'),
                     'days_inactive' => (int) $lastActivity->diffInDays(Carbon::today()),
                     'open_cases_count' => (int) $patient->open_cases_count,

@@ -1158,3 +1158,92 @@ it('rejects incomplete and reversed transactions custom ranges', function (): vo
         ->assertSet('transactionsFilterTo', null)
         ->assertNotified();
 });
+
+it('forbids editing another therapist transaction via submitEditTransactionFromClient', function (): void {
+    $owner = incomeStatementUser('owner-tx-auth@example.com');
+    $intruder = incomeStatementUser('intruder-tx-auth@example.com');
+    $cat = incomeStatementIncomeCat();
+
+    $tx = Transaction::create([
+        'therapist_id' => $owner->id,
+        'transaction_category_id' => $cat->id,
+        'type' => 'income',
+        'description' => 'Owner tx',
+        'amount' => '100.00',
+        'transaction_date' => '2026-06-10',
+    ]);
+
+    $this->actingAs($intruder);
+
+    Livewire::test(IncomeStatement::class)
+        ->call('submitEditTransactionFromClient', $tx->id, [
+            'type' => 'income',
+            'transactionCategoryId' => (string) $cat->id,
+            'description' => 'Hacked',
+            'amount' => '500.00',
+            'transactionDate' => '2026-06-12',
+        ])
+        ->assertForbidden();
+});
+
+it('forbids deleting another therapist transaction via deleteTransaction', function (): void {
+    $owner = incomeStatementUser('owner-del-auth@example.com');
+    $intruder = incomeStatementUser('intruder-del-auth@example.com');
+    $cat = incomeStatementIncomeCat();
+
+    $tx = Transaction::create([
+        'therapist_id' => $owner->id,
+        'transaction_category_id' => $cat->id,
+        'type' => 'income',
+        'description' => 'Owner tx',
+        'amount' => '100.00',
+        'transaction_date' => '2026-06-10',
+    ]);
+
+    $this->actingAs($intruder);
+
+    Livewire::test(IncomeStatement::class)
+        ->call('openDeleteModal', $tx->id)
+        ->call('deleteTransaction')
+        ->assertForbidden();
+});
+
+it('forbids updating another therapist custom category via saveCategoryForm', function (): void {
+    $owner = incomeStatementUser('owner-cat-upd@example.com');
+    $intruder = incomeStatementUser('intruder-cat-upd@example.com');
+
+    $cat = TransactionCategory::create([
+        'therapist_id' => $owner->id,
+        'type' => 'expense',
+        'name' => 'Owner Category',
+    ]);
+
+    $this->actingAs($intruder);
+
+    Livewire::test(IncomeStatement::class)
+        ->set('categoryFormData', [
+            'id' => $cat->id,
+            'name' => 'Renamed By Intruder',
+            'type' => 'expense',
+        ])
+        ->call('saveCategoryForm')
+        ->assertForbidden();
+});
+
+it('forbids deleting another therapist custom category via deleteCustomCategory', function (): void {
+    $owner = incomeStatementUser('owner-cat-del@example.com');
+    $intruder = incomeStatementUser('intruder-cat-del@example.com');
+
+    $cat = TransactionCategory::create([
+        'therapist_id' => $owner->id,
+        'type' => 'expense',
+        'name' => 'Owner Category To Delete',
+    ]);
+
+    $this->actingAs($intruder);
+
+    Livewire::test(IncomeStatement::class)
+        ->call('deleteCustomCategory', app(\App\Domains\Finance\Actions\DeleteCustomCategoryAction::class), $cat->id)
+        ->assertForbidden();
+});
+

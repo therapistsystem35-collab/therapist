@@ -6,6 +6,7 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Interface\Services\IPatientService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Therapists\Models\TherapistProfile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
@@ -32,7 +33,7 @@ it('computed is_active is true when patient has an active case', function (): vo
         'status' => 'active',
     ]);
 
-    expect($patient->fresh()->is_active)->toBeTrue();
+    expect(PatientPresenter::hasActiveCase($patient->fresh()))->toBeTrue();
 });
 
 it('computed is_active is false when patient has no active cases', function (): void {
@@ -42,13 +43,13 @@ it('computed is_active is false when patient has no active cases', function (): 
         'status' => 'closed',
     ]);
 
-    expect($patient->fresh()->is_active)->toBeFalse();
+    expect(PatientPresenter::hasActiveCase($patient->fresh()))->toBeFalse();
 });
 
 it('computed is_active is false when patient has no cases at all', function (): void {
     $patient = Patient::factory()->create();
 
-    expect($patient->fresh()->is_active)->toBeFalse();
+    expect(PatientPresenter::hasActiveCase($patient->fresh()))->toBeFalse();
 });
 
 it('computed is_active ignores the patients.is_active column', function (): void {
@@ -58,7 +59,7 @@ it('computed is_active ignores the patients.is_active column', function (): void
         'status' => 'active',
     ]);
 
-    expect($patient->fresh()->is_active)->toBeTrue();
+    expect(PatientPresenter::hasActiveCase($patient->fresh()))->toBeTrue();
 });
 
 it('deactivates a patient column flag for admin use', function (): void {

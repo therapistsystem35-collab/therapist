@@ -56,6 +56,10 @@ it('allows users to update their own password and profile', function (): void {
 
     $therapist = new User;
     $therapist->forceFill(['id' => 2, 'role' => \App\Domains\Users\Enums\UserRole::Therapist]);
+    $therapist->setRelation('therapistProfile', new \App\Domains\Therapists\Models\TherapistProfile([
+        'user_id' => 2,
+        'type' => \App\Domains\Therapists\Enums\TherapistType::PhysicalTherapist,
+    ]));
 
     $patient = new User;
     $patient->forceFill(['id' => 3, 'role' => \App\Domains\Users\Enums\UserRole::Patient]);

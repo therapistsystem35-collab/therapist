@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Domains\Templates\Enums\TemplateType;
 use App\Domains\Templates\Models\Template;
 use App\Domains\Templates\Policies\TemplatePolicy;
+use App\Domains\Therapists\Enums\TherapistType;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 
@@ -15,6 +17,13 @@ function makeTemplateUser(int $id, UserRole $role): User
         'id' => $id,
         'role' => $role,
     ]);
+
+    if ($role === UserRole::Therapist) {
+        $user->setRelation('therapistProfile', new TherapistProfile([
+            'user_id' => $id,
+            'type' => TherapistType::PhysicalTherapist,
+        ]));
+    }
 
     return $user;
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Policies\PatientPolicy;
+use App\Domains\Therapists\Enums\TherapistType;
+use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 
@@ -14,6 +16,13 @@ function makePolicyTestUser(int $id, UserRole $role): User
         'id' => $id,
         'role' => $role,
     ]);
+
+    if ($role === UserRole::Therapist) {
+        $user->setRelation('therapistProfile', new TherapistProfile([
+            'user_id' => $id,
+            'type' => TherapistType::PhysicalTherapist,
+        ]));
+    }
 
     return $user;
 }

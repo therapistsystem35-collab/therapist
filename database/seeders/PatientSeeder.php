@@ -10,6 +10,7 @@ use App\Domains\Notifications\Models\Notification;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
+use App\Domains\Users\Actions\AssignUserRoleAction;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -126,12 +127,14 @@ class PatientSeeder extends Seeder
                 'phone' => $demoPatient['phone'],
                 'date_of_birth' => $demoPatient['date_of_birth'],
                 'gender' => $demoPatient['gender'],
+                'email_verified_at' => now(),
                 'password' => Hash::make('password'),
-                'role' => UserRole::Patient->value,
                 'is_active' => true,
                 'account_claimed_at' => $claimedAt,
             ],
         );
+
+        app(AssignUserRoleAction::class)->execute($patientUser, UserRole::Patient);
 
         $patient = Patient::firstOrCreate(
             ['user_id' => $patientUser->id, 'therapist_id' => $therapistUserId],
@@ -139,6 +142,8 @@ class PatientSeeder extends Seeder
                 'file_no' => $demoPatient['file_no'],
                 'first_visit_date' => $demoPatient['first_visit_date'],
                 'is_active' => true,
+                'is_clinic_patient' => true,
+                'is_private_patient' => false,
                 'reports_access_status' => PatientReportsAccessStatus::Approved->value,
             ],
         );
@@ -146,6 +151,13 @@ class PatientSeeder extends Seeder
         if ($patient->first_visit_date === null) {
             $patient->forceFill([
                 'first_visit_date' => $demoPatient['first_visit_date'],
+            ])->save();
+        }
+
+        if (! $patient->is_clinic_patient) {
+            $patient->forceFill([
+                'is_clinic_patient' => true,
+                'is_private_patient' => false,
             ])->save();
         }
 

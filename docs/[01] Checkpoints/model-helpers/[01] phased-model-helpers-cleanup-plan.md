@@ -194,19 +194,27 @@ Remove `fullName()` from `User.php` and `Patient.php`.
 
 ---
 
-## Phase 5: Sibling Computed Accessors & Queries
+## Phase 5: Sibling Computed Accessors & Queries (Complete ✅)
 
 ### Objective
 Clean up hidden queries and computed accessors in `Patient` and `TherapistProfile`.
 
-### Targets:
+### Targets Completed:
 1. **`Patient::getIsActiveAttribute()`:**
-   - *Issue:* Executes `injuries()->where('status', 'active')->exists()` upon attribute access.
-   - *Fix:* Move to `IPatientRepository::hasActiveInjury(int $patientId): bool` or eager-load active injury counts.
+   - *Extracted to:* `IPatientRepository::hasActiveInjury(int $patientId): bool` (implemented in `PatientRepository`) and `PatientPresenter::hasActiveCase(?Patient $patient): bool`.
+   - *Model updated:* Removed `getIsActiveAttribute()`, added `'is_active' => 'boolean'` to `Patient::casts()`.
+   - *Callers updated:* `patient-info-summary.blade.php`, `ComputedPatientStatusTest.php`, `PatientActiveStatusTest.php`, `PatientInjuriesTherapistScopingTest.php`, and `PatientActivateDeactivateTest.php`.
 2. **`Patient::getAgeAttribute()` & `getPhoneAttribute()`:**
-   - Move to `PatientPresenter::age(Patient $patient)` or delegate through relations.
-3. **`TherapistProfile::reminderDisplayName()`:**
-   - Move to `TherapistProfilePresenter::reminderDisplayName(TherapistProfile $profile)`.
+   - *Extracted to:* `PatientPresenter::age(?Patient $patient): int` and `PatientPresenter::phone(?Patient $patient): ?string`.
+   - *Model updated:* Removed `getAgeAttribute()` and `getPhoneAttribute()` from `Patient.php`. Removed unused `Carbon` import.
+   - *Callers updated:* `profile.blade.php`, `subjective-info.blade.php`, `patient-info-summary.blade.php`, `patients-list-row.blade.php`, `patients-list-mobile-card.blade.php`, `_portal-identity-fields.blade.php`, `AnalyticsRepository.php`, `ManagesPatientSubjectiveSections.php`, `MigratePhoneToUsers.php`, `PatientEncryptionTest.php`.
+3. **`TherapistProfile::reminderDisplayName()` & `getPhoneAttribute()`:**
+   - *Extracted to:* `TherapistProfilePresenter::reminderDisplayName(?TherapistProfile $profile, ?User $fallbackUser = null): string` and `TherapistProfilePresenter::phone(?TherapistProfile $profile): ?string`.
+   - *Model updated:* Removed `reminderDisplayName()` and `getPhoneAttribute()` from `TherapistProfile.php`. Removed unused `UserNamePresenter` import.
+   - *Callers updated:* `AppointmentReminderService.php`, `Settings.php`, `therapists.blade.php`.
+4. **Unit Tests Added:**
+   - `tests/Unit/Domains/Patients/Presenters/PatientPresenterTest.php`
+   - `tests/Unit/Domains/Therapists/Presenters/TherapistProfilePresenterTest.php`
 
 ---
 
@@ -232,6 +240,6 @@ Enforce the boundary with Pest Architecture tests to prevent new helper methods 
 - [x] `User.php` contains 0 state mutation methods (`assignRole` extracted into `AssignUserRoleAction`). (Phase 3)
 - [x] `User.php` and `Patient.php` contain 0 presentation / name concatenation methods (`fullName` and `initials` extracted into `UserNamePresenter` and `PatientPresenter`). (Phase 4)
 - [x] `Notification.php` contains 0 string formatting / display methods. (Phase 1)
-- [ ] `Patient.php` contains 0 queries inside accessors (`getIsActiveAttribute` extracted).
+- [x] `Patient.php` and `TherapistProfile.php` contain 0 queries or presentation logic inside accessors/helpers (`getIsActiveAttribute`, `getAgeAttribute`, `getPhoneAttribute`, `reminderDisplayName` extracted). (Phase 5)
 - [ ] All existing Feature and Unit tests pass green.
-- [ ] Automated architecture test prevents regressions.
+- [ ] Automated architecture test prevents regressions. (Phase 6)

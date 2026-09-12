@@ -171,9 +171,10 @@ trait ManagesPatientSubjectiveSections
         $this->profileForm_date_of_birth = $user?->date_of_birth?->format('Y-m-d');
         $gender = strtolower((string) ($user?->gender ?? ''));
         $this->profileForm_gender = in_array($gender, ['male', 'female'], true) ? $gender : null;
+        $patientPhone = $user?->phone;
         $this->profileForm_phone = $this->canTherapistEditIdentityField('phone')
-            ? $this->normalizedPhoneForDisplay($patient->phone)
-            : $patient->phone;
+            ? $this->normalizedPhoneForDisplay($patientPhone)
+            : $patientPhone;
         $this->profileForm_family_tel = $this->normalizedPhoneForDisplay($patient->family_tel);
         $this->profileForm_address = $user?->address;
         $this->profileForm_profession = $patient->profession;

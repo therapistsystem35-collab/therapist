@@ -599,8 +599,6 @@ class IncomeStatement extends Page
             $this->loadCategoryTable();
             $this->dispatchFinanceCategoriesChanged($type);
             $this->dispatch('close-category-form-modal');
-        } catch (AuthorizationException) {
-            $this->notifyUnauthorized();
         } catch (ValidationException $e) {
             throw $this->remapCategoryFormValidation($e);
         }
@@ -657,8 +655,6 @@ class IncomeStatement extends Page
                 ->danger()
                 ->seconds(4)
                 ->send();
-        } catch (AuthorizationException) {
-            $this->notifyUnauthorized();
         } catch (ValidationException $e) {
             $this->notifyValidationFailed($e);
         }
@@ -724,10 +720,10 @@ class IncomeStatement extends Page
                 ->send();
 
             $this->dispatch('close-edit-transaction-modal');
-        } catch (AuthorizationException) {
-            $this->notifyUnauthorized();
         } catch (ValidationException $e) {
             $this->notifyValidationFailed($e);
+            throw $e;
+        } catch (AuthorizationException $e) {
             throw $e;
         } catch (Throwable $e) {
             Log::error('Income statement update transaction failed', ['exception' => $e]);
@@ -777,8 +773,8 @@ class IncomeStatement extends Page
                 ->send();
 
             $this->dispatch('close-delete-transaction-modal');
-        } catch (AuthorizationException) {
-            $this->notifyUnauthorized();
+        } catch (AuthorizationException $e) {
+            throw $e;
         } catch (Throwable $e) {
             Log::error('Income statement delete transaction failed', ['exception' => $e]);
             $this->notifySaveFailed();
@@ -1128,15 +1124,6 @@ class IncomeStatement extends Page
         Notification::make()
             ->title('Something went wrong')
             ->body('Please try again.')
-            ->danger()
-            ->send();
-    }
-
-    private function notifyUnauthorized(): void
-    {
-        Notification::make()
-            ->title('Unauthorized')
-            ->body('You do not have permission to perform this action.')
             ->danger()
             ->send();
     }

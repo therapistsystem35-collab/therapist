@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -65,14 +66,14 @@ it('does not treat another therapist open case as active for this patient row', 
         'status' => 'active',
     ]);
 
-    expect($patientForA->fresh()->is_active)->toBeTrue();
+    expect(PatientPresenter::hasActiveCase($patientForA->fresh()))->toBeTrue();
 
     $patientForB = Patient::query()
         ->where('user_id', $sharedUser->id)
         ->where('therapist_id', $therapistB->user_id)
         ->firstOrFail();
 
-    expect($patientForB->is_active)->toBeFalse()
+    expect(PatientPresenter::hasActiveCase($patientForB))->toBeFalse()
         ->and($patientForB->injuries)->toHaveCount(0);
 });
 
