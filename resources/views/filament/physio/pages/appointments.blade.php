@@ -612,7 +612,7 @@
                                 <div
                                     class="appt-toolbar-patient-dropdown__phone"
                                     x-show="result.phone"
-                                    x-text="result.phone"
+                                    x-text="result.phone_display || result.phone"
                                     x-cloak
                                 ></div>
                                 <div

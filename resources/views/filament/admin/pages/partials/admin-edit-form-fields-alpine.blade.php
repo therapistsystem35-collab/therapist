@@ -99,11 +99,13 @@
                 name="phone"
                 type="tel"
                 class="tm-input @error('editData.phone') is-invalid @enderror"
-                x-model="editDraft.phone"
                 required
-                pattern="\+[1-9]\d{6,14}"
-                maxlength="16"
                 autocomplete="tel"
+                x-bind:value="typeof window.theralinkFormatTelInputDisplay === 'function' ? window.theralinkFormatTelInputDisplay(editDraft.phone) : editDraft.phone"
+                x-on:input="
+                    editDraft.phone = window.theralinkNormalizeTelCompact($event.target.value);
+                    $event.target.value = window.theralinkFormatTelInputDisplay(editDraft.phone);
+                "
             />
             @error('editData.phone')
                 <span class="tm-error">{{ $message }}</span>

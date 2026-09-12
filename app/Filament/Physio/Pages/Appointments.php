@@ -27,6 +27,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Patients\Interface\Repositories\IPatientRepository;
+use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -529,13 +530,20 @@ class Appointments extends Page
             );
 
         $this->patientPickerOptions = $results
-            ->map(fn ($p): array => [
-                'id' => (int) $p->id,
-                'name' => $this->patientUserDisplayName($p->user),
-                'phone' => $p->user?->phone !== null && $p->user->phone !== ''
+            ->map(function ($p): array {
+                $rawPhone = $p->user?->phone !== null && $p->user->phone !== ''
                     ? (string) $p->user->phone
-                    : null,
-            ])
+                    : null;
+
+                return [
+                    'id' => (int) $p->id,
+                    'name' => $this->patientUserDisplayName($p->user),
+                    'phone' => $rawPhone,
+                    'phone_display' => $rawPhone !== null
+                        ? app(PhoneDisplayFormatter::class)->format($rawPhone)
+                        : null,
+                ];
+            })
             ->values()
             ->all();
 
@@ -617,15 +625,22 @@ class Appointments extends Page
             );
 
         $patientHits = $results
-            ->map(fn ($p): array => [
-                'key' => 'patient-'.(int) $p->id,
-                'kind' => 'patient',
-                'id' => (int) $p->id,
-                'name' => $this->patientUserDisplayName($p->user),
-                'phone' => $p->user?->phone !== null && $p->user->phone !== ''
+            ->map(function ($p): array {
+                $rawPhone = $p->user?->phone !== null && $p->user->phone !== ''
                     ? (string) $p->user->phone
-                    : null,
-            ])
+                    : null;
+
+                return [
+                    'key' => 'patient-'.(int) $p->id,
+                    'kind' => 'patient',
+                    'id' => (int) $p->id,
+                    'name' => $this->patientUserDisplayName($p->user),
+                    'phone' => $rawPhone,
+                    'phone_display' => $rawPhone !== null
+                        ? app(PhoneDisplayFormatter::class)->format($rawPhone)
+                        : null,
+                ];
+            })
             ->values()
             ->all();
 

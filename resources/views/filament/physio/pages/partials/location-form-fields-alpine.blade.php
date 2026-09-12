@@ -26,7 +26,11 @@
                 class="tm-input"
                 maxlength="40"
                 placeholder="+961 70 123 456"
-                x-model="locationDraft.phone"
+                x-bind:value="typeof window.theralinkFormatTelInputDisplay === 'function' ? window.theralinkFormatTelInputDisplay(locationDraft.phone) : locationDraft.phone"
+                x-on:input="
+                    locationDraft.phone = window.theralinkNormalizeTelCompact($event.target.value);
+                    $event.target.value = window.theralinkFormatTelInputDisplay(locationDraft.phone);
+                "
             />
         </div>
 

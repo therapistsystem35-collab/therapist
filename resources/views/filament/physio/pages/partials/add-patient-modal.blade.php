@@ -346,7 +346,7 @@
                                     </div>
                                     <div style="font-size:11px; margin-top:1px; color:var(--physio-muted);">
                                         @if (! empty($result['phone']))
-                                            {{ $result['phone'] }}
+                                            @phoneDisplay($result['phone_display'] ?? $result['phone'] ?? null)
                                         @endif
                                         @if (! empty($result['dob']))
                                             @if (! empty($result['phone'])) · @endif
@@ -388,7 +388,7 @@
                                     </div>
                                     <div style="font-size:11px; margin-top:1px; color:var(--physio-muted);">
                                         @if (! empty($result['phone']))
-                                            {{ $result['phone'] }}
+                                            @phoneDisplay($result['phone_display'] ?? $result['phone'] ?? null)
                                         @endif
                                         @if (! empty($result['dob']))
                                             @if (! empty($result['phone'])) · @endif
@@ -507,7 +507,7 @@
                 @if ($summaryPhone !== '')
                     <div style="display:flex; gap:6px; padding:2px 0;">
                         <span style="min-width:90px; color:var(--physio-muted);">Phone:</span>
-                        <span style="color:var(--physio-text);">{{ $summaryPhone }}</span>
+                        <span style="color:var(--physio-text);">@phoneDisplay($summaryPhone !== '' ? $summaryPhone : null)</span>
                     </div>
                 @endif
                 @if ($summaryDob !== '')

@@ -8,6 +8,7 @@ use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Core\Export\SimpleXlsxWriter;
 use App\Core\Export\ExportBinary;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
+use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Users\Models\User;
 use Carbon\Carbon;
@@ -128,7 +129,9 @@ class AdminPatientsExport
                     ])))),
                     SpreadsheetFormulaGuard::sanitize($firstPatient?->file_no ?? '—'),
                     SpreadsheetFormulaGuard::sanitize($user->email ?? '—'),
-                    SpreadsheetFormulaGuard::sanitize($user->phone ?? '—'),
+                    SpreadsheetFormulaGuard::sanitize(
+                        app(PhoneDisplayFormatter::class)->format($user->phone, '—'),
+                    ),
                     $dob !== null ? Carbon::parse($dob)->format('M d, Y') : '—',
                     $dob !== null ? Carbon::parse($dob)->age : '—',
                     SpreadsheetFormulaGuard::sanitize($user->gender ?? '—'),

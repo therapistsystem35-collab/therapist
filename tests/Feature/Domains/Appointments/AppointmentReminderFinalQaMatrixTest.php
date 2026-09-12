@@ -532,7 +532,7 @@ describe('P-01 P-03 P-05 patient and location without time change', function ():
                 '2' => 'Jul 26, 2026',
                 '3' => '2:30 PM',
                 '4' => 'Maya Haddad',
-                '5' => '+96170999999',
+                '5' => '+961 70 999 999',
             ]);
     });
 
@@ -652,7 +652,7 @@ describe('T-03 T-04 time plus identity at send', function (): void {
             ->and($this->channel->messages[0]->variables)->toHaveCount(5)
             ->and($this->channel->messages[0]->variables)->not->toHaveKey('6')
             ->and($this->channel->messages[0]->variables['2'])->toBe('Jul 26, 2026')
-            ->and($this->channel->messages[0]->variables['5'])->toBe('+96170999999');
+            ->and($this->channel->messages[0]->variables['5'])->toBe('+961 70 999 999');
     });
 });
 
@@ -948,7 +948,7 @@ describe('V-05 V-07 chained content', function (): void {
                 '3' => '4:00 PM',
                 '4' => 'Maya Haddad',
                 '5' => 'Rescheduled Address',
-                '6' => '+96170888888',
+                '6' => '+961 70 888 888',
             ]);
 
         $sent = AuditLog::query()->where('action', 'reminder.sent')->sole();

@@ -1210,7 +1210,11 @@ class Settings extends Page
     {
         $phone = trim((string) ($location->phone ?? ''));
 
-        return $phone === '' ? 'Not set' : $phone;
+        if ($phone === '') {
+            return 'Not set';
+        }
+
+        return app(\App\Domains\Patients\Support\PhoneDisplayFormatter::class)->format($phone);
     }
 
     public function reminderTherapistNameForUi(): string

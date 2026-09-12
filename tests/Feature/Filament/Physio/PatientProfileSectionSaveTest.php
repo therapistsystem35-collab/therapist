@@ -370,17 +370,44 @@ describe('PhoneDisplayFormatter', function (): void {
         expect($formatter->format('+96181999222'))->toBe('+961 81 999 222');
     });
 
+    it('does not count the Lebanon country code as local display digits', function (): void {
+        $formatter = app(PhoneDisplayFormatter::class);
+
+        expect($formatter->format('+96181995013'))->toBe('+961 81 995 013')
+            ->and($formatter->format('+9613929282'))->toBe('+961 03 929 282')
+            ->and($formatter->format('+961819999'))->toBe('+961819999');
+    });
+
     it('formats legacy spaced Lebanon values to the canonical spaced form', function (): void {
         $formatter = app(PhoneDisplayFormatter::class);
 
         expect($formatter->format('+961 81 999 222'))->toBe('+961 81 999 222');
     });
 
-    it('passthroughs non-Lebanon numbers', function (): void {
+    it('formats international E.164 with spaced groups after the country code', function (): void {
         $formatter = app(PhoneDisplayFormatter::class);
 
-        expect($formatter->format('+14155552671'))->toBe('+14155552671')
-            ->and($formatter->format(null, '—'))->toBe('—')
+        expect($formatter->format('+14155552671'))->toBe('+1 415 555 2671');
+    });
+
+    it('formats bare eight-digit local numbers as national grouping without inventing a country code', function (): void {
+        $formatter = app(PhoneDisplayFormatter::class);
+
+        expect($formatter->format('81995013'))->toBe('81 995 013')
+            ->and($formatter->format('07181819'))->toBe('07 181 819');
+    });
+
+    it('formats bare seven-digit local numbers as national grouping without inventing a country code', function (): void {
+        $formatter = app(PhoneDisplayFormatter::class);
+
+        expect($formatter->format('3720545'))->toBe('37 205 45')
+            ->and($formatter->format('8199501'))->toBe('81 995 01');
+    });
+
+    it('returns empty placeholder for blank input', function (): void {
+        $formatter = app(PhoneDisplayFormatter::class);
+
+        expect($formatter->format(null, '—'))->toBe('—')
             ->and($formatter->format('', 'Not provided'))->toBe('Not provided');
     });
 });

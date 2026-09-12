@@ -143,7 +143,7 @@
                                         <span class="notif-broadcast-suggestions__meta">
                                             {{ $suggestion['role'] }}
                                             @if (! empty($suggestion['phone']))
-                                                · {{ $suggestion['phone'] }}
+                                                · @phoneDisplay($suggestion['phone'] ?? null)
                                             @elseif (! empty($suggestion['email']))
                                                 · {{ $suggestion['email'] }}
                                             @endif

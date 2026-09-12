@@ -36,7 +36,7 @@
             inputmode="numeric"
             autocomplete="tel-national"
             x-model="local"
-            :maxlength="localMaxLength"
+            :maxlength="localDisplayMaxLength"
             @input="onLocalInput()"
             @blur="onLocalBlur()"
         >

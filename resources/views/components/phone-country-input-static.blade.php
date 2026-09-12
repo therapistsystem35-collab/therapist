@@ -87,7 +87,7 @@
             placeholder="{{ $placeholder }}"
             inputmode="numeric"
             autocomplete="tel-national"
-            maxlength="{{ $split['iso'] === 'LB' ? 8 : 12 }}"
+            maxlength="{{ $split['iso'] === 'LB' ? 10 : 19 }}"
             value="{{ $split['local'] }}"
             data-static-local
             @if($describedby) aria-describedby="{{ $describedby }}" @endif

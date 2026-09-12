@@ -85,7 +85,7 @@
                                     <div
                                         class="appt-patient-picker__phone"
                                         x-show="result.phone"
-                                        x-text="result.phone"
+                                        x-text="result.phone_display || result.phone"
                                     ></div>
                                 </div>
                             </template>

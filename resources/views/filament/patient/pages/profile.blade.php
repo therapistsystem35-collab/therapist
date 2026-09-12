@@ -207,6 +207,7 @@
                                 model="phone"
                                 :value="$phone ?? ''"
                                 class="pt-input pt-input--plain{{ $errors->has('phone') ? ' pt-input--error' : '' }}"
+                                blur
                             />
                             @error('phone')<p class="pt-field-error">{{ $message }}</p>@enderror
                         </div>

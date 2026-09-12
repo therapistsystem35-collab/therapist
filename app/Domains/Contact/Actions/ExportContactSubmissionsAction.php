@@ -7,6 +7,7 @@ namespace App\Domains\Contact\Actions;
 use App\Core\Export\ExportBinary;
 use App\Core\Export\SpreadsheetFormulaGuard;
 use App\Domains\Contact\DTOs\ContactSubmissionExportData;
+use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -37,7 +38,7 @@ final class ExportContactSubmissionsAction
             $rows[] = SpreadsheetFormulaGuard::sanitizeRows([[
                 (string) $submission['name'],
                 (string) $submission['email'],
-                (string) $submission['phone'],
+                app(PhoneDisplayFormatter::class)->format((string) $submission['phone'], ''),
                 (string) $submission['enquiry_type'],
                 (string) $submission['subject'],
                 (string) $submission['message'],
