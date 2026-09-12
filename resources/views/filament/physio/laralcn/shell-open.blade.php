@@ -156,6 +156,16 @@
                 ])
 
                 <div class="physio-laralcn-shell__header-end">
+                    <button
+                        type="button"
+                        class="physio-daily-briefing-trigger"
+                        aria-label="Daily briefing"
+                        title="Daily briefing"
+                        x-on:click="window.Livewire && window.Livewire.dispatch('open-daily-briefing')"
+                    >
+                        <x-heroicon-o-sparkles class="size-4" />
+                    </button>
+
                     @livewire(\App\Livewire\PhysioThemeSelector::class, key('physio-theme-selector'))
 
                     <div class="physio-laralcn-shell__header-account">

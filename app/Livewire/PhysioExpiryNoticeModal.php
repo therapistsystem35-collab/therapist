@@ -85,6 +85,7 @@ final class PhysioExpiryNoticeModal extends Component
 
         $this->open = false;
         $this->showPlanGrace = false;
+        $this->dispatch('expiry-notice-popup-dismissed');
     }
 
     public function goToSubscription(IExpiryNoticeService $noticeService): void

@@ -1,7 +1,7 @@
 @php
     use App\Filament\Admin\Pages\Billing;
-    use App\Filament\Admin\Navigation\LogsAccess;
     use App\Filament\Admin\Pages\SystemActivity;
+    use App\Filament\Admin\Pages\SystemErrors;
     use App\Filament\Admin\Pages\SystemSettings;
     use App\Filament\Admin\Pages\Therapist\Therapists;
 @endphp
@@ -243,17 +243,15 @@
                             <x-heroicon-o-chevron-right />
                         </span>
                     </a>
-                    @if (LogsAccess::isUiAvailable())
-                    <a href="{{ LogsAccess::getLogBullUiUrl() }}" target="_blank" rel="noopener noreferrer" class="admin-dashboard__quick-link">
+                    <a href="{{ SystemErrors::getUrl(panel: 'admin') }}" class="admin-dashboard__quick-link">
                         <span class="admin-dashboard__quick-icon" aria-hidden="true">
-                            <x-heroicon-o-clipboard-document-list />
+                            <x-heroicon-o-exclamation-triangle />
                         </span>
-                        Check logs
+                        System errors
                         <span class="admin-dashboard__quick-chevron" aria-hidden="true">
                             <x-heroicon-o-chevron-right />
                         </span>
                     </a>
-                    @endif
                     <a href="{{ SystemActivity::getUrl(panel: 'admin') }}" class="admin-dashboard__quick-link">
                         <span class="admin-dashboard__quick-icon" aria-hidden="true">
                             <x-heroicon-o-document-text />

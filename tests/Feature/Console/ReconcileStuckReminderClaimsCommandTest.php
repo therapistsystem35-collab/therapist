@@ -125,6 +125,8 @@ it('does not touch appointments that are not in a stuck claimed state', function
 });
 
 it('resolves a row stuck by a real send after mark failure without a seeded audit', function (): void {
+    reminderBootstrapTestClock();
+
     [$therapist] = reminderTherapist();
     $patient = reminderPatient($therapist);
     $jobId = (string) Str::uuid();

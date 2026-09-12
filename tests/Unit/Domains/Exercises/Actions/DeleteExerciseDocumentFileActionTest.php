@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Psr\Log\LoggerInterface;
 
 it('deletes an unreferenced exercise document object', function (): void {
     Storage::fake('r2');
@@ -166,14 +165,15 @@ it('finalizes storage accounting when R2 deletion fails', function (): void {
     $disk->shouldReceive('delete')->once()->with($path)->andThrow(new RuntimeException('R2 delete failed'));
     Storage::shouldReceive('disk')->once()->with('r2')->andReturn($disk);
 
-    $logger = Mockery::mock(LoggerInterface::class);
-    $logger->shouldReceive('error')->once()->with('storage.r2_delete_failed', Mockery::type('array'));
-    Log::shouldReceive('channel')->once()->with('logbull')->andReturn($logger);
+    $logs = listenForLogEntries();
 
     app(DeleteExerciseDocumentFileAction::class)->execute(new DeleteExerciseDocumentData(
         documentId: (int) $document->id,
         deletedBy: (int) $therapist->user_id,
     ));
+
+    assertLogged($logs, 'storage.r2_delete_failed', 'error');
+    assertSystemErrorRecorded('storage.r2_delete_failed');
 
     expect(ExerciseDocument::query()->find($document->id))->toBeNull()
         ->and(FileUsage::query()->where('source_type', 'exercise_document')->where('source_id', $document->id)->exists())->toBeFalse()

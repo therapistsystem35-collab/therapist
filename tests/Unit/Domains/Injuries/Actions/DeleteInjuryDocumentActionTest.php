@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Psr\Log\LoggerInterface;
 
 it('removes the injury document from the database', function () {
     Storage::fake('r2');
@@ -180,14 +179,15 @@ it('finalizes storage accounting when R2 deletion fails', function (): void {
     $disk->shouldReceive('delete')->once()->with($path)->andThrow(new RuntimeException('R2 delete failed'));
     Storage::shouldReceive('disk')->once()->with('r2')->andReturn($disk);
 
-    $logger = Mockery::mock(LoggerInterface::class);
-    $logger->shouldReceive('error')->once()->with('storage.r2_delete_failed', Mockery::type('array'));
-    Log::shouldReceive('channel')->once()->with('logbull')->andReturn($logger);
+    $logs = listenForLogEntries();
 
     app(DeleteInjuryDocumentAction::class)->execute(
         documentId: (int) $document->id,
         therapistProfileId: (int) $therapist->id,
     );
+
+    assertLogged($logs, 'storage.r2_delete_failed', 'error');
+    assertSystemErrorRecorded('storage.r2_delete_failed');
 
     expect(InjuryDocument::query()->find($document->id))->toBeNull()
         ->and(FileUsage::query()->where('source_type', 'injury_document')->where('source_id', $document->id)->exists())->toBeFalse()

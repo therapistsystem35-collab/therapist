@@ -416,7 +416,7 @@ describe('§4 reports-access adversarial transitions', function (): void {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('§5 activation tokens are never persisted to logs', function (): void {
-    it('does not write the raw activation token to LogBull during WhatsApp dispatch', function (): void {
+    it('does not write the raw activation token to logs during WhatsApp dispatch', function (): void {
         $logs = listenForLogBullEntries();
 
         $context = createGuardianLinkedChildViaService([

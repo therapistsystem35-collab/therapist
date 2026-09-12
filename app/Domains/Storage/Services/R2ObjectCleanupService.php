@@ -8,9 +8,9 @@ use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Support\PatientDocumentStorage;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 
 final class R2ObjectCleanupService
 {
@@ -128,7 +128,7 @@ final class R2ObjectCleanupService
         ];
 
         try {
-            Log::channel('logbull')->error('storage.r2_delete_failed', $context);
+            SystemErrorReporter::report('storage.r2_delete_failed', 'error', $context);
         } catch (Throwable) {
             // Operational logging must never block the database deletion.
         }
@@ -145,13 +145,13 @@ final class R2ObjectCleanupService
             );
         } catch (Throwable $auditException) {
             try {
-                Log::channel('logbull')->error('storage.r2_delete_failure_audit_failed', [
+                SystemErrorReporter::report('storage.r2_delete_failure_audit_failed', 'error', [
                     'source_type' => $sourceType,
                     'source_id' => $sourceId,
                     'path_hash' => hash('sha256', $path),
                     'exception_class' => $auditException::class,
                     'error' => LogRedactor::maskSensitiveSubstrings($auditException->getMessage()),
-                ]);
+                ], $auditException);
             } catch (Throwable) {
                 // Reporting remains best-effort so cleanup cannot block deletion.
             }

@@ -11,7 +11,7 @@ use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use Illuminate\Support\Facades\Log;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 
 final class SendLoginReadyMessageAction
 {
@@ -60,10 +60,10 @@ final class SendLoginReadyMessageAction
             ));
         } catch (MessageDeliveryException $exception) {
             try {
-                Log::channel('logbull')->error('patient.login_ready_message_failed', [
+                SystemErrorReporter::report('patient.login_ready_message_failed', 'error', [
                     'user_id' => (int) $user->id,
                     'error' => $exception->getMessage(),
-                ]);
+                ], $exception);
             } catch (\Throwable) {
                 // Logging must never mask the original delivery failure.
             }

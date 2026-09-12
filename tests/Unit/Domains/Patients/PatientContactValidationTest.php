@@ -93,12 +93,12 @@ describe('therapist path — PatientService::createForTherapist()', function ():
 });
 
 describe('admin path — AdminCreatePatientAction::execute()', function (): void {
-    it('rejects a non-lebanese phone before persistence', function (): void {
+    it('rejects an invalid phone before persistence', function (): void {
         $therapist = makeTherapistProfile();
         $before = patientCreationTableCounts();
 
         expect(fn () => app(AdminCreatePatientAction::class)->execute(
-            adminCreatePatientData((int) $therapist->id, ['phone' => '+22507000808']),
+            adminCreatePatientData((int) $therapist->id, ['phone' => '+96112']),
         ))->toThrow(\Illuminate\Validation\ValidationException::class);
 
         expect(patientCreationTableCounts())->toBe($before);

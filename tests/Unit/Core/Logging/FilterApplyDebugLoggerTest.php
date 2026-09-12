@@ -32,7 +32,7 @@ it('does not log when all queries are faster than the threshold', function (): v
         ->and($logged)->toBeFalse();
 });
 
-it('logs slow filter apply batches to logbull with source filter_apply', function (): void {
+it('logs slow filter apply batches with source filter_apply', function (): void {
     putenv('SLOW_QUERY_MS=0');
     $_ENV['SLOW_QUERY_MS'] = '0';
     $_SERVER['SLOW_QUERY_MS'] = '0';

@@ -9,7 +9,6 @@ use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
-use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 use UnitEnum;
 
@@ -57,12 +56,6 @@ final class SystemActivity extends Page
     public string $appliedDateFrom = '';
 
     public string $appliedDateTo = '';
-
-    public bool $showDetailsModal = false;
-
-    /** @var array<string, mixed> */
-    #[Locked]
-    public array $viewingActivity = [];
 
     private ISystemActivityAdminService $systemActivityService;
 
@@ -212,23 +205,6 @@ final class SystemActivity extends Page
         $this->appliedDateFrom = '';
         $this->appliedDateTo = '';
         $this->resetPage('systemActivityPage');
-    }
-
-    public function viewDetails(int $auditLogId, ?int $rowNumber = null): void
-    {
-        $activity = $this->systemActivityService->findPresented($auditLogId);
-
-        abort_if($activity === null, 404);
-
-        $activity['row_number'] = $rowNumber;
-        $this->viewingActivity = $activity;
-        $this->showDetailsModal = true;
-    }
-
-    public function closeDetails(): void
-    {
-        $this->showDetailsModal = false;
-        $this->viewingActivity = [];
     }
 
     public function hasActiveFilters(): bool

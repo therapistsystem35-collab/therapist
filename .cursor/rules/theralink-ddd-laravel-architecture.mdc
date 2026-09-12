@@ -105,16 +105,17 @@ Never place business logic in Models.
 
 ## System error logging
 
-Every uncaught exception MUST be logged to LogBull via the `logbull` channel so operators can observe failures in the observability stack.
+Every uncaught exception MUST be recorded to the `system_errors` table (and mirrored to the default file log channel) so operators can observe failures in Admin → Errors.
 
-- Channel: `logbull` (see `config/logging.php`).
-- Reporter: `App\Core\ExceptionHandling\UncaughtExceptionReporter`.
-- Event name: `exception.uncaught` with context from `App\Core\Logging\LogRedactor::exceptionContext()`.
+- Sink: `system_errors` via `App\Core\ExceptionHandling\SystemErrorReporter` → `RecordSystemErrorAction`.
+- Uncaught entry: `App\Core\ExceptionHandling\UncaughtExceptionReporter`.
+- Event name: `exception.uncaught` with redacted context from `App\Core\Logging\LogRedactor`.
 - Wiring point: the global exception handler in `bootstrap/app.php` via `->withExceptions(fn ($exceptions) => $exceptions->report(...))`. Logging MUST happen inside a `report` callback so Laravel's normal rendering and HTTP responses are unaffected.
 - Logging MUST be wrapped in its own `try/catch`. A failure to log MUST never bubble up or replace the original exception.
 - Skip logging for framework noise: `Symfony\Component\HttpKernel\Exception\NotFoundHttpException`, `Illuminate\Auth\AuthenticationException`, `Illuminate\Validation\ValidationException`, `Illuminate\Auth\Access\AuthorizationException`, and `Symfony\Component\HttpKernel\Exception\HttpException` with status `< 500`.
+- Intentional catch/ops failures that need visibility SHOULD call `SystemErrorReporter::report(...)` (same sink). Do not silently swallow ops failures without recording.
 - Listeners and Filament Pages MUST NOT swallow exceptions silently — let them bubble to the global handler so the event is recorded.
-- Never expose raw stack traces outside the admin observability tools.
+- Never expose raw stack traces outside the admin Errors tools.
 
 ## Performance rules
 

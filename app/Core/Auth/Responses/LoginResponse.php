@@ -19,9 +19,9 @@ use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Symfony\Component\HttpFoundation\Response;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 
 class LoginResponse implements LoginResponseContract
 {
@@ -222,16 +222,21 @@ class LoginResponse implements LoginResponseContract
     private function logGuardianRevocationFailure(\Throwable $exception, User $patientUser): void
     {
         try {
-            Log::channel('logbull')->critical('patient.guardian_access_revocation_failed', array_merge(
-                LogRedactor::exceptionContext(
-                    $exception,
-                    request()?->fullUrl(),
-                    (int) $patientUser->id,
+            SystemErrorReporter::report(
+                'patient.guardian_access_revocation_failed',
+                'critical',
+                array_merge(
+                    LogRedactor::exceptionContext(
+                        $exception,
+                        request()?->fullUrl(),
+                        (int) $patientUser->id,
+                    ),
+                    [
+                        'patient_user_id' => (int) $patientUser->id,
+                    ],
                 ),
-                [
-                    'patient_user_id' => (int) $patientUser->id,
-                ],
-            ));
+                $exception,
+            );
         } catch (\Throwable) {
             // Logging failure must not block first login.
         }
@@ -240,16 +245,21 @@ class LoginResponse implements LoginResponseContract
     private function logFirstClaimSideEffectFailure(\Throwable $exception, User $patientUser): void
     {
         try {
-            Log::channel('logbull')->critical('patient.first_login_side_effects_failed', array_merge(
-                LogRedactor::exceptionContext(
-                    $exception,
-                    request()?->fullUrl(),
-                    (int) $patientUser->id,
+            SystemErrorReporter::report(
+                'patient.first_login_side_effects_failed',
+                'critical',
+                array_merge(
+                    LogRedactor::exceptionContext(
+                        $exception,
+                        request()?->fullUrl(),
+                        (int) $patientUser->id,
+                    ),
+                    [
+                        'patient_user_id' => (int) $patientUser->id,
+                    ],
                 ),
-                [
-                    'patient_user_id' => (int) $patientUser->id,
-                ],
-            ));
+                $exception,
+            );
         } catch (\Throwable) {
             // Logging failure must not block first login.
         }

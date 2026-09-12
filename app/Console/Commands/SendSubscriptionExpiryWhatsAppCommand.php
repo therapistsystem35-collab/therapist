@@ -13,8 +13,8 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
 use Throwable;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 
 final class SendSubscriptionExpiryWhatsAppCommand extends Command
 {
@@ -109,11 +109,11 @@ final class SendSubscriptionExpiryWhatsAppCommand extends Command
         }
 
         try {
-            Log::channel('logbull')->error('therapist.subscription_expiry_whatsapp_dispatch_failed', [
+            SystemErrorReporter::report('therapist.subscription_expiry_whatsapp_dispatch_failed', 'error', [
                 'delivery_id' => (int) $delivery->id,
                 'exception_class' => $failure::class,
                 'error' => LogRedactor::maskSensitiveSubstrings($failure->getMessage()),
-            ]);
+            ], $failure);
         } catch (Throwable) {
             // Logging must not stop other therapists from being processed.
         }

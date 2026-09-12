@@ -198,7 +198,7 @@ describe('WhatsAppChannel', function (): void {
         expect($calls)->toBeEmpty();
     });
 
-    it('logs to LogBull and throws MessageDeliveryException on TwilioException', function (): void {
+    it('logs and throws MessageDeliveryException on TwilioException', function (): void {
         $logs = listenForLogBullEntries();
         config([
             'services.twilio.whatsapp_from' => '+15555550100',
@@ -388,7 +388,7 @@ describe('NotificationDispatcher', function (): void {
         expect($guardianUser->password)->toBe($originalPassword);
     });
 
-    it('logs to LogBull and does not throw when no phone is available', function (): void {
+    it('logs and does not throw when no phone is available', function (): void {
         $logs = listenForLogBullEntries();
 
         $noOpChannel = new class implements IMessageChannel {
@@ -407,7 +407,7 @@ describe('NotificationDispatcher', function (): void {
         });
     });
 
-    it('swallows MessageDeliveryException and logs to LogBull — never throws', function (): void {
+    it('swallows MessageDeliveryException and logs — never throws', function (): void {
         $logs = listenForLogBullEntries();
 
         $failChannel = new class implements IMessageChannel {

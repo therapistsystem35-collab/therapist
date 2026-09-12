@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Psr\Log\LoggerInterface;
 
 it('deletes the R2 file when no other document shares the file_path', function (): void {
     Storage::fake('r2');
@@ -145,19 +144,16 @@ it('continues deleting the row and records an R2 deletion failure', function ():
     ));
     Storage::shouldReceive('disk')->once()->with('r2')->andReturn($disk);
 
-    $logger = Mockery::mock(LoggerInterface::class);
-    $logger->shouldReceive('error')
-        ->once()
-        ->with('storage.r2_delete_failed', Mockery::on(
-            static fn (array $context): bool => ($context['path_hash'] ?? null) === hash('sha256', $path)
-                && ($context['error'] ?? null) === 'Simulated R2 failure for p***@example.test',
-        ));
-    Log::shouldReceive('channel')->once()->with('logbull')->andReturn($logger);
+    $logs = listenForLogEntries();
 
     app(DeletePatientDocumentAction::class)->execute(
         documentId: (int) $document->id,
         therapistProfileId: (int) $therapist->id,
     );
+
+    assertLogged($logs, 'storage.r2_delete_failed', 'error', static fn (array $context): bool => ($context['path_hash'] ?? null) === hash('sha256', $path)
+        && ($context['error'] ?? null) === 'Simulated R2 failure for p***@example.test');
+    assertSystemErrorRecorded('storage.r2_delete_failed');
 
     expect(PatientDocument::query()->find($document->id))->toBeNull()
         ->and(FileUsage::query()->where('source_type', 'patient_document')->where('source_id', $document->id)->exists())->toBeFalse()

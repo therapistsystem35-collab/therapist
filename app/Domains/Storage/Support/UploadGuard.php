@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 
 final class UploadGuard
 {
@@ -189,11 +190,11 @@ final class UploadGuard
             );
         } catch (Throwable $exception) {
             try {
-                Log::channel('logbull')->error('storage.upload_blocked_quota_audit_failed', [
+                SystemErrorReporter::report('storage.upload_blocked_quota_audit_failed', 'error', [
                     'exception_class' => $exception::class,
                     'message' => $exception->getMessage(),
                     'therapist_id' => $therapistProfileId,
-                ]);
+                ], $exception);
             } catch (Throwable) {
                 // Logging must never hide the original quota exception.
             }

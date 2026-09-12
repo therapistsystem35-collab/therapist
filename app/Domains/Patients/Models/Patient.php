@@ -62,6 +62,8 @@ class Patient extends Model
         'activities_leisure',
         'activities_devices',
         'panel_theme',
+        'is_pinned',
+        'pinned_position',
     ];
 
     protected function casts(): array
@@ -72,6 +74,8 @@ class Patient extends Model
             'nb_children' => 'integer',
             'is_clinic_patient' => 'boolean',
             'is_private_patient' => 'boolean',
+            'is_pinned' => 'boolean',
+            'pinned_position' => 'integer',
             'family_tel' => 'encrypted',
             'diagnosis' => 'encrypted',
             'clinical_note' => 'encrypted',

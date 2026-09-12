@@ -50,7 +50,7 @@ final class VerifyTurnstileTokenAction
         $result = $this->turnstileService->verify($token, $remoteIp);
 
         if (! $result->success) {
-            // Structured audit log for observability (LogBull). Never log the token or credentials.
+            // Structured audit log for observability (system_errors). Never log the token or credentials.
             Log::warning('turnstile.verification.failed', [
                 'error_codes' => $result->errorCodes,
                 'ip'          => $remoteIp,

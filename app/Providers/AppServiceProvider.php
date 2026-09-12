@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Core\Auth\Listeners\IndexAuthenticatedSessionForRevocationListener;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Core\Health\Listeners\CheckDependencyHealth;
 use App\Core\Logging\LogRedactor;
 use App\Domains\PatientPortal\Events\PatientPortalAccountCreated;
@@ -32,7 +33,6 @@ use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Vite;
@@ -224,6 +224,10 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\System_Loggings\Interface\Repositories\IAuditLogRepository::class,
             \App\Domains\System_Loggings\Repositories\AuditLogRepository::class,
         );
+        $this->app->bind(
+            \App\Domains\System_Loggings\Interface\Repositories\ISystemErrorRepository::class,
+            \App\Domains\System_Loggings\Repositories\SystemErrorRepository::class,
+        );
 
         $this->app->bind(
             \App\Domains\System_Loggings\Interface\Services\IAuditLogService::class,
@@ -349,6 +353,10 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\System_Loggings\Models\AuditLog::class,
             \App\Domains\System_Loggings\Policies\AuditLogPolicy::class,
         );
+        \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\System_Loggings\Models\SystemError::class,
+            \App\Domains\System_Loggings\Policies\SystemErrorPolicy::class,
+        );
 
         \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Contact\Models\ContactSubmission::class,
@@ -433,25 +441,26 @@ class AppServiceProvider extends ServiceProvider
             }
         );
 
-        if (config('app.env') !== 'testing' && filled(env('LOGBULL_PROJECT_ID'))) {
+        if (config('app.env') !== 'testing') {
             DB::listen(function ($query): void {
                 $threshold = (int) env('SLOW_QUERY_MS', 1000);
                 if ($query->time >= $threshold) {
-                    Log::channel('logbull')->warning(
+                    SystemErrorReporter::report(
                         'Slow query detected',
+                        'warning',
                         LogRedactor::slowQueryContext($query->sql, $query->bindings, $query->time),
                     );
                 }
             });
 
             Queue::failing(function (JobFailed $event): void {
-                Log::channel('logbull')->error('Queue job failed', [
+                SystemErrorReporter::report('Queue job failed', 'error', [
                     'job' => $event->job->resolveName(),
                     'connection' => $event->connectionName,
                     'queue' => $event->job->getQueue(),
                     'exception' => $event->exception->getMessage(),
                     'trace' => $event->exception->getTraceAsString(),
-                ]);
+                ], $event->exception);
             });
         }
     }

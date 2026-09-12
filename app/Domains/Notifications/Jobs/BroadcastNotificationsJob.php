@@ -14,6 +14,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Throwable;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 
 final class BroadcastNotificationsJob implements ShouldQueue
 {
@@ -66,11 +67,11 @@ final class BroadcastNotificationsJob implements ShouldQueue
                 ]);
 
                 try {
-                    Log::channel('logbull')->warning('notification.broadcast_recipient_failed', [
+                    SystemErrorReporter::report('notification.broadcast_recipient_failed', 'warning', [
                         'from_user_id' => $this->fromUserId,
                         'to_user_id' => $toUserId,
                         'exception_class' => $exception::class,
-                    ]);
+                    ], $exception);
                 } catch (Throwable) {
                     // Logging must never replace the original delivery loop.
                 }

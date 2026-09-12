@@ -11,8 +11,8 @@ use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Subscriptions\Models\SubscriptionExpiryWhatsAppDelivery;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Users\Models\User;
-use Illuminate\Support\Facades\Log;
 use Throwable;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 
 final class SubscriptionExpiryWhatsAppSenderService
 {
@@ -164,11 +164,11 @@ final class SubscriptionExpiryWhatsAppSenderService
     private function logInfoBestEffort(string $event, int $deliveryId, Throwable $failure): void
     {
         try {
-            Log::channel('logbull')->info($event, [
+            SystemErrorReporter::report($event, 'info', [
                 'delivery_id' => $deliveryId,
                 'exception_class' => $failure::class,
                 'error' => LogRedactor::maskSensitiveSubstrings($failure->getMessage()),
-            ]);
+            ], $failure);
         } catch (Throwable) {
             // Logging must never escape the queued delivery boundary.
         }

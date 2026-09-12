@@ -21,7 +21,6 @@ $testEnv = [
     'MAIL_MAILER' => 'array',
     'LOG_CHANNEL' => 'single',
     'LOG_LEVEL' => 'debug',
-    'LOGBULL_PROJECT_ID' => '',
     'CONTACT_TO_EMAIL' => 'info@theralink.cloud',
     'WHISH_ENABLED' => 'false',
     'TURNSTILE_SITE_KEY' => '1x00000000000000000000AA',
@@ -66,6 +65,15 @@ pest()->extend(Tests\TestCase::class)
 pest()->extend(Tests\TestCase::class)
     ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
     ->in('Unit/Core');
+
+pest()->extend(Tests\Browser\PestBrowserTestCase::class)
+    ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
+    ->beforeEach(function (): void {
+        // Feature/Unit keep SESSION_DRIVER=array from $testEnv above.
+        // Real browsers need a cookie-capable driver for session continuity.
+        config(['session.driver' => 'file']);
+    })
+    ->in('Browser');
 
 require_once __DIR__.'/Unit/Domains/Support/helpers.php';
 require_once __DIR__.'/Feature/Domains/Appointments/Support/AppointmentReminderTestHelpers.php';
@@ -160,11 +168,12 @@ function seedLiveSessionStore(string $sessionId): void
 
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
+use App\Domains\System_Loggings\Models\SystemError;
 
 /**
  * @return object{entries: list<MessageLogged>}
  */
-function listenForLogBullEntries(): object
+function listenForLogEntries(): object
 {
     $bag = (object) ['entries' => []];
 
@@ -176,10 +185,19 @@ function listenForLogBullEntries(): object
 }
 
 /**
+ * @deprecated Use listenForLogEntries()
+ * @return object{entries: list<MessageLogged>}
+ */
+function listenForLogBullEntries(): object
+{
+    return listenForLogEntries();
+}
+
+/**
  * @param  object{entries: list<MessageLogged>}  $bag
  * @param  callable(array<string, mixed>): bool|null  $contextMatcher
  */
-function assertLogBullLogged(object $bag, string $message, string $level = 'error', ?callable $contextMatcher = null): void
+function assertLogged(object $bag, string $message, string $level = 'error', ?callable $contextMatcher = null): void
 {
     $matching = array_values(array_filter(
         $bag->entries,
@@ -196,13 +214,52 @@ function assertLogBullLogged(object $bag, string $message, string $level = 'erro
 }
 
 /**
+ * @deprecated Use assertLogged()
+ * @param  object{entries: list<MessageLogged>}  $bag
+ * @param  callable(array<string, mixed>): bool|null  $contextMatcher
+ */
+function assertLogBullLogged(object $bag, string $message, string $level = 'error', ?callable $contextMatcher = null): void
+{
+    assertLogged($bag, $message, $level, $contextMatcher);
+}
+
+/**
  * @param  object{entries: list<MessageLogged>}  $bag
  * @return list<array<string, mixed>>
  */
-function logBullContexts(object $bag): array
+function logContexts(object $bag): array
 {
     return array_map(
         static fn (MessageLogged $event): array => $event->context,
         $bag->entries,
     );
+}
+
+/**
+ * @deprecated Use logContexts()
+ * @param  object{entries: list<MessageLogged>}  $bag
+ * @return list<array<string, mixed>>
+ */
+function logBullContexts(object $bag): array
+{
+    return logContexts($bag);
+}
+
+function assertSystemErrorRecorded(string $eventSubstring, ?callable $traceMatcher = null): SystemError
+{
+    $error = SystemError::query()
+        ->where(function ($query) use ($eventSubstring): void {
+            $query->where('message_stack_trace', 'like', '%['.$eventSubstring.']%')
+                ->orWhere('message_stack_trace', 'like', '%'.$eventSubstring.'%');
+        })
+        ->orderByDesc('id')
+        ->first();
+
+    expect($error)->not->toBeNull();
+
+    if ($traceMatcher !== null) {
+        expect($traceMatcher((string) $error->message_stack_trace))->toBeTrue();
+    }
+
+    return $error;
 }

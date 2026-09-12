@@ -293,7 +293,7 @@ class TherapistService implements ITherapistService
     private function reportPostCommitException(\Throwable $exception): void
     {
         try {
-            // UncaughtExceptionReporter applies LogRedactor before writing to LogBull.
+            // UncaughtExceptionReporter applies LogRedactor before writing to system_errors.
             $this->exceptionReporter->report($exception);
         } catch (\Throwable) {
             // Observability must never turn a committed create into a failed request.

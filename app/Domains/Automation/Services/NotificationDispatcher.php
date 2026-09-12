@@ -13,7 +13,7 @@ use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Users\Models\User;
-use Illuminate\Support\Facades\Log;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 
 final class NotificationDispatcher implements INotificationDispatcher
 {
@@ -28,7 +28,7 @@ final class NotificationDispatcher implements INotificationDispatcher
 
         if ($phone === null) {
             try {
-                Log::channel('logbull')->warning('notification.skipped_no_phone', [
+                SystemErrorReporter::report('notification.skipped_no_phone', 'warning', [
                     'user_id' => (int) $patient->id,
                     'url' => request()?->fullUrl(),
                 ]);
@@ -41,7 +41,7 @@ final class NotificationDispatcher implements INotificationDispatcher
 
         if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
             try {
-                Log::channel('logbull')->warning('notification.skipped_whatsapp_reminders_disabled', [
+                SystemErrorReporter::report('notification.skipped_whatsapp_reminders_disabled', 'warning', [
                     'user_id' => (int) $patient->id,
                     'url' => request()?->fullUrl(),
                 ]);
@@ -63,11 +63,11 @@ final class NotificationDispatcher implements INotificationDispatcher
             ));
         } catch (MessageDeliveryException $e) {
             try {
-                Log::channel('logbull')->error('notification.delivery_failed', [
+                SystemErrorReporter::report('notification.delivery_failed', 'error', [
                     'exception_class' => $e::class,
                     'message' => LogRedactor::maskSensitiveSubstrings($e->getMessage()),
                     'user_id' => auth()->id(),
-                ]);
+                ], $e);
             } catch (\Throwable) {
                 // Logging must never throw.
             }

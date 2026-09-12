@@ -32,16 +32,11 @@ services:
       SESSION_DOMAIN: "${SESSION_DOMAIN:-}"
       SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
       QUEUE_CONNECTION: "${QUEUE_CONNECTION:-redis}"
-      LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
-      LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-      logbull:
-        condition: service_healthy
-        required: false
 
   nginx:
     ports:
@@ -60,9 +55,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      logbull:
-        condition: service_healthy
-        required: false
       app:
         condition: service_started
     environment:
@@ -80,8 +72,6 @@ services:
       SESSION_DOMAIN: "${SESSION_DOMAIN:-}"
       SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
       QUEUE_CONNECTION: redis
-      LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
-      LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
 
   scheduler:
     volumes:
@@ -93,9 +83,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      logbull:
-        condition: service_healthy
-        required: false
       app:
         condition: service_started
     environment:
@@ -113,20 +100,7 @@ services:
       SESSION_DOMAIN: "${SESSION_DOMAIN:-}"
       SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
       QUEUE_CONNECTION: redis
-      LOGBULL_URL: "${LOGBULL_URL:-http://logbull:4005}"
-      LOGBULL_PROJECT_ID: "${LOGBULL_PROJECT_ID:-}"
 
-  logbull:
-    profiles:
-      - observability
-    container_name: theralink_logbull
-    pull_policy: if_not_present
-    ports:
-      - "4005:4005"
-    volumes:
-      - ./logbull-data:/logbull-data
-      - ./logbull-override/start-wrapper.sh:/app/start-wrapper.sh:ro
-    entrypoint: ["/app/start-wrapper.sh"]
 
   vite:
     image: node:20-bookworm-slim

@@ -69,6 +69,7 @@ it('serves physio appointments page stylesheets from head not body', function ()
     assertHeadContainsCss($html, 'theme-tokens.css');
     assertHeadContainsCss($html, 'form-modal.css');
     assertHeadContainsCss($html, 'physio-pcd-components.css');
+    assertHeadContainsCss($html, 'daily-briefing.css');
     assertHeadDoesNotContainCss($html, 'patientCaseDetail.css');
     assertHeadDoesNotContainCss($html, 'dashboard.css');
     expect($html)->toContain('window.theralinkPhysioTheme')
@@ -109,6 +110,7 @@ it('serves physio dashboard stylesheets scoped to dashboard bundle only', functi
 
     assertHeadContainsCss($html, 'dashboard.css');
     assertHeadContainsCss($html, 'theme-tokens.css');
+    assertHeadContainsCss($html, 'daily-briefing.css');
     assertHeadDoesNotContainCss($html, 'form-modal.css');
     assertHeadDoesNotContainCss($html, 'patientCaseDetail.css');
     assertHeadDoesNotContainCss($html, 'physio-pcd-components.css');
@@ -122,6 +124,7 @@ it('serves physio analysis stylesheets with pcd bundle and without modals', func
 
     assertHeadContainsCss($html, 'physio-pcd-components.css');
     assertHeadContainsCss($html, 'analytics.css');
+    assertHeadContainsCss($html, 'daily-briefing.css');
     assertHeadDoesNotContainCss($html, 'form-modal.css');
     assertHeadDoesNotContainCss($html, 'patientCaseDetail.css');
     assertHeadDoesNotContainCss($html, 'dashboard.css');

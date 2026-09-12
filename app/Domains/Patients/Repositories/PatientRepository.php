@@ -118,11 +118,10 @@ class PatientRepository implements IPatientRepository
      *     set and Eloquent hydrates the wrong model (and the wrong
      *     foreign key for the eager-loaded user relation).
      *
-     *  3. `->orderBy('patients.id')` is required for cursor pagination.
-     *     Cursors need a stable, unique sort column; non-unique sorts
-     *     (e.g. by users.last_name) produce inconsistent pages when
-     *     rows tie. Alphabetical sort can be added in future ONLY as a
-     *     secondary ordering with patients.id as the tiebreaker.
+     *  3. Default (unfiltered) list orders pinned patients first by
+     *     `pinned_position`, then `patients.id`. Filtered lists keep
+     *     `orderBy('patients.id')` only. Cursors need a stable unique
+     *     tiebreaker — `patients.id` always remains last in the order.
      *
      *  4. `$cursor` is passed in by the caller (the Livewire page) and
      *     forwarded as the 4th argument of cursorPaginate(). Letting
@@ -139,7 +138,7 @@ class PatientRepository implements IPatientRepository
         int $perPage = 20,
         ?Cursor $cursor = null,
     ): CursorPaginator {
-        return $this->buildFilteredPatientQuery($therapistUserId, $filters)
+        $query = $this->buildFilteredPatientQuery($therapistUserId, $filters)
             ->select('patients.*')
             ->addSelect(['next_appointment_at' => DB::table('appointment_schedules')
                 ->selectRaw("CONCAT(date, ' ', time)")
@@ -158,9 +157,18 @@ class PatientRepository implements IPatientRepository
             ->withExists([
                 'injuries as has_open_case' => static fn (Builder $injuryQuery) => $injuryQuery
                     ->whereIn('status', self::OPEN_INJURY_STATUSES),
-            ])
-            ->orderBy('patients.id')
-            ->cursorPaginate($perPage, ['*'], 'cursor', $cursor);
+            ]);
+
+        if ($filters->isDefault()) {
+            $query
+                ->orderByDesc('patients.is_pinned')
+                ->orderByRaw('patients.pinned_position ASC NULLS LAST')
+                ->orderBy('patients.id');
+        } else {
+            $query->orderBy('patients.id');
+        }
+
+        return $query->cursorPaginate($perPage, ['*'], 'cursor', $cursor);
     }
 
     public function countForTherapist(

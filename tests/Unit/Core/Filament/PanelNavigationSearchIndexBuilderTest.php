@@ -22,7 +22,7 @@ it('indexes admin sidebar pages and excludes external links', function (): void 
         ->toContain('Patients')
         ->toContain('Settings')
         ->toContain('Storage')
-        ->not->toContain('Logs'); // external LogBull URL (new tab) - excluded from in-app search
+        ->not->toContain('Logs'); // legacy external logs URL - excluded from in-app search
 
     foreach ($urls as $url) {
         expect($url)

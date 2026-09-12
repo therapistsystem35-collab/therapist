@@ -34,14 +34,10 @@ services:
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
 
-      LOGBULL_URL: http://logbull:4005
-
     depends_on:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      logbull:
         condition: service_healthy
 
     healthcheck:
@@ -138,16 +134,12 @@ services:
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
 
-      LOGBULL_URL: http://logbull:4005
-
     command: bash docker/queue-workers.sh
 
     depends_on:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      logbull:
         condition: service_healthy
       app:
         condition: service_started
@@ -181,8 +173,6 @@ services:
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
 
-      LOGBULL_URL: http://logbull:4005
-
     command: php artisan schedule:work
 
     depends_on:
@@ -190,46 +180,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      logbull:
-        condition: service_healthy
       app:
         condition: service_started
 
     networks:
       - therapist
 
-
-  logbull:
-    image: logbull/logbull:latest
-
-    # LogBull embeds OpenSearch + Postgres + Valkey. Upstream sizes OpenSearch
-    # heap from host RAM (~50%), which OOMs under a tight cgroup. The wrapper
-    # pins heap to 256MB and applies Postgres caps before start.
-    mem_limit: 1g
-
-    restart: unless-stopped
-
-    volumes:
-      - logbull_data:/logbull-data
-      - ./logbull-override/start-wrapper.sh:/app/start-wrapper.sh:ro
-
-    entrypoint: ["/app/start-wrapper.sh"]
-
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "curl",
-          "-f",
-          "http://localhost:4005/api/v1/system/health"
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 36
-      start_period: 120s
-
-    networks:
-      - therapist
 
 
 networks:
@@ -240,4 +196,3 @@ networks:
 volumes:
   postgres_data:
   redis_data:
-  logbull_data:

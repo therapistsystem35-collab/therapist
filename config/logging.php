@@ -54,7 +54,7 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => ['single', 'logbull'],
+            'channels' => ['single'],
             'ignore_exceptions' => false,
         ],
 
@@ -123,24 +123,6 @@ return [
         'null' => [
             'driver' => 'monolog',
             'handler' => NullHandler::class,
-        ],
-
-        'logbull' => [
-            'driver' => 'custom',
-            'via' => \App\Core\Logging\MakeLogBullLogger::class,
-            'tap' => [\App\Core\Logging\TapLogBullChannel::class],
-            'project_id' => env('LOGBULL_PROJECT_ID'),
-            // Ingestion host (app → LogBull). Local Compose: http://logbull:4005.
-            // Fly: http://thera-link-logbull.internal:4005 (set via secret; no public UI URL).
-            'host' => env('LOGBULL_URL', 'http://localhost:4005'),
-            // Browser UI open target. Local Compose: LOGBULL_UI_URL=http://localhost:4005.
-            // Unset on Fly (defaults to http://127.0.0.1:4005/); run fly proxy first.
-            'ui_url' => env('LOGBULL_UI_URL'),
-            'access_proxy_command' => env(
-                'LOGBULL_ACCESS_COMMAND',
-                'fly proxy 4005:4005 -a thera-link-logbull',
-            ),
-            'level' => env('LOG_LEVEL', 'debug'),
         ],
 
         'emergency' => [

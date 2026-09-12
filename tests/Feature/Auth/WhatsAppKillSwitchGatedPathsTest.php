@@ -126,7 +126,7 @@ it('skips therapist activation resends when whatsapp reminders are disabled', fu
             ->exists())->toBeFalse();
 });
 
-it('skips patient activation dispatch and logs to LogBull when whatsapp reminders are disabled', function (): void {
+it('skips patient activation dispatch and logs when whatsapp reminders are disabled', function (): void {
     $logs = listenForLogBullEntries();
 
     $patient = User::factory()->patient()->create([

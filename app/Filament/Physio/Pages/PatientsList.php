@@ -6,15 +6,24 @@ namespace App\Filament\Physio\Pages;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Actions\Patient\CreatePatientAction;
+use App\Domains\Patients\Actions\Patient\PinPatientAction;
+use App\Domains\Patients\Actions\Patient\ReorderPinnedPatientsAction;
+use App\Domains\Patients\Actions\Patient\UnpinPatientAction;
 use App\Domains\Patients\DTO\Patient\CreatePatientData;
+use App\Domains\Patients\DTO\Patient\PinPatientData;
+use App\Domains\Patients\DTO\Patient\ReorderPinnedPatientsData;
+use App\Domains\Patients\DTO\Patient\UnpinPatientData;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
+use App\Domains\Patients\Exceptions\InvalidPinnedPatientOrderException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
+use App\Domains\Patients\Exceptions\PatientPinLimitExceededException;
 use App\Domains\Patients\Exceptions\PatientPracticeSettingRequiredException;
 use App\Domains\Patients\DTO\Patient\PhysioPatientListFilterData;
 use App\Domains\Patients\Interface\Services\IPhysioPatientListService;
 use App\Domains\Patients\Interface\Services\IPatientSearchService;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Patients\Support\PhoneE164Normalizer;
 use App\Domains\Patients\Support\PhoneNumberRules;
@@ -691,6 +700,85 @@ class PatientsList extends Page
     {
         $this->cursor = null;
         $this->currentPage = 1;
+    }
+
+    public function filtersAreDefault(): bool
+    {
+        return $this->appliedFilters()->isDefault();
+    }
+
+    public function getPinnedCountProperty(): int
+    {
+        $userId = auth()->id();
+
+        if ($userId === null) {
+            return 0;
+        }
+
+        return PatientPinOrder::countForTherapist((int) $userId);
+    }
+
+    public function togglePin(string $encryptedPatientId): void
+    {
+        $patient = Patient::query()->findOrFail(EncryptedId::decode($encryptedPatientId));
+        $this->authorize('update', $patient);
+
+        $therapistUserId = (int) auth()->id();
+
+        try {
+            if ((bool) $patient->is_pinned) {
+                app(UnpinPatientAction::class)->execute(new UnpinPatientData(
+                    patientId: (int) $patient->id,
+                    therapistUserId: $therapistUserId,
+                ));
+            } else {
+                app(PinPatientAction::class)->execute(new PinPatientData(
+                    patientId: (int) $patient->id,
+                    therapistUserId: $therapistUserId,
+                ));
+            }
+        } catch (PatientPinLimitExceededException $exception) {
+            Notification::make()
+                ->title($exception->getMessage())
+                ->danger()
+                ->send();
+        }
+    }
+
+    /**
+     * @param  list<string>  $orderedEncryptedIds
+     */
+    public function reorderPinned(array $orderedEncryptedIds): void
+    {
+        $therapistUserId = (int) auth()->id();
+
+        try {
+            $orderedIds = [];
+            foreach ($orderedEncryptedIds as $encryptedId) {
+                $patientId = EncryptedId::decode((string) $encryptedId);
+                $patient = Patient::query()->findOrFail($patientId);
+                $this->authorize('update', $patient);
+                $orderedIds[] = $patientId;
+            }
+
+            app(ReorderPinnedPatientsAction::class)->execute(new ReorderPinnedPatientsData(
+                therapistUserId: $therapistUserId,
+                orderedPatientIds: $orderedIds,
+            ));
+
+            $this->skipRender();
+        } catch (InvalidPinnedPatientOrderException $exception) {
+            Notification::make()
+                ->title($exception->getMessage())
+                ->danger()
+                ->send();
+        } catch (\Throwable $exception) {
+            report($exception);
+            Notification::make()
+                ->title('Could not save pinned order. Refreshing the list.')
+                ->danger()
+                ->send();
+        }
     }
 
     // ---------------------------------------------------------------

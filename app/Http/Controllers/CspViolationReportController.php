@@ -12,7 +12,7 @@ use Illuminate\Routing\Controller;
 /**
  * Accepts browser CSP violation reports (report-uri / Reporting API).
  *
- * Dispatches a compact structured event to LogBull via queue — no full request body, no PII.
+ * Dispatches a compact structured event to system_errors via queue — no full request body, no PII.
  */
 final class CspViolationReportController extends Controller
 {

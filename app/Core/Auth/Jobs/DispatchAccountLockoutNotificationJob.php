@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Auth\Jobs;
 
+use App\Core\ExceptionHandling\SystemErrorReporter;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
@@ -96,27 +97,10 @@ final class DispatchAccountLockoutNotificationJob implements ShouldQueue
             'exception' => $exception->getMessage(),
         ]);
 
-        if (! $this->logBullReceivesDefaultChannel()) {
-            try {
-                Log::channel('logbull')->error('account.lockout_notification_failed', [
-                    'user_id' => (int) $user->id,
-                    'channel' => $this->deliveryChannel,
-                    'error' => $exception->getMessage(),
-                ]);
-            } catch (\Throwable) {
-                // Logging must never mask the original delivery failure.
-            }
-        }
-    }
-
-    private function logBullReceivesDefaultChannel(): bool
-    {
-        if (config('logging.default') !== 'stack') {
-            return false;
-        }
-
-        $channels = config('logging.channels.stack.channels', []);
-
-        return in_array('logbull', $channels, true);
+        SystemErrorReporter::report('account.lockout_notification_failed', 'error', [
+            'user_id' => (int) $user->id,
+            'channel' => $this->deliveryChannel,
+            'error' => $exception->getMessage(),
+        ], $exception);
     }
 }

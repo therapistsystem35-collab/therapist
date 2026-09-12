@@ -82,7 +82,7 @@ final class StorageTestSeeder extends Seeder
         $this->seedSampleLogs();
 
         $this->command?->newLine();
-        $this->command?->info('Done. Check /admin-dashboard/storage and LogBull (http://localhost:4005).');
+        $this->command?->info('Done. Check /admin-dashboard/storage and Admin → Errors.');
         $this->command?->warn('Note: therlink:reconcile-storage resets usage from document rows — avoid running it on this demo data.');
     }
 

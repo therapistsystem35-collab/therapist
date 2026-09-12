@@ -44,7 +44,17 @@ class PatientFactory extends Factory
             'is_clinic_patient' => true,
             'is_private_patient' => false,
             'is_active' => true,
+            'is_pinned' => false,
+            'pinned_position' => null,
         ];
+    }
+
+    public function pinned(int $position = 1): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'is_pinned' => true,
+            'pinned_position' => $position,
+        ]);
     }
 
     public function clinicPatient(): static

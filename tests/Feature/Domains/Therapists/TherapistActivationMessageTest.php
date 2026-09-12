@@ -80,7 +80,7 @@ describe('Therapist creation — activation WhatsApp', function (): void {
         $listener->handle(new TherapistAccountCreated($profile->user));
     });
 
-    it('catches non-delivery exceptions, logs to LogBull, and notifies admin without blocking create', function (): void {
+    it('catches non-delivery exceptions, logs, and notifies admin without blocking create', function (): void {
         Queue::fake();
 
         User::factory()->admin()->create();
@@ -136,7 +136,7 @@ describe('Therapist creation — activation WhatsApp', function (): void {
         expect($profile)->toBeInstanceOf(TherapistProfile::class);
     });
 
-    it('logs to LogBull when WhatsApp delivery fails', function (): void {
+    it('logs when WhatsApp delivery fails', function (): void {
         Queue::fake();
         User::factory()->admin()->create();
         $logs = listenForLogBullEntries();
@@ -162,7 +162,7 @@ describe('Therapist creation — activation WhatsApp', function (): void {
         });
     });
 
-    it('creates distinct LogBull entries for consecutive delivery failures', function (): void {
+    it('creates distinct log entries for consecutive delivery failures', function (): void {
         Queue::fake();
         User::factory()->admin()->create();
         $logs = listenForLogBullEntries();
@@ -180,15 +180,15 @@ describe('Therapist creation — activation WhatsApp', function (): void {
         app(SendTherapistActivationMessageListener::class)
             ->handle(new TherapistAccountCreated($second->user));
 
-        $logbullCount = count(array_filter(
+        $failureCount = count(array_filter(
             $logs->entries,
             static fn ($event) => $event->message === 'therapist.activation_message_failed',
         ));
 
-        expect($logbullCount)->toBe(2);
+        expect($failureCount)->toBe(2);
     });
 
-    it('does not persist plaintext activation token in LogBull on delivery failure', function (): void {
+    it('does not persist plaintext activation token in logs on delivery failure', function (): void {
         Queue::fake();
         User::factory()->admin()->create();
         $logs = listenForLogBullEntries();

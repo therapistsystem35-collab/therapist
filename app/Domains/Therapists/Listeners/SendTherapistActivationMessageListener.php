@@ -14,7 +14,7 @@ use App\Domains\Users\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Support\Facades\Log;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 
 /**
  * Therapist account activation WhatsApp is intentionally never gated by subscription plan features.
@@ -81,10 +81,10 @@ final class SendTherapistActivationMessageListener implements ShouldQueue
     private function logActivationFailure(User $user, \Throwable $exception): void
     {
         try {
-            Log::channel('logbull')->error('therapist.activation_message_failed', [
+            SystemErrorReporter::report('therapist.activation_message_failed', 'error', [
                 'user_id' => (int) $user->id,
                 'error' => $exception->getMessage(),
-            ]);
+            ], $exception);
         } catch (\Throwable) {
             // Logging must never mask the original delivery failure.
         }

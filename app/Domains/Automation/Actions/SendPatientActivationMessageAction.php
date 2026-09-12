@@ -8,7 +8,7 @@ use App\Domains\Automation\Interface\Services\INotificationDispatcher;
 use App\Domains\PatientPortal\Interface\Services\IAccountActivationService;
 use App\Domains\Settings\Interface\Services\IAdminSettingService;
 use App\Domains\Users\Models\User;
-use Illuminate\Support\Facades\Log;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 
 final class SendPatientActivationMessageAction
 {
@@ -22,7 +22,7 @@ final class SendPatientActivationMessageAction
     {
         if (! $this->adminSettingService->areWhatsAppRemindersEnabled()) {
             try {
-                Log::channel('logbull')->warning('notification.skipped_whatsapp_reminders_disabled', [
+                SystemErrorReporter::report('notification.skipped_whatsapp_reminders_disabled', 'warning', [
                     'user_id' => (int) $patient->id,
                     'url' => request()?->fullUrl(),
                 ]);

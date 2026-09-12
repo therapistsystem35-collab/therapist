@@ -12,8 +12,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Log;
 use Throwable;
+use App\Core\ExceptionHandling\SystemErrorReporter;
 
 final class SendSubscriptionExpiryWhatsAppJob implements ShouldQueue
 {
@@ -68,11 +68,11 @@ final class SendSubscriptionExpiryWhatsAppJob implements ShouldQueue
     private function logFailureBestEffort(string $event, Throwable $failure): void
     {
         try {
-            Log::channel('logbull')->error($event, [
+            SystemErrorReporter::report($event, 'error', [
                 'delivery_id' => $this->deliveryId,
                 'exception_class' => $failure::class,
                 'error' => LogRedactor::maskSensitiveSubstrings($failure->getMessage()),
-            ]);
+            ], $failure);
         } catch (Throwable) {
             // Logging must never escape the queued delivery boundary.
         }

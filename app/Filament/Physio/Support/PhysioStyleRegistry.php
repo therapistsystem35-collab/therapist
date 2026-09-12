@@ -29,6 +29,8 @@ use App\Filament\Physio\Templates\TemplateDetails;
 
 final class PhysioStyleRegistry
 {
+    private const DAILY_BRIEFING_CSS = 'css/filament/Physio/daily-briefing.css';
+
     private const BUNDLE_DASHBOARD = 'dashboard';
 
     private const BUNDLE_PCD = 'pcd';
@@ -42,13 +44,21 @@ final class PhysioStyleRegistry
      */
     public static function resolve(mixed $livewire): array
     {
+        $paths = [self::DAILY_BRIEFING_CSS];
+
         if (! is_object($livewire)) {
-            return self::pathsForBundles(self::defaultBundles());
+            return array_values(array_unique([
+                ...$paths,
+                ...self::pathsForBundles(self::defaultBundles()),
+            ]));
         }
 
         $bundles = self::bundlesFor($livewire);
 
-        return self::pathsForBundles($bundles);
+        return array_values(array_unique([
+            ...$paths,
+            ...self::pathsForBundles($bundles),
+        ]));
     }
 
     /**

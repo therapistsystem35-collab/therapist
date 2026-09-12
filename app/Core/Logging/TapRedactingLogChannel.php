@@ -12,7 +12,7 @@ final class TapRedactingLogChannel
 {
     public function __invoke(IlluminateLogger $logger): void
     {
-        self::monolog($logger)->pushProcessor(new LogBullRedactionProcessor());
+        self::monolog($logger)->pushProcessor(new LogRedactionProcessor());
     }
 
     public static function monolog(IlluminateLogger $logger): MonologLogger

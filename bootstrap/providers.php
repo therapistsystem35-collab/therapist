@@ -2,7 +2,6 @@
 
 return [
     App\Providers\AppServiceProvider::class,
-    App\Providers\LogBullServiceProvider::class,
     App\Providers\PatientServiceProvider::class,
     App\Providers\PatientPortalServiceProvider::class,
     App\Providers\StorageServiceProvider::class,

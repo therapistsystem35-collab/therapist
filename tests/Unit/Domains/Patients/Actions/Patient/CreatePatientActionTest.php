@@ -30,7 +30,7 @@ it('creates a patient with correct fields', function () {
         ->and($patient->phone)->toBe('+96170000000');
 });
 
-it('rejects a non-lebanese phone before persistence', function (): void {
+it('rejects an invalid phone before persistence', function (): void {
     $therapist = makeTherapistProfile();
 
     $data = new CreatePatientData(
@@ -40,7 +40,7 @@ it('rejects a non-lebanese phone before persistence', function (): void {
         lastName: 'Phone',
         dateOfBirth: '1990-05-01',
         gender: 'male',
-        phone: '+22507000808',
+        phone: '+96112',
     );
 
     expect(fn () => app(CreatePatientAction::class)->execute($data))

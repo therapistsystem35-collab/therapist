@@ -8,6 +8,7 @@ use App\Domains\Patients\Interface\Repositories\IPatientRepository;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
+use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
@@ -55,6 +56,7 @@ class UnlinkPatientFromTherapistAction
         ];
 
         $userId = (int) $patient->user_id;
+        $wasPinned = (bool) $patient->is_pinned;
 
         DB::transaction(function () use ($patient, $therapistUserId): void {
             GuardianPatient::query()
@@ -68,6 +70,10 @@ class UnlinkPatientFromTherapistAction
                 ->where('therapist_id', $therapistUserId)
                 ->delete();
         });
+
+        if ($wasPinned) {
+            PatientPinOrder::recompact($therapistUserId);
+        }
 
         $this->auditLogService->log(
             'patient.unlinked',

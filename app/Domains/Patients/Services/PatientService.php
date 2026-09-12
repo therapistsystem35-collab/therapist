@@ -22,6 +22,7 @@ use App\Domains\Patients\Support\PatientPracticeSettingGuard;
 use App\Domains\Patients\Support\PatientProfileSectionAttributes;
 use App\Domains\PatientPortal\Actions\NotifyPatientTherapistLinkedAction;
 use App\Domains\PatientPortal\Interface\Services\IPatientPortalService;
+use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\System_Loggings\Interface\Services\IAuditLogService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\PatientLimitNotificationService;
@@ -511,6 +512,10 @@ class PatientService implements IPatientService
 
         // Relationship flag (admin/physio relationship enablement).
         $patient->forceFill(['is_active' => false])->save();
+
+        if ((bool) $patient->is_pinned) {
+            PatientPinOrder::clearAndRecompact($patient->fresh() ?? $patient);
+        }
 
         // Account flag — drives login, panel middleware, and admin Account status.
         // Mirrors TherapistService::toggleTherapistStatus().
