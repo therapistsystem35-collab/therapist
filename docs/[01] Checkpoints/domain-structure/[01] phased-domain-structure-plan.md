@@ -6,7 +6,7 @@
 **Type:** Execution plan  
 **Goal:** One consistent domain folder grammar — `DTO/`, shared validation rule bags, and Policies on every domain that owns sensitive Models — **without** changing product behavior, EncryptedId contracts, or Livewire wire paths.
 
-**Status:** Phase 0–6 done (2026-09-12) — Phases 7–8 not started  
+**Status:** Phase 0–7 done (2026-09-12) — Phase 8 not started  
 **Inventory:** `[02] inventory.md`
 
 ---
@@ -186,7 +186,7 @@ Phase 5  ✅ Policies Wave C — Storage, Exports, PatientPortal
    ↓
 Phase 6  ✅ Non-model domains (Automation, Backups, Analytics, AdminAnalytics)
    ↓
-Phase 7  Authorize wiring sweep + architecture Pest guard
+Phase 7  ✅ Authorize wiring sweep + architecture Pest guard
    ↓
 Phase 8  Docs / rules close-out + audit checklist
 ```
@@ -360,20 +360,25 @@ Phase 8  Docs / rules close-out + audit checklist
 
 ---
 
-### Phase 7 — Authorize wiring sweep + architecture guard
+### Phase 7 — Authorize wiring sweep + architecture guard ✅
+
+**Status:** Done (2026-09-12)  
+**Sweep notes:** `[03] phase-7-authorize-sweep.md`
 
 **Purpose:** Policies that exist but are never called do not fix IDOR.
 
 **Work:**
 
-1. Scan Filament Pages / Livewire under Admin + Physio + Patient for mutations that use domain Models from Waves A–C without `authorize` / `Gate::authorize` / `abort_unless`.
-2. Fix **one panel area per PR** (e.g. Physio Patients hub only).
-3. Add a Pest architecture test, e.g.:
+1. ✅ Scanned Filament Pages / Livewire under Admin + Physio + Patient for Waves A–C mutations missing `authorize` / `Gate::authorize` / `abort_unless`.
+2. ✅ Fixed High gaps (Physio booking / case Injury fields / session payment / Settings / Income Statement currency / Admin Therapists + TherapistDetails). `TherapistProfilePolicy` gained Admin `create` / `delete`.
+3. ✅ Architecture Pest: `tests/Unit/Architecture/DomainStructureGuardTest.php`
    - Fail if `app/Domains/*/DTOs` directory exists
-   - Fail if new `*Request.php` appears under Domains `Requests/` or `Validation/`
-   - Optionally: fail if a domain with `Models/` has no `Policies/` **except** an allowlist matching Phase 6 decisions
+   - Fail if `*Request.php` under Domains `Requests/` or `Validation/`
+   - Fail if a domain with `Models/` has no `Policies/` (Phase 6 allowlist = domains with no Models/)
 
-**Exit criteria:** Architecture Pest green in CI; authorize gaps from the scan closed or ticketed with rationale.
+**Ticketed (not blocked):** Admin Patient writes + Patient portal Profile need `PatientPolicy` Admin/Patient ability redesign before `$this->authorize` — see `[03]`.
+
+**Exit criteria:** Architecture Pest green; authorize gaps closed or ticketed with rationale. ✅
 
 ---
 

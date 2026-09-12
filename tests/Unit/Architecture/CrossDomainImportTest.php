@@ -24,6 +24,10 @@ use Tests\Unit\Architecture\Support\CrossDomainImportScanner;
 |          (scanner still counts Interface\Repositories across domains).
 | Phase 6: CreateTherapistWithSubscriptionAction extracted (+1 → 62): gateway
 |          appears on Action + residual TherapistService update path.
+| Phase 7: IAccountActivationService allowlisted; Patients no longer import
+|          PatientPortal Actions/Services (−7 → 55).
+| Phase 8: document Accepted orchestrators (§6.1) — briefing/exports stay
+|          tracked in baseline; do not Event them (no count change).
 | Phase 9: flip to deny-list / fail on any new illegal Service|Action|Repository
 |          import across domains (except accepted orchestrators + ports).
 |
@@ -32,10 +36,10 @@ use Tests\Unit\Architecture\Support\CrossDomainImportScanner;
 */
 
 /**
- * Frozen baseline (2026-09-12). Phase 6 create orchestrator split gateway (+1).
+ * Frozen baseline (2026-09-12). Phase 7 activation port allowlist lowered count.
  * Lowering this number is good (decoupling). Raising it fails the test.
  */
-const CROSS_DOMAIN_CATEGORY_E_BASELINE = 62;
+const CROSS_DOMAIN_CATEGORY_E_BASELINE = 55;
 
 test('tracked cross-domain category-E imports do not increase past frozen baseline', function (): void {
     $domainsRoot = dirname(__DIR__, 3).'/app/Domains';
@@ -67,7 +71,7 @@ test('tracked cross-domain category-E imports do not increase past frozen baseli
     );
 });
 
-test('Phase 2–6 removed known side-effect Action/Service imports; remaining audit examples still tracked', function (): void {
+test('Phase 2–8 removed known side-effect Action/Service imports; remaining audit examples still tracked', function (): void {
     $domainsRoot = dirname(__DIR__, 3).'/app/Domains';
     $tracked = (new CrossDomainImportScanner)->trackedCategoryEImports($domainsRoot);
     $imports = array_column($tracked, 'import');
@@ -100,6 +104,10 @@ test('Phase 2–6 removed known side-effect Action/Service imports; remaining au
         )),
         'import',
     );
+    $patientPortalActionImports = array_values(array_filter(
+        $tracked,
+        static fn (array $row): bool => str_contains($row['import'], '\\PatientPortal\\Actions\\'),
+    ));
 
     expect($patientImports)->not->toContain(
         'App\\Domains\\Therapists\\Services\\PatientLimitNotificationService',
@@ -109,6 +117,12 @@ test('Phase 2–6 removed known side-effect Action/Service imports; remaining au
     );
     expect($patientImports)->not->toContain(
         'App\\Domains\\PatientPortal\\Interface\\Services\\IPatientPortalService',
+    );
+    expect($patientImports)->not->toContain(
+        'App\\Domains\\PatientPortal\\Actions\\SendPatientActivationAction',
+    );
+    expect($patientImports)->not->toContain(
+        'App\\Domains\\PatientPortal\\Services\\PatientPortalActivationService',
     );
     expect($injuryImports)->not->toContain(
         'App\\Domains\\PatientPortal\\Actions\\QueuePatientCaseReportEmailAction',
@@ -128,11 +142,20 @@ test('Phase 2–6 removed known side-effect Action/Service imports; remaining au
         'App\\Domains\\Subscriptions\\Interface\\Repositories\\IDiscountSubscriptionPlanRepository',
     );
 
-    // Still open for later phases
+    // Phase 7 Option A: no cross-domain PatientPortal Action imports; Therapists interface-only
+    expect($patientPortalActionImports)->toBeEmpty();
+    expect($therapistImports)->not->toContain(
+        'App\\Domains\\PatientPortal\\Actions\\SendPatientActivationAction',
+    );
+
+    // Still open for Phase 9 fail-on-new (these remain accepted orchestrator reads — §6.1)
     expect($imports)->toContain(
         'App\\Domains\\Analytics\\Interface\\Services\\IAnalyticsService',
     );
     expect($imports)->toContain(
         'App\\Domains\\Subscriptions\\Interface\\Services\\IFeatureAccessService',
+    );
+    expect($imports)->toContain(
+        'App\\Domains\\Analytics\\Actions\\ExportPhysioAnalyticsPdfAction',
     );
 });

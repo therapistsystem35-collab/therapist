@@ -14,6 +14,14 @@ final class TransactionPolicy
         return $user->isPhysioTherapist();
     }
 
+    /**
+     * Load Income Statement stats/charts for the authenticated physio.
+     */
+    public function viewStatement(User $user): bool
+    {
+        return $this->viewAny($user);
+    }
+
     public function view(User $user, Transaction $transaction): bool
     {
         return $this->owns($user, $transaction);

@@ -636,6 +636,8 @@ class Settings extends Page
             return;
         }
 
+        $this->authorize('update', $location);
+
         try {
             $action->execute($location);
             $this->previewLocationId = $locationId;
@@ -671,6 +673,8 @@ class Settings extends Page
 
             return;
         }
+
+        $this->authorize('update', $location);
 
         try {
             $this->validate($this->previewLocationRules(), $this->messages(), $this->validationAttributes());
@@ -712,6 +716,8 @@ class Settings extends Page
         if ($user->therapistProfile === null) {
             return;
         }
+
+        $this->authorize('update', $user->therapistProfile);
 
         try {
             $this->validate($this->reminderDisplayNameRules(), $this->messages(), $this->validationAttributes());
@@ -755,6 +761,8 @@ class Settings extends Page
         if ($user->therapistProfile === null) {
             return;
         }
+
+        $this->authorize('update', $user->therapistProfile);
 
         try {
             $this->validate($this->reminderTimingRules(), $this->messages(), $this->validationAttributes());
@@ -809,6 +817,8 @@ class Settings extends Page
         if ($user->therapistProfile === null) {
             return;
         }
+
+        $this->authorize('update', $user->therapistProfile);
 
         try {
             $this->validate(

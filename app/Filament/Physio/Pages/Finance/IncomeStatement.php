@@ -6,15 +6,13 @@ namespace App\Filament\Physio\Pages\Finance;
 
 use App\Domains\Finance\Actions\CreateCustomCategoryAction;
 use App\Domains\Finance\Actions\CreateTransactionAction;
-use App\Domains\Finance\Support\CurrencyHelper;
-use App\Core\Support\PhysioUiPrefs;
-use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
-use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
 use App\Domains\Finance\Actions\DeleteCustomCategoryAction;
 use App\Domains\Finance\Actions\DeleteTransactionAction;
 use App\Domains\Finance\Actions\UpdateCustomCategoryAction;
 use App\Domains\Finance\Actions\UpdateTransactionAction;
 use App\Domains\Finance\DTO\CreateTransactionData;
+use App\Domains\Finance\DTO\IncomeStatementPeriodCriteria;
+use App\Domains\Finance\DTO\TransactionsTableFilterCriteria;
 use App\Domains\Finance\DTO\UpdateTransactionData;
 use App\Domains\Finance\Enums\TransactionType;
 use App\Domains\Finance\Exceptions\CategoryHasTransactionsException;
@@ -22,7 +20,14 @@ use App\Domains\Finance\Interface\Services\ITransactionCategoryService;
 use App\Domains\Finance\Interface\Services\ITransactionService;
 use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
+use App\Domains\Finance\Queries\GetIncomeStatementPeriodReportQuery;
 use App\Domains\Finance\Support\CurrencyFormatter;
+use App\Domains\Finance\Support\CurrencyHelper;
+use App\Domains\Finance\Support\IncomeStatementPeriodResolver;
+use App\Domains\Finance\Support\TransactionsTableDateRangeResolver;
+use App\Core\Support\PhysioUiPrefs;
+use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
+use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
@@ -337,6 +342,8 @@ class IncomeStatement extends Page
         if ($profile === null) {
             return;
         }
+
+        $this->authorize('update', $profile);
 
         $previousCurrency = $profile->currency ?? 'USD';
         $lbpRate          = (float) ($profile->lbp_rate ?? 90000.0);
@@ -854,7 +861,9 @@ class IncomeStatement extends Page
             'lbpRate'                    => $lbpRate,
             'currencySymbol'             => $this->currencySymbol,
             'formatter'                  => CurrencyFormatter::class,
-            'periodRangeLabel'           => $this->formatPeriodRangeLabel(...$this->resolveDateRange()),
+            'periodRangeLabel'           => $this->formatPeriodRangeLabel(
+                ...app(IncomeStatementPeriodResolver::class)->resolveDateRange($this->statementPeriodCriteria()),
+            ),
             'transactionsFilterRangeLabel' => $this->formatTransactionsFilterRangeLabel(),
         ]);
     }
@@ -949,61 +958,32 @@ class IncomeStatement extends Page
             return;
         }
 
-        [$from, $to] = $this->resolveDateRange();
-        $bucket      = $this->resolveBucket($from, $to);
-        $statCards   = $this->transactionService->getCachedStatCardTotals($therapistId, $from, $to);
-        $charts      = $this->transactionService->getChartDataForPeriod($therapistId, $from, $to, $bucket);
+        $this->authorize('viewStatement', Transaction::class);
+
+        $report = app(GetIncomeStatementPeriodReportQuery::class)->execute(
+            $therapistId,
+            $this->statementPeriodCriteria(),
+        );
 
         $this->statementData = [
-            'totalRevenue'     => $statCards['totalRevenue'],
-            'totalExpenses'    => $statCards['totalExpenses'],
-            'netProfit'        => $statCards['netProfit'],
-            'marginPercent'    => $statCards['marginPercent'],
-            'expenseBreakdown' => $charts['expenseBreakdown'],
-            'series'           => $charts['series'],
+            'totalRevenue' => $report->totalRevenue,
+            'totalExpenses' => $report->totalExpenses,
+            'netProfit' => $report->netProfit,
+            'marginPercent' => $report->marginPercent,
+            'expenseBreakdown' => $report->expenseBreakdown,
+            'series' => $report->series,
         ];
 
         $this->dispatch('finance-charts-updated');
     }
 
-    /**
-     * @return array{0: Carbon, 1: Carbon}
-     */
-    private function currentWeekRange(): array
+    private function statementPeriodCriteria(): IncomeStatementPeriodCriteria
     {
-        $now = Carbon::now();
-
-        return [
-            $now->copy()->startOfWeek(Carbon::MONDAY),
-            $now->copy()->endOfWeek(Carbon::SUNDAY),
-        ];
-    }
-
-    /**
-     * @return array{0: Carbon, 1: Carbon}
-     */
-    private function resolveDateRange(): array
-    {
-        if (! blank($this->dateFrom) && ! blank($this->dateTo)) {
-            return [
-                Carbon::parse($this->dateFrom)->startOfDay(),
-                Carbon::parse($this->dateTo)->endOfDay(),
-            ];
-        }
-
-        $now = Carbon::now();
-
-        return match ($this->period) {
-            'weekly' => $this->currentWeekRange(),
-            'yearly' => [
-                $now->copy()->startOfYear(),
-                $now->copy()->endOfYear(),
-            ],
-            default => [
-                $now->copy()->startOfMonth(),
-                $now->copy()->endOfMonth(),
-            ],
-        };
+        return new IncomeStatementPeriodCriteria(
+            period: $this->period,
+            dateFrom: $this->dateFrom,
+            dateTo: $this->dateTo,
+        );
     }
 
     /**
@@ -1013,31 +993,13 @@ class IncomeStatement extends Page
      */
     private function resolveTransactionsDateRange(): ?array
     {
-        if (
-            $this->transactionsFilter === 'custom'
-            && ! blank($this->transactionsFilterFrom)
-            && ! blank($this->transactionsFilterTo)
-        ) {
-            return [
-                Carbon::parse((string) $this->transactionsFilterFrom)->startOfDay(),
-                Carbon::parse((string) $this->transactionsFilterTo)->endOfDay(),
-            ];
-        }
-
-        $now = Carbon::now();
-
-        return match ($this->transactionsFilter) {
-            'daily' => [
-                $now->copy()->startOfDay(),
-                $now->copy()->endOfDay(),
-            ],
-            'weekly' => $this->currentWeekRange(),
-            'all' => null,
-            default => [
-                $now->copy()->startOfMonth(),
-                $now->copy()->endOfMonth(),
-            ],
-        };
+        return app(TransactionsTableDateRangeResolver::class)->resolve(
+            new TransactionsTableFilterCriteria(
+                filter: $this->transactionsFilter,
+                from: $this->transactionsFilterFrom,
+                to: $this->transactionsFilterTo,
+            ),
+        );
     }
 
     private function formatTransactionsFilterRangeLabel(): string
@@ -1053,19 +1015,6 @@ class IncomeStatement extends Page
         }
 
         return $this->formatPeriodRangeLabel($range[0], $range[1]);
-    }
-
-    private function resolveBucket(Carbon $from, Carbon $to): string
-    {
-        if (! blank($this->dateFrom) && ! blank($this->dateTo)) {
-            return 'day'; // custom range always daily
-        }
-
-        return match ($this->period) {
-            'weekly' => 'day',
-            'yearly' => 'month',
-            default  => 'week', // monthly
-        };
     }
 
     private function normalizeAmountInput(string $amount): string

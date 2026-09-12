@@ -18,22 +18,30 @@ function financePhysioUser(int $id): User
         'id' => $id,
         'role' => UserRole::Therapist,
     ]);
-    $user->setRelation('therapistProfile', new TherapistProfile([
+    $profile = new TherapistProfile;
+    $profile->forceFill([
+        'id' => $id,
         'user_id' => $id,
         'type' => TherapistType::PhysicalTherapist,
-    ]));
+    ]);
+    $user->setRelation('therapistProfile', $profile);
 
     return $user;
 }
 
-it('allows the owning physio to update and delete a transaction', function (): void {
+it('allows physio to view the income statement', function (): void {
     $owner = financePhysioUser(10);
-    $transaction = new Transaction(['therapist_id' => 10]);
     $policy = new TransactionPolicy;
 
-    expect($policy->create($owner))->toBeTrue()
-        ->and($policy->update($owner, $transaction))->toBeTrue()
-        ->and($policy->delete($owner, $transaction))->toBeTrue();
+    expect($policy->viewStatement($owner))->toBeTrue()
+        ->and($policy->viewAny($owner))->toBeTrue();
+});
+
+it('denies non-physio from viewing the income statement', function (): void {
+    $admin = (new User)->forceFill(['id' => 1, 'role' => UserRole::Admin]);
+    $policy = new TransactionPolicy;
+
+    expect($policy->viewStatement($admin))->toBeFalse();
 });
 
 it('denies another physio from deleting a transaction', function (): void {

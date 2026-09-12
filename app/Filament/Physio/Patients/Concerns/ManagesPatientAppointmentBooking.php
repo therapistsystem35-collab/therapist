@@ -8,6 +8,7 @@ use App\Domains\Appointments\Actions\CreateAppointmentAction;
 use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Subscriptions\Interface\Services\IFeatureAccessService;
 use App\Domains\Therapists\Interface\Services\ITherapistLocationService;
@@ -204,6 +205,8 @@ trait ManagesPatientAppointmentBooking
 
     public function saveBooking(): void
     {
+        $this->authorize('create', AppointmentSchedule::class);
+
         $this->syncBookingTimeFromFields();
 
         // Recompute the clinic location deterministically from the current

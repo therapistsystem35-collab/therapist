@@ -10,41 +10,41 @@
 
 ---
 
-## 0. What this plan fixes (and what it must not “fix”)
+## 0. What this plan fixed (closed)
 
-Audit §8 is a **leftovers** list, not a rewrite of the UI stack. After a full rescan, three of the ten rows are already done or owned elsewhere, one is **not dead**, and Flux is larger than the audit table (starter auth views are still on disk).
+Audit §8 leftovers are **cleared** (Phases 0–8, 2026-09-12). This section is historical context for *why* the work existed — not current backlog.
 
-### In scope
+### In scope (all done)
 
-| Audit row | Real problem | Correct tool |
-|-----------|--------------|--------------|
-| Volt + `VoltServiceProvider` | Package + provider, zero product SFCs | `composer remove` + unregister provider |
-| Flux leftovers | Unused Blade **and** Flux CSS still compiled into Admin/Patient via `app.css` | Delete unwired views → migrate Admin/Patient Vite to `filament-panel.css` → `composer remove livewire/flux` |
-| Composer name `laravel/livewire-starter-kit` | Wrong product identity | Rename `name` + `description` only |
-| Empty Resources / Widgets discovery | Boot-time discovery of missing dirs + unused `AccountWidget` | Remove discovery / widget registration. **Do not** create Resources. |
-| ApexCharts orphan JS | 520 KB unused bundle + rules that still name ApexCharts | Delete JS; set the Cursor rule to Chart.js |
-| `_orphaned/` JS | Seven unreferenced scripts | Delete the directory |
-| `ui.theralink-backup` | Abandoned component tree, zero includes | Delete the directory |
+| Audit row | What was wrong | What we did |
+|-----------|----------------|-------------|
+| Volt + `VoltServiceProvider` | Package + provider, zero product SFCs | Removed package + provider |
+| Flux leftovers | Unwired Blade + Flux CSS in Admin/Patient via `app.css` | Deleted starter Blade → panels on `filament-panel.css` → removed `livewire/flux` |
+| Composer name `laravel/livewire-starter-kit` | Wrong product identity | Renamed to `theralink/theralink` |
+| Empty Resources / Widgets discovery | Discovery of missing dirs + unused `AccountWidget` | Removed discovery / widget registration (did **not** create Resources) |
+| ApexCharts orphan JS | Unused bundle + rules naming ApexCharts | Deleted JS; `filament-design.mdc` → Chart.js |
+| `_orphaned/` JS | Seven unreferenced scripts | Deleted directory |
+| `ui.theralink-backup` | Abandoned component tree | Deleted directory |
+| Duplicate badges | Filament vs laralcn skins | Unified to one laralcn Blade per badge (Phase 7) |
 
-### Out of scope (pointers)
+### Out of scope (other tracks — not this folder)
 
 | Concern | Home |
 |---------|------|
-| plan-modal **CSS** | Forms Phase 1 — **already deleted**. Event names `close-*-subscription-plan-modal` stay. |
-| Domain `*Request` → `*Rules` | Domain-structure Phase 2 — **already done**. |
-| Dual Livewire `rules()` vs shared bags | Forms Phase 5 — behavior, not leftovers. |
-| Fat Filament pages / inventing Resources | `docs/[01] Checkpoints/filament pages/` — team contract forbids Resource migration and Chart.js → ApexCharts. |
+| plan-modal **CSS** | Forms Phase 1 — deleted; Livewire event names `close-*-subscription-plan-modal` intentionally kept |
+| Domain `*Request` → `*Rules` | Domain-structure Phase 2 — done |
+| Dual Livewire `rules()` vs shared bags | Forms Phase 5 |
+| Fat Filament pages / inventing Resources | `docs/[01] Checkpoints/filament pages/` |
 | Cross-domain Events | `docs/[01] Checkpoints/Cross-domain coupling/` |
-| Tabler icons, inline styles, list `wire:loading` | Forms / UI tracks — not §8 leftovers. |
-| Duplicate notification/contact **badges** | **Both skins are live** (Filament sidebar vs laralcn). Do not delete. Optional Phase 7 only. |
+| Tabler icons, inline styles, list `wire:loading` | Forms / UI tracks |
 
-### Frozen product decisions (Phase 0)
+### Frozen product decisions (still true)
 
-1. **Auth** stays Fortify + `resources/views/auth/*` + `login.css`. Flux Livewire auth is leftover, not a second product path.
-2. **Charts** stay **Chart.js 4.4.1** (`config/vendor-assets.php`). Do not install `leandrocfe/filament-apex-charts`. Do not migrate existing canvases.
-3. **Panels** stay custom Filament Pages + Pattern A Blade. Empty `discoverResources` / `discoverWidgets` is removed, not filled.
-4. **Laralcn sidebars** stay. Admin/Patient only change their **Vite CSS entry** to match Physio (`filament-panel.css`), not the sidebar markup.
-5. **Freeze new debt:** no new Volt SFCs, no new `flux:` tags, no new files under `_orphaned/` or `ui.theralink-backup`, no new ApexCharts includes, no new Filament Resources “just to make discovery valid.”
+1. **Auth** = Fortify + `resources/views/auth/*` + `login.css` (no Flux auth path).
+2. **Charts** = Chart.js 4.4.1 — do not install ApexCharts / Filament Apex widgets.
+3. **Panels** = custom Filament Pages + Pattern A Blade — no empty Resource/Widget discovery.
+4. **Laralcn sidebars** stay; all panels Vite `filament-panel.css`.
+5. **Freeze:** no new Volt SFCs, no `flux:` tags, no `_orphaned/` / `ui.theralink-backup`, no ApexCharts, no Filament Resources “just for discovery.”
 
 ---
 
@@ -338,7 +338,7 @@ Phases 2–4 may ship as one PR if each commit is revert-safe; do **not** fold P
 | §8 item | This plan |
 |---------|-----------|
 | `livewire/volt` + provider | Phase 3 |
-| `livewire/flux` leftovers | Phase 1 (Blade) + Phase 5 (CSS + package). Audit §4.6 ✅ was incomplete — `livewire/auth` still on disk. |
+| `livewire/flux` leftovers | Phase 1 (Blade) + Phase 5 (CSS + package) ✅ |
 | Composer starter-kit name | Phase 2 |
 | Resources / Widgets discovery | Phase 4 (remove; do not fill) |
 | ApexCharts orphan JS | Phase 1 delete + Phase 6 rule |

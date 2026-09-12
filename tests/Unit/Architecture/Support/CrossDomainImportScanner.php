@@ -118,6 +118,11 @@ final class CrossDomainImportScanner
             return true;
         }
 
+        // A/B — activation kernel port (Phase 7 Option A; identity, not portal writes)
+        if ($target === 'PatientPortal' && $rest === 'Interface\\Services\\IAccountActivationService') {
+            return true;
+        }
+
         // B — Automation send adapter
         if ($target === 'Automation' && (
             $rest === 'Interface\\Channels\\IMessageChannel'

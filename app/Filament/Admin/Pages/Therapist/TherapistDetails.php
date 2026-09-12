@@ -1308,6 +1308,14 @@ class TherapistDetails extends Page
             return;
         }
 
+        $profile = TherapistProfile::query()->find($therapistId);
+
+        if ($profile === null) {
+            return;
+        }
+
+        $this->authorize('update', $profile);
+
         $this->toggleAction->execute($therapistId, $isActive);
 
         $this->isActive = $isActive;
@@ -1463,6 +1471,14 @@ class TherapistDetails extends Page
         if ($this->therapistId === null || $this->therapistId <= 0) {
             return;
         }
+
+        $profile = TherapistProfile::query()->find($this->therapistId);
+
+        if ($profile === null) {
+            return;
+        }
+
+        $this->authorize('update', $profile);
 
         if ($quotaInput !== null) {
             $this->adjustQuotaInput = $quotaInput;

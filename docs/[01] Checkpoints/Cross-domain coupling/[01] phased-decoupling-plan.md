@@ -6,7 +6,7 @@
 **Type:** Execution plan (no code changes in this document)  
 **Goal:** Remove **command / side-effect** coupling between domains without turning reads, entitlement checks, or money writes into fire-and-forget events — **without** changing product behavior, notification copy, audit event names, or queue contracts.
 
-**Status:** Phase 0–6 done ✅ (2026-09-12) — Phases 7–9 not started
+**Status:** Phase 0–8 done ✅ (2026-09-12) — Phase 9 not started
 
 ---
 
@@ -108,7 +108,7 @@ Wire new listeners in `app/Providers/AppServiceProvider.php` next to the existin
 
 ### Definition of done (whole program)
 
-- [ ] No domain Service/Action **writes** another domain by constructing/injecting that domain’s Action/Service, except: (1) Application orchestrators listed in §6 (Exports, therapist provisioning), (2) infra hubs (B), (3) capability ports (Phase 3).
+- [ ] No domain Service/Action **writes** another domain by constructing/injecting that domain’s Action/Service, except: (1) Application orchestrators listed in §6.1 (Exports, Daily briefing, therapist provisioning), (2) infra hubs / ports in §6, (3) capability ports (Phase 3).
 - [ ] Every new domain Event has: owner domain, listener domain, `afterCommit` story, Feature test that still asserts the **user-visible** effect.
 - [ ] Architecture Pest test (Phase 0 allowlist → Phase 9 fail-on-new) is green.
 - [ ] Unused Laravel events are either wired or deleted so the catalog matches runtime.
@@ -218,9 +218,9 @@ Phase 5 ✅  Shared kernel moves (phone + document disk) — F only
    ↓
 Phase 6 ✅  Therapist provisioning orchestrator (money) — last of the writes
    ↓
-Phase 7  Activation port (stop Therapists/Automation depending on PatientPortal)
+Phase 7 ✅  Activation port (Option A — IAccountActivationService kernel port)
    ↓
-Phase 8  Exports + Daily briefing — document + optional ports  [audit examples 3–4]
+Phase 8 ✅  Exports + Daily briefing — accepted orchestrators (no Events)
    ↓
 Phase 9  Unused events cleanup + architecture test fail-on-new
 ```
@@ -460,67 +460,78 @@ with `Injuries\Events\CaseClosedWithReport` (`injuryId`, `trigger: 'first_close'
 
 ---
 
-### Phase 7 — Activation as a port (stop PatientPortal as a hidden Auth domain)
+### Phase 7 — Activation as a port (stop PatientPortal as a hidden Auth domain) ✅
 
-**Today:** `IAccountActivationService` lives in **PatientPortal** but is used by Therapists (`SendTherapistActivationMessageAction`, `ResendTherapistActivationAction`), Automation (`SendPatientActivationMessageAction`), and Patients (`TransferGuardianPortalAccessAction`).
+**Status:** Done ✅ (2026-09-12) — **Option A**
 
-**Do (pick one, do not do both in one PR)**
+**Allowed kernel port:** `PatientPortal\Interface\Services\IAccountActivationService` (architecture scanner exclude). Cross-domain callers must not import PatientPortal **Actions** or concrete activation Services.
 
-**Option A (smaller):** Keep the class in PatientPortal; other domains depend only on `IAccountActivationService` (already true). Treat as **allowed kernel port** in the architecture test. Stop importing PatientPortal **Actions**.
+**What changed**
 
-**Option B (cleaner, more files):** Move `IAccountActivationService` + implementation to `Users` or `App\Core\Auth` (activation is identity, not “portal”). Update all bindings in `AppServiceProvider`.
+| Piece | Role |
+|-------|------|
+| `IAccountActivationService::sendPatientActivation` | Single send path (phone + portal enable + `PatientPortalAccountCreated`) |
+| `::hasCompletedActivation` / `::invalidatePendingActivationTokens` | Port methods used by Patients guardian transfer |
+| `SendPatientActivationAction` | Thin in-domain wrapper only |
+| Patients handoff + guardian transfer | `IAccountActivationService` only |
+| Therapists / Automation | Already interface-only (unchanged) |
 
-Guardian transfer: keep the **write** in Patients/PatientPortal orchestrator; only the **message** may be an event.
+**Kept:** `PatientPortalAccountCreated` / `TherapistAccountCreated` listeners — no third WhatsApp path.
 
-**Keep:** `PatientPortalAccountCreated` / `TherapistAccountCreated` listeners. Do not add a third activation WhatsApp path.
+**Exit**
 
-**Tests:** `tests/Feature/Domains/PatientPortal/PatientActivation*.php`, `GuardianPortalAccessTransferTest`, `WhatsAppKillSwitchGatedPathsTest`, therapist resend activation tests.
-
-**Exit:** Therapists domain does not import PatientPortal **Actions**; interface-only is OK if Option A.
+- [x] Therapists does not import PatientPortal Actions.
+- [x] Patients does not import PatientPortal Actions / `PatientPortalActivationService`.
+- [x] `IAccountActivationService` allowlisted as activation kernel port.
 
 ---
 
-### Phase 8 — Read composition: briefing + exports (audit examples 3–4)
+### Phase 8 — Read composition: briefing + exports (audit examples 3–4) ✅
 
-**Default: document as allowed orchestrators. Optional code change.**
+**Status:** Done ✅ (2026-09-12) — **documentation only** (optional ports deferred)
 
 These are **not** violations of the *spirit* of the rule (they do not make Patients “know about” Finance writes). They violate the *letter* (Therapists/Exports import other domains’ Services/Actions). Fixing the letter with events **will break the product**.
 
-#### 8a. Daily briefing — optional query ports
+#### 8a. Daily briefing — accepted dashboard query
 
-`GetDailyBriefingAction` stays in Therapists (dashboard use-case). Optional:
+`GetDailyBriefingAction` stays in Therapists (dashboard use-case). **As-built reads (keep):**
 
-- Introduce narrow query interfaces owned by the **data** domain, implemented in that domain, consumed by briefing:
-  - `IAppointmentRepository` already used — good.
-  - Keep `IPatientRepository` / `IPhysioPatientListService` reads.
-  - `IAnalyticsService::getKeyInsight` — allow as read port.
-  - `ITransactionRepository::cachedStatCardTotals` — allow as read port.
+- `IAppointmentRepository` — today’s / week’s appointments
+- `IPatientRepository` / `IPhysioPatientListService` — open cases + pending follow-ups
+- `IAnalyticsService::getKeyInsight` — key insight card
+- `ITransactionRepository::cachedStatCardTotals` — finance snapshot
+- `INotificationService` — unread count (hub B)
 
 Do **not** wrap each read in an event. Do **not** move briefing into Analytics (the DTO is a Therapists UX contract).
 
-**Tests:** `tests/Unit/Domains/Therapists/GetDailyBriefingActionTest.php` — empty briefing + non-therapist rejection; extend if you change constructor types.
+Optional later (not this phase): narrower query interfaces owned by the data domain — interface segregation only.
 
-#### 8b. Exports — keep orchestrator; optional ports + disk move (Phase 5 should already have moved disk)
+#### 8b. Exports — accepted reporting orchestrator
 
-`GeneratePhysioExportAction` **should remain** the single place that:
+`GeneratePhysioExportAction` **remains** the single place that:
 
 1. Sets status Generating.
 2. `match`es `PhysioExportType`.
-3. Writes bytes to R2.
+3. Writes bytes to R2 via `Storage\Support\PatientDocumentStorage` (Phase 5 disk move — done).
 4. Marks Ready.
 
-Optional: replace concrete `ExportPhysioAnalyticsPdfAction` etc. with an `IPhysioExportGenerator` per type **in the owning domain**, still **invoked by Exports**. That is interface segregation, not Events.
+`GenerateTherapistExportAction` is the Admin counterpart (same pattern).
 
 Jobs already notify `ExportReady` / `ExportFailed` via Notifications hub — keep.
 
-**Naive mistakes**
+Optional later (not this phase): `IPhysioExportGenerator` per type in the owning domain, still **invoked by Exports**.
+
+**Naive mistakes (forbidden)**
 
 - `ExportRequested` event with four listeners each writing a file → no single status machine, race on R2 path, broken download.
 - Generating PDFs in the HTTP request again (today’s jobs exist for a reason).
 
-**Tests:** `tests/Feature/Exports/PhysioExportQueueTest.php`, `DirectExportTest.php`, `GeneratePhysioExportJobNotificationTest.php`, `AnalysisFeatureGatingTest.php`.
+**Exit**
 
-**Exit for Phase 8 even with zero ports:** a short subsection in this doc marked **Accepted orchestrators** (below §6) so future audits do not re-open “event the export.”
+- [x] **Accepted orchestrators** subsection under §6 (below) — do not re-open “event the export / briefing.”
+- [x] No new Events for briefing or exports.
+- [x] Disk already under Storage (Phase 5).
+- [ ] Optional ports — deferred (zero ports is an allowed exit).
 
 ---
 
@@ -546,15 +557,28 @@ Jobs already notify `ExportReady` / `ExportFailed` via Notifications hub — kee
 | `IAuditLogService` | Infra |
 | `IAdminSettingService` | Kill switches (WhatsApp) |
 | `IMessageChannel` / Automation DTO | Send-time adapter |
-| Storage cleanup / path builder / quota | Infra |
+| Storage cleanup / path builder / quota / `PatientDocumentStorage` | Infra (Phase 5) |
 | Eloquent `Models` of other domains | Laravel relations |
-| `IFeatureAccessService` | Sync capability port (Phase 3) |
-| `GeneratePhysioExportAction` calling per-domain export Actions | Reporting orchestrator (Phase 8) |
-| `GetDailyBriefingAction` reading Appointments/Patients/Analytics/Finance | Dashboard query (Phase 8) |
-| Therapist create/update subscription (isolated Action after Phase 6) | Money orchestrator |
+| `IFeatureAccessService` + `Subscriptions\Support\TherapistSubscriptionGuard` | Sync capability / billing ports (Phase 3) |
+| `IAccountActivationService` | Activation kernel port (Phase 7 Option A) |
+| Therapist create/update subscription (`CreateTherapistWithSubscriptionAction` + residual profile-update charge) | Money orchestrator (Phase 6) |
 | Analytics / AdminAnalytics querying other tables | Reporting domain |
 
-Anything **not** on this list that injects another domain’s **Service or Action** should have an Event, a port, or a kernel move.
+Anything **not** on this list (or §6.1) that injects another domain’s **Service or Action** should have an Event, a port, or a kernel move.
+
+### 6.1 Accepted orchestrators (Phase 8 — do not Event these)
+
+| Orchestrator | Reads / calls | Why Events are wrong |
+|--------------|---------------|----------------------|
+| `Therapists\Actions\GetDailyBriefingAction` | `IAppointmentRepository`, `IPatientRepository`, `IPhysioPatientListService`, `IAnalyticsService`, `ITransactionRepository`, `INotificationService` | Physio home needs a **composed answer now**. Eventing each read → blank cards / race / empty DTO. |
+| `Exports\Actions\GeneratePhysioExportAction` | Per-domain export Actions (Analytics, Appointments, Finance, Patients) + `Storage\Support\PatientDocumentStorage` | Single status machine (Generating → Ready/Failed), one R2 path, queued job. `ExportRequested` + N listeners → stuck Generating, duplicate objects, broken download. |
+| `Exports\Actions\GenerateTherapistExportAction` | Patients export Actions + document service + disk | Same Admin export status machine. |
+
+**Rules for future PRs**
+
+- Do **not** convert briefing or export generation into Domain Events.
+- Optional tightening only: introduce **query / generator interfaces** in the owning domain and inject those into the orchestrator — still sync, still one status owner.
+- Architecture scanner (Phase 0–8) **still counts** these imports in the category-E baseline; Phase 9 allowlists them explicitly when flipping to fail-on-new.
 
 ---
 

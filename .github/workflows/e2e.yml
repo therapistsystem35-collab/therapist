@@ -1,5 +1,6 @@
 name: e2e
 
+# Manual full-suite rerun. PR / push E2E lives on tests.yml `e2e` job (needs: ci).
 on:
   workflow_dispatch:
 
@@ -44,8 +45,24 @@ jobs:
       - name: Install Node Dependencies
         run: npm ci
 
+      - name: Get Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
       - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install chromium --with-deps
+
+      - name: Install Playwright OS deps
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       - name: Add Flux Credentials Loaded From ENV
         run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
@@ -83,6 +100,7 @@ jobs:
           QUEUE_CONNECTION: sync
         run: php artisan migrate --force
 
+      # Shards (e2e-auth / e2e-patient / e2e-physio / e2e-admin) when suite exceeds ~10m.
       - name: Run Browser E2E
         env:
           DB_CONNECTION: pgsql
@@ -95,4 +113,4 @@ jobs:
           QUEUE_CONNECTION: sync
           MAIL_MAILER: log
           GITHUB_ACTIONS: true
-        run: composer test:e2e -- --group=e2e-phase-0 --group=e2e-phase-1 --group=e2e-phase-2 --group=e2e-phase-3 --group=e2e-phase-4 --group=e2e-phase-5 --group=e2e-phase-6 --group=e2e-phase-7 --group=e2e-phase-8
+        run: composer test:e2e -- --group=e2e --group=e2e-phase-0 --group=e2e-phase-1 --group=e2e-phase-2 --group=e2e-phase-3 --group=e2e-phase-4 --group=e2e-phase-5 --group=e2e-phase-6 --group=e2e-phase-7 --group=e2e-phase-8 --group=e2e-phase-9

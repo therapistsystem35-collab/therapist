@@ -1,25 +1,27 @@
 # TheraLink — Tech Stack Consistency & Responsibility Audit
 
-**Date:** 2026-09-12  
-**Type:** Audit + remediation tracker (✅ = cleaned since audit)  
+**Date:** 2026-09-12 (rescanned after checkpoint agents)  
+**Type:** Audit + remediation tracker (✅ = verified done in codebase / closed track)  
 **Scope:** Full application — Laravel domain layer, Filament panels (Admin / Physio / Patient / Public), Livewire, Blade/CSS/JS, security, performance, UI  
-**Method:** Static codebase scan vs project rules (DDD, Filament design, Pattern A modals)
+**Method:** Static codebase scan vs project rules + checkpoint plan status
+
+**Tracks:** `dead-weight/` ✅ · `forms/` ✅ · `domain-structure/` Phases 0–7 ✅ (Phase 8 docs pending) · `Cross-domain coupling/` Phases 0–7 ✅ (8–9 open) · `filament pages/` Phases 0–4 ✅ (5–9 open)
 
 ---
 
 ## Executive summary
 
-TheraLink has a **real DDD backend** (Actions, DTOs, Services, repository interfaces, custom RBAC, clinical encryption on many fields, LogBull). The chaos is mostly in the **presentation and integration layer**: Filament is used as a **panel host for very large Livewire pages**, not as thin Resources/Widgets. The same concerns are implemented in **multiple competing ways** (modals, charts, icons, loading, validation, auth UI). Rules describe one stack; the code is a **hybrid of the intended stack + starter-kit leftovers + half-migrated patterns**.
+TheraLink has a **real DDD backend** (Actions, DTOs, Services, repository interfaces, custom RBAC, clinical encryption, LogBull). Starter-kit dead weight, Pattern A modal shells, Chart/icon/badge consistency, and Policy folders on model-owning domains are largely cleaned. Remaining drain is mainly **fat Filament pages** (partially extracted), **DTO-only Action APIs / ValueObjects**, and **cross-domain read orchestrators** still documented as allowed.
 
 | Area | Verdict |
 |------|---------|
-| Domain Actions / Repositories | Mostly solid; uneven DTO usage and sparse Events |
-| Filament Pages | Fat — primary source of inconsistency and drain |
-| UI patterns | Pattern A dominant; legacy plan-modal / Flux still present |
-| Charts | Chart.js in product + rules (§4.3 ✅) |
-| Policies | Partial — 12 of 22 domains lack Policies |
-| Security | Good foundations; IDOR risk where policies/`authorize` missing |
-| Performance | Known N+1 and fat-page issues; some caching already in place |
+| Domain Actions / Repositories | Mostly solid; uneven DTO-only APIs; ValueObjects still absent |
+| Filament Pages | Still fat; Phases 0–4 extracted (patients, subjective, appointments, TherapistDetails) |
+| UI patterns | ✅ Pattern A modals; ✅ charts/icons/badges/auth; residual inline styles + quiet `wire:loading` |
+| Charts | ✅ Chart.js product + rules |
+| Policies | ✅ `Policies/` on every domain with Models; authorize sweep mostly done (ticketed gaps remain) |
+| Security | Foundations good; PainPoint still unencrypted; UUID rule mismatch remains |
+| Performance | `getVisitNumber` N+1 addressed via repository; fat pages / bundle weight remain |
 | Dead / leftover stack | ✅ Cleared (dead-weight Phases 0–8) |
 
 ---
@@ -32,20 +34,20 @@ TheraLink has a **real DDD backend** (Actions, DTOs, Services, repository interf
 | Laravel | 12.x |
 | Filament | 4.x (`filament/filament ~4.0`) |
 | Livewire | 3.x (via Filament) |
-| Volt | **Removed** (dead-weight Phase 3) — product never used Volt SFCs |
-| Flux | **Removed** (dead-weight Phases 1+5) — panels use `filament-panel.css`; Fortify auth unchanged |
+| Volt | ✅ **Removed** (dead-weight Phase 3) |
+| Flux | ✅ **Removed** (dead-weight Phases 1+5); panels use `filament-panel.css` |
 | Auth | Fortify + `app/Core/Auth/` |
 | RBAC | Custom `UserRole` enum + panel middleware + Gate policies (**no** Spatie Permission / Shield) |
 | Frontend build | Vite 7, Tailwind CSS 4, Axios, FullCalendar 6 |
-| Charts (actual) | **Chart.js 4.4.1** (`public/js/vendor/chart.js/`, `<x-chart-js-script />`, Blade pages) |
-| Charts (rules) | Same — Chart.js; ApexCharts **not** used / not installed |
+| Charts (actual) | ✅ **Chart.js 4.4.1** (`config/vendor-assets.php` + `<x-chart-js-script />`) |
+| Charts (rules) | ✅ Same — Chart.js; ApexCharts not installed |
 | PDF / Excel | DomPDF, Maatwebsite Excel |
 | Queue / Redis | predis |
 | WhatsApp | Twilio SDK |
 | Observability | LogBull + `UncaughtExceptionReporter` |
 | UI kits in tree | laralcn (sidebar shells), blatui, SurveyJS |
 
-**Composer identity:** ✅ `name: theralink/theralink` (was `laravel/livewire-starter-kit` — dead-weight Phase 2).
+**Composer identity:** ✅ `name: theralink/theralink`
 
 ---
 
@@ -84,119 +86,110 @@ User input → Filament Page / Livewire (validate + authorize)
 
 ### 3.1 What is working
 
-- 22 domains under `app/Domains/` with Actions (~155), DTOs, Services, repositories + interfaces.
-- Custom RBAC aligned with rules (`UserRole`, panel middleware, `Gate::policy()`).
+- 22 domains under `app/Domains/` with Actions, DTOs, Services, repositories + interfaces.
+- ✅ Custom RBAC aligned with rules (`UserRole`, panel middleware, `Gate::policy()` — ~25 registrations).
 - Clinical encryption present on many Patient / Injury / FormAnswer / session note fields.
 - LogBull uncaught exception reporting wired in `bootstrap/app.php`.
-- Pattern A (`x-form-modal` + `form-modal.css`) is the dominant form path (~71 Blade touchpoints).
+- ✅ Pattern A (`x-form-modal` + `form-modal.css`) dominant (forms Phases 0–8).
+- ✅ `DTO/` folder only (no `DTOs/`); domain validation bags named `*Rules`.
+- ✅ Architecture Pest: `tests/Unit/Architecture/DomainStructureGuardTest.php` (+ cross-domain import guard).
 
 ### 3.2 Broken / inconsistent vs project rules
 
 | Rule | Reality | Severity |
 |------|---------|----------|
-| Thin Filament Pages | Many pages **500–1900+ LOC**; Filament PHP tree ~33k LOC | Critical |
-| Filament Resources + Widgets | **0 Resources, 0 Widgets** (intentional — custom Pages); empty discovery removed (dead-weight Phase 4) | Closed for discovery; Resources rewrite still out of scope |
+| Thin Filament Pages | Still large (e.g. Appointments ~1858, MedicalHistory ~1782); Phases 0–4 extracted some flows | Critical (partial) |
+| Filament Resources + Widgets | ✅ **0 Resources/Widgets by design**; empty discovery removed | Closed (no Resource rewrite) |
 | ValueObjects | **0** ValueObject classes | Medium |
-| Actions accept DTOs only | Mix of DTO-only, primitives-only (~40+), and DTO+model | High |
-| Cross-domain via Events only | Widespread direct Service/Action imports across domains; few Actions fire events | High |
-| Models: fillable/casts/relations/scopes only | `User` (~379 LOC) has role/activation helpers; Notification has display helpers | Medium |
-| No business logic in Observers | `UserObserver` mutates phone/metaphone on save; Analytics observers cache-bust (acceptable-ish) | Medium |
-| UUIDs for public IDs | Integer PKs + `EncryptedId` / `encrypt()` — obfuscation, not UUIDs | Medium (doc/rule mismatch) |
+| Actions accept DTOs only | Still mix of DTO-only / primitives / DTO+model | High |
+| Cross-domain via Events only | ✅ Side-effect examples (patient create, case-close email, ports, provisioning) addressed (Phases 0–7); read orchestrators (briefing/exports) still direct — Phase 8 optional | Medium (partial) |
+| Models: fillable/casts/relations/scopes only | `User` / Notification helpers still present | Medium |
+| No business logic in Observers | `UserObserver` phone/metaphone; Analytics cache-bust | Medium |
+| UUIDs for public IDs | Integer PKs + `EncryptedId` — intentional product choice vs rule text | Medium (doc/rule mismatch) |
 
 ### 3.3 Fat presentation layer (top offenders)
 
-| File | ~LOC | Problem |
-|------|------|---------|
-| `app/Filament/Physio/Pages/Appointments.php` | 1896 | Calendar + scheduling + direct `AppointmentSchedule::query()`; per-row visit number |
-| `app/Filament/Admin/Pages/Therapist/TherapistDetails.php` | 1889 | Export + subscription + quota orchestration in page |
-| `app/Filament/Physio/Patients/Pages/PatientMedicalHistory.php` | 1782 | Clinical workflow density in Livewire page |
-| `app/Filament/Physio/Pages/PatientsList.php` | 1597 | Heavy `auth()` + list orchestration |
-| `app/Filament/Physio/Pages/Settings.php` | 1396 | Settings hub in one page |
-| `app/Filament/Physio/Patients/Concerns/ManagesPatientSubjectiveSections.php` | 1382 | Concern as second “god object” |
-| `app/Filament/Physio/Patients/Pages/PatientCaseDetail.php` | 1327 | Case hub |
-| `app/Filament/Physio/Pages/Finance/IncomeStatement.php` | 1206 | Finance assembly in page |
-| `app/Filament/Admin/Pages/Patients.php` | 1152 | Includes `whereRaw` search in UI layer |
-| `app/Filament/Physio/Patients/Livewire/CaseSessionPanel.php` | 974 | Nested Livewire still very large |
+Still large; **not** fully remediated. Fat-pages track **Phases 0–4 ✅** (shared patient create, subjective handoff, appointments visit numbers, TherapistDetails). Phases 5–9 open (income, case/session, medical history, settings, policy hardening).
 
-**Effect:** Hard to test, hard to reuse, Livewire payloads large, business rules duplicated or unreachable from CLI/jobs without going through the page.
+| File | ~LOC (rescanned) | Notes |
+|------|------------------|-------|
+| `Appointments.php` | ~1858 | Visit number → repository; page still large |
+| `PatientMedicalHistory.php` | ~1782 | Forms Phase 6 thinned some form paths; fat-pages Phase 7 open |
+| `TherapistDetails.php` | ~1639 | Phase 4 extraction done; still large |
+| `PatientsList.php` | ~1528 | Phase 1 shared create; still large |
+| `IncomeStatement.php` | ~1191 | Fat-pages Phase 5 not started |
+| `CaseSessionPanel.php` | ~949 | Forms Phase 6 exercise path thinned; fat-pages Phase 6 open |
+
+**Effect:** Still hard to test/reuse on remaining fat surfaces; Livewire payloads large.
 
 ### 3.4 Cross-domain coupling
 
-Domains call other domains’ Services/Actions directly (~140 import sites in prior scan). Examples of “real” coupling (not just shared infra like Storage/Notifications):
+✅ **Command / side-effect coupling** from the original audit examples largely fixed (events + ports + orchestrator) — see `Cross-domain coupling/` Phases 0–7.
 
-- `Patients/Services/PatientService` → PatientPortal + Therapists limit notifications  
-- `Injuries/Services/InjuryService` → patient case report email Action  
-- `Therapists/Actions/GetDailyBriefingAction` → Analytics + Patients  
-- `Exports/Actions/GeneratePhysioExportAction` → Analytics, Appointments, Finance, Patients  
-- `Appointments/Services/AppointmentReminderService` → Subscriptions feature access  
+Still **allowed / open**:
+- Read composition: `GetDailyBriefingAction`, `GeneratePhysioExportAction` (Phase 8 — document/ports, do not event)
+- Hygiene: unused events / fail-on-new architecture tighten (Phase 9)
 
-Events exist (~34) but are sparse relative to coupling — **cross-domain rule is not enforced in practice**.
+`AppointmentReminderService` → `IFeatureAccessService` is an intentional **capability port** (not a leftover violation).
 
 ### 3.5 Naming / structure drift inside Domains
 
-- Folder naming: `DTO` vs `DTOs` across domains (Injuries/Patients vs WaitingList/Notifications/Contact/Backups).
-- Domain `Requests/` (Patients, Injuries, Sessions) coexist with Livewire `rules()` — two validation entry points.
-- Policies present for only a subset of domains (see Security).
+- ✅ `DTO/` only (no `DTOs/` directories).
+- ✅ Domain rule bags `*Rules` under `Requests/` (no Domain `*Request.php`).
+- ✅ Policies on every domain that owns Models; no-model domains classified (middleware / Gate).
 
 ---
 
 ## 4. Competing implementations of the same concern
 
-This is the main “chaos” signal: **one product concern, many integration styles**.
-
-### 4.1 Forms & modals
+### 4.1 Forms & modals ✅
 
 | Pattern | Where | Status |
 |---------|-------|--------|
-| **Pattern A** — Alpine open + `x-form-modal` + `tm-*` | Most Admin/Physio create/edit | Intended standard |
-| **Pattern C** — plan-modal / vanilla open | `SubscriptionPlans`, `PlanDetails`, `plan-modal.css` | Legacy — still live |
+| **Pattern A** — Alpine + `x-form-modal` / `x-confirm-modal` + `tm-*` | Admin/Physio create/edit/confirm/view | ✅ Standard — forms Phases 0–8 |
 | Alpine draft edit variants | Admin Exercises, SubscriptionPlans | Documented Pattern A variants |
-| Domain FormRequests | `app/Domains/*/Requests` | Parallel validation path |
-| Filament native Forms / `mountAction` schemas | Effectively unused under `app/Filament` | Rules mention Resources/forms; product chose custom Blade |
+| Domain `*Rules` bags | `app/Domains/*/Requests` | ✅ Shared with Livewire validate |
+| Filament native Forms / Resources | Unused under `app/Filament` | Intentional product choice |
+
+`plan-modal.css` deleted. Specialized bodies (SurveyJS / pain-map) sit inside Pattern A chrome.
 
 ### 4.2 Tables
 
 - Custom Blade tables everywhere.
-- Nested Filament Livewire table components for some Admin bits (payments, quota, etc.).
-- **No** Filament Resource tables.
+- Nested Filament Livewire table components for some Admin bits.
+- **No** Filament Resource tables (intentional).
 
 ### 4.3 Charts ✅
 
-- **Product standard:** Chart.js 4.4.1 (`config/vendor-assets.php` + `<x-chart-js-script />`) on Admin Analytics, Physio Analysis, Income Statement, case detail, subscription overview.
-- Rules aligned (`filament-design.mdc`); ApexCharts orphan JS already gone; panel CSS no longer exempts `.apexcharts-svg`.
-- Filament framework `public/js/filament/widgets/components/chart.js` kept (vendor); product pages do not use Filament chart widgets.
+- Chart.js 4.4.1 + `<x-chart-js-script />` on product pages.
+- Rules aligned; ApexCharts orphan JS gone.
 
 ### 4.4 Icons ✅
 
-- Heroicons only in product UI (`x-heroicon-*`, `x-filament::icon`, `x-physio.icon`, `x-ui.icon`).
-- Removed Tabler webfont CDN load (Physio styles), unused legacy `notification-inbox` (`ti ti-*`), and `cdn-resources.tabler_icons_webfont`.
+- Heroicons-only product path; Tabler webfont load removed.
 
-### 4.5 Loading UX
+### 4.5 Loading UX ✅ (hotspots)
 
-- Patterned `<x-loading.*>` / busy-button (~71 views).
-- Raw `wire:loading` still common (~37 views).
-- Mixed busy-label approaches (some confirm modals still use ad-hoc `x-show` spans).
+- Kit frozen (`theralink-loading-pattern.mdc`).
+- Hotspots on busy-button; residual raw `wire:loading` on quieter pages accepted until touched (~27 views still mention it).
 
 ### 4.6 Auth UI ✅
 
-- Single path: Fortify + Core Auth + `resources/views/auth/*` + `login.css`.
-- Removed leftover Flux/Livewire starter auth (`resources/views/livewire/auth/`, Flux auth layouts, `auth-header` / `auth-session-status`).
+- Fortify + Core Auth + `resources/views/auth/*` + `login.css`.
+- Flux/Livewire starter auth removed.
 
 ### 4.7 Notifications chrome ✅
 
-- `Shared/BaseNotificationsPage` + thin Admin/Physio/Patient pages (unchanged — intentional).
-- One Livewire badge each: `NotificationBadge` / `ContactSubmissionBadge` → laralcn `menu-badge` only (Filament duplicate Blades + `variant` switch removed).
-- Vendor Filament sidebar no longer mounts a second notification badge.
+- Shared notifications page + one laralcn badge Blade each (`NotificationBadge` / `ContactSubmissionBadge`).
 
 ### 4.8 Exercise library APIs ✅
 
-- One shared JSON surface: `App\Http\Controllers\Exercises\{ExerciseLibraryJsonController,ExerciseSessionUsageJsonController}` with `ExerciseApiPanel` route defaults.
-- Domain: `ListExerciseLibraryAction` + `ListExerciseSessionUsageAction` (Admin vs Physio scoping / presenters stay panel-specific).
-- Routes remain role-separated (`admin-api` / `physio-api`) for middleware; duplicated controller glue removed.
+- Shared JSON controllers + panel-scoped Actions; role-separated routes kept for middleware.
 
 ### 4.9 Shell / design systems in one app
 
-Filament tokens + laralcn sidebars + `tm-*` form-modal + blatui + SurveyJS + per-page CSS under `public/css/filament/` + backup tree `resources/views/components/ui.theralink-backup/`.
+Filament tokens + laralcn sidebars + `tm-*` form-modal + blatui + SurveyJS + per-page CSS under `public/css/filament/`.  
+✅ `ui.theralink-backup` removed.
 
 ---
 
@@ -204,52 +197,50 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + blatui + SurveyJS + per
 
 | Issue | Evidence | Impact |
 |-------|----------|--------|
-| Per-row DB work | `Appointments::getVisitNumber()` runs `AppointmentSchedule::query()` count per appointment (~line 1583) | N+1 on calendar/list render |
-| Fat Livewire pages | Top pages 1k–1.9k LOC; large state + concerns | Slow hydrate, hard diffs, memory |
-| Heavy client bundles | FullCalendar on appointments; Chart.js on analytics/finance; SurveyJS on templates | First-load / route weight |
-| Uneven eager loading | Repositories often `with()`; some Filament pages query models directly | Intermittent N+1 |
-| Orphaned JS still on disk | `public/js/filament/filament/_orphaned/` (`analysis.js`, `income.js`, `appointments.js`, `templates.js`, …) | Confusion + risk of accidental re-include |
-| Caching (positive) | Admin dashboard/billing, analytics cache bust observers, physio list/feature caches | Do not regress |
-| Exports | Mostly queued via `Request*ExportAction` → jobs (good direction); watch any remaining sync DomPDF on HTTP | Worker vs request cost |
-
-Prior deeper Physio perf work lives in `docs/[06] Reports/optimization/` — this report only flags stack-level consistency drains.
+| Per-row visit number | ✅ Moved to `IAppointmentRepository::visitNumberFor` / `visitNumbersFor` (fat-pages Phase 3) | Was N+1; addressed |
+| Fat Livewire pages | Top pages still ~0.9k–1.9k LOC | Slow hydrate, hard diffs |
+| Heavy client bundles | FullCalendar / Chart.js / SurveyJS | First-load / route weight |
+| Uneven eager loading | Some pages still query models directly | Intermittent N+1 |
+| Orphaned JS on disk | ✅ `_orphaned/` deleted | — |
+| Caching (positive) | Admin dashboard/billing, analytics cache bust, physio caches | Do not regress |
+| Exports | Mostly queued via jobs | Worker vs request cost |
 
 ---
 
 ## 6. Security — gaps and inconsistencies
 
-### 6.1 Policy coverage (incomplete)
+### 6.1 Policy coverage ✅ (folders)
 
-**Have Policies (13 files):** WaitingList, System_Loggings (2), Notifications, Patients, Templates, Settings, Subscriptions (3), Users, Exercises, Contact.
+**Have `Policies/` (all domains with Models):** Appointments, Contact, Exercises, Exports, Finance, Injuries, Notifications, PatientPortal, Patients, Sessions, Settings, Storage, Subscriptions, System_Loggings, Templates, Therapists, Users, WaitingList.
 
-**No Policies folder (12 domains):** AdminAnalytics, Analytics, Appointments, Automation, Backups, Exports, Finance, Injuries, PatientPortal, Sessions, Storage, Therapists.
+**No Models (middleware / Gate — intentional):** AdminAnalytics, Analytics, Automation, Backups.
 
-Authorization often falls back to **panel middleware + ad-hoc checks / `notifyUnauthorized`**, not consistent `$this->authorize()` / Policy methods. Prior scan: ~13/52 Page/Livewire files without clear authorize/`abort_unless` patterns (includes several Admin hubs and Income Statement).
+✅ Domain-structure Waves A–C + Phase 7 authorize sweep. Some Admin Patient / Patient-portal Profile authorizes **ticketed** (need Policy ability redesign) — not a missing folder.
 
-**Risk:** IDOR or cross-tenant access if a service check is missed while EncryptedId only obfuscates.
+**Risk remaining:** any Page that still skips `$this->authorize` on a mutation (ticketed gaps), plus EncryptedId ≠ authorization.
 
 ### 6.2 Medical data encryption
 
-- Strong on many clinical columns (Patient, Injury narrative, FormAnswer, session notes).
-- **Gap:** `PainPoint` stores `x`, `y`, `severity` **unencrypted** (`app/Domains/Injuries/Models/PainPoint.php`).
+- Strong on many clinical columns.
+- **Gap:** `PainPoint` `x`, `y`, `severity` still unencrypted.
 
 ### 6.3 Identifiers
 
-- Not UUIDs; `EncryptedId` / Laravel `encrypt()` used widely — good obfuscation, **not** a substitute for Policies.
+- Not UUIDs; `EncryptedId` / `encrypt()` — product choice vs rule text.
 
-### 6.4 Mass assignment
+### 6.4 Mass assignment ✅ (pattern)
 
-- `User::$fillable` excludes `role` (uses controlled `forceFill` in `assignRole`) — good pattern.
+- `User::$fillable` excludes `role` (controlled `forceFill` in `assignRole`).
 
 ### 6.5 Uploads
 
-- Validation present (`mimes` + max often 25600 KB = 25MB). Confirm intentional vs stricter product rule expectations.
+- Validation present (`mimes` + max often 25MB). Confirm intentional vs stricter expectations.
 
 ### 6.6 Secrets / ops
 
-- `.env.production` may exist on disk as a host-local file (example tracked separately) — treat as host-leak risk if present outside secret store.
-- CSP middleware + nonce bootstrap present (positive).
-- Log redaction / LogBull path aligned with rules (positive).
+- Host-local `.env.production` risk if present outside secret store.
+- ✅ CSP middleware + nonce bootstrap.
+- ✅ Log redaction / LogBull path.
 
 ---
 
@@ -258,107 +249,105 @@ Authorization often falls back to **panel middleware + ad-hoc checks / `notifyUn
 | Problem | Evidence |
 |---------|----------|
 | Multiple visual systems | Filament + laralcn + tm-modals + SurveyJS + blatui |
-| Inline `style=""` | ~65 Blade files |
-| Loading pattern mix | busy-button / `x-loading` vs raw `wire:loading` |
-| Icon mix | Heroicons only (§4.4 ✅) |
-| Charts vs design rules | Aligned on Chart.js (§4.3 ✅) |
-| Empty states | Ad hoc per page — not one shared Filament empty-state system |
-| Backup / abandoned UI | ✅ Removed (`ui.theralink-backup` — dead-weight Phase 1) |
-| Panel brand colors | Admin `#3E6AB3`, Physio `#4CAF93`, Patient sky — **consistent** where applied |
+| Inline `style=""` | ~63 Blade files (still open) |
+| Loading residual | ✅ Hotspots done; quiet `wire:loading` until page touch |
+| Icons | ✅ Heroicons only |
+| Charts vs rules | ✅ Chart.js |
+| Empty states | Ad hoc per page |
+| Backup UI | ✅ Removed |
+| Panel brand colors | Admin `#3E6AB3`, Physio `#4CAF93`, Patient sky — consistent where applied |
 
 ---
 
 ## 8. Dead weight, leftovers, half-migrations ✅
 
-**Remediation:** `docs/[01] Checkpoints/dead-weight/` — Phases 0–8 complete (2026-09-12).
+**Remediation:** `docs/[01] Checkpoints/dead-weight/` — Phases 0–8 complete.
 
 | Item | Status |
 |------|--------|
-| `livewire/volt` + `VoltServiceProvider` | ✅ Removed (Phase 3) |
-| `livewire/flux` (settings/logo leftovers) | ✅ Blade deleted (Phase 1); CSS + package removed (Phase 5); Dockerfile.prod no longer asserts `flux.css` |
-| `composer.json` name | ✅ `theralink/theralink` (Phase 2) |
-| Filament Resources / Widgets discovery | ✅ Empty discovery removed (Phase 4) |
-| ApexCharts orphan JS | ✅ Deleted (Phase 1); rules → Chart.js (Phase 6 / §4.3) |
-| `_orphaned/` JS set | ✅ Deleted (Phase 1) |
-| Duplicate badge Blades | ✅ Single laralcn path (Phase 7 / §4.7) |
-| plan-modal CSS + pages | ✅ CSS deleted (forms Phase 1); pages are Pattern A (event names kept) |
-| Domain FormRequests | ✅ Naming → `*Rules` (domain-structure Phase 2); shared bags (forms Phase 5) |
-| `ui.theralink-backup` | ✅ Deleted (Phase 1) |
-
-§8 is closed as a dead-weight tracker. Remaining presentation debt lives in other tracks (fat pages, Policies, loading/Tabler, etc.).
+| `livewire/volt` + provider | ✅ |
+| `livewire/flux` | ✅ |
+| Composer starter name | ✅ `theralink/theralink` |
+| Empty Resources/Widgets discovery | ✅ |
+| ApexCharts orphan JS + rules | ✅ |
+| `_orphaned/` JS | ✅ |
+| Duplicate badge Blades | ✅ |
+| plan-modal CSS + Pattern A pages | ✅ |
+| Domain FormRequests naming + shared bags | ✅ |
+| `ui.theralink-backup` | ✅ |
 
 ---
 
 ## 9. Responsibility confusion matrix (as built today)
 
-| Concern | Where it currently lives (problem) | Where it should live |
-|---------|--------------------------------------|----------------------|
-| Patient create/edit | Fat Physio/Admin Pages + Actions | Thin Page → DTO → Action only |
-| Appointments / visit numbers | Page methods + direct Eloquent | Domain Service/Action + repository query |
-| Income statement assembly | `IncomeStatement` page | Finance domain Service/Action |
-| Medical history / subjective | Huge Concerns + Pages | Injuries/Patients Actions + thin Concerns |
-| Exports generate | Mix of Actions/jobs (good) + page triggers | Keep jobs; Page only requests export |
-| Export download | HTTP Controllers | Keep Controllers (correct) |
-| Exercise JSON islands | Shared controllers + Actions (panel via route default) ✅ | Keep panel scoping in Action; thin HTTP only |
-| Notifications UI | Shared page + single Livewire badge (laralcn) ✅ | Keep Shared page; badges stay Livewire |
-| Auth | Fortify/Core + `resources/views/auth/*` + `login.css` ✅ | Fortify/Core only |
-| Charts | Chart.js in Blade (aligned) ✅ | Domain only supplies series data |
-| Authorization | Middleware + some Policies + ad-hoc | Policy per sensitive domain + authorize in Page |
+| Concern | Where it currently lives | Where it should live |
+|---------|--------------------------|----------------------|
+| Patient create/edit | Partially extracted Actions; pages still fat | Thin Page → DTO → Action |
+| Appointments / visit numbers | ✅ Repository visit APIs; page still fat | Keep repo; continue thinning page |
+| Income statement assembly | Still largely in page | Finance Service/Action (fat-pages Phase 5) |
+| Medical history / subjective | Partially thinned; still dense | Injuries/Patients Actions |
+| Exports generate | ✅ Jobs + Exports orchestrator | Keep |
+| Export download | ✅ HTTP Controllers | Keep |
+| Exercise JSON islands | ✅ Shared controllers + Actions | Keep |
+| Notifications UI | ✅ Shared page + laralcn badges | Keep |
+| Auth | ✅ Fortify/Core + `auth/*` + `login.css` | Keep |
+| Charts | ✅ Chart.js in Blade | Domain supplies series data |
+| Authorization | ✅ Policies exist; some Page wiring ticketed | `$this->authorize` everywhere mutations run |
 
 ---
 
 ## 10. Topic checklist — problems only
 
-Use this as a backlog scan list (not a fix plan).
+Use as backlog. **`[x]` / ✅ = verified done.** Unchecked = still open.
 
 ### Stack consistency
-- [x] Rules say Filament Resources/Widgets + ApexCharts — code uses custom Pages + Chart.js (Charts half: §4.3 ✅; Resources/Widgets still open)  
-- [x] Volt removed (dead-weight Phase 3); Flux removed (Phases 1+5 — all panels on `filament-panel.css`)  
-- [x] Starter-kit composer identity → ✅ fixed Phase 2 (`theralink/theralink`)  
-- [x] Empty Resources/Widgets discovery removed (dead-weight Phase 4)  
+- [x] Charts: Chart.js product + rules (§4.3) ✅  
+- [x] Custom Pages (not Filament Resources) — intentional; empty discovery removed ✅  
+- [x] Volt removed ✅  
+- [x] Flux removed; panels on `filament-panel.css` ✅  
+- [x] Composer identity `theralink/theralink` ✅  
 
 ### Layering / DDD
-- [ ] Fat Filament Pages & Concerns (see §3.3)  
-- [ ] Direct cross-domain Service/Action calls; Events underused  
+- [ ] Fat Filament Pages & Concerns (fat-pages Phases 5–9 still open; 0–4 done)  
+- [ ] Cross-domain read orchestrators / Phase 8–9 hygiene (side-effect Phases 0–7 ✅ — not full checklist close)  
 - [ ] Actions without DTO-only APIs  
 - [ ] Zero ValueObjects  
 - [ ] Models/Observers holding non-trivial logic  
-- [x] `DTO` vs `DTOs` naming (domain-structure Phase 1)  
-- [x] Domain FormRequests + Livewire `rules()` dual validation (resolved via shared `*Rules` bags — forms Phase 5)  
+- [x] `DTO` vs `DTOs` naming ✅  
+- [x] Domain FormRequests → `*Rules` + shared bags ✅  
 
 ### Forms / UI integration
-- [x] Pattern A vs plan-modal legacy (plan-modal CSS gone — forms Phase 1; pages Pattern A)  
-- [ ] Loading: busy-button vs raw `wire:loading`  
-- [x] Heroicons vs Tabler (§4.4)  
-- [ ] Inline styles (~65 views)  
-- [x] Duplicate notification/contact badges (§4.7)  
-- [x] Abandoned `ui.theralink-backup` (dead-weight Phase 1)  
+- [x] Pattern A vs plan-modal legacy ✅  
+- [x] Loading hotspots → busy-button ✅  
+- [x] Heroicons vs Tabler ✅  
+- [ ] Inline styles (~63 views)  
+- [x] Duplicate notification/contact badges ✅  
+- [x] Abandoned `ui.theralink-backup` ✅  
 
 ### Performance
-- [ ] `getVisitNumber` per-row query  
+- [x] `getVisitNumber` per-row query → repository ✅  
 - [ ] Oversized Livewire page state  
 - [ ] Heavy FullCalendar / Chart.js / SurveyJS route weight  
-- [x] Orphaned JS tree (dead-weight Phase 1)  
+- [x] Orphaned JS tree ✅  
 
 ### Security
-- [ ] 12 domains without Policies (Appointments, Sessions, Injuries, Finance, Therapists, Storage, Exports, …)  
-- [ ] Pages without consistent `authorize`  
+- [x] Policy folders on domains with Models ✅  
+- [ ] Pages without consistent `authorize` (ticketed gaps remain)  
 - [ ] PainPoint fields unencrypted  
-- [ ] EncryptedId without Policy ≠ authorization  
+- [ ] EncryptedId without Policy ≠ authorization (education / remaining wiring)  
 - [ ] Upload size policy clarity (25MB)  
 
 ### Dead code
-- [x] Flux starter auth views + auth layouts removed (§4.6)  
-- [x] Dead-weight Phases 0–8 complete — Volt/Flux/starter identity/empty discovery/Apex orphan/`_orphaned/`/backup UI/badges/Chart rules closed (`docs/[01] Checkpoints/dead-weight/`)  
+- [x] Flux starter auth removed ✅  
+- [x] Dead-weight Phases 0–8 complete ✅  
 
 ---
 
 ## 11. Bottom line
 
-**Backend DDD scaffolding is real; presentation integration is still uneven, but starter-kit dead weight is cleared.** Flux/Volt/orphaned JS/backup UI/empty Filament discovery/starter composer identity are gone. Charts and badges match the product stack. Remaining chaos is mainly **fat Filament pages**, incomplete Policies, and residual UI consistency (loading, Tabler, inline styles) — owned by other checkpoint tracks.
-
-The single highest-leverage consistency problem remaining: **Filament/Livewire pages absorbed Application-layer responsibility** that belongs in Domain Actions/Services.
+**Starter-kit / forms-shell / naming / Policy-folder / chart-icon-badge debt is cleared.**  
+**Highest remaining leverage:** finish **fat-page extraction** (Phases 5–9), close **authorize tickets**, and optionally finish **cross-domain Phase 8–9** docs/hygiene — without eventing read orchestrators.
 
 ---
 
-*End of audit report. Remediation markers: ✅ on cleaned sections (e.g. §4.6).*
+*End of audit report. ✅ = verified done on rescan.*

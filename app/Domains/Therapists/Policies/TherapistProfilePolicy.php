@@ -32,6 +32,16 @@ final class TherapistProfilePolicy
         return $this->ownsProfile($user, $profile);
     }
 
+    public function create(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function delete(User $user, TherapistProfile $profile): bool
+    {
+        return $user->isAdmin();
+    }
+
     /**
      * Assign / extend subscription from Admin therapist detail.
      */

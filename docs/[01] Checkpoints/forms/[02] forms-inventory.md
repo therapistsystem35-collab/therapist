@@ -16,21 +16,19 @@
 | **Priority** | **P0** custom shell (must migrate); **P1** A/confirm but loading/UX gap; **P2** already A + Case 1 or read-only OK for later polish |
 | **Target** | Always Pattern A stack |
 
-### Counts
+### Counts (re-scanned 2026-09-12 close-out + Case 1 polish)
 
 | Shell | Count |
 |-------|------:|
-| Pattern A (`x-form-modal`) | ~56 |
-| `x-confirm-modal` | ~16 |
-| **custom (P0 migrate)** | **~10** |
-| **Total inventoried** | **~84** |
+| Pattern A (`x-form-modal`) | **~69** opens |
+| `x-confirm-modal` | **~42** opens |
+| **custom (P0 migrate)** | **0** |
 
-| Loading on partial | Count (approx.) |
-|--------------------|----------------:|
-| Case 1 | ~34 |
-| none/parent | ~34 |
-| busy only | ~5 |
-| wire:loading | ~4 |
+| Loading on modal write primaries | Status |
+|----------------------------------|--------|
+| Case 1 (`busy-button` + `lock-when`) | **Required for writes** — Phase 8 unlink / hard-delete / templates action now Case 1 |
+| View / success / blocked confirms | `none/parent` OK (no write) |
+| List / page `wire:loading` | **Out of forms track** → loading-pattern |
 
 ---
 
@@ -48,6 +46,17 @@
 | `fill-template-modal` | Physio | A | Case 1 | Template fill Livewire | `PatientCaseDetail`, `CaseSessionPanel` | `CaseTemplateFillTest`, `SessionTemplateFillTest` | P0 ✅ | A (fields keep `tpl-fillout-*`) |
 | `fill-template-modal-store` | Physio | store | none/parent | Alpine store helper | same | same | P0 ✅ | store kept; shell is A |
 | `ui/overlay/modal` | Shared | — | n/a | generic component | not found in repo | — | P0 ✅ | N/A (absent) |
+
+### Phase 8 — Hand-rolled confirms (migrated 2026-09-12)
+
+| Modal / form | Panel | Shell | Loading | Owner | Priority | Target |
+|--------------|-------|-------|---------|-------|----------|--------|
+| Admin Patients unlink / blocked / hard-delete | Admin | confirm | Case 1 (unlink + hard-delete); blocked = dismiss only | `Patients` | P0 ✅ | confirm |
+| Admin patient-detail remove guardian | Admin | confirm | Case 1 | `PatientDetail` | P0 ✅ | confirm |
+| Physio subscription validity note | Physio | confirm | n/a (read) | `subscription-history-table` | P0 ✅ | confirm |
+| Physio templates activate/deactivate/delete | Physio | confirm | Case 1 | `TemplatesList` | P0 ✅ | confirm |
+
+**Orphan CSS removed:** `tpl-fillout-backdrop` / panel chrome, appointments `detail-overlay`, `template-action-modal*`. **Kept:** `tpl-fillout-*` field styles, appointment `dc-*` / `appt-detail-*` content styles.
 
 ---
 
@@ -73,7 +82,7 @@
 | `view-subscription-modal` | A | none/parent | n/a view | `PlanDetails` | same | P2 | A ✓ |
 | `delete-subscription-plan-confirm` | confirm | none/parent | n/a | `PlanDetails` | same | P1 | confirm + Case 1 |
 | `toggle-discount-status-confirm` | confirm | none/parent | n/a | `PlanDetails` | same | P1 | confirm + Case 1 |
-| `add-patient-modal` | A | busy only | **inline** on `Patients` (rule bag `StorePhysioPatientRequest` exists but **unused** by Filament) | Admin `Patients` | `AdminPatientsPageTest` | P1 | A + Case 1; Phase 5 → rule bag |
+| `add-patient-modal` | A | Case 1 | `StorePhysioPatientRules` (`addForm_*`) | Admin `Patients` | `AdminPatientsPageTest` | P2 | A ✓ |
 | `create-admin-modal` | A | Case 1 | Page | `Admins` | `AdminsPageTest` | P2 | A ✓ |
 | `edit-admin-modal` | A | Case 1 | Page | `Admins` | same | P2 | A ✓ |
 | `add-admin-exercise-modal` | A | none/parent | Page / Alpine draft | Admin `Exercises` | needs Admin exercises test | P1 | A + Case 1 |
@@ -83,7 +92,7 @@
 | `create-template-modal` | A | none/parent | `Templates::rules()` | Admin `Templates` | `TemplatesPageTest` | P1 | A + Case 1 |
 | `edit-template-modal` | A | none/parent | same | same | same | P1 | A + Case 1 |
 | `broadcast-notification-modal` | A | Case 1 | Page | Notifications | `AdminBroadcastNotificationTest` | P2 | A ✓ |
-| `view-contact-submission-modal` | A | wire:loading | n/a view + actions | Contact submissions | `ContactSubmissionsPageTest` | P1 | A; Case 1 on actions |
+| `view-contact-submission-modal` | A | Case 1 (delete) | n/a view + actions | Contact submissions | `ContactSubmissionsPageTest` | P2 | A ✓ |
 | `system-activity-details-modal` | A | none/parent | n/a view | System activity | needs test | P2 | A ✓ |
 | `view-system-error-modal` | A | none/parent | n/a view | System errors | `SystemErrorsPageTest` | P2 | A ✓ |
 
@@ -93,7 +102,7 @@
 
 | Modal / form | Shell | Loading | Validation source | Owner | Tests | Priority | Target |
 |--------------|-------|---------|-------------------|-------|-------|----------|--------|
-| `add-patient-modal` | A | Case 1 | **inline** on `PatientsList` (`StorePhysioPatientRequest` unused) | `PatientsList` | `PatientsListPageTest` | P2 shell / P1 Phase 5 | A ✓; unify rules |
+| `add-patient-modal` | A | Case 1 | `StorePhysioPatientRules` (`addForm_*`) | `PatientsList` | `PatientsListPageTest` | P2 | A ✓ |
 | `create-case-modal` | A | none/parent | `StoreCaseRequest` | Patient profile / cases list | `PatientProfilePageTest` | P1 | A + Case 1 |
 | `edit-case-list-modal` | A | Case 1 | `UpdateCaseRequest` | same | same | P2 | A ✓ |
 | `edit-case-modal` | A | Case 1 | `UpdateCaseRequest` / case detail | `PatientCaseDetail` | needs test | P2 | A ✓ |
@@ -127,8 +136,8 @@
 | `edit-transaction-modal` | A | Case 1 | same | same | same | P2 | A ✓ |
 | `category-form-modal` | A | none/parent | Page | same | same | P1 | A + Case 1 |
 | `category-delete-modal` | confirm | Case 1 | n/a | same | same | P2 | confirm ✓ |
-| `cancel-subscription-modal` | A | wire:loading | Page | Subscription | `SubscriptionCancelFlowTest` | P1 | A + Case 1 |
-| `subscribe-confirmation-modal` | A | wire:loading | Page | Subscription | `SubscriptionSubscribeFlowTest` | P1 | A + Case 1 |
+| `cancel-subscription-modal` | A | Case 1 | Page | Subscription | `SubscriptionCancelFlowTest` | P2 | A ✓ |
+| `subscribe-confirmation-modal` | A | Case 1 | Page | Subscription | `SubscriptionSubscribeFlowTest` | P2 | A ✓ |
 | `add-session-exercise-modal` | A | Case 1 | `SessionFormRules` | `CaseSessionPanel` | `CaseSessionEmbedTest` | P2 | A ✓ |
 | `add-session-payment-modal` | A | Case 1 | Page | same | `SessionPaymentQuickEntryTest` | P2 | A ✓ |
 | `edit-session-modal` | A | Case 1 | `SessionFormRules` | same | `CaseSessionEmbedTest` | P2 | A ✓ |
@@ -141,7 +150,7 @@
 | Modal / form | Shell | Loading | Validation source | Owner | Tests | Priority | Target |
 |--------------|-------|---------|-------------------|-------|-------|----------|--------|
 | Exercises list modal (inline in `case-detail.blade.php`) | A | verify parent | n/a / page | Patient `CaseDetail` | `CaseDetailProgressTest` | P1 | A + Case 1 if actions |
-| Phone transfer confirm (inline in `profile.blade.php`) | confirm | verify parent | `UpdatePhysioPatientProfileRequest` / page | Patient `Profile` | `PatientProfilePageTest` | P1 | confirm + Case 1 |
+| Phone transfer confirm (inline in `profile.blade.php`) | confirm | verify parent | `UpdatePhysioPatientProfileRules` / page | Patient `Profile` | `PatientProfilePageTest` | P1 | confirm + Case 1 |
 
 ---
 
@@ -188,7 +197,7 @@
 - [x] `fill-template-modal` (+ store) → A chrome  
 - [x] Bonus: log session, delete case/session, location delete → A/confirm  
 
-**Next:** Phase 8 — forms close-out (inventory + audit checklist).
+**Next:** Forms track closed. Modal write Case 1 complete for Phase 8 confirms (unlink / hard-delete / templates action). Remaining P1 rows = older confirms without busy-button (optional polish) or view-only.
 
 ### Phase 4 — Custom → Pattern A (P0 list above) — historical order
 Order suggestion (risk ascending):
@@ -208,7 +217,7 @@ Order suggestion (risk ascending):
 | Sessions | ✅ `SessionFormRules` rules + messages | Done |
 | Plans / finance / therapists / templates | Page `rules()` | Extract bag only if second caller appears |
 
-**Next:** Phase 8 — forms close-out (inventory + audit checklist).
+**Next:** Forms track closed (Phase 8).
 
 ## Freeze note (team)
 
@@ -226,7 +235,17 @@ Order suggestion (risk ascending):
 - [x] Product freeze: Pattern A for all (no SurveyJS/pain-map exceptions)  
 - [ ] Optional: paste freeze blurb into PR template  
 
-**Next:** Phase 8 — forms close-out (inventory + audit checklist).
+**Phase 8 re-scan (2026-09-12):** No remaining custom modal shells. Phase 8 write confirms now Case 1.  
+
+### Deferred outside this track (decision list)
+
+| Item | Owner track | Do now? |
+|------|-------------|---------|
+| List / page `wire:loading` | loading-pattern | No — not modal |
+| Inline `style=""` in form blades | polish CSS PR | Optional |
+| Raw `@error` → `form-field-error` + `FormFieldA11y` | incremental when touching fields | Optional |
+| Medical history / profile **inline** (non-modal) | separate product decision | Only if converting to modals |
+| Fat-page work outside form submits | filament-pages | Separate plan |
 
 ---
 

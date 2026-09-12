@@ -100,8 +100,7 @@
                         wire:loading.attr="disabled"
                         wire:target="applyFilters"
                     >
-                        <span class="pcd-btn__label" wire:loading.remove wire:target="applyFilters">Apply</span>
-                        <span class="pcd-btn__label" wire:loading wire:target="applyFilters">Applying…</span>
+                        <x-loading.busy-button wire-target="applyFilters" idle-label="Apply" busy-label="Applying…" />
                     </button>
                     @if (! blank($dateFrom) && ! blank($dateTo))
                         <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--section-edit pcd-btn--compact" wire:click="clearDateRange" aria-label="Clear date range">

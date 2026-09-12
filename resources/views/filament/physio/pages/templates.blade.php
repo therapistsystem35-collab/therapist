@@ -21,6 +21,7 @@
         x-data="{
             search: '',
             catalog: @js($searchCatalog),
+            templateActionSubmitting: false,
             matches(name, description) {
                 const query = this.search.trim().toLowerCase();
                 if (query === '') {
@@ -32,6 +33,15 @@
             },
             get visibleCount() {
                 return this.catalog.filter((template) => this.matches(template.name, template.description)).length;
+            },
+            closeTemplateActionModal() {
+                if (this.templateActionSubmitting) return;
+                $wire.closeActionModal();
+            },
+            submitTemplateAction() {
+                if (this.templateActionSubmitting) return;
+                this.templateActionSubmitting = true;
+                $wire.performTemplateAction().finally(() => { this.templateActionSubmitting = false; });
             },
         }"
     >
@@ -202,47 +212,45 @@
             @endif
         </div>
 
-        @if ($showActionModal)
-            <template x-teleport="body">
-                <div
-                    class="template-action-modal-backdrop"
-                    wire:click.self="closeActionModal"
+        <x-confirm-modal
+            :title="$this->contextualActionHeading()"
+            alpine-show="$wire.showActionModal"
+            alpine-close-method="closeTemplateActionModal()"
+            lock-when="templateActionSubmitting"
+            dialog-id="template-action"
+            :variant="$this->contextualActionIsDelete() ? 'alert' : 'confirm'"
+        >
+            @if ($this->contextualActionSubjectName() !== null)
+                <p class="tm-confirm-text" style="margin:0 0 0.5rem;font-weight:600;" title="{{ $this->contextualActionSubjectName() }}">
+                    {{ $this->contextualActionSubjectName() }}
+                </p>
+            @endif
+            <p class="tm-confirm-text">{{ $this->contextualActionBody() }}</p>
+            <x-slot name="footer">
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-bind:disabled="templateActionSubmitting"
+                    x-on:click="closeTemplateActionModal()"
                 >
-                    <div @class([
-                        'template-action-modal',
-                        'template-action-modal--danger' => $this->contextualActionIsDelete(),
-                    ])>
-                        <h2 class="template-action-modal__title">{{ $this->contextualActionHeading() }}</h2>
-                        @if ($this->contextualActionSubjectName() !== null)
-                            <p
-                                class="template-action-modal__name"
-                                title="{{ $this->contextualActionSubjectName() }}"
-                            >{{ $this->contextualActionSubjectName() }}</p>
-                        @endif
-                        <p class="template-action-modal__body">{{ $this->contextualActionBody() }}</p>
-                        <div class="template-action-modal__actions">
-                            <button
-                                type="button"
-                                wire:click="closeActionModal"
-                                class="template-action-modal__btn template-action-modal__btn--cancel"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                type="button"
-                                wire:click="performTemplateAction"
-                                @class([
-                                    'template-action-modal__btn',
-                                    'template-action-modal__btn--confirm',
-                                    'template-action-modal__btn--danger' => $this->contextualActionIsDelete(),
-                                ])
-                            >
-                                {{ $this->contextualActionConfirmLabel() }}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </template>
-        @endif
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    x-bind:disabled="templateActionSubmitting"
+                    x-on:click="submitTemplateAction()"
+                    @class([
+                        'tm-btn',
+                        $this->contextualActionIsDelete() ? 'tm-btn--danger' : 'tm-btn--primary',
+                    ])
+                >
+                    <x-loading.busy-button
+                        alpine-busy="templateActionSubmitting"
+                        :idle-label="$this->contextualActionConfirmLabel()"
+                        busy-label="Processing…"
+                    />
+                </button>
+            </x-slot>
+        </x-confirm-modal>
     </div>
 </x-filament::page>

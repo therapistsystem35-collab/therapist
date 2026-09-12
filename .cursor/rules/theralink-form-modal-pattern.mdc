@@ -13,7 +13,7 @@ alwaysApply: false
 | Create / edit / view forms | `<x-form-modal>` + `tm-*` + `form-modal.css` | Alpine open/close; Loading Case 1 on writes |
 | Confirm / alert / celebration | `<x-confirm-modal>` + same `tm-*` CSS | `lock-when` + `<x-loading.busy-button>` on write confirms |
 
-Do **not** add custom overlays, plan-modal CSS, or Filament `mountAction` form schemas for new work.
+Do **not** add custom overlays, hand-rolled `tm-overlay` dialogs, plan-modal CSS, or Filament `mountAction` form schemas for new work.
 
 **Panel brand:** `form-modal.css` / `loading.css` set `--tm-brand` / `--color-primary` / `--tl-loading-*` on `html:has(.fi-panel-admin|physio|patient)` so body-teleported modals keep the correct panel primary.
 
@@ -25,9 +25,11 @@ Do **not** add custom overlays, plan-modal CSS, or Filament `mountAction` form s
 | **Alpine draft edit on card grid** | Admin `Exercises` + `admin-exercises-list.js` + `admin-exercise-edit-form-fields-alpine.blade.php` |
 | **Alpine draft edit (Blade `@foreach` cards)** | `SubscriptionPlans` + `subscription-plan-edit-form-fields-alpine.blade.php` + `rowsById` / `openEditById` |
 
-**Decision guide (full context):** `docs/sweid/forms/[02] overview_and_difference_ways_of_forms_used_to_decide.md`.
+**Remediation track / inventory:** `docs/[01] Checkpoints/forms/` (`[01] forms-remediation-plan.md`, `[02] forms-inventory.md`).
 
-Other patterns (B Livewire-owned modal, C plan-modal + vanilla JS, G Filament `mountAction` schema) exist in the codebase for legacy or narrow cases — **do not add new instances** without an explicit migration plan and user approval. When touching a screen that still uses another pattern, prefer migrating to Pattern A.
+Specialized **body** CSS inside Pattern A chrome is allowed (e.g. `tpl-fillout-*` fields, pain-map canvas, appointment `dc-*`). Do **not** fork overlay/backdrop chrome.
+
+Legacy Pattern B (`$showModal` + `@if` mount) and plan-modal shells are **retired for product modals** — do not reintroduce. When touching any leftover, migrate to Pattern A.
 
 ---
 
@@ -575,8 +577,7 @@ Small Filament `Action::make()->requiresConfirmation()` is OK on standard Resour
 
 ## Related
 
-- `docs/sweid/forms/[01] overview_of_current_forms_types.md` — inventory
-- `docs/sweid/forms/[02] overview_and_difference_ways_of_forms_used_to_decide.md` — patterns B–G and when not to use them
+- `docs/[01] Checkpoints/forms/[01] forms-remediation-plan.md` — remediation phases (0–8 closed)
+- `docs/[01] Checkpoints/forms/[02] forms-inventory.md` — modal inventory
 - `.cursor/rules/theralink-loading-pattern.mdc` — Case 1–10 decision table + `<x-loading.*>` components
-- `docs/sweid/loading/[02] cases and ther loading.md` — case definitions
 - `.cursor/rules/theralink-ddd-laravel-architecture.mdc` — Actions, DTOs, layers

@@ -26,6 +26,7 @@ use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Sessions\Requests\SessionFormRules;
 use App\Domains\Templates\Interface\Services\IFormEntryService;
 use App\Domains\Finance\Interface\Services\ITransactionService;
+use App\Domains\Finance\Models\Transaction;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\HandlesPhysioExerciseWrite;
 use App\Filament\Physio\Concerns\ManagesPhysioExerciseCreateForm;
@@ -591,6 +592,8 @@ class CaseSessionPanel extends Component
         }
 
         $session = $this->ensureSession();
+        $this->authorize('update', $session);
+        $this->authorize('create', Transaction::class);
         $patient = $this->patient;
 
         if ($patient === null) {

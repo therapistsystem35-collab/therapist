@@ -744,6 +744,7 @@ class PatientCaseDetail extends Page
         }
 
         $case = $this->ensureCase();
+        $this->authorize('update', $case);
 
         $this->validate([
             'caseFieldEdit_notes' => ['nullable', 'string', 'max:5000'],
@@ -854,6 +855,7 @@ class PatientCaseDetail extends Page
         }
 
         $case = $this->ensureCase();
+        $this->authorize('update', $case);
 
         $this->validate(
             UpdatePhysioPatientProfileRules::caseDetailActivitiesRules(),
@@ -910,6 +912,7 @@ class PatientCaseDetail extends Page
         }
 
         $case = $this->ensureCase();
+        $this->authorize('update', $case);
 
         $this->validate([
             'caseFieldEdit_discharge_summary' => ['nullable', 'string', 'max:5000'],
@@ -1263,6 +1266,7 @@ class PatientCaseDetail extends Page
 
         $case = $this->ensureCase();
         $patient = $this->ensurePatient();
+        $this->authorize('update', $case);
 
         try {
             app(SavePainMapAction::class)->execute(new SavePainMapData(

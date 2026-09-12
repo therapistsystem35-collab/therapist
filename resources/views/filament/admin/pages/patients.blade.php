@@ -26,6 +26,8 @@
             patientStateSubmitting: false,
             forceCreateStateSubmitting: false,
             createPatientDirectlySubmitting: false,
+            unlinkSubmitting: false,
+            hardDeleteSubmitting: false,
             runWire(flag, callback) {
                 return window.tlRunWire(this, flag, callback);
             },
@@ -50,6 +52,8 @@
                 this.patientStateSubmitting = false;
                 this.forceCreateStateSubmitting = false;
                 this.createPatientDirectlySubmitting = false;
+                this.unlinkSubmitting = false;
+                this.hardDeleteSubmitting = false;
             },
             closeCreateModal() {
                 this.createModalOpen = false;
@@ -57,12 +61,26 @@
                 $wire.resetAddModal();
             },
             closeDeleteModal() {
+                if (this.unlinkSubmitting) return;
                 this.deleteModalOpen = false;
                 $wire.closeDeleteModal();
             },
+            confirmUnlinkPatient() {
+                if (this.unlinkSubmitting || this.deleteConfirmText !== 'DELETE') return;
+                this.unlinkSubmitting = true;
+                $wire.confirmDelete().finally(() => { this.unlinkSubmitting = false; });
+            },
             closeHardDeleteModal() {
+                if (this.hardDeleteSubmitting) return;
                 this.hardDeleteModalOpen = false;
                 $wire.closeHardDeleteModal();
+            },
+            confirmHardDeletePatient() {
+                if (this.hardDeleteSubmitting) return;
+                if (this.hardDeleteConfirmText !== 'DELETE') return;
+                if (this.hardDeleteRequiresGuardianAck && !this.hardDeleteGuardianAcknowledged) return;
+                this.hardDeleteSubmitting = true;
+                $wire.confirmHardDelete().finally(() => { this.hardDeleteSubmitting = false; });
             },
             filterApplySubmitting: false,
             filterClearSubmitting: false,
@@ -547,6 +565,7 @@
             title="Unlink from therapist"
             alpine-show="deleteModalOpen"
             alpine-close-method="closeDeleteModal()"
+            lock-when="unlinkSubmitting"
             dialog-id="delete-patient-admin"
             variant="alert"
         >
@@ -579,14 +598,25 @@
                 >
             </div>
             <x-slot name="footer">
-                <button type="button" class="tm-btn tm-btn--cancel" x-on:click="closeDeleteModal()">Cancel</button>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-bind:disabled="unlinkSubmitting"
+                    x-on:click="closeDeleteModal()"
+                >
+                    Cancel
+                </button>
                 <button
                     type="button"
                     class="tm-btn tm-btn--danger"
-                    wire:click="confirmDelete"
-                    x-bind:disabled="deleteConfirmText !== 'DELETE'"
+                    x-bind:disabled="unlinkSubmitting || deleteConfirmText !== 'DELETE'"
+                    x-on:click="confirmUnlinkPatient()"
                 >
-                    Unlink from therapist
+                    <x-loading.busy-button
+                        alpine-busy="unlinkSubmitting"
+                        idle-label="Unlink from therapist"
+                        busy-label="Unlinking…"
+                    />
                 </button>
             </x-slot>
         </x-confirm-modal>
@@ -595,7 +625,7 @@
             title="Cannot unlink patient"
             subtitle="This patient stays on the therapist list"
             alpine-show="blockedModalOpen"
-            alpine-close-method="blockedModalOpen = false"
+            alpine-close-method="$wire.set('showBlockedModal', false)"
             dialog-id="blocked-delete-patient-admin"
             variant="alert"
         >
@@ -623,7 +653,7 @@
                 The therapist's records remain intact.
             </p>
             <x-slot name="footer">
-                <button type="button" class="tm-btn tm-btn--primary" x-on:click="blockedModalOpen = false">
+                <button type="button" class="tm-btn tm-btn--primary" wire:click="$set('showBlockedModal', false)">
                     Understood
                 </button>
             </x-slot>
@@ -633,6 +663,7 @@
             title="Permanently delete patient account"
             alpine-show="hardDeleteModalOpen"
             alpine-close-method="closeHardDeleteModal()"
+            lock-when="hardDeleteSubmitting"
             dialog-id="hard-delete-patient-admin"
             variant="alert"
         >
@@ -748,14 +779,25 @@
                 >
             </div>
             <x-slot name="footer">
-                <button type="button" class="tm-btn tm-btn--cancel" x-on:click="closeHardDeleteModal()">Cancel</button>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-bind:disabled="hardDeleteSubmitting"
+                    x-on:click="closeHardDeleteModal()"
+                >
+                    Cancel
+                </button>
                 <button
                     type="button"
                     class="tm-btn tm-btn--danger"
-                    wire:click="confirmHardDelete"
-                    x-bind:disabled="hardDeleteConfirmText !== 'DELETE' || (hardDeleteRequiresGuardianAck && !hardDeleteGuardianAcknowledged)"
+                    x-bind:disabled="hardDeleteSubmitting || hardDeleteConfirmText !== 'DELETE' || (hardDeleteRequiresGuardianAck && !hardDeleteGuardianAcknowledged)"
+                    x-on:click="confirmHardDeletePatient()"
                 >
-                    Permanently delete
+                    <x-loading.busy-button
+                        alpine-busy="hardDeleteSubmitting"
+                        idle-label="Permanently delete"
+                        busy-label="Deleting…"
+                    />
                 </button>
             </x-slot>
         </x-confirm-modal>

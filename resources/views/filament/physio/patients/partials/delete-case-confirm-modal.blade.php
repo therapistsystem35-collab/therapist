@@ -1,14 +1,18 @@
 {{-- Pattern A typed delete — always rendered. --}}
 <div
-    x-data="{ confirmText: '' }"
-    x-on:close-delete-case-modal.window="confirmText = ''"
-    x-effect="if (! $wire.showDeleteCaseModal) confirmText = ''"
+    x-data="{
+        confirmText: '',
+        deleteCaseSubmitting: false,
+    }"
+    x-on:close-delete-case-modal.window="confirmText = ''; deleteCaseSubmitting = false"
+    x-effect="if (! $wire.showDeleteCaseModal) { confirmText = ''; deleteCaseSubmitting = false }"
 >
     <x-confirm-modal
         title="Delete Case"
         subtitle="This action cannot be undone"
         alpine-show="$wire.showDeleteCaseModal"
         alpine-close-method="$wire.closeDeleteCaseModal()"
+        lock-when="deleteCaseSubmitting"
         dialog-id="delete-case"
         variant="alert"
     >
@@ -28,6 +32,7 @@
                 class="tm-input"
                 placeholder="Type DELETE here"
                 autocomplete="off"
+                x-bind:disabled="deleteCaseSubmitting"
                 style="font-family: ui-monospace, monospace; letter-spacing: 0.05em;"
             >
         </div>
@@ -36,19 +41,26 @@
             <button
                 type="button"
                 class="tm-btn tm-btn--cancel"
-                wire:click="closeDeleteCaseModal"
+                x-bind:disabled="deleteCaseSubmitting"
+                x-on:click="!deleteCaseSubmitting && $wire.closeDeleteCaseModal()"
             >
                 Cancel
             </button>
             <button
                 type="button"
                 class="tm-btn tm-btn--danger"
-                wire:click="deleteCase"
-                wire:loading.attr="disabled"
-                wire:target="deleteCase"
-                x-bind:disabled="confirmText !== 'DELETE'"
+                x-bind:disabled="deleteCaseSubmitting || confirmText !== 'DELETE'"
+                x-on:click="
+                    if (deleteCaseSubmitting || confirmText !== 'DELETE') return;
+                    deleteCaseSubmitting = true;
+                    $wire.deleteCase().finally(() => { deleteCaseSubmitting = false; });
+                "
             >
-                <x-loading.busy-button wire-target="deleteCase" idle-label="Delete Case" busy-label="Deleting…" />
+                <x-loading.busy-button
+                    alpine-busy="deleteCaseSubmitting"
+                    idle-label="Delete Case"
+                    busy-label="Deleting…"
+                />
             </button>
         </x-slot:footer>
     </x-confirm-modal>

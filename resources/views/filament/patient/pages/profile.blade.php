@@ -268,14 +268,8 @@
                     </div>
 
                     <div class="pt-prof-actions">
-                        <button type="submit" class="tm-btn tm-btn--primary" wire:loading.attr="disabled">
-                            <span wire:loading.remove wire:target="saveProfile">Save changes</span>
-                            <span wire:loading wire:target="saveProfile" class="pt-prof-loading">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="pt-spin">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/>
-                                </svg>
-                                Saving…
-                            </span>
+                        <button type="submit" class="tm-btn tm-btn--primary" wire:loading.attr="disabled" wire:target="saveProfile">
+                            <x-loading.busy-button wire-target="saveProfile" idle-label="Save changes" busy-label="Saving…" />
                         </button>
                     </div>
                 </form>
@@ -405,13 +399,7 @@
 
                         <div class="pt-prof-actions">
                             <button type="submit" class="tm-btn tm-btn--primary" wire:loading.attr="disabled" wire:target="savePassword">
-                                <span wire:loading.remove wire:target="savePassword">Update password</span>
-                                <span wire:loading wire:target="savePassword" class="pt-prof-loading">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="pt-spin">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/>
-                                    </svg>
-                                    Updating…
-                                </span>
+                                <x-loading.busy-button wire-target="savePassword" idle-label="Update password" busy-label="Updating…" />
                             </button>
                         </div>
                     </form>

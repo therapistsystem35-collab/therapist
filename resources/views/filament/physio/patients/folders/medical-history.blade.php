@@ -318,11 +318,9 @@
                 <div class="pcd-row-actions">
                   <button type="button"
                           class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
-                          wire:loading.attr="disabled"
-                          wire:target="saveChronicCondition"
-                          wire:click="saveChronicCondition">
-                    <span wire:loading.remove wire:target="saveChronicCondition">Save</span>
-                    <span wire:loading wire:target="saveChronicCondition">Saving…</span>
+                          x-bind:disabled="saveSubmitting"
+                          x-on:click="runWire('saveSubmitting', () => $wire.saveChronicCondition())">
+                    <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
                   </button>
                   <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" x-on:click="cancelMhAdd()">Cancel</button>
                 </div>
@@ -503,11 +501,9 @@
                 <div class="pcd-row-actions">
                   <button type="button"
                           class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
-                          wire:loading.attr="disabled"
-                          wire:target="saveAllergy"
-                          wire:click="saveAllergy">
-                    <span wire:loading.remove wire:target="saveAllergy">Save</span>
-                    <span wire:loading wire:target="saveAllergy">Saving…</span>
+                          x-bind:disabled="saveSubmitting"
+                          x-on:click="runWire('saveSubmitting', () => $wire.saveAllergy())">
+                    <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
                   </button>
                   <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" x-on:click="cancelMhAdd()">Cancel</button>
                 </div>
@@ -1068,9 +1064,11 @@
                     class="pcd-btn pcd-btn--primary-sm w-full! md:w-auto! min-h-[44px] md:min-h-0"
                     x-bind:disabled="uploadSubmitting || filePreparing"
                     x-on:click="runWire('uploadSubmitting', () => $wire.uploadDocument())">
-              <span class="tl-loading-busy-label" x-show="!uploadSubmitting && !filePreparing">Upload</span>
-              <span class="tl-loading-busy-label" x-show="filePreparing && !uploadSubmitting" x-cloak>Preparing…</span>
-              <span class="tl-loading-busy-label" x-show="uploadSubmitting" x-cloak>Uploading…</span>
+              <x-loading.busy-button
+                  alpine-busy="uploadSubmitting || filePreparing"
+                  idle-label="Upload"
+                  busy-label="Uploading…"
+              />
             </button>
           </div>
         </div>

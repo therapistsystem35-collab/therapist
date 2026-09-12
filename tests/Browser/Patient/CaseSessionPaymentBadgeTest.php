@@ -113,4 +113,4 @@ test('patient case detail shows payment badges on mobile cards', function (): vo
         ->assertSee('Paid')
         ->assertSee('Not paid')
         ->assertSee('Session history');
-})->group('e2e', 'e2e-phase-3');
+})->group('e2e', 'e2e-phase-3', 'e2e-phase-10');

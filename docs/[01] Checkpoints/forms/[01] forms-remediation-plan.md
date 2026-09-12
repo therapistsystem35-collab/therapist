@@ -48,15 +48,15 @@ From the audit, forms debt is **not** “Filament Forms package missing.” Prod
 
 ---
 
-## 2. Current state (snapshot for planning)
+## 2. Current state (post Phases 0–8)
 
-| Layer | Reality (2026-09-12) |
+| Layer | Reality (2026-09-12 close-out) |
 |-------|----------------------|
-| Pattern A | Dominant — ~60 Blade files use `<x-form-modal>`; Admin plans/patients/exercises/therapists already on it |
-| `plan-modal.css` | **Removed (Phase 1)** — was leftover after SubscriptionPlans → Pattern A; Livewire event names `close-*-subscription-plan-modal` intentionally kept |
-| Domain `Requests/` | Not Laravel `FormRequest`s — static rule bags used by Pages (`StorePhysioPatientRequest`, `StoreCaseRequest`, `SessionFormRules`, medical history, etc.). Useful; naming is the confusion |
-| Non-A shells still live | e.g. `fill-template-modal` (SurveyJS), several confirm/success/preview partials, `pain-map-modal`, `appointment-detail-modal`, `adjust-storage-quota-modal`, finance `category-delete-modal` |
-| Loading | Patterned busy-button widely present; raw `wire:loading` still common on lists and some modal footers |
+| Pattern A | **Standard** — create/edit/view → `x-form-modal`; confirm/alert/celebration → `x-confirm-modal`. Inventory custom P0 = **0** |
+| `plan-modal.css` | **Removed (Phase 1)** — Livewire event names `close-*-subscription-plan-modal` intentionally kept |
+| Domain `Requests/` | Static `*Rules` bags (not Laravel `FormRequest`s) — patients/cases/sessions/MH shared; single-caller Page `rules()` may stay page-local |
+| Non-A shells | **None** for product modals — fill-template / pain-map / previews / storage quota / appointment detail / templates action all Pattern A stack (specialized **body** CSS only) |
+| Loading | Case 1 on modal write primaries; raw `wire:loading` remains on **lists / non-modal** controls (loading-pattern track) |
 | Rules | Pattern A is mandatory for new Admin/Physio modals |
 
 **Reference implementations (do not “improve” away from these):**
@@ -90,7 +90,7 @@ Phase 6  ✅ Thin form orchestration on fat Pages (DTO/Action only — no UI rew
    ↓
 Phase 7  ✅ Form a11y + error wiring polish
    ↓
-Phase 8  Leftover deletion + checklist close-out
+Phase 8  ✅ Leftover deletion + checklist close-out
 ```
 
 **Why this order:** remove dead weight and stabilize the shared shell first so later migrations copy one good target. Loading and shell migrations stay UI-only. Validation and Page thinning change behavior last, when the UI contract is stable.
@@ -213,7 +213,7 @@ No permanent exceptions. Sequence these after simple P0s (thank-you, previews, s
 - Expiry / referral gift → `x-confirm-modal` (+ `alpine-close-method` for dismiss ack)
 - `confirm-modal` gained optional `alpine-close-method` (parity with form-modal)
 
-**Follow-up (Phase 8 / polish, not blocking exit):** Admin `Patients` / `patient-detail` / subscription-history raw `tm-overlay` hand-rolled confirms → wrap in `x-confirm-modal`; orphaned `tpl-fillout-backdrop` CSS; `ui/overlay/modal` verify unused.
+**Phase 8 follow-up (done):** Admin `Patients` / `patient-detail` / subscription-history / templates action → `x-confirm-modal`; orphaned overlay CSS stripped (`tpl-fillout-backdrop`, `detail-overlay`, `template-action-modal*`).
 
 **Exit criteria:** Met for inventory P0 create/edit/custom shells — Pattern A or confirm; fill-template still mounts when `$fillingEntryId` is set (content-bound).
 
@@ -238,9 +238,9 @@ DTO → Action
 
 **Order:**
 
-1. **Patients add/edit** — `StorePhysioPatientRequest` / `UpdatePhysioPatientProfileRequest`  
+1. **Patients add/edit** — `StorePhysioPatientRules` / `UpdatePhysioPatientProfileRules`  
    Ensure Admin + Physio + Patient portal call the **same** static methods; delete duplicated arrays in Page classes.
-2. **Cases** — `StoreCaseRequest` / `UpdateCaseRequest` via `ManagesPatientCasesList`
+2. **Cases** — `StoreCaseRules` / `UpdateCaseRules` via `ManagesPatientCasesList`
 3. **Medical history** — store/update record rule bags on `PatientMedicalHistory`
 4. **Sessions** — `SessionFormRules` shared by `PatientCaseDetail` + `CaseSessionPanel` (already partial — finish dedupe)
 5. **Everything else** — if a Page still inlines large `rules()` for a modal, extract a domain rule bag **only when** a second caller exists or rules exceed ~15 lines
@@ -326,16 +326,25 @@ DTO → Action
 
 ---
 
-### Phase 8 — Close-out
+### Phase 8 — Close-out — ✅ **DONE 2026-09-12**
 
 **Do:**
 
-1. Re-run inventory; every row is A / confirm / listed exception.
-2. Delete any orphaned page-specific modal CSS left from Phase 4.
-3. Update audit checklist (§10 Forms) to done or pointer to remaining exceptions.
-4. Confirm `.cursor/rules/theralink-form-modal-pattern.mdc` still matches reality (update rule only if product decision changed — e.g. fill-template exception).
+1. Re-run inventory; every row is A / confirm / listed exception. ✅
+2. Delete any orphaned page-specific modal CSS left from Phase 4. ✅ (`tpl-fillout-backdrop` / panel chrome, `detail-overlay`, `template-action-modal*`)
+3. Update audit checklist (§10 Forms) to done or pointer to remaining exceptions. ✅
+4. Confirm `.cursor/rules/theralink-form-modal-pattern.mdc` still matches reality. ✅ (no permanent fill-template exception; specialized **body** CSS only)
 
-**Exit criteria:** Forms section of tech-stack audit can be closed except explicitly deferred exceptions.
+**Shipped this phase:**
+- Hand-rolled confirms → `x-confirm-modal`: Admin Patients unlink / blocked / hard-delete; Admin patient-detail remove-guardian; Physio subscription-history validity note; Physio templates activate/deactivate/delete
+- Orphan modal-chrome CSS removed; field/content styles kept (`tpl-fillout-*` fields, `appt-detail-*`, `dc-*`)
+- Inventory + tech-stack audit Forms checklist updated; Pattern A rule paths pointed at this checkpoint
+
+**Deferred (not forms-shell blockers):** list-page `wire:loading` → loading-pattern track; residual inline styles in form blades; incremental `form-field-error` adoption; medical-history / profile **inline** (non-modal) forms; fat-page residuals → filament-pages.
+
+**Case 1 polish (2026-09-12):** Admin Patients unlink + hard-delete; Physio Templates action confirm — busy-button + `lock-when`.
+
+**Exit criteria:** Met — Forms section of tech-stack audit closed for modal shells; deferred items owned by other tracks.
 
 ---
 
@@ -385,27 +394,21 @@ Prefer existing tests under `tests/Feature/Filament/**` and `tests/Feature/Domai
 
 | Audit item (§10 Forms / related) | Handled in |
 |----------------------------------|------------|
-| Pattern A vs plan-modal legacy | Phase 1 + 4 ✅ (CSS gone; pages Pattern A) |
-| Loading: busy-button vs raw `wire:loading` | Phase 3 (modals); lists stay loading-pattern track |
+| Pattern A vs plan-modal legacy | Phase 1 + 4 + 8 ✅ (CSS gone; pages + leftover confirms Pattern A) |
+| Loading: busy-button vs raw `wire:loading` | Phase 3 ✅ (modals); lists stay loading-pattern track |
 | Domain FormRequests + Livewire dual validation | Phase 5 ✅ (shared rule bags) |
 | Fat Filament Pages (form submit paths only) | Phase 6 ✅ |
-| Inline styles in form blades | Prefer with Phase 4 migrations; large add-patient inline → optional follow-up CSS PR |
+| Inline styles in form blades | Deferred polish (not shell blocker) |
 | Abandoned `ui.theralink-backup` | ✅ Dead-weight Phase 1 (2026-09-12) |
 | Panel brand on shared modals | Phase 2 ✅ |
 
 ---
 
-## 9. Immediate next action
+## 9. Status
 
-1. ~~Create `[02] forms-inventory.md`~~ ✅ **Done.**
-2. ~~Ship **M1**: confirm/delete `plan-modal.css`~~ ✅ **Done.**
-3. ~~Ship **M2**: panel-thematize `form-modal.css`~~ ✅ **Done.**
-4. ~~Ship **M3**: Case 1 loading on Pattern A modals~~ ✅ **Done.**
-5. ~~Ship **M4**: migrate remaining custom shells → Pattern A~~ ✅ **Done.**
-6. ~~Ship **Phase 5**: validation consolidation (rule bags)~~ ✅ **Done.**
-7. ~~Ship **Phase 6**: thin form orchestration on fat Pages~~ ✅ **Done.**
-8. ~~Ship **Phase 7**: form a11y + error polish~~ ✅ **Done.**
-9. Start **Phase 8** — close-out (inventory re-scan, audit Forms checklist, orphan CSS).
+**Forms remediation Phases 0–8 are complete.** No further forms-plan milestones.
+
+Deferred elsewhere (not blockers for this track): list `wire:loading`, residual inline styles, incremental `form-field-error` adoption, medical-history/profile inline (non-modal) forms, fat-page residual under `filament pages/`.
 
 ---
 

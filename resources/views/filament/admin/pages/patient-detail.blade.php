@@ -448,58 +448,38 @@
                     </div>
                 </div>
 
-        <template x-teleport="body">
-            <div
-                class="tm-overlay"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="remove-guardian-modal-title"
-                x-bind:class="{ 'is-open': removeGuardianModalOpen }"
-                x-on:click.self="closeRemoveGuardianModal()"
-                x-on:keydown.escape.window="removeGuardianModalOpen && closeRemoveGuardianModal()"
-                x-cloak
-            >
-                <div class="tm-modal tm-modal--confirm" wire:click.stop x-on:click.stop>
-                    <div class="tm-modal__header">
-                        <div>
-                            <h2 id="remove-guardian-modal-title" class="tm-modal__title">Remove guardian?</h2>
-                            <p class="tm-modal__subtitle">This guardian will lose portal access to this patient. Clinical records are not affected.</p>
-                        </div>
-                        <button
-                            type="button"
-                            class="tm-modal__close"
-                            x-bind:disabled="removeGuardianSubmitting"
-                            x-on:click="closeRemoveGuardianModal()"
-                            aria-label="Close"
-                        >
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M18 6 6 18M6 6l12 12"/>
-                            </svg>
-                        </button>
-                    </div>
-
-                    <div class="tm-footer tm-footer--confirm">
-                        <button
-                            type="button"
-                            class="tm-btn tm-btn--cancel"
-                            x-bind:disabled="removeGuardianSubmitting"
-                            x-on:click="closeRemoveGuardianModal()"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            class="tm-btn tm-btn--danger"
-                            x-bind:disabled="removeGuardianSubmitting"
-                            x-on:click="confirmRemoveGuardian()"
-                        >
-                            <span x-show="! removeGuardianSubmitting">Remove guardian</span>
-                            <span x-show="removeGuardianSubmitting" x-cloak>Removing…</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </template>
+        <x-confirm-modal
+            title="Remove guardian?"
+            subtitle="This guardian will lose portal access to this patient. Clinical records are not affected."
+            alpine-show="removeGuardianModalOpen"
+            alpine-close-method="closeRemoveGuardianModal()"
+            lock-when="removeGuardianSubmitting"
+            dialog-id="remove-guardian-modal"
+            variant="alert"
+        >
+            <x-slot name="footer">
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--cancel"
+                    x-bind:disabled="removeGuardianSubmitting"
+                    x-on:click="closeRemoveGuardianModal()"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    class="tm-btn tm-btn--danger"
+                    x-bind:disabled="removeGuardianSubmitting"
+                    x-on:click="confirmRemoveGuardian()"
+                >
+                    <x-loading.busy-button
+                        alpine-busy="removeGuardianSubmitting"
+                        idle-label="Remove guardian"
+                        busy-label="Removing…"
+                    />
+                </button>
+            </x-slot>
+        </x-confirm-modal>
     </div>
 
 </x-filament::page>

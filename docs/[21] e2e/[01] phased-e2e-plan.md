@@ -207,7 +207,7 @@ Skip LogBull embedded UI and live payment providers.
 
 ---
 
-### Phase 9 — Cross-panel contracts
+### Phase 9 — Cross-panel contracts ✅
 
 These are the tests that Feature HTTP suites split across folders:
 
@@ -218,9 +218,9 @@ These are the tests that Feature HTTP suites split across folders:
 
 ---
 
-### Phase 10 — CI always-on + hardening
+### Phase 10 — CI always-on + hardening ✅
 
-- `e2e.yml` runs on PR **after** Feature job (needs: tests)
+- `tests.yml` `e2e` job runs on PR/push **after** Feature (`needs: ci`); `e2e.yml` stays `workflow_dispatch` for manual full reruns
 - Cache Playwright browsers
 - Split shards later if > 10 min: `e2e-auth`, `e2e-patient`, `e2e-physio`, `e2e-admin`
 - Optional: 375px smoke on login + patient case detail only

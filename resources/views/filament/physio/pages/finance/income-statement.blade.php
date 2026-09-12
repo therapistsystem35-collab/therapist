@@ -504,8 +504,7 @@
                                 wire:loading.attr="disabled"
                                 wire:target="applyFilters"
                             >
-                                <span class="pcd-btn__label" wire:loading.remove wire:target="applyFilters">Apply</span>
-                                <span class="pcd-btn__label" wire:loading wire:target="applyFilters">Applying…</span>
+                                <x-loading.busy-button wire-target="applyFilters" idle-label="Apply" busy-label="Applying…" />
                             </button>
                             @if ($hasCustomDateRange)
                                 <button
@@ -720,8 +719,7 @@
                                             wire:loading.attr="disabled"
                                             wire:target="applyTransactionsCustomRange"
                                         >
-                                            <span class="pcd-btn__label" wire:loading.remove wire:target="applyTransactionsCustomRange">Apply</span>
-                                            <span class="pcd-btn__label" wire:loading wire:target="applyTransactionsCustomRange">Applying…</span>
+                                            <x-loading.busy-button wire-target="applyTransactionsCustomRange" idle-label="Apply" busy-label="Applying…" />
                                         </button>
                                         @if ($txHasCustomRange)
                                             <button

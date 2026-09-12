@@ -149,45 +149,24 @@
         @endif
     @endif
 
-    <div
-        class="tm-overlay"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="physio-validity-note-title"
-        x-bind:class="{ 'is-open': validityNoteModalOpen }"
-        x-cloak
-        x-on:click.self="closeValidityNoteModal()"
-        x-on:keydown.escape.window="validityNoteModalOpen && closeValidityNoteModal()"
+    <x-confirm-modal
+        title="Validity days note"
+        subtitle="Details for this extension."
+        alpine-show="validityNoteModalOpen"
+        alpine-close-method="closeValidityNoteModal()"
+        dialog-id="physio-validity-note"
     >
-        <div class="tm-modal physio-subscription-history__note-modal" x-on:click.stop>
-            <div class="tm-modal__header">
-                <div>
-                    <h2 id="physio-validity-note-title" class="tm-modal__title">Validity days note</h2>
-                    <p class="tm-modal__subtitle">Details for this extension.</p>
-                </div>
-                <button
-                    type="button"
-                    class="tm-modal__close"
-                    aria-label="Close"
-                    x-on:click="closeValidityNoteModal()"
-                >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M18 6 6 18M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
-            <div class="physio-subscription-history__note-body">
-                <p class="physio-subscription-history__note-text" x-text="validityNoteText"></p>
-            </div>
-            <div class="tm-footer">
-                <button
-                    type="button"
-                    class="tm-btn tm-btn--cancel"
-                    x-on:click="closeValidityNoteModal()"
-                >
-                    Close
-                </button>
-            </div>
+        <div class="physio-subscription-history__note-body">
+            <p class="physio-subscription-history__note-text" x-text="validityNoteText"></p>
         </div>
-    </div>
+        <x-slot name="footer">
+            <button
+                type="button"
+                class="tm-btn tm-btn--cancel"
+                x-on:click="closeValidityNoteModal()"
+            >
+                Close
+            </button>
+        </x-slot>
+    </x-confirm-modal>
 </div>

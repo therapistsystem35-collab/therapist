@@ -536,8 +536,7 @@
                 rows="5"
                 maxlength="5000"
                 placeholder="e.g. Electrotherapy, dumbbell exercises, 5 sets, leg strengthening…"
-                wire:loading.attr="disabled"
-                wire:target="saveTreatment,cancelTreatmentEdit"
+                x-bind:disabled="treatmentSaving"
               ></textarea>
               @error('sessionTreatmentDraft')
                 <p class="pcd-field-error">{{ $message }}</p>
@@ -545,22 +544,19 @@
               <div class="psd-treatment-editor__footer">
                 <button
                   type="button"
-                  wire:click="cancelTreatmentEdit"
+                  x-on:click="cancelTreatmentEditor()"
                   class="pcd-btn pcd-btn--secondary"
-                  wire:loading.attr="disabled"
-                  wire:target="saveTreatment,cancelTreatmentEdit"
+                  x-bind:disabled="treatmentSaving"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
-                  wire:click="saveTreatment"
+                  x-on:click="saveTreatmentEditor()"
                   class="pcd-btn pcd-btn--primary"
-                  wire:loading.attr="disabled"
-                  wire:target="saveTreatment"
+                  x-bind:disabled="treatmentSaving"
                 >
-                  <span wire:loading.remove wire:target="saveTreatment">Save treatment</span>
-                  <span wire:loading wire:target="saveTreatment">Saving…</span>
+                  <x-loading.busy-button alpine-busy="treatmentSaving" idle-label="Save treatment" busy-label="Saving…" />
                 </button>
               </div>
             </div>

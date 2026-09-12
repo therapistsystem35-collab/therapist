@@ -111,5 +111,5 @@ Appointments, Contact, Exercises, Exports (`PhysioExportRequestPolicy`, `Therapi
 | 4 Policies Wave B | ✅ Done (2026-09-12) |
 | 5 Policies Wave C | ✅ Done (2026-09-12) |
 | 6 Non-model domains | ✅ Done (2026-09-12) |
-| 7 Authorize sweep + architecture Pest | Pending |
+| 7 Authorize sweep + architecture Pest | ✅ Done (2026-09-12); notes in `[03] phase-7-authorize-sweep.md` |
 | 8 Docs / audit close-out | Pending |

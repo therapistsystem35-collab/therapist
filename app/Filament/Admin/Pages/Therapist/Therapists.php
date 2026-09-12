@@ -301,6 +301,8 @@ class Therapists extends Page
      */
     public function submitNewTherapist(array $data): void
     {
+        $this->authorize('create', TherapistProfile::class);
+
         $this->createData = $data;
         $this->createData['email'] = trim((string) ($this->createData['email'] ?? ''));
         $this->createData['date_of_birth'] = trim((string) ($this->createData['date_of_birth'] ?? ''));
@@ -490,6 +492,8 @@ class Therapists extends Page
             return;
         }
 
+        $this->authorize('update', $profile);
+
         $payload = array_merge(
             [
                 'first_name' => '',
@@ -570,6 +574,14 @@ class Therapists extends Page
     /** Active toggle in the therapists list table. */
     public function setTherapistActive(int $therapistId, bool $isActive): void
     {
+        $profile = TherapistProfile::query()->find($therapistId);
+
+        if ($profile === null) {
+            return;
+        }
+
+        $this->authorize('update', $profile);
+
         $this->toggleAction->execute($therapistId, $isActive);
 
         Notification::make()
@@ -580,6 +592,14 @@ class Therapists extends Page
 
     public function confirmDeleteTherapist(int $therapistId): void
     {
+        $profile = TherapistProfile::query()->find($therapistId);
+
+        if ($profile === null) {
+            return;
+        }
+
+        $this->authorize('delete', $profile);
+
         try {
             $this->deleteAction->execute($therapistId);
         } catch (\DomainException $exception) {
