@@ -5,7 +5,7 @@
 **Type:** Execution plan (no code changes in this document)  
 **Goal:** Move Application/Domain responsibility out of fat Filament/Livewire pages into Actions / Services / Repositories / Queries — **without** changing product behavior, UI contracts, or panel UX.
 
-**Status:** Phase 0–4 ✅ complete (2026-09-12) — see `[02]`–`[08]` in this folder
+**Status:** Phase 0–5 ✅ complete (2026-09-12) — see `[02]`–`[09]` in this folder
 
 ---
 
@@ -335,43 +335,39 @@ One unrelated fail remains: phone storage format assertion in `PatientProfileSec
 
 ---
 
-### Phase 5 — Income statement period report (P2)
+### Phase 5 — Income statement period report (P2) — ✅ DONE 2026-09-12
 
 **Target:** `app/Filament/Physio/Pages/Finance/IncomeStatement.php`
 
 **Extract**
 
-| Move out | Suggested home |
-|----------|----------------|
-| `loadStatement` (date range → bucket → stats/charts series) | `GetIncomeStatementPeriodReportQuery` |
-| `resolveDateRange` / `resolveBucket` / dual scopes (statement vs transaction table) | Finance Application helpers or readonly period VO **in Finance domain** |
-| Amount normalize | Keep using existing `CurrencyHelper`; Page only calls it |
+| Move out | Home | Status |
+|----------|------|--------|
+| `loadStatement` assembly | `GetIncomeStatementPeriodReportQuery` → `IncomeStatementData` | ✅ |
+| `resolveDateRange` / `resolveBucket` | `IncomeStatementPeriodResolver` + `IncomeStatementPeriodCriteria` / `PeriodRange` | ✅ |
+| Table date scope | `TransactionsTableDateRangeResolver` + `TransactionsTableFilterCriteria` | ✅ |
+| Amount normalize | Still `CurrencyHelper` on Page | ✅ |
 
-**Leave in Page**
+**Leave in Page** ✅
 
-- Chart.js `wire:ignore` + `finance-charts-updated` event
+- Chart.js `wire:ignore` + `finance-charts-updated`
 - Create/edit transaction modals → existing Actions
-- Currency display persistence flags
+- Currency display persistence (authorize `update` on profile)
 
-**Policy**
+**Policy** ✅
 
-- Add Finance Policy (view statement, manage transactions) if missing; authorize on load + mutations.
-
-**Tests**
-
-- Unit: period/bucket resolution for known dates.
-- Feature: load statement + create transaction.
-
-**Risks**
-
-- Chart redraw event contract.
-- Dual date scopes (statement period ≠ transaction filter).
+- `TransactionPolicy::viewStatement`; authorize on `loadStatement`
+- Existing CRUD authorize retained
 
 **Exit criteria**
 
-- [ ] Statement assembly not inline in Page.
-- [ ] Finance authorize on sensitive methods.
-- [ ] Pest green; Income Statement charts render after filter change.
+- [x] Statement assembly not inline in Page. ✅
+- [x] Finance authorize on sensitive methods. ✅
+- [x] Pest green; Income Statement charts render after filter change. ✅
+
+**Regression:** Period resolver unit (6) + Finance policies (4) + `IncomeStatementPageTest` (43) — passed.
+
+**Report:** `[09] phase-5-report.md`
 
 ---
 

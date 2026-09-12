@@ -107,6 +107,8 @@ class EditTemplate extends Page
                 403,
             );
 
+            $this->authorize('update', $template);
+
             $this->fillFromTemplate($template);
         }
     }
@@ -372,6 +374,8 @@ class EditTemplate extends Page
             $wasCreate = $this->templateId === null;
 
             if ($wasCreate) {
+                $this->authorize('create', Template::class);
+
                 $template = $this->createAction->execute(new CreateCustomTemplateData(
                     therapistId: (int) auth()->id(),
                     name: trim($this->newTemplate_name),
@@ -383,6 +387,9 @@ class EditTemplate extends Page
 
                 $message = 'Template created.';
             } else {
+                $existingTemplate = Template::query()->findOrFail($this->templateId);
+                $this->authorize('update', $existingTemplate);
+
                 $template = $this->updateAction->execute(new UpdateCustomTemplateData(
                     templateId: $this->templateId,
                     therapistId: (int) auth()->id(),

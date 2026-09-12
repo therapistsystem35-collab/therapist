@@ -42,7 +42,7 @@
                             @error('caseUploadFile')
                                 <span class="tm-error">{{ $message }}</span>
                             @enderror
-                            <p class="tm-hint">PDF, JPG, PNG — max 25MB</p>
+                            <p class="tm-hint">PDF, JPG, PNG — max 20MB</p>
                         </x-loading.upload-progress>
                     </div>
 

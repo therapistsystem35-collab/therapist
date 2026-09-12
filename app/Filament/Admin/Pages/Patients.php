@@ -19,6 +19,7 @@ use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
 use App\Domains\Patients\Interface\Repositories\IAdminPatientRepository;
 use App\Domains\Patients\Interface\Services\IAdminPatientService;
+use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Services\AdminPatientService;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientSearchRateLimiter;
@@ -353,6 +354,9 @@ class Patients extends Page
 
         try {
             $patientId = EncryptedId::decode($this->deletingEncryptedPatientId);
+            $patient = Patient::query()->findOrFail($patientId);
+            $this->authorize('unlink', $patient);
+
             $adminUserId = (int) auth()->id();
 
             $this->service->unlinkPatientRelationship($patientId, $adminUserId);
@@ -445,6 +449,9 @@ class Patients extends Page
 
         try {
             $patientId = EncryptedId::decode($this->hardDeletingEncryptedPatientId);
+            $patient = Patient::withTrashed()->findOrFail($patientId);
+            $this->authorize('forceDelete', $patient);
+
             $adminUserId = (int) auth()->id();
 
             $this->service->hardDeletePatient($patientId, $adminUserId);
@@ -629,6 +636,8 @@ class Patients extends Page
 
         $isExisting = $this->addExistingUserId > 0;
 
+        $this->authorize($isExisting ? 'link' : 'create', Patient::class);
+
         if (! $isExisting) {
             $this->syncGuardianFieldsWithCheckbox();
             $this->normalizeAddFormPhonesForValidation();
@@ -692,6 +701,8 @@ class Patients extends Page
 
     public function createPatientDirectly(): void
     {
+        $this->authorize('create', Patient::class);
+
         $this->syncGuardianFieldsWithCheckbox();
         $this->normalizeAddFormPhonesForValidation();
 

@@ -474,7 +474,7 @@ class CaseSessionPanel extends Component
         $this->authorize('update', $session);
 
         $this->validate([
-            'sessionTreatmentDraft' => ['nullable', 'string', 'max:5000'],
+            'sessionTreatmentDraft' => SessionFormRules::treatmentRule(),
         ]);
 
         $treatment = $this->sessionTreatmentDraft === '' ? null : $this->sessionTreatmentDraft;

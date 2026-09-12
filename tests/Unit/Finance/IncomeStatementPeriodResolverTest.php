@@ -8,6 +8,8 @@ use App\Domains\Finance\Support\IncomeStatementPeriodResolver;
 use App\Domains\Finance\Support\TransactionsTableDateRangeResolver;
 use Illuminate\Support\Carbon;
 
+uses(Tests\TestCase::class);
+
 beforeEach(function (): void {
     Carbon::setTestNow(Carbon::parse('2026-05-13 15:30:00')); // Wednesday
 });
@@ -19,7 +21,7 @@ afterEach(function (): void {
 describe('IncomeStatementPeriodResolver', function () {
 
     it('resolves monthly to current month with week bucket', function (): void {
-        $range = app(IncomeStatementPeriodResolver::class)->resolve(
+        $range = (new IncomeStatementPeriodResolver)->resolve(
             new IncomeStatementPeriodCriteria(period: 'monthly'),
         );
 
@@ -29,7 +31,7 @@ describe('IncomeStatementPeriodResolver', function () {
     });
 
     it('resolves weekly to Mon–Sun with day bucket', function (): void {
-        $range = app(IncomeStatementPeriodResolver::class)->resolve(
+        $range = (new IncomeStatementPeriodResolver)->resolve(
             new IncomeStatementPeriodCriteria(period: 'weekly'),
         );
 
@@ -39,7 +41,7 @@ describe('IncomeStatementPeriodResolver', function () {
     });
 
     it('resolves yearly to calendar year with month bucket', function (): void {
-        $range = app(IncomeStatementPeriodResolver::class)->resolve(
+        $range = (new IncomeStatementPeriodResolver)->resolve(
             new IncomeStatementPeriodCriteria(period: 'yearly'),
         );
 
@@ -49,7 +51,7 @@ describe('IncomeStatementPeriodResolver', function () {
     });
 
     it('uses custom range with day bucket when both dates set', function (): void {
-        $range = app(IncomeStatementPeriodResolver::class)->resolve(
+        $range = (new IncomeStatementPeriodResolver)->resolve(
             new IncomeStatementPeriodCriteria(
                 period: 'monthly',
                 dateFrom: '2026-04-01',
@@ -66,7 +68,7 @@ describe('IncomeStatementPeriodResolver', function () {
 describe('TransactionsTableDateRangeResolver', function () {
 
     it('resolves daily / weekly / monthly / all independently of statement period', function (): void {
-        $resolver = app(TransactionsTableDateRangeResolver::class);
+        $resolver = new TransactionsTableDateRangeResolver;
 
         $daily = $resolver->resolve(new TransactionsTableFilterCriteria(filter: 'daily'));
         $weekly = $resolver->resolve(new TransactionsTableFilterCriteria(filter: 'weekly'));
@@ -80,7 +82,7 @@ describe('TransactionsTableDateRangeResolver', function () {
     });
 
     it('resolves custom table range when both bounds present', function (): void {
-        $range = app(TransactionsTableDateRangeResolver::class)->resolve(
+        $range = (new TransactionsTableDateRangeResolver)->resolve(
             new TransactionsTableFilterCriteria(
                 filter: 'custom',
                 from: '2026-03-01',

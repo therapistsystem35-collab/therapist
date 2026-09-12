@@ -281,6 +281,9 @@ class SubscriptionPlans extends Page
             return;
         }
 
+        $addon = AddonCatalog::query()->findOrFail((int) $this->editingAddonId);
+        $this->authorize('update', $addon);
+
         $c = self::planFieldConstraints();
 
         try {

@@ -14,7 +14,9 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use Tests\Browser\Support\AuthBrowser;
 use Tests\Browser\Support\PhysioAppointmentsBrowser;
+use Tests\Browser\Support\PhysioPatientsBrowser;
 
 /**
  * Phase 5 — Appointments calendar smoke (isolate; expect flakes).
@@ -125,3 +127,16 @@ test('appointment detail shows Paid badge for day session fees when visible', fu
         ->assertSee('Paid')
         ->assertSee('Appt Day Session');
 })->group('e2e', 'e2e-phase-5');
+
+test('physio opens appointment booking modal from patient profile', function (): void {
+    ['therapist' => $therapist] = physioAppointmentCalendarFixture();
+    $patient = makePatient((int) $therapist->id);
+
+    $page = AuthBrowser::loginToDashboard($therapist);
+    $page->navigate(PhysioPatientsBrowser::profilePath((int) $patient->id))
+        ->assertSee('Schedule')
+        ->click('Schedule')
+        ->assertSee('New appointment')
+        ->assertSee('Save appointment');
+})->group('e2e', 'e2e-phase-5');
+

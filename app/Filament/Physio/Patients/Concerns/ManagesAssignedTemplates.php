@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Patients\Concerns;
 
+use App\Domains\Injuries\Models\Injury;
+use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Templates\Actions\AssignTemplateToCaseAction;
 use App\Domains\Templates\Actions\AssignTemplateToSessionAction;
 use App\Domains\Templates\Actions\SaveFormEntryAnswerAction;
@@ -132,6 +134,14 @@ trait ManagesAssignedTemplates
 
         if ($this->assignPickerTemplateId === null) {
             return;
+        }
+
+        if ($this->templateAssignmentContext() === 'case') {
+            $injury = Injury::query()->findOrFail($this->templateAssignmentTargetId());
+            $this->authorize('update', $injury);
+        } else {
+            $session = WorkoutSession::query()->findOrFail($this->templateAssignmentTargetId());
+            $this->authorize('update', $session);
         }
 
         $therapistUserId = $this->therapistUserId();
@@ -280,6 +290,14 @@ trait ManagesAssignedTemplates
             return;
         }
 
+        if ($this->templateAssignmentContext() === 'case') {
+            $injury = Injury::query()->findOrFail($this->templateAssignmentTargetId());
+            $this->authorize('update', $injury);
+        } else {
+            $session = WorkoutSession::query()->findOrFail($this->templateAssignmentTargetId());
+            $this->authorize('update', $session);
+        }
+
         app(UnassignTemplateAssignmentAction::class)->execute(
             $this->removeAssignedTemplateEntryId,
             $this->therapistUserId(),
@@ -410,6 +428,14 @@ trait ManagesAssignedTemplates
 
         if ($entry === null) {
             return;
+        }
+
+        if ($entry->injury_id !== null) {
+            $injury = Injury::query()->findOrFail((int) $entry->injury_id);
+            $this->authorize('update', $injury);
+        } elseif ($entry->session_id !== null) {
+            $session = WorkoutSession::query()->findOrFail((int) $entry->session_id);
+            $this->authorize('update', $session);
         }
 
         $hadError = false;

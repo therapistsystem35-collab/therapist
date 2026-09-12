@@ -1040,7 +1040,7 @@
                 </label>
                 <input type="file" class="doc-inp" wire:model="uploadFile" accept=".pdf,.jpg,.jpeg,.png,.webp">
                 @error('uploadFile')<p class="doc-field-error">{{ $message }}</p>@enderror
-                <p class="doc-field-hint">PDF, JPG, PNG, WEBP — max 25MB</p>
+                <p class="doc-field-hint">PDF, JPG, PNG, WEBP — max 20MB</p>
               </x-loading.upload-progress>
             </div>
             <div>

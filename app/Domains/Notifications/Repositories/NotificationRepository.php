@@ -50,6 +50,7 @@ final class NotificationRepository implements INotificationRepository
     public function getForUsers(array $userIds, int $limit): Collection
     {
         return $this->baseQueryForUsers($userIds)
+            ->with('fromUser')
             ->orderByDesc('created_at')
             ->limit($limit)
             ->get();
@@ -111,6 +112,7 @@ final class NotificationRepository implements INotificationRepository
         }
 
         return $query
+            ->with('fromUser')
             ->orderByDesc('created_at')
             ->limit($limit)
             ->get();
@@ -140,6 +142,7 @@ final class NotificationRepository implements INotificationRepository
         $this->applySearchFilter($query, $filters);
 
         return $query
+            ->with('fromUser')
             ->orderByDesc('created_at')
             ->skip(max(0, $filters->offset))
             ->take(max(1, $filters->limit))

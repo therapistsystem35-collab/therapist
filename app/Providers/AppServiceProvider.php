@@ -353,6 +353,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         \Illuminate\Support\Facades\Gate::policy(
+            \App\Domains\Subscriptions\Addons\Models\AddonCatalog::class,
+            \App\Domains\Subscriptions\Policies\AddonCatalogPolicy::class,
+        );
+
+        \Illuminate\Support\Facades\Gate::policy(
             \App\Domains\Settings\Models\AdminSetting::class,
             \App\Domains\Settings\Policies\AdminSettingPolicy::class,
         );

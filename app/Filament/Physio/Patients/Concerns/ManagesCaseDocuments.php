@@ -90,7 +90,7 @@ trait ManagesCaseDocuments
                 'required',
                 'file',
                 'mimes:pdf,jpg,jpeg,png',
-                'max:25600',
+                'max:20480',
             ],
             'caseUploadCategory' => ['nullable', 'string', 'max:100'],
         ]);
@@ -214,6 +214,11 @@ trait ManagesCaseDocuments
         }
 
         $this->authorize('update', $case);
+
+        $fileUsage = FileUsage::query()->where('file_path', $document->file_path)->first();
+        if ($fileUsage instanceof FileUsage) {
+            $this->authorize('delete', $fileUsage);
+        }
 
         app(DeleteInjuryDocumentAction::class)->execute(
             documentId: (int) $this->deletingDocumentId,

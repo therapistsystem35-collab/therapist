@@ -357,6 +357,9 @@ class Reports extends Page
 
     public function approveAccess(int $patientId): void
     {
+        $patient = Patient::query()->findOrFail($patientId);
+        $this->authorize('updateReportsAccess', $patient);
+
         app(IPatientPortalService::class)->approveReportsAccess($patientId, (int) auth()->id());
 
         $this->clearRelationshipCaches();
@@ -369,6 +372,9 @@ class Reports extends Page
 
     public function declineAccess(int $patientId): void
     {
+        $patient = Patient::query()->findOrFail($patientId);
+        $this->authorize('updateReportsAccess', $patient);
+
         app(IPatientPortalService::class)->declineReportsAccess($patientId, (int) auth()->id());
 
         $this->clearRelationshipCaches();
@@ -385,6 +391,9 @@ class Reports extends Page
         if (! $this->visiblePatients->contains('id', $patientId)) {
             return;
         }
+
+        $patient = Patient::query()->findOrFail($patientId);
+        $this->authorize('updateReportsAccess', $patient);
 
         Patient::query()
             ->whereKey($patientId)

@@ -143,19 +143,11 @@ class CaseDetail extends Page
             return [];
         }
 
-        $transactionService = app(ITransactionService::class);
-        $paidByDate = [];
-
-        foreach ($dates as $date) {
-            $summary = $transactionService->sumSessionPayments(
-                $therapistId,
-                $patientName,
-                $date,
-            );
-            $paidByDate[$date] = (int) ($summary['count'] ?? 0) > 0;
-        }
-
-        return $paidByDate;
+        return app(ITransactionService::class)->sessionPaymentPaidFlagsByDates(
+            $therapistId,
+            $patientName,
+            $dates->all(),
+        );
     }
 
     public function exerciseDocumentUrl(int $documentId, bool $download = true): string

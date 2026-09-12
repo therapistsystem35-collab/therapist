@@ -255,6 +255,7 @@ class Templates extends Page
     public function createTemplate(): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);
+        $this->authorize('create', Template::class);
 
         $this->syncIsDefaultFromOwnerType();
 

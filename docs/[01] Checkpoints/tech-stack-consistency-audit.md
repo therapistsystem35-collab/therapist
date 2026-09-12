@@ -102,7 +102,7 @@ User input → Filament Page / Livewire (validate + authorize)
 | Filament Resources + Widgets | ✅ **0 Resources/Widgets by design**; empty discovery removed | Closed (no Resource rewrite) |
 | ValueObjects | **0** ValueObject classes | Medium |
 | Actions accept DTOs only | Still mix of DTO-only / primitives / DTO+model | High |
-| Cross-domain via Events only | ✅ Side-effect examples (patient create, case-close email, ports, provisioning) addressed (Phases 0–7); read orchestrators (briefing/exports) still direct — Phase 8 optional | Medium (partial) |
+| Cross-domain via Events only | ✅ Program complete (Phases 0–9): side-effects converted to Events, capability/activation ports wired, provisioning & export/briefing orchestrators documented, unused events/DTOs purged, fail-on-new architecture test active | Closed |
 | Models: fillable/casts/relations/scopes only | `User` / Notification helpers still present | Medium |
 | No business logic in Observers | `UserObserver` phone/metaphone; Analytics cache-bust | Medium |
 | UUIDs for public IDs | Integer PKs + `EncryptedId` — intentional product choice vs rule text | Medium (doc/rule mismatch) |
@@ -124,13 +124,12 @@ Still large; **not** fully remediated. Fat-pages track **Phases 0–4 ✅** (sha
 
 ### 3.4 Cross-domain coupling
 
-✅ **Command / side-effect coupling** from the original audit examples largely fixed (events + ports + orchestrator) — see `Cross-domain coupling/` Phases 0–7.
+✅ **Cross-domain decoupling program complete (Phases 0–9 ✅)** — see `docs/[01] Checkpoints/Cross-domain coupling/[01] phased-decoupling-plan.md`.
 
-Still **allowed / open**:
-- Read composition: `GetDailyBriefingAction`, `GeneratePhysioExportAction` (Phase 8 — document/ports, do not event)
-- Hygiene: unused events / fail-on-new architecture tighten (Phase 9)
-
-`AppointmentReminderService` → `IFeatureAccessService` is an intentional **capability port** (not a leftover violation).
+- **Command / side-effect coupling:** Completely removed or converted to Domain Events + Listeners (patient create limits & link notify, case-close report email, therapist reminder timing re-arm).
+- **Capability & activation ports:** Synchronous interfaces (`IFeatureAccessService`, `IAccountActivationService`, `TherapistSubscriptionGuard`).
+- **Accepted orchestrators:** Provisioning (`CreateTherapistWithSubscriptionAction`), daily briefing (`GetDailyBriefingAction`), and exports (`GeneratePhysioExportAction`, `GenerateTherapistExportAction`).
+- **Hygiene & guardrails:** Unused events/DTOs purged, fail-on-new architecture test active with frozen allowlist (`tests/Unit/Architecture/CrossDomainImportTest.php`).
 
 ### 3.5 Naming / structure drift inside Domains
 
@@ -232,9 +231,9 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + blatui + SurveyJS + per
 
 - `User::$fillable` excludes `role` (controlled `forceFill` in `assignRole`).
 
-### 6.5 Uploads
+### 6.5 Uploads ✅
 
-- Validation present (`mimes` + max often 25MB). Confirm intentional vs stricter expectations.
+- Standardized system-wide to **20 MB** (`max:20480` / `20_971_520` bytes, `upload_max_filesize = 20M`) across `DocumentUploadValidator`, Livewire config, Physio/Admin forms, and UI hints.
 
 ### 6.6 Secrets / ops
 
@@ -335,7 +334,7 @@ Use as backlog. **`[x]` / ✅ = verified done.** Unchecked = still open.
 - [ ] Pages without consistent `authorize` (ticketed gaps remain)  
 - [ ] PainPoint fields unencrypted  
 - [ ] EncryptedId without Policy ≠ authorization (education / remaining wiring)  
-- [ ] Upload size policy clarity (25MB)  
+- [x] Upload size policy clarity (standardized to 20MB) ✅  
 
 ### Dead code
 - [x] Flux starter auth removed ✅  

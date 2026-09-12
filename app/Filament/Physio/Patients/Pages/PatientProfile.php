@@ -130,7 +130,7 @@ class PatientProfile extends Page
             abort(404);
         }
 
-        $this->authorize('update', $patient);
+        $this->authorize('unlink', $patient);
 
         try {
             app(UnlinkPatientFromTherapistAction::class)->execute($patientId, $this->therapistUserId());

@@ -28,7 +28,7 @@
                             @error('uploadDocument')
                                 <span class="tm-error">{{ $message }}</span>
                             @enderror
-                            <p class="tm-hint">PDF, JPEG, PNG, or WebP — max 25 MB. Type is detected from the file.</p>
+                            <p class="tm-hint">PDF, JPEG, PNG, or WebP — max 20 MB. Type is detected from the file.</p>
                         </x-loading.upload-progress>
                     </div>
                 </div>

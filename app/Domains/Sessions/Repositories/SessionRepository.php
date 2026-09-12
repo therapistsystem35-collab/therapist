@@ -18,11 +18,11 @@ class SessionRepository implements ISessionRepository
             ->orderByDesc('id')
             ->get();
 
-        $chronologicalOrdinals = WorkoutSession::query()
-            ->where('injury_id', $injuryId)
-            ->orderBy('session_date')
-            ->orderBy('id')
-            ->get(['id'])
+        $chronologicalOrdinals = $sessions
+            ->sortBy([
+                ['session_date', 'asc'],
+                ['id', 'asc'],
+            ])
             ->values()
             ->mapWithKeys(
                 static fn (WorkoutSession $session, int $index): array => [

@@ -224,7 +224,7 @@ trait ManagesPhysioExerciseCreateForm
             'createDocuments.max' => 'You can attach at most '.ExerciseDocumentCap::MAX_FILES_PER_EXERCISE.' files.',
             'createDocuments.*.file' => 'Each attachment must be a valid file.',
             'createDocuments.*.mimes' => 'Only PDF, JPEG, PNG, and WebP files are allowed.',
-            'createDocuments.*.max' => 'Each attachment may not exceed 25 MB.',
+            'createDocuments.*.max' => 'Each attachment may not exceed 20 MB.',
         ];
     }
 
@@ -235,7 +235,7 @@ trait ManagesPhysioExerciseCreateForm
     {
         return [
             'createDocuments' => ['nullable', 'array', 'max:'.ExerciseDocumentCap::MAX_FILES_PER_EXERCISE],
-            'createDocuments.*' => ['file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
+            'createDocuments.*' => ['file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
         ];
     }
 

@@ -114,3 +114,16 @@ test('patient case detail shows payment badges on mobile cards', function (): vo
         ->assertSee('Not paid')
         ->assertSee('Session history');
 })->group('e2e', 'e2e-phase-3', 'e2e-phase-10');
+
+test('patient opens and closes session exercises modal', function (): void {
+    ['patientUser' => $patientUser, 'injury' => $injury] = patientPaymentBadgeFixture();
+
+    $page = PatientCaseDetailBrowser::openCase($patientUser, (int) $injury->id);
+
+    $page->assertSee('Session history')
+        ->click('table tbody tr:first-child [aria-label="View exercises"]')
+        ->assertSee('Session exercises')
+        ->click('[aria-label="Close"]')
+        ->assertDontSee('Session exercises');
+})->group('e2e', 'e2e-phase-3');
+

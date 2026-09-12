@@ -8,6 +8,7 @@ use App\Domains\Notifications\Actions\BroadcastNotificationAction;
 use App\Domains\Notifications\DTO\BroadcastNotificationData;
 use App\Domains\Notifications\Enums\BroadcastAudience;
 use App\Domains\Notifications\Interface\Services\INotificationService;
+use App\Domains\Notifications\Models\Notification;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Filament\Shared\Pages\BaseNotificationsPage;
 use Illuminate\Database\Eloquent\Collection;
@@ -231,6 +232,8 @@ class Notifications extends BaseNotificationsPage
 
     public function confirmBroadcastSend(): void
     {
+        $this->authorize('broadcast', Notification::class);
+
         $this->validate($this->broadcastRules(), $this->broadcastMessages());
         $this->refreshBroadcastRecipientPreview();
 

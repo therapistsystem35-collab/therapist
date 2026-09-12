@@ -24,7 +24,7 @@
                             <p class="pcd-field-error">{{ $message }}</p>
                         @enderror
 
-                        <p class="pcd-field-hint">PDF, JPG, PNG — max 25MB</p>
+                        <p class="pcd-field-hint">PDF, JPG, PNG — max 20MB</p>
                     </x-loading.upload-progress>
                 </div>
                 <div>

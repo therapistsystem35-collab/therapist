@@ -236,6 +236,11 @@ class Profile extends Page
         abort_unless($link !== null, 403);
         abort_unless($this->canEndGuardianAccess, 403);
 
+        $targetPatient = $this->selectedPatient;
+        if ($targetPatient !== null) {
+            $this->authorize('update', $targetPatient);
+        }
+
         $patientPhone = app(PhoneE164Normalizer::class)->formatOrBlank($this->phone) ?? '';
 
         app(TransferGuardianPortalAccessAction::class)->execute(new TransferGuardianPortalAccessData(
@@ -282,6 +287,8 @@ class Profile extends Page
         if ($targetUser === null || $targetPatient === null) {
             abort(404);
         }
+
+        $this->authorize('update', $targetPatient);
 
         $targetUserId = (int) $targetUser->id;
 
@@ -380,14 +387,15 @@ class Profile extends Page
     {
         abort_unless($this->showPasswordSection, 403);
 
+        /** @var User $user */
+        $user = auth()->user();
+        $this->authorize('updatePassword', $user);
+
         $this->validate([
             'currentPassword' => ['required', 'string'],
             'newPassword' => ['required', 'string', Password::min(8)],
             'newPasswordConfirmation' => ['required', 'string', 'same:newPassword'],
         ]);
-
-        /** @var User $user */
-        $user = auth()->user();
 
         if (! Hash::check($this->currentPassword, $user->password)) {
             $this->addError('currentPassword', 'The current password is incorrect.');

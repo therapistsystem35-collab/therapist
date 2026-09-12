@@ -222,3 +222,25 @@ test('hard-locked expired subscription shows renew chrome not patients', functio
         ->assertPathIs(parse_url(Subscription::getUrl(panel: 'physio'), PHP_URL_PATH) ?: '/physio-dashboard/subscription')
         ->assertSee('Your subscription has expired. Choose a plan to restore access.');
 })->group('e2e', 'e2e-phase-9');
+
+test('therapist cannot see another therapists patient profile URL', function (): void {
+    $therapistA = User::factory()->therapist()->create([
+        'email' => 'e2e-physio-a@example.com',
+        'is_active' => true,
+    ]);
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistA->id]);
+
+    $therapistB = User::factory()->therapist()->create([
+        'email' => 'e2e-physio-b@example.com',
+        'is_active' => true,
+    ]);
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapistB->id]);
+
+    $patientA = makePatient((int) $therapistA->id);
+
+    AuthBrowser::loginToDashboard($therapistB)
+        ->navigate(PhysioPatientsBrowser::profilePath((int) $patientA->id))
+        ->assertSee('403')
+        ->assertSee('Forbidden');
+})->group('e2e', 'e2e-phase-9');
+

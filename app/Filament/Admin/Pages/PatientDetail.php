@@ -98,11 +98,14 @@ class PatientDetail extends Page
             abort(404);
         }
 
-        EncryptedId::decode($encrypted);
+        $patientId = EncryptedId::decode($encrypted);
+
+        $patient = Patient::query()->findOrFail($patientId);
+        $this->authorize('view', $patient);
 
         $this->encryptedPatientId = $encrypted;
 
-        $user = $this->service->find(EncryptedId::decode($encrypted));
+        $user = $this->service->find($patientId);
         $this->isAccountActive = (bool) $user->is_active;
 
         if (request()->query('edit') === 'identity') {
@@ -206,6 +209,10 @@ class PatientDetail extends Page
         if ($user === null) {
             return;
         }
+
+        $patientRecordId = EncryptedId::decode($this->encryptedPatientId);
+        $patient = Patient::query()->findOrFail($patientRecordId);
+        $this->authorize('update', $patient);
 
         $this->editPhone = app(PhoneE164Normalizer::class)->format($this->editPhone) ?? '';
 
@@ -311,6 +318,10 @@ class PatientDetail extends Page
             return;
         }
 
+        $patientId = EncryptedId::decode($this->encryptedPatientId);
+        $patient = Patient::query()->findOrFail($patientId);
+        $this->authorize('update', $patient);
+
         app(RemoveGuardianRelationshipAction::class)->execute(new RemoveGuardianRelationshipData(
             guardianPatientId: $this->pendingRemoveGuardianPatientId,
             actorUserId: (int) auth()->id(),
@@ -413,6 +424,8 @@ class PatientDetail extends Page
         }
 
         $patientId = EncryptedId::decode($this->encryptedPatientId);
+        $patient = Patient::query()->findOrFail($patientId);
+        $this->authorize('update', $patient);
 
         $this->service->setActiveStatus($patientId, $active);
 

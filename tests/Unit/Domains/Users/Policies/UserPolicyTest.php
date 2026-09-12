@@ -47,3 +47,28 @@ it('denies therapists from listing or creating admin users', function (): void {
         ->and($policy->create($therapist))->toBeFalse()
         ->and($policy->update($therapist, $therapist))->toBeFalse();
 });
+
+it('allows users to update their own password and profile', function (): void {
+    $policy = new UserPolicy;
+
+    $admin = new User;
+    $admin->forceFill(['id' => 1, 'role' => \App\Domains\Users\Enums\UserRole::Admin]);
+
+    $therapist = new User;
+    $therapist->forceFill(['id' => 2, 'role' => \App\Domains\Users\Enums\UserRole::Therapist]);
+
+    $patient = new User;
+    $patient->forceFill(['id' => 3, 'role' => \App\Domains\Users\Enums\UserRole::Patient]);
+
+    $otherPatient = new User;
+    $otherPatient->forceFill(['id' => 4, 'role' => \App\Domains\Users\Enums\UserRole::Patient]);
+
+    expect($policy->updatePassword($admin, $admin))->toBeTrue()
+        ->and($policy->updateProfile($admin, $admin))->toBeTrue()
+        ->and($policy->updatePassword($therapist, $therapist))->toBeTrue()
+        ->and($policy->updateProfile($therapist, $therapist))->toBeTrue()
+        ->and($policy->updatePassword($patient, $patient))->toBeTrue()
+        ->and($policy->updateProfile($patient, $patient))->toBeTrue()
+        ->and($policy->updatePassword($patient, $otherPatient))->toBeFalse()
+        ->and($policy->updateProfile($patient, $otherPatient))->toBeFalse();
+});

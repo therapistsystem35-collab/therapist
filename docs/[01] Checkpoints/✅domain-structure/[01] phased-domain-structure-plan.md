@@ -370,15 +370,26 @@ Phase 8  Docs / rules close-out + audit checklist
 **Work:**
 
 1. ✅ Scanned Filament Pages / Livewire under Admin + Physio + Patient for Waves A–C mutations missing `authorize` / `Gate::authorize` / `abort_unless`.
-2. ✅ Fixed High gaps (Physio booking / case Injury fields / session payment / Settings / Income Statement currency / Admin Therapists + TherapistDetails). `TherapistProfilePolicy` gained Admin `create` / `delete`.
+2. ✅ Fixed High & Medium gaps across all panels:
+   - Admin `Patients` (`createNewPatient`, `createPatientDirectly`, `confirmDelete`, `confirmHardDelete`) and `PatientDetail` (`mount`, `saveIdentity`, `setAccountActive`, `confirmRemoveGuardianRelationship`).
+   - Patient portal `Profile` (`saveProfile`, `savePassword`, `confirmPhoneTransferAccess`) and `Reports` (`approveAccess`, `declineAccess`, `dismissCareTeamNotice`).
+   - Physio booking, case Injury fields & `closeCase`, session payment & `saveTreatment`, Settings, Income Statement currency, Physio `deletePatient` (unlink).
+   - Physio & Admin Templates CRUD (`create`, `update`, `delete`), assigned templates / fill on Injury/WorkoutSession.
+   - Storage / Documents `FileUsage` create & delete authorization on medical history & case docs.
+   - Admin Addon catalog authorization (`AddonCatalogPolicy`).
+   - Admin Notifications broadcast (`NotificationPolicy`).
 3. ✅ Architecture Pest: `tests/Unit/Architecture/DomainStructureGuardTest.php`
    - Fail if `app/Domains/*/DTOs` directory exists
    - Fail if `*Request.php` under Domains `Requests/` or `Validation/`
    - Fail if a domain with `Models/` has no `Policies/` (Phase 6 allowlist = domains with no Models/)
 
-**Ticketed (not blocked):** Admin Patient writes + Patient portal Profile need `PatientPolicy` Admin/Patient ability redesign before `$this->authorize` — see `[03]`.
+**Policies Redesigned / Added:**
+- `PatientPolicy`: Admin + Physio (`therapist_id`) + Patient (`user_id` / `GuardianPatient`) abilities.
+- `TemplatePolicy`: Admin + Physio (system active view, own custom create/update/delete).
+- `UserPolicy`: Patient self password/profile updates.
+- `AddonCatalogPolicy`: Admin-only addon catalog updates.
 
-**Exit criteria:** Architecture Pest green; authorize gaps closed or ticketed with rationale. ✅
+**Exit criteria:** Architecture Pest green; all authorize gaps closed and verified. ✅
 
 ---
 

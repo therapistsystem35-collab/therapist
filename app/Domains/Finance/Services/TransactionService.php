@@ -138,6 +138,41 @@ class TransactionService implements ITransactionService
         );
     }
 
+    /**
+     * @param  list<string>  $sessionDates
+     * @return array<string, bool>
+     */
+    public function sessionPaymentPaidFlagsByDates(
+        int $therapistId,
+        string $patientFullName,
+        array $sessionDates,
+    ): array {
+        if ($sessionDates === []) {
+            return [];
+        }
+
+        $category = $this->categoryRepository->findSystemCategory(
+            'Session Fees',
+            TransactionType::Income,
+        );
+
+        if ($category === null) {
+            return array_fill_keys($sessionDates, false);
+        }
+
+        return $this->transactionRepository->sessionPaymentPaidFlagsByDates(
+            $therapistId,
+            (int) $category->id,
+            $patientFullName,
+            $sessionDates,
+        );
+    }
+
+    public function findTransactionById(int $id): ?Transaction
+    {
+        return $this->transactionRepository->findById($id);
+    }
+
     public function createTransaction(CreateTransactionData $data, int $therapistId): Transaction
     {
         $this->validateAmount($data->amount);

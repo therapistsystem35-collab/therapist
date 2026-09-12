@@ -21,7 +21,7 @@ final class UploadGuard
      * Short-lived marker so ReconcileStorageUsage does not stomp in-flight
      * optimistic reservations before file_usage catches up.
      *
-     * 300s: max upload is 25 MB; R2 disk has no HTTP timeout and AWS legacy
+     * 300s: max upload is 20 MB; R2 disk has no HTTP timeout and AWS legacy
      * retries up to 3 times — generous enough for R2 + retry, not forever.
      */
     public const int RESERVATION_PENDING_TTL_SECONDS = 300;

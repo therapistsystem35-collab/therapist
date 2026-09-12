@@ -43,6 +43,7 @@ use App\Domains\Patients\Requests\StoreMedicalHistoryRecordRules;
 use App\Domains\Patients\Requests\UpdateMedicalHistoryRecordRules;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
+use App\Domains\Storage\Models\FileUsage;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
 use App\Filament\Physio\Patients\Concerns\ManagesPatientMedications;
 use Filament\Notifications\Notification;
@@ -1122,14 +1123,15 @@ class PatientMedicalHistory extends Page
     public function uploadDocument(): void
     {
         $this->authorize('update', $this->patient);
+        $this->authorize('create', FileUsage::class);
 
         $this->validateDocument([
-            'uploadFile' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
+            'uploadFile' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
             'uploadCategory' => ['nullable', 'string', 'max:100', Rule::in(self::DOCUMENT_CATEGORIES)],
         ], [
             'uploadFile.required' => 'Please choose a file to upload.',
             'uploadFile.mimes' => 'Only PDF, JPG, PNG, and WEBP files are allowed.',
-            'uploadFile.max' => 'File size may not exceed 25MB.',
+            'uploadFile.max' => 'File size may not exceed 20MB.',
             'uploadCategory.in' => 'Please select a valid category.',
         ]);
 
@@ -1301,6 +1303,11 @@ class PatientMedicalHistory extends Page
             $this->notifyError('Document not found.');
 
             return;
+        }
+
+        $fileUsage = FileUsage::query()->where('file_path', $document->file_path)->first();
+        if ($fileUsage instanceof FileUsage) {
+            $this->authorize('delete', $fileUsage);
         }
 
         $therapistProfile = auth()->user()?->therapistProfile;

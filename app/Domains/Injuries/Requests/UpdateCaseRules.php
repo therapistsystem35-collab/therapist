@@ -30,6 +30,22 @@ final class UpdateCaseRules
     }
 
     /**
+     * @return list<string>
+     */
+    public static function notesRule(): array
+    {
+        return ['nullable', 'string', 'max:5000'];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function dischargeSummaryRule(): array
+    {
+        return ['nullable', 'string', 'max:5000'];
+    }
+
+    /**
      * Case detail "edit case info" modal — open cases only (no closed / end_date here).
      *
      * @return array<string, mixed>

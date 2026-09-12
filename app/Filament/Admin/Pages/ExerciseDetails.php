@@ -179,7 +179,7 @@ class ExerciseDetails extends Page
         $this->authorize('update', $exercise);
 
         $this->validate([
-            'uploadDocument' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
+            'uploadDocument' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
         ]);
 
         if (! $this->uploadDocument instanceof TemporaryUploadedFile) {

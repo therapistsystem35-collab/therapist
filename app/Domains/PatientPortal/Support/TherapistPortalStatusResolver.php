@@ -22,7 +22,7 @@ final class TherapistPortalStatusResolver
             return TherapistPortalStatus::NotActivated;
         }
 
-        return $this->activationService->resolvePortalAccessBadge($patientUser) === PortalAccessBadge::Active
+        return $patientUser->hasClaimedAccount()
             ? TherapistPortalStatus::Active
             : TherapistPortalStatus::NotActivated;
     }

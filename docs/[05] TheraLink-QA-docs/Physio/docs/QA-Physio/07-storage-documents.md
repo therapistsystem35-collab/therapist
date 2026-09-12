@@ -1,6 +1,6 @@
 # Physio Panel — Page 7: Storage & Documents
 
-Per-therapist R2 quota, document upload/download for patients (`patient_document`) and cases (`injury_documents`), SHA-256 dedup, 25MB limit, signed 5-minute download URLs.
+Per-therapist R2 quota, document upload/download for patients (`patient_document`) and cases (`injury_documents`), SHA-256 dedup, 20MB limit, signed 5-minute download URLs.
 
 ## 🔒 Security
 
@@ -12,16 +12,16 @@ Per-therapist R2 quota, document upload/download for patients (`patient_document
 
 ## 🎨 UI
 
-- Upload boundary at exactly 25MB — confirm the exact-limit file succeeds and a 1-byte-over file fails with a clear message consistent across Livewire, PHP ini, and validator layers (documented as already consistent — regression-check, don't assume forever).
+- Upload boundary at exactly 20MB — confirm the exact-limit file succeeds and a 1-byte-over file fails with a clear message consistent across Livewire, PHP ini, and validator layers (documented as already consistent — regression-check, don't assume forever).
 - Disallowed file type — confirm a clear, specific error ("File type not allowed — accepted types: ...") rather than a generic upload failure.
 - Storage widget on Settings — confirm the visual warning/full badges (80/95/100%) update promptly after an upload/delete and match the actual computed usage, not a stale cached percentage.
 - Document list per patient/case — confirm file size is shown in human-readable form (`formatted_file_size`) consistently, and file type icons are correct (PDF vs image vs other).
-- Upload progress indicator — confirm a large file (near the 25MB boundary) shows some progress feedback rather than the UI appearing frozen during upload.
+- Upload progress indicator — confirm a large file (near the 20MB boundary) shows some progress feedback rather than the UI appearing frozen during upload.
 
 ## ⚡ Performance
 
 - Two uploads pushing past quota simultaneously (TOCTOU) — as a therapist near their storage limit, trigger two uploads at nearly the same instant, each individually under the limit but combined over it; this is the open `UploadGuard` TOCTOU backlog item (Task 29) — confirm and document actual current behavior, don't assume it's safe.
-- SHA-256 hashing cost on large files — confirm hashing a near-25MB file doesn't introduce a noticeable delay that makes the upload feel stuck, especially on a slower connection (relevant for Lebanese ISP conditions).
+- SHA-256 hashing cost on large files — confirm hashing a near-20MB file doesn't introduce a noticeable delay that makes the upload feel stuck, especially on a slower connection (relevant for Lebanese ISP conditions).
 - Storage widget's `therapist:{id}:storage_used_bytes` (60s TTL) — confirm this doesn't require a full re-scan of every document on every cache miss; should be an incrementally-maintained running total, not a full recount from scratch each time.
 - `ReconcileStorageUsage` — confirm this scheduled command's per-therapist cost scales reasonably as document counts grow, and doesn't risk running long enough to overlap with the next scheduled invocation.
 

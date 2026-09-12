@@ -60,6 +60,21 @@ interface ITransactionRepository
         string $sessionDate,
     ): array;
 
+    /**
+     * Batch check whether each given session date has paid session fee transactions.
+     *
+     * @param  list<string>  $sessionDates
+     * @return array<string, bool>
+     */
+    public function sessionPaymentPaidFlagsByDates(
+        int $therapistId,
+        int $sessionFeesCategoryId,
+        string $patientFullName,
+        array $sessionDates,
+    ): array;
+
+    public function findById(int $id): ?Transaction;
+
     public function create(array $data): Transaction;
 
     public function update(Transaction $transaction, array $data): Transaction;

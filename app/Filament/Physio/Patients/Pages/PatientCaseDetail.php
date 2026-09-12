@@ -747,7 +747,7 @@ class PatientCaseDetail extends Page
         $this->authorize('update', $case);
 
         $this->validate([
-            'caseFieldEdit_notes' => ['nullable', 'string', 'max:5000'],
+            'caseFieldEdit_notes' => UpdateCaseRules::notesRule(),
         ], [
             'caseFieldEdit_notes.max' => 'Notes cannot exceed 5,000 characters.',
         ]);
@@ -915,7 +915,7 @@ class PatientCaseDetail extends Page
         $this->authorize('update', $case);
 
         $this->validate([
-            'caseFieldEdit_discharge_summary' => ['nullable', 'string', 'max:5000'],
+            'caseFieldEdit_discharge_summary' => UpdateCaseRules::dischargeSummaryRule(),
         ], [
             'caseFieldEdit_discharge_summary.max' => 'Discharge summary cannot exceed 5,000 characters.',
         ]);
@@ -1088,6 +1088,7 @@ class PatientCaseDetail extends Page
         }
 
         $case = $this->ensureCase();
+        $this->authorize('update', $case);
 
         $endDateRules = ['required', 'date'];
         if ($case->injury_date !== null) {

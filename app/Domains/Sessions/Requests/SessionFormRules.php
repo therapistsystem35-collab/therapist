@@ -36,6 +36,14 @@ final class SessionFormRules
     }
 
     /**
+     * @return list<string>
+     */
+    public static function treatmentRule(): array
+    {
+        return ['nullable', 'string', 'max:5000'];
+    }
+
+    /**
      * @return array<string, list<mixed>>
      */
     public static function sharedSessionFieldRules(

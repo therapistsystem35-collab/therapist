@@ -74,7 +74,10 @@ abstract class PestBrowserTestCase extends TestCase
                 $retryable = str_contains($message, 'deadlock')
                     || str_contains($message, 'lock_timeout')
                     || str_contains($message, 'canceling statement due to lock timeout')
-                    || str_contains($message, 'users missing');
+                    || str_contains($message, 'users missing')
+                    || str_contains($message, 'already exists')
+                    || str_contains($message, 'does not exist')
+                    || str_contains($message, 'pg_type_typname_nsp_index');
 
                 if ($attempts >= 8 || ! $retryable) {
                     throw $exception;

@@ -184,12 +184,12 @@ class ExerciseDetails extends Page
 
         $this->validate(
             [
-                'uploadDocument' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
+                'uploadDocument' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
             ],
             [
                 'uploadDocument.required' => 'Please choose a file to upload.',
                 'uploadDocument.mimes' => 'Only PDF, JPEG, PNG, and WebP files are allowed.',
-                'uploadDocument.max' => 'File size may not exceed 25MB.',
+                'uploadDocument.max' => 'File size may not exceed 20MB.',
             ],
         );
 
@@ -428,7 +428,7 @@ class ExerciseDetails extends Page
     protected function rules(): array
     {
         $rules = [
-            'uploadDocument' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
+            'uploadDocument' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:20480'],
             'uploadCategory' => ['required', 'in:image,pdf,document'],
         ];
         foreach ($this->exercisePayloadRules() as $key => $ruleSet) {
@@ -457,7 +457,7 @@ class ExerciseDetails extends Page
             'editData.equipment_needed.max' => 'Equipment field must be at most 255 characters.',
             'editData.is_active.required' => 'Please choose exercise status.',
             'uploadDocument.mimes' => 'Only PDF, JPEG, PNG, and WebP files are allowed.',
-            'uploadDocument.max' => 'File size may not exceed 25MB.',
+            'uploadDocument.max' => 'File size may not exceed 20MB.',
         ];
     }
 

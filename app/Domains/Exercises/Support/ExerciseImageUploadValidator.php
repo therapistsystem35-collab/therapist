@@ -24,7 +24,7 @@ final class ExerciseImageUploadValidator
 
         if ($size <= 0 || $size > $max) {
             throw new InvalidArgumentException(
-                'Image exceeds the maximum allowed size of 25 MB.',
+                'Image exceeds the maximum allowed size of 20 MB.',
             );
         }
 

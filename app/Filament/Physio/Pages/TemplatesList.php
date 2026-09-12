@@ -56,6 +56,7 @@ class TemplatesList extends Page
     public function mount(): void
     {
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
+        $this->authorize('viewAny', Template::class);
 
         $this->templates = new Collection;
         $this->loadTemplates();
@@ -140,12 +141,15 @@ class TemplatesList extends Page
                     $this->notifySuccess('Template deactivated.');
                 }
             } elseif (! $this->isActiveForTherapist($template)) {
+                $this->authorize('update', $template);
                 $this->templateService->activateTemplate($template, (int) auth()->id());
                 $this->notifySuccess('Template activated.');
             } elseif ($this->templateService->canHardDelete($template)) {
+                $this->authorize('delete', $template);
                 $this->templateService->deleteCustomTemplate($template);
                 $this->notifySuccess('Template deleted.');
             } else {
+                $this->authorize('update', $template);
                 $this->templateService->deactivateTemplate($template, (int) auth()->id());
                 $this->notifySuccess('Template deactivated.');
             }

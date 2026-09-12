@@ -69,6 +69,7 @@ class TemplateDetails extends Page
 
         $template = $this->templateService->findVisibleToTherapist($templateId, (int) auth()->id());
         abort_unless($template !== null, 404);
+        $this->authorize('view', $template);
 
         $this->templateId = $templateId;
         $this->loadedTemplate = $template;
@@ -155,6 +156,8 @@ class TemplateDetails extends Page
         if (! $this->canDelete() || $this->loadedTemplate === null) {
             return null;
         }
+
+        $this->authorize('delete', $this->loadedTemplate);
 
         try {
             $this->templateService->deleteCustomTemplate($this->loadedTemplate);

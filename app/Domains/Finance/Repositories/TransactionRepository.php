@@ -179,6 +179,53 @@ class TransactionRepository implements ITransactionRepository
         ];
     }
 
+    /**
+     * @param  list<string>  $sessionDates
+     * @return array<string, bool>
+     */
+    public function sessionPaymentPaidFlagsByDates(
+        int $therapistId,
+        int $sessionFeesCategoryId,
+        string $patientFullName,
+        array $sessionDates,
+    ): array {
+        if ($sessionDates === []) {
+            return [];
+        }
+
+        $escapedName = str_replace(
+            ['\\', '%', '_'],
+            ['\\\\', '\\%', '\\_'],
+            $patientFullName,
+        );
+        $prefix = 'Session fee — '.$escapedName.' — ';
+
+        $descriptions = Transaction::query()
+            ->where('therapist_id', $therapistId)
+            ->where('transaction_category_id', $sessionFeesCategoryId)
+            ->whereRaw("description LIKE ? ESCAPE '\\'", [$prefix.'%'])
+            ->pluck('description');
+
+        $paidByDate = array_fill_keys($sessionDates, false);
+
+        foreach ($sessionDates as $date) {
+            $expected = $prefix.$date;
+            foreach ($descriptions as $desc) {
+                if (str_starts_with((string) $desc, $expected)) {
+                    $paidByDate[$date] = true;
+                    break;
+                }
+            }
+        }
+
+        return $paidByDate;
+    }
+
+    public function findById(int $id): ?Transaction
+    {
+        return Transaction::query()->find($id);
+    }
+
     public function create(array $data): Transaction
     {
         return Transaction::create($data);
