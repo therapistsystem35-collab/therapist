@@ -221,7 +221,7 @@
             :variant="$this->contextualActionIsDelete() ? 'alert' : 'confirm'"
         >
             @if ($this->contextualActionSubjectName() !== null)
-                <p class="tm-confirm-text" style="margin:0 0 0.5rem;font-weight:600;" title="{{ $this->contextualActionSubjectName() }}">
+                <p class="tm-confirm-text mb-2 font-semibold" title="{{ $this->contextualActionSubjectName() }}">
                     {{ $this->contextualActionSubjectName() }}
                 </p>
             @endif

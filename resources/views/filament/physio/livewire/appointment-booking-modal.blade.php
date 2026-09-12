@@ -272,7 +272,7 @@
 
             <div class="tm-divider"></div>
 
-            <div class="tm-section" style="padding-bottom:0.25rem;">
+            <div class="tm-section pb-1">
                 <p class="tm-section__title">Notes</p>
                 <div class="tm-field tm-field--full">
                     <label for="appt-notes" class="tm-label">Pre-session notes</label>

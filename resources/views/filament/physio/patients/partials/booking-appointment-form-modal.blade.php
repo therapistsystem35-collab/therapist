@@ -50,7 +50,7 @@
                             <div class="tm-prefill-card__meta">{{ $patient->file_no }}</div>
                         </div>
                     </div>
-                    <p class="tm-hint" style="margin:0.35rem 0 0;font-size:0.75rem;">
+                    <p class="tm-hint mt-1.5 text-xs">
                         Patient is pre-filled for this visit.
                     </p>
                 </div>
@@ -204,7 +204,7 @@
 
             <div class="tm-divider"></div>
 
-            <div class="tm-section" style="padding-bottom:0.25rem;">
+            <div class="tm-section pb-1">
                 <p class="tm-section__title">Notes</p>
                 <div class="tm-field tm-field--full">
                     <label for="booking-notes" class="tm-label">Pre-session notes</label>

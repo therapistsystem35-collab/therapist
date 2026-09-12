@@ -11,14 +11,14 @@
 
 ## Executive summary
 
-TheraLink has a **real DDD backend** (Actions, DTOs, Services, repository interfaces, custom RBAC, clinical encryption, LogBull). Starter-kit dead weight, Pattern A modal shells, Chart/icon/badge consistency, Policy folders, and **cross-domain command coupling** are cleaned. Remaining drain is mainly **fat Filament pages** (Phases 8–9 still open), **ValueObjects absence**, inline styles, and a few security mismatches vs rule text.
+TheraLink has a **real DDD backend** (Actions, DTOs, Services, repository interfaces, custom RBAC, clinical encryption, LogBull). Starter-kit dead weight, Pattern A modal shells, Chart/icon/badge consistency, Policy folders, and **cross-domain command coupling** are cleaned. Remaining drain is mainly **fat Filament pages** (Phases 8–9 still open), **ValueObjects absence**, and a few security mismatches vs rule text.
 
 | Area | Verdict |
 |------|---------|
 | Domain Actions / Repositories | ✅ Action signatures aligned to pragmatic rule; ValueObjects still absent |
 | Filament Pages | Thinned; Phases 0–7 extracted (patients, subjective, appointments, TherapistDetails, income statement, case/session, medical history); 8–9 open |
 | Models / Observers | ✅ **Program complete (Phases 1–6):** Models contain only fillable/casts/relations/scopes; Observers zero business logic; guarded by `ModelResponsibilityGuardTest` & `ObserverArchitectureGuardTest` |
-| UI patterns | ✅ Pattern A modals; ✅ charts/icons/badges/auth; residual inline styles + quiet `wire:loading` |
+| UI patterns | ✅ Pattern A modals; ✅ charts/icons/badges/auth; ✅ inline styles guarded; quiet `wire:loading` |
 | Charts | ✅ Chart.js product + rules |
 | Policies | ✅ `Policies/` on every domain with Models; domain-structure Phase 7 authorize sweep done; fat-pages Phase 9 hardening still open |
 | Security | Foundations good; PainPoint still unencrypted; ✅ Public ID rule aligned to EncryptedId |
@@ -256,13 +256,19 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + SurveyJS + per-page CSS
 | Problem | Evidence |
 |---------|----------|
 | Multiple visual systems | Filament + laralcn + tm-modals + SurveyJS (✅ blatui eliminated: comparison table converted to native `<x-ui.comparison-table>`, package uninstalled) |
-| Inline `style=""` | **63** Blade files total (25 exempt: 12 DomPDF exports + 1 Email + runtime dynamic; 38 actionable debt files structured into Phases 1–6 in `docs/[01] Checkpoints/inline-styles/`; Phases 1–5 complete) |
+| Inline `style=""` | ✅ **Resolved / Guarded** (Program complete across Phases 1–7; 38 actionable UI views converted to Tailwind/tokens; DomPDF exports [12 views] & transactional emails [1 view] formally exempt due to rendering engine requirements; guarded by `tests/Unit/Architecture/InlineStylesGuardTest.php`) |
 | Loading residual | ✅ Hotspots done; quiet `wire:loading` until page touch (27 views) |
 | Icons | ✅ Heroicons only |
 | Charts vs rules | ✅ Chart.js |
 | Empty states | Ad hoc per page |
 | Backup UI | ✅ Removed |
 | Panel brand colors | Admin `#3E6AB3`, Physio `#4CAF93`, Patient sky — consistent where applied |
+
+### 7.1 Formal Engine Exemptions (DomPDF & Transactional HTML Emails)
+- **DomPDF templates (12 views in `resources/views/exports/` and `appointments/*-print`):** DomPDF strictly requires inline styles and HTML table formatting; modern Tailwind v4 utilities and CSS variables break PDF generation.
+- **Transactional HTML emails (`resources/views/mail/contact-form-received.blade.php`):** Major email clients (Gmail, Outlook) strip external stylesheets and `<style>` blocks; inline styles are mandatory for cross-client fidelity.
+- **Dynamic Runtime Attributes:** Preserved for dynamic percentage bars (`style="width: {{ $percent }}%;"`), Alpine `x-cloak` flicker guards (`style="display: none;"`), and layout CSS variables (`style="--sidebar-width: 16rem;"`).
+- **Guarded by Architecture Test:** `tests/Unit/Architecture/InlineStylesGuardTest.php` automatically scans all Blade views and fails CI if new raw inline styling is introduced into core application views.
 
 ---
 
@@ -332,7 +338,7 @@ Use as backlog. **`[x]` / ✅ = verified done.** Unchecked = still open.
 - [x] Pattern A vs plan-modal legacy ✅  
 - [x] Loading hotspots → busy-button ✅  
 - [x] Heroicons vs Tabler ✅  
-- [ ] Inline styles (63 views)  
+- [x] Inline styles (Phases 1–7 complete ✅: 38 actionable views converted to Tailwind/tokens; DomPDF/mail formally exempt; guarded by `InlineStylesGuardTest`)  
 - [x] Duplicate notification/contact badges ✅  
 - [x] Abandoned `ui.theralink-backup` ✅  
 
@@ -359,9 +365,9 @@ Use as backlog. **`[x]` / ✅ = verified done.** Unchecked = still open.
 
 ## 11. Bottom line
 
-**Starter-kit / forms-shell / naming / Policy-folder / chart-icon-badge / cross-domain command coupling debt is cleared.**  
-**Fat-page extraction is well advanced (Phases 0–7 ✅); remaining phases: Settings coalesce (Phase 8) and authorize hardening (Phase 9).** Model helpers cleanup is complete across all 6 phases (Phases 1–6 ✅: `NotificationPresenter`, `UserAccountStatusService`, `AssignUserRoleAction`, `UserNamePresenter`, `PatientPresenter`, `TherapistProfilePresenter`; guarded by `ModelResponsibilityGuardTest`).  
-**Remaining opportunities:** Settings coalesce (Phase 8), authorize hardening (Phase 9), PainPoint encryption, ValueObjects (optional), and inline styles.
+**Starter-kit / forms-shell / naming / Policy-folder / chart-icon-badge / cross-domain command coupling / inline-styles debt is cleared.**  
+**Fat-page extraction is well advanced (Phases 0–7 ✅); remaining phases: Settings coalesce (Phase 8) and authorize hardening (Phase 9).** Model helpers cleanup is complete across all 6 phases (Phases 1–6 ✅: `NotificationPresenter`, `UserAccountStatusService`, `AssignUserRoleAction`, `UserNamePresenter`, `PatientPresenter`, `TherapistProfilePresenter`; guarded by `ModelResponsibilityGuardTest`). Inline styles cleanup is complete across all 7 phases (Phases 1–7 ✅: 38 actionable views converted to Tailwind utilities and design tokens; DomPDF exports & transactional mail formally exempt; guarded by `InlineStylesGuardTest`).  
+**Remaining opportunities:** Settings coalesce (Phase 8), authorize hardening (Phase 9), PainPoint encryption, and ValueObjects (optional).
 
 ---
 

@@ -13,17 +13,16 @@
         Type <strong class="tm-required">DELETE</strong> to confirm.
     </p>
 
-    <div class="tm-field" style="margin-top: 0.75rem;">
+    <div class="tm-field mt-3">
         <label for="delete-patient-confirm-input" class="tm-label">Confirmation</label>
         <input
             id="delete-patient-confirm-input"
             type="text"
             x-model="deletePatientConfirmText"
-            class="tm-input"
+            class="tm-input font-mono tracking-wider"
             placeholder="Type DELETE here"
             autocomplete="off"
             x-bind:disabled="deletePatientSubmitting"
-            style="font-family: ui-monospace, monospace; letter-spacing: 0.05em;"
         >
     </div>
 

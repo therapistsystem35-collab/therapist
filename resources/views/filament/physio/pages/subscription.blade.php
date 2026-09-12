@@ -22,9 +22,8 @@
 
     @if (is_array($whishFlash) && filled($whishFlash['message'] ?? null))
         <div
-            class="plans-view-mode__whish-flash plans-view-mode__whish-flash--{{ $whishFlash['type'] ?? 'info' }}"
+            class="plans-view-mode__whish-flash plans-view-mode__whish-flash--{{ $whishFlash['type'] ?? 'info' }} mb-4 px-4 py-3.5 text-sm"
             role="{{ ($whishFlash['type'] ?? '') === 'error' ? 'alert' : 'status' }}"
-            style="margin-bottom: 1rem; padding: 0.875rem 1rem; font-size: 0.875rem;"
         >
             {{ $whishFlash['message'] }}
         </div>

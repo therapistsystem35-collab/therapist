@@ -58,8 +58,7 @@
 
         <fieldset class="tm-form-body">
             <div
-                class="tl-loading-section"
-                style="position: fixed; z-index: 10050; border-radius: 0;"
+                class="tl-loading-section fixed z-[10050] rounded-none"
                 x-show="exporting"
                 x-cloak
                 aria-live="polite"

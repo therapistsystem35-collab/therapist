@@ -89,10 +89,10 @@ Phase 4: Clinical Modals & Panels (46 matches) ✅
 Phase 5: Admin Management & Subscription Plan Fields (38 matches) ✅
     │
     ▼
-Phase 6: Residual Shells, Auth, Briefing & Minor Modals (46 matches)
+Phase 6: Residual Shells, Auth, Briefing & Minor Modals (46 matches) ✅
     │
     ▼
-Phase 7: Architecture Guard Test & Audit Signoff
+Phase 7: Architecture Guard Test & Audit Signoff ✅
 ```
 
 ---
@@ -188,30 +188,51 @@ Phase 7: Architecture Guard Test & Audit Signoff
 
 ---
 
-### Phase 6: Residual Shells, Auth, Briefing & Minor Modals (46 matches)
+### Phase 6: Residual Shells, Auth, Briefing & Minor Modals (46 matches) ✅
+- **Status:** Complete.
 - **Files:**
-  - `resources/views/welcome.blade.php` (7 matches)
-  - `resources/views/livewire/physio-daily-briefing.blade.php` (5 matches)
-  - Auth pages (`activate-consumed.blade.php`, `activate-expired.blade.php`)
-  - Partials & confirmation modals (1-2 matches each)
-- **Scope:**
-  - Convert landing page hero styling and daily briefing card spacing.
-  - Convert auth token expiration alert boxes to standard alert tokens.
-  - Retain runtime CSS variables in shell roots (`style="--sidebar-width: 16rem;"`).
-- **Verification:** Visit public welcome page, daily briefing on physio dashboard, and auth token screens.
+  - `resources/views/welcome.blade.php` (7 matches → 0)
+  - `resources/views/livewire/physio-daily-briefing.blade.php` (5 matches → 0)
+  - `resources/views/auth/activate-consumed.blade.php` (2 matches → 0)
+  - `resources/views/auth/activate-expired.blade.php` (2 matches → 0)
+  - `resources/views/filament/physio/pages/finance/partials/category-delete-modal.blade.php` (2 matches → 0)
+  - `resources/views/filament/physio/patients/profile.blade.php` (2 matches → 0)
+  - `resources/views/filament/physio/patients/partials/booking-appointment-form-modal.blade.php` (2 matches → 0)
+  - `resources/views/filament/physio/patients/partials/delete-patient-confirm-modal.blade.php` (2 matches → 0)
+  - `resources/views/filament/physio/patients/partials/delete-case-confirm-modal.blade.php` (2 matches → 0)
+  - `resources/views/filament/physio/pages/templates.blade.php` (1 match → 0)
+  - `resources/views/filament/physio/pages/subscription.blade.php` (1 match → 0)
+  - `resources/views/filament/physio/patients/partials/close-case-modal.blade.php` (1 match → 0)
+  - `resources/views/filament/physio/patients/partials/export-modal.blade.php` (1 match → 0)
+  - `resources/views/components/action-message.blade.php` (1 match → 0)
+  - `resources/views/filament/physio/livewire/appointment-booking-modal.blade.php` (1 match → 0)
+  - Retained exempt dynamic attributes / runtime CSS variables across shells & progress meters.
+- **Scope & Results:**
+  - Converted welcome landing page SVG mix-blend styling to Tailwind `mix-blend-hard-light` and `mix-blend-plus-darker`.
+  - Moved daily briefing section animation delays into scoped stylesheet `:nth-of-type(1..5)` rules in `daily-briefing.css`, removing all inline styles from template.
+  - Converted auth expired/consumed screens to Tailwind centered typography and block button layout.
+  - Converted category delete modal, patient/case delete confirm modals (`font-mono tracking-wider`), close case modal, and export modal loading overlay (`fixed z-[10050] rounded-none`).
+  - Converted cases card wrappers in patient profile, templates action message headings, subscription whish flash notices, and booking form notes padding.
+- **Verification:** `php artisan view:clear && php artisan view:cache` passed with 0 errors; `./vendor/bin/pest tests/Unit/Architecture` passed (13 tests, 35 assertions). All 31 actionable inline styles eliminated; 15 dynamic/exempt runtime properties preserved.
 
 ---
 
-### Phase 7: Architecture Guard Test & Audit Signoff
-- **Actions:**
-  1. Create an architecture test: `tests/Unit/Architecture/InlineStylesGuardTest.php` that:
-     - Scans `resources/views/`.
-     - Ignores exempt paths (`exports/`, `mail/`, `appointments/*-print.blade.php`, `pdf-header.blade.php`).
-     - Ignores allowed dynamic patterns (`x-cloak`, `style="display:\s*none`, `style="width:\s*\{\{`).
-     - Fails if new raw inline styling is introduced into core application views.
-  2. Update `docs/[01] Checkpoints/tech-stack-consistency-audit.md`:
-     - Update §7 UI consistency table to mark inline styles as **✅ Resolved / Guarded**.
-     - Document the formal exemption of DomPDF and transactional email views.
+### Phase 7: Architecture Guard Test & Audit Signoff ✅
+- **Status:** Complete.
+- **Artifact:** `tests/Unit/Architecture/InlineStylesGuardTest.php`
+- **Actions & Results:**
+  1. Created architecture guard test `tests/Unit/Architecture/InlineStylesGuardTest.php` that:
+     - Scans `resources/views/` recursively for raw HTML `style=""` attributes.
+     - Formally ignores engine-exempt paths (`exports/`, `mail/`, `appointments/*-print.blade.php`, `pdf-header.blade.php`).
+     - Allows dynamic runtime patterns (`x-cloak` / `display:\s*none`, `width:\s*\{\{`, `(min-)?height:\s*\{\{`, `background:\s*\{\{`, and CSS variable definitions).
+     - Fails on any forbidden raw inline style attributes introduced in core application views.
+  2. Updated `docs/[01] Checkpoints/tech-stack-consistency-audit.md`:
+     - Updated §7 UI consistency table to mark inline styles as **✅ Resolved / Guarded**.
+     - Documented the formal engine exemption of DomPDF exports and transactional email views in §7.1.
+- **Verification:**
+  - `./vendor/bin/pest tests/Unit/Architecture/InlineStylesGuardTest.php` passed (3 tests, 33 assertions).
+  - Full suite `./vendor/bin/pest tests/Unit/Architecture` passed (16 tests, 68 assertions).
+  - Blade compilation `php artisan view:clear && php artisan view:cache` passed with 0 errors.
 
 ---
 
