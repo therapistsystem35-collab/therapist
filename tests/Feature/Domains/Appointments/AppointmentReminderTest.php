@@ -8,8 +8,10 @@ use App\Domains\Appointments\DTO\UpdateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
 use App\Domains\Appointments\Interface\Services\IAppointmentReminderRecipientResolver;
 use App\Domains\Appointments\Interface\Services\IAppointmentReminderService;
+use App\Domains\Appointments\Services\ReconcileStuckReminderClaimsService;
 use App\Domains\Appointments\Interface\Services\IAppointmentService;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
@@ -457,6 +459,62 @@ it('sends approved variables and marks success so replay cannot duplicate delive
         ->and($sent->new_values['content_variables']['3'] ?? null)->toBe('2:30 PM')
         ->and($sent->new_values['content_variables']['1'] ?? null)->toBe(LogRedactor::maskContact('Rana Saleh'))
         ->and($sent->new_values['content_variables']['6'] ?? null)->toBe(LogRedactor::maskPhone('+96170999999'));
+});
+
+it('claims reminder state before channel delivery and marks sent only after success', function (): void {
+    [$therapist] = reminderTherapist();
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, ['reminder_job_id' => $jobId]);
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+
+    $fresh = $appointment->fresh();
+
+    expect($fresh->reminder_sent_at)->not->toBeNull()
+        ->and($fresh->reminder_job_id)->toBeNull()
+        ->and($this->channel->messages)->toHaveCount(1);
+});
+
+it('audits mark failure after delivery, throws, and does not resend on queue retry', function (): void {
+    [$therapist] = reminderTherapist();
+    $patient = reminderPatient($therapist);
+    $jobId = (string) Str::uuid();
+    $appointment = reminderAppointment($therapist, $patient, ['reminder_job_id' => $jobId]);
+
+    $this->app->instance(
+        IAppointmentReminderRepository::class,
+        reminderRepositoryWithMarkSentResults([false, false, false]),
+    );
+
+    try {
+        app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 1);
+        expect(false)->toBeTrue('Expected MessageDeliveryException after mark failures');
+    } catch (MessageDeliveryException $exception) {
+        expect($exception->getMessage())->toContain('could not be persisted');
+    }
+
+    $claimToken = (string) $appointment->fresh()->reminder_job_id;
+
+    expect($this->channel->messages)->toHaveCount(1)
+        ->and($claimToken)->not->toBe($jobId)
+        ->and($appointment->fresh()->reminder_sent_at)->toBeNull();
+
+    $failedAudit = AuditLog::query()
+        ->where('action', ReconcileStuckReminderClaimsService::ACTION_MARK_FAILED_AFTER_DELIVERY)
+        ->where('entity_id', $appointment->id)
+        ->sole();
+
+    expect($failedAudit->new_values['claim_token'] ?? null)->toBe($claimToken)
+        ->and($failedAudit->new_values['mark_attempts'] ?? null)->toBe(3)
+        ->and($failedAudit->new_values['armed_job_id'] ?? null)->toBe($jobId);
+
+    $this->app->forgetInstance(IAppointmentReminderRepository::class);
+    $this->app->forgetInstance(IAppointmentReminderService::class);
+
+    app(IAppointmentReminderService::class)->send($appointment->id, $jobId, 2);
+
+    expect($this->channel->messages)->toHaveCount(1);
 });
 
 it('records redacted reminder content variables on send', function (): void {

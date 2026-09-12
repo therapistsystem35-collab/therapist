@@ -7,6 +7,7 @@ use App\Domains\Subscriptions\Support\SubscriptionPlanFeatureCatalog;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Settings;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
@@ -331,6 +332,26 @@ it('shows the appointment reminder preview for basic-plan therapists', function 
         ->and($html)->toContain('WhatsApp reminders')
         ->and($html)->toContain('id="save-reminder-settings"')
         ->and($html)->not->toContain('Save preview location');
+});
+
+it('formats the appointment reminder preview sample date like sent reminder variables', function (): void {
+    Carbon::setTestNow(Carbon::create(2026, 7, 22, 10, 0, 0, 'Asia/Beirut'));
+    config(['app.timezone' => 'Asia/Beirut']);
+
+    $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
+    $this->actingAs($user);
+
+    $component = Livewire::test(Settings::class)->assertSuccessful();
+
+    $viewData = (new ReflectionMethod(Settings::class, 'getViewData'))
+        ->invoke($component->instance());
+
+    $sampleStart = now('Asia/Beirut')->addDay()->setTime(14, 30);
+
+    expect($viewData['previewSampleAppointmentDate'])->toBe($sampleStart->format('M j, Y'))
+        ->and($viewData['previewSampleAppointmentTime'])->toBe($sampleStart->format('g:i A'));
+
+    Carbon::setTestNow();
 });
 
 function settingsReminderModeButtonHtml(string $html, string $mode): string

@@ -57,6 +57,28 @@ final class AppointmentReminderRepository implements IAppointmentReminderReposit
             ]);
     }
 
+    public function claimForSend(int $appointmentId, string $jobId, string $claimToken): bool
+    {
+        return AppointmentSchedule::query()
+            ->whereKey($appointmentId)
+            ->where('status', AppointmentStatus::Scheduled->value)
+            ->whereNotNull('patient_id')
+            ->where('reminder_job_id', $jobId)
+            ->whereNull('reminder_sent_at')
+            ->update(['reminder_job_id' => $claimToken]) === 1;
+    }
+
+    public function restoreClaimForRetry(int $appointmentId, string $claimToken, string $jobId): void
+    {
+        AppointmentSchedule::query()
+            ->whereKey($appointmentId)
+            ->where('status', AppointmentStatus::Scheduled->value)
+            ->whereNotNull('patient_id')
+            ->where('reminder_job_id', $claimToken)
+            ->whereNull('reminder_sent_at')
+            ->update(['reminder_job_id' => $jobId]);
+    }
+
     public function findUpcomingUnsentScheduledForTherapist(int $therapistUserId): Collection
     {
         $now = now(config('app.timezone'));

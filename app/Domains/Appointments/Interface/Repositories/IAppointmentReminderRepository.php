@@ -21,6 +21,10 @@ interface IAppointmentReminderRepository
 
     public function resetState(int $appointmentId): void;
 
+    public function claimForSend(int $appointmentId, string $jobId, string $claimToken): bool;
+
+    public function restoreClaimForRetry(int $appointmentId, string $claimToken, string $jobId): void;
+
     public function markSentIfCurrent(int $appointmentId, string $jobId): bool;
 
     /**

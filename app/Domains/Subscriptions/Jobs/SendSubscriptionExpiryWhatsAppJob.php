@@ -37,6 +37,8 @@ final class SendSubscriptionExpiryWhatsAppJob implements ShouldQueue
                 'therapist.subscription_expiry_whatsapp_failed',
                 $failure,
             );
+
+            throw $failure;
         }
     }
 

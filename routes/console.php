@@ -73,6 +73,9 @@ Schedule::command('theralink:send-fixed-time-appointment-reminders')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Resolve appointment reminders stuck after delivery succeeded but mark-sent failed.
+Schedule::command('theralink:reconcile-stuck-reminder-claims')->daily();
+
 // Email therapists their monthly workbook of overdue open cases.
 Schedule::command('theralink:send-monthly-neglected-cases-report')
     ->monthlyOn(1, '09:00')

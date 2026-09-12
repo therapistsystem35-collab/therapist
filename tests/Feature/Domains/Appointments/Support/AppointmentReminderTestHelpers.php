@@ -6,8 +6,10 @@ use App\Domains\Appointments\DTO\CreateAppointmentData;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Enums\AppointmentType;
+use App\Domains\Appointments\Interface\Repositories\IAppointmentReminderRepository;
 use App\Domains\Appointments\Jobs\SendAppointmentReminderJob;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Automation\DTO\MessageData;
 use App\Domains\Automation\Exceptions\MessageDeliveryException;
 use App\Domains\Automation\Interface\Channels\IMessageChannel;
@@ -168,4 +170,48 @@ function assertReminderJobDelayedImmediately(): void
 
         return $delay === $now || $delay === Carbon::parse($now)->addSecond()->format('Y-m-d H:i:s');
     });
+}
+
+/**
+ * @param  list<bool>  $markSentResults
+ */
+function reminderRepositoryWithMarkSentResults(array $markSentResults): IAppointmentReminderRepository
+{
+    $real = app(AppointmentReminderRepository::class);
+    $mock = Mockery::mock(IAppointmentReminderRepository::class);
+
+    foreach ([
+        'findForExecution',
+        'setJobId',
+        'clearJobId',
+        'clearJobIdIfMatches',
+        'resetState',
+        'claimForSend',
+        'restoreClaimForRetry',
+        'findUpcomingUnsentScheduledForTherapist',
+        'findUnsentScheduledForFixedTimeBatch',
+        'findPatientRelationship',
+        'guardianLinksForPatient',
+    ] as $method) {
+        $mock->shouldReceive($method)->andReturnUsing(
+            static fn (...$args) => $real->{$method}(...$args),
+        );
+    }
+
+    $callIndex = 0;
+    $mock->shouldReceive('markSentIfCurrent')->andReturnUsing(
+        static function (...$args) use (&$callIndex, $markSentResults, $real): bool {
+            $shouldSucceed = $markSentResults[$callIndex] ?? $markSentResults[array_key_last($markSentResults)];
+
+            $callIndex++;
+
+            if ($shouldSucceed) {
+                return $real->markSentIfCurrent(...$args);
+            }
+
+            return false;
+        },
+    );
+
+    return $mock;
 }

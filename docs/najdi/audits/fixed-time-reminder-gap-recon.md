@@ -1,5 +1,7 @@
 # Fixed-time reminder gap — Phase 1 Recon
 
+> **Historical — superseded:** This audit describes an earlier appointment/subscription reminder state (template variable counts, send timing, and resend suppression may differ from today). For the current integrated behavior, see [`reminder-flow-final-verification.md`](./reminder-flow-final-verification.md) (2026-09-11).
+
 **Audit date:** 2026-09-09  
 **Status:** Recon only — no code changes, no commits  
 **Stop gate:** Review required before Phase 2 implementation  

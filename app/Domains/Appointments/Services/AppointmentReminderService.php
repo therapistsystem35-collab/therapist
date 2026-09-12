@@ -33,6 +33,8 @@ use Twilio\Exceptions\TwilioException;
 
 final class AppointmentReminderService implements IAppointmentReminderService
 {
+    private const int DELIVERY_MARK_MAX_ATTEMPTS = 3;
+
     public function __construct(
         private readonly IAppointmentReminderRepository $repository,
         private readonly IAppointmentReminderRecipientResolver $recipientResolver,
@@ -272,8 +274,13 @@ final class AppointmentReminderService implements IAppointmentReminderService
         if ($appointment === null
             || $appointment->status !== AppointmentStatus::Scheduled
             || $appointment->patient_id === null
-            || $appointment->reminder_job_id !== $jobId
             || $appointment->reminder_sent_at !== null) {
+            return;
+        }
+
+        if ($appointment->reminder_job_id !== $jobId) {
+            $this->tryRecoverPersistAfterSuccessfulDelivery($appointment, $appointmentId, $jobId, $attempt);
+
             return;
         }
 
@@ -309,40 +316,35 @@ final class AppointmentReminderService implements IAppointmentReminderService
 
         $template = $this->templateResolver->resolve($appointment->location_type);
         $variables = $this->buildReminderVariables($appointment, $recipient->recipientName);
+        $claimToken = (string) Str::uuid();
 
-        $this->messageChannel->send(new MessageData(
-            to: $recipient->phone,
-            body: '',
-            variables: $variables,
-            contentSid: $template->contentSid,
-        ));
-
-        if (! $this->repository->markSentIfCurrent($appointmentId, $jobId)) {
+        if (! $this->repository->claimForSend($appointmentId, $jobId, $claimToken)) {
             return;
         }
 
-        $appointment->forceFill([
-            'reminder_job_id' => null,
-            'reminder_sent_at' => now(),
-        ]);
+        try {
+            $this->messageChannel->send(new MessageData(
+                to: $recipient->phone,
+                body: '',
+                variables: $variables,
+                contentSid: $template->contentSid,
+            ));
+        } catch (Throwable $failure) {
+            $this->repository->restoreClaimForRetry($appointmentId, $claimToken, $jobId);
 
-        $this->auditLogService->log(
-            'reminder.sent',
+            throw $failure;
+        }
+
+        $this->persistSentStateOrFailAfterDelivery(
             $appointment,
-            null,
-            [],
-            [
-                'appointment_id' => $appointmentId,
-                'channel' => 'whatsapp',
-                'recipient_kind' => $recipient->recipientKind,
-                'attempt' => $attempt,
-                'template' => $template->templateName,
-                'content_sid' => $template->contentSid,
-                'location_type' => $appointment->location_type->value,
-                'appointment_start' => $this->startAt($appointment)->toIso8601String(),
-                'content_variable_2' => $variables['2'],
-                'content_variables' => $this->auditReminderContentVariables($variables),
-            ],
+            $appointmentId,
+            $jobId,
+            $claimToken,
+            $attempt,
+            $recipient->recipientKind,
+            $template->templateName,
+            $template->contentSid,
+            $variables,
         );
     }
 
@@ -379,10 +381,184 @@ final class AppointmentReminderService implements IAppointmentReminderService
         );
     }
 
+    private function markSentWithRetries(int $appointmentId, string $claimToken): bool
+    {
+        for ($markAttempt = 0; $markAttempt < self::DELIVERY_MARK_MAX_ATTEMPTS; $markAttempt++) {
+            if ($this->repository->markSentIfCurrent($appointmentId, $claimToken)) {
+                return true;
+            }
+
+            if ($markAttempt < self::DELIVERY_MARK_MAX_ATTEMPTS - 1) {
+                usleep(10_000);
+            }
+        }
+
+        return false;
+    }
+
+    private function tryRecoverPersistAfterSuccessfulDelivery(
+        AppointmentSchedule $appointment,
+        int $appointmentId,
+        string $armedJobId,
+        int $attempt,
+    ): void {
+        if ($attempt <= 1 || $appointment->reminder_job_id === null) {
+            return;
+        }
+
+        $claimToken = (string) $appointment->reminder_job_id;
+        $recipient = $this->recipientResolver->resolve($appointment);
+
+        if ($recipient === null) {
+            if ($this->markSentWithRetries($appointmentId, $claimToken)) {
+                return;
+            }
+
+            $this->failMarkAfterDelivery(
+                $appointment,
+                $appointmentId,
+                $armedJobId,
+                $claimToken,
+                $attempt,
+            );
+        }
+
+        $template = $this->templateResolver->resolve($appointment->location_type);
+        $variables = $this->buildReminderVariables($appointment, $recipient->recipientName);
+
+        $this->persistSentStateOrFailAfterDelivery(
+            $appointment,
+            $appointmentId,
+            $armedJobId,
+            $claimToken,
+            $attempt,
+            $recipient->recipientKind,
+            $template->templateName,
+            $template->contentSid,
+            $variables,
+            recoveredFromPersistFailure: true,
+        );
+    }
+
+    /**
+     * @param  array<string, string>  $variables
+     */
+    private function persistSentStateOrFailAfterDelivery(
+        AppointmentSchedule $appointment,
+        int $appointmentId,
+        string $armedJobId,
+        string $claimToken,
+        int $attempt,
+        string $recipientKind,
+        string $templateName,
+        string $contentSid,
+        array $variables,
+        bool $recoveredFromPersistFailure = false,
+    ): void {
+        if ($this->markSentWithRetries($appointmentId, $claimToken)) {
+            $this->finalizeSuccessfulDelivery(
+                $appointment,
+                $appointmentId,
+                $recipientKind,
+                $attempt,
+                $templateName,
+                $contentSid,
+                $variables,
+                $recoveredFromPersistFailure,
+            );
+
+            return;
+        }
+
+        $this->failMarkAfterDelivery(
+            $appointment,
+            $appointmentId,
+            $armedJobId,
+            $claimToken,
+            $attempt,
+        );
+    }
+
+    /**
+     * @param  array<string, string>  $variables
+     */
+    private function finalizeSuccessfulDelivery(
+        AppointmentSchedule $appointment,
+        int $appointmentId,
+        string $recipientKind,
+        int $attempt,
+        string $templateName,
+        string $contentSid,
+        array $variables,
+        bool $recoveredFromPersistFailure = false,
+    ): void {
+        $appointment->forceFill([
+            'reminder_job_id' => null,
+            'reminder_sent_at' => now(),
+        ]);
+
+        $payload = [
+            'appointment_id' => $appointmentId,
+            'channel' => 'whatsapp',
+            'recipient_kind' => $recipientKind,
+            'attempt' => $attempt,
+            'template' => $templateName,
+            'content_sid' => $contentSid,
+            'location_type' => $appointment->location_type->value,
+            'appointment_start' => $this->startAt($appointment)->toIso8601String(),
+            'content_variable_2' => $variables['2'],
+            'content_variables' => $this->auditReminderContentVariables($variables),
+        ];
+
+        if ($recoveredFromPersistFailure) {
+            $payload['recovered_from_persist_failure'] = true;
+        }
+
+        $this->auditLogService->log(
+            'reminder.sent',
+            $appointment,
+            null,
+            [],
+            $payload,
+        );
+    }
+
+    private function failMarkAfterDelivery(
+        AppointmentSchedule $appointment,
+        int $appointmentId,
+        string $armedJobId,
+        string $claimToken,
+        int $attempt,
+    ): never {
+        $this->auditLogService->log(
+            ReconcileStuckReminderClaimsService::ACTION_MARK_FAILED_AFTER_DELIVERY,
+            $appointment,
+            null,
+            [],
+            [
+                'appointment_id' => $appointmentId,
+                'claim_token' => $claimToken,
+                'job_id' => $claimToken,
+                'armed_job_id' => $armedJobId,
+                'mark_attempts' => self::DELIVERY_MARK_MAX_ATTEMPTS,
+                'attempt' => $attempt,
+                'channel' => 'whatsapp',
+            ],
+        );
+
+        throw new MessageDeliveryException(
+            'WhatsApp delivery succeeded but reminder state could not be persisted; queue retry will reconcile.',
+        );
+    }
+
     private function classifyFailureReason(Throwable $failure): string
     {
         if (! $failure instanceof MessageDeliveryException) {
             return 'unknown';
+        }
+
+        if (str_contains($failure->getMessage(), 'reminder state could not be persisted')) {
+            return 'mark_after_delivery_failed';
         }
 
         if (str_contains($failure->getMessage(), 'content template SID is not configured')) {

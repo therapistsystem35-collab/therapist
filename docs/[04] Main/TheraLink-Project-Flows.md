@@ -1489,7 +1489,7 @@ Activation link resend	✅	Manual only	1/hour per target patient (`resolveActiva
 `theralink:reconcile-stuck-therapist-exports`	✅	Every 15 min	Recovers stuck `Generating` export rows (§12b)
 `GenerateTherapistExportJob`	✅	On demand (`exports` queue)	Background therapist ZIP generation (§12b)
 `BroadcastNotificationsJob`	✅	On admin send (`$tries=1`, 120s timeout)	Admin broadcast to resolved audience; audit before dispatch (§14)
-`theralink:send-subscription-expiry-whatsapp`	✅	Hourly	WhatsApp when subscription ends within 24h; gated by plan `hasAutomation` feature
+`theralink:send-subscription-expiry-whatsapp`	✅	Hourly	WhatsApp after the subscription end timestamp has passed (past-tense expired Content template, `{{1}}` therapist name); gated by plan `hasAutomation` feature
 `clean-livewire-tmp`	✅	Daily 03:00	Deletes `livewire-tmp` files older than 24 h (inline schedule closure)
 Key Business Rules & Patterns
 Per-job dispatch over polling — established pattern (`CloseAppointmentAtEndTimeJob`,

@@ -1,5 +1,7 @@
 # Appointment reminder health check — Phase 1 Recon
 
+> **Historical — superseded:** This audit describes an earlier appointment/subscription reminder state (template variable counts, send timing, and resend suppression may differ from today). For the current integrated behavior, see [`reminder-flow-final-verification.md`](./reminder-flow-final-verification.md) (2026-09-11).
+
 **Audit date:** 2026-09-10  
 **Revised:** 2026-09-10 (Check 3 timezone arithmetic; explicit §4.3 batch-miss row)  
 **Status:** Recon only — no code changes, no commits  

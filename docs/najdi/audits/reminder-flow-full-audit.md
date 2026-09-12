@@ -1,5 +1,7 @@
 # Reminder flow full audit (Phase 1 recon)
 
+> **Historical — superseded:** This audit describes an earlier appointment/subscription reminder state (template variable counts, send timing, and resend suppression may differ from today). For the current integrated behavior, see [`reminder-flow-final-verification.md`](./reminder-flow-final-verification.md) (2026-09-11).
+
 **Date:** 2026-09-11  
 **Scope:** Read-only trace of appointment WhatsApp reminders, subscription expiry notifications (in-app + WhatsApp), orphaned settings, and cross-cutting queue/state behavior.  
 **Goal:** Correctness, timing, and silent-failure paths. No fix proposals.

@@ -1,5 +1,7 @@
 # Appointment reminder template variable audit (read-only recon)
 
+> **Historical — superseded:** This audit describes an earlier appointment/subscription reminder state (template variable counts, send timing, and resend suppression may differ from today). For the current integrated behavior, see [`reminder-flow-final-verification.md`](./reminder-flow-final-verification.md) (2026-09-11).
+
 **Date:** 2026-09-11  
 **Scope:** Variable count, order, content, date formatting, callback phone sources, Physio preview, sanitizer behavior, test inventory, and codebase assumptions. No code changes. SID/env config out of scope (manual production swap later).
 

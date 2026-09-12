@@ -46,6 +46,9 @@ final class SubscriptionExpiryWhatsAppSenderService
         $capturedEndsAt = $delivery?->captured_subscription_ends_at;
         $now = now();
 
+        // Re-read the live profile end date. A grace extension or renewal after
+        // queueing must skip — never send from the stale captured timestamp alone.
+
         if ($delivery === null
             || $profile === null
             || $user === null
@@ -82,6 +85,8 @@ final class SubscriptionExpiryWhatsAppSenderService
             $therapistName = 'Therapist';
         }
 
+        // Twilio Content template: past-tense expired notice. Variable count/order
+        // stays {{1}} = therapist display name until a new approved template says otherwise.
         $this->messageChannel->send(new MessageData(
             to: $phone,
             body: '',

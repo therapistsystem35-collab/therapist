@@ -1,5 +1,7 @@
 # Appointment Reminder Stale-Time Bug — Phase 1 Audit
 
+> **Historical — superseded:** This audit describes an earlier appointment/subscription reminder state (template variable counts, send timing, and resend suppression may differ from today). For the current integrated behavior, see [`reminder-flow-final-verification.md`](./reminder-flow-final-verification.md) (2026-09-11).
+
 **Audit date:** 2026-09-09  
 **Scope:** Read-only recon of appointment create → update/reschedule → reminder arm/invalidate → delayed job → Twilio variable binding. No code changes.  
 **Environment:** Local Docker (`myproject-app-1`, DB `therapist`, timezone `Asia/Beirut`).

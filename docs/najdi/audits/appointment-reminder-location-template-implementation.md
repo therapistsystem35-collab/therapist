@@ -1,5 +1,7 @@
 # Appointment Reminder: Clinic vs Private Template Selection — Implementation
 
+> **Historical — superseded:** This audit describes an earlier appointment/subscription reminder state (template variable counts, send timing, and resend suppression may differ from today). For the current integrated behavior, see [`reminder-flow-final-verification.md`](./reminder-flow-final-verification.md) (2026-09-11).
+
 **Date:** 2026-08-16
 **Status:** Phase 2 implemented, not committed (Najdi owns git)
 **Recon:** `docs/najdi/audits/appointment-reminder-location-template-audit.md`

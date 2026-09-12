@@ -748,7 +748,7 @@ Token flow: hashed in `account_activation_tokens`, plain token only in WhatsApp 
 | Subscription Expiry Warning | 7 days, 1 day, and past-due | ✅ In-app notifications to therapist + admin (`theralink:check-subscription-expiry`, daily 08:00) |
 | Pre-expiry auto-grace | Expiry today or tomorrow | ✅ Adds 3 days to `subscription_ends_at` + in-app notice (`theralink:grant-subscription-expiry-grace`, daily 06:00) |
 | Post-expiry grace popup | First login after expiry (within 3 days) | ✅ `PhysioExpiryNoticeModal` — countdown; defers behind referral gift popup |
-| Subscription expiry WhatsApp | Within 24h of end | ✅ Hourly command; gated by plan `hasAutomation` feature |
+| Subscription expiry WhatsApp | After end timestamp has passed | ✅ Hourly command; past-tense expired Content template (`{{1}}` therapist name); gated by plan `hasAutomation` feature |
 | Referral gift | Admin confirms referral on Therapist Details | ✅ +30 days via `add_validity_days`, in-app `referral_gift_granted`, one-time celebratory login popup (manual — no automated referral tracking) |
 | Storage Alert | Usage crosses 80%, 95%, or 100% | ✅ In-app notifications on upload/reconcile (`StorageService::checkThresholds()`) |
 | Database backup | Daily 01:00 | ✅ GPG-encrypted dump → R2 `backup/scheduled/`; failure → admin in-app alert + audit |

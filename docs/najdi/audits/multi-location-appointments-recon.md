@@ -1,5 +1,7 @@
 # TheraLink Multi-Location Appointments & Reminders Recon
 
+> **Historical — superseded:** This audit describes an earlier appointment/subscription reminder state (template variable counts, send timing, and resend suppression may differ from today). For the current integrated behavior, see [`reminder-flow-final-verification.md`](./reminder-flow-final-verification.md) (2026-09-11).
+
 Date: 2026-08-30
 Scope: Recon only. No application code, migrations, or config were changed.
 

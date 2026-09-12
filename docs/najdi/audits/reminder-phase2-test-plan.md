@@ -1,5 +1,7 @@
 # Phase 2 reminder implementation — test plan (pre-implementation sign-off)
 
+> **Historical — superseded:** This audit describes an earlier appointment/subscription reminder state (template variable counts, send timing, and resend suppression may differ from today). For the current integrated behavior, see [`reminder-flow-final-verification.md`](./reminder-flow-final-verification.md) (2026-09-11).
+
 **Status:** Tests written; **implementation not started** (awaiting sign-off).  
 **New file:** `tests/Feature/Domains/Appointments/AppointmentReminderNajdiSpecTest.php` (34 examples in 7 `describe` groups).  
 **Shared helpers:** `tests/Feature/Domains/Appointments/Support/AppointmentReminderTestHelpers.php` (loaded from `tests/Pest.php`).

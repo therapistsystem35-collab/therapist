@@ -1,5 +1,7 @@
 # Appointment reminder spec gap audit (Phase 1 recon)
 
+> **Historical — superseded:** This audit describes an earlier appointment/subscription reminder state (template variable counts, send timing, and resend suppression may differ from today). For the current integrated behavior, see [`reminder-flow-final-verification.md`](./reminder-flow-final-verification.md) (2026-09-11).
+
 **Date:** 2026-09-11  
 **Reference implementation audit:** [reminder-flow-full-audit.md](./reminder-flow-full-audit.md)  
 **Scope:** Compare Najdi-confirmed intended behavior (relative vs fixed-time, reschedule, terminal states) against current code. Read-only; no fixes. Excludes claim-before-send race (prior audit findings 1.1 / 1.7).

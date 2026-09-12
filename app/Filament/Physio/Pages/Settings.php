@@ -1359,7 +1359,7 @@ class Settings extends Page
         $previewLocation = $this->selectedPreviewLocation();
 
         $previewSampleStart = now((string) config('app.timezone'))->addDay()->setTime(14, 30);
-        $previewSampleAppointmentDate = $previewSampleStart->format('m/d/Y');
+        $previewSampleAppointmentDate = $previewSampleStart->format('M j, Y');
         $previewSampleAppointmentTime = $previewSampleStart->format('g:i A');
 
         $locationRowsById = $locations->mapWithKeys(static fn (TherapistLocation $location): array => [
