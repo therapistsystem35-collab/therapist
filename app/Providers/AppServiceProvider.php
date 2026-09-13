@@ -58,10 +58,6 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\Subscriptions\Gateways\DemoSubscriptionPaymentGateway::class,
         );
 
-        $this->app->bind(
-            \App\Domains\Subscriptions\Whish\Services\Contracts\IWhishCheckoutService::class,
-            \App\Domains\Subscriptions\Whish\Services\WhishCheckoutService::class,
-        );
 
         $this->app->bind(
             \App\Core\Auth\Contracts\IPasswordRecoveryService::class,

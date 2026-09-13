@@ -6,7 +6,6 @@ namespace App\Filament\Admin\Pages;
 
 use App\Domains\System_Loggings\Repositories\SystemErrorRepository;
 use App\Domains\System_Loggings\Models\SystemError;
-use App\Domains\Users\Presenters\UserNamePresenter;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -98,7 +97,7 @@ final class SystemErrors extends Page
     {
         $userLabel = 'System';
         if ($error->user !== null) {
-            $name = trim(UserNamePresenter::format($error->user));
+            $name = trim($error->user?->fullName() ?? '');
             $userLabel = $name !== '' ? $name : (string) $error->user->email;
         }
 

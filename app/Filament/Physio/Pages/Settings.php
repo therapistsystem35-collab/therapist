@@ -44,7 +44,6 @@ use App\Domains\Users\DTO\UpdateAuthenticatedUserPasswordDTO;
 use App\Domains\Users\DTO\UpdateAuthenticatedUserProfileDTO;
 use App\Domains\Users\Exceptions\PasswordChangeRateLimitException;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Presenters\UserNamePresenter;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\Users\Support\PasswordChangeGuard;
@@ -1322,7 +1321,7 @@ class Settings extends Page
         }
 
         $profile->loadMissing('user');
-        $this->formReminderDisplayName = TherapistProfilePresenter::reminderDisplayName($profile);
+        $this->formReminderDisplayName = $profile?->reminderDisplayName() ?? '';
         $this->previewReminderTherapistName = $this->resolvedReminderTherapistNameForUi();
     }
 
@@ -1394,7 +1393,7 @@ class Settings extends Page
             return TherapistProfilePresenter::reminderDisplayName($profile, Auth::user());
         }
 
-        $name = trim(UserNamePresenter::format(Auth::user()));
+        $name = trim(Auth::user()?->fullName() ?? '');
 
         return $name !== '' ? $name : 'Therapist';
     }

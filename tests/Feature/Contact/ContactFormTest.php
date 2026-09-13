@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Contact\DTO\ContactSubmissionData;
 use App\Domains\Contact\Mail\ContactFormReceived;
 use App\Domains\Contact\Models\ContactSubmission;
-use App\Domains\Contact\Services\Contracts\IContactSubmissionService;
+use App\Domains\Contact\Services\ContactSubmissionService;
 use App\Domains\Contact\Support\ContactFormProtection;
 use App\Http\Controllers\PublicSite\ContactController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -340,13 +340,11 @@ it('shows no false success, preserves safe input, and logs no enquiry data on pe
         }
     });
 
-    $this->app->bind(IContactSubmissionService::class, fn () => new class implements IContactSubmissionService
-    {
-        public function submit(ContactSubmissionData $data): void
-        {
-            throw new \RuntimeException('Transport rejected jane@example.com and the full private message.');
-        }
-    });
+    $mock = \Mockery::mock(ContactSubmissionService::class);
+    $mock->shouldReceive('submit')->once()->andThrow(
+        new \RuntimeException('Transport rejected jane@example.com and the full private message.'),
+    );
+    $this->app->instance(ContactSubmissionService::class, $mock);
 
     $response = $this->from(route('contact.show', ['locale' => 'en']))->post(route('contact.store', ['locale' => 'en']), validContactPayload());
 

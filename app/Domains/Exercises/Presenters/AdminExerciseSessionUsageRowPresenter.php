@@ -26,7 +26,7 @@ final class AdminExerciseSessionUsageRowPresenter
         $injury = $session?->injury;
         $therapist = $session?->therapist;
 
-        $therapistName = $therapist !== null ? trim(UserNamePresenter::format($therapist)) : '';
+        $therapistName = $therapist !== null ? trim($therapist?->fullName() ?? '') : '';
         if ($therapistName === '' && $therapist !== null) {
             $therapistName = 'User #'.(int) $therapist->getKey();
         }

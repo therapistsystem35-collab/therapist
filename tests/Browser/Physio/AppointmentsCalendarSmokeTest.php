@@ -50,7 +50,7 @@ function physioAppointmentCalendarFixture(bool $withPaidSession = false): array
     $patient->load('user');
 
     $apptDate = now()->format('Y-m-d');
-    $patientName = \App\Domains\Patients\Presenters\PatientPresenter::fullName($patient);
+    $patientName = $patient?->fullName() ?? '';
 
     AppointmentSchedule::factory()->scheduled()->clinic()->create([
         'therapist_id' => $therapist->id,
@@ -138,5 +138,101 @@ test('physio opens appointment booking modal from patient profile', function ():
         ->click('Schedule')
         ->assertSee('New appointment')
         ->assertSee('Save appointment');
+})->group('e2e', 'e2e-phase-5');
+
+test('appointment detail shows Not paid badge for unpaid day session when visible', function (): void {
+    $therapist = User::factory()->therapist()->create([
+        'email' => 'e2e-physio-appt-unpaid@example.com',
+        'is_active' => true,
+    ]);
+    TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create([
+        'user_id' => $therapist->id,
+        'currency' => 'USD',
+    ]);
+
+    $patient = makePatient((int) $therapist->id);
+    $patient->user->update([
+        'first_name' => 'E2eAppt',
+        'middle_name' => null,
+        'last_name' => 'UnpaidDay',
+    ]);
+    $patient->load('user');
+    $patientName = $patient?->fullName() ?? '';
+    $apptDate = now()->format('Y-m-d');
+
+    AppointmentSchedule::factory()->scheduled()->clinic()->create([
+        'therapist_id' => $therapist->id,
+        'patient_id' => $patient->id,
+        'date' => $apptDate,
+        'time' => '11:00:00',
+        'duration' => 45,
+        'type' => AppointmentType::FollowUp->value,
+        'status' => AppointmentStatus::Scheduled->value,
+        'location_type' => AppointmentLocationType::Clinic->value,
+        'therapist_location_id' => $therapist->therapistProfile?->locations()->first()?->id,
+    ]);
+
+    $injury = Injury::factory()->forPatient($patient)->create([
+        'title' => 'Unpaid Day Session',
+        'injury_date' => now()->subMonth()->format('Y-m-d'),
+    ]);
+
+    WorkoutSession::factory()->create([
+        'injury_id' => $injury->id,
+        'therapist_id' => $therapist->id,
+        'session_date' => $apptDate,
+        'duration_minutes' => 45,
+    ]);
+
+    PhysioAppointmentsBrowser::loginAndOpen($therapist)
+        ->resize(1280, 900)
+        ->assertPresent('#appt-fullcalendar')
+        ->assertSee($patientName)
+        ->click('.fc-event')
+        ->assertSee('Sessions this day')
+        ->assertSee('Not paid')
+        ->assertSee('Unpaid Day Session');
+})->group('e2e', 'e2e-phase-5');
+
+test('physio books appointment from patient profile and event appears on calendar', function (): void {
+    $therapist = User::factory()->therapist()->create([
+        'email' => 'e2e-physio-appt-book@example.com',
+        'is_active' => true,
+    ]);
+    TherapistProfile::factory()->physicalTherapist()->withDefaultLocation()->create([
+        'user_id' => $therapist->id,
+        'currency' => 'USD',
+    ]);
+
+    $patient = makePatient((int) $therapist->id);
+    $patient->user->update([
+        'first_name' => 'E2eBook',
+        'middle_name' => null,
+        'last_name' => 'CalendarSave',
+    ]);
+    $patient->load('user');
+    $patientName = $patient?->fullName() ?? '';
+    $bookDate = now()->format('Y-m-d');
+
+    $page = AuthBrowser::loginToDashboard($therapist);
+    $page->navigate(PhysioPatientsBrowser::profilePath((int) $patient->id))
+        ->resize(1280, 900)
+        ->assertSee('Schedule')
+        ->click('Schedule')
+        ->assertSee('New appointment')
+        ->assertSee('Save appointment')
+        ->assertPresent('#booking-date')
+        ->fill('#booking-date', $bookDate)
+        ->fill('#booking-time-hour', '10')
+        ->fill('#booking-time-minute', '15')
+        ->click('Save appointment')
+        ->assertDontSee('New appointment')
+        ->assertSee('Appointment booked successfully');
+
+    expect(AppointmentSchedule::query()->where('patient_id', $patient->id)->exists())->toBeTrue();
+
+    $page->navigate(PhysioAppointmentsBrowser::appointmentsPath())
+        ->assertPresent('#appt-fullcalendar')
+        ->assertSee($patientName);
 })->group('e2e', 'e2e-phase-5');
 

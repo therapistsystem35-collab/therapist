@@ -44,7 +44,7 @@ function breadcrumbPatient(int $therapistUserId): Patient
 it('renders unified breadcrumb on patient profile with patients link and current name', function (): void {
     $user = breadcrumbPhysioTherapist();
     $patient = breadcrumbPatient((int) $user->id);
-    $patientName = \App\Domains\Patients\Presenters\PatientPresenter::fullName($patient);
+    $patientName = $patient?->fullName() ?? '';
 
     expect($patientName)->toBe("Katherine O'Keefe");
 
@@ -75,7 +75,7 @@ it('builds a three-segment medical history breadcrumb trail with profile link', 
         ->assertSuccessful()
         ->assertSee('tl-breadcrumb', false)
         ->assertSee('Patients', false)
-        ->assertSee(\App\Domains\Patients\Presenters\PatientPresenter::fullName($patient))
+        ->assertSee($patient?->fullName() ?? '')
         ->assertSee('Health Profile', false)
         ->assertSee(PatientsList::getUrl(panel: 'physio'), false)
         ->assertSee(PatientProfile::getUrl(['patient_id' => $encryptedPatientId], panel: 'physio'), false)

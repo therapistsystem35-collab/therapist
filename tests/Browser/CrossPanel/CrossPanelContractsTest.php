@@ -245,3 +245,70 @@ test('therapist cannot see another therapists patient profile URL', function ():
         ->assertSee('Forbidden');
 })->group('e2e', 'e2e-phase-9');
 
+test('patient approves pending reports access and then sees therapist cases', function (): void {
+    $therapist = User::factory()->therapist()->create([
+        'email' => 'e2e-xaccess-grant@example.com',
+        'first_name' => 'GrantDoc',
+        'last_name' => 'Approve',
+        'is_active' => true,
+    ]);
+    TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $therapist->id]);
+
+    $patientUser = User::factory()->patient()->create([
+        'phone' => '+96171990104',
+        'email' => null,
+        'is_active' => true,
+        'account_claimed_at' => now(),
+    ]);
+
+    $patient = Patient::factory()->create([
+        'user_id' => $patientUser->id,
+        'therapist_id' => $therapist->id,
+        'reports_access_status' => PatientReportsAccessStatus::Pending->value,
+        'pending_since' => now()->subDay(),
+    ]);
+
+    Injury::factory()->forPatient($patient)->create([
+        'title' => 'Granted ACL Case',
+        'injury_date' => '2026-05-15',
+        'status' => 'active',
+    ]);
+
+    AuthBrowser::loginToDashboard($patientUser)
+        ->assertSee('GrantDoc')
+        ->assertSee('Pending approval')
+        ->assertSee('Approve')
+        ->click('Approve')
+        ->assertSee('Access approved')
+        ->assertSee('View treatment')
+        ->assertDontSee('Pending approval')
+        ->click('[aria-label="View treatment cases with GrantDoc Approve"]')
+        ->assertSee('Granted ACL Case')
+        ->assertSee('Active')
+        ->assertSee('View sessions & progress');
+})->group('e2e', 'e2e-phase-9');
+
+test('subscription grace period shows expiry notice chrome on physio dashboard', function (): void {
+    $therapist = User::factory()->therapist()->create([
+        'email' => 'e2e-xsub-grace@example.com',
+        'last_name' => 'Grace',
+        'is_active' => true,
+    ]);
+    TherapistProfile::factory()->physicalTherapist()->create([
+        'user_id' => $therapist->id,
+        'subscription_ends_at' => now()->subDay(),
+        'plan_expiry_popup_acknowledged_at' => null,
+        'referral_gift_granted_at' => null,
+    ]);
+    $therapist->unsetRelation('therapistProfile');
+
+    AuthBrowser::loginToDashboard($therapist)
+        ->assertSee('Plan expired')
+        ->assertSee('Action required on your account')
+        ->assertSee('Go to Subscription')
+        ->assertSee('Dismiss')
+        ->click('Go to Subscription')
+        ->assertPathIs(parse_url(Subscription::getUrl(panel: 'physio'), PHP_URL_PATH) ?: '/physio-dashboard/subscription')
+        ->assertSee('Compare plans and manage your TheraLink subscription.');
+})->group('e2e', 'e2e-phase-9');
+

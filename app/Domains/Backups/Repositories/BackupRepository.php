@@ -9,7 +9,7 @@ use App\Domains\Storage\Support\R2PathBuilder;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
-final class BackupRepository implements BackupRepositoryInterface
+final class BackupRepository
 {
     public function putScheduledBackup(string $localPath, string $filename): string
     {

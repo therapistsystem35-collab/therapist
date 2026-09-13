@@ -59,7 +59,7 @@ it('does not store age as a column — calculates it from date_of_birth', functi
     $columns = Schema::getColumnListing('patients');
 
     expect($columns)->not->toContain('age')
-        ->and(\App\Domains\Patients\Presenters\PatientPresenter::age($patient))->toBe(26);
+        ->and($patient?->age ?? 0)->toBe(26);
 });
 
 it('returns null for missing optional fields — not empty string', function () {

@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Domains\WaitingList\Repositories\Contracts\IWaitingListEntryRepository;
-use App\Domains\WaitingList\Repositories\WaitingListEntryRepository;
-use App\Domains\WaitingList\Services\Contracts\IWaitingListService;
-use App\Domains\WaitingList\Services\WaitingListService;
 use App\Http\Controllers\PublicSite\WaitingListController;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -16,12 +12,6 @@ use Illuminate\Support\ServiceProvider;
 
 class WaitingListServiceProvider extends ServiceProvider
 {
-    public function register(): void
-    {
-        $this->app->bind(IWaitingListEntryRepository::class, WaitingListEntryRepository::class);
-        $this->app->bind(IWaitingListService::class, WaitingListService::class);
-    }
-
     public function boot(): void
     {
         // Abuse guard only — one successful join per IP is enforced by unique ip_address.

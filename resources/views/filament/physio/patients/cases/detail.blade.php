@@ -971,10 +971,12 @@
                 @endif
 
                 @if ($sessions->isEmpty())
-                    <div class="pcd-empty-cell py-10 text-center">
-                        <p class="pcd-empty-title">No sessions yet.</p>
-                        <p class="pcd-empty-sub">Add the first session to start tracking progress.</p>
-                    </div>
+                    <x-ui.empty-state
+                        title="No sessions yet"
+                        description="Add the first session to start tracking progress."
+                        icon="calendar-days"
+                        size="compact"
+                    />
                 @else
                     <div
                         class="pcd-sessions-interactive"

@@ -12,8 +12,6 @@ use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Users\Services\UserAccountStatusService;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Presenters\UserNamePresenter;
-
 final class PatientPortalActivationService
 {
     public function __construct(
@@ -79,7 +77,7 @@ final class PatientPortalActivationService
             ->first();
         $guardianUser = $guardianLink?->guardianUser;
         $guardianName = $guardianUser !== null
-            ? trim(UserNamePresenter::format($guardianUser))
+            ? trim($guardianUser?->fullName() ?? '')
             : '';
 
         return new PatientPortalActivationContextData(

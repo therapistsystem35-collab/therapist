@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
-use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
+use App\Domains\Contact\Services\ContactSubmissionAdminService;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -13,13 +13,13 @@ final class ContactSubmissionBadge extends Component
 {
     public int $count = 0;
 
-    public function mount(IContactSubmissionAdminService $adminService): void
+    public function mount(ContactSubmissionAdminService $adminService): void
     {
         $this->refresh($adminService);
     }
 
     #[On('refresh-sidebar')]
-    public function refresh(IContactSubmissionAdminService $adminService): void
+    public function refresh(ContactSubmissionAdminService $adminService): void
     {
         $this->count = $adminService->getUnviewedCount();
     }

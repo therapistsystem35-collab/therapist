@@ -10,14 +10,23 @@
 
 | Phase | Scope | Primary Actions | Risk Level | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **Phase 1** | **Model Accessors & Presenter Bridges** | Add pure in-memory accessors (`full_name`, `age`, `initials`) back to `User`, `Patient`, `TherapistProfile`. Presenters become thin bridges. | **Very Low** (Non-breaking) | ✅ Done |
+| **Phase 1** | **Model Accessors & Presenter Bridges** | Add pure in-memory accessors (`fullName()`, `age`, `initials()`) back to `User`, `Patient`, `TherapistProfile`. Presenters become thin bridges. | **Very Low** (Non-breaking) | ✅ Done |
 | **Phase 2** | **Project Rules & Architecture Guard Update** | Update `.cursor/rules/theralink-ddd-laravel-architecture.mdc` and `ModelResponsibilityGuardTest.php` to permit pure accessors while strictly banning queries in accessors. | **Very Low** | ✅ Done |
 | **Phase 3** | **1:1 Repository Interface Elimination** | Migrate type-hints from `IPatientRepository` → `PatientRepository`, delete 49 repository interface files, prune `AppServiceProvider`. | **Low** | ✅ Done |
 | **Phase 4** | **1:1 Service Interface Elimination** | Migrate type-hints from `IPatientService` → `PatientService`, delete 63 service interface files, prune remaining container bindings. | **Low** | ✅ Done |
-| **Phase 5** | **Blade Template Simplification** | Replace verbose `PatientPresenter::fullName($patient)` with `$patient->full_name` across Blade views. | **Very Low** | ✅ Done |
+| **Phase 5** | **Blade Template Simplification** | Replace verbose `PatientPresenter::fullName($patient)` with `$patient->fullName()` across Blade views. | **Very Low** | ✅ Done |
 | **Phase 6** | **Full System Verification** | Run complete Pest test suite, syntax checks, lints, and verify clean git status. | **Verification** | ✅ Done* |
 
 \*Full Unit/Feature Pest suite requires Docker Postgres (`pdo_pgsql`); run `docker compose up` + `php artisan test` on a machine with the stack.
+
+### Follow-up consistency pass (post Phase 6)
+| Item | Status |
+|------|--------|
+| Contact / WaitingList / TherapistLeads / Whish `Contracts/` 1:1 interfaces | ✅ Eliminated |
+| `BackupRepositoryInterface` + `DatabaseDumpServiceInterface` | ✅ Eliminated |
+| Empty `register()` providers | ✅ Removed / cleaned (`TherapistLeadsServiceProvider` deleted; Analytics/Contact/WaitingList/Backup boot-only) |
+| Docs `full_name` → `fullName()` | ✅ Updated |
+| PHP presenter → model helpers (Phase 5b) | ✅ Done (kept `hasActiveCase` + 2-arg `reminderDisplayName`) |
 
 ---
 

@@ -9,14 +9,14 @@ use App\Domains\TherapistLeads\Enums\TherapistLeadStatus;
 use App\Domains\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
 use App\Domains\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
 use App\Domains\TherapistLeads\Models\TherapistLead;
-use App\Domains\TherapistLeads\Repositories\Contracts\ITherapistLeadRepository;
+use App\Domains\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\TherapistLeads\Support\TherapistLeadPhone;
 use Carbon\CarbonImmutable;
 
 final class CreateTherapistLeadAction
 {
     public function __construct(
-        private readonly ITherapistLeadRepository $repository,
+        private readonly TherapistLeadRepository $repository,
         private readonly TherapistLeadPhone $leadPhone,
     ) {}
 

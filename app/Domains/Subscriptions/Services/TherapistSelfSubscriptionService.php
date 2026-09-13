@@ -20,7 +20,7 @@ use App\Domains\Subscriptions\Support\SubscriptionPlanPricing;
 use App\Domains\Subscriptions\Support\SubscriptionPlanUsageGuard;
 use App\Domains\Subscriptions\Whish\DTO\StartWhishCheckoutData;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
-use App\Domains\Subscriptions\Whish\Services\Contracts\IWhishCheckoutService;
+use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
 use App\Domains\Subscriptions\Whish\WhishPayClient;
 use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Therapists\Repositories\TherapistRepository;
@@ -38,7 +38,7 @@ final class TherapistSelfSubscriptionService
         private readonly SubscriptionPlanUsageGuard $planUsageGuard,
         private readonly PaymentMutationDedupGuard $paymentMutationDedupGuard,
         private readonly WhishPayClient $whishPayClient,
-        private readonly IWhishCheckoutService $whishCheckoutService,
+        private readonly WhishCheckoutService $whishCheckoutService,
     ) {}
 
     public function subscribe(SubscribeTherapistPlanData $data): TherapistSubscribeResult

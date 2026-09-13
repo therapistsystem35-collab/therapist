@@ -4,7 +4,7 @@
         Allergies
       </p>
       @if (! $mhQuickAddBlocked)
-        <button type="button" class="mh-btn-primary" x-on:click="openMhAdd('allergy')">+ Add allergy</button>
+        <button type="button" class="mh-btn-primary" wire:click="showAdd('allergy')">+ Add allergy</button>
       @endif
     </div>
 
@@ -46,9 +46,10 @@
                   <div class="pcd-row-actions">
                     <button type="button"
                             class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
-                            x-bind:disabled="updateSubmitting"
-                            x-on:click="runWire('updateSubmitting', () => $wire.update())">
-                      <x-loading.busy-button alpine-busy="updateSubmitting" idle-label="Save" busy-label="Saving…" />
+                            wire:click="update"
+                          wire:loading.attr="disabled"
+                          wire:target="update">
+                      <x-loading.busy-button wire-target="update" idle-label="Save" busy-label="Saving…" />
                     </button>
                     <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelEdit">Cancel</button>
                   </div>
@@ -61,9 +62,10 @@
                   <div class="pcd-row-actions">
                     <button type="button"
                             class="pcd-btn pcd-btn--danger-solid pcd-btn--compact"
-                            x-bind:disabled="deleteSubmitting"
-                            x-on:click="runWire('deleteSubmitting', () => $wire.delete())">
-                      <x-loading.busy-button alpine-busy="deleteSubmitting" idle-label="Delete" busy-label="Deleting…" />
+                            wire:click="delete"
+                          wire:loading.attr="disabled"
+                          wire:target="delete">
+                      <x-loading.busy-button wire-target="delete" idle-label="Delete" busy-label="Deleting…" />
                     </button>
                     <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelDelete">Cancel</button>
                   </div>
@@ -140,11 +142,12 @@
                 <div class="pcd-row-actions">
                   <button type="button"
                           class="pcd-btn pcd-btn--primary-sm pcd-btn--compact"
-                          x-bind:disabled="saveSubmitting"
-                          x-on:click="runWire('saveSubmitting', () => $wire.saveAllergy())">
-                    <x-loading.busy-button alpine-busy="saveSubmitting" idle-label="Save" busy-label="Saving…" />
+                          wire:click="saveAllergy"
+                          wire:loading.attr="disabled"
+                          wire:target="saveAllergy">
+                    <x-loading.busy-button wire-target="saveAllergy" idle-label="Save" busy-label="Saving…" />
                   </button>
-                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" x-on:click="cancelMhAdd()">Cancel</button>
+                  <button type="button" class="pcd-btn pcd-btn--ghost pcd-btn--compact" wire:click="cancelAdd">Cancel</button>
                 </div>
               </td>
             </tr>

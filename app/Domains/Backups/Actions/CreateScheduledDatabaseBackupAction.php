@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Domains\Backups\Actions;
 
 use App\Domains\Backups\DTO\BackupResultDTO;
-use App\Domains\Backups\Repositories\BackupRepositoryInterface;
-use App\Domains\Backups\Services\DatabaseDumpServiceInterface;
+use App\Domains\Backups\Repositories\BackupRepository;
+use App\Domains\Backups\Services\DatabaseDumpService;
 use App\Domains\System_Loggings\Services\AuditLogService;
 
 final class CreateScheduledDatabaseBackupAction
 {
     public function __construct(
-        private readonly DatabaseDumpServiceInterface $dumpService,
-        private readonly BackupRepositoryInterface $backupRepository,
+        private readonly DatabaseDumpService $dumpService,
+        private readonly BackupRepository $backupRepository,
         private readonly AuditLogService $auditLogService,
     ) {}
 

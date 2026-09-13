@@ -13,7 +13,6 @@ use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Patients\Actions\RevokeGuardianAccessAction;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Enums\UserRole;
@@ -292,7 +291,7 @@ class LoginResponse implements LoginResponseContract
                 $notificationService->notify(new PatientPortalActivated(
                     therapistUserId: $therapistUserId,
                     fromUserId: (int) $fromUserId,
-                    patientName: PatientPresenter::fullName($patient),
+                    patientName: $patient?->fullName() ?? '',
                 ));
             });
     }

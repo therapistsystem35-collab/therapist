@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Contact\Actions\ExportContactSubmissionsAction;
 use App\Domains\Contact\DTO\ContactSubmissionExportData;
 use App\Domains\Contact\Models\ContactSubmission;
-use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
+use App\Domains\Contact\Services\ContactSubmissionAdminService;
 use App\Domains\System_Loggings\Models\AuditLog;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\ContactSubmissions;
@@ -106,7 +106,7 @@ it('exports the expected unfiltered CSV columns and rows with formula guarding a
         'submitted_at' => '2026-07-19 09:00:00',
     ]);
 
-    $service = app(IContactSubmissionAdminService::class);
+    $service = app(ContactSubmissionAdminService::class);
     $binary = app(ExportContactSubmissionsAction::class)->generate(
         new ContactSubmissionExportData($admin->id, $service->buildFilter()),
     );
@@ -131,7 +131,7 @@ it('exports only submissions inside the active custom date range', function (): 
     createContactSubmissionForEnhancements(['name' => 'Inside Date Export', 'submitted_at' => '2026-07-15 12:00:00']);
     createContactSubmissionForEnhancements(['name' => 'Outside Date Export', 'submitted_at' => '2026-06-15 12:00:00']);
 
-    $service = app(IContactSubmissionAdminService::class);
+    $service = app(ContactSubmissionAdminService::class);
     $filter = $service->buildFilter(datePreset: 'custom', dateFrom: '2026-07-10', dateTo: '2026-07-20');
     $binary = app(ExportContactSubmissionsAction::class)->generate(new ContactSubmissionExportData($admin->id, $filter));
 
@@ -144,7 +144,7 @@ it('exports only submissions in the active enquiry category', function (): void 
     createContactSubmissionForEnhancements(['name' => 'Feedback Export', 'enquiry_type' => 'feedback']);
     createContactSubmissionForEnhancements(['name' => 'Other Export', 'enquiry_type' => 'other']);
 
-    $service = app(IContactSubmissionAdminService::class);
+    $service = app(ContactSubmissionAdminService::class);
     $filter = $service->buildFilter(enquiryType: 'feedback');
     $binary = app(ExportContactSubmissionsAction::class)->generate(new ContactSubmissionExportData($admin->id, $filter));
 

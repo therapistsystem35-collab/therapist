@@ -11,8 +11,6 @@ use App\Domains\System_Loggings\Repositories\AuditLogRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Users\Repositories\UserPresenceRepository;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Presenters\UserNamePresenter;
-
 final class AdminDashboardService
 {
     private const ATTENTION_STATS_CACHE_KEY = 'admin:dashboard:attention_stats';
@@ -69,7 +67,7 @@ final class AdminDashboardService
     {
         return $this->userPresenceRepository
             ->listTherapistsSeenSince(now()->subMinutes(self::ONLINE_WINDOW_MINUTES))
-            ->map(static fn (User $user): string => UserNamePresenter::format($user))
+            ->map(static fn (User $user): string => $user?->fullName() ?? '')
             ->values()
             ->all();
     }

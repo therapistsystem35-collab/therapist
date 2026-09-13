@@ -9,11 +9,10 @@ use App\Domains\TherapistLeads\DTOs\TherapistLeadFilterData;
 use App\Domains\TherapistLeads\DTOs\UpdateTherapistLeadData;
 use App\Domains\TherapistLeads\Enums\TherapistLeadStatus;
 use App\Domains\TherapistLeads\Models\TherapistLead;
-use App\Domains\TherapistLeads\Repositories\Contracts\ITherapistLeadRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
-final class TherapistLeadRepository implements ITherapistLeadRepository
+final class TherapistLeadRepository
 {
     public function paginate(
         TherapistLeadFilterData $filters,

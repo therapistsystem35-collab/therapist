@@ -11,7 +11,6 @@ use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Support\Str;
 
 class GuardianService
@@ -33,7 +32,7 @@ class GuardianService
             return new GuardianResolutionData(
                 userId: (int) $existing->id,
                 wasExisting: true,
-                existingFullName: UserNamePresenter::format($existing),
+                existingFullName: $existing?->fullName() ?? '',
             );
         }
 

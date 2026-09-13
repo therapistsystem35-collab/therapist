@@ -14,7 +14,6 @@ use App\Domains\Patients\Models\Patient;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\System_Loggings\Services\AuditLogService;
-use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -45,7 +44,7 @@ final class GenerateTherapistExportAction
     public function execute(TherapistExportRequest $request): void
     {
         $therapistId = (int) $request->therapist_id;
-        $generatedBy = UserNamePresenter::format($request->requestedByUser) ?: 'Admin';
+        $generatedBy = ($request->requestedByUser?->fullName() ?? '') ?: 'Admin';
         $totalPatients = Patient::query()->where('therapist_id', $therapistId)->count();
 
         $request->forceFill([

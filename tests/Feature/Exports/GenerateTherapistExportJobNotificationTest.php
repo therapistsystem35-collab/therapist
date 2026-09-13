@@ -46,7 +46,7 @@ it('sends an export_ready notification carrying a working download link, sent fr
 
     expect($notification->fromUser)->not->toBeNull();
     expect($notification->fromUser->id)->not->toBe($therapist->id);
-    expect(\App\Domains\Users\Presenters\UserNamePresenter::format($notification->fromUser))->not->toBe(\App\Domains\Users\Presenters\UserNamePresenter::format($therapist));
+    expect($notification->fromUser?->fullName() ?? '')->not->toBe($therapist?->fullName() ?? '');
     expect($notification->fromUser->isAdmin())->toBeTrue();
 });
 
@@ -82,6 +82,6 @@ it('sends an export_failed notification sent from an admin not the therapist', f
 
     expect($notification->fromUser)->not->toBeNull();
     expect($notification->fromUser->id)->not->toBe($therapist->id);
-    expect(\App\Domains\Users\Presenters\UserNamePresenter::format($notification->fromUser))->not->toBe(\App\Domains\Users\Presenters\UserNamePresenter::format($therapist));
+    expect($notification->fromUser?->fullName() ?? '')->not->toBe($therapist?->fullName() ?? '');
     expect($notification->fromUser->isAdmin())->toBeTrue();
 });

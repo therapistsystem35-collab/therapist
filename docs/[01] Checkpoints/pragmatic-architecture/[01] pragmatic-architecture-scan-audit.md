@@ -176,7 +176,7 @@ This produced awkward code in 60+ Blade views:
 Instead of idiomatic Laravel:
 ```blade
 {{-- After (Pragmatic Laravel): --}}
-<p>{{ $patient->full_name }}</p>
+<p>{{ $patient->fullName() }}</p>
 <p>{{ $patient->age }} yrs</p>
 ```
 
@@ -186,7 +186,7 @@ The real problem was **executing database queries inside accessors** (like `Pati
 
 #### Pragmatic Rule Adjustment:
 * ❌ **Forbidden on Models:** Database queries, multi-table queries, state mutations, and business workflows.
-* ✅ **Allowed on Models:** Pure in-memory Eloquent accessors (`full_name`, `initials`, `age` calculated from `date_of_birth`, delegating to loaded relationships).
+* ✅ **Allowed on Models:** Pure in-memory Eloquent accessors (`fullName()`, `initials()`, `age` calculated from `date_of_birth`, delegating to loaded relationships).
 
 ---
 
@@ -221,7 +221,7 @@ Remove the 110+ redundant bindings. `AppServiceProvider::register()` shrinks fro
 
 | Dimension | Current (Strict DDD) | Option B (Pragmatic DDD) |
 | :--- | :--- | :--- |
-| **Blade Templates** | `PatientPresenter::fullName($patient)` | `$patient->full_name` or `$patient->fullName()` |
+| **Blade Templates** | `PatientPresenter::fullName($patient)` | `$patient->fullName()` |
 | **Model Cleanliness** | Stripped bare (0 helpers, 0 formatting) | Clean: Pure formatting accessors allowed; 0 queries |
 | **Class Navigation** | Jump to `IPatientRepository` → then find `PatientRepository` | Direct jump to `PatientRepository` |
 | **Adding a Method** | Edit interface + edit class + edit docblocks | Edit class directly |
@@ -236,7 +236,7 @@ Remove the 110+ redundant bindings. `AppServiceProvider::register()` shrinks fro
 
 Transitioning to Option B involves **zero risk of breaking functionality** because:
 1. **Concrete Classes Already Exist:** We are deleting the empty interface wrappers, not the underlying business logic or repository queries.
-2. **Presenters Can Remain as Bridges:** `UserNamePresenter` and `PatientPresenter` can delegate to `$model->full_name` so old code doesn't break while new code uses the cleaner syntax.
+2. **Presenters Can Remain as Bridges:** `UserNamePresenter` and `PatientPresenter` can delegate to `$model->fullName()` so old code doesn't break while new code uses the cleaner syntax.
 3. **Pest Tests Continue to Work:** PHPUnit/Mockery can mock concrete classes just as easily as interfaces (`Mockery::mock(PatientRepository::class)`).
 4. **Architecture Tests Are Aligned:** `ModelResponsibilityGuardTest` will strictly guard against queries in accessors (the true performance leak) without blocking clean in-memory formatting.
 

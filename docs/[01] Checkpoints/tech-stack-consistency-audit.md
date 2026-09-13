@@ -260,7 +260,7 @@ Filament tokens + laralcn sidebars + `tm-*` form-modal + SurveyJS + per-page CSS
 | Loading residual | ✅ Hotspots done; quiet `wire:loading` until page touch (27 views) |
 | Icons | ✅ Heroicons only |
 | Charts vs rules | ✅ Chart.js |
-| Empty states | Ad hoc per page |
+| Empty states | ✅ `<x-ui.empty-state>` + `shared/empty-state.css`; migrated; guarded by `EmptyStateComponentGuardTest` |
 | Backup UI | ✅ Removed |
 | Panel brand colors | Admin `#3E6AB3`, Physio `#4CAF93`, Patient sky — consistent where applied |
 
@@ -338,6 +338,7 @@ Use as backlog. **`[x]` / ✅ = verified done.** Unchecked = still open.
 - [x] Pattern A vs plan-modal legacy ✅  
 - [x] Loading hotspots → busy-button ✅  
 - [x] Heroicons vs Tabler ✅  
+- [x] Empty states → `<x-ui.empty-state>` + shared CSS; guarded by `EmptyStateComponentGuardTest` ✅  
 - [x] Inline styles (Phases 1–7 complete ✅: 38 actionable views converted to Tailwind/tokens; DomPDF/mail formally exempt; guarded by `InlineStylesGuardTest`)  
 - [x] Duplicate notification/contact badges ✅  
 - [x] Abandoned `ui.theralink-backup` ✅  

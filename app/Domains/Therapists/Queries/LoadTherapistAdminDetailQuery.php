@@ -14,7 +14,6 @@ use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
 use App\Domains\Users\Services\UserAccountStatusService;
-use App\Domains\Users\Presenters\UserNamePresenter;
 use BackedEnum;
 use Illuminate\Support\Carbon;
 
@@ -95,9 +94,9 @@ final class LoadTherapistAdminDetailQuery
             therapistProfileId: $therapistProfileId,
             therapistUserId: (int) $user->id,
             therapistHasKnownPassword: $this->userAccountStatus->hasKnownPassword($user),
-            therapistName: UserNamePresenter::format($user),
+            therapistName: $user?->fullName() ?? '',
             therapistEmail: $therapistEmail,
-            therapistAvatarInitials: UserNamePresenter::initials($user),
+            therapistAvatarInitials: $user?->initials() ?? '',
             isActive: $isActive,
             canResendActivationLink: trim((string) ($user->phone ?? '')) !== ''
                 && $this->userAccountStatus->canReceiveActivationResend($user),

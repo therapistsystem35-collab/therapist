@@ -316,10 +316,12 @@
 @endif
 
   @if ($session === null)
-    <div class="pcd-empty-cell py-10 text-center">
-      <p class="pcd-empty-title">Session not found</p>
-      <p class="pcd-empty-sub">Select another session from the list above.</p>
-    </div>
+    <x-ui.empty-state
+        title="Session not found"
+        description="Select another session from the list above."
+        icon="calendar-days"
+        size="compact"
+    />
   @else
   @php
       $paymentSummary = $this->sessionPaymentSummary;

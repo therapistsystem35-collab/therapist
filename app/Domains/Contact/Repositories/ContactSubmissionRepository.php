@@ -8,14 +8,13 @@ use App\Domains\Contact\DTO\ContactSubmissionData;
 use App\Domains\Contact\DTO\ContactSubmissionFilterData;
 use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Models\ContactSubmission;
-use App\Domains\Contact\Repositories\Contracts\IContactSubmissionRepository;
 use App\Domains\WaitingList\Support\WaitingListPhoneNormalizer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-class ContactSubmissionRepository implements IContactSubmissionRepository
+class ContactSubmissionRepository
 {
     public function __construct(
         private readonly WaitingListPhoneNormalizer $phoneNormalizer,

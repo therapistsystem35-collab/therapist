@@ -10,7 +10,6 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Users\Presenters\UserNamePresenter;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Carbon\Carbon;
@@ -226,7 +225,7 @@ class Dashboard extends Page
             return "Welcome back, Dr. {$lastName}";
         }
 
-        $fullName = trim(UserNamePresenter::format(auth()->user()));
+        $fullName = trim(auth()->user()?->fullName() ?? '');
 
         if ($fullName !== '') {
             return "Welcome back, {$fullName}";

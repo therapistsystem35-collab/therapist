@@ -282,6 +282,8 @@
     </div>
   @endif
 
+  {{-- Tab: Documents (stays on parent — no Livewire island) --}}
+  <div
     id="mh-panel-documents"
     class="mh-tab-panel"
     role="tabpanel"

@@ -23,7 +23,6 @@ use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Presenters\TherapistProfilePresenter;
-use App\Domains\Users\Presenters\UserNamePresenter;
 use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;

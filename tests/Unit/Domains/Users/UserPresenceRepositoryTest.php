@@ -95,7 +95,7 @@ it('lists therapists seen since the cutoff newest first and excludes other roles
     $therapists = app(UserPresenceRepository::class)->listTherapistsSeenSince(now()->subMinutes(5));
 
     expect($therapists->pluck('id')->all())->toBe([(int) $newer->id, (int) $older->id])
-        ->and($therapists->map(fn (User $u): string => \App\Domains\Users\Presenters\UserNamePresenter::format($u))->all())->toBe(['Nora Haddad', 'Omar Khoury']);
+        ->and($therapists->map(fn (User $u): string => $u?->fullName() ?? '')->all())->toBe(['Nora Haddad', 'Omar Khoury']);
 
     Carbon::setTestNow();
 });

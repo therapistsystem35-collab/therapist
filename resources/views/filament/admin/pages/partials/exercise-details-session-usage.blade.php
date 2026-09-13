@@ -56,10 +56,25 @@
         message="Loading session usage…"
     />
 
-    <p class="admin-exercise-details__sessions-empty" x-show="!sessionUsage.loading && sessionUsage.loaded && sessionUsage.rows.length === 0" x-cloak>
-        <span x-show="sessionUsageHasActiveFilters()">No rows match the current filters.</span>
-        <span x-show="!sessionUsageHasActiveFilters()">This exercise is not assigned to any workout session yet.</span>
-    </p>
+    <div
+        x-show="!sessionUsage.loading && sessionUsage.loaded && sessionUsage.rows.length === 0"
+        x-cloak
+    >
+        <x-ui.empty-state
+            x-show="sessionUsageHasActiveFilters()"
+            title="No rows match the current filters"
+            description="Try adjusting or clearing your filters."
+            icon="magnifying-glass"
+            size="compact"
+        />
+        <x-ui.empty-state
+            x-show="!sessionUsageHasActiveFilters()"
+            title="No session usage yet"
+            description="This exercise is not assigned to any workout session yet."
+            icon="heart"
+            size="compact"
+        />
+    </div>
 
     <div class="admin-exercise-details__table-wrap" x-show="!sessionUsage.loading && sessionUsage.rows.length > 0" x-cloak>
         <table class="admin-exercise-details__table">

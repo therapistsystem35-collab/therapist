@@ -117,7 +117,7 @@ final class ExerciseLibraryRowPresenter
         if ($row['user_id'] !== null) {
             $owner = $exercise->relationLoaded('createrUser') ? $exercise->createrUser : null;
             if ($owner !== null) {
-                $displayName = trim(UserNamePresenter::format($owner));
+                $displayName = trim($owner?->fullName() ?? '');
                 $email = (string) ($owner->email ?? '');
                 $row['creater_owner_label'] = $displayName !== '' && $email !== ''
                     ? $displayName.' · '.$email

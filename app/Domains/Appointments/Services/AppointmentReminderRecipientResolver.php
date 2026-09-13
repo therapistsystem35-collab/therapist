@@ -9,8 +9,6 @@ use App\Domains\Appointments\Repositories\AppointmentReminderRepository;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Presenters\UserNamePresenter;
-
 final class AppointmentReminderRecipientResolver
 {
     public function __construct(
@@ -69,7 +67,7 @@ final class AppointmentReminderRecipientResolver
         string $kind,
         string $fallbackName,
     ): AppointmentReminderRecipientData {
-        $name = trim(UserNamePresenter::format($user));
+        $name = trim($user?->fullName() ?? '');
 
         return new AppointmentReminderRecipientData(
             phone: $phone,

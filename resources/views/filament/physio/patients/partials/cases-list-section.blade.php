@@ -168,14 +168,21 @@
     </tr>
     @empty
     <tr>
-      <td colspan="8" class="py-12 px-6 text-center">
-        <x-physio.icon name="folder" class="pp-icon pp-icon--empty mx-auto!" aria-hidden="true" />
+      <td colspan="8">
         @if ($isSearching && $hasAnyCases)
-          <p class="text-sm font-medium mb-1 text-gray-900 dark:text-white">No cases match your search.</p>
-          <p class="text-xs text-gray-500 dark:text-gray-400">Try a different title or clear the search field.</p>
+          <x-ui.empty-state
+              title="No cases match your search"
+              description="Try a different title or clear the search field."
+              icon="magnifying-glass"
+              size="compact"
+          />
         @else
-          <p class="text-sm font-medium mb-1 text-gray-900 dark:text-white">No cases yet.</p>
-          <p class="text-xs text-gray-500 dark:text-gray-400">Open a new case to start tracking this patient's injury or rehabilitation episode.</p>
+          <x-ui.empty-state
+              title="No cases yet"
+              description="Open a new case to start tracking this patient's injury or rehabilitation episode."
+              icon="folder"
+              size="compact"
+          />
         @endif
       </td>
     </tr>
@@ -264,15 +271,21 @@
       </div>
     </div>
   @empty
-    <div class="p-6 text-center">
-      @if ($isSearching && $hasAnyCases)
-        <p class="text-sm font-medium text-gray-500 mb-1">No cases match your search.</p>
-        <p class="text-xs text-gray-400">Try a different title or clear the search field.</p>
-      @else
-        <p class="text-sm font-medium text-gray-500 mb-1">No cases yet.</p>
-        <p class="text-xs text-gray-400">Click + New Case to create the first case for this patient.</p>
-      @endif
-    </div>
+    @if ($isSearching && $hasAnyCases)
+      <x-ui.empty-state
+          title="No cases match your search"
+          description="Try a different title or clear the search field."
+          icon="magnifying-glass"
+          size="compact"
+      />
+    @else
+      <x-ui.empty-state
+          title="No cases yet"
+          description="Click + New Case to create the first case for this patient."
+          icon="folder"
+          size="compact"
+      />
+    @endif
   @endforelse
 </div>
 

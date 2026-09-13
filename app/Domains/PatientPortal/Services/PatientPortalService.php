@@ -16,7 +16,6 @@ use App\Domains\PatientPortal\Repositories\PatientPortalRepository;
 use App\Domains\Patients\Enums\PatientReportsAccessStatus;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\System_Loggings\Services\AuditLogService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -236,7 +235,7 @@ final class PatientPortalService
         $this->notificationService->notify(new ReportsAccessRequested(
             therapistUserId: $therapistUserId,
             fromUserId: $fromUserId,
-            patientName: PatientPresenter::fullName($patient),
+            patientName: $patient?->fullName() ?? '',
         ));
     }
 

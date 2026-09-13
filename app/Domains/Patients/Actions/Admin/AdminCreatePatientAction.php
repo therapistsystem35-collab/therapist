@@ -16,7 +16,6 @@ use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\GuardianService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
 use App\Domains\Users\Support\PhoneNumberRules;
@@ -459,7 +458,7 @@ class AdminCreatePatientAction
         $this->notificationService->notify(new PatientCreated(
             therapistUserId: $therapistUserId,
             fromUserId: $fromUserId,
-            patientName: PatientPresenter::fullName($patient),
+            patientName: $patient?->fullName() ?? '',
         ));
     }
 
@@ -476,7 +475,7 @@ class AdminCreatePatientAction
         $this->notificationService->notify(new ReportsAccessRequested(
             therapistUserId: $therapistUserId,
             fromUserId: $fromUserId,
-            patientName: PatientPresenter::fullName($patient),
+            patientName: $patient?->fullName() ?? '',
         ));
     }
 

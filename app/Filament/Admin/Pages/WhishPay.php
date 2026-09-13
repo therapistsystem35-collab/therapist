@@ -7,7 +7,7 @@ namespace App\Filament\Admin\Pages;
 use App\Domains\Subscriptions\Whish\DTO\StartWhishCheckoutData;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
-use App\Domains\Subscriptions\Whish\Services\Contracts\IWhishCheckoutService;
+use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
 use App\Domains\Subscriptions\Whish\Support\WhishUrlBuilder;
 use App\Domains\Subscriptions\Whish\WhishPayClient;
 use App\Domains\Users\Models\User;
@@ -130,7 +130,7 @@ final class WhishPay extends Page
         $this->panelMessage = null;
     }
 
-    public function payOneDollarTest(IWhishCheckoutService $checkout): void
+    public function payOneDollarTest(WhishCheckoutService $checkout): void
     {
         abort_unless(Auth::user()?->isAdmin(), 403);
 
@@ -175,7 +175,7 @@ final class WhishPay extends Page
         $this->redirect($result->collectUrl, navigate: false);
     }
 
-    public function refreshSelectedStatus(IWhishCheckoutService $checkout): void
+    public function refreshSelectedStatus(WhishCheckoutService $checkout): void
     {
         abort_unless(Auth::user()?->isAdmin(), 403);
 

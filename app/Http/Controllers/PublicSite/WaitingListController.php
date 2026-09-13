@@ -6,7 +6,7 @@ namespace App\Http\Controllers\PublicSite;
 
 use App\Core\Logging\LogRedactor;
 use App\Domains\Contact\DTO\ContactSubmissionData;
-use App\Domains\Contact\Services\Contracts\IContactSubmissionService;
+use App\Domains\Contact\Services\ContactSubmissionService;
 use App\Domains\WaitingList\Support\WaitingListVisibility;
 use App\Http\Requests\PublicSite\JoinWaitingListRequest;
 use Illuminate\Http\JsonResponse;
@@ -25,7 +25,7 @@ final class WaitingListController extends Controller
     public const SUCCESS_MESSAGE = 'You are on the waitlist. We will be in touch soon.';
 
     public function __construct(
-        private readonly IContactSubmissionService $contactSubmissionService,
+        private readonly ContactSubmissionService $contactSubmissionService,
         private readonly WaitingListVisibility $visibility,
     ) {}
 

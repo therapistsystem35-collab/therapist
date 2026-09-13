@@ -6,12 +6,12 @@ namespace App\Domains\WaitingList\Actions;
 
 use App\Domains\WaitingList\DTO\JoinWaitingListData;
 use App\Domains\WaitingList\Models\WaitingListEntry;
-use App\Domains\WaitingList\Services\Contracts\IWaitingListService;
+use App\Domains\WaitingList\Services\WaitingListService;
 
 final class JoinWaitingListAction
 {
     public function __construct(
-        private readonly IWaitingListService $service,
+        private readonly WaitingListService $service,
     ) {}
 
     public function execute(JoinWaitingListData $data): WaitingListEntry

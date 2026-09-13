@@ -12,7 +12,6 @@ use App\Domains\Patients\Exceptions\PatientHasClinicalDataException;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Templates\Services\FormEntryService;
 use App\Filament\Concerns\ManagesPatientPortalActivation;
 use App\Filament\Concerns\NotifiesWithFilament;
@@ -213,6 +212,6 @@ class PatientProfile extends Page
 
     public function getTitle(): string
     {
-        return PatientPresenter::fullName($this->patient) ?: 'Patient';
+        return ($this->patient?->fullName() ?? '') ?: 'Patient';
     }
 }

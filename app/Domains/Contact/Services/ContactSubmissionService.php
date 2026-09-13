@@ -7,16 +7,15 @@ namespace App\Domains\Contact\Services;
 use App\Domains\Contact\DTO\ContactSubmissionData;
 use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Mail\ContactFormReceived;
-use App\Domains\Contact\Repositories\Contracts\IContactSubmissionRepository;
-use App\Domains\Contact\Services\Contracts\IContactSubmissionService;
+use App\Domains\Contact\Repositories\ContactSubmissionRepository;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
-class ContactSubmissionService implements IContactSubmissionService
+class ContactSubmissionService
 {
     public function __construct(
-        private readonly IContactSubmissionRepository $repository,
+        private readonly ContactSubmissionRepository $repository,
     ) {}
 
     public function submit(ContactSubmissionData $data): void

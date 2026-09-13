@@ -7,20 +7,19 @@ namespace App\Domains\Contact\Services;
 use App\Domains\Contact\DTO\ContactSubmissionFilterData;
 use App\Domains\Contact\Enums\ContactEnquiryType;
 use App\Domains\Contact\Models\ContactSubmission;
-use App\Domains\Contact\Repositories\Contracts\IContactSubmissionRepository;
-use App\Domains\Contact\Repositories\Contracts\IContactSubmissionReadStatusRepository;
-use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
+use App\Domains\Contact\Repositories\ContactSubmissionRepository;
+use App\Domains\Contact\Repositories\ContactSubmissionReadStatusRepository;
 use App\Domains\Contact\Support\ContactSubmissionRowPresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Throwable;
 
-final class ContactSubmissionAdminService implements IContactSubmissionAdminService
+final class ContactSubmissionAdminService
 {
     public function __construct(
-        private readonly IContactSubmissionRepository $repository,
-        private readonly IContactSubmissionReadStatusRepository $readStatusRepository,
+        private readonly ContactSubmissionRepository $repository,
+        private readonly ContactSubmissionReadStatusRepository $readStatusRepository,
     ) {}
 
     public function buildFilter(

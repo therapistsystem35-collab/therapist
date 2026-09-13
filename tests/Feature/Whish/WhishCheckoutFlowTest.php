@@ -11,7 +11,7 @@ use App\Domains\Subscriptions\Whish\DTO\StartWhishCheckoutData;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentIntentStatus;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
-use App\Domains\Subscriptions\Whish\Services\Contracts\IWhishCheckoutService;
+use App\Domains\Subscriptions\Whish\Services\WhishCheckoutService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Http;
@@ -41,7 +41,7 @@ it('starts an admin test checkout and stores collect url', function (): void {
 
     $admin = User::factory()->admin()->create();
 
-    $result = app(IWhishCheckoutService::class)->startCheckout(new StartWhishCheckoutData(
+    $result = app(WhishCheckoutService::class)->startCheckout(new StartWhishCheckoutData(
         purpose: WhishPaymentPurpose::AdminTest->value,
         amount: 1.0,
         currency: 'USD',
@@ -96,7 +96,7 @@ it('fulfills a subscription intent after success callback', function (): void {
         ], 200),
     ]);
 
-    $updated = app(IWhishCheckoutService::class)->handleSuccessCallback($intent->external_id);
+    $updated = app(WhishCheckoutService::class)->handleSuccessCallback($intent->external_id);
 
     expect($updated->status)->toBe(WhishPaymentIntentStatus::Success)
         ->and($updated->subscription_id)->not->toBeNull()
@@ -113,7 +113,7 @@ it('fulfills a subscription intent after success callback', function (): void {
         ->and($profile->fresh()->max_patients)->toBe(150);
 
     // Idempotent second callback
-    $again = app(IWhishCheckoutService::class)->handleSuccessCallback($intent->external_id);
+    $again = app(WhishCheckoutService::class)->handleSuccessCallback($intent->external_id);
     expect($again->subscription_id)->toBe($updated->subscription_id)
         ->and(Subscription::query()->where('therapist_id', $user->id)->count())->toBe(1);
 });
@@ -141,7 +141,7 @@ it('keeps intent pending after failure callback when still payable', function ()
         ], 200),
     ]);
 
-    $updated = app(IWhishCheckoutService::class)->handleFailureCallback($intent->external_id);
+    $updated = app(WhishCheckoutService::class)->handleFailureCallback($intent->external_id);
 
     expect($updated->status)->toBe(WhishPaymentIntentStatus::Pending)
         ->and(collect($updated->event_log)->pluck('type'))->toContain('callback.failure_received');
@@ -158,7 +158,7 @@ it('records create payment errors on the intent', function (): void {
 
     $admin = User::factory()->admin()->create();
 
-    expect(fn () => app(IWhishCheckoutService::class)->startCheckout(new StartWhishCheckoutData(
+    expect(fn () => app(WhishCheckoutService::class)->startCheckout(new StartWhishCheckoutData(
         purpose: WhishPaymentPurpose::AdminTest->value,
         amount: 1.0,
         currency: 'USD',

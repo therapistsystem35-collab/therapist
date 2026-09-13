@@ -8,7 +8,7 @@ use App\Domains\Contact\Actions\DeleteContactSubmissionAction;
 use App\Domains\Contact\DTO\ContactSubmissionFilterData;
 use App\Domains\Contact\DTO\DeleteContactSubmissionDTO;
 use App\Domains\Contact\Enums\ContactEnquiryType;
-use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
+use App\Domains\Contact\Services\ContactSubmissionAdminService;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -57,12 +57,12 @@ final class ContactSubmissions extends Page
     #[Locked]
     public array $viewingSubmission = [];
 
-    private IContactSubmissionAdminService $contactSubmissionService;
+    private ContactSubmissionAdminService $contactSubmissionService;
 
     private DeleteContactSubmissionAction $deleteContactSubmissionAction;
 
     public function boot(
-        IContactSubmissionAdminService $contactSubmissionService,
+        ContactSubmissionAdminService $contactSubmissionService,
         DeleteContactSubmissionAction $deleteContactSubmissionAction,
     ): void
     {

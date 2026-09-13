@@ -16,7 +16,7 @@ use App\Domains\TherapistLeads\Enums\TherapistLeadStatus;
 use App\Domains\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
 use App\Domains\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
 use App\Domains\TherapistLeads\Models\TherapistLead;
-use App\Domains\TherapistLeads\Repositories\Contracts\ITherapistLeadRepository;
+use App\Domains\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\AdminUserFieldGuard;
 use BackedEnum;
@@ -116,13 +116,13 @@ final class Leads extends Page
 
     protected DeleteTherapistLeadAction $deleteTherapistLeadAction;
 
-    protected ITherapistLeadRepository $therapistLeadRepository;
+    protected TherapistLeadRepository $therapistLeadRepository;
 
     public function boot(
         CreateTherapistLeadAction $createTherapistLeadAction,
         UpdateTherapistLeadAction $updateTherapistLeadAction,
         DeleteTherapistLeadAction $deleteTherapistLeadAction,
-        ITherapistLeadRepository $therapistLeadRepository,
+        TherapistLeadRepository $therapistLeadRepository,
     ): void {
         $this->createTherapistLeadAction = $createTherapistLeadAction;
         $this->updateTherapistLeadAction = $updateTherapistLeadAction;

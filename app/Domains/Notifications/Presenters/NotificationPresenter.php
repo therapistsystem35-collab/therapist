@@ -9,7 +9,6 @@ use App\Domains\Notifications\Enums\Discipline\PhysioNotificationType;
 use App\Domains\Notifications\Enums\NotificationType;
 use App\Domains\Notifications\Enums\System\SystemNotificationType;
 use App\Domains\Notifications\Models\Notification;
-use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Support\Str;
 
 final class NotificationPresenter
@@ -45,7 +44,7 @@ final class NotificationPresenter
             return 'TheraLink';
         }
 
-        return UserNamePresenter::format($notification->fromUser) ?: self::typeLabel($notification);
+        return ($notification->fromUser?->fullName() ?? '') ?: self::typeLabel($notification);
     }
 
     public static function category(Notification $notification): string

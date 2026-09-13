@@ -17,12 +17,10 @@ use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\DTO\Patient\PendingFollowUpData;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Services\PhysioPatientListService;
-use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Therapists\DTO\DailyBriefingAppointmentRow;
 use App\Domains\Therapists\DTO\DailyBriefingData;
 use App\Domains\Therapists\DTO\DailyBriefingFollowUpRow;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Presenters\UserNamePresenter;
 use Carbon\Carbon;
 use InvalidArgumentException;
 
@@ -145,7 +143,7 @@ final class GetDailyBriefingAction
             return "Welcome back, Dr. {$lastName}.";
         }
 
-        $fullName = trim(UserNamePresenter::format($therapist));
+        $fullName = trim($therapist?->fullName() ?? '');
 
         if ($fullName !== '') {
             return "Welcome back, {$fullName}.";
@@ -158,7 +156,7 @@ final class GetDailyBriefingAction
     {
         $timeLabel = TherapistTimezone::formatClock24($appointment);
 
-        $patientFullName = PatientPresenter::fullName($appointment->patient);
+        $patientFullName = $appointment->patient?->fullName() ?? '';
         $patientName = $patientFullName !== ''
             ? $patientFullName
             : (filled($appointment->guest_patient_name) ? (string) $appointment->guest_patient_name : 'Guest patient');

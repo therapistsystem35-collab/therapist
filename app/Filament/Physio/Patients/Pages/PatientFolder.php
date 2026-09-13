@@ -9,7 +9,6 @@ use App\Core\Support\Traits\AuthorizesPhysioPatientAccess;
 use App\Core\Support\Traits\DecryptsRouteIds;
 use App\Domains\Patients\Services\PatientService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Filament\Concerns\ConvertsFilamentBreadcrumbsToPageItems;
 use App\Filament\Physio\Pages\PatientsList;
 use App\Filament\Physio\Patients\Support\PatientFolderStore;
@@ -58,7 +57,7 @@ class PatientFolder extends Page
 
         if ($patient !== null) {
             $this->patient = $patient;
-            $this->patientName = PatientPresenter::fullName($patient);
+            $this->patientName = $patient?->fullName() ?? '';
         }
 
         $this->folderId = (int) request()->get('folder_id', 1);

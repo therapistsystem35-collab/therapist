@@ -10,7 +10,6 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -654,10 +653,10 @@ class AnalyticsRepository
 
                 return [
                     'patient_id' => (int) $patient->id,
-                    'full_name' => PatientPresenter::fullName($patient),
-                    'initials' => PatientPresenter::initials($patient),
+                    'full_name' => $patient?->fullName() ?? '',
+                    'initials' => $patient?->user?->initials() ?? '',
                     'file_no' => $patient->file_no !== null ? (string) $patient->file_no : null,
-                    'phone' => PatientPresenter::phone($patient),
+                    'phone' => $patient?->phone,
                     'last_session_date' => $lastCompleted?->format('M d, Y'),
                     'days_inactive' => (int) $lastActivity->diffInDays(Carbon::today()),
                     'open_cases_count' => (int) $patient->open_cases_count,

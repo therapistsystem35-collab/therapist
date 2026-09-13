@@ -7,11 +7,10 @@ namespace App\Domains\WaitingList\Repositories;
 use App\Domains\WaitingList\DTO\JoinWaitingListData;
 use App\Domains\WaitingList\DTO\WaitingListFilterData;
 use App\Domains\WaitingList\Models\WaitingListEntry;
-use App\Domains\WaitingList\Repositories\Contracts\IWaitingListEntryRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
-class WaitingListEntryRepository implements IWaitingListEntryRepository
+class WaitingListEntryRepository
 {
     public function create(JoinWaitingListData $data): WaitingListEntry
     {

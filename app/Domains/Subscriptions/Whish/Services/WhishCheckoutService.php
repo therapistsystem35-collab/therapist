@@ -9,14 +9,13 @@ use App\Domains\Subscriptions\Whish\DTO\WhishCheckoutResult;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentIntentStatus;
 use App\Domains\Subscriptions\Whish\Enums\WhishPaymentPurpose;
 use App\Domains\Subscriptions\Whish\Models\WhishPaymentIntent;
-use App\Domains\Subscriptions\Whish\Services\Contracts\IWhishCheckoutService;
 use App\Domains\Subscriptions\Whish\Support\WhishUrlBuilder;
 use App\Domains\Subscriptions\Whish\WhishPayClient;
 use DomainException;
 use Illuminate\Support\Str;
 use Throwable;
 
-final class WhishCheckoutService implements IWhishCheckoutService
+final class WhishCheckoutService
 {
     public function __construct(
         private readonly WhishPayClient $client,

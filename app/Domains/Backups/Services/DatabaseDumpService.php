@@ -14,7 +14,7 @@ use Throwable;
  * Shared shell-out only: pg_dump → gzip → gpg. Produces a local encrypted file.
  * Callers decide whether to upload (scheduled) or stream (manual).
  */
-final class DatabaseDumpService implements DatabaseDumpServiceInterface
+final class DatabaseDumpService
 {
     public function createEncryptedDump(): string
     {

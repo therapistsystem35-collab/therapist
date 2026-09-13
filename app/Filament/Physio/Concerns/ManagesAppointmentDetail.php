@@ -14,7 +14,6 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Support\CurrencyHelper;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Sessions\Services\SessionService;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Throwable;
@@ -308,7 +307,7 @@ trait ManagesAppointmentDetail
 
         $payment = app(TransactionService::class)->sumSessionPayments(
             $therapistId,
-            PatientPresenter::fullName($patient),
+            $patient?->fullName() ?? '',
             $date,
         );
 

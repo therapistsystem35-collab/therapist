@@ -22,7 +22,6 @@ use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Domains\Users\Support\PhoneNumberRules;
 use App\Domains\PatientPortal\Services\PatientPortalService;
 use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Presenters\UserNamePresenter;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\UserCredentialGuard;
 use Filament\Notifications\Notification;
@@ -435,7 +434,7 @@ trait ManagesPatientSubjectiveSections
 
     public function getGuardianHandoffGuardianNameProperty(): string
     {
-        $name = UserNamePresenter::format($this->resolveGuardianHandoffLink()?->guardianUser);
+        $name = $this->resolveGuardianHandoffLink()?->guardianUser?->fullName() ?? '';
 
         return $name !== '' ? $name : 'Guardian';
     }
@@ -457,7 +456,7 @@ trait ManagesPatientSubjectiveSections
             return 'This patient';
         }
 
-        $name = trim(UserNamePresenter::format($user));
+        $name = trim($user?->fullName() ?? '');
 
         return $name !== '' ? $name : 'This patient';
     }

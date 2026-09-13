@@ -7,8 +7,6 @@ namespace App\Domains\PatientPortal\Services;
 use App\Domains\PatientPortal\DTO\PatientCaseReportEmailRecipientData;
 use App\Domains\PatientPortal\Services\AccountActivationService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Users\Presenters\UserNamePresenter;
-
 final class PatientCaseReportEmailRecipientResolver
 {
     public function __construct(
@@ -26,7 +24,7 @@ final class PatientCaseReportEmailRecipientResolver
 
         $target = $this->activationService->resolveActivationTargetUser($patientUser);
         $kind = (int) $target->id === (int) $patientUser->id ? 'patient' : 'guardian';
-        $name = trim(UserNamePresenter::format($target));
+        $name = trim($target?->fullName() ?? '');
         $email = trim((string) ($target->email ?? ''));
 
         return new PatientCaseReportEmailRecipientData(

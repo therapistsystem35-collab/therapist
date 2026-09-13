@@ -9,8 +9,6 @@ use App\Domains\Exports\Exceptions\TherapistExportNotAvailableException;
 use App\Domains\Exports\Models\TherapistExportRequest;
 use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\System_Loggings\Services\AuditLogService;
-use App\Domains\Users\Presenters\UserNamePresenter;
-
 final class GenerateTherapistExportDownloadUrlAction
 {
     public function __construct(
@@ -53,7 +51,7 @@ final class GenerateTherapistExportDownloadUrlAction
 
     private function buildFileName(TherapistExportRequest $request): string
     {
-        $therapistName = UserNamePresenter::format($request->therapist) ?: 'Therapist';
+        $therapistName = ($request->therapist?->fullName() ?? '') ?: 'Therapist';
         $safeName = preg_replace('/[^\pL\pN]+/u', '_', $therapistName) ?? 'Therapist';
         $date = $request->generated_at?->format('Ymd') ?? now()->format('Ymd');
 

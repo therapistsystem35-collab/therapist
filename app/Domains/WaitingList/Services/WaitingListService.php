@@ -7,14 +7,13 @@ namespace App\Domains\WaitingList\Services;
 use App\Domains\WaitingList\DTO\JoinWaitingListData;
 use App\Domains\WaitingList\DTO\WaitingListFilterData;
 use App\Domains\WaitingList\Models\WaitingListEntry;
-use App\Domains\WaitingList\Repositories\Contracts\IWaitingListEntryRepository;
-use App\Domains\WaitingList\Services\Contracts\IWaitingListService;
+use App\Domains\WaitingList\Repositories\WaitingListEntryRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
-class WaitingListService implements IWaitingListService
+class WaitingListService
 {
     public function __construct(
-        private readonly IWaitingListEntryRepository $repository,
+        private readonly WaitingListEntryRepository $repository,
     ) {}
 
     public function join(JoinWaitingListData $data): WaitingListEntry

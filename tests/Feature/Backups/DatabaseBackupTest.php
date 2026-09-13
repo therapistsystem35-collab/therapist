@@ -5,8 +5,8 @@ declare(strict_types=1);
 use App\Domains\Backups\Actions\CreateScheduledDatabaseBackupAction;
 use App\Domains\Backups\Actions\GenerateManualDatabaseBackupAction;
 use App\Domains\Backups\Exceptions\BackupFailedException;
-use App\Domains\Backups\Repositories\BackupRepositoryInterface;
-use App\Domains\Backups\Services\DatabaseDumpServiceInterface;
+use App\Domains\Backups\Repositories\BackupRepository;
+use App\Domains\Backups\Services\DatabaseDumpService;
 use App\Domains\Notifications\Models\Notification;
 use App\Domains\Storage\Support\R2PathBuilder;
 use App\Domains\System_Loggings\Models\AuditLog;
@@ -44,7 +44,7 @@ it('uploads a scheduled backup to backup/scheduled/ with the correct filename an
 
     $localPath = fakeEncryptedBackupFile('scheduled-payload');
 
-    $this->mock(DatabaseDumpServiceInterface::class, function ($mock) use ($localPath): void {
+    $this->mock(DatabaseDumpService::class, function ($mock) use ($localPath): void {
         $mock->shouldReceive('createEncryptedDump')->once()->andReturn($localPath);
     });
 
@@ -70,7 +70,7 @@ it('uploads a scheduled backup to backup/scheduled/ with the correct filename an
 it('notifies the first admin and audits failure when the scheduled backup fails', function (): void {
     $admin = User::factory()->admin()->create();
 
-    $this->mock(DatabaseDumpServiceInterface::class, function ($mock): void {
+    $this->mock(DatabaseDumpService::class, function ($mock): void {
         $mock->shouldReceive('createEncryptedDump')
             ->once()
             ->andThrow(new BackupFailedException('Induced dump failure for test.'));
@@ -102,13 +102,13 @@ it('streams a manual backup download without calling the R2 repository or disk',
     $admin = User::factory()->admin()->create();
     $localPath = fakeEncryptedBackupFile('manual-payload');
 
-    $this->mock(DatabaseDumpServiceInterface::class, function ($mock) use ($localPath): void {
+    $this->mock(DatabaseDumpService::class, function ($mock) use ($localPath): void {
         $mock->shouldReceive('createEncryptedDump')->once()->andReturn($localPath);
     });
 
-    $repository = Mockery::mock(BackupRepositoryInterface::class);
+    $repository = Mockery::mock(BackupRepository::class);
     $repository->shouldNotReceive('putScheduledBackup');
-    $this->app->instance(BackupRepositoryInterface::class, $repository);
+    $this->app->instance(BackupRepository::class, $repository);
 
     $response = app(GenerateManualDatabaseBackupAction::class)->execute((int) $admin->id);
 
@@ -140,13 +140,13 @@ it('lets the admin settings page stream a manual backup and never puts to R2', f
 
     $localPath = fakeEncryptedBackupFile('settings-manual-payload');
 
-    $this->mock(DatabaseDumpServiceInterface::class, function ($mock) use ($localPath): void {
+    $this->mock(DatabaseDumpService::class, function ($mock) use ($localPath): void {
         $mock->shouldReceive('createEncryptedDump')->once()->andReturn($localPath);
     });
 
-    $repository = Mockery::mock(BackupRepositoryInterface::class);
+    $repository = Mockery::mock(BackupRepository::class);
     $repository->shouldNotReceive('putScheduledBackup');
-    $this->app->instance(BackupRepositoryInterface::class, $repository);
+    $this->app->instance(BackupRepository::class, $repository);
 
     Livewire::test(SystemSettings::class)
         ->call('downloadDatabaseBackup')
@@ -167,7 +167,7 @@ it('builds scheduled backup R2 paths under backup/scheduled only', function (): 
 it('deletes the local temp file after a successful scheduled upload', function (): void {
     $localPath = fakeEncryptedBackupFile('cleanup-check');
 
-    $this->mock(DatabaseDumpServiceInterface::class, function ($mock) use ($localPath): void {
+    $this->mock(DatabaseDumpService::class, function ($mock) use ($localPath): void {
         $mock->shouldReceive('createEncryptedDump')->once()->andReturn($localPath);
     });
 

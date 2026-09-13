@@ -10,7 +10,7 @@ use App\Domains\AdminAnalytics\Services\AdminAnalyticsService;
 use App\Domains\Contact\Actions\ExportContactSubmissionsAction;
 use App\Domains\Contact\DTO\ContactSubmissionExportData;
 use App\Domains\Contact\Enums\ContactEnquiryType;
-use App\Domains\Contact\Services\Contracts\IContactSubmissionAdminService;
+use App\Domains\Contact\Services\ContactSubmissionAdminService;
 use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Exports\AdminPatientsExport;
 use App\Domains\Patients\Repositories\AdminPatientRepository;
@@ -63,7 +63,7 @@ final class AdminExportController extends Controller
     public function contactSubmissions(
         Request $request,
         ExportContactSubmissionsAction $action,
-        IContactSubmissionAdminService $contactSubmissionService,
+        ContactSubmissionAdminService $contactSubmissionService,
     ): StreamedResponse {
         abort_unless(auth()->user()?->isAdmin(), 403);
 

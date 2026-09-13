@@ -8,7 +8,7 @@ use App\Domains\TherapistLeads\DTOs\UpdateTherapistLeadData;
 use App\Domains\TherapistLeads\Exceptions\DuplicateTherapistLeadPhoneException;
 use App\Domains\TherapistLeads\Exceptions\InvalidTherapistLeadDataException;
 use App\Domains\TherapistLeads\Models\TherapistLead;
-use App\Domains\TherapistLeads\Repositories\Contracts\ITherapistLeadRepository;
+use App\Domains\TherapistLeads\Repositories\TherapistLeadRepository;
 use App\Domains\TherapistLeads\Support\TherapistLeadPhone;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 final class UpdateTherapistLeadAction
 {
     public function __construct(
-        private readonly ITherapistLeadRepository $repository,
+        private readonly TherapistLeadRepository $repository,
         private readonly TherapistLeadPhone $leadPhone,
     ) {}
 

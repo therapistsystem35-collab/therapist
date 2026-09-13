@@ -16,7 +16,6 @@ use App\Domains\Notifications\Events\Clinical\CaseClosed;
 use App\Domains\Notifications\Events\Clinical\CaseOpened;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
@@ -338,7 +337,7 @@ class InjuryService
         $this->notificationService->notify(new CaseOpened(
             therapistUserId: (int) $injury->therapist_id,
             fromUserId: $fromUserId,
-            patientName: PatientPresenter::fullName($patient),
+            patientName: $patient?->fullName() ?? '',
             caseTitle: $injury->title,
         ));
     }
@@ -360,7 +359,7 @@ class InjuryService
         $this->notificationService->notify(new CaseClosed(
             therapistUserId: (int) $injury->therapist_id,
             fromUserId: $fromUserId,
-            patientName: PatientPresenter::fullName($patient),
+            patientName: $patient?->fullName() ?? '',
             caseTitle: $injury->title,
         ));
     }

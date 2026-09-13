@@ -6,7 +6,6 @@ namespace App\Domains\Therapists\Repositories;
 
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Enums\UserRole;
-use App\Domains\Users\Presenters\UserNamePresenter;
 use Illuminate\Database\Eloquent\Collection;
 
 class TherapistUserSelectRepository
@@ -21,7 +20,7 @@ class TherapistUserSelectRepository
         return $profiles
             ->map(static function (TherapistProfile $profile): array {
                 $user = $profile->user;
-                $name = UserNamePresenter::format($user);
+                $name = $user?->fullName() ?? '';
                 $email = $user?->email ?? '';
                 $label = $name !== '' && $email !== ''
                     ? $name.' · '.$email
@@ -52,7 +51,7 @@ class TherapistUserSelectRepository
         return $profiles
             ->map(static function (TherapistProfile $profile): array {
                 $user = $profile->user;
-                $name = UserNamePresenter::format($user);
+                $name = $user?->fullName() ?? '';
                 $email = $user?->email ?? '';
                 $label = $name !== '' && $email !== ''
                     ? $name.' · '.$email
@@ -83,7 +82,7 @@ class TherapistUserSelectRepository
         return $profiles
             ->map(static function (TherapistProfile $profile): array {
                 $user = $profile->user;
-                $name = trim(UserNamePresenter::format($user));
+                $name = trim($user?->fullName() ?? '');
 
                 return [
                     'profile_id' => (int) $profile->id,

@@ -14,7 +14,6 @@ use App\Domains\PatientPortal\Support\TherapistPortalStatusResolver;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Presenters\PatientPresenter;
 use App\Domains\Sessions\Models\WorkoutSession;
 use App\Domains\Users\Actions\AssignUserRoleAction;
 use App\Domains\Users\Enums\UserRole;
@@ -374,8 +373,8 @@ class PatientRepository
 
                 return new PendingFollowUpData(
                     patientId: (int) $patient->id,
-                    patientName: PatientPresenter::fullName($patient),
-                    patientInitials: PatientPresenter::initials($patient),
+                    patientName: $patient?->fullName() ?? '',
+                    patientInitials: $patient?->user?->initials() ?? '',
                     caseId: (int) $patient->pending_follow_up_case_id,
                     caseTitle: trim((string) $patient->pending_follow_up_case_title),
                     caseStatus: (string) $patient->pending_follow_up_case_status,
@@ -850,7 +849,7 @@ class PatientRepository
             ->with('user:id,first_name,middle_name,last_name')
             ->get()
             ->filter(
-                fn (Patient $patient): bool => mb_strtolower(trim(PatientPresenter::fullName($patient))) === $needle,
+                fn (Patient $patient): bool => mb_strtolower(trim($patient?->fullName() ?? '')) === $needle,
             )
             ->map(fn (Patient $patient): int => (int) $patient->id)
             ->values()
