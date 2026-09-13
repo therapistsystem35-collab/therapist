@@ -1,0 +1,130 @@
+---
+description: TheraLink — single source of truth (DDD + UI). Audit decisions win on conflict.
+alwaysApply: true
+---
+
+# TheraLink
+
+Physiotherapy SaaS. Laravel 12 · PHP ^8.2 · Filament v4 · Livewire 3 · Tailwind 4 · Pest.  
+**Authority:** `docs/[01] Checkpoints/tech-stack-consistency-audit.md` overrides older habits when they conflict.
+
+## Vision
+
+Thin UI. Fat domain. One pattern per concern. No starter-kit leftovers (no Volt, Flux, ApexCharts, Filament Resources/Widgets, Spatie Permission/Shield).
+
+```
+UI (validate + authorize) → readonly DTO → Action/Service → Repository → DB → Event (cross-domain)
+```
+
+If it survives a UI rewrite → Domain. If it dies with the Blade → Presentation.
+
+---
+
+## Stack & layers
+
+| Layer | Owns | Not |
+|-------|------|-----|
+| Domain (`app/Domains/*`) | Actions, DTOs, Services, Repos, Events, Policies, Models | HTML, Alpine, loading chrome |
+| Core (`app/Core/`) | Auth plumbing, EncryptedId, exception sink, shared infra | Business workflows |
+| Filament Pages | Wire UI → validate → DTO → Action; notify; modal flags | Calculations, raw Eloquent for workflows, quotas |
+| Livewire islands | Heavy interactive slices (still thin) | Duplicate domain logic |
+| Blade + Alpine | Markup, Pattern A modals, open/close | Persistence, authz |
+| Controllers | Public site, webhooks, downloads, JSON islands | Panel CRUD |
+
+**Panels:** `Admin` · `Physio` · `Patient` · Public. Custom Pages only — **no** Filament Resources/Widgets.  
+**Auth:** Fortify + `app/Core/Auth` + `resources/views/auth/*` + `login.css` (no starter Livewire/Flux auth).
+
+**One runtime owner:** a workflow Concern lives on the Page *or* a Livewire child — never both (no dual-host trait mirroring / Pest-bridge forever).
+
+---
+
+## DDD (pragmatic)
+
+- `declare(strict_types=1);` · typed everything · PSR-12 · one class one job.
+- **Actions:** one `execute()` / `__invoke()`. Multi-step / multi-table → Action + readonly DTO. No Action→Service pass-throughs. Simple deletes/toggles may take primitives/models. No Request/Auth in Actions. Events at the **end**.
+- **DTOs:** readonly, promotion only, no methods → `DTO/` (never `DTOs/`).
+- **Services / Repos:** concrete classes; `I*` **only** for polymorphic drivers.
+- **Validation bags:** `*Rules` under `Requests/` — not Domain FormRequests.
+- **Cross-domain:** Events + Listeners (or documented ports/orchestrators). No direct cross-domain service calls. Guard: `CrossDomainImportTest`.
+- **Events:** `final readonly`; scalar IDs/primitives only (no Eloquent on queued events); dispatch after the originating transaction commits; `ShouldQueue` when the listener does I/O; listener failure must not roll back the write. Assert user-visible effect **and** `Event::assertDispatched`.
+- **Policies:** every sensitive Model + `Gate::policy()` in the same change. Authorize before work (Page/Controller — never “Action will notice”).
+- **RBAC:** `UserRole` enum + panel middleware + Policies. No permission packages.
+- **Models:** `fillable`, `casts`, relations, scopes only. No queries in accessors. Presentation → Presenters; mutations → Actions/Services. Observers = technical only (index/cache). Guards: `ModelResponsibilityGuardTest`, `ObserverArchitectureGuardTest`.
+- **IDs:** integer PKs; public params via `EncryptedId`. EncryptedId ≠ authorization.
+- **Security:** encrypt clinical data; therapist tenant scoping; uploads max **20 MB**; never swallow exceptions in Pages/Listeners.
+- **Tenant belonging:** case/session/export guards must require `injuries.therapist_id === actingTherapistId` (patient-user alone is not enough). Prefer one shared guard for UI + export + jobs.
+- **Livewire state:** never public Eloquent models as component state. Use `#[Locked]` IDs; resolve via Service + `authorize('view'|…)` on mount **and** each section load.
+- **Errors:** uncaught → `UncaughtExceptionReporter` → `system_errors` (skip 4xx/auth/validation noise).
+- **Perf:** eager-load; queries in repos; cache dashboards; queue mail/PDF/notifications. Prefer SQL-bounded search/`LIMIT` — do not cache full global `User` collections or hydrate-all-then-filter in PHP for analytics.
+- **Tests:** Pest. Architecture guards are law — do not weaken them.
+
+**Naming:** `CreatePatientAction`, `PatientService`, `CreatePatientData`, `StoreCaseRules`, `PatientPolicy`, `PatientCreated`.
+
+---
+
+## UI (one pattern each)
+
+### Forms — Pattern A (mandatory)
+
+`<x-form-modal>` / `<x-confirm-modal>` + `tm-*` + `form-modal.css`. Alpine open/close only. Always mounted (no `@if` mount). Shared shells already trap focus (`x-trap.noscroll`).
+
+```
+Validate → DTO → Action. Page stays thin.
+```
+
+- Create: `wire:model.blur` + `validateOnly`; owner toggles use `.live`.
+- Card/list **edit:** Alpine draft (`editDraft` + `x-model`, `wire:ignore`) — submit via `$wire.*FromClient`; **no** Livewire on open.
+- Submit: Alpine `*Submitting` + `<x-loading.busy-button>` + `lock-when` — **not** `wire:loading` on modal primaries. Idle labels: sentence case (`Save changes`).
+- Errors: `<x-form-field-error>` + `FormFieldA11y::toHtml` on controls; validation failure must **not** dispatch close.
+- No `novalidate`, plan-modal, Pattern B (`$showModal`), or Filament form schemas for new modals.
+- Specialized **bodies** inside Pattern A chrome are OK (SurveyJS, pain-map, appointment `dc-*`) — do not fork overlay chrome.
+
+### Loading — pick a case
+
+| Action | Use |
+|--------|-----|
+| Save / delete / confirm | `busy-button` + Alpine `*Submitting` |
+| Nav | `nav-progress` |
+| Filter / search / paginate | `table-overlay` |
+| Async section | `section-overlay` |
+| Upload | `upload-progress` |
+| Export / PDF | busy-button (`Generating…`) |
+| Toggle / status switch | inline control loader |
+| Prefetch then open modal | busy on **trigger** |
+| Auth POST | login CSS only |
+| Wizard / 2FA panel | `section-overlay` `pulse` |
+| First paint FOUC | `css-gate` via PanelProvider only |
+
+Components under `resources/views/components/loading/`. CSS: `loading.css` only.
+
+### Filters
+
+| Surface | Pattern |
+|---------|---------|
+| Tables (patients, therapists, payments…) | **A** — Livewire props → repo DTO → `resetPage()` |
+| Card libraries / big grids | **B1** — Alpine → JSON fetch; root `wire:ignore` |
+| Tiny catalogs | **B2** — in-memory Alpine/Livewire slice |
+| Analytics / income dates | **C** — period pills live; custom range needs **Apply** |
+| Appointments calendar | **D** — Livewire filters + refresh dispatch |
+| Notifications | **E** — Livewire tabs/chips + load-more |
+
+No decorative filters. No Alpine `$watch` → `$wire.fetch*` without ignore island.
+
+### Design tokens
+
+- Tailwind utilities + scoped CSS in `public/css/filament/`. CSS variables for theme. Shells: Filament tokens + laralcn sidebars + `tm-*` modals.
+- **Icons:** Heroicons only. **Charts:** Chart.js 4.4.1 via `<x-chart-js-script />` (domain supplies series; `wire:ignore` on canvas). **Calendar:** FullCalendar 6 where used.
+- **Empty:** `<x-ui.empty-state>` — different copy for true-empty vs filtered no-results; omit CTA when filters are active. Guard: `EmptyStateComponentGuardTest`.
+- **No** inline `style=""` in panel UI. Exempt: `resources/views/exports/**`, appointment `*-print` + `pdf-header`, `resources/views/mail/**`. Runtime allowlist: Alpine `x-cloak`, interpolated metric `width`/`height`, CSS vars like `--sidebar-width`. Guard: `InlineStylesGuardTest`.
+- **Colors:** Admin `#3E6AB3` · Physio `#4CAF93` · Patient `#0EA5E9`.
+- No React/Vue/Bootstrap. Premium SaaS bar — not generic admin chrome.
+
+---
+
+## Working style
+
+1. Prefer extract-to-Action/Service/island over growing Page LOC. One vertical slice per PR; keep Blade method names stable (or update Blade in the same PR); no UI redesign inside extraction PRs.
+2. Preserve cache contracts (document keys; bust on the same mutations).
+3. Touch a leftover → migrate it (Pattern A, busy-button, empty-state, Locked IDs, repo query) — don’t extend debt.
+4. Accept documented orchestrators (provisioning, briefing, exports) — don’t Event-wash them.
+5. When unsure: follow the audit + existing reference pages (`Therapists`, `Exercises`, Analytics filters).

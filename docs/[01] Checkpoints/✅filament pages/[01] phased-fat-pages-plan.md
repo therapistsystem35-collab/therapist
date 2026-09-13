@@ -808,7 +808,7 @@ Full details: `[21] phase-20-report.md`.
 - [ ] Portal Reports/Profile + ExerciseDetails Feature tests green *(run via Sail — local host has no `pdo_pgsql`)*.
 - [x] Policies / panel middleware still enforced on Page before Service calls.
 
-**Out of scope for this phase:** Patient portal `CaseDetail` / `TherapistDetail` mounts still use Eloquent (separate Finding 7 leftover).
+**Out of scope for this phase (later closed):** Patient portal `CaseDetail` / `TherapistDetail` mounts — cleared in a Phase 23 follow-up via `PatientPortalService` / `PatientPortalRepository` (see architecture-simplification rescan #5).
 
 ### Phase 24 — Persist or replace `PatientFolderStore` stub (✅ Complete — option 2)
 
@@ -929,7 +929,7 @@ Full details: `[23] phase-24-report.md`.
 | §5 `getVisitNumber` N+1 | Phase 3 ✅ |
 | §6 Policy gaps | Phases 3–6 locally + Phase 9 ✅ |
 | §9 Responsibility matrix | Entire plan |
-| Architecture Finding 7 leftovers | Phases **18–24** ✅ (session panel, add-patient, Therapists list, booking, templates, Eloquent-in-Pages targets, folder stub removed). (Note: Patient portal `CaseDetail` / `TherapistDetail` Eloquent mounts remain a separate Finding 7 leftover outside Phase 23’s listed Targets.) |
+| Architecture Finding 7 leftovers | Phases **18–24** ✅ (session panel, add-patient, Therapists list, booking, templates, Eloquent-in-Pages targets, folder stub removed). Portal `CaseDetail` / `TherapistDetail` mount Eloquent ✅ cleared in Phase 23 follow-up. Optional composed-LOC islands remain (Finding 12a). |
 | §4 Competing UI patterns | **Not** here — separate UI consistency plan |
 | §8 Dead weight | **Not** here — separate cleanup plan |
 | Resources/Widgets empty discovery | Leave discovery or remove empty paths in a tiny chore PR — **not** required to thin pages |

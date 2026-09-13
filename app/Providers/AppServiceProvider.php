@@ -86,50 +86,10 @@ class AppServiceProvider extends ServiceProvider
             \App\Domains\Users\Observers\UserObserver::class,
         );
 
-        \Livewire\Livewire::component(
-            'app.filament.admin.livewire.therapist-subscription-history-table',
-            \App\Filament\Admin\Livewire\TherapistSubscriptionHistoryTable::class,
-        );
-
-        \Livewire\Livewire::component(
-            'app.filament.physio.livewire.subscription-history-table',
-            \App\Filament\Physio\Livewire\SubscriptionHistoryTable::class,
-        );
-
-        \Livewire\Livewire::component(
-            'app.filament.admin.livewire.therapist-validity-days-table',
-            \App\Filament\Admin\Livewire\TherapistValidityDaysTable::class,
-        );
-
-        \Livewire\Livewire::component(
-            'app.filament.admin.livewire.therapist-quota-limits-table',
-            \App\Filament\Admin\Livewire\TherapistQuotaLimitsTable::class,
-        );
-
-        \Livewire\Livewire::component(
-            'app.filament.admin.livewire.admin-payments-table',
-            \App\Filament\Admin\Livewire\AdminPaymentsTable::class,
-        );
-
-        \Livewire\Livewire::component(
-            'app.filament.admin.livewire.admin-patient-modal',
-            \App\Filament\Admin\Livewire\AdminPatientModal::class,
-        );
-
-        \Livewire\Livewire::component(
-            'app.filament.physio.patients.livewire.case-session-panel',
-            \App\Filament\Physio\Patients\Livewire\CaseSessionPanel::class,
-        );
-
-        \Livewire\Livewire::component(
-            'app.filament.physio.patients.livewire.session-payment-modal',
-            \App\Filament\Physio\Patients\Livewire\SessionPaymentModal::class,
-        );
-
-        \Livewire\Livewire::component(
-            'app.filament.physio.patients.livewire.session-exercise-log-modal',
-            \App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal::class,
-        );
+        // Filament nested Livewire components live outside config('livewire.class_namespace')
+        // (App\Livewire), so snapshot names like app.filament... must be aliased or
+        // /livewire/update throws ComponentNotFound → disguised 419 Page Expired.
+        $this->registerFilamentLivewireComponents();
 
         \Illuminate\Support\Facades\Blade::directive('eid', function (string $expression) {
             return "<?php echo rawurlencode(\App\Core\Support\EncryptedId::encode($expression)); ?>";
@@ -353,5 +313,53 @@ class AppServiceProvider extends ServiceProvider
                 ], $event->exception);
             });
         }
+    }
+
+    /**
+     * Alias every App\Filament\...\Livewire\* component under its deterministic
+     * Livewire snapshot name. Without this, @livewire(Class::class) renders but
+     * the next /livewire/update cannot resolve the kebab name and returns 419.
+     */
+    private function registerFilamentLivewireComponents(): void
+    {
+        $directories = [
+            app_path('Filament/Admin/Livewire'),
+            app_path('Filament/Physio/Livewire'),
+            app_path('Filament/Physio/Patients/Livewire'),
+        ];
+
+        foreach ($directories as $directory) {
+            if (! is_dir($directory)) {
+                continue;
+            }
+
+            foreach (glob($directory.DIRECTORY_SEPARATOR.'*.php') ?: [] as $file) {
+                $class = $this->classFromFilamentLivewireFile($file);
+
+                if ($class === null || ! is_subclass_of($class, \Livewire\Component::class)) {
+                    continue;
+                }
+
+                \Livewire\Livewire::component($this->livewireAliasFromClass($class), $class);
+            }
+        }
+    }
+
+    private function classFromFilamentLivewireFile(string $file): ?string
+    {
+        $relative = str_replace(app_path().DIRECTORY_SEPARATOR, '', $file);
+        $class = 'App\\'.str_replace(['/', '\\', '.php'], ['\\', '\\', ''], $relative);
+
+        return class_exists($class) ? $class : null;
+    }
+
+    private function livewireAliasFromClass(string $class): string
+    {
+        return (string) str($class)
+            ->replace(['/', '\\'], '.')
+            ->ltrim('.')
+            ->explode('.')
+            ->map(fn (string $segment): string => (string) str($segment)->kebab())
+            ->implode('.');
     }
 }
