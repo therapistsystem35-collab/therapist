@@ -6,11 +6,12 @@ namespace App\Filament\Physio\Concerns;
 
 use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
-use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Models\Exercise;
+use App\Domains\Exercises\Requests\ExerciseFormRules;
 use App\Domains\Exercises\Support\ExerciseDocumentCap;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
+use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
 use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
 use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Filament\Concerns\ProvidesExerciseCatalogOptions;
@@ -103,17 +104,9 @@ trait ManagesPhysioExerciseCreateForm
         $data = $validated['createData'];
         $payload = $this->prepareExercisePayload($data);
 
-        $dto = new CreateExerciseData(
-            name: trim((string) $payload['name']),
-            desc: $this->trimmedOrNull(isset($payload['desc']) ? (string) $payload['desc'] : null),
-            instructions: $this->trimmedOrNull(isset($payload['instructions']) ? (string) $payload['instructions'] : null),
-            targetMuscle: $this->mapNotSpecifiedToNull((string) $payload['target_munscle']),
-            bodyArea: $this->mapNotSpecifiedToNull((string) $payload['body_area']),
-            difficultyLevel: $this->mapNotSpecifiedToNull((string) $payload['difficulety_klevel']),
-            equipmentNeeded: $this->trimmedOrNull(isset($payload['equipment_needed']) ? (string) $payload['equipment_needed'] : null),
-            videoUrl: $this->trimmedOrNull(isset($payload['video_url']) ? (string) $payload['video_url'] : null),
+        $dto = ExercisePayloadNormalizer::toCreateData(
+            $payload,
             userId: (int) auth()->id(),
-            isActive: (bool) $payload['is_active'],
             isDefault: false,
         );
 
@@ -171,12 +164,7 @@ trait ManagesPhysioExerciseCreateForm
      */
     protected function createExerciseFieldRules(): array
     {
-        $rules = [];
-        foreach ($this->exercisePayloadRules() as $key => $ruleSet) {
-            $rules['createData.'.$key] = $ruleSet;
-        }
-
-        return $rules;
+        return ExerciseFormRules::withPrefix($this->exercisePayloadRules(), 'createData');
     }
 
     /**

@@ -24,26 +24,16 @@ use Livewire\Attributes\On;
 use Throwable;
 
 /**
- * Income Statement transactions table: filter, cursor pagination, create/edit/delete.
+ * Income Statement transactions island: filter, cursor pagination, create/edit/delete.
  *
- * Shared by {@see \App\Filament\Physio\Pages\Finance\IncomeStatement} and the
- * future {@see IncomeStatementTransactionsTable} island (Phase 17).
+ * Sole runtime owner: {@see \App\Filament\Physio\Livewire\IncomeStatementTransactionsTable}.
  *
  * Host `boot()` must inject:
  * - {@see $transactionService}
  * - {@see $categoryService}
  *
  * Host `mount()` should call {@see mountIncomeStatementTransactions()}.
- * Host `updated()` should call {@see handleTransactionPropertyUpdated()} first;
- * return true means the property was handled (skip category validation).
- *
- * Naming notes (conflict-free when composed with parent categories/statement):
- * - {@see resolveTherapistId()} lives only here (parent categories reuse it).
- * - Filter range label uses {@see formatTransactionsFilterRangeLabel()} →
- *   private {@see formatTxDateRangeLabel()} (parent keeps {@see formatPeriodRangeLabel()}).
- * - Validation messages: {@see transactionValidationMessages()} (not `messages()`).
- * - Notify helpers: {@see notifyTransactionValidationFailed()} /
- *   {@see notifyTransactionSaveFailed()} (parent categories keep `notifyValidationFailed`).
+ * Host `updated()` should call {@see handleTransactionPropertyUpdated()}.
  */
 trait ManagesIncomeStatementTransactions
 {
@@ -130,21 +120,26 @@ trait ManagesIncomeStatementTransactions
     }
 
     #[On('finance-categories-changed')]
-    public function onFinanceCategoriesChanged(): void
-    {
+    public function onFinanceCategoriesChanged(
+        ?string $type = null,
+        mixed $allCategoriesByType = null,
+        ?int $deletedCategoryId = null,
+    ): void {
+        if ($deletedCategoryId !== null
+            && (string) $this->createData['transactionCategoryId'] === (string) $deletedCategoryId
+        ) {
+            $this->createData['transactionCategoryId'] = '';
+        }
+
         // Remorph refreshes createCategories via getTransactionsViewData.
     }
 
     /**
-     * After create/update/delete: notify parent KPIs/charts; reload statement when host has it.
+     * After create/update/delete: notify parent KPIs/charts.
      */
     protected function afterTransactionMutation(): void
     {
         $this->dispatch('transaction-saved');
-
-        if (method_exists($this, 'loadStatement')) {
-            $this->loadStatement();
-        }
     }
 
     // ─── Pagination ───────────────────────────────────────────────────────────
@@ -321,6 +316,7 @@ trait ManagesIncomeStatementTransactions
             $this->notifyTransactionValidationFailed($e);
             throw $e;
         } catch (Throwable $e) {
+            report($e);
             Log::error('Income statement create transaction failed', ['exception' => $e]);
             $this->notifyTransactionSaveFailed();
         }
@@ -406,6 +402,7 @@ trait ManagesIncomeStatementTransactions
         } catch (AuthorizationException $e) {
             throw $e;
         } catch (Throwable $e) {
+            report($e);
             Log::error('Income statement update transaction failed', ['exception' => $e]);
             $this->notifyTransactionSaveFailed();
         }
@@ -456,6 +453,7 @@ trait ManagesIncomeStatementTransactions
         } catch (AuthorizationException $e) {
             throw $e;
         } catch (Throwable $e) {
+            report($e);
             Log::error('Income statement delete transaction failed', ['exception' => $e]);
             $this->notifyTransactionSaveFailed();
         }

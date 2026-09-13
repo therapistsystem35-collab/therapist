@@ -9,7 +9,7 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Sessions\Models\WorkoutSession;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -130,7 +130,7 @@ class AnalyticsRepository
                     ->count();
 
                 // Patients whose case window overlaps the selected period.
-                $activePatients = app(PatientRepository::class)->countPatientsWithOpenCaseDuring(
+                $activePatients = app(PatientCaseMetricsRepository::class)->countPatientsWithOpenCaseDuring(
                     $therapistId,
                     $from,
                     $to,

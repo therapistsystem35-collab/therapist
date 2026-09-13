@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Support;
 
 use App\Domains\Patients\Exceptions\PatientLimitExceededException;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use DomainException;
 
@@ -17,7 +17,7 @@ final class TherapistProfileUsageGuard
 
     public function __construct(
         private readonly TherapistRepository $therapistRepository,
-        private readonly PatientRepository $patientRepository,
+        private readonly PhysioPatientListRepository $patientRepository,
     ) {}
 
     public function assertCanAddPatient(

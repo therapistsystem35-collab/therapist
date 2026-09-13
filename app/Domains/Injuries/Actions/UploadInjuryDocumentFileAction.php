@@ -10,15 +10,17 @@ use App\Domains\Injuries\DTO\UploadInjuryDocumentData;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
+use App\Domains\Injuries\Services\InjuryDocumentService;
+use App\Domains\Storage\DTO\DocumentUploadPlan;
+use App\Domains\Storage\DTO\HashedUploadBytes;
 use App\Domains\Storage\DTO\RecordFileUsageData;
-use App\Domains\Storage\DTO\StorageQuotaReservation;
 use App\Domains\Storage\Repositories\FileUsageRepository;
 use App\Domains\Storage\Services\StorageService;
+use App\Domains\Storage\Support\DocumentUploadPipeline;
 use App\Domains\Storage\Support\DocumentUploadValidator;
-use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\R2PathBuilder;
-use App\Domains\Storage\Support\UploadGuard;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
  * Owns the full "therapist uploads a case document" workflow.
@@ -30,6 +32,7 @@ final class UploadInjuryDocumentFileAction
         private readonly StorageService $storageService,
         private readonly InjuryDocumentService $injuryDocumentService,
         private readonly FileUsageRepository $fileUsageRepository,
+        private readonly DocumentUploadPipeline $uploadPipeline,
         private readonly AuditLogService $auditLogService,
     ) {}
 
@@ -43,7 +46,7 @@ final class UploadInjuryDocumentFileAction
 
         $patient = $injury->patient;
         if ($patient === null) {
-            throw new \InvalidArgumentException('Case is not linked to a patient.');
+            throw new InvalidArgumentException('Case is not linked to a patient.');
         }
 
         $therapistUserId = (int) $patient->therapist_id;
@@ -53,115 +56,70 @@ final class UploadInjuryDocumentFileAction
         $patientId = (int) $patient->id;
         $caseId = (int) $injury->id;
 
-        $file = $data->file;
-        $fileSize = (int) $file->getSize();
-        $contents = (string) file_get_contents($file->getRealPath());
-        $fileHash = hash('sha256', $contents);
-
-        if ($fileSize <= 0) {
-            $fileSize = strlen($contents);
-        }
-
+        $bytes = HashedUploadBytes::fromUploadedFile($data->file);
         $stats = $this->storageService->getStats($therapistProfileId);
-        $previousStatus = $stats['status'];
-        $previousPercent = $stats['used_percent'];
 
-        $existingPath = $this->findDuplicatePath($therapistUserId, $fileHash);
-        $isDuplicate = $existingPath !== null;
-
-        $reservation = null;
-        $completed = false;
-
-        try {
-            $reservation = UploadGuard::guard(
-                $therapistProfileId,
-                $fileSize,
-                reserveQuota: ! $isDuplicate,
-            );
-
-            if ($isDuplicate) {
-                $storagePath = $existingPath;
-            } else {
-                $extension = strtolower($file->getClientOriginalExtension());
-                $storagePath = R2PathBuilder::caseDocumentPath(
+        $document = $this->uploadPipeline->run(
+            new DocumentUploadPlan(
+                therapistProfileId: $therapistProfileId,
+                uploaderIsAdmin: false,
+                uploadedBy: $data->uploadedBy,
+                existingPath: $this->findDuplicatePath($therapistUserId, $bytes->hash),
+                buildPath: fn (string $extension): string => R2PathBuilder::caseDocumentPath(
                     $therapistProfileId,
                     $patientId,
                     $caseId,
                     $extension,
-                );
-
-                PatientDocumentStorage::disk()->put(
-                    $storagePath,
-                    $contents,
-                    'private',
-                );
-            }
-
-            $fileName = $file->getClientOriginalName();
-            $fileType = strtolower($file->getClientOriginalExtension());
-
-            $document = $this->injuryDocumentService->upload(
-                new UploadInjuryDocumentData(
-                    injuryId: $data->injuryId,
-                    uploadedBy: $data->uploadedBy,
-                    filePath: $storagePath,
-                    fileName: $fileName,
-                    fileType: $fileType,
-                    category: $data->category,
-                    fileSize: $fileSize,
-                    formattedFileSize: ByteFormatter::format($fileSize),
-                    fileHash: $fileHash,
                 ),
-            );
-
-            $this->fileUsageRepository->record(
-                new RecordFileUsageData(
-                    userId: (int) $patient->user_id,
-                    uploadedBy: $data->uploadedBy,
-                    sourceType: 'injury_document',
-                    sourceId: (int) $document->id,
-                    fileName: $fileName,
-                    fileSize: $fileSize,
-                    filePath: $storagePath,
-                ),
-            );
-
-            if ($reservation instanceof StorageQuotaReservation) {
-                UploadGuard::clearReservationPending($therapistProfileId);
-            }
-
-            if (! $isDuplicate) {
-                cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
-                cache()->forget('admin:storage:stats');
-
-                $this->storageService->notifyAfterUpload(
-                    $therapistProfileId,
-                    $previousStatus,
-                    $previousPercent,
+                previousStatus: $stats['status'],
+                previousPercent: (float) $stats['used_percent'],
+            ),
+            $bytes,
+            function (string $storagePath, HashedUploadBytes $bytes) use ($data, $patient): InjuryDocument {
+                $document = $this->injuryDocumentService->upload(
+                    new UploadInjuryDocumentData(
+                        injuryId: $data->injuryId,
+                        uploadedBy: $data->uploadedBy,
+                        filePath: $storagePath,
+                        fileName: $bytes->originalName,
+                        fileType: $bytes->extension,
+                        category: $data->category,
+                        fileSize: $bytes->size,
+                        formattedFileSize: ByteFormatter::format($bytes->size),
+                        fileHash: $bytes->hash,
+                    ),
                 );
-            }
 
-            $this->auditLogService->log(
-                'injury.document_uploaded',
-                $document,
-                $data->uploadedBy,
-                [],
-                [
-                    'injury_id' => $caseId,
-                    'file_name' => $fileName,
-                    'file_size' => $fileSize,
-                    'category' => $data->category,
-                ],
-            );
+                $this->fileUsageRepository->record(
+                    new RecordFileUsageData(
+                        userId: (int) $patient->user_id,
+                        uploadedBy: $data->uploadedBy,
+                        sourceType: 'injury_document',
+                        sourceId: (int) $document->id,
+                        fileName: $bytes->originalName,
+                        fileSize: $bytes->size,
+                        filePath: $storagePath,
+                    ),
+                );
 
-            $completed = true;
+                return $document;
+            },
+        );
 
-            return $document;
-        } finally {
-            if (! $completed && $reservation instanceof StorageQuotaReservation) {
-                UploadGuard::release($reservation);
-            }
-        }
+        $this->auditLogService->log(
+            'injury.document_uploaded',
+            $document,
+            $data->uploadedBy,
+            [],
+            [
+                'injury_id' => $caseId,
+                'file_name' => $bytes->originalName,
+                'file_size' => $bytes->size,
+                'category' => $data->category,
+            ],
+        );
+
+        return $document;
     }
 
     private function findDuplicatePath(int $therapistUserId, string $fileHash): ?string

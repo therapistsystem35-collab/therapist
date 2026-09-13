@@ -2,14 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- * getMonthGrid(), getWeekColumnsWithPositions(), getDayAppointmentsWithColumns(),
- * getApptPosition(), getHourSlots(), getGridStartHour(), buildHourSlots(),
- * getVisitNumber() are unused at runtime since FullCalendar migration (see
- * appointments.blade.php) but retained in ManagesLegacyCalendarViews for test
- * coverage and rollback reference.
- */
-
 namespace App\Filament\Physio\Pages;
 
 use App\Core\Support\PhysioUiPrefs;
@@ -20,13 +12,13 @@ use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentCalendarQueryService;
 use App\Domains\Appointments\Services\AppointmentService;
+use App\Domains\Appointments\Support\AppointmentBookingComposer;
 use App\Domains\Appointments\Support\TherapistTimezone;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\ManagesAppointmentDetail;
-use App\Filament\Physio\Concerns\ManagesLegacyCalendarViews;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use App\Filament\Physio\Support\AppointmentDetailPayload;
 use BackedEnum;
@@ -39,7 +31,6 @@ use Throwable;
 class Appointments extends Page
 {
     use ManagesAppointmentDetail;
-    use ManagesLegacyCalendarViews;
     use NotifiesWithFilament;
     use RequiresActiveTherapistSubscription;
 
@@ -153,9 +144,7 @@ class Appointments extends Page
             ->sortByDesc('is_default')
             ->values();
 
-        $default = $locations->firstWhere('is_default', true) ?? $locations->first();
-
-        return $default !== null ? (string) $default->id : '';
+        return AppointmentBookingComposer::defaultLocationId($locations);
     }
 
     // ─── Stat card helpers — cached for 30s per therapist ─────────────────────
@@ -196,7 +185,7 @@ class Appointments extends Page
 
         $term = trim($this->toolbarPatientSearch);
 
-        $results = app(PatientRepository::class)
+        $results = app(PhysioPatientListRepository::class)
             ->searchForTherapist(
                 therapistUserId: $this->therapistId(),
                 term: $term,
@@ -457,6 +446,7 @@ class Appointments extends Page
 
             return true;
         } catch (Throwable $e) {
+            report($e);
             $this->notifyError($e->getMessage());
 
             return false;
@@ -471,6 +461,7 @@ class Appointments extends Page
 
             return true;
         } catch (Throwable $e) {
+            report($e);
             $this->notifyError($e->getMessage());
 
             return false;

@@ -12,14 +12,12 @@ use App\Domains\Finance\Models\Transaction;
 use App\Domains\Finance\Models\TransactionCategory;
 use App\Domains\Finance\Services\IncomeStatementReportService;
 use App\Domains\Finance\Services\TransactionCategoryService;
-use App\Domains\Finance\Services\TransactionService;
 use App\Domains\Finance\Support\CurrencyFormatter;
 use App\Domains\Finance\Support\CurrencyHelper;
 use App\Domains\Finance\Support\IncomeStatementPeriodResolver;
 use App\Domains\Therapists\Actions\UpdateTherapistCurrencyAction;
 use App\Domains\Therapists\DTO\UpdateTherapistCurrencyData;
 use App\Filament\Concerns\ValidatesCustomDateRangeApply;
-use App\Filament\Physio\Concerns\ManagesIncomeStatementTransactions;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Carbon\Carbon;
@@ -35,7 +33,6 @@ use Throwable;
 
 class IncomeStatement extends Page
 {
-    use ManagesIncomeStatementTransactions;
     use RequiresActiveTherapistSubscription;
     use ValidatesCustomDateRangeApply;
 
@@ -90,15 +87,14 @@ class IncomeStatement extends Page
     /** @var list<array{id: int, name: string, isSystem: bool, transactionCount: int}> */
     public array $categoryRows = [];
 
-    protected TransactionService $transactionService;
+    public string $displayCurrency = 'USD';
+
+    public string $currencySymbol = '$';
 
     protected TransactionCategoryService $categoryService;
 
-    public function boot(
-        TransactionService $transactionService,
-        TransactionCategoryService $categoryService,
-    ): void {
-        $this->transactionService = $transactionService;
+    public function boot(TransactionCategoryService $categoryService): void
+    {
         $this->categoryService = $categoryService;
     }
 
@@ -107,7 +103,8 @@ class IncomeStatement extends Page
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
         $this->period = PhysioUiPrefs::defaultPeriod('monthly');
-        $this->mountIncomeStatementTransactions();
+        $this->displayCurrency = auth()->user()?->therapistProfile?->currency ?? 'USD';
+        $this->currencySymbol = CurrencyHelper::symbol($this->displayCurrency);
         $this->loadStatement();
         $this->loadCategoryTable();
     }
@@ -137,7 +134,6 @@ class IncomeStatement extends Page
         PhysioUiPrefs::rememberDefaultPeriod($period);
         $this->dateFrom = '';
         $this->dateTo = '';
-        $this->resetCursor();
         $this->dispatch('finance-period-changed');
         $this->loadStatement();
     }
@@ -145,7 +141,6 @@ class IncomeStatement extends Page
     public function applyFilters(): void
     {
         $this->applyCustomDateRangeOrNotify(function (): void {
-            $this->resetCursor();
             $this->dispatch('finance-period-changed');
             $this->loadStatement();
         });
@@ -155,7 +150,6 @@ class IncomeStatement extends Page
     {
         $this->dateFrom = '';
         $this->dateTo = '';
-        $this->resetCursor();
         $this->dispatch('finance-period-changed');
         $this->loadStatement();
     }
@@ -176,7 +170,6 @@ class IncomeStatement extends Page
         $this->dispatch(
             'finance-display-currency-changed',
             currency: $this->displayCurrency,
-            transactionsById: $this->buildTransactionsByIdForClient(),
         );
     }
 
@@ -219,6 +212,7 @@ class IncomeStatement extends Page
                 ->seconds(2)
                 ->send();
         } catch (Throwable $e) {
+            report($e);
             Log::error('Income statement display currency persist failed', ['exception' => $e]);
 
             $this->revertDisplayCurrency($previousCurrency);
@@ -244,16 +238,11 @@ class IncomeStatement extends Page
         $this->dispatch(
             'display-currency-reverted',
             currency: $currency,
-            transactionsById: $this->buildTransactionsByIdForClient(),
         );
     }
 
     public function updated(string $propertyName): void
     {
-        if ($this->handleTransactionPropertyUpdated($propertyName)) {
-            return;
-        }
-
         foreach (['categoryFormData.'] as $prefix) {
             if (! str_starts_with($propertyName, $prefix)) {
                 continue;
@@ -417,10 +406,6 @@ class IncomeStatement extends Page
 
             $this->categoryService->deleteCustomCategory($targetId, $therapistId);
 
-            if ((string) $this->createData['transactionCategoryId'] === (string) $targetId) {
-                $this->createData['transactionCategoryId'] = '';
-            }
-
             $this->resetDeleteCategoryModal();
             $this->loadCategoryTable();
             $this->dispatchFinanceCategoriesChanged($type, $targetId);
@@ -473,7 +458,7 @@ class IncomeStatement extends Page
         $lbpRate = $this->resolveLbpRate();
         $displayCurrency = $this->displayCurrency;
 
-        $base = [
+        return array_merge(parent::getViewData(), [
             'displayCurrency' => $displayCurrency,
             'lbpRate' => $lbpRate,
             'currencySymbol' => $this->currencySymbol,
@@ -482,23 +467,6 @@ class IncomeStatement extends Page
                 ...app(IncomeStatementPeriodResolver::class)->resolveDateRange($this->statementPeriodCriteria()),
             ),
             'allCategoriesByType' => $this->buildAllCategoriesByType(),
-            'createCategories' => $this->categoryService
-                ->listForTherapist($this->resolveTherapistId(), TransactionType::from($this->createData['type'] ?? 'income'))
-                ->map(fn ($c): array => ['id' => (int) $c->id, 'name' => $c->name])
-                ->values()
-                ->all(),
-        ];
-
-        if (app()->runningUnitTests()) {
-            return array_merge(parent::getViewData(), $base, $this->getTransactionsViewData());
-        }
-
-        return array_merge(parent::getViewData(), $base, [
-            // Production transactions island owns table payloads; parent still needs
-            // empty defaults for any shared Alpine sync before the child mounts.
-            'transactions' => collect(),
-            'transactionsById' => [],
-            'transactionsFilterRangeLabel' => '',
         ]);
     }
 
@@ -589,5 +557,34 @@ class IncomeStatement extends Page
             allCategoriesByType: $this->buildAllCategoriesByType(),
             deletedCategoryId: $deletedCategoryId,
         );
+    }
+
+    protected function resolveTherapistId(): int
+    {
+        return (int) auth()->id();
+    }
+
+    protected function resolveLbpRate(): float
+    {
+        return (float) (auth()->user()?->therapistProfile?->lbp_rate ?? 90000.0);
+    }
+
+    /**
+     * @return array{income: list<array{id: int, name: string}>, expense: list<array{id: int, name: string}>}
+     */
+    protected function buildAllCategoriesByType(): array
+    {
+        $therapistId = $this->resolveTherapistId();
+
+        return [
+            'income' => $this->categoryService->listForTherapist($therapistId, TransactionType::Income)
+                ->map(fn ($c): array => ['id' => (int) $c->id, 'name' => $c->name])
+                ->values()
+                ->all(),
+            'expense' => $this->categoryService->listForTherapist($therapistId, TransactionType::Expense)
+                ->map(fn ($c): array => ['id' => (int) $c->id, 'name' => $c->name])
+                ->values()
+                ->all(),
+        ];
     }
 }

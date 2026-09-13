@@ -76,20 +76,20 @@
                 return window.tlRunWire(this, flag, callback);
             },
             /**
-             * Resolve the Livewire component that owns Add Patient form state.
-             * Production: nested PhysioPatientModal. Tests: parent PatientsList
-             * (modal HTML included via runningUnitTests bridge).
+             * Nested PhysioPatientModal owns Add Patient form state.
              */
             addPatientWire() {
                 const el = document.querySelector('[data-physio-patient-modal] [wire\\:id]');
-                if (el && typeof Livewire !== 'undefined') {
-                    const component = Livewire.find(el.getAttribute('wire:id'));
-                    if (component) {
-                        return component;
-                    }
+                if (!el || typeof Livewire === 'undefined') {
+                    throw new Error('PhysioPatientModal Livewire component not found');
                 }
 
-                return $wire;
+                const component = Livewire.find(el.getAttribute('wire:id'));
+                if (!component) {
+                    throw new Error('PhysioPatientModal Livewire component not found');
+                }
+
+                return component;
             },
             collectAddPatientFormPayload() {
                 const value = (id) => {
@@ -521,21 +521,13 @@
         </div>
 
         {{--
-            Add Patient modal (Phase 13 presentation split).
-
-            Production mounts nested Livewire PhysioPatientModal.
-            Pest uses the parent include bridge so Livewire::test(PatientsList)
-            still owns form methods via ManagesAddPatientModal (Phase 10 pattern).
+            Add Patient modal — nested PhysioPatientModal owns form state.
             Alpine `createModalOpen` on this page wrapper remains the visibility
             source of truth; open also Livewire.dispatch('open-add-patient').
         --}}
-        @if(app()->runningUnitTests())
-            @include('filament.physio.pages.partials.add-patient-modal')
-        @else
-            <div data-physio-patient-modal>
-                @livewire(\App\Filament\Physio\Livewire\PhysioPatientModal::class, key('physio-patient-modal'))
-            </div>
-        @endif
+        <div data-physio-patient-modal>
+            @livewire(\App\Filament\Physio\Livewire\PhysioPatientModal::class, key('physio-patient-modal'))
+        </div>
     </div>
     </div>
 

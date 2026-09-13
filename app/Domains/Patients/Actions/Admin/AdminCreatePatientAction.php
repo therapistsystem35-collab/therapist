@@ -15,7 +15,10 @@ use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
 use App\Domains\Patients\Events\PatientTherapistCountIncreased;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
+use App\Domains\Patients\Repositories\PatientFileNoRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Services\GuardianService;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
@@ -39,6 +42,8 @@ class AdminCreatePatientAction
 {
     public function __construct(
         private readonly PatientRepository $patientRepository,
+        private readonly PatientFileNoRepository $fileNoRepository,
+        private readonly PhysioPatientListRepository $listRepository,
         private readonly AuditLogService $auditLogService,
         private readonly GuardianService $guardianService,
         private readonly NotificationService $notificationService,
@@ -89,7 +94,7 @@ class AdminCreatePatientAction
                 $patientLimitContext = null;
 
                 // Serialize file_no generation for the full create transaction.
-                $this->patientRepository->acquireFileNoGenerationLock();
+                $this->fileNoRepository->acquireFileNoGenerationLock();
 
                 if ($data->existingUserId !== null) {
                     $patientUser = User::query()->findOrFail($data->existingUserId);
@@ -124,7 +129,7 @@ class AdminCreatePatientAction
                     throw new RuntimeException('Therapist profile could not be resolved to a user account.');
                 }
 
-                $previousPatientCount = $this->patientRepository->countForTherapist($therapistUserId);
+                $previousPatientCount = $this->listRepository->countForTherapist($therapistUserId);
 
                 $alreadyLinked = $this->patientRepository->findOrRestoreTherapistLink(
                     (int) $patientUser->id,
@@ -132,7 +137,7 @@ class AdminCreatePatientAction
                 );
 
                 if ($alreadyLinked !== null) {
-                    $currentPatientCount = $this->patientRepository->countForTherapist($therapistUserId);
+                    $currentPatientCount = $this->listRepository->countForTherapist($therapistUserId);
 
                     if ($currentPatientCount > $previousPatientCount) {
                         $patientLimitContext = [
@@ -150,7 +155,7 @@ class AdminCreatePatientAction
                     TherapistProfileUsageGuard::AUDIENCE_ADMIN,
                 );
 
-                $fileNo = $this->patientRepository->generateFileNo();
+                $fileNo = $this->fileNoRepository->generateFileNo();
 
                 // Capture first-relationship flag before the new row is inserted.
                 $isFirstRelationship = ! Patient::query()
@@ -182,7 +187,7 @@ class AdminCreatePatientAction
                 $patientLimitContext = [
                     'therapist_user_id' => $therapistUserId,
                     'previous_count' => $previousPatientCount,
-                    'current_count' => $this->patientRepository->countForTherapist($therapistUserId),
+                    'current_count' => $this->listRepository->countForTherapist($therapistUserId),
                 ];
 
                 $reportsStatus = $this->resolveInitialReportsAccessStatus($isFirstRelationship, $patientUser);
@@ -209,9 +214,9 @@ class AdminCreatePatientAction
                     'updated_at' => now(),
                 ]);
 
-                Cache::forget(PatientRepository::openCaseCountKey($therapistUserId));
-                Cache::forget(PatientRepository::closedCaseCountKey($therapistUserId));
-                Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+                Cache::forget(PatientCaseMetricsRepository::openCaseCountKey($therapistUserId));
+                Cache::forget(PatientCaseMetricsRepository::closedCaseCountKey($therapistUserId));
+                Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
                 AdminPatientListCacheInvalidator::forget();
                 PhysioPatientListCacheInvalidator::forgetForTherapist($therapistUserId);
 

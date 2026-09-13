@@ -4,10 +4,13 @@
 
 {{-- Livewire requires a single root HTML tag even when the feature is off. --}}
 <div
-    class="physio-settings-reminders-island"
+    @class([
+        'physio-settings-reminders-island',
+        'contents' => $appointmentRemindersEnabled,
+    ])
     @if ($appointmentRemindersEnabled)
-        style="display: contents"
         x-data="{
+            livewireId: @js($this->getId()),
             confirmModalOpen: false,
             settingsSaveSubmitting: false,
             pendingSaveAction: null,
@@ -15,6 +18,9 @@
             reminderModeConfirmOpen: false,
             reminderModeConfirmSubmitting: false,
             pendingReminderMode: null,
+            wire() {
+                return window.Livewire?.find(this.livewireId);
+            },
             requestSettingsSave(action, label, formEl = null) {
                 if (formEl && ! formEl.reportValidity()) {
                     return;
@@ -35,8 +41,12 @@
                 if (this.settingsSaveSubmitting || ! this.pendingSaveAction) {
                     return;
                 }
+                const component = this.wire();
+                if (! component) {
+                    return;
+                }
                 this.settingsSaveSubmitting = true;
-                $wire[this.pendingSaveAction]()
+                component.call(this.pendingSaveAction)
                     .catch(() => {})
                     .finally(() => {
                         this.settingsSaveSubmitting = false;
@@ -46,7 +56,7 @@
                     });
             },
             requestReminderModeChange(mode) {
-                if ($wire.formReminderMode === mode) {
+                if (this.wire()?.get('formReminderMode') === mode) {
                     return;
                 }
                 this.pendingReminderMode = mode;
@@ -63,8 +73,12 @@
                 if (this.reminderModeConfirmSubmitting || ! this.pendingReminderMode) {
                     return;
                 }
+                const component = this.wire();
+                if (! component) {
+                    return;
+                }
                 this.reminderModeConfirmSubmitting = true;
-                $wire.selectReminderMode(this.pendingReminderMode)
+                component.call('selectReminderMode', this.pendingReminderMode)
                     .catch(() => {})
                     .finally(() => {
                         this.reminderModeConfirmSubmitting = false;

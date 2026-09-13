@@ -142,6 +142,7 @@ trait ManagesAppointmentDetail
 
             $this->notifySuccess('Appointment completed.');
         } catch (Throwable $e) {
+            report($e);
             $this->notifyError($e->getMessage());
         }
     }
@@ -164,6 +165,7 @@ trait ManagesAppointmentDetail
 
             $this->notifySuccess('Appointment cancelled.');
         } catch (Throwable $e) {
+            report($e);
             $this->notifyError($e->getMessage());
         }
     }
@@ -186,6 +188,7 @@ trait ManagesAppointmentDetail
 
             $this->notifySuccess('Appointment marked as no-show.');
         } catch (Throwable $e) {
+            report($e);
             $this->notifyError($e->getMessage());
         }
     }
@@ -208,6 +211,7 @@ trait ManagesAppointmentDetail
 
             $this->notifySuccess('Appointment set to scheduled.');
         } catch (Throwable $e) {
+            report($e);
             $this->notifyError($e->getMessage());
         }
     }
@@ -231,6 +235,7 @@ trait ManagesAppointmentDetail
 
             $this->notifySuccess('Appointment deleted.');
         } catch (Throwable $e) {
+            report($e);
             $this->notifyError($e->getMessage());
         }
     }

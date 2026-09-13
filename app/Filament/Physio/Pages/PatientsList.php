@@ -22,7 +22,6 @@ use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Domains\Patients\Support\PatientPinOrder;
 use App\Filament\Concerns\DeduplicatesDeferredFilterApply;
 use App\Filament\Concerns\LogsFilterApplyDebug;
-use App\Filament\Physio\Concerns\ManagesAddPatientModal;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -37,7 +36,6 @@ class PatientsList extends Page
 {
     use DeduplicatesDeferredFilterApply;
     use LogsFilterApplyDebug;
-    use ManagesAddPatientModal;
     use RequiresActiveTherapistSubscription;
 
     /**

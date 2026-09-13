@@ -118,6 +118,7 @@ trait RecordsSessionPayment
 
             return false;
         } catch (Throwable $e) {
+            report($e);
             $this->notifyError($failureTitle.'. Please try again.');
             Log::error('Session payment failed', [
                 'exception' => LogRedactor::exceptionContext($e, request()->fullUrl(), auth()->id()),

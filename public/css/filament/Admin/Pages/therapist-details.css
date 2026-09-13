@@ -1793,3 +1793,12 @@
 .therapist-details__tab-panel {
     min-height: 8rem;
 }
+
+/* Profile tab stays mounted for the header edit modal; only the info body hides off-tab. */
+.therapist-details__tab-panel--inactive {
+    min-height: 0;
+}
+
+.therapist-details__tab-panel--inactive .therapist-details__profile-body {
+    display: none;
+}

@@ -15,33 +15,12 @@
          activeSection: @entangle('activeSection').live,
          sectionLoading: null,
          saveSubmitting: false,
-         showAddForm: @entangle('showAddForm').live,
          updateSubmitting: false,
          deleteSubmitting: false,
          uploadSubmitting: false,
          filePreparing: false,
          showUpload: @entangle('showUploadForm').live,
          init() {
-             const mhAddFields = @js([
-                 'form_chronic_disease', 'form_allergies', 'form_chronic_notes', 'form_allergy_notes',
-                 'form_chronic_since', 'form_allergy_since', 'form_rehab_notes', 'form_condition',
-                 'form_treatment_type', 'form_duration', 'form_clinic', 'form_surgery_name',
-                 'form_surgery_date', 'form_hospital', 'form_surgeon', 'form_surgical_notes',
-             ]);
-             Object.assign(this, window.theralinkModalDraftMixin({
-                 prefix: 'mhAdd',
-                 key: @js('mh-inline-add:'.$mhDraftPatientKey),
-                 fields: mhAddFields,
-                 alpineShow: 'showAddForm',
-                 wireResetMethod: 'resetAddForm',
-                 isSubmitting: (c) => c.saveSubmitting,
-                 snapshotExtra: (wire) => ({ activeSection: wire.activeSection }),
-                 applyExtra: (wire, draft) => {
-                     if (Object.prototype.hasOwnProperty.call(draft, 'activeSection')) {
-                         wire.set('activeSection', draft.activeSection, false);
-                     }
-                 },
-             }));
              Object.assign(this, window.theralinkModalDraftMixin({
                  prefix: 'mhUpload',
                  key: @js('mh-doc-upload:'.$mhDraftPatientKey),
@@ -51,21 +30,12 @@
                  isSubmitting: (c) => c.uploadSubmitting || c.filePreparing,
              }));
              const registerMhDraftListeners = () => {
-                 Livewire.on('mh-add-saved', () => this.mhAddDraftHandleSaved($wire));
                  Livewire.on('mh-upload-saved', () => this.mhUploadDraftHandleSaved($wire));
              };
              if (typeof Livewire !== 'undefined') {
                  registerMhDraftListeners();
              } else {
                  document.addEventListener('livewire:init', registerMhDraftListeners, { once: true });
-             }
-         },
-         async openMhAdd(section) {
-             const hasDraft = this.mhAddDraftHasStored($wire);
-             await $wire.showAdd(section);
-             if (hasDraft) {
-                 await this.$nextTick();
-                 this.mhAddDraftRestore($wire);
              }
          },
          async openMhUpload() {
@@ -76,10 +46,6 @@
                  this.mhUploadDraftRestore($wire);
              }
          },
-         cancelMhAdd() {
-             this.mhAddDraftClear($wire);
-             $wire.cancelAdd();
-         },
          cancelMhUpload() {
              this.mhUploadDraftClear($wire);
              this.uploadSubmitting = false;
@@ -88,10 +54,7 @@
          },
          async goToTab(tab) {
              if (this.activeTab === tab) return;
-             if (this.showAddForm && this.activeSection !== tab) {
-                 this.mhAddDraftFlush($wire);
-                 await $wire.cancelAddForTabSwitch(tab);
-             }
+             await $wire.cancelAddForTabSwitch(tab);
              this.activeTab = tab;
              if (tab === 'rehab' || tab === 'surgical' || tab === 'medications' || tab === 'documents') {
                  this.sectionLoading = tab;
@@ -107,22 +70,14 @@
      x-on:livewire-upload-start="filePreparing = true"
      x-on:livewire-upload-finish="filePreparing = false"
      x-on:livewire-upload-error="filePreparing = false"
-     x-on:input.debounce.400ms="showAddForm && mhAddDraftQueueSave($wire)"
-     x-on:change="(showAddForm || showUpload) && (showUpload ? mhUploadDraftQueueSave($wire) : mhAddDraftQueueSave($wire))">
+     x-on:input.debounce.400ms="showUpload && mhUploadDraftQueueSave($wire)"
+     x-on:change="showUpload && mhUploadDraftQueueSave($wire)">
 
-  <x-modal-draft-restored prefix="mhAdd" />
   <x-modal-draft-restored prefix="mhUpload" />
 
   @php
-      $mhQuickAddBlocked = $showAddForm
-          || $editingId
-          || $rehabEditingId
-          || $surgicalEditingId
-          || $editingDocumentId
+      $mhQuickAddBlocked = $editingDocumentId
           || $showUploadForm
-          || $showAddMedication
-          || $editingMedicationId
-          || $deletingMedicationId
           || $editingSleepPattern;
   @endphp
 
@@ -173,114 +128,88 @@
 
 
   {{-- Tab: Chronic Conditions --}}
-  @if(app()->runningUnitTests())
-    @include('filament.physio.patients.partials.medical-history.chronic-panel')
-  @else
-    <div
-      id="mh-panel-chronic"
-      class="mh-tab-panel"
-      role="tabpanel"
-      aria-labelledby="mh-tab-chronic"
-      x-show="activeTab === 'chronic'"
-      x-cloak
-    >
-      @livewire(\App\Filament\Physio\Patients\Livewire\PatientGeneralMedicalHistorySection::class, [
-          'encryptedPatientId' => $encryptedPatientId,
-          'panel' => 'chronic',
-      ], key('mh-general-chronic-'.$encryptedPatientId))
-    </div>
-  @endif
+  <div
+    id="mh-panel-chronic"
+    class="mh-tab-panel"
+    role="tabpanel"
+    aria-labelledby="mh-tab-chronic"
+    x-show="activeTab === 'chronic'"
+    x-cloak
+  >
+    @livewire(\App\Filament\Physio\Patients\Livewire\PatientGeneralMedicalHistorySection::class, [
+        'encryptedPatientId' => $encryptedPatientId,
+        'panel' => 'chronic',
+    ], key('mh-general-chronic-'.$encryptedPatientId))
+  </div>
 
   {{-- Tab: Allergies --}}
-  @if(app()->runningUnitTests())
-    @include('filament.physio.patients.partials.medical-history.allergy-panel')
-  @else
-    <div
-      id="mh-panel-allergy"
-      class="mh-tab-panel"
-      role="tabpanel"
-      aria-labelledby="mh-tab-allergy"
-      x-show="activeTab === 'allergy'"
-      x-cloak
-    >
-      @livewire(\App\Filament\Physio\Patients\Livewire\PatientGeneralMedicalHistorySection::class, [
-          'encryptedPatientId' => $encryptedPatientId,
-          'panel' => 'allergy',
-      ], key('mh-general-allergy-'.$encryptedPatientId))
-    </div>
-  @endif
+  <div
+    id="mh-panel-allergy"
+    class="mh-tab-panel"
+    role="tabpanel"
+    aria-labelledby="mh-tab-allergy"
+    x-show="activeTab === 'allergy'"
+    x-cloak
+  >
+    @livewire(\App\Filament\Physio\Patients\Livewire\PatientGeneralMedicalHistorySection::class, [
+        'encryptedPatientId' => $encryptedPatientId,
+        'panel' => 'allergy',
+    ], key('mh-general-allergy-'.$encryptedPatientId))
+  </div>
 
   {{-- Tab: Previous Rehabilitation --}}
-  @if(app()->runningUnitTests())
-    @include('filament.physio.patients.partials.medical-history.rehab-panel')
-  @else
-    <div
-      id="mh-panel-rehab"
-      class="mh-tab-panel"
-      role="tabpanel"
-      aria-labelledby="mh-tab-rehab"
-      x-show="activeTab === 'rehab'"
-      x-cloak
-    >
-      <div class="relative min-h-[120px]">
-        <x-loading.section-overlay alpine-show="sectionLoading === 'rehab'" variant="spinner" message="Loading records…" />
-        @if ($loadedSections['rehab'] ?? false)
-          @livewire(\App\Filament\Physio\Patients\Livewire\PatientRehabilitationSection::class, [
-              'encryptedPatientId' => $encryptedPatientId,
-              'eagerLoad' => true,
-          ], key('mh-rehab-'.$encryptedPatientId))
-        @endif
-      </div>
+  <div
+    id="mh-panel-rehab"
+    class="mh-tab-panel"
+    role="tabpanel"
+    aria-labelledby="mh-tab-rehab"
+    x-show="activeTab === 'rehab'"
+    x-cloak
+  >
+    <div class="relative min-h-[120px]">
+      <x-loading.section-overlay alpine-show="sectionLoading === 'rehab'" variant="spinner" message="Loading records…" />
+      @livewire(\App\Filament\Physio\Patients\Livewire\PatientRehabilitationSection::class, [
+          'encryptedPatientId' => $encryptedPatientId,
+          'eagerLoad' => false,
+      ], key('mh-rehab-'.$encryptedPatientId))
     </div>
-  @endif
+  </div>
 
   {{-- Tab: Surgical History --}}
-  @if(app()->runningUnitTests())
-    @include('filament.physio.patients.partials.medical-history.surgical-panel')
-  @else
-    <div
-      id="mh-panel-surgical"
-      class="mh-tab-panel"
-      role="tabpanel"
-      aria-labelledby="mh-tab-surgical"
-      x-show="activeTab === 'surgical'"
-      x-cloak
-    >
-      <div class="relative min-h-[120px]">
-        <x-loading.section-overlay alpine-show="sectionLoading === 'surgical'" variant="spinner" message="Loading records…" />
-        @if ($loadedSections['surgical'] ?? false)
-          @livewire(\App\Filament\Physio\Patients\Livewire\PatientSurgicalHistorySection::class, [
-              'encryptedPatientId' => $encryptedPatientId,
-              'eagerLoad' => true,
-          ], key('mh-surgical-'.$encryptedPatientId))
-        @endif
-      </div>
+  <div
+    id="mh-panel-surgical"
+    class="mh-tab-panel"
+    role="tabpanel"
+    aria-labelledby="mh-tab-surgical"
+    x-show="activeTab === 'surgical'"
+    x-cloak
+  >
+    <div class="relative min-h-[120px]">
+      <x-loading.section-overlay alpine-show="sectionLoading === 'surgical'" variant="spinner" message="Loading records…" />
+      @livewire(\App\Filament\Physio\Patients\Livewire\PatientSurgicalHistorySection::class, [
+          'encryptedPatientId' => $encryptedPatientId,
+          'eagerLoad' => false,
+      ], key('mh-surgical-'.$encryptedPatientId))
     </div>
-  @endif
+  </div>
 
   {{-- Tab: Medications --}}
-  @if(app()->runningUnitTests())
-    @include('filament.physio.patients.partials.medical-history.medications-panel')
-  @else
-    <div
-      id="mh-panel-medications"
-      class="mh-tab-panel"
-      role="tabpanel"
-      aria-labelledby="mh-tab-medications"
-      x-show="activeTab === 'medications'"
-      x-cloak
-    >
-      <div class="relative min-h-[120px]">
-        <x-loading.section-overlay alpine-show="sectionLoading === 'medications'" variant="spinner" message="Loading records…" />
-        @if ($loadedSections['medications'] ?? false)
-          @livewire(\App\Filament\Physio\Patients\Livewire\PatientMedicationsSection::class, [
-              'encryptedPatientId' => $encryptedPatientId,
-              'eagerLoad' => true,
-          ], key('mh-medications-'.$encryptedPatientId))
-        @endif
-      </div>
+  <div
+    id="mh-panel-medications"
+    class="mh-tab-panel"
+    role="tabpanel"
+    aria-labelledby="mh-tab-medications"
+    x-show="activeTab === 'medications'"
+    x-cloak
+  >
+    <div class="relative min-h-[120px]">
+      <x-loading.section-overlay alpine-show="sectionLoading === 'medications'" variant="spinner" message="Loading records…" />
+      @livewire(\App\Filament\Physio\Patients\Livewire\PatientMedicationsSection::class, [
+          'encryptedPatientId' => $encryptedPatientId,
+          'eagerLoad' => false,
+      ], key('mh-medications-'.$encryptedPatientId))
     </div>
-  @endif
+  </div>
 
   {{-- Tab: Documents (stays on parent — no Livewire island) --}}
   @php

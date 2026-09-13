@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Services;
 
 use App\Domains\Therapists\DTO\TherapistLocationData;
+use App\Domains\Therapists\DTO\UpsertTherapistLocationData;
+use App\Domains\Therapists\DTO\UpsertTherapistLocationResult;
 use App\Domains\Therapists\Exceptions\CannotDeleteDefaultLocationException;
 use App\Domains\Therapists\Exceptions\CannotDeleteLastLocationException;
 use App\Domains\Therapists\Exceptions\LocationHasFutureAppointmentsException;
@@ -12,6 +14,7 @@ use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Repositories\TherapistLocationRepository;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class TherapistLocationService
 {
@@ -36,10 +39,47 @@ class TherapistLocationService
         return $therapistUser->therapistProfile?->locations ?? new Collection;
     }
 
+    /**
+     * Flagged default only (no “first location” fallback).
+     * Booking UI defaults use AppointmentBookingComposer::defaultLocationId().
+     */
     public function defaultLocationForTherapistUser(User $therapistUser): ?TherapistLocation
     {
         return $this->locationsForTherapistUser($therapistUser)
             ->firstWhere('is_default', true);
+    }
+
+    public function upsert(UpsertTherapistLocationData $data): UpsertTherapistLocationResult
+    {
+        $locationData = new TherapistLocationData(
+            name: trim($data->name),
+            address: $data->address,
+            phone: $data->phone,
+            isDefault: $data->isDefault,
+            mapsUrl: $data->mapsUrl,
+        );
+
+        if ($data->locationId !== null) {
+            $location = $this->find($data->locationId);
+
+            if ($location === null || (int) $location->therapist_profile_id !== $data->therapistProfileId) {
+                throw new ModelNotFoundException('Location not found.');
+            }
+
+            $updated = $this->update($location, $locationData);
+
+            return new UpsertTherapistLocationResult(
+                location: $updated,
+                wasCreated: false,
+            );
+        }
+
+        $created = $this->create($data->therapistProfileId, $locationData);
+
+        return new UpsertTherapistLocationResult(
+            location: $created,
+            wasCreated: true,
+        );
     }
 
     public function create(int $therapistProfileId, TherapistLocationData $data): TherapistLocation

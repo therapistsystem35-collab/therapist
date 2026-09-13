@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Services\ExpiryNoticeService as ExpiryNoticeServiceClass;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionPopupService as ExpiryNoticeServiceClass;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
@@ -31,7 +31,7 @@ it('shows plan grace popup during post-expiry grace', function (): void {
     $user = expiryNoticeTherapist(now()->subDay());
     $service = app(ExpiryNoticeServiceClass::class);
 
-    $notice = $service->resolveForUser($user);
+    $notice = $service->resolveExpiryNotice($user);
 
     expect($notice)->not->toBeNull()
         ->and($notice->showPlanGrace)->toBeTrue()
@@ -44,7 +44,7 @@ it('does not show plan grace popup when subscription is active', function (): vo
     $user = expiryNoticeTherapist(now()->addMonth());
     $service = app(ExpiryNoticeServiceClass::class);
 
-    expect($service->resolveForUser($user))->toBeNull();
+    expect($service->resolveExpiryNotice($user))->toBeNull();
 });
 
 it('does not show popups when therapist is hard-locked', function (): void {
@@ -55,7 +55,7 @@ it('does not show popups when therapist is hard-locked', function (): void {
     );
     $service = app(ExpiryNoticeServiceClass::class);
 
-    expect($service->resolveForUser($user))->toBeNull();
+    expect($service->resolveExpiryNotice($user))->toBeNull();
 
     Carbon::setTestNow();
 });
@@ -70,7 +70,7 @@ it('does not re-show plan grace popup after acknowledgement', function (): void 
 
     $service = app(ExpiryNoticeServiceClass::class);
 
-    expect($service->resolveForUser($user))->toBeNull();
+    expect($service->resolveExpiryNotice($user))->toBeNull();
 
     Carbon::setTestNow();
 });

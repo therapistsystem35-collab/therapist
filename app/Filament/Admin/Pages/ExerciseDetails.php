@@ -9,7 +9,6 @@ use App\Domains\Exercises\Actions\DeleteExerciseDocumentFileAction;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
 use App\Domains\Exercises\Actions\UploadExerciseDocumentFileAction;
 use App\Domains\Exercises\DTO\DeleteExerciseDocumentData;
-use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
@@ -18,6 +17,7 @@ use App\Domains\Exercises\Services\ExerciseDocumentService;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
 use App\Domains\Exercises\Support\ExerciseDocumentCategoryResolver;
+use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
 use App\Filament\Admin\Concerns\HandlesAdminExercisePayload;
@@ -110,7 +110,7 @@ class ExerciseDetails extends Page
         $this->exerciseId = $exerciseId;
         $this->exerciseName = (string) $exercise->name;
         $this->exercise = ExerciseLibraryRowPresenter::toAdminDetailsArray($exercise);
-        $this->documents = $this->mapDocuments($exercise->documents);
+        $this->documents = $this->mapExerciseDocuments($exercise->documents);
         $this->adminExerciseFilterOptions = $this->filterOptionsForExercise($this->exercise);
         $this->syncEditDataFromExercise();
     }
@@ -257,18 +257,10 @@ class ExerciseDetails extends Page
         $validated = $resolved['validated'];
         $createrUserId = $resolved['resolved_user_id'];
 
-        $dto = new UpdateExerciseData(
+        $dto = ExercisePayloadNormalizer::toUpdateData(
+            $validated,
             id: $this->exerciseId,
-            name: trim((string) $validated['name']),
-            desc: $this->trimmedOrNullAdminPayload($validated['desc'] ?? null),
-            instructions: $this->trimmedOrNullAdminPayload($validated['instructions'] ?? null),
-            targetMuscle: $this->trimmedOrNullAdminPayload($validated['target_munscle'] ?? null),
-            bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
-            difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
-            equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
-            videoUrl: $this->trimmedOrNullAdminPayload($validated['video_url'] ?? null),
             userId: $createrUserId,
-            isActive: (bool) $validated['is_active'],
             isDefault: (bool) $validated['is_default'],
         );
 
@@ -417,7 +409,7 @@ class ExerciseDetails extends Page
         }
 
         $this->exercise = ExerciseLibraryRowPresenter::toAdminDetailsArray($fresh);
-        $this->documents = $this->mapDocuments($fresh->documents);
+        $this->documents = $this->mapExerciseDocuments($fresh->documents);
         $this->exerciseName = (string) $fresh->name;
         $this->adminExerciseFilterOptions = $this->filterOptionsForExercise($this->exercise);
         $this->syncEditDataFromExercise();

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Subscriptions\Support;
 
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Storage\Repositories\FileUsageRepository;
 use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Enums\QuotaLimitType;
@@ -21,7 +21,7 @@ final class SubscriptionPlanUsageGuard
     private const int BYTES_PER_MB = 1024 * 1024;
 
     public function __construct(
-        private readonly PatientRepository $patientRepository,
+        private readonly PhysioPatientListRepository $patientRepository,
         private readonly FileUsageRepository $fileUsageRepository,
         private readonly QuotaLimitRepository $quotaLimitRepository,
     ) {}

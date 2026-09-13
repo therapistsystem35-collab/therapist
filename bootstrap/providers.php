@@ -2,6 +2,7 @@
 
 return [
     App\Providers\AppServiceProvider::class,
+    App\Providers\FilamentLivewireServiceProvider::class,
     App\Providers\BackupServiceProvider::class,
     App\Providers\AnalyticsServiceProvider::class,
     App\Providers\PublicIntakeServiceProvider::class,

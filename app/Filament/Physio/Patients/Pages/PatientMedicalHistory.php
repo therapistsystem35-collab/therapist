@@ -14,12 +14,7 @@ use App\Domains\Patients\Services\RehabilitationService;
 use App\Domains\Patients\Services\SurgicalHistoryService;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Concerns\BuildsPhysioPatientBreadcrumbs;
-use App\Filament\Physio\Patients\Concerns\ClearsMedicalHistorySiblingUi;
 use App\Filament\Physio\Patients\Concerns\ManagesPatientDocuments;
-use App\Filament\Physio\Patients\Concerns\ManagesPatientGeneralMedicalHistory;
-use App\Filament\Physio\Patients\Concerns\ManagesPatientMedications;
-use App\Filament\Physio\Patients\Concerns\ManagesPatientRehabilitation;
-use App\Filament\Physio\Patients\Concerns\ManagesPatientSurgicalHistory;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
@@ -30,13 +25,8 @@ class PatientMedicalHistory extends Page
 {
     use AuthorizesPhysioPatientAccess;
     use BuildsPhysioPatientBreadcrumbs;
-    use ClearsMedicalHistorySiblingUi;
     use DecryptsRouteIds;
     use ManagesPatientDocuments;
-    use ManagesPatientGeneralMedicalHistory;
-    use ManagesPatientMedications;
-    use ManagesPatientRehabilitation;
-    use ManagesPatientSurgicalHistory;
     use NotifiesWithFilament;
     use WithFileUploads;
 
@@ -68,9 +58,15 @@ class PatientMedicalHistory extends Page
 
     public ?string $loadingSection = null;
 
-    public bool $showAddForm = false;
-
     public string $activeSection = 'chronic';
+
+    public int $chronicTotal = 0;
+
+    public int $allergyTotal = 0;
+
+    public int $rehabTotal = 0;
+
+    public int $surgicalTotal = 0;
 
     public ?string $sleepPatternForm = null;
 
@@ -95,18 +91,9 @@ class PatientMedicalHistory extends Page
 
         $this->sleepPatternForm = $patient->sleep_pattern;
 
-        $this->chronicRecords = new Collection;
-        $this->allergyRecords = new Collection;
-        $this->rehabRecords = new Collection;
-        $this->surgicalRecords = new Collection;
-        $this->medicationRecords = new Collection;
         $this->documents = new Collection;
 
         $this->refreshSectionCounts();
-        $this->loadChronicPage();
-        $this->loadAllergyPage();
-        $this->loadedSections['chronic'] = true;
-        $this->loadedSections['allergy'] = true;
 
         if (is_string(session('error')) && session('error') !== '') {
             $this->notifyError(session('error'));
@@ -137,13 +124,9 @@ class PatientMedicalHistory extends Page
 
         $this->loadingSection = $section;
 
-        match ($section) {
-            'rehab' => $this->loadRehabPage(),
-            'surgical' => $this->loadSurgicalPage(),
-            'medications' => $this->reloadMedicationSection(),
-            'documents' => $this->reloadDocumentsSection(),
-            default => null,
-        };
+        if ($section === 'documents') {
+            $this->reloadDocumentsSection();
+        }
 
         $this->loadedSections[$section] = true;
         $this->loadingSection = null;
@@ -153,77 +136,23 @@ class PatientMedicalHistory extends Page
         }
     }
 
-    public function showAdd(string $section = 'chronic'): void
-    {
-        $this->authorize('update', $this->patient);
-        $this->activeSection = $section;
-        $this->showAddForm = true;
-        $this->editingId = null;
-        $this->deletingId = null;
-        $this->rehabEditingId = null;
-        $this->rehabDeletingId = null;
-        $this->surgicalEditingId = null;
-        $this->surgicalDeletingId = null;
-        $this->clearDocumentUiState();
-        $this->clearMedicationUiState();
-        $this->editingSleepPattern = false;
-        $this->resetAddForm();
-
-        if ($section === 'chronic') {
-            $this->chronicPage = $this->chronicLastPage;
-            $this->loadChronicPage();
-        } elseif ($section === 'allergy') {
-            $this->allergyPage = $this->allergyLastPage;
-            $this->loadAllergyPage();
-        } elseif (in_array($section, ['rehab', 'surgical'], true)) {
-            $this->loadSection($section);
-        }
-    }
-
-    public function cancelAdd(): void
-    {
-        $this->showAddForm = false;
-        $this->resetAddForm();
-    }
-
     public function cancelAddForTabSwitch(string $section): void
     {
-        $this->showAddForm = false;
         $this->activeSection = $section;
-        $this->resetAddForm();
         $this->dispatch('mh-cancel-add-for-tab', section: $section);
-    }
-
-    public function resetAddForm(): void
-    {
-        $this->form_chronic_disease = null;
-        $this->form_allergies = null;
-        $this->form_chronic_notes = null;
-        $this->form_allergy_notes = null;
-        $this->form_chronic_since = null;
-        $this->form_allergy_since = null;
-        $this->form_rehab_notes = null;
-        $this->form_condition = null;
-        $this->form_treatment_type = null;
-        $this->form_duration = null;
-        $this->form_clinic = null;
-        $this->form_surgery_name = null;
-        $this->form_surgery_date = null;
-        $this->form_hospital = null;
-        $this->form_surgeon = null;
-        $this->form_surgical_notes = null;
     }
 
     #[On('medical-history-updated')]
     public function handleMedicalHistoryUpdated(?string $section = null): void
     {
         $this->refreshSectionCounts();
+    }
 
-        if ($section === 'medications' || $section === null) {
-            if (($this->loadedSections['medications'] ?? false) === true) {
-                $this->reloadMedicationSection();
-            }
-        }
+    #[On('mh-clinical-ui-started')]
+    public function handleClinicalUiStarted(): void
+    {
+        $this->clearDocumentUiState();
+        $this->editingSleepPattern = false;
     }
 
     public function sleepPatternMaxLength(): int
@@ -261,10 +190,10 @@ class PatientMedicalHistory extends Page
     public function editSleepPattern(): void
     {
         $this->authorize('update', $this->patient);
-        $this->editingSleepPattern = true;
-        $this->sleepPatternForm = $this->patient->sleep_pattern;
         $this->clearClinicalEditState();
         $this->clearDocumentUiState();
+        $this->editingSleepPattern = true;
+        $this->sleepPatternForm = $this->patient->sleep_pattern;
     }
 
     public function cancelEditSleepPattern(): void
@@ -284,32 +213,10 @@ class PatientMedicalHistory extends Page
         $this->surgicalTotal = app(SurgicalHistoryService::class)->countForPatient($userId);
     }
 
-    private function completeInlineAddForm(): void
-    {
-        $this->showAddForm = false;
-        $this->resetAddForm();
-        $this->dispatch('mh-add-saved');
-    }
-
-    private function clearMedicationUiState(): void
-    {
-        $this->showAddMedication = false;
-        $this->editingMedicationId = null;
-        $this->deletingMedicationId = null;
-    }
-
     private function clearClinicalEditState(): void
     {
-        $this->showAddForm = false;
-        $this->editingId = null;
-        $this->deletingId = null;
-        $this->rehabEditingId = null;
-        $this->rehabDeletingId = null;
-        $this->surgicalEditingId = null;
-        $this->surgicalDeletingId = null;
         $this->editingSleepPattern = false;
-        $this->clearMedicationUiState();
-        $this->resetAddForm();
+        $this->dispatch('mh-clear-clinical-ui');
     }
 
     private function emptyToNull(?string $value): ?string

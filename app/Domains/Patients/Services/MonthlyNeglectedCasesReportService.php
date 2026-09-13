@@ -9,7 +9,7 @@ use App\Core\Logging\LogRedactor;
 use App\Domains\Patients\Actions\ExportMonthlyNeglectedCasesReportAction;
 use App\Domains\Patients\DTO\Patient\MonthlyNeglectedCasesReportResultData;
 use App\Domains\Patients\Repositories\MonthlyNeglectedCasesReportDeliveryRepository;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -23,7 +23,7 @@ use Throwable;
 final class MonthlyNeglectedCasesReportService
 {
     public function __construct(
-        private readonly PatientRepository $patientRepository,
+        private readonly PatientCaseMetricsRepository $patientRepository,
         private readonly MonthlyNeglectedCasesReportDeliveryRepository $deliveryRepository,
         private readonly ExportMonthlyNeglectedCasesReportAction $exportAction,
         private readonly LaravelMonthlyNeglectedCasesMailer $mailer,

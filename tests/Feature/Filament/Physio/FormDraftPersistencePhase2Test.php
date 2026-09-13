@@ -10,6 +10,8 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Livewire\AppointmentBookingModal;
+use App\Filament\Physio\Livewire\PhysioPatientModal;
 use App\Filament\Physio\Pages\Appointments;
 use App\Filament\Physio\Pages\Dashboard;
 use App\Filament\Physio\Pages\ExerciseDetails;
@@ -211,7 +213,7 @@ it('cleans up correctly after successful submit across all five create forms', f
         ->assertSet('caseForm.body_area', '')
         ->assertSet('caseForm.injury_date', now()->toDateString());
 
-    Livewire::test(Appointments::class)
+    Livewire::test(AppointmentBookingModal::class)
         ->call('openSlideover')
         ->set('selectedPatientId', $patient->id)
         ->set('newDate', '2026-08-20')
@@ -228,7 +230,7 @@ it('cleans up correctly after successful submit across all five create forms', f
         ->assertSet('selectedPatientId', 0)
         ->assertSet('newPatient', '');
 
-    Livewire::test(PatientsList::class)
+    Livewire::test(PhysioPatientModal::class)
         ->call('openAddModal')
         ->call('createPatientDirectly', [
             'phone' => '+96170123456',

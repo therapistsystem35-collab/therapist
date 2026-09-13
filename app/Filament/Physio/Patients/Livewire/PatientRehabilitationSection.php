@@ -74,11 +74,11 @@ final class PatientRehabilitationSection extends Component
     public function showAdd(string $section = 'rehab'): void
     {
         $this->authorize('update', $this->patient);
+        $this->clearSiblingClinicalUiState();
         $this->activeSection = $section;
         $this->showAddForm = true;
         $this->rehabEditingId = null;
         $this->rehabDeletingId = null;
-        $this->clearSiblingClinicalUiState();
         $this->resetAddForm();
         $this->ensureRehabSectionLoaded();
         $this->rehabPage = $this->rehabLastPage;

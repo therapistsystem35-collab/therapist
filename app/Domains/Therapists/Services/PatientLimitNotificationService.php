@@ -7,7 +7,7 @@ namespace App\Domains\Therapists\Services;
 use App\Domains\Notifications\Events\System\PatientLimitReached;
 use App\Domains\Notifications\Repositories\NotificationRepository;
 use App\Domains\Notifications\Services\NotificationService;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
@@ -20,7 +20,7 @@ final class PatientLimitNotificationService
 {
     public function __construct(
         private readonly TherapistRepository $therapistRepository,
-        private readonly PatientRepository $patientRepository,
+        private readonly PhysioPatientListRepository $patientRepository,
         private readonly NotificationRepository $notificationRepository,
         private readonly NotificationService $notificationService,
     ) {}

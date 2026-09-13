@@ -8,6 +8,7 @@ use App\Core\Support\EncryptedId;
 use App\Domains\Appointments\Enums\AppointmentLocationType;
 use App\Domains\Appointments\Enums\AppointmentType;
 use App\Domains\Appointments\Models\AppointmentSchedule;
+use App\Domains\Appointments\Support\AppointmentBookingComposer;
 use App\Domains\Appointments\Support\TherapistTimezone;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Therapists\Models\TherapistProfile;
@@ -32,7 +33,7 @@ final class AppointmentDetailPayload
         ?string $currentPracticeTimezone = null,
     ): array {
         $timeHHMM = substr((string) $appointment->time, 0, 5);
-        $clock = self::splitTime12($timeHHMM);
+        $clock = AppointmentBookingComposer::fieldsFromTime24($timeHHMM);
         $phone = $patientPhone ?? $appointment->patient?->user?->phone;
         $patientId = $appointment->patient_id !== null ? (int) $appointment->patient_id : null;
         $isGuest = filled($appointment->guest_patient_name);
@@ -87,28 +88,6 @@ final class AppointmentDetailPayload
             'patientUrl' => ($patientId !== null && ! $isGuest)
                 ? PatientProfile::getUrl(['patient_id' => EncryptedId::encode($patientId)], panel: 'physio')
                 : null,
-        ];
-    }
-
-    /**
-     * @return array{hour: string, minute: string, period: string}
-     */
-    private static function splitTime12(string $timeHHMM): array
-    {
-        $parts = explode(':', substr($timeHHMM, 0, 5));
-        $hour = isset($parts[0]) ? (int) $parts[0] : 9;
-        $minute = isset($parts[1]) ? (int) $parts[1] : 0;
-        $period = $hour >= 12 ? 'PM' : 'AM';
-        $hour12 = $hour % 12;
-
-        if ($hour12 === 0) {
-            $hour12 = 12;
-        }
-
-        return [
-            'hour' => (string) $hour12,
-            'minute' => str_pad((string) $minute, 2, '0', STR_PAD_LEFT),
-            'period' => $period,
         ];
     }
 

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Services;
 
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Storage\Repositories\FileUsageRepository;
 use App\Domains\Therapists\Repositories\TherapistRepository;
 use App\Domains\Therapists\Support\TherapistUsageFormatter;
@@ -15,7 +16,8 @@ final class TherapistUsageService
 {
     public function __construct(
         private readonly TherapistRepository $therapistRepository,
-        private readonly PatientRepository $patientRepository,
+        private readonly PhysioPatientListRepository $patientRepository,
+        private readonly PatientCaseMetricsRepository $metricsRepository,
         private readonly FileUsageRepository $fileUsageRepository,
     ) {}
 
@@ -44,7 +46,7 @@ final class TherapistUsageService
         $to = Carbon::today();
         $from = $to->copy()->subDays($safeDays - 1)->startOfDay();
 
-        $patientIndexed = $this->patientRepository->dailyCreatedSeriesForTherapist(
+        $patientIndexed = $this->metricsRepository->dailyCreatedSeriesForTherapist(
             $therapistUserId,
             $from,
             $to,

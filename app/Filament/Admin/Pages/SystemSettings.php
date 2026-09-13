@@ -311,6 +311,7 @@ class SystemSettings extends Page
 
             return null;
         } catch (Throwable $e) {
+            report($e);
             Notification::make()
                 ->title('Database backup failed')
                 ->body('Something went wrong while generating the backup. Please try again.')

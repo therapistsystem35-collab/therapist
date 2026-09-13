@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Livewire\PhysioPatientModal;
 use App\Filament\Physio\Pages\PatientsList;
 use Livewire\Livewire;
 
@@ -14,7 +15,7 @@ it('defaults to clinic patient when neither practice setting is checked on direc
 
     $this->actingAs($user);
 
-    Livewire::test(PatientsList::class)
+    Livewire::test(PhysioPatientModal::class)
         ->call('openAddModal')
         ->set('addForm_phone', '+96170999001')
         ->set('addForm_firstName', 'Practice')

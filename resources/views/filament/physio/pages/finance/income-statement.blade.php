@@ -26,13 +26,6 @@
         $palette = ['#1a6b9e','#155a7f','#f59e0b','#e07b54','#8b5cf6','#ec4899','#14b8a6','#6366f1','#f97316','#84cc16'];
     @endphp
 
-    @if (app()->runningUnitTests())
-    <script
-        type="application/json"
-        id="finance-transactions-rows-payload"
-        wire:key="finance-tx-rows-{{ collect($transactionsById ?? [])->keys()->join('-') }}-{{ count($transactionsById ?? []) }}-{{ $displayCurrency }}"
-    >@json($transactionsById ?? [])</script>
-    @endif
     <script
         type="application/json"
         id="finance-categories-by-type-payload"
@@ -44,21 +37,20 @@
         x-on:is-charts-mounted.window="chartsBooting = false"
         x-data="{
             chartsBooting: true,
-            editModalOpen: false,
-            deleteModalOpen: false,
             categoryFormModalOpen: false,
             categoryDeleteModalOpen: false,
-            transactionCreateSubmitting: false,
-            transactionEditSubmitting: false,
-            transactionDeleteSubmitting: false,
             categoryFormSubmitting: false,
             categoryDeleteSubmitting: false,
             showAllLockedCategories: { income: false, expense: false },
             activeView: 'analytics',
-            createTransactionModalOpen: false,
+            displayCurrency: @js($displayCurrency),
+            allCategoriesByType: { income: [], expense: [] },
 
             setIncomeView(view) {
                 this.activeView = view;
+                if (view === 'transactions' || view === 'manage') {
+                    window.dispatchEvent(new CustomEvent('income-view-changed', { detail: { view: view } }));
+                }
                 if (view === 'analytics') {
                     this.$nextTick(function () {
                         setTimeout(function () {
@@ -67,19 +59,6 @@
                     });
                 }
             },
-
-            editingIdLocal: null,
-            editDraft: {
-                type: 'income',
-                transactionCategoryId: '',
-                description: '',
-                amount: '',
-                transactionDate: '',
-            },
-            deletingName: '',
-            displayCurrency: @js($displayCurrency),
-            rowsById: {},
-            allCategoriesByType: { income: [], expense: [] },
 
             parseJsonPayload(elId) {
                 var el = document.getElementById(elId);
@@ -90,110 +69,11 @@
                     return null;
                 }
             },
-            syncTransactionsById() {
-                var payload = this.parseJsonPayload('finance-transactions-rows-payload');
-                if (!payload) return;
-                this.rowsById = payload;
-                window.financeTransactionPayload = payload;
-            },
             syncCategoriesByType() {
                 var payload = this.parseJsonPayload('finance-categories-by-type-payload');
                 if (!payload) return;
                 this.allCategoriesByType = payload;
                 window.financeAllCategoriesByType = payload;
-            },
-            syncFinanceClientPayloads() {
-                this.syncTransactionsById();
-                this.syncCategoriesByType();
-            },
-
-            stripAmountInput(val) {
-                val = String(val || '').replace(/,/g, '');
-                var match = val.match(/^\d*\.?\d{0,2}/);
-                return match ? match[0] : '';
-            },
-            formatAmountDisplay(val) {
-                val = this.stripAmountInput(val);
-                if (!val) return '';
-                var parts = val.split('.');
-                parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-                return parts.length > 1 ? parts[0] + '.' + parts[1] : parts[0];
-            },
-            onCreateAmountInput(ev) {
-                var raw = this.stripAmountInput(ev.target.value);
-                ev.target.value = this.formatAmountDisplay(raw);
-                $wire.set('createData.amount', raw);
-            },
-            onCreateAmountBlur(ev) {
-                var raw = this.stripAmountInput(ev.target.value);
-                ev.target.value = this.formatAmountDisplay(raw);
-                $wire.set('createData.amount', raw);
-            },
-
-            openEditModal(row) {
-                if (!row || !row.id) return;
-                this.syncCategoriesByType();
-                this.editingIdLocal = Number(row.id);
-                this.editDraft = {
-                    type: row.type || 'income',
-                    transactionCategoryId: String(row.transactionCategoryId || ''),
-                    description: row.description || '',
-                    amount: this.formatAmountDisplay(String(row.amount || '')),
-                    transactionDate: row.transactionDate || '',
-                };
-                this.editModalOpen = true;
-            },
-            openEditById(id) {
-                this.syncTransactionsById();
-                var rows = this.rowsById || {};
-                var key = String(id);
-                var row = rows[key] || rows[id];
-                if (!row) return;
-                this.openEditModal(row);
-            },
-            closeEditModal() {
-                if (this.transactionEditSubmitting) return;
-                this.editModalOpen = false;
-                this.editDraft = { type: 'income', transactionCategoryId: '', description: '', amount: '', transactionDate: '' };
-                $wire.resetEditForm();
-            },
-            closeEditModalFromServer() {
-                this.editModalOpen = false;
-                this.editDraft = { type: 'income', transactionCategoryId: '', description: '', amount: '', transactionDate: '' };
-            },
-            submitEditTransaction(formEl) {
-                if (this.transactionEditSubmitting || !formEl || !formEl.reportValidity() || !this.editingIdLocal) return;
-                this.transactionEditSubmitting = true;
-                var self = this;
-                $wire.submitEditTransactionFromClient(Number(this.editingIdLocal), Object.assign({}, this.editDraft, {
-                    amount: this.stripAmountInput(this.editDraft.amount),
-                }))
-                    .finally(function () { self.transactionEditSubmitting = false; });
-            },
-
-            openDeleteModal(id, name) {
-                this.deletingName = name;
-                this.deleteModalOpen = true;
-                $wire.openDeleteModal(id);
-            },
-            closeDeleteModal() {
-                if (this.transactionDeleteSubmitting) return;
-                this.deleteModalOpen = false;
-                this.deletingName = '';
-            },
-            closeDeleteModalFromServer() {
-                this.deleteModalOpen = false;
-                this.deletingName = '';
-            },
-            confirmDelete() {
-                if (this.transactionDeleteSubmitting) return;
-                this.transactionDeleteSubmitting = true;
-                var self = this;
-                $wire.deleteTransaction().finally(function () { self.transactionDeleteSubmitting = false; });
-            },
-
-            editCategoriesForType() {
-                return this.allCategoriesByType[this.editDraft.type] || [];
             },
             onFinanceCategoryAdded(ev) {
                 if (ev && ev.type && ev.id && ev.name) {
@@ -215,33 +95,10 @@
                         catsEl.textContent = JSON.stringify(ev.allCategoriesByType);
                     }
                 }
-                if (ev && ev.deletedCategoryId) {
-                    var deletedId = String(ev.deletedCategoryId);
-                    if (String(this.editDraft.transactionCategoryId) === deletedId) {
-                        this.editDraft.transactionCategoryId = '';
-                    }
-                }
-            },
-            syncFinanceTransactionPayload(transactionsById) {
-                if (!transactionsById) return;
-                window.financeTransactionPayload = transactionsById;
-                this.rowsById = transactionsById;
-                var rowsEl = document.getElementById('finance-transactions-rows-payload');
-                if (rowsEl) {
-                    rowsEl.textContent = JSON.stringify(transactionsById);
-                }
-            },
-            onFinanceDisplayCurrencyChanged(ev) {
-                if (ev && ev.transactionsById) {
-                    this.syncFinanceTransactionPayload(ev.transactionsById);
-                }
             },
             onDisplayCurrencyReverted(ev) {
                 if (ev && ev.currency) {
                     this.displayCurrency = ev.currency;
-                }
-                if (ev && ev.transactionsById) {
-                    this.syncFinanceTransactionPayload(ev.transactionsById);
                 }
             },
             async toggleDisplayCurrency(currency) {
@@ -302,46 +159,19 @@
                     self.categoryDeleteSubmitting = false;
                 });
             },
-
-            submitCreateTransaction(formEl) {
-                if (this.transactionCreateSubmitting) return;
-                if (!formEl || !formEl.reportValidity()) return;
-                var amountEl = formEl.querySelector('[data-is-create-amount]');
-                if (amountEl) {
-                    $wire.set('createData.amount', this.stripAmountInput(amountEl.value));
-                }
-                this.transactionCreateSubmitting = true;
-                var self = this;
-                $wire.saveTransaction().finally(function () { self.transactionCreateSubmitting = false; });
-            },
-            openCreateTransactionModal() {
-                this.createTransactionModalOpen = true;
-            },
-            closeCreateTransactionModal() {
-                if (this.transactionCreateSubmitting) return;
-                this.createTransactionModalOpen = false;
-                $wire.resetCreateForm();
-            },
-            closeCreateTransactionModalFromServer() {
-                this.createTransactionModalOpen = false;
-            },
         }"
         x-init="
-            syncFinanceClientPayloads();
-            const onFinancePayloadUpdated = () => syncFinanceClientPayloads();
+            syncCategoriesByType();
+            const onFinancePayloadUpdated = () => syncCategoriesByType();
             document.addEventListener('livewire:morph.updated', onFinancePayloadUpdated);
             document.addEventListener('livewire:navigated', onFinancePayloadUpdated);
         "
-        x-on:close-edit-transaction-modal.window="closeEditModalFromServer()"
-        x-on:close-delete-transaction-modal.window="closeDeleteModalFromServer()"
-        x-on:close-transaction-modal.window="closeCreateTransactionModalFromServer()"
         x-on:finance-category-added.window="onFinanceCategoryAdded($event.detail)"
         x-on:finance-categories-changed.window="onFinanceCategoriesChanged($event.detail)"
-        x-on:finance-display-currency-changed.window="onFinanceDisplayCurrencyChanged($event.detail)"
         x-on:display-currency-reverted.window="onDisplayCurrencyReverted($event.detail)"
         x-on:close-category-form-modal.window="closeCategoryFormModalFromServer()"
         x-on:close-category-delete-modal.window="closeCategoryDeleteModalFromServer()"
-        x-effect="window.theralinkBodyScrollLock?.syncOwner('income-statement', (editModalOpen || deleteModalOpen || categoryFormModalOpen || categoryDeleteModalOpen || createTransactionModalOpen))"
+        x-effect="window.theralinkBodyScrollLock?.syncOwner('income-statement', (categoryFormModalOpen || categoryDeleteModalOpen))"
         x-effect="displayCurrency = $wire.displayCurrency"
     >
         <header class="is-page__header">
@@ -378,12 +208,12 @@
         <div
             class="is-stat-grid tl-stat-skeleton-anchor"
             wire:loading.class="is-stat-grid--loading"
-            wire:target="setPeriod, applyFilters, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, setCategoryFilterType, saveCategoryForm, deleteCustomCategory, setDisplayCurrency"
+            wire:target="setPeriod, applyFilters, clearDateRange, setCategoryFilterType, saveCategoryForm, deleteCustomCategory, setDisplayCurrency"
         >
             <x-loading.stat-grid-skeleton
                 class="tl-stat-skeleton-overlay tl-stat-skeleton-grid--3"
                 wire:loading
-                wire:target="setPeriod, applyFilters, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, setDisplayCurrency"
+                wire:target="setPeriod, applyFilters, clearDateRange, setDisplayCurrency"
                 :count="3"
             />
             <div class="is-stat-card is-stat-card--revenue">
@@ -566,7 +396,7 @@
                         variant="skeleton"
                         class="tl-chart-skeleton-overlay"
                         wire:loading
-                        wire:target="setPeriod, applyFilters, clearDateRange, saveTransaction, deleteTransaction, submitEditTransactionFromClient, setDisplayCurrency"
+                        wire:target="setPeriod, applyFilters, clearDateRange, setDisplayCurrency"
                     />
                     {{-- Revenue vs Expenses line chart --}}
                     <div class="is-card">
@@ -642,13 +472,14 @@
                 </div>
             </section>
 
-            {{-- ── Transactions table ─────────────────────────────────────────── --}}
-            <section
+            {{-- ── Transactions + Manage (island owns Quick Entry + table) ──── --}}
+            <div
                 class="is-view-panel"
-                role="tabpanel"
-                aria-label="Transactions"
                 x-cloak
-                x-show="activeView === 'transactions'"
+                x-show="activeView === 'transactions' || activeView === 'manage'"
+                x-bind:class="{ 'is-manage-stack': activeView === 'manage' }"
+                role="tabpanel"
+                x-bind:aria-label="activeView === 'manage' ? 'Manage' : 'Transactions'"
                 x-transition:enter="is-view-panel-enter"
                 x-transition:enter-start="is-view-panel-enter-start"
                 x-transition:enter-end="is-view-panel-enter-end"
@@ -656,177 +487,15 @@
                 x-transition:leave-start="is-view-panel-leave-start"
                 x-transition:leave-end="is-view-panel-leave-end"
             >
-                @if (app()->runningUnitTests())
-                    @include('filament.physio.pages.finance.partials.transactions-panel')
-                    <div wire:ignore>
-                        @include('filament.physio.pages.finance.partials.edit-transaction-modal')
-                    </div>
-                    <x-confirm-modal
-                        title="Delete Transaction"
-                        alpine-show="deleteModalOpen"
-                        lock-when="transactionDeleteSubmitting"
-                        alpine-close-method="closeDeleteModal"
-                    >
-                        <p class="text-sm text-gray-900 dark:text-white">
-                            Are you sure you want to delete
-                            <strong x-text="deletingName"></strong>?
-                            This action cannot be undone.
-                        </p>
-                        <div class="tm-footer">
-                            <button
-                                type="button"
-                                class="tm-btn tm-btn--cancel"
-                                x-bind:disabled="transactionDeleteSubmitting"
-                                x-on:click="closeDeleteModal()"
-                            >Cancel</button>
-                            <button
-                                type="button"
-                                class="tm-btn tm-btn--danger"
-                                x-bind:disabled="transactionDeleteSubmitting"
-                                x-on:click="confirmDelete()"
-                            >
-                                <x-loading.busy-button alpine-busy="transactionDeleteSubmitting" idle-label="Delete" busy-label="Deleting…" />
-                            </button>
-                        </div>
-                    </x-confirm-modal>
-                @else
-                    @livewire(\App\Filament\Physio\Livewire\IncomeStatementTransactionsTable::class, key('income-statement-transactions'))
-                @endif
-            </section>
+                @livewire(\App\Filament\Physio\Livewire\IncomeStatementTransactionsTable::class, key('income-statement-transactions'))
 
-            {{-- ── Manage: quick entry + categories ─────────────────────────── --}}
-            <section
-                class="is-view-panel"
-                role="tabpanel"
-                aria-label="Manage"
-                x-cloak
-                x-show="activeView === 'manage'"
-                x-transition:enter="is-view-panel-enter"
-                x-transition:enter-start="is-view-panel-enter-start"
-                x-transition:enter-end="is-view-panel-enter-end"
-                x-transition:leave="is-view-panel-leave"
-                x-transition:leave-start="is-view-panel-leave-start"
-                x-transition:leave-end="is-view-panel-leave-end"
-            >
-                <div class="is-manage-stack">
-                    <div class="is-card is-entry-card">
-                        <div class="is-entry-card__header">
-                            <h2 class="is-card-title is-entry-card__title">Quick Entry</h2>
-                            <button
-                                type="button"
-                                class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit is-entry-card__mobile-cta"
-                                x-on:click="openCreateTransactionModal()"
-                            >
-                                <x-ui.icon name="plus" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
-                                <span class="pcd-btn__label">Add transaction</span>
-                            </button>
-                        </div>
-
-                        <form class="is-entry-card__form" x-on:submit.prevent="submitCreateTransaction($el)">
-                            <fieldset class="is-form-grid" x-bind:disabled="transactionCreateSubmitting">
-                                {{-- Type --}}
-                                <div class="is-field is-field--type">
-                                    <label for="is-create-type">Type <span class="is-required">*</span></label>
-                                    <select
-                                        id="is-create-type"
-                                        class="is-input @error('createData.type') is-invalid @enderror"
-                                        required
-                                        wire:model.live="createData.type"
-                                    >
-                                        <option value="income">Income</option>
-                                        <option value="expense">Expense</option>
-                                    </select>
-                                    @error('createData.type')<span class="is-error">{{ $message }}</span>@enderror
-                                </div>
-
-                                {{-- Category --}}
-                                <div class="is-field is-field--category">
-                                    <label for="is-create-cat">Category <span class="is-required">*</span></label>
-                                    <select
-                                        id="is-create-cat"
-                                        class="is-input @error('createData.transactionCategoryId') is-invalid @enderror"
-                                        required
-                                        wire:model.live="createData.transactionCategoryId"
-                                    >
-                                        <option value="">Select…</option>
-                                        @foreach ($createCategories as $cat)
-                                            <option value="{{ $cat['id'] }}">{{ $cat['name'] }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error('createData.transactionCategoryId')<span class="is-error">{{ $message }}</span>@enderror
-                                </div>
-
-                                {{-- Description --}}
-                                <div class="is-field is-field--desc">
-                                    <label for="is-create-desc">Description</label>
-                                    <input
-                                        id="is-create-desc"
-                                        type="text"
-                                        class="is-input @error('createData.description') is-invalid @enderror"
-                                        maxlength="255"
-                                        placeholder="e.g. Session payment / Rent"
-                                        wire:model.blur="createData.description"
-                                    >
-                                    @error('createData.description')<span class="is-error">{{ $message }}</span>@enderror
-                                </div>
-
-                                {{-- Amount --}}
-                                <div class="is-field is-field--amount">
-                                    <label for="is-create-amount">
-                                        Amount
-                                        @if ($displayCurrency === 'LBP')
-                                            <span class="is-field-hint">(L.L)</span>
-                                        @else
-                                            <span class="is-field-hint">($)</span>
-                                        @endif
-                                        <span class="is-required">*</span>
-                                    </label>
-                                    <input
-                                        id="is-create-amount"
-                                        data-is-create-amount
-                                        type="text"
-                                        inputmode="decimal"
-                                        class="is-input @error('createData.amount') is-invalid @enderror"
-                                        required
-                                        placeholder="{{ $displayCurrency === 'LBP' ? 'e.g. 100,000 L.L' : 'e.g. 100$' }}"
-                                        x-on:input="onCreateAmountInput($event)"
-                                        x-on:blur="onCreateAmountBlur($event)"
-                                        x-on:finance-create-amount-reset.window="$el.value = ''"
-                                    >
-                                    @error('createData.amount')<span class="is-error">{{ $message }}</span>@enderror
-                                </div>
-
-                                {{-- Date --}}
-                                <div class="is-field is-field--date">
-                                    <label for="is-create-date">Date <span class="is-required">*</span></label>
-                                    <input
-                                        id="is-create-date"
-                                        type="date"
-                                        class="is-input @error('createData.transactionDate') is-invalid @enderror"
-                                        required
-                                        wire:model.blur="createData.transactionDate"
-                                    >
-                                    @error('createData.transactionDate')<span class="is-error">{{ $message }}</span>@enderror
-                                </div>
-
-                                {{-- Submit --}}
-                                <div class="is-field is-field--submit">
-                                    <button type="submit" class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit" x-bind:disabled="transactionCreateSubmitting">
-                                        <x-loading.busy-button alpine-busy="transactionCreateSubmitting" idle-label="Save" busy-label="Saving…" />
-                                    </button>
-                                </div>
-                            </fieldset>
-                        </form>
-                    </div>
-
+                <div x-cloak x-show="activeView === 'manage'">
                     @include('filament.physio.pages.finance.partials.categories-section')
                 </div>
-            </section>
+            </div>
         </div>
 
-        {{-- Modals (shared across tabs) ─────────────────────────────────────── --}}
-        @include('filament.physio.pages.finance.partials.create-transaction-modal')
-
+        {{-- Category modals (page-owned) ───────────────────────────────────── --}}
         @include('filament.physio.pages.finance.partials.category-form-modal')
         @include('filament.physio.pages.finance.partials.category-delete-modal')
 

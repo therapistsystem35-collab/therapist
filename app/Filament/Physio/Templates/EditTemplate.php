@@ -181,6 +181,7 @@ class EditTemplate extends Page
 
             throw $exception;
         } catch (Throwable $throwable) {
+            report($throwable);
             $message = trim($throwable->getMessage());
             $this->notifyError($message !== '' ? $message : 'Template could not be saved.');
 

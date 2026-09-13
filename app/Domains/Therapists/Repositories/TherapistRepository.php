@@ -8,7 +8,7 @@ use App\Domains\Subscriptions\Support\SubscriptionExpiryNotificationWindow;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Services\NameSearchService;
+use App\Core\Support\NameSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;

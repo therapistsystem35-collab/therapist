@@ -871,6 +871,13 @@ html[data-theme='dark'] .fi-panel-physio .stg-password-match.is-mismatch {
         grid-area: reminders;
     }
 
+    /* Island root must not use display:contents — that breaks Alpine $wire
+       scoping onto the Filament Settings page. Place the island itself. */
+    .physio-settings-locations-island {
+        grid-area: locations;
+        min-width: 0;
+    }
+
     .appt-settings-card.appt-settings-card,
     .physio-settings-locations-island .appt-settings-card {
         grid-area: locations;

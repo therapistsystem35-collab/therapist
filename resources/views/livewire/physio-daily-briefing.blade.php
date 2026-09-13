@@ -1,57 +1,73 @@
 <div
     class="physio-daily-briefing"
     x-data="{
+        autoOpening: false,
         isDesktop() {
             return window.matchMedia('(min-width: 1024px)').matches;
         },
-        tryAutoOpen() {
-            if (this.$wire.pendingAutoOpen && this.isDesktop()) {
-                this.$wire.openBriefing();
+        async tryAutoOpen() {
+            if (this.autoOpening || this.$wire.open) {
+                return;
+            }
+            if (! this.$wire.pendingAutoOpen || ! this.isDesktop()) {
+                return;
+            }
+            this.autoOpening = true;
+            try {
+                await this.$wire.openBriefing();
+            } finally {
+                this.autoOpening = false;
             }
         },
     }"
     x-init="
-        tryAutoOpen();
-        $wire.$watch('pendingAutoOpen', () => tryAutoOpen());
+        $nextTick(() => tryAutoOpen());
+        $wire.$watch('pendingAutoOpen', (value) => {
+            if (value) {
+                $nextTick(() => tryAutoOpen());
+            }
+        });
     "
 >
-    @if ($open)
-        <div
-            class="physio-daily-briefing__backdrop"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="physio-daily-briefing-title"
-            wire:key="physio-daily-briefing-open"
-            wire:click.self="close"
-            x-trap.inert.noscroll="true"
-            x-on:keydown.escape.window="$wire.close()"
+    <div
+        class="physio-daily-briefing__backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="physio-daily-briefing-title"
+        x-bind:class="{ 'is-open': $wire.open }"
+        x-bind:aria-hidden="$wire.open ? 'false' : 'true'"
+        x-cloak
+        x-trap.inert.noscroll="$wire.open"
+        x-on:keydown.escape.window="$wire.open && $wire.close()"
+        wire:click.self="close"
+    >
+        <aside
+            class="physio-daily-briefing__panel"
+            wire:click.stop
+            x-on:click.stop
         >
-            <aside
-                class="physio-daily-briefing__panel"
-                wire:click.stop
-                x-on:click.stop
-            >
-                <header class="physio-daily-briefing__header">
-                    <div class="physio-daily-briefing__header-main">
-                        <p class="physio-daily-briefing__eyebrow">Daily briefing</p>
-                        <h2 id="physio-daily-briefing-title" class="physio-daily-briefing__title">
-                            {{ $dateLabel }}
-                        </h2>
-                    </div>
-                    <button
-                        type="button"
-                        class="physio-daily-briefing__close"
-                        wire:click="close"
-                        aria-label="Close daily briefing"
-                    >
-                        <x-heroicon-o-x-mark class="size-5" />
-                    </button>
-                </header>
+            <header class="physio-daily-briefing__header">
+                <div class="physio-daily-briefing__header-main">
+                    <p class="physio-daily-briefing__eyebrow">Daily briefing</p>
+                    <h2 id="physio-daily-briefing-title" class="physio-daily-briefing__title">
+                        {{ $dateLabel !== '' ? $dateLabel : 'Today' }}
+                    </h2>
+                </div>
+                <button
+                    type="button"
+                    class="physio-daily-briefing__close"
+                    wire:click="close"
+                    aria-label="Close daily briefing"
+                >
+                    <x-heroicon-o-x-mark class="size-5" />
+                </button>
+            </header>
 
-                <div class="physio-daily-briefing__body">
+            <div class="physio-daily-briefing__body">
+                @if ($loaded)
                     <p
                         class="physio-daily-briefing__greeting"
-                        x-data="physioBriefingTypewriter(@js($greeting))"
+                        x-data="physioBriefingTypewriter(@js($greeting), 280)"
                         x-text="display"
                         x-init="start()"
                     >{{ $greeting }}</p>
@@ -162,7 +178,7 @@
                         </div>
                         <p
                             class="physio-daily-briefing__insight"
-                            x-data="physioBriefingTypewriter(@js($insightMessage), 400)"
+                            x-data="physioBriefingTypewriter(@js($insightMessage), 480)"
                             x-text="display"
                             x-init="start()"
                         >{{ $insightMessage }}</p>
@@ -190,23 +206,24 @@
                             </div>
                         </div>
                     </section>
-                </div>
+                @endif
+            </div>
 
-                <footer class="physio-daily-briefing__footer">
-                    <button type="button" class="physio-daily-briefing__got-it" wire:click="close">
-                        Got it
-                    </button>
-                </footer>
-            </aside>
-        </div>
-    @endif
+            <footer class="physio-daily-briefing__footer">
+                <button type="button" class="physio-daily-briefing__got-it" wire:click="close">
+                    Got it
+                </button>
+            </footer>
+        </aside>
+    </div>
 </div>
 
 @script
 <script>
     Alpine.data('physioBriefingTypewriter', (fullText, delayMs = 0) => ({
         fullText: String(fullText ?? ''),
-        display: String(fullText ?? ''),
+        // Start empty so we never flash full text → wipe → retype.
+        display: '',
         delayMs: delayMs,
 
         start() {
@@ -216,7 +233,6 @@
                 return;
             }
 
-            this.display = '';
             let i = 0;
             const tick = () => {
                 if (i >= this.fullText.length) {

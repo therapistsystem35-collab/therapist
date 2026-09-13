@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Domains\Therapists\Actions\DeleteTherapistAction;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Therapist\Therapists;
 use Filament\Notifications\Notification as FilamentNotification;
@@ -74,7 +74,7 @@ describe('therapist delete concurrency', function (): void {
             DB::purge('pgsql_delete_lock_b');
         }
 
-        app(DeleteTherapistAction::class)->execute((int) $profile->id);
+        app(TherapistService::class)->deleteTherapist((int) $profile->id);
 
         expect(User::query()->find($therapistUserId))->toBeNull()
             ->and(
@@ -91,11 +91,11 @@ describe('therapist delete concurrency', function (): void {
 
         $this->actingAs($admin);
 
-        app(DeleteTherapistAction::class)->execute($profileId);
+        app(TherapistService::class)->deleteTherapist($profileId);
 
         expect(User::query()->find($profile->user_id))->toBeNull();
 
-        expect(fn () => app(DeleteTherapistAction::class)->execute($profileId))
+        expect(fn () => app(TherapistService::class)->deleteTherapist($profileId))
             ->toThrow(DomainException::class, 'This therapist could not be found or has already been deleted.');
 
         Livewire::test(Therapists::class)

@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Core\Audit\Actions\ClearSystemErrorsAction;
+use App\Core\Audit\Actions\DeleteSystemErrorAction;
 use App\Core\Audit\Models\SystemError;
 use App\Core\Audit\Repositories\SystemErrorRepository;
+use App\Domains\Users\Presenters\UserNamePresenter;
+use App\Filament\Concerns\NotifiesWithFilament;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
@@ -15,6 +19,7 @@ use UnitEnum;
 
 final class SystemErrors extends Page
 {
+    use NotifiesWithFilament;
     use WithPagination;
 
     private const int PER_PAGE = 20;
@@ -31,6 +36,8 @@ final class SystemErrors extends Page
 
     protected string $view = 'filament.admin.pages.system-errors';
 
+    public string $search = '';
+
     private SystemErrorRepository $systemErrorRepository;
 
     public function boot(SystemErrorRepository $systemErrorRepository): void
@@ -41,6 +48,34 @@ final class SystemErrors extends Page
     public function mount(): void
     {
         $this->authorize('viewAny', SystemError::class);
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage('systemErrorsPage');
+    }
+
+    public function deleteError(int $errorId, DeleteSystemErrorAction $action): void
+    {
+        $error = $this->systemErrorRepository->find($errorId);
+        abort_if($error === null, 404);
+        $this->authorize('delete', $error);
+
+        $action->execute($error);
+
+        $this->notifySuccess('Error deleted.');
+    }
+
+    public function clearAllErrors(ClearSystemErrorsAction $action): void
+    {
+        $this->authorize('deleteAny', SystemError::class);
+
+        $deleted = $action->execute();
+
+        $this->resetPage('systemErrorsPage');
+        $this->notifySuccess($deleted === 0
+            ? 'No errors to clear.'
+            : "Cleared {$deleted} error(s).");
     }
 
     public function getHeading(): string|Htmlable|null
@@ -61,6 +96,7 @@ final class SystemErrors extends Page
         $errors = $this->systemErrorRepository->paginate(
             page: $this->getPage('systemErrorsPage'),
             perPage: self::PER_PAGE,
+            search: $this->search,
         );
 
         if ($errors->isEmpty() && $errors->total() > 0 && $this->getPage('systemErrorsPage') > 1) {
@@ -68,6 +104,7 @@ final class SystemErrors extends Page
             $errors = $this->systemErrorRepository->paginate(
                 page: $this->getPage('systemErrorsPage'),
                 perPage: self::PER_PAGE,
+                search: $this->search,
             );
         }
 
@@ -97,7 +134,7 @@ final class SystemErrors extends Page
     {
         $userLabel = 'System';
         if ($error->user !== null) {
-            $name = trim($error->user?->fullName() ?? '');
+            $name = trim(UserNamePresenter::format($error->user));
             $userLabel = $name !== '' ? $name : (string) $error->user->email;
         }
 

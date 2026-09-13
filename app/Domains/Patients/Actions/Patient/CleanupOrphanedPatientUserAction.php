@@ -7,7 +7,8 @@ namespace App\Domains\Patients\Actions\Patient;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Users\Models\User;
 use Illuminate\Support\Facades\Cache;
 
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Cache;
 class CleanupOrphanedPatientUserAction
 {
     public function __construct(
-        private readonly PatientRepository $patientRepository,
+        private readonly PatientRelationshipGuardRepository $guardRepository,
         private readonly AuditLogService $auditLogService,
     ) {}
 
@@ -31,11 +32,11 @@ class CleanupOrphanedPatientUserAction
             return;
         }
 
-        if ($this->patientRepository->userHasActivePatientLinks($userId)) {
+        if ($this->guardRepository->userHasActivePatientLinks($userId)) {
             return;
         }
 
-        if ($this->patientRepository->userHasAnyRelationshipClinicalData($userId)) {
+        if ($this->guardRepository->userHasAnyRelationshipClinicalData($userId)) {
             return;
         }
 
@@ -57,7 +58,7 @@ class CleanupOrphanedPatientUserAction
             ['reason' => 'no_remaining_patient_or_guardian_links'],
         );
 
-        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+        Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
     }
 
     private function userHasGuardianLinks(int $userId): bool

@@ -84,6 +84,16 @@ final class AdminTherapistProfileTab extends Component
         $this->loadTherapist($this->therapistId);
     }
 
+    #[On('open-admin-edit-therapist')]
+    public function handleOpenEditTherapist(): void
+    {
+        if ($this->therapistId === null || $this->therapistId <= 0) {
+            return;
+        }
+
+        $this->resetEditForm();
+    }
+
     public function updated(string $propertyName, mixed $value = null): void
     {
         $this->validateAdminTherapistProfileRealtime($propertyName);

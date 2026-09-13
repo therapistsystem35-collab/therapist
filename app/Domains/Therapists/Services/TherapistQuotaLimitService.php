@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Therapists\Services;
 
 use App\Core\Audit\Services\AuditLogService;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Storage\Repositories\FileUsageRepository;
 use App\Domains\Therapists\DTO\AddQuotaLimitData;
 use App\Domains\Therapists\DTO\RemoveQuotaLimitData;
@@ -24,7 +24,7 @@ final class TherapistQuotaLimitService
     public function __construct(
         private readonly TherapistRepository $therapistRepository,
         private readonly QuotaLimitRepository $quotaLimitRepository,
-        private readonly PatientRepository $patientRepository,
+        private readonly PhysioPatientListRepository $patientRepository,
         private readonly FileUsageRepository $fileUsageRepository,
         private readonly AuditLogService $auditLogService,
     ) {}

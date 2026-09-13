@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Users\Support;
+namespace App\Core\Support;
 
 /**
- * Builds the stored {@see User::$name_metaphone} value.
+ * Builds the stored name_metaphone value on users.
  *
  * Primary token is metaphone(first + ' ' + last) per Task 13. The given-name
  * metaphone is appended (space-separated) when it differs so phonetic

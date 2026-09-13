@@ -162,6 +162,7 @@ class TemplateDetails extends Page
         try {
             $this->templateService->deleteCustomTemplate($this->loadedTemplate);
         } catch (Throwable $exception) {
+            report($exception);
             $this->notifyError($exception->getMessage());
 
             return null;

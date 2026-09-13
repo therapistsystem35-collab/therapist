@@ -7,7 +7,9 @@ namespace App\Domains\Patients\Actions\Patient;
 use App\Core\Audit\Services\AuditLogService;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
+use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
@@ -26,7 +28,7 @@ use Illuminate\Support\Facades\DB;
 class UnlinkPatientFromTherapistAction
 {
     public function __construct(
-        private readonly PatientRepository $patientRepository,
+        private readonly PatientRelationshipGuardRepository $guardRepository,
         private readonly AuditLogService $auditLogService,
         private readonly CleanupOrphanedPatientUserAction $cleanupOrphanedPatientUserAction,
     ) {}
@@ -45,7 +47,7 @@ class UnlinkPatientFromTherapistAction
             ->where('user_id', $therapistUserId)
             ->value('id');
 
-        $this->patientRepository->assertUnlinkAllowed($patientId);
+        $this->guardRepository->assertUnlinkAllowed($patientId);
 
         $oldValues = [
             'patient_id' => (int) $patient->id,
@@ -85,9 +87,9 @@ class UnlinkPatientFromTherapistAction
             ],
         );
 
-        Cache::forget(PatientRepository::openCaseCountKey($therapistUserId));
-        Cache::forget(PatientRepository::closedCaseCountKey($therapistUserId));
-        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+        Cache::forget(PatientCaseMetricsRepository::openCaseCountKey($therapistUserId));
+        Cache::forget(PatientCaseMetricsRepository::closedCaseCountKey($therapistUserId));
+        Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
         AdminPatientListCacheInvalidator::forget();
         PhysioPatientListCacheInvalidator::forgetForTherapist($therapistUserId);
 

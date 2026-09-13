@@ -89,6 +89,13 @@ Schedule::job(new \App\Domains\PatientPortal\Jobs\AutoDeclineStalePendingReports
     ->name('auto-decline-stale-pending-reports')
     ->withoutOverlapping();
 
+// Delete system_errors older than retention (default 30 days).
+Schedule::command('theralink:prune-system-errors')
+    ->dailyAt('03:30')
+    ->name('prune-system-errors')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Delete Livewire temporary upload files older than 24 hours.
 Schedule::call(function (): void {
     $disk = (string) config('livewire.temporary_file_upload.disk', 'local');

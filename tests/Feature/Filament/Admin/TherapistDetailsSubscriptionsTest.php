@@ -7,7 +7,7 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Livewire\TherapistSubscriptionHistoryTable;
-use App\Filament\Admin\Pages\Therapist\TherapistDetails;
+use App\Filament\Admin\Livewire\AdminTherapistSubscriptionTab;
 use Livewire\Livewire;
 
 it('renders subscription history section on therapist details page', function (): void {
@@ -23,8 +23,7 @@ it('renders subscription history section on therapist details page', function ()
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->assertSuccessful()
         ->assertSee('Subscription history')
         ->assertSee('Extend subscription')

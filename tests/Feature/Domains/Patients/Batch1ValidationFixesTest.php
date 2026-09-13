@@ -14,8 +14,8 @@ use App\Domains\Patients\Services\MedicationService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
-use App\Filament\Physio\Pages\PatientsList;
-use App\Filament\Physio\Patients\Pages\PatientMedicalHistory;
+use App\Filament\Physio\Livewire\PhysioPatientModal;
+use App\Filament\Physio\Patients\Livewire\PatientMedicationsSection;
 use App\Filament\Physio\Patients\Pages\PatientSubjectiveInfo;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
@@ -27,7 +27,7 @@ describe('Batch 1 — Quick Add validation', function (): void {
 
         $this->actingAs($user);
 
-        Livewire::test(PatientsList::class)
+        Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_phone', '+96170999111')
             ->set('addForm_firstName', 'Direct')
@@ -54,7 +54,7 @@ describe('Batch 1 — Quick Add validation', function (): void {
 
         $this->actingAs($user);
 
-        Livewire::test(PatientsList::class)
+        Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_phone', '+96170999112')
             ->set('addForm_firstName', 'Direct')
@@ -73,7 +73,7 @@ describe('Batch 1 — Quick Add validation', function (): void {
 
         $this->actingAs($user);
 
-        Livewire::test(PatientsList::class)
+        Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_phone', '+96170999113')
             ->set('addForm_firstName', 'Email')
@@ -92,7 +92,7 @@ describe('Batch 1 — Quick Add validation', function (): void {
 
         $this->actingAs($user);
 
-        Livewire::test(PatientsList::class)
+        Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_hasGuardian', true)
             ->set('addForm_guardianFirstName', 'Stale')
@@ -124,7 +124,7 @@ describe('Batch 1 — phone normalization', function (): void {
 
         $this->actingAs($user);
 
-        Livewire::test(PatientsList::class)
+        Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_phone', '+961 71 110 002')
             ->set('addForm_firstName', 'Phone')
@@ -185,8 +185,10 @@ describe('Batch 1 — medication date ordering', function (): void {
 
         $this->actingAs($therapist);
 
-        Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-            ->test(PatientMedicalHistory::class)
+        Livewire::test(PatientMedicationsSection::class, [
+            'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+            'eagerLoad' => true,
+        ])
             ->set('medForm_name', 'Ibuprofen')
             ->set('medForm_start_date', '2024-06-01')
             ->set('medForm_end_date', '2024-05-01')

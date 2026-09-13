@@ -15,7 +15,11 @@ use App\Domains\Patients\Events\PatientLinkedToExistingTherapist;
 use App\Domains\Patients\Events\PatientTherapistCountIncreased;
 use App\Domains\Patients\Exceptions\PatientContactRequiredException;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
+use App\Domains\Patients\Repositories\PatientFileNoRepository;
+use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientPinOrder;
 use App\Domains\Patients\Support\PatientPracticeSettingGuard;
@@ -35,6 +39,10 @@ class PatientService
 {
     public function __construct(
         private readonly PatientRepository $patientRepository,
+        private readonly PatientFileNoRepository $fileNoRepository,
+        private readonly PhysioPatientListRepository $listRepository,
+        private readonly PatientCaseMetricsRepository $metricsRepository,
+        private readonly PatientRelationshipGuardRepository $guardRepository,
         private readonly AuditLogService $auditLogService,
         private readonly GuardianService $guardianService,
         private readonly NotificationService $notificationService,
@@ -79,7 +87,7 @@ class PatientService
                 $patientLimitContext = null;
 
                 // Serialize file_no generation for the full create transaction.
-                $this->patientRepository->acquireFileNoGenerationLock();
+                $this->fileNoRepository->acquireFileNoGenerationLock();
 
                 $resolvedTherapistUserId = $therapistId ?? $data->therapistUserId;
 
@@ -111,7 +119,7 @@ class PatientService
                 // withTrashed() so a previously-unlinked (soft-deleted) patients
                 // row is found: without it Patient::query() skips it, then the
                 // INSERT below hits the unique constraint and throws.
-                $previousPatientCount = $this->patientRepository->countForTherapist($resolvedTherapistUserId);
+                $previousPatientCount = $this->listRepository->countForTherapist($resolvedTherapistUserId);
 
                 $alreadyLinked = $this->patientRepository->findOrRestoreTherapistLink(
                     (int) $patientUser->id,
@@ -119,7 +127,7 @@ class PatientService
                 );
 
                 if ($alreadyLinked !== null) {
-                    $currentPatientCount = $this->patientRepository->countForTherapist($resolvedTherapistUserId);
+                    $currentPatientCount = $this->listRepository->countForTherapist($resolvedTherapistUserId);
 
                     if ($currentPatientCount > $previousPatientCount) {
                         $patientLimitContext = [
@@ -134,7 +142,7 @@ class PatientService
 
                 $this->profileUsageGuard->assertCanAddPatient($resolvedTherapistUserId);
 
-                $fileNo = $this->patientRepository->generateFileNo();
+                $fileNo = $this->fileNoRepository->generateFileNo();
 
                 // Capture first-relationship flag before the new row is inserted.
                 $isFirstRelationship = ! Patient::query()
@@ -167,7 +175,7 @@ class PatientService
                 $patientLimitContext = [
                     'therapist_user_id' => $resolvedTherapistUserId,
                     'previous_count' => $previousPatientCount,
-                    'current_count' => $this->patientRepository->countForTherapist($resolvedTherapistUserId),
+                    'current_count' => $this->listRepository->countForTherapist($resolvedTherapistUserId),
                 ];
 
                 $reportsStatus = $this->resolveInitialReportsAccessStatus($isFirstRelationship, $patientUser);
@@ -262,9 +270,9 @@ class PatientService
         //     a newly created user, not wait out the TTL.
         //   * Admin dashboard patient stats/total count (60s TTL) — keep
         //     admin list metrics in sync after physio-side creates.
-        Cache::forget(PatientRepository::openCaseCountKey((int) $patient->therapist_id));
-        Cache::forget(PatientRepository::closedCaseCountKey((int) $patient->therapist_id));
-        Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+        Cache::forget(PatientCaseMetricsRepository::openCaseCountKey((int) $patient->therapist_id));
+        Cache::forget(PatientCaseMetricsRepository::closedCaseCountKey((int) $patient->therapist_id));
+        Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
         AdminPatientListCacheInvalidator::forget();
         PhysioPatientListCacheInvalidator::forgetForTherapist((int) $patient->therapist_id);
 
@@ -551,12 +559,12 @@ class PatientService
 
     public function hasClinicalData(int $patientId): bool
     {
-        return $this->patientRepository->hasClinicalData($patientId);
+        return $this->guardRepository->hasClinicalData($patientId);
     }
 
     public function describeRelationshipClinicalData(int $patientId): \App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts
     {
-        return $this->patientRepository->describeRelationshipClinicalData($patientId);
+        return $this->guardRepository->describeRelationshipClinicalData($patientId);
     }
 
     private function therapistProfileIdForUser(int $therapistUserId): int

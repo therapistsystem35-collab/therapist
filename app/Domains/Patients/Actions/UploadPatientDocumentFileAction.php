@@ -10,14 +10,14 @@ use App\Domains\Patients\DTO\UploadPatientDocumentData;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Patients\Services\PatientDocumentService;
+use App\Domains\Storage\DTO\DocumentUploadPlan;
+use App\Domains\Storage\DTO\HashedUploadBytes;
 use App\Domains\Storage\DTO\RecordFileUsageData;
-use App\Domains\Storage\DTO\StorageQuotaReservation;
 use App\Domains\Storage\Repositories\FileUsageRepository;
 use App\Domains\Storage\Services\StorageService;
+use App\Domains\Storage\Support\DocumentUploadPipeline;
 use App\Domains\Storage\Support\DocumentUploadValidator;
-use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\R2PathBuilder;
-use App\Domains\Storage\Support\UploadGuard;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -27,6 +27,7 @@ final class UploadPatientDocumentFileAction
         private readonly StorageService $storageService,
         private readonly PatientDocumentService $patientDocumentService,
         private readonly FileUsageRepository $fileUsageRepository,
+        private readonly DocumentUploadPipeline $uploadPipeline,
         private readonly AuditLogService $auditLogService,
     ) {}
 
@@ -40,114 +41,70 @@ final class UploadPatientDocumentFileAction
         DocumentUploadValidator::validate($file);
 
         $patient = Patient::query()->findOrFail($patientId);
-
-        $fileSize = (int) $file->getSize();
-        $contents = (string) file_get_contents($file->getRealPath());
-        $fileHash = hash('sha256', $contents);
-
-        if ($fileSize <= 0) {
-            $fileSize = strlen($contents);
-        }
+        $bytes = HashedUploadBytes::fromUploadedFile($file);
 
         $stats = $this->storageService->getStats($therapistProfileId);
-        $previousStatus = $stats['status'];
-        $previousPercent = $stats['used_percent'];
 
-        $existingPath = $this->findDuplicatePath((int) $patient->therapist_id, $fileHash);
-        $isDuplicate = $existingPath !== null;
-
-        $reservation = null;
-        $completed = false;
-
-        try {
-            $reservation = UploadGuard::guard(
-                $therapistProfileId,
-                $fileSize,
-                reserveQuota: ! $isDuplicate,
-            );
-
-            if ($isDuplicate) {
-                $storagePath = $existingPath;
-            } else {
-                $extension = strtolower($file->getClientOriginalExtension());
-                $storagePath = R2PathBuilder::patientDocumentPath(
+        $document = $this->uploadPipeline->run(
+            new DocumentUploadPlan(
+                therapistProfileId: $therapistProfileId,
+                uploaderIsAdmin: false,
+                uploadedBy: $uploadedBy,
+                existingPath: $this->findDuplicatePath((int) $patient->therapist_id, $bytes->hash),
+                buildPath: fn (string $extension): string => R2PathBuilder::patientDocumentPath(
                     $therapistProfileId,
                     $patientId,
                     $extension,
-                );
-
-                PatientDocumentStorage::disk()->put(
-                    $storagePath,
-                    $contents,
-                    'private',
-                );
-            }
-
-            $fileName = $file->getClientOriginalName();
-            $fileType = strtolower($file->getClientOriginalExtension());
-
-            $document = $this->patientDocumentService->upload(
-                new UploadPatientDocumentData(
-                    patientUserId: (int) $patient->user_id,
-                    uploadedBy: $uploadedBy,
-                    filePath: $storagePath,
-                    fileName: $fileName,
-                    fileType: $fileType,
-                    category: $category !== '' ? $category : null,
-                    fileSize: $fileSize,
-                    formattedFileSize: ByteFormatter::format($fileSize),
-                    fileHash: $fileHash,
                 ),
-            );
-
-            $this->fileUsageRepository->record(
-                new RecordFileUsageData(
-                    userId: (int) $patient->user_id,
-                    uploadedBy: $uploadedBy,
-                    sourceType: 'patient_document',
-                    sourceId: (int) $document->id,
-                    fileName: $fileName,
-                    fileSize: $fileSize,
-                    filePath: $storagePath,
-                ),
-            );
-
-            if ($reservation instanceof StorageQuotaReservation) {
-                UploadGuard::clearReservationPending($therapistProfileId);
-            }
-
-            if (! $isDuplicate) {
-                cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
-                cache()->forget('admin:storage:stats');
-
-                $this->storageService->notifyAfterUpload(
-                    $therapistProfileId,
-                    $previousStatus,
-                    $previousPercent,
+                previousStatus: $stats['status'],
+                previousPercent: (float) $stats['used_percent'],
+            ),
+            $bytes,
+            function (string $storagePath, HashedUploadBytes $bytes) use ($patient, $uploadedBy, $category): PatientDocument {
+                $document = $this->patientDocumentService->upload(
+                    new UploadPatientDocumentData(
+                        patientUserId: (int) $patient->user_id,
+                        uploadedBy: $uploadedBy,
+                        filePath: $storagePath,
+                        fileName: $bytes->originalName,
+                        fileType: $bytes->extension,
+                        category: $category !== '' ? $category : null,
+                        fileSize: $bytes->size,
+                        formattedFileSize: ByteFormatter::format($bytes->size),
+                        fileHash: $bytes->hash,
+                    ),
                 );
-            }
 
-            $this->auditLogService->log(
-                'patient.document_uploaded',
-                $document,
-                $uploadedBy,
-                [],
-                [
-                    'patient_id' => $patientId,
-                    'file_name' => $fileName,
-                    'file_size' => $fileSize,
-                    'category' => $category !== '' ? $category : null,
-                ],
-            );
+                $this->fileUsageRepository->record(
+                    new RecordFileUsageData(
+                        userId: (int) $patient->user_id,
+                        uploadedBy: $uploadedBy,
+                        sourceType: 'patient_document',
+                        sourceId: (int) $document->id,
+                        fileName: $bytes->originalName,
+                        fileSize: $bytes->size,
+                        filePath: $storagePath,
+                    ),
+                );
 
-            $completed = true;
+                return $document;
+            },
+        );
 
-            return $document;
-        } finally {
-            if (! $completed && $reservation instanceof StorageQuotaReservation) {
-                UploadGuard::release($reservation);
-            }
-        }
+        $this->auditLogService->log(
+            'patient.document_uploaded',
+            $document,
+            $uploadedBy,
+            [],
+            [
+                'patient_id' => $patientId,
+                'file_name' => $bytes->originalName,
+                'file_size' => $bytes->size,
+                'category' => $category !== '' ? $category : null,
+            ],
+        );
+
+        return $document;
     }
 
     private function findDuplicatePath(int $therapistUserId, string $fileHash): ?string

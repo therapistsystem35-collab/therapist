@@ -11,6 +11,18 @@ use InvalidArgumentException;
 final class ClinicalMessageBuilder
 {
     /**
+     * @return list<string>
+     */
+    public function roles(NotifiableEvent $event): array
+    {
+        if (! $event->getType() instanceof ClinicalNotificationType) {
+            return [];
+        }
+
+        return ['therapist'];
+    }
+
+    /**
      * @return array{title: string, message: string}
      */
     public function build(NotifiableEvent $event, string $recipientRole): array

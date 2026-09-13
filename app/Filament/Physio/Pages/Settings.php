@@ -4,26 +4,15 @@ declare(strict_types=1);
 
 namespace App\Filament\Physio\Pages;
 
-use App\Domains\Storage\Services\StorageService;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
-use App\Domains\Therapists\Devices\Services\DeviceSessionService;
-use App\Filament\Physio\Concerns\InteractsWithPhysioSettingsSupport;
-use App\Filament\Physio\Concerns\ManagesPhysioSettingsLocations;
-use App\Filament\Physio\Concerns\ManagesPhysioSettingsProfile;
-use App\Filament\Physio\Concerns\ManagesPhysioSettingsReminders;
-use App\Filament\Physio\Concerns\ManagesPhysioSettingsSecurity;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Auth;
 
 class Settings extends Page
 {
-    use InteractsWithPhysioSettingsSupport;
-    use ManagesPhysioSettingsLocations;
-    use ManagesPhysioSettingsProfile;
-    use ManagesPhysioSettingsReminders;
-    use ManagesPhysioSettingsSecurity;
     use RequiresActiveTherapistSubscription;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
@@ -38,13 +27,10 @@ class Settings extends Page
 
     public string $activeTab = 'profile';
 
-    public function boot(
-        StorageService $storageService,
-        DeviceSessionService $deviceSessionService,
-        FeatureAccessService $featureAccessService,
-    ): void {
-        $this->storageService = $storageService;
-        $this->deviceSessionService = $deviceSessionService;
+    protected FeatureAccessService $featureAccessService;
+
+    public function boot(FeatureAccessService $featureAccessService): void
+    {
         $this->featureAccessService = $featureAccessService;
     }
 
@@ -53,10 +39,6 @@ class Settings extends Page
         abort_unless(auth()->user()?->isPhysioTherapist(), 403);
 
         $this->activeTab = $this->settingsTabFromSection(request()->query('section'));
-        $this->mountPhysioSettingsProfile();
-        $this->mountPhysioSettingsSecurity();
-        $this->mountPhysioSettingsLocations();
-        $this->mountPhysioSettingsReminders();
     }
 
     public function getTitle(): string
@@ -74,23 +56,6 @@ class Settings extends Page
         return null;
     }
 
-    public function updated(string $propertyName): void
-    {
-        if ($this->handleProfilePropertyUpdated($propertyName)) {
-            return;
-        }
-
-        if ($this->handleSecurityPropertyUpdated($propertyName)) {
-            return;
-        }
-
-        if ($this->handleLocationPropertyUpdated($propertyName)) {
-            return;
-        }
-
-        $this->handleReminderPropertyUpdated($propertyName);
-    }
-
     private function settingsTabFromSection(mixed $section): string
     {
         return match ($section) {
@@ -106,18 +71,20 @@ class Settings extends Page
      */
     protected function getViewData(): array
     {
-        if (! app()->runningUnitTests()) {
-            return array_merge(parent::getViewData(), [
-                'appointmentRemindersEnabled' => $this->appointmentRemindersEnabled(),
-            ]);
+        return array_merge(parent::getViewData(), [
+            'appointmentRemindersEnabled' => $this->appointmentRemindersEnabled(),
+        ]);
+    }
+
+    private function appointmentRemindersEnabled(): bool
+    {
+        $userId = Auth::id();
+
+        if ($userId === null) {
+            return false;
         }
 
-        return array_merge(
-            parent::getViewData(),
-            $this->getProfileViewData(),
-            $this->getLocationsViewData(),
-            $this->getRemindersViewData(),
-        );
+        return $this->featureAccessService->hasAutomation((int) $userId);
     }
 
     protected static function accessibleWhenSubscriptionLocked(): bool

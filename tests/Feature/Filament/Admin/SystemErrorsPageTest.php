@@ -41,3 +41,65 @@ it('forbids non-admin users from the system errors page', function (): void {
 
     Livewire::test(SystemErrors::class)->assertForbidden();
 });
+
+it('lets admins delete a single system error', function (): void {
+    $admin = User::factory()->admin()->create();
+    $error = SystemError::query()->create([
+        'message_stack_trace' => '[test] delete me',
+        'url' => 'https://example.test/x',
+        'user_id' => null,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::test(SystemErrors::class)
+        ->call('deleteError', $error->id)
+        ->assertSuccessful()
+        ->assertNotified();
+
+    expect(SystemError::query()->find($error->id))->toBeNull();
+});
+
+it('lets admins clear all system errors', function (): void {
+    $admin = User::factory()->admin()->create();
+    SystemError::query()->create([
+        'message_stack_trace' => '[test] one',
+        'url' => null,
+        'user_id' => null,
+    ]);
+    SystemError::query()->create([
+        'message_stack_trace' => '[test] two',
+        'url' => null,
+        'user_id' => null,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::test(SystemErrors::class)
+        ->call('clearAllErrors')
+        ->assertSuccessful()
+        ->assertNotified();
+
+    expect(SystemError::query()->count())->toBe(0);
+});
+
+it('filters system errors by search', function (): void {
+    $admin = User::factory()->admin()->create();
+    SystemError::query()->create([
+        'message_stack_trace' => '[unique-alpha] needle in haystack',
+        'url' => 'https://example.test/a',
+        'user_id' => null,
+    ]);
+    SystemError::query()->create([
+        'message_stack_trace' => '[other] nothing relevant',
+        'url' => 'https://example.test/b',
+        'user_id' => null,
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::test(SystemErrors::class)
+        ->set('search', 'unique-alpha')
+        ->assertSee('needle in haystack')
+        ->assertDontSee('nothing relevant');
+});

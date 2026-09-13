@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Domains\Therapists\Actions\UpsertTherapistLocationAction;
 use App\Domains\Therapists\DTO\UpsertTherapistLocationData;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -13,9 +13,9 @@ it('creates a new location when locationId is null', function (): void {
     $user = User::factory()->therapist()->create();
     $profile = TherapistProfile::factory()->physicalTherapist()->create(['user_id' => $user->id]);
 
-    $action = app(UpsertTherapistLocationAction::class);
+    $service = app(TherapistLocationService::class);
 
-    $result = $action->execute(new UpsertTherapistLocationData(
+    $result = $service->upsert(new UpsertTherapistLocationData(
         therapistProfileId: (int) $profile->id,
         name: 'Downtown Clinic',
         address: '123 Main St',
@@ -48,9 +48,9 @@ it('updates an existing location when locationId is provided', function (): void
         'is_default' => true,
     ]);
 
-    $action = app(UpsertTherapistLocationAction::class);
+    $service = app(TherapistLocationService::class);
 
-    $result = $action->execute(new UpsertTherapistLocationData(
+    $result = $service->upsert(new UpsertTherapistLocationData(
         therapistProfileId: (int) $profile->id,
         name: 'New Name',
         address: 'New Address',
@@ -82,9 +82,9 @@ it('throws ModelNotFoundException when updating a location belonging to another 
         'is_default' => true,
     ]);
 
-    $action = app(UpsertTherapistLocationAction::class);
+    $service = app(TherapistLocationService::class);
 
-    $action->execute(new UpsertTherapistLocationData(
+    $service->upsert(new UpsertTherapistLocationData(
         therapistProfileId: (int) $profile1->id,
         name: 'Hacked Name',
         locationId: (int) $locationOther->id,

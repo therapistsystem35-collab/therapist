@@ -12,24 +12,25 @@ Physiotherapy SaaS. Laravel 12 · PHP ^8.2 · Filament v4 · Livewire 3 · Tailw
 
 Thin UI. Fat domain. One pattern per concern. No starter-kit leftovers (no Volt, Flux, ApexCharts, Filament Resources/Widgets, Spatie Permission/Shield).
 
-```
-UI (validate + authorize) → readonly DTO → Action/Service → Repository → DB → Event (cross-domain)
-```
-
-If it survives a UI rewrite → Domain. If it dies with the Blade → Presentation.
-
 ---
 
 ## Stack & layers
 
-| Layer | Owns | Not |
-|-------|------|-----|
-| Domain (`app/Domains/*`) | Actions, DTOs, Services, Repos, Events, Policies, Models | HTML, Alpine, loading chrome |
-| Core (`app/Core/`) | Auth plumbing, EncryptedId, exception sink, shared infra | Business workflows |
-| Filament Pages | Wire UI → validate → DTO → Action; notify; modal flags | Calculations, raw Eloquent for workflows, quotas |
-| Livewire islands | Heavy interactive slices (still thin) | Duplicate domain logic |
-| Blade + Alpine | Markup, Pattern A modals, open/close | Persistence, authz |
-| Controllers | Public site, webhooks, downloads, JSON islands | Panel CRUD |
+How work is split (from the consistency audit). Drift here causes most mess.
+
+| Layer | Owns | Must not own |
+|-------|------|----------------|
+| **Laravel Domain + Core** | Business rules, Actions, DTOs, Services, Repos, Events/Listeners, Policies, encryption, jobs/mail/PDF, Fortify/Core auth, middleware | HTML, Alpine flags, modal/loading chrome, chart drawing |
+| **Filament (shell)** | Panels, nav, theme tokens, page registration, panel auth gates | Domain rules, fat Eloquent workflows, competing form systems |
+| **Filament Page (thin)** | Validate → DTO → Action; authorize; notify; modal flags | Calculations, quotas, report assembly, cross-domain orchestration |
+| **Livewire islands** | Heavy interactive slices (still validate → Action) | Duplicate domain logic |
+| **Blade + Alpine** | Markup, Pattern A open/close only | Persistence, authz, clinical rules |
+| **HTTP Controllers** | Public site, webhooks, downloads, narrow JSON islands | Panel CRUD (that is Page → Action) |
+| **Models** | `fillable`, `casts`, relations, scopes | Workflows, display formatting, clinical algorithms |
+
+**Happy path:** UI (validate + authorize) → readonly DTO → Action → Service/Repo → DB → Event (cross-domain, end of Action).
+
+**Rule of thumb:** survives a UI rewrite → Domain. Dies with the Blade → Presentation.
 
 **Panels:** `Admin` · `Physio` · `Patient` · Public. Custom Pages only — **no** Filament Resources/Widgets.  
 **Auth:** Fortify + `app/Core/Auth` + `resources/views/auth/*` + `login.css` (no starter Livewire/Flux auth).

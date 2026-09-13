@@ -3,10 +3,10 @@
 
     Visibility is owned by Alpine via the parent page's
     `createModalOpen` state. The wire-reset-method is the public
-    `resetAddModal()` on the PatientsList Livewire component, which
-    clears every addForm_* field, resets searchState back to 'idle',
-    and wipes the error bag. The shared CSS (`form-modal.css`) is
-    linked from the parent page.
+    `resetAddModal()` on the nested PhysioPatientModal Livewire
+    component, which clears every addForm_* field, resets
+    searchState back to 'idle', and wipes the error bag. The shared
+    CSS (`form-modal.css`) is linked from the parent page.
 
     The modal carries three terminal search states beyond 'idle':
     'results', 'toomany', 'notfound'. Each state branch renders

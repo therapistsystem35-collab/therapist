@@ -1,5 +1,6 @@
 /**
  * Physio Daily Briefing — right sheet overlay (desktop ≥1024px).
+ * Always mounted; visibility via `.is-open` (same idea as Pattern A modals).
  */
 
 .physio-daily-briefing {
@@ -12,21 +13,32 @@
     --briefing-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
 }
 
+/* Avoid page jump when scroll lock removes the scrollbar during open. */
+html:has(.physio-daily-briefing) {
+    scrollbar-gutter: stable;
+}
+
 .physio-daily-briefing__backdrop {
+    display: none;
     position: fixed;
     inset: 0;
     z-index: 100;
-    display: flex;
     justify-content: flex-end;
     align-items: stretch;
     overflow: hidden;
     overscroll-behavior: none;
     background-color: rgba(15, 23, 42, 0.4);
-    animation: physio-briefing-backdrop-in 0.2s ease-out;
+    pointer-events: none;
 }
 
-html:has(.physio-daily-briefing__backdrop),
-html:has(.physio-daily-briefing__backdrop) body {
+.physio-daily-briefing__backdrop.is-open {
+    display: flex;
+    pointer-events: auto;
+    animation: physio-briefing-backdrop-in 0.2s ease-out both;
+}
+
+html:has(.physio-daily-briefing__backdrop.is-open),
+html:has(.physio-daily-briefing__backdrop.is-open) body {
     overflow: hidden !important;
     overscroll-behavior: none;
 }
@@ -51,7 +63,11 @@ html:has(.physio-daily-briefing__backdrop) body {
     overflow: hidden;
     background: var(--briefing-surface);
     box-shadow: var(--briefing-shadow);
-    animation: physio-briefing-panel-in 0.28s ease-out;
+    will-change: transform;
+}
+
+.physio-daily-briefing__backdrop.is-open .physio-daily-briefing__panel {
+    animation: physio-briefing-panel-in 0.28s ease-out both;
 }
 
 @keyframes physio-briefing-panel-in {
@@ -64,8 +80,8 @@ html:has(.physio-daily-briefing__backdrop) body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .physio-daily-briefing__backdrop,
-    .physio-daily-briefing__panel,
+    .physio-daily-briefing__backdrop.is-open,
+    .physio-daily-briefing__backdrop.is-open .physio-daily-briefing__panel,
     .physio-daily-briefing__section {
         animation: none !important;
     }
@@ -155,9 +171,9 @@ html:has(.physio-daily-briefing__backdrop) body {
     min-height: 1.5em;
 }
 
-.physio-daily-briefing__section {
+.physio-daily-briefing__backdrop.is-open .physio-daily-briefing__section {
     animation: physio-briefing-section-in 0.35s ease-out both;
-    animation-delay: calc(var(--briefing-stagger, 0) * 60ms);
+    animation-delay: calc(0.12s + (var(--briefing-stagger, 0) * 50ms));
 }
 
 .physio-daily-briefing__section:nth-of-type(1) { --briefing-stagger: 1; }

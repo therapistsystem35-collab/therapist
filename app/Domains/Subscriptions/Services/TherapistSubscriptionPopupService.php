@@ -9,9 +9,39 @@ use App\Domains\Subscriptions\Support\TherapistSubscriptionGuard;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Subscription;
 
-final class ExpiryNoticeService
+final class TherapistSubscriptionPopupService
 {
-    public function resolveForUser(User $user): ?ExpiryNoticeData
+    public function shouldShowReferralGift(User $user): bool
+    {
+        if (! $user->isPhysioTherapist() || ! $user->is_active) {
+            return false;
+        }
+
+        $profile = $user->therapistProfile;
+
+        if ($profile === null || $profile->referral_gift_granted_at === null) {
+            return false;
+        }
+
+        $acknowledgedAt = $profile->referral_gift_popup_acknowledged_at;
+
+        return $acknowledgedAt === null || $acknowledgedAt->lt($profile->referral_gift_granted_at);
+    }
+
+    public function acknowledgeReferralGift(User $user): void
+    {
+        $profile = $user->therapistProfile;
+
+        if ($profile === null) {
+            return;
+        }
+
+        $profile->forceFill([
+            'referral_gift_popup_acknowledged_at' => now(),
+        ])->save();
+    }
+
+    public function resolveExpiryNotice(User $user): ?ExpiryNoticeData
     {
         if (! $user->isPhysioTherapist() || ! $user->is_active) {
             return null;

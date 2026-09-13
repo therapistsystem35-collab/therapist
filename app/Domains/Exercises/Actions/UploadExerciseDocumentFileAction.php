@@ -10,14 +10,15 @@ use App\Domains\Exercises\DTO\CreateExerciseDocumentData;
 use App\Domains\Exercises\DTO\UploadExerciseDocumentFileData;
 use App\Domains\Exercises\Models\ExerciseDocument;
 use App\Domains\Exercises\Services\ExerciseDocumentService;
+use App\Domains\Storage\DTO\DocumentUploadPlan;
+use App\Domains\Storage\DTO\HashedUploadBytes;
 use App\Domains\Storage\DTO\RecordFileUsageData;
-use App\Domains\Storage\DTO\StorageQuotaReservation;
 use App\Domains\Storage\Repositories\FileUsageRepository;
 use App\Domains\Storage\Services\StorageService;
+use App\Domains\Storage\Support\DocumentUploadPipeline;
 use App\Domains\Storage\Support\DocumentUploadValidator;
-use App\Domains\Storage\Support\PatientDocumentStorage;
 use App\Domains\Storage\Support\R2PathBuilder;
-use App\Domains\Storage\Support\UploadGuard;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -27,6 +28,7 @@ final class UploadExerciseDocumentFileAction
         private readonly ExerciseDocumentService $documentService,
         private readonly FileUsageRepository $fileUsageRepository,
         private readonly StorageService $storageService,
+        private readonly DocumentUploadPipeline $uploadPipeline,
         private readonly AuditLogService $auditLogService,
     ) {}
 
@@ -48,24 +50,22 @@ final class UploadExerciseDocumentFileAction
             throw new InvalidArgumentException('A therapist profile is required for therapist uploads.');
         }
 
-        $file = $data->file;
-        $contents = (string) file_get_contents($file->getRealPath());
-        $fileSize = (int) $file->getSize();
-        if ($fileSize <= 0) {
-            $fileSize = strlen($contents);
-        }
+        $bytes = HashedUploadBytes::fromUploadedFile(
+            $data->file,
+            static function (UploadedFile $file): string {
+                $extension = strtolower((string) $file->getClientOriginalExtension());
+                if ($extension !== '') {
+                    return $extension;
+                }
 
-        $fileHash = hash('sha256', $contents);
-        $fileName = $file->getClientOriginalName();
-        $extension = strtolower((string) $file->getClientOriginalExtension());
-        if ($extension === '') {
-            $extension = match ((string) $file->getMimeType()) {
-                'application/pdf' => 'pdf',
-                'image/png' => 'png',
-                'image/webp' => 'webp',
-                default => 'jpg',
-            };
-        }
+                return match ((string) $file->getMimeType()) {
+                    'application/pdf' => 'pdf',
+                    'image/png' => 'png',
+                    'image/webp' => 'webp',
+                    default => 'jpg',
+                };
+            },
+        );
 
         $therapistProfileId = $data->therapistProfileId;
         $previousStatus = null;
@@ -73,106 +73,70 @@ final class UploadExerciseDocumentFileAction
         if (! $data->uploaderIsAdmin) {
             $stats = $this->storageService->getStats((int) $therapistProfileId);
             $previousStatus = $stats['status'];
-            $previousPercent = $stats['used_percent'];
+            $previousPercent = (float) $stats['used_percent'];
         }
 
         $existingPath = $data->uploaderIsAdmin
             ? null
-            : $this->documentService->findDuplicatePath($data->uploadedBy, $fileHash);
-        $isDuplicate = $existingPath !== null;
-        $reservation = null;
-        $storedNewObject = false;
-        $storagePath = '';
-        $completed = false;
+            : $this->documentService->findDuplicatePath($data->uploadedBy, $bytes->hash);
 
-        try {
-            if ($data->uploaderIsAdmin) {
-                UploadGuard::assertWithinAdminRateLimit($data->uploadedBy);
-            } else {
-                $reservation = UploadGuard::guard(
-                    (int) $therapistProfileId,
-                    $fileSize,
-                    reserveQuota: ! $isDuplicate,
-                );
-            }
+        $document = $this->uploadPipeline->run(
+            new DocumentUploadPlan(
+                therapistProfileId: $therapistProfileId,
+                uploaderIsAdmin: $data->uploaderIsAdmin,
+                uploadedBy: $data->uploadedBy,
+                existingPath: $existingPath,
+                buildPath: function (string $extension) use ($data, $exercise): string {
+                    return $exercise->user_id === null || $exercise->is_default
+                        ? R2PathBuilder::exerciseLibraryDocumentPath($data->exerciseId, $extension)
+                        : R2PathBuilder::exerciseDocumentPath((int) $exercise->user_id, $data->exerciseId, $extension);
+                },
+                previousStatus: $previousStatus,
+                previousPercent: $previousPercent,
+            ),
+            $bytes,
+            function (string $storagePath, HashedUploadBytes $bytes) use ($data, $exercise): ExerciseDocument {
+                return DB::transaction(function () use ($data, $storagePath, $bytes, $exercise): ExerciseDocument {
+                    $document = $this->documentService->create(new CreateExerciseDocumentData(
+                        exerciseId: $data->exerciseId,
+                        uploadedBy: $data->uploadedBy,
+                        filePath: $storagePath,
+                        fileName: $bytes->originalName,
+                        fileType: $bytes->extension,
+                        fileSize: $bytes->size,
+                        formattedFileSize: ByteFormatter::format($bytes->size),
+                        fileHash: $bytes->hash,
+                        category: $data->category,
+                    ));
 
-            if ($isDuplicate) {
-                $storagePath = (string) $existingPath;
-            } else {
-                $storagePath = $exercise->user_id === null || $exercise->is_default
-                    ? R2PathBuilder::exerciseLibraryDocumentPath($data->exerciseId, $extension)
-                    : R2PathBuilder::exerciseDocumentPath((int) $exercise->user_id, $data->exerciseId, $extension);
+                    $this->fileUsageRepository->record(new RecordFileUsageData(
+                        userId: (int) ($exercise->user_id ?? $data->uploadedBy),
+                        uploadedBy: $data->uploadedBy,
+                        sourceType: 'exercise_document',
+                        sourceId: (int) $document->id,
+                        fileName: $bytes->originalName,
+                        fileSize: $bytes->size,
+                        filePath: $storagePath,
+                    ));
 
-                PatientDocumentStorage::disk()->put($storagePath, $contents, 'private');
-                $storedNewObject = true;
-            }
+                    return $document;
+                });
+            },
+        );
 
-            $document = DB::transaction(function () use ($data, $storagePath, $fileName, $extension, $fileSize, $fileHash, $exercise): ExerciseDocument {
-                $document = $this->documentService->create(new CreateExerciseDocumentData(
-                    exerciseId: $data->exerciseId,
-                    uploadedBy: $data->uploadedBy,
-                    filePath: $storagePath,
-                    fileName: $fileName,
-                    fileType: $extension,
-                    fileSize: $fileSize,
-                    formattedFileSize: ByteFormatter::format($fileSize),
-                    fileHash: $fileHash,
-                    category: $data->category,
-                ));
+        $this->auditLogService->log(
+            'exercise.document_uploaded',
+            $document,
+            $data->uploadedBy,
+            [],
+            [
+                'exercise_id' => $data->exerciseId,
+                'file_name' => $bytes->originalName,
+                'file_size' => $bytes->size,
+                'category' => $data->category,
+            ],
+        );
 
-                $this->fileUsageRepository->record(new RecordFileUsageData(
-                    userId: (int) ($exercise->user_id ?? $data->uploadedBy),
-                    uploadedBy: $data->uploadedBy,
-                    sourceType: 'exercise_document',
-                    sourceId: (int) $document->id,
-                    fileName: $fileName,
-                    fileSize: $fileSize,
-                    filePath: $storagePath,
-                ));
-
-                return $document;
-            });
-
-            if ($reservation instanceof StorageQuotaReservation) {
-                UploadGuard::clearReservationPending((int) $therapistProfileId);
-            }
-
-            if (! $data->uploaderIsAdmin && ! $isDuplicate) {
-                cache()->forget("therapist:{$therapistProfileId}:storage_used_bytes");
-                cache()->forget('admin:storage:stats');
-                $this->storageService->notifyAfterUpload(
-                    (int) $therapistProfileId,
-                    (string) $previousStatus,
-                    (float) $previousPercent,
-                );
-            }
-
-            $this->auditLogService->log(
-                'exercise.document_uploaded',
-                $document,
-                $data->uploadedBy,
-                [],
-                [
-                    'exercise_id' => $data->exerciseId,
-                    'file_name' => $fileName,
-                    'file_size' => $fileSize,
-                    'category' => $data->category,
-                ],
-            );
-
-            $completed = true;
-
-            return $document;
-        } finally {
-            if (! $completed) {
-                if ($reservation instanceof StorageQuotaReservation) {
-                    UploadGuard::release($reservation);
-                }
-
-                if ($storedNewObject && $storagePath !== '') {
-                    PatientDocumentStorage::disk()->delete($storagePath);
-                }
-            }
-        }
+        return $document;
     }
 }

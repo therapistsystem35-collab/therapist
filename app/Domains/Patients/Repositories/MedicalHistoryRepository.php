@@ -5,17 +5,30 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Repositories;
 
 use App\Domains\Patients\Models\MedicalHistory;
+use App\Domains\Patients\Repositories\Concerns\PatientOwnedCrud;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
+/**
+ * @phpstan-use PatientOwnedCrud<MedicalHistory>
+ */
 class MedicalHistoryRepository
 {
-    public function listForPatient(int $patientUserId): Collection
+    /** @use PatientOwnedCrud<MedicalHistory> */
+    use PatientOwnedCrud;
+
+    protected function modelClass(): string
     {
-        return MedicalHistory::query()
-            ->where('user_id', $patientUserId)
-            ->orderBy('id')
-            ->get();
+        return MedicalHistory::class;
+    }
+
+    /**
+     * @param  Builder<MedicalHistory>  $query
+     * @return Builder<MedicalHistory>
+     */
+    protected function applyDefaultOrder(Builder $query): Builder
+    {
+        return $query->orderBy('id');
     }
 
     public function countChronicForPatient(int $patientUserId): int
@@ -64,34 +77,6 @@ class MedicalHistoryRepository
             $recordId,
             $perPage,
         );
-    }
-
-    public function findById(int $id): ?MedicalHistory
-    {
-        return MedicalHistory::query()->find($id);
-    }
-
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
-    public function create(array $attributes): MedicalHistory
-    {
-        return MedicalHistory::query()->create($attributes);
-    }
-
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
-    public function update(MedicalHistory $medicalHistory, array $attributes): MedicalHistory
-    {
-        $medicalHistory->update($attributes);
-
-        return $medicalHistory->fresh() ?? $medicalHistory;
-    }
-
-    public function delete(MedicalHistory $medicalHistory): void
-    {
-        $medicalHistory->delete();
     }
 
     /**

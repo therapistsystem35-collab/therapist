@@ -41,97 +41,6 @@ final class NotificationRepository
             ->exists();
     }
 
-    public function getForUser(int $userId, int $limit): Collection
-    {
-        return $this->getForUsers([$userId], $limit);
-    }
-
-    public function getForUsers(array $userIds, int $limit): Collection
-    {
-        return $this->baseQueryForUsers($userIds)
-            ->with('fromUser')
-            ->orderByDesc('created_at')
-            ->limit($limit)
-            ->get();
-    }
-
-    public function countUnread(int $userId): int
-    {
-        return $this->countUnreadForUsers([$userId]);
-    }
-
-    public function countUnreadForUsers(array $userIds): int
-    {
-        return $this->unreadCountForUsers($userIds);
-    }
-
-    public function markRead(int $notificationId, int $userId): void
-    {
-        $this->markReadForUsers($notificationId, [$userId]);
-    }
-
-    public function markReadForUsers(int $notificationId, array $userIds): void
-    {
-        $this->markAsReadForUsers($notificationId, $userIds);
-    }
-
-    public function markAllRead(int $userId): void
-    {
-        $this->markAllReadForUsers([$userId]);
-    }
-
-    public function markAllReadForUsers(array $userIds): void
-    {
-        $this->markAllAsReadForUsers($userIds);
-    }
-
-    public function getForUserFiltered(
-        int $userId,
-        int $limit,
-        ?string $fromDate = null,
-        ?string $toDate = null,
-    ): Collection {
-        return $this->getForUsersFiltered([$userId], $limit, $fromDate, $toDate);
-    }
-
-    public function getForUsersFiltered(
-        array $userIds,
-        int $limit,
-        ?string $fromDate = null,
-        ?string $toDate = null,
-    ): Collection {
-        $query = $this->baseQueryForUsers($userIds);
-
-        if ($fromDate !== null) {
-            $query->whereDate('created_at', '>=', $fromDate);
-        }
-
-        if ($toDate !== null) {
-            $query->whereDate('created_at', '<=', $toDate);
-        }
-
-        return $query
-            ->with('fromUser')
-            ->orderByDesc('created_at')
-            ->limit($limit)
-            ->get();
-    }
-
-    public function deleteForUser(array $ids, int $userId): void
-    {
-        $this->deleteForUsers($ids, [$userId]);
-    }
-
-    public function deleteForUsers(array $ids, array $userIds): void
-    {
-        $this->bulkDeleteForUsers($ids, $userIds);
-    }
-
-    public function listForUser(int $userId, NotificationFilterData $filters): Collection
-    {
-        return $this->listForUsers([$userId], $filters);
-    }
-
     public function listForUsers(array $userIds, NotificationFilterData $filters): Collection
     {
         $query = $this->baseQueryForUsers($userIds);
@@ -148,21 +57,11 @@ final class NotificationRepository
             ->get();
     }
 
-    public function unreadCount(int $userId): int
-    {
-        return $this->unreadCountForUsers([$userId]);
-    }
-
     public function unreadCountForUsers(array $userIds): int
     {
         return $this->baseQueryForUsers($userIds)
             ->unread()
             ->count();
-    }
-
-    public function markAsRead(int $notificationId, int $userId): void
-    {
-        $this->markAsReadForUsers($notificationId, [$userId]);
     }
 
     public function markAsReadForUsers(int $notificationId, array $userIds): void
@@ -175,11 +74,6 @@ final class NotificationRepository
             ]);
     }
 
-    public function markAllAsRead(int $userId): void
-    {
-        $this->markAllAsReadForUsers([$userId]);
-    }
-
     public function markAllAsReadForUsers(array $userIds): void
     {
         $this->baseQueryForUsers($userIds)
@@ -188,11 +82,6 @@ final class NotificationRepository
                 'read_at' => now(),
                 'status' => 'read',
             ]);
-    }
-
-    public function bulkDelete(array $ids, int $userId): void
-    {
-        $this->bulkDeleteForUsers($ids, [$userId]);
     }
 
     public function bulkDeleteForUsers(array $ids, array $userIds): void
@@ -204,11 +93,6 @@ final class NotificationRepository
         $this->baseQueryForUsers($userIds)
             ->whereIn('id', $ids)
             ->delete();
-    }
-
-    public function findForUser(int $notificationId, int $userId): ?Notification
-    {
-        return $this->findForUsers($notificationId, [$userId]);
     }
 
     public function findForUsers(int $notificationId, array $userIds): ?Notification
@@ -224,11 +108,6 @@ final class NotificationRepository
      *
      * @return array{total: int, unread: int, system: int, activity: int}
      */
-    public function countsByTab(int $userId, NotificationFilterData $filters): array
-    {
-        return $this->countsByTabForUsers([$userId], $filters);
-    }
-
     public function countsByTabForUsers(array $userIds, NotificationFilterData $filters): array
     {
         $systemTypes = $this->systemTypeValues();
@@ -257,11 +136,6 @@ final class NotificationRepository
     /**
      * Total count matching the current tab + date filter (used for Load More label).
      */
-    public function countFiltered(int $userId, NotificationFilterData $filters): int
-    {
-        return $this->countFilteredForUsers([$userId], $filters);
-    }
-
     public function countFilteredForUsers(array $userIds, NotificationFilterData $filters): int
     {
         $query = $this->baseQueryForUsers($userIds);
@@ -276,11 +150,6 @@ final class NotificationRepository
     /**
      * Mark ALL unread notifications as read matching current tab + date filter.
      */
-    public function markAllAsReadFiltered(int $userId, NotificationFilterData $filters): int
-    {
-        return $this->markAllAsReadFilteredForUsers([$userId], $filters);
-    }
-
     public function markAllAsReadFilteredForUsers(array $userIds, NotificationFilterData $filters): int
     {
         $query = $this->baseQueryForUsers($userIds)->unread();
@@ -298,11 +167,6 @@ final class NotificationRepository
     /**
      * Delete ALL notifications matching current tab + date filter.
      */
-    public function deleteAllFiltered(int $userId, NotificationFilterData $filters): int
-    {
-        return $this->deleteAllFilteredForUsers([$userId], $filters);
-    }
-
     public function deleteAllFilteredForUsers(array $userIds, NotificationFilterData $filters): int
     {
         $query = $this->baseQueryForUsers($userIds);

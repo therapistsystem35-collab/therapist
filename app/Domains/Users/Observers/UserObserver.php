@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Users\Observers;
 
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Support\NameMetaphone;
+use App\Core\Support\NameMetaphone;
 use App\Domains\Users\Support\UserPhoneNormalized;
 
 /**

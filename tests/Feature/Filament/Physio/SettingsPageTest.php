@@ -13,6 +13,10 @@ use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Models\TherapistLocation;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
+use App\Filament\Physio\Livewire\PhysioSettingsLocationsTab;
+use App\Filament\Physio\Livewire\PhysioSettingsProfileTab;
+use App\Filament\Physio\Livewire\PhysioSettingsRemindersTab;
+use App\Filament\Physio\Livewire\PhysioSettingsSecurityTab;
 use App\Filament\Physio\Pages\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
@@ -31,11 +35,20 @@ function physioSettingsTherapist(): User
     return $user;
 }
 
-it('allows a physio therapist to mount the settings page with profile prefilled', function (): void {
+it('allows a physio therapist to mount the settings page shell', function (): void {
     $user = physioSettingsTherapist();
     $this->actingAs($user);
 
     Livewire::test(Settings::class)
+        ->assertSuccessful()
+        ->assertSet('activeTab', 'profile');
+});
+
+it('allows a physio therapist to mount the profile tab with profile prefilled', function (): void {
+    $user = physioSettingsTherapist();
+    $this->actingAs($user);
+
+    Livewire::test(PhysioSettingsProfileTab::class)
         ->assertSuccessful()
         ->assertSet('formProfile.first_name', $user->first_name)
         ->assertSet('formProfile.last_name', $user->last_name)
@@ -48,7 +61,7 @@ it('persists profile changes to the users table', function (): void {
     $user = physioSettingsTherapist();
     $this->actingAs($user);
 
-    Livewire::test(Settings::class)
+    Livewire::test(PhysioSettingsProfileTab::class)
         ->set('formProfile.first_name', 'Updated')
         ->set('formProfile.middle_name', 'Middle')
         ->set('formProfile.last_name', 'Therapist')
@@ -77,7 +90,7 @@ it('rejects duplicate email on profile save', function (): void {
 
     $this->actingAs($user);
 
-    Livewire::test(Settings::class)
+    Livewire::test(PhysioSettingsProfileTab::class)
         ->set('formProfile.email', 'taken@example.com')
         ->call('saveProfile')
         ->assertHasErrors(['formProfile.email']);
@@ -87,7 +100,7 @@ it('rejects password change when current password is wrong', function (): void {
     $user = physioSettingsTherapist();
     $this->actingAs($user);
 
-    Livewire::test(Settings::class)
+    Livewire::test(PhysioSettingsSecurityTab::class)
         ->set('formSecurity.current_password', 'wrong-password')
         ->set('formSecurity.new_password', 'new-secure-password')
         ->set('formSecurity.confirm_password', 'new-secure-password')
@@ -99,7 +112,7 @@ it('changes the therapist password when security form is valid', function (): vo
     $user = physioSettingsTherapist();
     $this->actingAs($user);
 
-    Livewire::test(Settings::class)
+    Livewire::test(PhysioSettingsSecurityTab::class)
         ->set('formSecurity.current_password', 'old-password')
         ->set('formSecurity.new_password', 'new-secure-password')
         ->set('formSecurity.confirm_password', 'new-secure-password')
@@ -118,7 +131,7 @@ it('rate limits therapist password change attempts to two per hour', function ()
     $user = physioSettingsTherapist();
     $this->actingAs($user);
 
-    $component = Livewire::test(Settings::class);
+    $component = Livewire::test(PhysioSettingsSecurityTab::class);
 
     $component
         ->set('formSecurity.current_password', 'old-password')
@@ -164,7 +177,7 @@ it('persists lbp rate without changing the display currency preference', functio
     $user->therapistProfile->update(['currency' => 'USD', 'lbp_rate' => 90000]);
     $this->actingAs($user);
 
-    Livewire::test(Settings::class)
+    Livewire::test(PhysioSettingsProfileTab::class)
         ->set('formCurrency', 'LBP')
         ->set('formLbpRate', '89,500')
         ->call('saveCurrency')
@@ -183,7 +196,6 @@ it('shows a revoke control for a non-current device but not for the current one,
 
     $currentSessionId = Session::getId();
 
-    // "This device" — session_id matches the live request's own session id.
     DeviceFingerprint::create([
         'user_id' => $user->id,
         'fingerprint_hash' => hash('sha256', 'this-device'),
@@ -194,11 +206,6 @@ it('shows a revoke control for a non-current device but not for the current one,
         'last_seen_at' => now(),
     ]);
 
-    // The other, genuinely-live device. Deliberately no matching "sessions"
-    // table row — this is exactly the shadow-index staleness scenario
-    // (SESSION_DRIVER=redis populates that table via a side listener, not
-    // as the source of truth) that previously hid a working Revoke button
-    // for a real, live, non-current device.
     $otherSessionId = Str::random(40);
     seedLiveSessionStore($otherSessionId);
 
@@ -212,7 +219,7 @@ it('shows a revoke control for a non-current device but not for the current one,
         'last_seen_at' => now()->subMinutes(5),
     ]);
 
-    $html = Livewire::test(Settings::class)->assertSuccessful()->html();
+    $html = Livewire::test(PhysioSettingsProfileTab::class)->assertSuccessful()->html();
 
     expect($html)->toContain('This device')
         ->and($html)->toContain('2 active devices')
@@ -249,7 +256,7 @@ it('omits logged-out devices from the Devices card entirely', function (): void 
         'last_seen_at' => now()->subDays(3),
     ]);
 
-    $html = Livewire::test(Settings::class)->assertSuccessful()->html();
+    $html = Livewire::test(PhysioSettingsProfileTab::class)->assertSuccessful()->html();
 
     expect($html)->toContain('This device')
         ->and($html)->toContain('1 active device')
@@ -274,7 +281,6 @@ it('clears an expired session fingerprint on read and omits it from the Devices 
         'last_seen_at' => now(),
     ]);
 
-    // session_id set but never written to the session store — models Redis TTL expiry.
     $expired = DeviceFingerprint::create([
         'user_id' => $user->id,
         'fingerprint_hash' => hash('sha256', 'expired-other'),
@@ -285,7 +291,7 @@ it('clears an expired session fingerprint on read and omits it from the Devices 
         'last_seen_at' => now()->subHours(2),
     ]);
 
-    $html = Livewire::test(Settings::class)->assertSuccessful()->html();
+    $html = Livewire::test(PhysioSettingsProfileTab::class)->assertSuccessful()->html();
 
     expect($expired->fresh()->session_id)->toBeNull()
         ->and($html)->toContain('This device')
@@ -315,30 +321,39 @@ it('hides the appointment reminder preview for starter-plan therapists', functio
     $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::starterFeatures());
     $this->actingAs($user);
 
-    $html = Livewire::test(Settings::class)
+    $pageHtml = Livewire::test(Settings::class)
         ->assertSuccessful()
         ->html();
 
-    expect($html)->toContain('Clinic locations')
-        ->and($html)->not->toContain('WhatsApp reminders')
-        ->and($html)->not->toContain('appt-preview-card')
-        ->and($html)->not->toContain('Appointment Reminder')
-        ->and($html)->not->toContain('id="save-reminder-settings"');
+    $locationsHtml = Livewire::test(PhysioSettingsLocationsTab::class)
+        ->assertSuccessful()
+        ->html();
+
+    expect($pageHtml)->not->toContain('physio-settings-reminders')
+        ->and($locationsHtml)->toContain('Clinic locations')
+        ->and($locationsHtml)->not->toContain('WhatsApp reminders')
+        ->and($locationsHtml)->not->toContain('appt-preview-card')
+        ->and($locationsHtml)->not->toContain('Appointment Reminder')
+        ->and($locationsHtml)->not->toContain('id="save-reminder-settings"');
 });
 
 it('shows the appointment reminder preview for basic-plan therapists', function (): void {
     $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
     $this->actingAs($user);
 
-    $html = Livewire::test(Settings::class)
+    $locationsHtml = Livewire::test(PhysioSettingsLocationsTab::class)
         ->assertSuccessful()
         ->html();
 
-    expect($html)->toContain('Clinic locations')
-        ->and($html)->toContain('Preview')
-        ->and($html)->toContain('WhatsApp reminders')
-        ->and($html)->toContain('id="save-reminder-settings"')
-        ->and($html)->not->toContain('Save preview location');
+    $remindersHtml = Livewire::test(PhysioSettingsRemindersTab::class)
+        ->assertSuccessful()
+        ->html();
+
+    expect($locationsHtml)->toContain('Clinic locations')
+        ->and($remindersHtml)->toContain('Preview')
+        ->and($remindersHtml)->toContain('WhatsApp reminders')
+        ->and($remindersHtml)->toContain('id="save-reminder-settings"')
+        ->and($remindersHtml)->not->toContain('Save preview location');
 });
 
 it('formats the appointment reminder preview sample date like sent reminder variables', function (): void {
@@ -348,9 +363,9 @@ it('formats the appointment reminder preview sample date like sent reminder vari
     $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
     $this->actingAs($user);
 
-    $component = Livewire::test(Settings::class)->assertSuccessful();
+    $component = Livewire::test(PhysioSettingsRemindersTab::class)->assertSuccessful();
 
-    $viewData = (new ReflectionMethod(Settings::class, 'getViewData'))
+    $viewData = (new ReflectionMethod(PhysioSettingsRemindersTab::class, 'getRemindersViewData'))
         ->invoke($component->instance());
 
     $sampleStart = now('Asia/Beirut')->addDay()->setTime(14, 30);
@@ -389,7 +404,7 @@ it('marks the current when-to-send reminder option as selected', function (): vo
     $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
     $this->actingAs($user);
 
-    $html = Livewire::test(Settings::class)
+    $html = Livewire::test(PhysioSettingsRemindersTab::class)
         ->assertSuccessful()
         ->assertSet('formReminderMode', 'relative')
         ->html();
@@ -408,7 +423,7 @@ it('selects fixed daily time after confirming a reminder mode change', function 
     $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
     $this->actingAs($user);
 
-    $html = Livewire::test(Settings::class)
+    $html = Livewire::test(PhysioSettingsRemindersTab::class)
         ->call('selectReminderMode', 'fixed_time')
         ->assertSet('formReminderMode', 'fixed_time')
         ->html();
@@ -421,7 +436,7 @@ it('forbids starter-plan therapists from selecting a reminder mode', function ()
     $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::starterFeatures());
     $this->actingAs($user);
 
-    Livewire::test(Settings::class)
+    Livewire::test(PhysioSettingsRemindersTab::class)
         ->call('selectReminderMode', 'fixed_time')
         ->assertForbidden();
 });
@@ -430,7 +445,7 @@ it('forbids starter-plan therapists from saving reminder preview location detail
     $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::starterFeatures());
     $this->actingAs($user);
 
-    Livewire::test(Settings::class)
+    Livewire::test(PhysioSettingsRemindersTab::class)
         ->set('formPreviewLocation.address', 'Forged address')
         ->set('formPreviewLocation.phone', '+96170999999')
         ->call('savePreviewLocationDetails')
@@ -446,7 +461,7 @@ it('adds and updates clinic locations via saveLocationFromClient and saveLocatio
     $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
     $this->actingAs($user);
 
-    $component = Livewire::test(Settings::class)
+    $component = Livewire::test(PhysioSettingsLocationsTab::class)
         ->call('saveLocationFromClient', null, [
             'name' => 'Badaro Clinic',
             'address' => 'Badaro Main St',
@@ -488,7 +503,7 @@ it('saves combined reminder settings atomically via saveReminderSettings', funct
     $user = physioSettingsTherapistWithPlanAndLocation(SubscriptionPlanFeatureCatalog::basicFeatures());
     $this->actingAs($user);
 
-    Livewire::test(Settings::class)
+    Livewire::test(PhysioSettingsRemindersTab::class)
         ->set('formReminderDisplayName', 'Dr. Charbel Clinic')
         ->set('formReminderMode', 'fixed_time')
         ->set('formReminderTime', '11:00')
@@ -522,7 +537,7 @@ it('saves practice timezone on the therapist profile only', function (): void {
     ]);
     $this->actingAs($user);
 
-    Livewire::test(Settings::class)
+    Livewire::test(PhysioSettingsProfileTab::class)
         ->assertSet('formTimezone', 'Asia/Beirut')
         ->assertSee('Practice time zone')
         ->assertSee('Changing this only affects appointments you book after this change')

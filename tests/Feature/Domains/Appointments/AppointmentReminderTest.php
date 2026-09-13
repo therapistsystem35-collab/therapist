@@ -25,7 +25,7 @@ use App\Domains\Therapists\DTO\UpdateTherapistReminderTimingData;
 use App\Domains\Therapists\Enums\ReminderMode;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Physio\Pages\Settings;
+use App\Filament\Physio\Livewire\PhysioSettingsRemindersTab;
 use Carbon\Carbon;
 use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Support\Facades\Artisan;
@@ -1375,7 +1375,7 @@ it('rejects settings save for fixed_time without a reminder time and never invok
     [$therapist, $profile] = reminderTherapist();
     $this->actingAs($therapist);
 
-    Livewire::test(Settings::class)
+    Livewire::test(PhysioSettingsRemindersTab::class)
         ->set('formReminderMode', ReminderMode::FixedTime->value)
         ->set('formReminderTime', '')
         ->call('saveReminderSettings')

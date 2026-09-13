@@ -2,8 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domains\Subscriptions\Services\ExpiryNoticeService;
-use App\Domains\Subscriptions\Services\ReferralGiftPopupService;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionPopupService;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\DailyBriefingSeenStore;
 use App\Domains\Users\Models\User;
@@ -45,6 +44,7 @@ it('sets pendingAutoOpen when unseen and no higher-priority popup', function ():
         ->assertSet('pendingAutoOpen', true)
         ->assertSet('deferOpen', false)
         ->assertSet('open', false)
+        ->assertSet('loaded', true)
         ->call('openBriefing')
         ->assertSet('open', true)
         ->assertSet('pendingAutoOpen', false)
@@ -94,13 +94,10 @@ it('defers auto-open while referral gift popup is pending', function (): void {
     $user = dailyBriefingTherapist();
     $this->actingAs($user);
 
-    $gift = Mockery::mock(ReferralGiftPopupService::class);
-    $gift->shouldReceive('shouldShowPopup')->andReturn(true);
-    $this->app->instance(ReferralGiftPopupService::class, $gift);
-
-    $expiry = Mockery::mock(ExpiryNoticeService::class);
-    $expiry->shouldReceive('resolveForUser')->andReturn(null);
-    $this->app->instance(ExpiryNoticeService::class, $expiry);
+    $popup = Mockery::mock(TherapistSubscriptionPopupService::class);
+    $popup->shouldReceive('shouldShowReferralGift')->andReturn(true);
+    $popup->shouldReceive('resolveExpiryNotice')->andReturn(null);
+    $this->app->instance(TherapistSubscriptionPopupService::class, $popup);
 
     Livewire::test(PhysioDailyBriefing::class)
         ->assertSet('deferOpen', true)
@@ -117,15 +114,12 @@ it('arms pendingAutoOpen after higher-priority popups dismiss', function (): voi
     $this->actingAs($user);
 
     $giftShowing = true;
-    $gift = Mockery::mock(ReferralGiftPopupService::class);
-    $gift->shouldReceive('shouldShowPopup')->andReturnUsing(function () use (&$giftShowing): bool {
+    $popup = Mockery::mock(TherapistSubscriptionPopupService::class);
+    $popup->shouldReceive('shouldShowReferralGift')->andReturnUsing(function () use (&$giftShowing): bool {
         return $giftShowing;
     });
-    $this->app->instance(ReferralGiftPopupService::class, $gift);
-
-    $expiry = Mockery::mock(ExpiryNoticeService::class);
-    $expiry->shouldReceive('resolveForUser')->andReturn(null);
-    $this->app->instance(ExpiryNoticeService::class, $expiry);
+    $popup->shouldReceive('resolveExpiryNotice')->andReturn(null);
+    $this->app->instance(TherapistSubscriptionPopupService::class, $popup);
 
     $component = Livewire::test(PhysioDailyBriefing::class)
         ->assertSet('deferOpen', true);

@@ -98,5 +98,5 @@ it('forbids another therapist from downloading a physio export', function (): vo
 
     $this->actingAs($intruder)
         ->get(route('filament.physio.exports.download', $request))
-        ->assertStatus(409);
+        ->assertForbidden();
 });

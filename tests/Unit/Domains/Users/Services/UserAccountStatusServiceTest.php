@@ -70,19 +70,19 @@ describe('canReceiveActivationResend', function (): void {
 describe('canRequestPasswordReset', function (): void {
     it('always allows admin to request password reset', function (): void {
         $admin = new User([
-            'role' => UserRole::Admin,
             'account_claimed_at' => null,
             'portal_enabled_at' => null,
         ]);
+        $admin->forceFill(['role' => UserRole::Admin]);
 
         expect($this->service->canRequestPasswordReset($admin))->toBeTrue();
     });
 
     it('allows claimed accounts to request password reset', function (): void {
         $user = new User([
-            'role' => UserRole::Patient,
             'account_claimed_at' => Carbon::now(),
         ]);
+        $user->forceFill(['role' => UserRole::Patient]);
 
         expect($this->service->canRequestPasswordReset($user))->toBeTrue();
     });
@@ -90,10 +90,10 @@ describe('canRequestPasswordReset', function (): void {
     it('disallows unclaimed therapists without admin password provisioning', function (): void {
         $therapist = new User([
             'id' => 999999,
-            'role' => UserRole::Therapist,
             'account_claimed_at' => null,
             'portal_enabled_at' => null,
         ]);
+        $therapist->forceFill(['role' => UserRole::Therapist]);
 
         expect($this->service->canRequestPasswordReset($therapist))->toBeFalse();
     });

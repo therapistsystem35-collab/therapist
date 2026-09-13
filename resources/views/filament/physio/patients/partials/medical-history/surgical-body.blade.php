@@ -190,7 +190,7 @@
 
     @if (! $mhQuickAddBlocked)
       @include('filament.physio.patients.partials.medical-history-quick-add-footer', [
-          'section' => 'surgical',
+          'wireClick' => "showAdd('surgical')",
           'label' => 'Add record',
       ])
     @endif

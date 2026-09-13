@@ -123,16 +123,11 @@ function svcUpdateData(
 // ─────────────────────────────────────────────────────────────────────────────
 
 beforeEach(function () {
-    $reminderService = Mockery::mock(AppointmentReminderService::class);
-    $reminderService->shouldIgnoreMissing();
-
-    $auditLogService = Mockery::mock(AuditLogService::class);
-    $auditLogService->shouldReceive('log')->andReturn(new AuditLog)->byDefault();
-
+    // Final services cannot be Mockery-mocked under typed constructors — use real collaborators.
     $this->service = new AppointmentService(
         new AppointmentRepository,
-        $reminderService,
-        $auditLogService,
+        app(AppointmentReminderService::class),
+        app(AuditLogService::class),
         app(PatientRepository::class),
     );
 });
@@ -1297,73 +1292,30 @@ describe('location_type audit logging', function () {
     });
 
     it('logs appointment.location_type.set once on create', function () {
-        $reminderService = Mockery::mock(AppointmentReminderService::class);
-        $reminderService->shouldIgnoreMissing();
-
-        $auditLogService = Mockery::mock(AuditLogService::class);
-        $auditLogService->shouldReceive('log')
-            ->once()
-            ->withArgs(function (
-                string $action,
-                $target,
-                $actorId,
-                array $oldValues,
-                array $newValues,
-            ): bool {
-                return $action === 'appointment.location_type.set'
-                    && $target instanceof AppointmentSchedule
-                    && $oldValues === []
-                    && $newValues === ['location_type' => 'private'];
-            })
-            ->andReturn(new AuditLog);
-
-        $service = new AppointmentService(
-            new AppointmentRepository,
-            $reminderService,
-            $auditLogService,
-            app(PatientRepository::class),
-        );
-
         [$therapist] = svcMakeTherapist();
         $patient = svcMakePatient($therapist);
 
-        $service->create(svcCreateData($therapist, $patient, locationType: AppointmentLocationType::Private));
+        $appt = $this->service->create(
+            svcCreateData($therapist, $patient, locationType: AppointmentLocationType::Private),
+        );
+
+        $log = AuditLog::query()
+            ->where('action', 'appointment.location_type.set')
+            ->where('entity_id', $appt->id)
+            ->sole();
+
+        expect($log->old_values)->toBeNull()
+            ->and($log->new_values)->toMatchArray(['location_type' => 'private']);
     });
 
     it('logs appointment.location_type.changed when location_type actually changes', function () {
-        $reminderService = Mockery::mock(AppointmentReminderService::class);
-        $reminderService->shouldIgnoreMissing();
-
-        $auditLogService = Mockery::mock(AuditLogService::class);
-        $auditLogService->shouldReceive('log')
-            ->once()
-            ->withArgs(function (
-                string $action,
-                $target,
-                $actorId,
-                array $oldValues,
-                array $newValues,
-            ): bool {
-                return $action === 'appointment.location_type.changed'
-                    && $oldValues === ['location_type' => 'clinic']
-                    && $newValues === ['location_type' => 'private'];
-            })
-            ->andReturn(new AuditLog);
-
-        $service = new AppointmentService(
-            new AppointmentRepository,
-            $reminderService,
-            $auditLogService,
-            app(PatientRepository::class),
-        );
-
         [$therapist] = svcMakeTherapist();
         $patient = svcMakePatient($therapist);
         $appt = svcMakeAppt($therapist, $patient, [
             'location_type' => AppointmentLocationType::Clinic->value,
         ]);
 
-        $service->update(
+        $this->service->update(
             new UpdateAppointmentData(
                 appointmentId: $appt->id,
                 date: '2026-06-01',
@@ -1376,29 +1328,24 @@ describe('location_type audit logging', function () {
             ),
             $therapist->user_id,
         );
+
+        $log = AuditLog::query()
+            ->where('action', 'appointment.location_type.changed')
+            ->where('entity_id', $appt->id)
+            ->sole();
+
+        expect($log->old_values)->toMatchArray(['location_type' => 'clinic'])
+            ->and($log->new_values)->toMatchArray(['location_type' => 'private']);
     });
 
     it('does not log when location_type is unchanged on update', function () {
-        $reminderService = Mockery::mock(AppointmentReminderService::class);
-        $reminderService->shouldIgnoreMissing();
-
-        $auditLogService = Mockery::mock(AuditLogService::class);
-        $auditLogService->shouldNotReceive('log');
-
-        $service = new AppointmentService(
-            new AppointmentRepository,
-            $reminderService,
-            $auditLogService,
-            app(PatientRepository::class),
-        );
-
         [$therapist] = svcMakeTherapist();
         $patient = svcMakePatient($therapist);
         $appt = svcMakeAppt($therapist, $patient, [
             'location_type' => AppointmentLocationType::Private->value,
         ]);
 
-        $service->update(
+        $this->service->update(
             new UpdateAppointmentData(
                 appointmentId: $appt->id,
                 date: '2026-06-01',
@@ -1411,6 +1358,11 @@ describe('location_type audit logging', function () {
             ),
             $therapist->user_id,
         );
+
+        expect(AuditLog::query()
+            ->where('action', 'appointment.location_type.changed')
+            ->where('entity_id', $appt->id)
+            ->exists())->toBeFalse();
     });
 });
 
@@ -1425,58 +1377,27 @@ describe('datetime audit logging', function () {
     });
 
     it('logs appointment.datetime.changed when date or time changes', function () {
-        $reminderService = Mockery::mock(AppointmentReminderService::class);
-        $reminderService->shouldIgnoreMissing();
-
-        $auditLogService = Mockery::mock(AuditLogService::class);
-        $auditLogService->shouldReceive('log')
-            ->once()
-            ->withArgs(function (
-                string $action,
-                $target,
-                $actorId,
-                array $oldValues,
-                array $newValues,
-            ): bool {
-                return $action === 'appointment.datetime.changed'
-                    && $oldValues === ['date' => '2026-06-01', 'time' => '10:00:00']
-                    && $newValues === ['date' => '2026-07-01', 'time' => '09:00:00'];
-            })
-            ->andReturn(new AuditLog);
-
-        $service = new AppointmentService(
-            new AppointmentRepository,
-            $reminderService,
-            $auditLogService,
-            app(PatientRepository::class),
-        );
-
         [$therapist] = svcMakeTherapist();
         $patient = svcMakePatient($therapist);
         $appt = svcMakeAppt($therapist, $patient);
 
-        $service->update(svcUpdateData($appt->id), $therapist->user_id);
+        $this->service->update(svcUpdateData($appt->id), $therapist->user_id);
+
+        $log = AuditLog::query()
+            ->where('action', 'appointment.datetime.changed')
+            ->where('entity_id', $appt->id)
+            ->sole();
+
+        expect($log->old_values)->toMatchArray(['date' => '2026-06-01', 'time' => '10:00:00'])
+            ->and($log->new_values)->toMatchArray(['date' => '2026-07-01', 'time' => '09:00:00']);
     });
 
     it('does not log appointment.datetime.changed when date and time are unchanged', function () {
-        $reminderService = Mockery::mock(AppointmentReminderService::class);
-        $reminderService->shouldIgnoreMissing();
-
-        $auditLogService = Mockery::mock(AuditLogService::class);
-        $auditLogService->shouldNotReceive('log');
-
-        $service = new AppointmentService(
-            new AppointmentRepository,
-            $reminderService,
-            $auditLogService,
-            app(PatientRepository::class),
-        );
-
         [$therapist] = svcMakeTherapist();
         $patient = svcMakePatient($therapist);
         $appt = svcMakeAppt($therapist, $patient);
 
-        $service->update(
+        $this->service->update(
             new UpdateAppointmentData(
                 appointmentId: $appt->id,
                 date: '2026-06-01',
@@ -1489,5 +1410,10 @@ describe('datetime audit logging', function () {
             ),
             $therapist->user_id,
         );
+
+        expect(AuditLog::query()
+            ->where('action', 'appointment.datetime.changed')
+            ->where('entity_id', $appt->id)
+            ->exists())->toBeFalse();
     });
 });

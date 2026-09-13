@@ -10,7 +10,7 @@ use App\Domains\Subscriptions\Support\ReferralGiftSupport;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\TherapistDetails;
+use App\Filament\Admin\Livewire\AdminTherapistSubscriptionTab;
 use App\Livewire\PhysioExpiryNoticeModal;
 use App\Livewire\PhysioReferralGiftModal;
 use Illuminate\Support\Carbon;
@@ -45,8 +45,7 @@ it('grants exactly one month via admin send gift with referral marker', function
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitReferralGift', ['notes' => 'Referred friend: Jane Doe'])
         ->assertHasNoErrors()
         ->assertDispatched('therapist-subscriptions-changed')
@@ -75,8 +74,7 @@ it('uses the referral gift prefix when admin notes are empty', function (): void
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitReferralGift', ['notes' => ''])
         ->assertHasNoErrors();
 
@@ -93,8 +91,7 @@ it('fires referral gift notification immediately on grant', function (): void {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitReferralGift', ['notes' => 'Referred friend: alex@example.com']);
 
     $notification = Notification::query()
@@ -184,8 +181,7 @@ it('validates referral gift notes length', function (): void {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->set('referralGiftData.notes', str_repeat('a', 501))
         ->call('submitReferralGift')
         ->assertDispatched('close-referral-gift-modal');

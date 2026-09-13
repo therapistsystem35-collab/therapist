@@ -21,7 +21,8 @@ use App\Domains\Therapists\Support\TherapistValidationRules;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Support\PhoneE164Normalizer;
 use App\Filament\Admin\Pages\SubscriptionPlans;
-use App\Filament\Admin\Pages\Therapist\TherapistDetails;
+use App\Filament\Admin\Livewire\AdminTherapistProfileTab;
+use App\Filament\Admin\Livewire\AdminTherapistQuotaLimitsTab;
 use App\Filament\Admin\Pages\Therapist\Therapists;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
@@ -79,8 +80,7 @@ describe('Batch 3 - therapist edit phone uniqueness', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
             ->set('editData.phone', '+96171110001')
             ->call('updateTherapistData')
             ->assertHasErrors(['editData.phone']);
@@ -124,8 +124,7 @@ describe('Batch 3 - therapist phone normalization', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
             ->set('editData.phone', '96171110055')
             ->call('updateTherapistData')
             ->assertHasNoErrors();
@@ -227,7 +226,7 @@ describe('Batch 3 - storage quota', function (): void {
     });
 
     it('surfaces quota-below-usage error on therapist details save', function (): void {
-        if (! TherapistDetails::ADJUST_STORAGE_QUOTA_ENABLED) {
+        if (! AdminTherapistQuotaLimitsTab::ADJUST_STORAGE_QUOTA_ENABLED) {
             test()->markTestSkipped('Adjust quota is locked until a later phase.');
         }
 
@@ -246,8 +245,7 @@ describe('Batch 3 - storage quota', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistQuotaLimitsTab::class, ['therapistId' => (int) $profile->id])
             ->call('openAdjustQuotaModal')
             ->set('adjustQuotaInput', '2048')
             ->call('saveStorageQuota')
@@ -380,8 +378,7 @@ describe('Batch 3 - license and name server-side patterns', function (): void {
 
         $this->actingAs($admin);
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
             ->set('editData.first_name', 'Bad<script>')
             ->call('updateTherapistData')
             ->assertHasErrors(['editData.first_name']);

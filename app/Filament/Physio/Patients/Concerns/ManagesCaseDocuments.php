@@ -13,11 +13,11 @@ use App\Domains\Injuries\Models\Injury;
 use App\Domains\Injuries\Models\InjuryDocument;
 use App\Domains\Injuries\Services\InjuryDocumentService;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
-use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Storage\Models\FileUsage;
+use App\Filament\Support\DocumentUploadFailureHandler;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Throwable;
 
 trait ManagesCaseDocuments
 {
@@ -111,18 +111,17 @@ trait ManagesCaseDocuments
                     category: $this->caseUploadCategory ?: null,
                 ),
             );
-        } catch (StorageQuotaExceededException $e) {
-            $this->notifyError($e->getMessage());
+        } catch (Throwable $e) {
+            if (DocumentUploadFailureHandler::handle(
+                $e,
+                'caseUploadFile',
+                fn (string $message): mixed => $this->notifyError($message),
+                fn (string $field, string $message): mixed => $this->addError($field, $message),
+            )) {
+                return;
+            }
 
-            return;
-        } catch (UploadRateLimitException $e) {
-            $this->notifyError($e->getMessage());
-
-            return;
-        } catch (\InvalidArgumentException $e) {
-            $this->addError('caseUploadFile', $e->getMessage());
-
-            return;
+            throw $e;
         }
 
         $this->showDocumentUpload = false;

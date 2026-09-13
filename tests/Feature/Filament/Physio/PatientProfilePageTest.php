@@ -97,14 +97,16 @@ it('updates patient info from the subjective info page', function (): void {
         ->and($patient->user->first_name)->toBe($originalFirstName);
 });
 
-it('adds a medication from the medical history page', function (): void {
+it('adds a medication from the medical history medications island', function (): void {
     $user = physioTherapistWithProfile();
     $patient = makePatient((int) $user->id);
 
     $this->actingAs($user);
 
-    Livewire::withQueryParams(['patient_id' => EncryptedId::encode((int) $patient->id)])
-        ->test(\App\Filament\Physio\Patients\Pages\PatientMedicalHistory::class)
+    Livewire::test(\App\Filament\Physio\Patients\Livewire\PatientMedicationsSection::class, [
+        'encryptedPatientId' => EncryptedId::encode((int) $patient->id),
+        'eagerLoad' => true,
+    ])
         ->call('showAddMedicationForm')
         ->set('medForm_name', 'Ibuprofen')
         ->set('medForm_dosage', '400mg')

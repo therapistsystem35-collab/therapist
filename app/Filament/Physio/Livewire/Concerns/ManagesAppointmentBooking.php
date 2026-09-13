@@ -18,9 +18,10 @@ use App\Domains\Appointments\Exceptions\InvalidStatusTransitionException;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Appointments\Services\AppointmentService;
+use App\Domains\Appointments\Support\AppointmentBookingComposer;
 use App\Domains\Appointments\Support\AppointmentFieldGuard;
 use App\Domains\Appointments\Support\TherapistTimezone;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
 use App\Domains\Therapists\Services\TherapistLocationService;
@@ -107,14 +108,14 @@ trait ManagesAppointmentBooking
         $userId = auth()->id();
 
         if ($userId === null) {
-            return false;
+            return AppointmentBookingComposer::clinicLocationSelectionRequired(null, false);
         }
 
-        if (isset($this->featureAccessService)) {
-            return $this->featureAccessService->hasAutomation((int) $userId);
-        }
+        $hasAutomation = isset($this->featureAccessService)
+            ? $this->featureAccessService->hasAutomation((int) $userId)
+            : app(FeatureAccessService::class)->hasAutomation((int) $userId);
 
-        return app(FeatureAccessService::class)->hasAutomation((int) $userId);
+        return AppointmentBookingComposer::clinicLocationSelectionRequired((int) $userId, $hasAutomation);
     }
 
     /**
@@ -130,7 +131,7 @@ trait ManagesAppointmentBooking
 
     public function getDurationOptions(): array
     {
-        return ['30', '45', '60', '90'];
+        return AppointmentBookingComposer::durationPresetValues();
     }
 
     /**
@@ -148,10 +149,7 @@ trait ManagesAppointmentBooking
 
     public function defaultTherapistLocationId(): string
     {
-        $locations = $this->therapistLocations;
-        $default = $locations->firstWhere('is_default', true) ?? $locations->first();
-
-        return $default !== null ? (string) $default->id : '';
+        return AppointmentBookingComposer::defaultLocationId($this->therapistLocations);
     }
 
     public function getDurationMin(): int
@@ -171,10 +169,7 @@ trait ManagesAppointmentBooking
      */
     public function getTimeHourOptions(): array
     {
-        return array_map(
-            static fn (int $hour): string => (string) $hour,
-            range(1, 12),
-        );
+        return AppointmentBookingComposer::timeHourOptions();
     }
 
     /**
@@ -184,10 +179,7 @@ trait ManagesAppointmentBooking
      */
     public function getTimeMinuteOptions(): array
     {
-        return array_map(
-            static fn (int $minute): string => str_pad((string) $minute, 2, '0', STR_PAD_LEFT),
-            range(0, 59),
-        );
+        return AppointmentBookingComposer::timeMinuteOptions();
     }
 
     /**
@@ -195,7 +187,7 @@ trait ManagesAppointmentBooking
      */
     public function getTimePeriodOptions(): array
     {
-        return ['AM', 'PM'];
+        return AppointmentBookingComposer::timePeriodOptions();
     }
 
     protected function bookingTherapistId(): int
@@ -237,20 +229,25 @@ trait ManagesAppointmentBooking
 
     protected function normalizeNewTimeFields(): void
     {
-        $hourRaw = preg_replace('/\D/', '', $this->newTimeHour) ?? '';
-        $minuteRaw = preg_replace('/\D/', '', $this->newTimeMinute) ?? '';
+        $fields = AppointmentBookingComposer::normalizeAmPmFields(
+            $this->newTimeHour,
+            $this->newTimeMinute,
+            $this->newTimePeriod,
+        );
 
-        $hour = $hourRaw === '' ? 9 : (int) $hourRaw;
-        $minute = $minuteRaw === '' ? 0 : (int) $minuteRaw;
-
-        $this->newTimeHour = (string) max(1, min(12, $hour));
-        $this->newTimeMinute = str_pad((string) max(0, min(59, $minute)), 2, '0', STR_PAD_LEFT);
+        $this->newTimeHour = $fields['hour'];
+        $this->newTimeMinute = $fields['minute'];
+        $this->newTimePeriod = $fields['period'];
     }
 
     protected function syncNewTimeFromFields(): void
     {
         $this->normalizeNewTimeFields();
-        $this->newTime = $this->composeNewTime24();
+        $this->newTime = AppointmentBookingComposer::composeTime24(
+            $this->newTimeHour,
+            $this->newTimeMinute,
+            $this->newTimePeriod,
+        );
     }
 
     public function setAppointmentTimePeriod(string $period): void
@@ -261,39 +258,12 @@ trait ManagesAppointmentBooking
 
     protected function populateNewTimeFields(string $time24): void
     {
-        $parts = explode(':', substr($time24, 0, 5));
-        $hour = isset($parts[0]) ? (int) $parts[0] : 9;
-        $minute = isset($parts[1]) ? (int) $parts[1] : 0;
-        $period = $hour >= 12 ? 'PM' : 'AM';
-        $hour12 = $hour % 12;
+        $fields = AppointmentBookingComposer::fieldsFromTime24($time24);
 
-        if ($hour12 === 0) {
-            $hour12 = 12;
-        }
-
-        $this->newTimeHour = (string) $hour12;
-        $this->newTimeMinute = str_pad((string) $minute, 2, '0', STR_PAD_LEFT);
-        $this->newTimePeriod = $period;
-        $this->newTime = $this->composeNewTime24();
-    }
-
-    protected function composeNewTime24(): string
-    {
-        $hour = max(1, min(12, (int) $this->newTimeHour));
-        $minute = max(0, min(59, (int) $this->newTimeMinute));
-        $period = strtoupper(trim($this->newTimePeriod));
-
-        if ($period !== 'AM' && $period !== 'PM') {
-            $period = 'AM';
-        }
-
-        $hour24 = $hour % 12;
-
-        if ($period === 'PM') {
-            $hour24 += 12;
-        }
-
-        return sprintf('%02d:%02d', $hour24, $minute);
+        $this->newTimeHour = $fields['hour'];
+        $this->newTimeMinute = $fields['minute'];
+        $this->newTimePeriod = $fields['period'];
+        $this->newTime = $fields['time24'];
     }
 
     public function updatedNewTimeHour(): void
@@ -329,7 +299,7 @@ trait ManagesAppointmentBooking
             return $this->patientPickerOptions;
         }
 
-        $results = app(PatientRepository::class)
+        $results = app(PhysioPatientListRepository::class)
             ->listOwnedForPicker(
                 therapistUserId: $this->bookingTherapistId(),
                 limit: 150,
@@ -612,13 +582,11 @@ trait ManagesAppointmentBooking
         // toggle + the therapist's actual locations, rather than trusting
         // whatever the client last synced — a 1-location therapist never
         // sees a dropdown, so this is the only place that value is set.
-        $locations = $this->therapistLocations;
-
-        if ($this->newLocationType === AppointmentLocationType::Private->value) {
-            $this->newTherapistLocationId = '';
-        } elseif ($locations->count() === 1) {
-            $this->newTherapistLocationId = (string) $locations->first()->id;
-        }
+        $this->newTherapistLocationId = AppointmentBookingComposer::resolveLocationIdForSave(
+            $this->newLocationType,
+            $this->newTherapistLocationId,
+            $this->therapistLocations,
+        );
 
         $durationMin = $this->getDurationMin();
         $durationMax = $this->getDurationMax();
@@ -752,6 +720,7 @@ trait ManagesAppointmentBooking
         } catch (InvalidStatusTransitionException $e) {
             $this->notifyError($e->getMessage());
         } catch (Throwable $e) {
+            report($e);
             $this->notifyError($e->getMessage());
         }
     }

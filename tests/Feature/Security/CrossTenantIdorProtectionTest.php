@@ -19,8 +19,9 @@ use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Therapists\Services\TherapistLocationService;
 use App\Domains\Users\Models\User;
 use App\Filament\Physio\Pages\Appointments;
+use App\Filament\Physio\Livewire\IncomeStatementTransactionsTable;
 use App\Filament\Physio\Pages\Finance\IncomeStatement;
-use App\Filament\Physio\Pages\Settings;
+use App\Filament\Physio\Livewire\PhysioSettingsLocationsTab;
 use App\Filament\Physio\Patients\Livewire\CaseSessionPanel;
 use App\Filament\Physio\Patients\Livewire\SessionExerciseLogModal;
 use App\Filament\Physio\Patients\Livewire\SessionPaymentModal;
@@ -151,7 +152,7 @@ describe('Finance cross-tenant IDOR protection', function (): void {
         $this->actingAs($intruder);
 
         // Edit transaction fails with 403
-        Livewire::test(IncomeStatement::class)
+        Livewire::test(IncomeStatementTransactionsTable::class)
             ->call('submitEditTransactionFromClient', $tx->id, [
                 'type' => 'income',
                 'transactionCategoryId' => (string) $category->id,
@@ -164,7 +165,7 @@ describe('Finance cross-tenant IDOR protection', function (): void {
         expect($tx->fresh()->amount)->toBe('150.00');
 
         // Delete transaction fails with 403
-        Livewire::test(IncomeStatement::class)
+        Livewire::test(IncomeStatementTransactionsTable::class)
             ->call('openDeleteModal', $tx->id)
             ->call('deleteTransaction')
             ->assertForbidden();
@@ -322,7 +323,7 @@ describe('Settings and Locations cross-tenant IDOR protection', function (): voi
 
         $this->actingAs($intruder);
 
-        $test = Livewire::test(Settings::class);
+        $test = Livewire::test(PhysioSettingsLocationsTab::class);
 
         // Calling deleteLocation fails to find and does not delete
         $test->call('deleteLocation', $location->id, app(TherapistLocationService::class));

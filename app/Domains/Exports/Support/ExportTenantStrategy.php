@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Exports\Support;
+
+use App\Domains\Exports\Exceptions\PhysioExportNotAvailableException;
+use App\Domains\Exports\Exceptions\TherapistExportNotAvailableException;
+use App\Domains\Exports\Models\PhysioExportRequest;
+use App\Domains\Exports\Models\TherapistExportRequest;
+use Illuminate\Database\Eloquent\Model;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Panel/tenant differences for the shared export lifecycle engines.
+ * Concrete profile — not an interface (TheraLink: no 1:1 I* for this).
+ */
+final readonly class ExportTenantStrategy
+{
+    /**
+     * @param  class-string<Model>  $modelClass
+     * @param  class-string<Throwable>  $notAvailableExceptionClass
+     */
+    private function __construct(
+        public string $modelClass,
+        public string $auditPrefix,
+        public string $generatingStuckColumn,
+        public bool $requireRequesterMatch,
+        private string $notAvailableExceptionClass,
+    ) {}
+
+    public static function physio(): self
+    {
+        return new self(
+            modelClass: PhysioExportRequest::class,
+            auditPrefix: 'physio',
+            generatingStuckColumn: 'updated_at',
+            requireRequesterMatch: true,
+            notAvailableExceptionClass: PhysioExportNotAvailableException::class,
+        );
+    }
+
+    public static function therapist(): self
+    {
+        return new self(
+            modelClass: TherapistExportRequest::class,
+            auditPrefix: 'therapist',
+            generatingStuckColumn: 'export_started_at',
+            requireRequesterMatch: false,
+            notAvailableExceptionClass: TherapistExportNotAvailableException::class,
+        );
+    }
+
+    public function auditAction(string $suffix): string
+    {
+        return "{$this->auditPrefix}.export_{$suffix}";
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function auditContext(Model $request): array
+    {
+        $context = ['therapist_id' => (int) $request->getAttribute('therapist_id')];
+
+        $exportType = $request->getAttribute('export_type');
+
+        if ($exportType instanceof \BackedEnum) {
+            $context['export_type'] = $exportType->value;
+        }
+
+        return $context;
+    }
+
+    public function notAvailable(string $message): Throwable
+    {
+        $class = $this->notAvailableExceptionClass;
+
+        return new $class($message);
+    }
+
+    public function downloadFileName(Model $request): string
+    {
+        if ($request instanceof PhysioExportRequest) {
+            return $request->file_name ?? 'export.'.$request->export_type->extension();
+        }
+
+        if ($request instanceof TherapistExportRequest) {
+            $therapistName = ($request->therapist?->fullName() ?? '') ?: 'Therapist';
+            $safeName = preg_replace('/[^\pL\pN]+/u', '_', $therapistName) ?? 'Therapist';
+            $date = $request->generated_at?->format('Ymd') ?? now()->format('Ymd');
+
+            return trim($safeName, '_')."_Export_{$date}.zip";
+        }
+
+        throw new RuntimeException('Unsupported export request model for download filename.');
+    }
+}

@@ -6,13 +6,11 @@ namespace App\Filament\Physio\Concerns;
 
 use App\Domains\Exercises\Actions\DeleteExerciseAction;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
-use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Exceptions\ExerciseCannotBeDeleted;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
-use App\Domains\Exercises\Support\ExerciseBodyAreas;
-use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
-use App\Domains\Exercises\Support\ExerciseTargetMuscles;
+use App\Domains\Exercises\Requests\ExerciseFormRules;
+use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
 use App\Domains\Users\Models\User;
 use App\Filament\Concerns\NotifiesWithFilament;
 use App\Filament\Physio\Pages\Exercises;
@@ -104,20 +102,12 @@ trait HandlesPhysioExerciseWrite
         $user = auth()->user();
         $therapistUserId = (int) $user->getKey();
 
-        $dto = new UpdateExerciseData(
+        $dto = ExercisePayloadNormalizer::toUpdateData(
+            $validated,
             id: $id,
-            name: trim($validated['name']),
-            desc: $this->trimmedOrNull($validated['desc'] ?? null),
-            instructions: $this->trimmedOrNull($validated['instructions'] ?? null),
-            targetMuscle: $this->mapNotSpecifiedToNull($validated['target_munscle']),
-            bodyArea: $this->mapNotSpecifiedToNull($validated['body_area']),
-            difficultyLevel: $this->mapNotSpecifiedToNull($validated['difficulety_klevel']),
-            equipmentNeeded: $this->trimmedOrNull($validated['equipment_needed'] ?? null),
-            videoUrl: $this->trimmedOrNull($validated['video_url'] ?? null),
             userId: $user->isAdmin()
                 ? ($exercise->user_id !== null ? (int) $exercise->user_id : null)
                 : $therapistUserId,
-            isActive: (bool) $validated['is_active'],
             isDefault: $user->isAdmin() ? (bool) $exercise->is_default : false,
         );
 
@@ -154,17 +144,7 @@ trait HandlesPhysioExerciseWrite
      */
     protected function exercisePayloadRules(): array
     {
-        return [
-            'name' => ['required', 'string', 'min:1', 'max:255'],
-            'desc' => ['nullable', 'string', 'max:5000'],
-            'instructions' => ['nullable', 'string', 'max:65000'],
-            'video_url' => ['nullable', 'url', 'max:2048'],
-            'target_munscle' => ['nullable', 'string', 'in:'.implode(',', ExerciseTargetMuscles::physioValidationValues())],
-            'body_area' => ['nullable', 'string', 'in:'.implode(',', ExerciseBodyAreas::physioValidationValues())],
-            'difficulety_klevel' => ['required', 'string', 'in:'.implode(',', ExerciseDifficultyLevels::physioValidationValues())],
-            'equipment_needed' => ['nullable', 'string', 'max:255'],
-            'is_active' => ['required', 'boolean'],
-        ];
+        return ExerciseFormRules::physioPayloadRules();
     }
 
     /**
@@ -173,41 +153,6 @@ trait HandlesPhysioExerciseWrite
      */
     protected function prepareExercisePayload(array $payload): array
     {
-        foreach (['name', 'desc'] as $key) {
-            if (isset($payload[$key]) && is_string($payload[$key])) {
-                $payload[$key] = trim($payload[$key]);
-            }
-        }
-
-        foreach (['desc', 'instructions', 'video_url', 'target_munscle', 'equipment_needed'] as $key) {
-            if (! array_key_exists($key, $payload)) {
-                continue;
-            }
-            if (is_string($payload[$key]) && trim($payload[$key]) === '') {
-                $payload[$key] = null;
-            }
-        }
-
-        if (array_key_exists('is_active', $payload)) {
-            $payload['is_active'] = filter_var($payload['is_active'], FILTER_VALIDATE_BOOLEAN);
-        }
-
-        return $payload;
-    }
-
-    protected function mapNotSpecifiedToNull(string $value): ?string
-    {
-        return $value === 'Not specified' ? null : $value;
-    }
-
-    protected function trimmedOrNull(?string $value): ?string
-    {
-        if ($value === null) {
-            return null;
-        }
-
-        $trimmed = trim($value);
-
-        return $trimmed === '' ? null : $trimmed;
+        return ExercisePayloadNormalizer::normalize($payload, mapChoicesToNull: false);
     }
 }

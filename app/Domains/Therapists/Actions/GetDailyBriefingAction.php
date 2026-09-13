@@ -15,7 +15,7 @@ use App\Domains\Finance\Repositories\TransactionRepository;
 use App\Domains\Finance\Support\CurrencyHelper;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\DTO\Patient\PendingFollowUpData;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Domains\Therapists\DTO\DailyBriefingAppointmentRow;
 use App\Domains\Therapists\DTO\DailyBriefingData;
@@ -32,7 +32,7 @@ final class GetDailyBriefingAction
 
     public function __construct(
         private readonly AppointmentRepository $appointmentRepository,
-        private readonly PatientRepository $patientRepository,
+        private readonly PatientCaseMetricsRepository $patientRepository,
         private readonly PhysioPatientListService $patientListService,
         private readonly NotificationService $notificationService,
         private readonly AnalyticsService $analyticsService,

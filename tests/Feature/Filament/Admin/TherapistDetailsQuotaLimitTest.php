@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\Therapists\Models\QuotaLimit;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\TherapistDetails;
+use App\Filament\Admin\Livewire\AdminTherapistQuotaLimitsTab;
 use Livewire\Livewire;
 
 it('adds patient quota via modal and updates therapist profile max_patients', function (): void {
@@ -17,8 +17,7 @@ it('adds patient quota via modal and updates therapist profile max_patients', fu
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistQuotaLimitsTab::class, ['therapistId' => (int) $profile->id])
         ->assertSee('Patient quota')
         ->assertSee('Add patients')
         ->set('quotaLimitData.type', 'patients')
@@ -48,8 +47,7 @@ it('adds patient quota when values are passed explicitly from the form', functio
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistQuotaLimitsTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitQuotaLimit', [
             'type' => 'patients',
             'nb' => '10',
@@ -69,8 +67,7 @@ it('rejects invalid patient quota amount', function (): void {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistQuotaLimitsTab::class, ['therapistId' => (int) $profile->id])
         ->set('quotaLimitData.type', 'patients')
         ->set('quotaLimitData.nb', '0')
         ->call('submitQuotaLimit')
@@ -89,8 +86,7 @@ it('adds storage quota and updates therapist profile max_storage', function (): 
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistQuotaLimitsTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitQuotaLimit', [
             'type' => 'storage',
             'nb' => '2048',
@@ -137,8 +133,7 @@ it('shows plan plus extra patient limit breakdown on therapist details', functio
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistQuotaLimitsTab::class, ['therapistId' => (int) $profile->id])
         ->assertSet('patientLimitBreakdown', '500 + 50')
         ->assertSet('extraPatients', 50)
         ->assertSet('planMaxPatients', 500)
@@ -161,8 +156,7 @@ it('removes patient quota via therapist details when usage still fits', function
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistQuotaLimitsTab::class, ['therapistId' => (int) $profile->id])
         ->set('pendingRemoveQuotaLimitId', $record->id)
         ->call('removeQuotaLimit')
         ->assertHasNoErrors()
@@ -191,8 +185,7 @@ it('rejects removing patient quota via therapist details when patients exceed re
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistQuotaLimitsTab::class, ['therapistId' => (int) $profile->id])
         ->set('pendingRemoveQuotaLimitId', $record->id)
         ->call('removeQuotaLimit');
 

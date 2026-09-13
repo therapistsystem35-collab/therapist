@@ -12,14 +12,14 @@ use App\Domains\Patients\Models\PatientDocument;
 use App\Domains\Patients\Requests\PatientDocumentRecordRules;
 use App\Domains\Patients\Services\PatientDocumentService;
 use App\Domains\Patients\Support\SectionPaginationHelper;
-use App\Domains\Storage\Exceptions\StorageQuotaExceededException;
-use App\Domains\Storage\Exceptions\UploadRateLimitException;
 use App\Domains\Storage\Models\FileUsage;
+use App\Filament\Support\DocumentUploadFailureHandler;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Throwable;
 
 /**
  * Patient document upload / edit / delete / download for Physio medical history.
@@ -168,13 +168,17 @@ trait ManagesPatientDocuments
             $this->loadDocuments();
             $this->dispatch('mh-upload-saved');
             $this->notifySuccess('Document uploaded successfully.');
-        } catch (StorageQuotaExceededException $exception) {
-            $this->notifyError($exception->getMessage());
-        } catch (UploadRateLimitException $exception) {
-            $this->notifyError($exception->getMessage());
-        } catch (\InvalidArgumentException $exception) {
-            $this->notifyError($exception->getMessage());
-            $this->addError('uploadFile', $exception->getMessage());
+        } catch (Throwable $exception) {
+            if (DocumentUploadFailureHandler::handle(
+                $exception,
+                'uploadFile',
+                fn (string $message): mixed => $this->notifyError($message),
+                fn (string $field, string $message): mixed => $this->addError($field, $message),
+            )) {
+                return;
+            }
+
+            throw $exception;
         }
     }
 

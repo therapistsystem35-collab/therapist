@@ -113,7 +113,7 @@ class ExerciseDetails extends Page
 
         $this->exerciseId = $exerciseId;
         $this->exercise = ExerciseLibraryRowPresenter::toPhysioLibraryArray($exercise, $therapistUserId);
-        $this->documents = $this->mapDocuments($exercise->documents);
+        $this->documents = $this->mapExerciseDocuments($exercise->documents);
 
         $this->resetEditForm();
     }

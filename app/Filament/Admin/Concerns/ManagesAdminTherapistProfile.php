@@ -20,7 +20,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Throwable;
 
 /**
- * Admin therapist profile edit / activate / resend for TherapistDetails and Profile tab.
+ * Admin therapist profile edit / activate / resend for AdminTherapistProfileTab.
  *
  * Host must expose `$therapistId`, `$therapistUserId`, `$isActive`, `$accountStatus`,
  * `$canResendActivationLink`, `$updateAction`, `$therapistService`, `$resendActivationAction`,

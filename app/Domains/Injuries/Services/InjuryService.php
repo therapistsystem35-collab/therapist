@@ -16,6 +16,7 @@ use App\Domains\Notifications\Events\Clinical\CaseClosed;
 use App\Domains\Notifications\Events\Clinical\CaseOpened;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Patients\Models\Patient;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
 use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PhysioPatientListCacheInvalidator;
@@ -315,8 +316,8 @@ class InjuryService
             return;
         }
 
-        Cache::forget(PatientRepository::openCaseCountKey($therapistUserId));
-        Cache::forget(PatientRepository::closedCaseCountKey($therapistUserId));
+        Cache::forget(PatientCaseMetricsRepository::openCaseCountKey($therapistUserId));
+        Cache::forget(PatientCaseMetricsRepository::closedCaseCountKey($therapistUserId));
         PhysioPatientListCacheInvalidator::forgetForTherapist($therapistUserId);
     }
 

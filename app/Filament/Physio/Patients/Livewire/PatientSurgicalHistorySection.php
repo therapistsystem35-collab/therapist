@@ -74,11 +74,11 @@ final class PatientSurgicalHistorySection extends Component
     public function showAdd(string $section = 'surgical'): void
     {
         $this->authorize('update', $this->patient);
+        $this->clearSiblingClinicalUiState();
         $this->activeSection = $section;
         $this->showAddForm = true;
         $this->surgicalEditingId = null;
         $this->surgicalDeletingId = null;
-        $this->clearSiblingClinicalUiState();
         $this->resetAddForm();
         $this->ensureSurgicalSectionLoaded();
         $this->surgicalPage = $this->surgicalLastPage;

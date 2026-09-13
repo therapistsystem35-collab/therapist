@@ -8,7 +8,7 @@ use App\Domains\Patients\DTO\Patient\AdminPatientFilterData;
 use App\Domains\Patients\Models\GuardianPatient;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Users\Models\User;
-use App\Domains\Users\Services\NameSearchService;
+use App\Core\Support\NameSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;

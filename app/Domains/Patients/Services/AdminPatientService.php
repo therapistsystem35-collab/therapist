@@ -14,7 +14,7 @@ use App\Domains\Patients\DTO\Patient\PatientHardDeleteSummary;
 use App\Domains\Patients\DTO\Patient\RelationshipClinicalDataCounts;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Repositories\AdminPatientRepository;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PatientRelationshipGuardRepository;
 use App\Domains\Patients\Support\AdminPatientListCacheInvalidator;
 use App\Domains\Patients\Support\PatientUniqueConstraint;
 use App\Domains\Users\Enums\UserRole;
@@ -45,7 +45,7 @@ class AdminPatientService
         private readonly AdminPatientRepository $repository,
         private readonly PatientSearchService $patientSearchService,
         private readonly PatientService $patientService,
-        private readonly PatientRepository $patientRepository,
+        private readonly PatientRelationshipGuardRepository $guardRepository,
         private readonly UnlinkPatientFromTherapistAction $unlinkPatientFromTherapistAction,
         private readonly HardDeletePatientAction $hardDeletePatientAction,
         private readonly AuditLogService $auditLogService,
@@ -140,12 +140,12 @@ class AdminPatientService
     {
         $patient = Patient::withoutGlobalScopes()->findOrFail($patientId);
 
-        return $this->patientRepository->buildHardDeleteSummary((int) $patient->user_id);
+        return $this->guardRepository->buildHardDeleteSummary((int) $patient->user_id);
     }
 
     public function describeRelationshipClinicalData(int $patientId): RelationshipClinicalDataCounts
     {
-        return $this->patientRepository->describeRelationshipClinicalData($patientId);
+        return $this->guardRepository->describeRelationshipClinicalData($patientId);
     }
 
     public function updateIdentity(int $userId, AdminUpdatePatientIdentityData $data, ?int $patientRecordId = null): void

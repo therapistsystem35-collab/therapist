@@ -7,8 +7,8 @@ use App\Domains\Injuries\Actions\UploadInjuryDocumentFileAction;
 use App\Domains\Injuries\DTO\UploadInjuryDocumentFileData;
 use App\Domains\Injuries\Models\Injury;
 use App\Domains\Patients\Actions\UploadPatientDocumentFileAction;
-use App\Domains\Therapists\Actions\DeleteTherapistAction;
 use App\Domains\Therapists\Models\TherapistProfile;
+use App\Domains\Therapists\Services\TherapistService;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -20,7 +20,7 @@ it('audits therapist.deleted when an admin deletes a therapist', function (): vo
 
     $this->actingAs($admin);
 
-    app(DeleteTherapistAction::class)->execute((int) $profile->id);
+    app(TherapistService::class)->deleteTherapist((int) $profile->id);
 
     expect(AuditLog::query()
         ->where('action', 'therapist.deleted')

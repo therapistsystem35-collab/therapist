@@ -6,14 +6,13 @@ namespace App\Filament\Admin\Pages;
 
 use App\Domains\Exercises\Actions\CreateExerciseAction;
 use App\Domains\Exercises\Actions\UpdateExerciseAction;
-use App\Domains\Exercises\DTO\CreateExerciseData;
 use App\Domains\Exercises\DTO\ExerciseLibraryQueryData;
-use App\Domains\Exercises\DTO\UpdateExerciseData;
 use App\Domains\Exercises\Models\Exercise;
 use App\Domains\Exercises\Presenters\ExerciseLibraryRowPresenter;
 use App\Domains\Exercises\Repositories\ExerciseRepository;
 use App\Domains\Exercises\Support\ExerciseBodyAreas;
 use App\Domains\Exercises\Support\ExerciseDifficultyLevels;
+use App\Domains\Exercises\Support\ExercisePayloadNormalizer;
 use App\Domains\Exercises\Support\ExerciseRateLimiter;
 use App\Domains\Exercises\Support\ExerciseTargetMuscles;
 use App\Domains\Therapists\Repositories\TherapistUserSelectRepository;
@@ -277,17 +276,9 @@ class Exercises extends Page
             throw $exception;
         }
 
-        $dto = new CreateExerciseData(
-            name: trim((string) $validated['name']),
-            desc: $this->trimmedOrNullAdminPayload($validated['desc'] ?? null),
-            instructions: $this->trimmedOrNullAdminPayload($validated['instructions'] ?? null),
-            targetMuscle: $this->trimmedOrNullAdminPayload($validated['target_munscle'] ?? null),
-            bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
-            difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
-            equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
-            videoUrl: $this->trimmedOrNullAdminPayload($validated['video_url'] ?? null),
+        $dto = ExercisePayloadNormalizer::toCreateData(
+            $validated,
             userId: $createrUserId,
-            isActive: (bool) $validated['is_active'],
             isDefault: (bool) $validated['is_default'],
         );
 
@@ -374,18 +365,10 @@ class Exercises extends Page
         $validated = $resolved['validated'];
         $createrUserId = $resolved['resolved_user_id'];
 
-        $dto = new UpdateExerciseData(
+        $dto = ExercisePayloadNormalizer::toUpdateData(
+            $validated,
             id: $this->editingExerciseId,
-            name: trim((string) $validated['name']),
-            desc: $this->trimmedOrNullAdminPayload($validated['desc'] ?? null),
-            instructions: $this->trimmedOrNullAdminPayload($validated['instructions'] ?? null),
-            targetMuscle: $this->trimmedOrNullAdminPayload($validated['target_munscle'] ?? null),
-            bodyArea: $this->trimmedOrNullAdminPayload($validated['body_area'] ?? null),
-            difficultyLevel: $this->trimmedOrNullAdminPayload($validated['difficulety_klevel'] ?? null),
-            equipmentNeeded: $this->trimmedOrNullAdminPayload($validated['equipment_needed'] ?? null),
-            videoUrl: $this->trimmedOrNullAdminPayload($validated['video_url'] ?? null),
             userId: $createrUserId,
-            isActive: (bool) $validated['is_active'],
             isDefault: (bool) $validated['is_default'],
         );
 

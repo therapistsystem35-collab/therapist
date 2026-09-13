@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
-use App\Domains\Subscriptions\Services\ExpiryNoticeService;
-use App\Domains\Subscriptions\Services\ReferralGiftPopupService;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionPopupService;
 use App\Domains\Therapists\Actions\GetDailyBriefingAction;
 use App\Domains\Therapists\DTO\DailyBriefingData;
 use App\Domains\Therapists\Services\DailyBriefingSeenStore;
@@ -72,8 +71,8 @@ final class PhysioDailyBriefing extends Component
 
     public function mount(
         DailyBriefingSeenStore $seenStore,
-        ReferralGiftPopupService $giftPopupService,
-        ExpiryNoticeService $noticeService,
+        TherapistSubscriptionPopupService $popupService,
+        GetDailyBriefingAction $action,
     ): void {
         $user = Auth::user();
 
@@ -91,12 +90,14 @@ final class PhysioDailyBriefing extends Component
             return;
         }
 
-        if ($this->higherPriorityPopupPending($user, $giftPopupService, $noticeService)) {
+        if ($this->higherPriorityPopupPending($user, $popupService)) {
             $this->deferOpen = true;
 
             return;
         }
 
+        // Prefetch so auto-open only toggles visibility (no heavy Livewire morph mid-slide).
+        $this->loadBriefing($action, $user);
         $this->pendingAutoOpen = true;
     }
 
@@ -110,22 +111,20 @@ final class PhysioDailyBriefing extends Component
 
     #[On('referral-gift-popup-dismissed')]
     public function onReferralGiftDismissed(
-        ReferralGiftPopupService $giftPopupService,
-        ExpiryNoticeService $noticeService,
+        TherapistSubscriptionPopupService $popupService,
         GetDailyBriefingAction $action,
         DailyBriefingSeenStore $seenStore,
     ): void {
-        $this->tryAutoOpenAfterHigherPriority($giftPopupService, $noticeService, $action, $seenStore);
+        $this->tryAutoOpenAfterHigherPriority($popupService, $action, $seenStore);
     }
 
     #[On('expiry-notice-popup-dismissed')]
     public function onExpiryNoticeDismissed(
-        ReferralGiftPopupService $giftPopupService,
-        ExpiryNoticeService $noticeService,
+        TherapistSubscriptionPopupService $popupService,
         GetDailyBriefingAction $action,
         DailyBriefingSeenStore $seenStore,
     ): void {
-        $this->tryAutoOpenAfterHigherPriority($giftPopupService, $noticeService, $action, $seenStore);
+        $this->tryAutoOpenAfterHigherPriority($popupService, $action, $seenStore);
     }
 
     /**
@@ -162,8 +161,7 @@ final class PhysioDailyBriefing extends Component
     }
 
     private function tryAutoOpenAfterHigherPriority(
-        ReferralGiftPopupService $giftPopupService,
-        ExpiryNoticeService $noticeService,
+        TherapistSubscriptionPopupService $popupService,
         GetDailyBriefingAction $action,
         DailyBriefingSeenStore $seenStore,
     ): void {
@@ -187,28 +185,28 @@ final class PhysioDailyBriefing extends Component
             return;
         }
 
-        if ($this->higherPriorityPopupPending($user, $giftPopupService, $noticeService)) {
+        if ($this->higherPriorityPopupPending($user, $popupService)) {
             $this->deferOpen = true;
             $this->pendingAutoOpen = false;
 
             return;
         }
 
-        // Hand off to client desktop gate via pendingAutoOpen flag.
+        // Prefetch then hand off to client desktop gate via pendingAutoOpen.
+        $this->loadBriefing($action, $user);
         $this->deferOpen = false;
         $this->pendingAutoOpen = true;
     }
 
     private function higherPriorityPopupPending(
         User $user,
-        ReferralGiftPopupService $giftPopupService,
-        ExpiryNoticeService $noticeService,
+        TherapistSubscriptionPopupService $popupService,
     ): bool {
-        if ($giftPopupService->shouldShowPopup($user)) {
+        if ($popupService->shouldShowReferralGift($user)) {
             return true;
         }
 
-        return $noticeService->resolveForUser($user) !== null;
+        return $popupService->resolveExpiryNotice($user) !== null;
     }
 
     private function loadBriefing(GetDailyBriefingAction $action, User $user): void

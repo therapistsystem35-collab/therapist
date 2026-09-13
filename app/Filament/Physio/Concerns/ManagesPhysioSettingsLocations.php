@@ -6,7 +6,6 @@ namespace App\Filament\Physio\Concerns;
 
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Subscriptions\Services\FeatureAccessService;
-use App\Domains\Therapists\Actions\UpsertTherapistLocationAction;
 use App\Domains\Therapists\DTO\UpsertTherapistLocationData;
 use App\Domains\Therapists\Exceptions\CannotDeleteDefaultLocationException;
 use App\Domains\Therapists\Exceptions\CannotDeleteLastLocationException;
@@ -101,12 +100,12 @@ trait ManagesPhysioSettingsLocations
         $this->resetValidation();
 
         $this->saveLocation(
-            app(UpsertTherapistLocationAction::class),
+            app(TherapistLocationService::class),
         );
     }
 
     public function saveLocation(
-        UpsertTherapistLocationAction $upsertAction,
+        TherapistLocationService $locationService,
     ): void {
         /** @var User $user */
         $user = Auth::user();
@@ -142,7 +141,7 @@ trait ManagesPhysioSettingsLocations
                 $this->authorize('create', TherapistLocation::class);
             }
 
-            $result = $upsertAction->execute(new UpsertTherapistLocationData(
+            $result = $locationService->upsert(new UpsertTherapistLocationData(
                 therapistProfileId: (int) $profile->id,
                 name: (string) $this->formLocation['name'],
                 address: $this->formLocation['address'] !== '' ? (string) $this->formLocation['address'] : null,
@@ -167,6 +166,7 @@ trait ManagesPhysioSettingsLocations
 
             $this->dispatch('close-physio-location-form-modal');
         } catch (Throwable $e) {
+            report($e);
             Log::error('Physio settings location save failed', ['exception' => $e]);
             $this->notifyLocationSaveFailed();
         }
@@ -199,6 +199,7 @@ trait ManagesPhysioSettingsLocations
         } catch (CannotDeleteLastLocationException|CannotDeleteDefaultLocationException|LocationHasFutureAppointmentsException $e) {
             $this->notifyLocationDeleteBlocked($e);
         } catch (Throwable $e) {
+            report($e);
             Log::error('Physio settings location delete failed', ['exception' => $e]);
 
             Notification::make()
@@ -233,6 +234,7 @@ trait ManagesPhysioSettingsLocations
                 ->success()
                 ->send();
         } catch (Throwable $e) {
+            report($e);
             Log::error('Physio settings default location update failed', ['exception' => $e]);
 
             Notification::make()

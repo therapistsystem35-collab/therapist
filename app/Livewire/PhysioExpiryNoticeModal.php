@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire;
 
 use App\Domains\Subscriptions\DTO\ExpiryNoticeData;
-use App\Domains\Subscriptions\Services\ExpiryNoticeService;
-use App\Domains\Subscriptions\Services\ReferralGiftPopupService;
+use App\Domains\Subscriptions\Services\TherapistSubscriptionPopupService;
 use App\Domains\Users\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -25,23 +24,21 @@ final class PhysioExpiryNoticeModal extends Component
 
     public string $subscriptionPath = '';
 
-    public function mount(
-        ExpiryNoticeService $noticeService,
-        ReferralGiftPopupService $giftPopupService,
-    ): void {
+    public function mount(TherapistSubscriptionPopupService $popupService): void
+    {
         $user = Auth::user();
 
         if (! $user instanceof User) {
             return;
         }
 
-        $notice = $noticeService->resolveForUser($user);
+        $notice = $popupService->resolveExpiryNotice($user);
 
         if (! $notice instanceof ExpiryNoticeData) {
             return;
         }
 
-        if ($giftPopupService->shouldShowPopup($user)) {
+        if ($popupService->shouldShowReferralGift($user)) {
             $this->deferOpen = true;
 
             return;
@@ -51,7 +48,7 @@ final class PhysioExpiryNoticeModal extends Component
     }
 
     #[On('referral-gift-popup-dismissed')]
-    public function openDeferredNotice(ExpiryNoticeService $noticeService): void
+    public function openDeferredNotice(TherapistSubscriptionPopupService $popupService): void
     {
         if (! $this->deferOpen) {
             return;
@@ -63,7 +60,7 @@ final class PhysioExpiryNoticeModal extends Component
             return;
         }
 
-        $notice = $noticeService->resolveForUser($user);
+        $notice = $popupService->resolveExpiryNotice($user);
 
         if (! $notice instanceof ExpiryNoticeData) {
             $this->deferOpen = false;
@@ -75,12 +72,12 @@ final class PhysioExpiryNoticeModal extends Component
         $this->applyNotice($notice);
     }
 
-    public function dismiss(ExpiryNoticeService $noticeService): void
+    public function dismiss(TherapistSubscriptionPopupService $popupService): void
     {
         $user = Auth::user();
 
         if ($user instanceof User && $this->showPlanGrace) {
-            $noticeService->acknowledgePlanGracePopup($user);
+            $popupService->acknowledgePlanGracePopup($user);
         }
 
         $this->open = false;
@@ -88,9 +85,9 @@ final class PhysioExpiryNoticeModal extends Component
         $this->dispatch('expiry-notice-popup-dismissed');
     }
 
-    public function goToSubscription(ExpiryNoticeService $noticeService): void
+    public function goToSubscription(TherapistSubscriptionPopupService $popupService): void
     {
-        $this->dismiss($noticeService);
+        $this->dismiss($popupService);
 
         $this->redirect($this->subscriptionPath, navigate: true);
     }

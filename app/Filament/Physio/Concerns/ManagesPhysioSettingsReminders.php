@@ -214,6 +214,7 @@ trait ManagesPhysioSettingsReminders
                 ->success()
                 ->send();
         } catch (Throwable $e) {
+            report($e);
             Log::error('Physio settings preview location save failed', ['exception' => $e]);
             $this->notifyReminderLocationSaveFailed();
         }
@@ -254,6 +255,7 @@ trait ManagesPhysioSettingsReminders
                 ->success()
                 ->send();
         } catch (Throwable $e) {
+            report($e);
             Log::error('Physio settings reminder display name save failed', ['exception' => $e]);
 
             Notification::make()
@@ -308,6 +310,7 @@ trait ManagesPhysioSettingsReminders
                 ->success()
                 ->send();
         } catch (Throwable $e) {
+            report($e);
             Log::error('Physio settings reminder timing save failed', ['exception' => $e]);
 
             Notification::make()
@@ -369,6 +372,7 @@ trait ManagesPhysioSettingsReminders
                 ->success()
                 ->send();
         } catch (Throwable $e) {
+            report($e);
             Log::error('Physio settings reminder settings save failed', ['exception' => $e]);
 
             Notification::make()

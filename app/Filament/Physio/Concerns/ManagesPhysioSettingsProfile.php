@@ -165,6 +165,7 @@ trait ManagesPhysioSettingsProfile
         } catch (ValidationException $e) {
             throw $e;
         } catch (Throwable $e) {
+            report($e);
             Log::error('Physio settings currency save failed', ['exception' => $e]);
 
             Notification::make()
@@ -209,6 +210,7 @@ trait ManagesPhysioSettingsProfile
         } catch (ValidationException $e) {
             throw $e;
         } catch (Throwable $e) {
+            report($e);
             Log::error('Physio settings timezone save failed', ['exception' => $e]);
 
             Notification::make()
@@ -267,6 +269,7 @@ trait ManagesPhysioSettingsProfile
                 ->danger()
                 ->send();
         } catch (Throwable $e) {
+            report($e);
             Log::error('Physio settings device revoke failed', ['exception' => $e]);
 
             Notification::make()
@@ -443,6 +446,7 @@ trait ManagesPhysioSettingsProfile
 
     private function notifyProfileSaveFailed(Throwable $e): void
     {
+        report($e);
         Log::error('Physio settings profile save failed', ['exception' => $e]);
 
         Notification::make()

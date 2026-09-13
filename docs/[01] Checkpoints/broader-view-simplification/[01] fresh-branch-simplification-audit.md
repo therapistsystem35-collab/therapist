@@ -505,7 +505,7 @@ Target shape: Sessions (Service + DTO, 0 Actions, Filament calls Services). Pair
 | Item | Work | Status |
 |------|------|--------|
 | H7 | Delete Action classes that only wrap one Service method; merge Subscriptions expiry/popup micro-services; move name-search off cross-domain repo injection into Core/Support | ☐ |
-| H8 | Shared exercise payload normalizer + rules in Domains/Exercises; optional document-UI helper — keep panel authorize/notify separate | ☐ |
+| H8 | Shared exercise payload normalizer + rules in Domains/Exercises; optional document-UI helper — keep panel authorize/notify separate | ☑ |
 | H9 | Move Livewire aliases out of `AppServiceProvider` for readability; keep `Gate::policy` | ☐ |
 | H10 | Do not expand `LogsFilterApplyDebug`; optional single helper for DevTools emission | ☐ |
 | Dead weight | Delete unused `PatientPresenter` + finish phone `class_alias` → Users migration | ☐ |

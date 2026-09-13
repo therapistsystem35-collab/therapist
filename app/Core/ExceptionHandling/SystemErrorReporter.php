@@ -7,15 +7,21 @@ namespace App\Core\ExceptionHandling;
 use App\Core\Audit\Actions\RecordSystemErrorAction;
 use App\Core\Audit\DTO\RecordSystemErrorData;
 use App\Core\Logging\LogRedactor;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
  * Shared ops error sink: persists to system_errors and mirrors to the default
  * file log channel. Safe to call from catch blocks — never throws.
+ *
+ * Near-duplicate DB writes (same event + exception signature + URL within
+ * {@see self::DEDUPE_SECONDS}) are suppressed; the file log still receives every call.
  */
 final class SystemErrorReporter
 {
+    private const int DEDUPE_SECONDS = 300;
+
     /**
      * @param  array<string, mixed>  $context
      */
@@ -33,11 +39,13 @@ final class SystemErrorReporter
             $userId = self::resolveUserId($context);
             $messageStackTrace = self::buildMessageStackTrace($event, $context, $exception);
 
-            app(RecordSystemErrorAction::class)->execute(new RecordSystemErrorData(
-                messageStackTrace: $messageStackTrace,
-                url: $url,
-                userId: $userId,
-            ));
+            if (self::shouldPersistToDatabase($event, $url, $exception)) {
+                app(RecordSystemErrorAction::class)->execute(new RecordSystemErrorData(
+                    messageStackTrace: $messageStackTrace,
+                    url: $url,
+                    userId: $userId,
+                ));
+            }
         } catch (Throwable) {
             // DB persistence must never block the file-log mirror below.
         }
@@ -64,6 +72,20 @@ final class SystemErrorReporter
         } catch (Throwable) {
             // Reporter must never mask the original failure or crash the request.
         }
+    }
+
+    private static function shouldPersistToDatabase(string $event, ?string $url, ?Throwable $exception): bool
+    {
+        // Prefer exception identity so uncaught + Queue::failing (or double report)
+        // collapse to one DB row within the window. Fall back to event when no exception.
+        $signature = $exception !== null
+            ? implode('|', [$exception::class, $exception->getMessage(), $url ?? ''])
+            : implode('|', [$event, $url ?? '']);
+
+        $cacheKey = 'system_errors:dedupe:'.hash('sha256', $signature);
+
+        // Cache::add is atomic — first writer wins the window.
+        return Cache::add($cacheKey, 1, self::DEDUPE_SECONDS);
     }
 
     /**

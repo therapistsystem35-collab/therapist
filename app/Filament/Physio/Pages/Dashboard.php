@@ -8,7 +8,8 @@ use App\Domains\Appointments\Enums\AppointmentStatus;
 use App\Domains\Appointments\Models\AppointmentSchedule;
 use App\Domains\Appointments\Repositories\AppointmentRepository;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PatientCaseMetricsRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Services\PhysioPatientListService;
 use App\Filament\Physio\Concerns\RequiresActiveTherapistSubscription;
 use BackedEnum;
@@ -55,7 +56,7 @@ class Dashboard extends Page
             return new Collection;
         }
 
-        return app(PatientRepository::class)
+        return app(PhysioPatientListRepository::class)
             ->recentForTherapist($therapistUserId, 5);
     }
 
@@ -71,7 +72,7 @@ class Dashboard extends Page
             return collect();
         }
 
-        return app(PatientRepository::class)
+        return app(PatientCaseMetricsRepository::class)
             ->findPendingFollowUpsForTherapist($therapistUserId, 6);
     }
 

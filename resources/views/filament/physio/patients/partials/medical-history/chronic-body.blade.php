@@ -158,7 +158,7 @@
 
     @if (! $mhQuickAddBlocked)
       @include('filament.physio.patients.partials.medical-history-quick-add-footer', [
-          'section' => 'chronic',
+          'wireClick' => "showAdd('chronic')",
           'label' => 'Add condition',
       ])
     @endif

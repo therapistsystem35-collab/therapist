@@ -16,6 +16,7 @@ describe('TherapistProfilePresenter', function (): void {
     it('falls back to linked user name when reminder_display_name is not set', function (): void {
         $user = User::factory()->make([
             'first_name' => 'John',
+            'middle_name' => null,
             'last_name' => 'Doe',
         ]);
         $profile = new TherapistProfile;
@@ -28,6 +29,7 @@ describe('TherapistProfilePresenter', function (): void {
         $profile = new TherapistProfile;
         $fallbackUser = User::factory()->make([
             'first_name' => 'Jane',
+            'middle_name' => null,
             'last_name' => 'Roe',
         ]);
 

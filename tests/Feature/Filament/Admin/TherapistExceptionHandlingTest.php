@@ -9,7 +9,7 @@ use App\Domains\Therapists\Enums\TherapistType;
 use App\Domains\Therapists\Exceptions\InvalidTherapistDataException;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\TherapistDetails;
+use App\Filament\Admin\Livewire\AdminTherapistProfileTab;
 use App\Filament\Admin\Pages\Therapist\Therapists;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Exceptions;
@@ -200,8 +200,7 @@ describe('Therapist details update exception handling', function (): void {
                 ->andThrow(new InvalidTherapistDataException('This phone number is already registered.'));
         });
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
             ->call('updateTherapistData')
             ->assertNotified(
                 Notification::make()
@@ -227,8 +226,7 @@ describe('Therapist details update exception handling', function (): void {
                 ->andThrow(new \RuntimeException('details update failed unexpectedly'));
         });
 
-        Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-            ->test(TherapistDetails::class)
+        Livewire::test(AdminTherapistProfileTab::class, ['therapistId' => (int) $profile->id])
             ->call('updateTherapistData')
             ->assertNotified(
                 Notification::make()

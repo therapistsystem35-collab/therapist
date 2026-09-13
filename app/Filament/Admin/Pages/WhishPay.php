@@ -159,6 +159,7 @@ final class WhishPay extends Page
 
             return;
         } catch (Throwable $exception) {
+            report($exception);
             $this->panelMessage = $exception->getMessage();
             $this->panelMessageType = 'error';
 
@@ -207,6 +208,7 @@ final class WhishPay extends Page
                 ->danger()
                 ->send();
         } catch (Throwable $exception) {
+            report($exception);
             $this->panelMessage = $exception->getMessage();
             $this->panelMessageType = 'error';
 

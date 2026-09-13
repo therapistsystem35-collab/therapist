@@ -10,7 +10,7 @@ use App\Domains\Subscriptions\Models\SubscriptionPlan;
 use App\Domains\Subscriptions\Support\SubscriptionDurationCalculator;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
-use App\Filament\Admin\Pages\Therapist\TherapistDetails;
+use App\Filament\Admin\Livewire\AdminTherapistSubscriptionTab;
 use Livewire\Livewire;
 
 it('assigns a plan subscription and resets subscription_ends_at from now', function (): void {
@@ -35,8 +35,7 @@ it('assigns a plan subscription and resets subscription_ends_at from now', funct
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitPlanSubscription', [
             'plan_id' => (string) $plan->id,
             'duration_months' => '1',
@@ -88,8 +87,7 @@ it('assigns the admin free trial from therapist details as a three-day zero-pric
 
     $this->actingAs($admin);
 
-    $component = Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class);
+    $component = Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id]);
 
     expect($component->get('selectableSubscriptionPlans')->pluck('id')->all())->toContain($plan->id);
     expect($component->get('plansPayload')[(string) $plan->id]['duration_days'] ?? null)->toBe(3);
@@ -146,8 +144,7 @@ it('assigns a plan with optional extra days via the existing manual-days flow', 
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitPlanSubscription', [
             'plan_id' => (string) $plan->id,
             'duration_months' => '1',
@@ -205,8 +202,7 @@ it('assigns a plan when extra_days is omitted or blank without creating manual d
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitPlanSubscription', [
             'plan_id' => (string) $plan->id,
             'duration_months' => '1',
@@ -246,8 +242,7 @@ it('rejects plan assignment when therapist has more patients than the plan allow
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitPlanSubscription', [
             'plan_id' => (string) $plan->id,
             'duration_months' => '1',
@@ -292,8 +287,7 @@ it('rejects plan assignment when therapist storage usage exceeds the plan max_st
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitPlanSubscription', [
             'plan_id' => (string) $plan->id,
             'duration_months' => '1',
@@ -321,8 +315,7 @@ it('assigns manual days without a plan', function (): void {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->set('manualDaysData.days', '15')
         ->set('manualDaysData.notes', 'Courtesy extension')
         ->call('submitManualDays')
@@ -357,8 +350,7 @@ it('assigns manual days when values are passed explicitly from the form', functi
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitManualDays', ['days' => '20', 'notes' => 'Pushed from form'])
         ->assertHasNoErrors()
         ->assertDispatched('therapist-subscriptions-changed');
@@ -381,8 +373,7 @@ it('validates manual days input', function (): void {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->set('manualDaysData.days', '0')
         ->call('submitManualDays')
         ->assertDispatched('close-manual-days-subscription-modal');
@@ -394,8 +385,7 @@ it('rejects manual days above the maximum of 1000', function (): void {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->set('manualDaysData.days', '1001')
         ->call('submitManualDays')
         ->assertDispatched('close-manual-days-subscription-modal');
@@ -407,8 +397,7 @@ it('rejects manual days notes longer than 500 characters', function (): void {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->set('manualDaysData.days', '10')
         ->set('manualDaysData.notes', str_repeat('A', 501))
         ->call('submitManualDays')
@@ -437,8 +426,7 @@ it('assigns custom terms with an admin duration and one-off discount', function 
 
     $this->actingAs($admin);
 
-    $component = Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class);
+    $component = Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id]);
 
     expect($component->get('plansPayload')[(string) $plan->id]['allows_custom'] ?? null)->toBeTrue();
 
@@ -491,8 +479,7 @@ it('stores no discount snapshot when custom terms use a zero percent discount', 
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitPlanSubscription', [
             'plan_id' => (string) $plan->id,
             'duration_months' => 'c:3',
@@ -521,8 +508,7 @@ it('creates an active zero-price subscription when custom terms discount is 100 
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitPlanSubscription', [
             'plan_id' => (string) $plan->id,
             'duration_months' => 'c:2',
@@ -555,8 +541,7 @@ it('rejects custom terms on a free trial plan', function (): void {
 
     $this->actingAs($admin);
 
-    $component = Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class);
+    $component = Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id]);
 
     expect($component->get('plansPayload')[(string) $plan->id]['allows_custom'] ?? null)->toBeFalse();
 
@@ -594,8 +579,7 @@ it('rejects custom terms combined with a catalog discount', function (): void {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitPlanSubscription', [
             'plan_id' => (string) $plan->id,
             'duration_months' => 'c:4',
@@ -625,8 +609,7 @@ it('rejects out-of-range custom duration and discount values', function (): void
 
     $this->actingAs($admin);
 
-    $component = Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class);
+    $component = Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id]);
 
     $component->call('submitPlanSubscription', [
         'plan_id' => (string) $plan->id,
@@ -668,8 +651,7 @@ it('still enforces plan usage limits for custom terms', function (): void {
 
     $this->actingAs($admin);
 
-    Livewire::withQueryParams(['therapist_id' => encrypt($profile->id)])
-        ->test(TherapistDetails::class)
+    Livewire::test(AdminTherapistSubscriptionTab::class, ['therapistId' => (int) $profile->id])
         ->call('submitPlanSubscription', [
             'plan_id' => (string) $plan->id,
             'duration_months' => 'c:6',

@@ -8,7 +8,7 @@ use App\Domains\Patients\Repositories\PatientRepository;
 use App\Domains\Therapists\Models\TherapistProfile;
 use App\Domains\Users\Models\User;
 use App\Filament\Admin\Pages\Patients as AdminPatients;
-use App\Filament\Physio\Pages\PatientsList;
+use App\Filament\Physio\Livewire\PhysioPatientModal;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 
@@ -51,7 +51,7 @@ describe('physio add patient search — guardian-only accounts', function (): vo
 
         $this->actingAs($therapistBUser);
 
-        $component = Livewire::test(PatientsList::class)
+        $component = Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_firstName', 'guardain')
             ->set('addForm_lastName', 'test')
@@ -71,7 +71,7 @@ describe('physio add patient search — guardian-only accounts', function (): vo
 
         $this->actingAs($therapistBUser);
 
-        $component = Livewire::test(PatientsList::class)
+        $component = Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_email', 'guardain.test@example.com')
             ->set('addForm_dob', '1990-03-15')
@@ -91,7 +91,7 @@ describe('physio add patient search — guardian-only accounts', function (): vo
 
         $this->actingAs($therapistBUser);
 
-        $component = Livewire::test(PatientsList::class)
+        $component = Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_firstName', 'guardain')
             ->set('addForm_dob', '1990-03-15')
@@ -111,7 +111,7 @@ describe('physio add patient search — guardian-only accounts', function (): vo
 
         $this->actingAs($therapistBUser);
 
-        $component = Livewire::test(PatientsList::class)
+        $component = Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_phone', '+96181995013')
             ->set('addForm_isClinicPatient', true)
@@ -132,7 +132,7 @@ describe('physio add patient search — guardian-only accounts', function (): vo
 
         $this->actingAs($therapistBUser);
 
-        $component = Livewire::test(PatientsList::class)
+        $component = Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_phone', '3123456')
             ->set('addForm_isClinicPatient', true)
@@ -266,7 +266,7 @@ describe('physio add patient search — accounts with patients rows', function (
 
         $this->actingAs($therapistBUser);
 
-        $component = Livewire::test(PatientsList::class)
+        $component = Livewire::test(PhysioPatientModal::class)
             ->call('openAddModal')
             ->set('addForm_firstName', 'mariam')
             ->set('addForm_lastName', 'khoury')

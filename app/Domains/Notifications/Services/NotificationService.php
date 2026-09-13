@@ -209,19 +209,9 @@ final class NotificationService
         ];
     }
 
-    public function getForUser(int $userId, int $limit = 20): Collection
-    {
-        return $this->repository->getForUsers($this->visibleUserIdsFor($userId), $limit);
-    }
-
     public function visibleUserIdsFor(int $userId): array
     {
         return $this->visibleUserResolver->resolveForUser($userId);
-    }
-
-    public function countUnread(int $userId): int
-    {
-        return $this->repository->countUnreadForUsers($this->visibleUserIdsFor($userId));
     }
 
     public function markAsRead(int $notificationId, int $userId): void
@@ -243,25 +233,6 @@ final class NotificationService
     public function markAllAsRead(int $userId): void
     {
         $this->repository->markAllAsReadForUsers($this->visibleUserIdsFor($userId));
-    }
-
-    public function getFiltered(
-        int $userId,
-        int $limit = 20,
-        ?string $fromDate = null,
-        ?string $toDate = null,
-    ): Collection {
-        return $this->repository->getForUsersFiltered(
-            $this->visibleUserIdsFor($userId),
-            $limit,
-            $fromDate,
-            $toDate,
-        );
-    }
-
-    public function deleteSelected(array $ids, int $userId): void
-    {
-        $this->bulkDelete($ids, $userId);
     }
 
     public function listForUser(int $userId, NotificationFilterData $filters): Collection

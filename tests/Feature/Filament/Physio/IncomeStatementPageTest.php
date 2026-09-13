@@ -120,43 +120,9 @@ it('clears custom date range', function (): void {
         ->assertSet('dateTo', '');
 });
 
-// ── Add transaction ───────────────────────────────────────────────────────────
-
-it('creates a transaction successfully', function (): void {
-    $user = incomeStatementUser('is-create@example.com');
-    $profile = $user->therapistProfile;
-    $cat = incomeStatementIncomeCat();
-    $this->actingAs($user);
-
-    Livewire::test(IncomeStatement::class)
-        ->set('createData.type', 'income')
-        ->set('createData.transactionCategoryId', (string) $cat->id)
-        ->set('createData.description', 'Test session')
-        ->set('createData.amount', '150.00')
-        ->set('createData.transactionDate', '2026-06-15')
-        ->call('saveTransaction')
-        ->assertHasNoErrors();
-
-    expect(Transaction::where('therapist_id', $user->id)->where('amount', 150.00)->exists())->toBeTrue();
-});
-
-it('fails create validation with no amount', function (): void {
-    $user = incomeStatementUser('is-no-amount@example.com');
-    $cat = incomeStatementIncomeCat();
-    $this->actingAs($user);
-
-    Livewire::test(IncomeStatement::class)
-        ->set('createData.type', 'income')
-        ->set('createData.transactionCategoryId', (string) $cat->id)
-        ->set('createData.amount', '')
-        ->set('createData.transactionDate', '2026-06-15')
-        ->call('saveTransaction')
-        ->assertHasErrors(['createData.amount']);
-});
-
 // ── Category table CRUD ───────────────────────────────────────────────────────
 
-it('creates a custom category via saveCategoryForm and selects it in Quick Entry', function (): void {
+it('creates a custom category via saveCategoryForm and dispatches finance-categories-changed', function (): void {
     $user = incomeStatementUser('is-newcat@example.com');
     $this->actingAs($user);
 
@@ -174,152 +140,6 @@ it('creates a custom category via saveCategoryForm and selects it in Quick Entry
 
     expect($cat)->not->toBeNull()
         ->and($cat->type)->toBe(TransactionType::Income);
-
-    $createCategories = Livewire::test(IncomeStatement::class)
-        ->set('createData.type', 'income')
-        ->viewData('createCategories');
-
-    expect(collect($createCategories)->pluck('name')->contains('My Custom Fee'))->toBeTrue();
-});
-
-// ── Category dropdown type filtering ────────────────────────────────────────
-
-it('quick entry category dropdown only shows income categories when type is income', function (): void {
-    $user = incomeStatementUser('is-cat-income@example.com');
-    $profile = $user->therapistProfile;
-    $this->actingAs($user);
-
-    TransactionCategory::create([
-        'therapist_id' => $profile->user_id,
-        'type' => 'expense',
-        'name' => 'Private Expense Cat',
-    ]);
-
-    $categories = Livewire::test(IncomeStatement::class)
-        ->set('createData.type', 'income')
-        ->viewData('createCategories');
-
-    $names = array_column($categories, 'name');
-
-    expect($names)->toContain('Session Fees')
-        ->and($names)->not->toContain('Rent')
-        ->and($names)->not->toContain('Private Expense Cat');
-});
-
-it('quick entry category dropdown only shows expense categories when type is expense', function (): void {
-    $user = incomeStatementUser('is-cat-expense@example.com');
-    $profile = $user->therapistProfile;
-    $this->actingAs($user);
-
-    TransactionCategory::create([
-        'therapist_id' => $profile->user_id,
-        'type' => 'income',
-        'name' => 'Private Income Cat',
-    ]);
-
-    $categories = Livewire::test(IncomeStatement::class)
-        ->set('createData.type', 'expense')
-        ->viewData('createCategories');
-
-    $names = array_column($categories, 'name');
-
-    expect($names)->toContain('Rent')
-        ->and($names)->not->toContain('Session Fees')
-        ->and($names)->not->toContain('Private Income Cat');
-});
-
-it('switching type immediately refilters the category dropdown', function (): void {
-    $user = incomeStatementUser('is-cat-switch@example.com');
-    $this->actingAs($user);
-
-    $component = Livewire::test(IncomeStatement::class)
-        ->set('createData.type', 'income');
-
-    $incomeNames = array_column($component->viewData('createCategories'), 'name');
-    expect($incomeNames)->toContain('Session Fees')
-        ->and($incomeNames)->not->toContain('Rent');
-
-    $component->set('createData.type', 'expense');
-    $expenseNames = array_column($component->viewData('createCategories'), 'name');
-    expect($expenseNames)->toContain('Rent')
-        ->and($expenseNames)->not->toContain('Session Fees');
-});
-
-it('a therapist custom category never appears in another therapist dropdown', function (): void {
-    $userA = incomeStatementUser('is-cat-owner-a@example.com');
-    $userB = incomeStatementUser('is-cat-owner-b@example.com');
-    $profileA = $userA->therapistProfile;
-
-    TransactionCategory::create([
-        'therapist_id' => $profileA->user_id,
-        'type' => 'income',
-        'name' => 'Therapist A Only Fee',
-    ]);
-
-    $this->actingAs($userB);
-
-    $categories = Livewire::test(IncomeStatement::class)
-        ->set('createData.type', 'income')
-        ->viewData('createCategories');
-
-    expect(array_column($categories, 'name'))->not->toContain('Therapist A Only Fee');
-});
-
-// ── Edit transaction ──────────────────────────────────────────────────────────
-
-it('edits a transaction via submitEditTransactionFromClient', function (): void {
-    $user = incomeStatementUser('is-edit@example.com');
-    $profile = $user->therapistProfile;
-    $cat = incomeStatementIncomeCat();
-    $this->actingAs($user);
-
-    $tx = Transaction::create([
-        'therapist_id' => $user->id,
-        'transaction_category_id' => $cat->id,
-        'type' => 'income',
-        'description' => 'Original',
-        'amount' => '100.00',
-        'transaction_date' => '2026-06-10',
-    ]);
-
-    Livewire::test(IncomeStatement::class)
-        ->call('submitEditTransactionFromClient', $tx->id, [
-            'type' => 'income',
-            'transactionCategoryId' => (string) $cat->id,
-            'description' => 'Edited',
-            'amount' => '200.00',
-            'transactionDate' => '2026-06-12',
-        ])
-        ->assertHasNoErrors();
-
-    $tx->refresh();
-    expect($tx->description)->toBe('Edited')
-        ->and((float) $tx->amount)->toBe(200.0);
-});
-
-// ── Delete transaction ────────────────────────────────────────────────────────
-
-it('deletes a transaction', function (): void {
-    $user = incomeStatementUser('is-delete@example.com');
-    $profile = $user->therapistProfile;
-    $cat = incomeStatementIncomeCat();
-    $this->actingAs($user);
-
-    $tx = Transaction::create([
-        'therapist_id' => $user->id,
-        'transaction_category_id' => $cat->id,
-        'type' => 'income',
-        'description' => 'To delete',
-        'amount' => '75.00',
-        'transaction_date' => '2026-06-05',
-    ]);
-
-    Livewire::test(IncomeStatement::class)
-        ->call('openDeleteModal', $tx->id)
-        ->call('deleteTransaction')
-        ->assertHasNoErrors();
-
-    expect(Transaction::find($tx->id))->toBeNull();
 });
 
 // ── Stat cards reflect seeded data ────────────────────────────────────────────
@@ -465,13 +285,12 @@ it('expense breakdown omits Other when four or fewer categories have spend', fun
     Carbon::setTestNow();
 });
 
-// ── Quick Entry re-render isolation ───────────────────────────────────────────
+// ── Chart mount smoke ─────────────────────────────────────────────────────────
 
-it('keeps chart canvas elements present when Quick Entry type changes', function (): void {
+it('keeps chart canvas elements present on the income statement page', function (): void {
     Carbon::setTestNow('2026-06-15');
 
     $user = incomeStatementUser('is-no-flash@example.com');
-    $profile = $user->therapistProfile;
     $incCat = incomeStatementIncomeCat();
     $expCat = incomeStatementExpenseCat();
     $this->actingAs($user);
@@ -491,21 +310,11 @@ it('keeps chart canvas elements present when Quick Entry type changes', function
         'transaction_date' => '2026-06-12',
     ]);
 
-    $component = Livewire::test(IncomeStatement::class)
+    Livewire::test(IncomeStatement::class)
         ->call('setPeriod', 'monthly')
         ->assertSeeHtml('id="is-chart-series"', false)
         ->assertSeeHtml('id="is-chart-donut"', false)
         ->assertSeeHtml('wire:ignore', false);
-
-    $component
-        ->set('createData.type', 'expense')
-        ->assertSeeHtml('id="is-chart-series"', false)
-        ->assertSeeHtml('id="is-chart-donut"', false);
-
-    $component
-        ->set('createData.transactionCategoryId', (string) $expCat->id)
-        ->assertSeeHtml('id="is-chart-series"', false)
-        ->assertSeeHtml('id="is-chart-donut"', false);
 
     Carbon::setTestNow();
 });
@@ -529,7 +338,7 @@ it('queues income statement pdf export via the export route', function (): void 
 
 // ── Page-level period (stats/charts — not the transactions table) ─────────────
 
-it('lists only transactions in the weekly period', function (): void {
+it('weekly page period scopes statement totals only', function (): void {
     Carbon::setTestNow('2026-06-10'); // Wed — week is Jun 8–14
 
     $user = incomeStatementUser('is-table-weekly@example.com');
@@ -548,11 +357,8 @@ it('lists only transactions in the weekly period', function (): void {
     $component = Livewire::test(IncomeStatement::class)
         ->call('setPeriod', 'weekly');
 
-    // Page-level weekly drives stats only; table defaults to monthly independently.
     expect((float) $component->get('statementData')['totalRevenue'])->toBe(100.0)
-        ->and($component->get('period'))->toBe('weekly')
-        ->and($component->get('transactionsFilter'))->toBe('monthly')
-        ->and($component->get('transactionCount'))->toBe(2);
+        ->and($component->get('period'))->toBe('weekly');
 
     Carbon::setTestNow();
 });
@@ -582,78 +388,13 @@ it('lists only transactions in the yearly period', function (): void {
     Carbon::setTestNow();
 });
 
-it('paginates transactions with cursor state', function (): void {
-    Carbon::setTestNow('2026-06-15');
-
-    $user = incomeStatementUser('is-table-cursor@example.com');
-    $profile = $user->therapistProfile;
-    $incCat = incomeStatementIncomeCat();
+it('dispatches finance-period-changed when the page period changes', function (): void {
+    $user = incomeStatementUser('is-period-dispatch@example.com');
     $this->actingAs($user);
 
-    for ($i = 1; $i <= 25; $i++) {
-        Transaction::create([
-            'therapist_id' => $user->id,
-            'transaction_category_id' => $incCat->id,
-            'type' => 'income',
-            'amount' => '10.00',
-            'transaction_date' => '2026-06-'.str_pad((string) min($i, 28), 2, '0', STR_PAD_LEFT),
-        ]);
-    }
-
-    $component = Livewire::test(IncomeStatement::class)
-        ->call('setPeriod', 'monthly')
-        ->assertSet('cursor', null)
-        ->assertSet('currentPage', 1);
-
-    $transactions = $component->get('transactions');
-    $encodedNext = $transactions->nextCursor()?->encode();
-
-    expect($transactions->count())->toBe(20)
-        ->and($encodedNext)->not->toBeNull();
-
-    $component->call('nextPage', $encodedNext)
-        ->assertSet('cursor', $encodedNext)
-        ->assertSet('currentPage', 2);
-
-    expect($component->get('transactions')->count())->toBe(5);
-
-    $component->call('resetCursor')
-        ->assertSet('cursor', null)
-        ->assertSet('currentPage', 1);
-
-    Carbon::setTestNow();
-});
-
-it('resets cursor when period changes', function (): void {
-    Carbon::setTestNow('2026-06-15');
-
-    $user = incomeStatementUser('is-cursor-reset@example.com');
-    $profile = $user->therapistProfile;
-    $incCat = incomeStatementIncomeCat();
-    $this->actingAs($user);
-
-    for ($i = 1; $i <= 25; $i++) {
-        Transaction::create([
-            'therapist_id' => $user->id,
-            'transaction_category_id' => $incCat->id,
-            'type' => 'income',
-            'amount' => '10.00',
-            'transaction_date' => '2026-06-'.str_pad((string) min($i, 28), 2, '0', STR_PAD_LEFT),
-        ]);
-    }
-
-    $component = Livewire::test(IncomeStatement::class)
-        ->call('setPeriod', 'monthly');
-
-    $encodedNext = $component->get('transactions')->nextCursor()?->encode();
-    $component->call('nextPage', $encodedNext)
-        ->assertSet('currentPage', 2);
-
-    $component->call('setPeriod', 'weekly')
-        ->assertSet('cursor', null)
-        ->assertSet('currentPage', 1);
-
-    Carbon::setTestNow();
+    Livewire::test(IncomeStatement::class)
+        ->call('setPeriod', 'weekly')
+        ->assertDispatched('finance-period-changed');
 });
 
 // ── Manage custom categories (table section) ────────────────────────────────────
@@ -696,7 +437,7 @@ it('category table lists system read-only and own custom categories for filtered
         ->and($names->contains('Income Only Custom'))->toBeFalse();
 });
 
-it('saveCategoryForm renames custom category and refreshes Quick Entry options', function (): void {
+it('saveCategoryForm renames custom category and dispatches finance-categories-changed', function (): void {
     $user = incomeStatementUser('manage-rename@example.com');
     $profile = $user->therapistProfile;
     $this->actingAs($user);
@@ -717,16 +458,9 @@ it('saveCategoryForm renames custom category and refreshes Quick Entry options',
         ->assertDispatched('close-category-form-modal');
 
     expect(TransactionCategory::find($custom->id)?->name)->toBe('New Label');
-
-    $createCategories = Livewire::test(IncomeStatement::class)
-        ->set('createData.type', 'expense')
-        ->viewData('createCategories');
-
-    expect(collect($createCategories)->pluck('name')->contains('New Label'))->toBeTrue()
-        ->and(collect($createCategories)->pluck('name')->contains('Old Label'))->toBeFalse();
 });
 
-it('delete custom category clears Quick Entry selection and dispatches finance-categories-changed', function (): void {
+it('delete custom category dispatches finance-categories-changed with deleted id', function (): void {
     $user = incomeStatementUser('manage-delete@example.com');
     $profile = $user->therapistProfile;
     $this->actingAs($user);
@@ -738,12 +472,9 @@ it('delete custom category clears Quick Entry selection and dispatches finance-c
     ]);
 
     Livewire::test(IncomeStatement::class)
-        ->set('createData.type', 'expense')
-        ->set('createData.transactionCategoryId', (string) $custom->id)
         ->call('openDeleteCategoryModal', $custom->id, 'Disposable')
         ->call('deleteCustomCategory')
         ->assertHasNoErrors()
-        ->assertSet('createData.transactionCategoryId', '')
         ->assertDispatched('finance-categories-changed')
         ->assertDispatched('close-category-delete-modal');
 
@@ -779,7 +510,7 @@ it('delete custom category leaves category when it has transactions', function (
     expect(TransactionCategory::find($custom->id))->not->toBeNull();
 });
 
-it('categories section is present and Quick Entry has no inline category add', function (): void {
+it('categories section is present without inline category add in Quick Entry', function (): void {
     $user = incomeStatementUser('manage-ui@example.com');
     $this->actingAs($user);
 
@@ -963,250 +694,7 @@ it('shows display currency toggle in the income statement toolbar', function ():
         ->assertSee('LBP (L.L.)');
 });
 
-// ── Transactions table standalone filter ──────────────────────────────────────
-
-it('table filter daily / weekly / monthly / all / custom scopes rows independently', function (): void {
-    Carbon::setTestNow('2026-06-10'); // Wed — week Jun 8–14; month June
-
-    $user = incomeStatementUser('is-tx-filter-options@example.com');
-    $incCat = incomeStatementIncomeCat();
-    $this->actingAs($user);
-
-    Transaction::create([
-        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
-        'type' => 'income', 'amount' => '10.00', 'transaction_date' => '2026-06-10',
-    ]);
-    Transaction::create([
-        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
-        'type' => 'income', 'amount' => '20.00', 'transaction_date' => '2026-06-01',
-    ]);
-    Transaction::create([
-        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
-        'type' => 'income', 'amount' => '30.00', 'transaction_date' => '2026-05-15',
-    ]);
-
-    $component = Livewire::test(IncomeStatement::class);
-
-    $component->call('setTransactionsFilter', 'daily');
-    expect($component->get('transactionCount'))->toBe(1);
-
-    $component->call('setTransactionsFilter', 'weekly');
-    expect($component->get('transactionCount'))->toBe(1);
-
-    $component->call('setTransactionsFilter', 'monthly');
-    expect($component->get('transactionCount'))->toBe(2);
-
-    $component->call('setTransactionsFilter', 'all');
-    expect($component->get('transactionCount'))->toBe(3);
-
-    $component
-        ->set('transactionsFilterFrom', '2026-06-01')
-        ->set('transactionsFilterTo', '2026-06-01')
-        ->call('applyTransactionsCustomRange')
-        ->assertSet('transactionsFilter', 'custom');
-    expect($component->get('transactionCount'))->toBe(1);
-
-    Carbon::setTestNow();
-});
-
-it('page-level period does not change table filter results', function (): void {
-    Carbon::setTestNow('2026-06-10');
-
-    $user = incomeStatementUser('is-tx-indep-page@example.com');
-    $incCat = incomeStatementIncomeCat();
-    $this->actingAs($user);
-
-    Transaction::create([
-        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
-        'type' => 'income', 'amount' => '10.00', 'transaction_date' => '2026-06-10',
-    ]);
-    Transaction::create([
-        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
-        'type' => 'income', 'amount' => '20.00', 'transaction_date' => '2026-06-01',
-    ]);
-
-    $component = Livewire::test(IncomeStatement::class)
-        ->call('setTransactionsFilter', 'weekly')
-        ->assertSet('transactionCount', 1)
-        ->call('setPeriod', 'monthly');
-
-    expect($component->get('transactionsFilter'))->toBe('weekly')
-        ->and($component->get('transactionCount'))->toBe(1)
-        ->and($component->get('period'))->toBe('monthly')
-        ->and((float) $component->get('statementData')['totalRevenue'])->toBe(30.0);
-
-    Carbon::setTestNow();
-});
-
-it('table filter does not change stat card totals', function (): void {
-    Carbon::setTestNow('2026-06-10');
-
-    $user = incomeStatementUser('is-tx-indep-stats@example.com');
-    $incCat = incomeStatementIncomeCat();
-    $this->actingAs($user);
-
-    Transaction::create([
-        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
-        'type' => 'income', 'amount' => '10.00', 'transaction_date' => '2026-06-10',
-    ]);
-    Transaction::create([
-        'therapist_id' => $user->id, 'transaction_category_id' => $incCat->id,
-        'type' => 'income', 'amount' => '20.00', 'transaction_date' => '2026-06-01',
-    ]);
-
-    $component = Livewire::test(IncomeStatement::class)
-        ->call('setPeriod', 'monthly');
-
-    $revenueBefore = (float) $component->get('statementData')['totalRevenue'];
-    $expensesBefore = (float) $component->get('statementData')['totalExpenses'];
-    $netBefore = (float) $component->get('statementData')['netProfit'];
-
-    $component->call('setTransactionsFilter', 'daily');
-
-    expect($component->get('transactionCount'))->toBe(1)
-        ->and((float) $component->get('statementData')['totalRevenue'])->toBe($revenueBefore)
-        ->and((float) $component->get('statementData')['totalExpenses'])->toBe($expensesBefore)
-        ->and((float) $component->get('statementData')['netProfit'])->toBe($netBefore)
-        ->and($revenueBefore)->toBe(30.0);
-
-    Carbon::setTestNow();
-});
-
-it('changing transactions filter resets cursor pagination', function (): void {
-    Carbon::setTestNow('2026-06-15');
-
-    $user = incomeStatementUser('is-tx-filter-cursor@example.com');
-    $incCat = incomeStatementIncomeCat();
-    $this->actingAs($user);
-
-    for ($i = 1; $i <= 25; $i++) {
-        Transaction::create([
-            'therapist_id' => $user->id,
-            'transaction_category_id' => $incCat->id,
-            'type' => 'income',
-            'amount' => '10.00',
-            'transaction_date' => '2026-06-'.str_pad((string) min($i, 28), 2, '0', STR_PAD_LEFT),
-        ]);
-    }
-
-    $component = Livewire::test(IncomeStatement::class)
-        ->call('setTransactionsFilter', 'monthly');
-
-    $encodedNext = $component->get('transactions')->nextCursor()?->encode();
-    expect($encodedNext)->not->toBeNull();
-
-    $component
-        ->call('nextPage', $encodedNext)
-        ->assertSet('currentPage', 2)
-        ->call('setTransactionsFilter', 'all')
-        ->assertSet('cursor', null)
-        ->assertSet('currentPage', 1);
-
-    Carbon::setTestNow();
-});
-
-it('all filter returns unbounded rows and still paginates', function (): void {
-    Carbon::setTestNow('2026-06-15');
-
-    $user = incomeStatementUser('is-tx-filter-all@example.com');
-    $incCat = incomeStatementIncomeCat();
-    $this->actingAs($user);
-
-    for ($i = 1; $i <= 22; $i++) {
-        Transaction::create([
-            'therapist_id' => $user->id,
-            'transaction_category_id' => $incCat->id,
-            'type' => 'income',
-            'amount' => '5.00',
-            'transaction_date' => $i <= 11 ? '2026-05-'.str_pad((string) $i, 2, '0', STR_PAD_LEFT)
-                : '2026-06-'.str_pad((string) ($i - 11), 2, '0', STR_PAD_LEFT),
-        ]);
-    }
-
-    $component = Livewire::test(IncomeStatement::class)
-        ->call('setTransactionsFilter', 'all');
-
-    expect($component->get('transactionCount'))->toBe(22)
-        ->and($component->get('transactions')->count())->toBe(20)
-        ->and($component->get('transactions')->hasMorePages())->toBeTrue();
-
-    $encodedNext = $component->get('transactions')->nextCursor()?->encode();
-    $component->call('nextPage', $encodedNext);
-
-    expect($component->get('transactions')->count())->toBe(2);
-
-    Carbon::setTestNow();
-});
-
-it('rejects incomplete and reversed transactions custom ranges', function (): void {
-    $user = incomeStatementUser('is-tx-filter-validate@example.com');
-    $this->actingAs($user);
-
-    Livewire::test(IncomeStatement::class)
-        ->set('transactionsFilterFrom', '2026-01-01')
-        ->set('transactionsFilterTo', null)
-        ->call('applyTransactionsCustomRange')
-        ->assertSet('transactionsFilterFrom', null)
-        ->assertSet('transactionsFilterTo', null)
-        ->assertNotified();
-
-    Livewire::test(IncomeStatement::class)
-        ->set('transactionsFilterFrom', '2026-06-10')
-        ->set('transactionsFilterTo', '2026-06-01')
-        ->call('applyTransactionsCustomRange')
-        ->assertSet('transactionsFilterFrom', null)
-        ->assertSet('transactionsFilterTo', null)
-        ->assertNotified();
-});
-
-it('forbids editing another therapist transaction via submitEditTransactionFromClient', function (): void {
-    $owner = incomeStatementUser('owner-tx-auth@example.com');
-    $intruder = incomeStatementUser('intruder-tx-auth@example.com');
-    $cat = incomeStatementIncomeCat();
-
-    $tx = Transaction::create([
-        'therapist_id' => $owner->id,
-        'transaction_category_id' => $cat->id,
-        'type' => 'income',
-        'description' => 'Owner tx',
-        'amount' => '100.00',
-        'transaction_date' => '2026-06-10',
-    ]);
-
-    $this->actingAs($intruder);
-
-    Livewire::test(IncomeStatement::class)
-        ->call('submitEditTransactionFromClient', $tx->id, [
-            'type' => 'income',
-            'transactionCategoryId' => (string) $cat->id,
-            'description' => 'Hacked',
-            'amount' => '500.00',
-            'transactionDate' => '2026-06-12',
-        ])
-        ->assertForbidden();
-});
-
-it('forbids deleting another therapist transaction via deleteTransaction', function (): void {
-    $owner = incomeStatementUser('owner-del-auth@example.com');
-    $intruder = incomeStatementUser('intruder-del-auth@example.com');
-    $cat = incomeStatementIncomeCat();
-
-    $tx = Transaction::create([
-        'therapist_id' => $owner->id,
-        'transaction_category_id' => $cat->id,
-        'type' => 'income',
-        'description' => 'Owner tx',
-        'amount' => '100.00',
-        'transaction_date' => '2026-06-10',
-    ]);
-
-    $this->actingAs($intruder);
-
-    Livewire::test(IncomeStatement::class)
-        ->call('openDeleteModal', $tx->id)
-        ->call('deleteTransaction')
-        ->assertForbidden();
-});
+// ── Category IDOR ─────────────────────────────────────────────────────────────
 
 it('forbids updating another therapist custom category via saveCategoryForm', function (): void {
     $owner = incomeStatementUser('owner-cat-upd@example.com');

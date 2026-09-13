@@ -12,8 +12,8 @@
 
 <div
     class="physio-settings-locations-island"
-    style="display: contents"
     x-data="{
+        livewireId: @js($this->getId()),
         locationFormModalOpen: false,
         locationFormSubmitting: false,
         editingLocationIdLocal: null,
@@ -26,6 +26,9 @@
         locationDeleteSubmitting: false,
         pendingDeleteLocationId: null,
         pendingDeleteLocationName: '',
+        wire() {
+            return window.Livewire?.find(this.livewireId);
+        },
         syncLocationRowsById() {
             const el = document.getElementById('physio-location-rows-payload');
             if (! el || ! el.textContent) {
@@ -81,7 +84,7 @@
             this.locationFormModalOpen = false;
             this.editingLocationIdLocal = null;
             this.locationDraft = this.defaultLocationDraft();
-            $wire.resetLocationForm();
+            this.wire()?.call('resetLocationForm');
         },
         closeLocationFormFromServer() {
             this.locationFormModalOpen = false;
@@ -92,8 +95,12 @@
             if (this.locationFormSubmitting || (formEl && ! formEl.reportValidity())) {
                 return;
             }
+            const component = this.wire();
+            if (! component) {
+                return;
+            }
             this.locationFormSubmitting = true;
-            $wire.saveLocationFromClient(this.editingLocationIdLocal, this.locationDraft)
+            component.call('saveLocationFromClient', this.editingLocationIdLocal, this.locationDraft)
                 .catch(() => {})
                 .finally(() => {
                     this.locationFormSubmitting = false;
@@ -116,8 +123,12 @@
             if (this.locationDeleteSubmitting || ! this.pendingDeleteLocationId) {
                 return;
             }
+            const component = this.wire();
+            if (! component) {
+                return;
+            }
             this.locationDeleteSubmitting = true;
-            $wire.deleteLocation(this.pendingDeleteLocationId)
+            component.call('deleteLocation', this.pendingDeleteLocationId)
                 .catch(() => {})
                 .finally(() => {
                     this.locationDeleteSubmitting = false;

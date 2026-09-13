@@ -7,7 +7,6 @@ namespace App\Filament\Admin\Pages\Therapist;
 use App\Domains\Subscriptions\Repositories\DiscountSubscriptionPlanRepository;
 use App\Domains\Subscriptions\Repositories\SubscriptionPlanRepository;
 use App\Domains\Therapists\Actions\CreateTherapistAction;
-use App\Domains\Therapists\Actions\DeleteTherapistAction;
 use App\Domains\Therapists\Actions\UpdateTherapistAction;
 use App\Domains\Therapists\DTO\FilterTherapistsDTO;
 use App\Domains\Therapists\Repositories\TherapistRepository;
@@ -74,8 +73,6 @@ class Therapists extends Page
 
     protected UpdateTherapistAction $updateAction;
 
-    protected DeleteTherapistAction $deleteAction;
-
     protected TherapistService $therapistService;
 
     protected TherapistRepository $therapistRepository;
@@ -87,7 +84,6 @@ class Therapists extends Page
     public function boot(
         CreateTherapistAction $createAction,
         UpdateTherapistAction $updateAction,
-        DeleteTherapistAction $deleteAction,
         TherapistService $therapistService,
         TherapistRepository $therapistRepository,
         DiscountSubscriptionPlanRepository $discountRepository,
@@ -95,7 +91,6 @@ class Therapists extends Page
     ): void {
         $this->createAction = $createAction;
         $this->updateAction = $updateAction;
-        $this->deleteAction = $deleteAction;
         $this->therapistService = $therapistService;
         $this->therapistRepository = $therapistRepository;
         $this->discountRepository = $discountRepository;
@@ -281,7 +276,7 @@ class Therapists extends Page
         $this->authorize('delete', $profile);
 
         try {
-            $this->deleteAction->execute($therapistId);
+            $this->therapistService->deleteTherapist($therapistId);
         } catch (\DomainException $exception) {
             Notification::make()
                 ->title('Cannot delete therapist')

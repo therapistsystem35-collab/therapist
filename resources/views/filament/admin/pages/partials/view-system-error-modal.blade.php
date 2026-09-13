@@ -30,10 +30,19 @@
     <div class="tm-footer">
         <button
             type="button"
-            class="tm-btn tm-btn--primary"
+            class="tm-btn tm-btn--cancel"
             x-on:click="closeViewErrorModal()"
         >
             Close
+        </button>
+        <button
+            type="button"
+            class="tm-btn tm-btn--danger"
+            x-show="viewingError"
+            x-cloak
+            x-on:click="requestDelete(viewingError.id)"
+        >
+            Delete
         </button>
     </div>
 </x-form-modal>

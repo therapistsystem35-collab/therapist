@@ -18,4 +18,14 @@ class SystemErrorPolicy
     {
         return $user->isAdmin();
     }
+
+    public function delete(User $user, SystemError $systemError): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function deleteAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
 }

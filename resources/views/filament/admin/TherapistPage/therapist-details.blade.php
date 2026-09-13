@@ -57,6 +57,24 @@
             livewire() {
                 return Livewire.find(this.livewireId);
             },
+            /**
+             * Profile tab owns edit / activate / resend. Header Alpine opens the Pattern A
+             * modal and forwards mutations to the nested Livewire island.
+             */
+            therapistProfileWire() {
+                const el = document.querySelector('[data-admin-therapist-profile-tab]');
+                if (el && typeof Livewire !== 'undefined') {
+                    const root = el.hasAttribute('wire:id') ? el : el.closest('[wire\\:id]');
+                    if (root) {
+                        const component = Livewire.find(root.getAttribute('wire:id'));
+                        if (component) {
+                            return component;
+                        }
+                    }
+                }
+
+                return null;
+            },
             syncAccountStatusFromWire() {
                 const wire = this.livewire();
                 if (!wire) {
@@ -71,8 +89,8 @@
                     return;
                 }
 
-                const wire = this.livewire();
-                if (!wire || !this.therapistId) {
+                const profileWire = this.therapistProfileWire();
+                if (!profileWire || !this.therapistId) {
                     return;
                 }
 
@@ -81,7 +99,7 @@
                 this.accountStatusLabel = nextActive ? 'Active' : 'Suspended';
                 this.accountToggleSubmitting = true;
 
-                wire.setTherapistActive(this.therapistId, nextActive)
+                profileWire.setTherapistActive(this.therapistId, nextActive)
                     .then(() => this.syncAccountStatusFromWire())
                     .catch(() => {
                         this.accountActive = !nextActive;
@@ -91,48 +109,32 @@
                         this.accountToggleSubmitting = false;
                     });
             },
-            adjustQuotaModalOpen: @entangle('showAdjustQuotaModal').live,
-            storageStats: @entangle('storageStats').live,
             editModalOpen: false,
             editSubmitting: false,
-            planSubscriptionModalOpen: false,
-            manualDaysModalOpen: false,
-            referralGiftModalOpen: false,
-            quotaLimitModalOpen: false,
-            removeQuotaLimitModalOpen: false,
             exportModalOpen: false,
-            planSubscriptionSubmitting: false,
-            manualDaysSubmitting: false,
-            referralGiftSubmitting: false,
-            quotaLimitSubmitting: false,
-            removeQuotaLimitSubmitting: false,
-            pendingRemoveQuotaLimitLabel: '',
             exportSubmitting: false,
-            init() {
-                if (!Alpine.store('therapistQuotaModal')) {
-                    Alpine.store('therapistQuotaModal', {
-                        open: false,
-                        show() { this.open = true; },
-                        hide() { this.open = false; },
-                    });
+            openEditTherapistModal() {
+                this.editModalOpen = true;
+                if (typeof Livewire !== 'undefined') {
+                    Livewire.dispatch('open-admin-edit-therapist');
                 }
-                this.$watch('adjustQuotaModalOpen', (value) => {
-                    Alpine.store('therapistQuotaModal').open = value;
-                });
             },
             submitEditTherapist(formEl) {
                 if (this.editSubmitting) return;
                 if (!formEl || !formEl.reportValidity()) return;
-                const wire = this.livewire();
-                if (!wire) { return; }
+                const profileWire = this.therapistProfileWire();
+                if (!profileWire) { return; }
                 const payload = Object.fromEntries(new FormData(formEl).entries());
                 this.editSubmitting = true;
-                wire.updateTherapistData(payload).finally(() => { this.editSubmitting = false; });
+                profileWire.updateTherapistData(payload).finally(() => { this.editSubmitting = false; });
             },
             closeEditTherapistModal() {
                 if (this.editSubmitting) return;
                 this.editModalOpen = false;
-                this.livewire().resetEditForm();
+                const profileWire = this.therapistProfileWire();
+                if (profileWire) {
+                    profileWire.resetEditForm();
+                }
             },
             closeEditTherapistModalFromServer() {
                 this.editModalOpen = false;
@@ -150,158 +152,6 @@
             closeExportModal() {
                 if (this.exportSubmitting) return;
                 this.exportModalOpen = false;
-            },
-            closePlanSubscriptionModal() {
-                this.planSubscriptionModalOpen = false;
-                this.planSubscriptionSubmitting = false;
-                this.livewire().resetPlanSubscriptionForm();
-            },
-            closeManualDaysModal() {
-                this.manualDaysModalOpen = false;
-                this.manualDaysSubmitting = false;
-                this.livewire().resetManualDaysForm();
-            },
-            closeReferralGiftModal() {
-                this.referralGiftModalOpen = false;
-                this.referralGiftSubmitting = false;
-                this.livewire().resetReferralGiftForm();
-            },
-            closeQuotaLimitModal() {
-                this.quotaLimitModalOpen = false;
-                this.quotaLimitSubmitting = false;
-                this.livewire().resetQuotaLimitForm();
-            },
-            openRemoveQuotaLimitModal(detail) {
-                if (this.removeQuotaLimitSubmitting) {
-                    return;
-                }
-
-                const wire = this.livewire();
-
-                if (!wire) {
-                    return;
-                }
-
-                wire.set('pendingRemoveQuotaLimitId', detail?.id ?? null);
-                this.pendingRemoveQuotaLimitLabel = detail?.label ?? '';
-                this.removeQuotaLimitModalOpen = true;
-            },
-            closeRemoveQuotaLimitModal() {
-                if (this.removeQuotaLimitSubmitting) {
-                    return;
-                }
-
-                this.removeQuotaLimitModalOpen = false;
-                this.pendingRemoveQuotaLimitLabel = '';
-                const wire = this.livewire();
-
-                if (wire) {
-                    wire.set('pendingRemoveQuotaLimitId', null);
-                    wire.set('pendingRemoveQuotaLimitLabel', '');
-                }
-            },
-            async confirmRemoveQuotaLimit() {
-                if (this.removeQuotaLimitSubmitting) {
-                    return;
-                }
-
-                const wire = this.livewire();
-
-                if (!wire) {
-                    return;
-                }
-
-                this.removeQuotaLimitSubmitting = true;
-
-                try {
-                    await wire.removeQuotaLimit();
-                } finally {
-                    this.removeQuotaLimitSubmitting = false;
-                }
-            },
-            submitQuotaLimitForm(formEl) {
-                if (this.quotaLimitSubmitting) {
-                    return;
-                }
-
-                if (!formEl || !formEl.reportValidity()) {
-                    return;
-                }
-
-                const wire = this.livewire();
-
-                if (!wire) {
-                    return;
-                }
-
-                this.quotaLimitSubmitting = true;
-
-                wire.submitQuotaLimit({
-                    type: formEl.querySelector('#td-ql-type')?.value ?? 'patients',
-                    nb: formEl.querySelector('#td-ql-nb')?.value ?? '',
-                    note: formEl.querySelector('#td-ql-note')?.value ?? '',
-                }).finally(() => {
-                    this.quotaLimitSubmitting = false;
-                });
-            },
-            submitManualDaysForm(formEl) {
-                if (this.manualDaysSubmitting) {
-                    return;
-                }
-
-                if (!formEl || !formEl.reportValidity()) {
-                    return;
-                }
-
-                const wire = this.livewire();
-
-                if (!wire) {
-                    return;
-                }
-
-                this.manualDaysSubmitting = true;
-
-                wire.submitManualDays({
-                    days: formEl.querySelector('#td-md-days')?.value ?? '',
-                    notes: formEl.querySelector('#td-md-notes')?.value ?? '',
-                }).then(() => this.syncSubscriptionSummaryFromWire())
-                    .finally(() => {
-                        this.manualDaysSubmitting = false;
-                    });
-            },
-            submitReferralGiftForm(formEl) {
-                if (this.referralGiftSubmitting) {
-                    return;
-                }
-
-                if (!formEl || !formEl.reportValidity()) {
-                    return;
-                }
-
-                const wire = this.livewire();
-
-                if (!wire) {
-                    return;
-                }
-
-                this.referralGiftSubmitting = true;
-
-                wire.submitReferralGift({
-                    notes: formEl.querySelector('#td-rg-notes')?.value ?? '',
-                }).then(() => this.syncSubscriptionSummaryFromWire())
-                    .finally(() => {
-                        this.referralGiftSubmitting = false;
-                    });
-            },
-            openAdjustStorageQuotaModal() {
-                const wire = this.livewire();
-                if (wire) {
-                    wire.openAdjustQuotaModal();
-                }
-                Alpine.store('therapistQuotaModal').show();
-            },
-            storageFileCount() {
-                return new Intl.NumberFormat().format(Number(this.storageStats?.file_count ?? 0));
             },
             subscriptionSummary: {
                 plan: @js($subscriptionPlan),
@@ -328,41 +178,6 @@
                     endsState: wire.subscriptionEndsState ?? 'none',
                 };
             },
-            subscriptionStatusVariant() {
-                const status = this.subscriptionSummary.status;
-                if (status === 'Active') {
-                    return 'success';
-                }
-                if (status === 'Trial' || status === 'None') {
-                    return 'neutral';
-                }
-
-                return 'danger';
-            },
-            subscriptionEndsSubtext() {
-                if (this.subscriptionSummary.endsState === 'expired') {
-                    return `Expired ${this.subscriptionSummary.endsAtHuman}`;
-                }
-
-                return `Ends ${this.subscriptionSummary.endsAtHuman}`;
-            },
-            subscriptionEndsBadgeLabel() {
-                const daysRemaining = this.subscriptionSummary.daysRemaining;
-                if (this.subscriptionSummary.endsState === 'expired') {
-                    return 'Expired';
-                }
-                if (daysRemaining === 0) {
-                    return 'Ends today';
-                }
-                if (daysRemaining === 1) {
-                    return '1 day left';
-                }
-                if (daysRemaining !== null && daysRemaining !== undefined) {
-                    return `${daysRemaining} days left`;
-                }
-
-                return '';
-            },
             activeTab: @js($activeTab),
             goToTab(tab) {
                 if (this.activeTab === tab) {
@@ -374,15 +189,8 @@
             },
         }"
         x-on:close-edit-therapist-modal.window="closeEditTherapistModalFromServer()"
-        x-on:close-plan-subscription-modal.window="closePlanSubscriptionModal(); syncSubscriptionSummaryFromWire()"
-        x-on:close-manual-days-subscription-modal.window="closeManualDaysModal(); syncSubscriptionSummaryFromWire()"
-        x-on:close-referral-gift-modal.window="closeReferralGiftModal(); syncSubscriptionSummaryFromWire()"
-        x-on:therapist-subscriptions-changed.window="syncSubscriptionSummaryFromWire()"
         x-on:therapist-header-synced.window="syncAccountStatusFromWire(); syncSubscriptionSummaryFromWire()"
-        x-on:close-quota-limit-modal.window="closeQuotaLimitModal()"
-        x-on:close-remove-quota-limit-modal.window="removeQuotaLimitModalOpen = false; removeQuotaLimitSubmitting = false; pendingRemoveQuotaLimitLabel = ''"
-        x-on:open-remove-quota-limit-modal.window="openRemoveQuotaLimitModal($event.detail)"
-        x-effect="document.body.style.overflow = (editModalOpen || adjustQuotaModalOpen || planSubscriptionModalOpen || manualDaysModalOpen || referralGiftModalOpen || quotaLimitModalOpen || removeQuotaLimitModalOpen || exportModalOpen) ? 'hidden' : ''"
+        x-effect="document.body.style.overflow = (editModalOpen || exportModalOpen) ? 'hidden' : ''"
     >
             <x-ui.breadcrumb :items="$this->getPageBreadcrumbItems()" truncate />
 
@@ -418,7 +226,7 @@
                         <button
                             type="button"
                             class="pcd-btn pcd-btn--secondary pcd-btn--secondary-blue pcd-btn--section-edit"
-                            x-on:click="editModalOpen = true"
+                            x-on:click="openEditTherapistModal()"
                         >
                             <x-physio.icon name="pencil" class="pcd-icon pcd-icon--sm" aria-hidden="true" />
                             <span class="pcd-btn__label">Edit therapist</span>
@@ -428,7 +236,7 @@
                             <button
                                 type="button"
                                 class="pcd-btn pcd-btn--secondary pcd-btn--secondary-sky pcd-btn--section-edit"
-                                x-on:click="livewire().resendActivationLink()"
+                                x-on:click="therapistProfileWire()?.resendActivationLink()"
                                 wire:loading.attr="disabled"
                                 wire:target="resendActivationLink"
                             >
@@ -556,132 +364,69 @@
                         x-on:click="goToTab('activity')">Activity</button>
             </nav>
 
-            {{-- Profile --}}
-            @if(app()->runningUnitTests())
-                <div id="td-panel-profile" class="therapist-details__tab-panel" role="tabpanel" aria-labelledby="td-tab-profile">
-                    <section class="therapist-details__grid" aria-label="Therapist profile">
-                        @include('filament.admin.TherapistPage.partials.therapist-information-section')
-                    </section>
-                </div>
-            @else
-                <div
-                    id="td-panel-profile"
-                    class="therapist-details__tab-panel"
-                    role="tabpanel"
-                    aria-labelledby="td-tab-profile"
-                    x-show="activeTab === 'profile'"
-                    x-cloak
-                >
-                    @livewire(\App\Filament\Admin\Livewire\AdminTherapistProfileTab::class, [
-                        'therapistId' => $therapistId,
-                    ], key('admin-therapist-profile-'.$therapistId))
-                </div>
-            @endif
+            {{--
+                Profile Livewire stays mounted (edit modal + activate/resend). Only the
+                information body is hidden off-tab so the Pattern A edit overlay remains usable.
+            --}}
+            <div
+                id="td-panel-profile"
+                class="therapist-details__tab-panel"
+                role="tabpanel"
+                aria-labelledby="td-tab-profile"
+                x-bind:class="{ 'therapist-details__tab-panel--inactive': activeTab !== 'profile' }"
+                x-bind:aria-hidden="(activeTab !== 'profile').toString()"
+            >
+                @livewire(\App\Filament\Admin\Livewire\AdminTherapistProfileTab::class, [
+                    'therapistId' => $therapistId,
+                ], key('admin-therapist-profile-'.$therapistId))
+            </div>
 
             {{-- Subscription --}}
-            @if(app()->runningUnitTests())
-                <div id="td-panel-subscription" class="therapist-details__tab-panel space-y-6" role="tabpanel" aria-labelledby="td-tab-subscription">
-                    <section class="therapist-details__grid" aria-label="Subscription details">
-                        @include('filament.admin.TherapistPage.partials.therapist-subscription-summary-section')
-                    </section>
-                    @include('filament.admin.TherapistPage.partials.therapist-subscription-actions-section')
-                    @include('filament.admin.TherapistPage.partials.therapist-subscriptions-section')
-                </div>
-            @else
-                <div
-                    id="td-panel-subscription"
-                    class="therapist-details__tab-panel"
-                    role="tabpanel"
-                    aria-labelledby="td-tab-subscription"
-                    x-show="activeTab === 'subscription'"
-                    x-cloak
-                >
-                    @livewire(\App\Filament\Admin\Livewire\AdminTherapistSubscriptionTab::class, [
-                        'therapistId' => $therapistId,
-                    ], key('admin-therapist-subscription-'.$therapistId))
-                </div>
-            @endif
+            <div
+                id="td-panel-subscription"
+                class="therapist-details__tab-panel"
+                role="tabpanel"
+                aria-labelledby="td-tab-subscription"
+                x-show="activeTab === 'subscription'"
+                x-cloak
+            >
+                @livewire(\App\Filament\Admin\Livewire\AdminTherapistSubscriptionTab::class, [
+                    'therapistId' => $therapistId,
+                ], key('admin-therapist-subscription-'.$therapistId))
+            </div>
 
             {{-- Quota (lazy) --}}
-            @if(app()->runningUnitTests())
-                <div id="td-panel-quota" class="therapist-details__tab-panel space-y-6" role="tabpanel" aria-labelledby="td-tab-quota">
-                    @include('filament.admin.TherapistPage.partials.therapist-storage-section', [
-                        'adjustStorageQuotaEnabled' => $adjustStorageQuotaEnabled,
-                    ])
-                    @include('filament.admin.TherapistPage.partials.therapist-quota-limits-section')
-                </div>
-            @else
-                <div
-                    id="td-panel-quota"
-                    class="therapist-details__tab-panel"
-                    role="tabpanel"
-                    aria-labelledby="td-tab-quota"
-                    x-show="activeTab === 'quota'"
-                    x-cloak
-                >
-                    @if (($loadedTabs['quota'] ?? false) || $activeTab === 'quota')
-                        @livewire(\App\Filament\Admin\Livewire\AdminTherapistQuotaLimitsTab::class, [
-                            'therapistId' => $therapistId,
-                        ], key('admin-therapist-quota-'.$therapistId))
-                    @endif
-                </div>
-            @endif
+            <div
+                id="td-panel-quota"
+                class="therapist-details__tab-panel"
+                role="tabpanel"
+                aria-labelledby="td-tab-quota"
+                x-show="activeTab === 'quota'"
+                x-cloak
+            >
+                @if (($loadedTabs['quota'] ?? false) || $activeTab === 'quota')
+                    @livewire(\App\Filament\Admin\Livewire\AdminTherapistQuotaLimitsTab::class, [
+                        'therapistId' => $therapistId,
+                    ], key('admin-therapist-quota-'.$therapistId))
+                @endif
+            </div>
 
             {{-- Activity / WhatsApp (lazy) --}}
-            @if(app()->runningUnitTests())
-                <div id="td-panel-activity" class="therapist-details__tab-panel" role="tabpanel" aria-labelledby="td-tab-activity">
-                    @include('filament.admin.TherapistPage.partials.therapist-whatsapp-usage-section', [
-                        'reminderMode' => $reminderMode,
-                        'reminderModeLabel' => $reminderModeLabel,
-                        'reminderTimeLabel' => $reminderTimeLabel,
-                    ])
-                </div>
-            @else
-                <div
-                    id="td-panel-activity"
-                    class="therapist-details__tab-panel"
-                    role="tabpanel"
-                    aria-labelledby="td-tab-activity"
-                    x-show="activeTab === 'activity'"
-                    x-cloak
-                >
-                    @if (($loadedTabs['activity'] ?? false) || $activeTab === 'activity')
-                        @livewire(\App\Filament\Admin\Livewire\AdminTherapistActivityTab::class, [
-                            'therapistId' => $therapistId,
-                        ], key('admin-therapist-activity-'.$therapistId))
-                    @endif
-                </div>
-            @endif
+            <div
+                id="td-panel-activity"
+                class="therapist-details__tab-panel"
+                role="tabpanel"
+                aria-labelledby="td-tab-activity"
+                x-show="activeTab === 'activity'"
+                x-cloak
+            >
+                @if (($loadedTabs['activity'] ?? false) || $activeTab === 'activity')
+                    @livewire(\App\Filament\Admin\Livewire\AdminTherapistActivityTab::class, [
+                        'therapistId' => $therapistId,
+                    ], key('admin-therapist-activity-'.$therapistId))
+                @endif
+            </div>
 
-    {{-- Edit Therapist Modal (header action — always parent-owned) --}}
-    @include('filament.admin.TherapistPage.EditTherapist')
     @include('filament.admin.TherapistPage.partials.export-therapist-confirm')
-
-    @if(app()->runningUnitTests())
-        @if ($adjustStorageQuotaEnabled)
-            @include('filament.shared.adjust-storage-quota-modal', [
-                'alpineStoreName' => 'therapistQuotaModal',
-                'showProperty' => 'showAdjustQuotaModal',
-                'inputProperty' => 'adjustQuotaInput',
-                'errorProperty' => 'adjustQuotaError',
-                'closeMethod' => 'closeAdjustQuotaModal',
-                'saveMethod' => 'saveStorageQuota',
-                'currentMb' => (int) $storageStats['quota_mb'],
-                'therapistName' => $therapistName,
-            ])
-        @endif
-
-        @include('filament.admin.TherapistPage.partials.add-plan-subscription-modal')
-        @include('filament.admin.TherapistPage.partials.add-manual-days-subscription-modal')
-        @include('filament.admin.TherapistPage.partials.send-referral-gift-modal')
-        @include('filament.admin.TherapistPage.partials.add-quota-limit-modal')
-        @include('filament.admin.TherapistPage.partials.remove-quota-limit-confirm')
-
-        @php
-            $planSubscriptionJsPath = public_path('js/filament/Therapist/therapist-plan-subscription-form.js');
-            $planSubscriptionJsVer = is_file($planSubscriptionJsPath) ? (string) filemtime($planSubscriptionJsPath) : (string) time();
-        @endphp
-        <script src="{{ asset('js/filament/Therapist/therapist-plan-subscription-form.js') }}?v={{ $planSubscriptionJsVer }}"></script>
-    @endif
     </div>
 </x-filament::page>

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Therapists\Services;
 
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Subscriptions\Enums\SubscriptionStatus;
 use App\Domains\Therapists\DTO\TherapistAdminDetailData;
 use App\Domains\Therapists\Enums\QuotaLimitType;
@@ -21,7 +21,7 @@ final class TherapistAdminDetailService
 {
     public function __construct(
         private readonly TherapistRepository $therapists,
-        private readonly PatientRepository $patients,
+        private readonly PhysioPatientListRepository $patients,
         private readonly QuotaLimitRepository $quotaLimits,
         private readonly UserAccountStatusService $userAccountStatus,
     ) {}

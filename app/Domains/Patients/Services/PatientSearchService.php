@@ -6,7 +6,7 @@ namespace App\Domains\Patients\Services;
 
 use App\Core\Support\EncryptedId;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Repositories\PatientRepository;
+use App\Domains\Patients\Repositories\PhysioPatientListRepository;
 use App\Domains\Patients\Support\PhoneDisplayFormatter;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -45,7 +45,7 @@ class PatientSearchService
     private const MIN_PHONE_DIGITS = 4;
 
     public function __construct(
-        private readonly PatientRepository $patientRepository,
+        private readonly PhysioPatientListRepository $patientRepository,
         private readonly PhoneE164Normalizer $phoneNormalizer,
     ) {}
 
@@ -158,7 +158,7 @@ class PatientSearchService
                 $phoneMatch = $this->userByNormalizedPhone($searchPhone);
 
                 if ($phoneMatch !== null) {
-                    Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+                    Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
 
                     $patientRow = $therapistUserId > 0
                         ? Patient::query()
@@ -427,7 +427,7 @@ class PatientSearchService
             $phoneMatch = $this->userByNormalizedPhone($searchPhone);
 
             if ($phoneMatch !== null) {
-                Cache::forget(PatientRepository::PATIENT_USER_LIST_KEY);
+                Cache::forget(PhysioPatientListRepository::PATIENT_USER_LIST_KEY);
 
                 $patientRow = $therapistUserId > 0
                     ? Patient::query()

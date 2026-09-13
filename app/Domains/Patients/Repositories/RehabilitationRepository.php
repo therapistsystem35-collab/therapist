@@ -5,64 +5,28 @@ declare(strict_types=1);
 namespace App\Domains\Patients\Repositories;
 
 use App\Domains\Patients\Models\PreviousRehabilation;
-use Illuminate\Database\Eloquent\Collection;
+use App\Domains\Patients\Repositories\Concerns\PatientOwnedCrud;
+use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * @phpstan-use PatientOwnedCrud<PreviousRehabilation>
+ */
 class RehabilitationRepository
 {
-    public function listForPatient(int $patientUserId): Collection
-    {
-        return PreviousRehabilation::query()
-            ->where('user_id', $patientUserId)
-            ->orderBy('id')
-            ->get();
-    }
+    /** @use PatientOwnedCrud<PreviousRehabilation> */
+    use PatientOwnedCrud;
 
-    public function countForPatient(int $patientUserId): int
+    protected function modelClass(): string
     {
-        return PreviousRehabilation::query()
-            ->where('user_id', $patientUserId)
-            ->count();
-    }
-
-    public function paginateForPatient(int $patientUserId, int $page, int $perPage): Collection
-    {
-        $safePage = max(1, $page);
-        $safePerPage = max(1, $perPage);
-        $offset = ($safePage - 1) * $safePerPage;
-
-        return PreviousRehabilation::query()
-            ->where('user_id', $patientUserId)
-            ->orderBy('id')
-            ->offset($offset)
-            ->limit($safePerPage)
-            ->get();
-    }
-
-    public function findById(int $id): ?PreviousRehabilation
-    {
-        return PreviousRehabilation::query()->find($id);
+        return PreviousRehabilation::class;
     }
 
     /**
-     * @param  array<string, mixed>  $attributes
+     * @param  Builder<PreviousRehabilation>  $query
+     * @return Builder<PreviousRehabilation>
      */
-    public function create(array $attributes): PreviousRehabilation
+    protected function applyDefaultOrder(Builder $query): Builder
     {
-        return PreviousRehabilation::query()->create($attributes);
-    }
-
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
-    public function update(PreviousRehabilation $rehab, array $attributes): PreviousRehabilation
-    {
-        $rehab->update($attributes);
-
-        return $rehab->fresh() ?? $rehab;
-    }
-
-    public function delete(PreviousRehabilation $rehab): void
-    {
-        $rehab->delete();
+        return $query->orderBy('id');
     }
 }

@@ -251,31 +251,19 @@ describe('admin path — guardian find-or-create + link', function (): void {
         };
 
         $inner = app(GuardianService::class);
-        app()->instance(GuardianService::class, new class($inner, $holder)
-        {
-            public function __construct(
-                private readonly GuardianService $inner,
-                private readonly object $holder,
-            ) {}
-
-            public function resolveOrCreateGuardian(
+        $spy = Mockery::mock($inner)->makePartial();
+        $spy->shouldReceive('resolveOrCreateGuardian')
+            ->once()
+            ->andReturnUsing(function (
                 string $firstName,
                 string $lastName,
                 string $phone,
-            ): \App\Domains\Patients\DTO\GuardianResolutionData {
-                $this->holder->resolution = $this->inner->resolveOrCreateGuardian($firstName, $lastName, $phone);
+            ) use ($inner, $holder): \App\Domains\Patients\DTO\GuardianResolutionData {
+                $holder->resolution = $inner->resolveOrCreateGuardian($firstName, $lastName, $phone);
 
-                return $this->holder->resolution;
-            }
-
-            public function linkGuardianToPatient(
-                int $guardianUserId,
-                int $patientId,
-                string $relationship,
-            ): GuardianPatient {
-                return $this->inner->linkGuardianToPatient($guardianUserId, $patientId, $relationship);
-            }
-        });
+                return $holder->resolution;
+            });
+        app()->instance(GuardianService::class, $spy);
 
         User::factory()->patient()->create([
             'first_name' => 'Amal',

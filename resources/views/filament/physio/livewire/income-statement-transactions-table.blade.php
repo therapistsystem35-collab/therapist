@@ -2,6 +2,7 @@
     $transactionsById = $transactionsById ?? [];
     $allCategoriesByType = $allCategoriesByType ?? ['income' => [], 'expense' => []];
     $displayCurrency = $displayCurrency ?? 'USD';
+    $createCategories = $createCategories ?? [];
 @endphp
 
 <script
@@ -11,15 +12,18 @@
 >@json($transactionsById)</script>
 <script
     type="application/json"
-    id="finance-categories-by-type-payload"
+    id="finance-tx-categories-by-type-payload"
     wire:key="finance-tx-cats-{{ md5(json_encode($allCategoriesByType)) }}"
 >@json($allCategoriesByType)</script>
 
 <div
     class="income-statement-transactions-island"
     x-data="{
+        surface: 'transactions',
         editModalOpen: false,
         deleteModalOpen: false,
+        createTransactionModalOpen: false,
+        transactionCreateSubmitting: false,
         transactionEditSubmitting: false,
         transactionDeleteSubmitting: false,
         editingIdLocal: null,
@@ -51,7 +55,7 @@
             window.financeTransactionPayload = payload;
         },
         syncCategoriesByType() {
-            var payload = this.parseJsonPayload('finance-categories-by-type-payload');
+            var payload = this.parseJsonPayload('finance-tx-categories-by-type-payload');
             if (!payload) return;
             this.allCategoriesByType = payload;
             window.financeAllCategoriesByType = payload;
@@ -71,6 +75,38 @@
             var parts = val.split('.');
             parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
             return parts.length > 1 ? parts[0] + '.' + parts[1] : parts[0];
+        },
+        onCreateAmountInput(ev) {
+            var raw = this.stripAmountInput(ev.target.value);
+            ev.target.value = this.formatAmountDisplay(raw);
+            $wire.set('createData.amount', raw);
+        },
+        onCreateAmountBlur(ev) {
+            var raw = this.stripAmountInput(ev.target.value);
+            ev.target.value = this.formatAmountDisplay(raw);
+            $wire.set('createData.amount', raw);
+        },
+        submitCreateTransaction(formEl) {
+            if (this.transactionCreateSubmitting) return;
+            if (!formEl || !formEl.reportValidity()) return;
+            var amountEl = formEl.querySelector('[data-is-create-amount]');
+            if (amountEl) {
+                $wire.set('createData.amount', this.stripAmountInput(amountEl.value));
+            }
+            this.transactionCreateSubmitting = true;
+            var self = this;
+            $wire.saveTransaction().finally(function () { self.transactionCreateSubmitting = false; });
+        },
+        openCreateTransactionModal() {
+            this.createTransactionModalOpen = true;
+        },
+        closeCreateTransactionModal() {
+            if (this.transactionCreateSubmitting) return;
+            this.createTransactionModalOpen = false;
+            $wire.resetCreateForm();
+        },
+        closeCreateTransactionModalFromServer() {
+            this.createTransactionModalOpen = false;
         },
         openEditModal(row) {
             if (!row || !row.id) return;
@@ -139,7 +175,7 @@
             if (ev && ev.allCategoriesByType) {
                 window.financeAllCategoriesByType = ev.allCategoriesByType;
                 this.allCategoriesByType = ev.allCategoriesByType;
-                var catsEl = document.getElementById('finance-categories-by-type-payload');
+                var catsEl = document.getElementById('finance-tx-categories-by-type-payload');
                 if (catsEl) {
                     catsEl.textContent = JSON.stringify(ev.allCategoriesByType);
                 }
@@ -161,6 +197,9 @@
             }
         },
         onFinanceDisplayCurrencyChanged(ev) {
+            if (ev && ev.currency) {
+                this.displayCurrency = ev.currency;
+            }
             if (ev && ev.transactionsById) {
                 this.syncFinanceTransactionPayload(ev.transactionsById);
             }
@@ -173,6 +212,11 @@
                 this.syncFinanceTransactionPayload(ev.transactionsById);
             }
         },
+        onIncomeViewChanged(ev) {
+            if (ev && ev.view && (ev.view === 'transactions' || ev.view === 'manage')) {
+                this.surface = ev.view;
+            }
+        },
     }"
     x-init="
         syncFinanceClientPayloads();
@@ -182,12 +226,34 @@
     "
     x-on:close-edit-transaction-modal.window="closeEditModalFromServer()"
     x-on:close-delete-transaction-modal.window="closeDeleteModalFromServer()"
+    x-on:close-transaction-modal.window="closeCreateTransactionModalFromServer()"
     x-on:finance-categories-changed.window="onFinanceCategoriesChanged($event.detail)"
     x-on:finance-display-currency-changed.window="onFinanceDisplayCurrencyChanged($event.detail)"
     x-on:display-currency-reverted.window="onDisplayCurrencyReverted($event.detail)"
-    x-effect="window.theralinkBodyScrollLock?.syncOwner('income-statement-tx', (editModalOpen || deleteModalOpen))"
+    x-on:income-view-changed.window="onIncomeViewChanged($event.detail)"
+    x-effect="window.theralinkBodyScrollLock?.syncOwner('income-statement-tx', (editModalOpen || deleteModalOpen || createTransactionModalOpen))"
 >
-    @include('filament.physio.pages.finance.partials.transactions-panel')
+    <div
+        x-cloak
+        x-show="surface === 'manage'"
+        x-transition:enter="is-view-panel-enter"
+        x-transition:enter-start="is-view-panel-enter-start"
+        x-transition:enter-end="is-view-panel-enter-end"
+    >
+        @include('filament.physio.pages.finance.partials.quick-entry-card')
+    </div>
+
+    <div
+        x-cloak
+        x-show="surface === 'transactions'"
+        x-transition:enter="is-view-panel-enter"
+        x-transition:enter-start="is-view-panel-enter-start"
+        x-transition:enter-end="is-view-panel-enter-end"
+    >
+        @include('filament.physio.pages.finance.partials.transactions-panel')
+    </div>
+
+    @include('filament.physio.pages.finance.partials.create-transaction-modal')
 
     <div wire:ignore>
         @include('filament.physio.pages.finance.partials.edit-transaction-modal')

@@ -150,35 +150,39 @@ class TherapistService
 
     public function deleteTherapist(int $therapistId): void
     {
-        DB::transaction(function () use ($therapistId): void {
-            $profile = $this->therapistRepository->findById($therapistId);
-            $userId = (int) $profile->user_id;
+        try {
+            DB::transaction(function () use ($therapistId): void {
+                $profile = $this->therapistRepository->findById($therapistId);
+                $userId = (int) $profile->user_id;
 
-            User::query()
-                ->where('id', $userId)
-                ->lockForUpdate()
-                ->firstOrFail();
+                User::query()
+                    ->where('id', $userId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            $blockingReasons = $this->deletionGuardRepository->getBlockingReasons($userId);
+                $blockingReasons = $this->deletionGuardRepository->getBlockingReasons($userId);
 
-            if ($blockingReasons !== []) {
-                throw new \DomainException(implode(' ', $blockingReasons));
-            }
+                if ($blockingReasons !== []) {
+                    throw new \DomainException(implode(' ', $blockingReasons));
+                }
 
-            $actorId = auth()->id() !== null ? (int) auth()->id() : null;
-            $this->auditLogService->log(
-                'therapist.deleted',
-                $profile,
-                $actorId,
-                [],
-                ['therapist_user_id' => $userId],
-            );
+                $actorId = auth()->id() !== null ? (int) auth()->id() : null;
+                $this->auditLogService->log(
+                    'therapist.deleted',
+                    $profile,
+                    $actorId,
+                    [],
+                    ['therapist_user_id' => $userId],
+                );
 
-            $this->cleanupTherapistDocumentObjects($profile, $userId, $actorId);
+                $this->cleanupTherapistDocumentObjects($profile, $userId, $actorId);
 
-            // Hard-delete so DB-level cascadeOnDelete() constraints actually fire.
-            $profile->user->forceDelete();
-        });
+                // Hard-delete so DB-level cascadeOnDelete() constraints actually fire.
+                $profile->user->forceDelete();
+            });
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            throw new \DomainException('This therapist could not be found or has already been deleted.');
+        }
 
         $this->forgetStatsCache();
     }

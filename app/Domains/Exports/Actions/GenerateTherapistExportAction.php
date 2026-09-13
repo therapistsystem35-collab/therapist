@@ -6,8 +6,8 @@ namespace App\Domains\Exports\Actions;
 
 use App\Core\Audit\Services\AuditLogService;
 use App\Core\Logging\LogRedactor;
-use App\Domains\Exports\Enums\TherapistExportStatus;
 use App\Domains\Exports\Models\TherapistExportRequest;
+use App\Domains\Exports\Support\SharedExportLifecycle;
 use App\Domains\Exports\Support\TherapistExportZipBuilder;
 use App\Domains\Patients\Actions\ExportPatientRecordAction;
 use App\Domains\Patients\Models\Patient;
@@ -17,7 +17,6 @@ use App\Domains\Storage\Support\R2PathBuilder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -30,8 +29,6 @@ final class GenerateTherapistExportAction
 {
     private const int CHUNK_SIZE = 50;
 
-    private const int RETENTION_HOURS = 48;
-
     private const int PATIENT_LOOP_PROGRESS_CAP = 95;
 
     public function __construct(
@@ -39,6 +36,7 @@ final class GenerateTherapistExportAction
         private readonly ExportPatientRecordAction $exportPatientRecordAction,
         private readonly RenderTherapistExportCaseReportAction $renderCaseReportAction,
         private readonly AuditLogService $auditLogService,
+        private readonly SharedExportLifecycle $exportLifecycle,
     ) {}
 
     public function execute(TherapistExportRequest $request): void
@@ -47,14 +45,13 @@ final class GenerateTherapistExportAction
         $generatedBy = ($request->requestedByUser?->fullName() ?? '') ?: 'Admin';
         $totalPatients = Patient::query()->where('therapist_id', $therapistId)->count();
 
-        $request->forceFill([
-            'status' => TherapistExportStatus::Generating,
+        $this->exportLifecycle->markGenerating($request, [
             'progress_percent' => 0,
             'current_step' => 'Starting export...',
             'total_patients' => $totalPatients,
             'patients_processed' => 0,
             'export_started_at' => now(),
-        ])->save();
+        ]);
 
         $zip = new TherapistExportZipBuilder;
         $zip->ensureCsvHeader('patients', [
@@ -122,35 +119,15 @@ final class GenerateTherapistExportAction
         ])->save();
 
         $localZipPath = $zip->finish();
+        $timestamp = now()->format('Ymd_His');
+        $r2Path = R2PathBuilder::therapistExportPath($therapistId, $timestamp);
 
-        try {
-            $timestamp = now()->format('Ymd_His');
-            $r2Path = R2PathBuilder::therapistExportPath($therapistId, $timestamp);
-
-            $stream = fopen($localZipPath, 'r');
-
-            if ($stream === false) {
-                throw new RuntimeException('Could not open generated export zip for upload.');
-            }
-
-            PatientDocumentStorage::disk()->put($r2Path, $stream, 'private');
-
-            if (is_resource($stream)) {
-                fclose($stream);
-            }
-        } finally {
-            @unlink($localZipPath);
-        }
-
-        $request->forceFill([
-            'status' => TherapistExportStatus::Ready,
-            'generated_at' => now(),
-            'expires_at' => now()->addHours(self::RETENTION_HOURS),
-            'r2_path' => $r2Path,
+        $this->exportLifecycle->putPrivateLocalFile($r2Path, $localZipPath);
+        $this->exportLifecycle->markReady($request, $r2Path, [
             'patient_count' => $patientCount,
             'progress_percent' => 100,
             'current_step' => null,
-        ])->save();
+        ]);
 
         $this->auditLogService->log(
             'therapist.export_generated',

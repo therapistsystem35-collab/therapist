@@ -70,11 +70,11 @@ final class PatientGeneralMedicalHistorySection extends Component
     public function showAdd(string $section = 'chronic'): void
     {
         $this->authorize('update', $this->patient);
+        $this->clearSiblingClinicalUiState();
         $this->activeSection = $section;
         $this->showAddForm = true;
         $this->editingId = null;
         $this->deletingId = null;
-        $this->clearSiblingClinicalUiState();
         $this->resetAddForm();
 
         if ($section === 'chronic') {
